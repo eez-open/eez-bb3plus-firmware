@@ -103,7 +103,16 @@ int main(void)
   PeriphCommonClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+#if 1
+  MX_GPIO_Init();
+  //MX_FMC_Init();
+  //MX_I2C1_Init();
+  //MX_SPI2_Init();
+  //MX_SPI3_Init();
+  //MX_SPI4_Init();
+  //MX_USB_OTG_HS_PCD_Init();
+  //MX_TIM4_Init();
+#else
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -116,7 +125,18 @@ int main(void)
   MX_USB_OTG_HS_PCD_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
+#endif
+  //HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
+
+
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -124,7 +144,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
+	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6, HAL_GetTick() % 1000 < 500 ? GPIO_PIN_SET : GPIO_PIN_RESET);
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
