@@ -1,0 +1,214 @@
+/*
+ * EEZ Modular Firmware
+ * Copyright (C) 2015-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include <eez/conf-internal.h>
+
+#include <bb3/firmware.h>
+
+extern "C" void eez_boot(void) {
+    eez::boot();
+}
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+
+#include <assert.h>
+#include <stdio.h>
+
+#include <eez/core/os.h>
+
+#include <bb3/firmware.h>
+#include <bb3/tasks.h>
+
+#include <bb3/mcu/encoder.h>
+
+#include <bb3/psu/psu.h>
+#include <bb3/psu/serial_psu.h>
+#include <bb3/psu/sd_card.h>
+
+////////////////////////////////////////////////////////////////////////////////
+
+#if !defined(__EMSCRIPTEN__)
+
+void mainTask(void *);
+
+EEZ_THREAD_DECLARE(main, Normal, 12 * 1024);
+
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
+#ifdef __EMSCRIPTEN__
+void startEmscripten();
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
+int main(int argc, char **argv) {
+#ifdef __EMSCRIPTEN__
+    startEmscripten();
+#else
+
+    osKernelInitialize();
+
+	EEZ_THREAD_CREATE(main, mainTask);
+
+    osKernelStart();
+
+    while (!eez::g_shutdown) {
+        osDelay(100);
+    }
+
+#endif
+
+    return 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+#if !defined(__EMSCRIPTEN__)
+
+EEZ_THREAD_DECLARE(consoleInput, Normal, 1024);
+void consoleInputTask(void *);
+
+void mainTask(void *) {
+    eez::boot();
+
+	EEZ_THREAD_CREATE(consoleInput, consoleInputTask);
+
+    while (true) {
+        osDelay(1000);
+    }
+}
+
+void consoleInputTask(void *) {
+    using namespace eez;
+    sendMessageToLowPriorityThread(SERIAL_LINE_STATE_CHANGED, 1);
+
+    while (1) {
+        int ch = getchar();
+        if (ch == EOF) {
+            break;
+        }
+        Serial.put(ch);
+    }
+}
+#endif
+
+#ifdef __EMSCRIPTEN__
+#include <stdio.h>
+#include <string>
+
+#include <emscripten.h>
+#include <emscripten/bind.h>
+
+#include <eez/gui/gui.h>
+#include <eez/gui/thread.h>
+
+#include <bb3/psu/psu.h>
+#include <bb3/psu/serial_psu.h>
+
+void eez_serial_put(int ch) {
+    Serial.put(ch);
+}
+
+extern void eez_system_tick();
+
+static int g_initialized = false;
+
+// clang-format off
+void mountFileSystem() {
+    EM_ASM(
+        FS.mkdir("/eez_modular_firmware");
+        FS.mount(IDBFS, {}, "/eez_modular_firmware");
+
+        //Module.print("start file sync..");
+
+        //flag to check when data are synchronized
+        Module.syncdone = 0;
+
+        FS.syncfs(true, function(err) {
+            assert(!err);
+            //Module.print("end file sync..");
+            Module.syncdone = 1;
+        });
+    , 0);
+}
+// clang-format on
+
+EM_PORT_API(void) mainLoop() {
+    if (emscripten_run_script_int("Module.syncdone") == 1) {
+        if (!g_initialized) {
+            g_initialized = true;
+            eez::boot();
+            eez::gui::guiInit();
+        } else {
+            eez_system_tick();
+
+            while (1) {
+                int ch = getchar();
+                if (ch == 0 || ch == EOF) {
+                    break;
+                }
+                eez_serial_put(ch);
+            }
+
+            // clang-format off
+            EM_ASM(
+                if (Module.syncdone) {
+                    //Module.print("Start File sync..");
+                    Module.syncdone = 0;
+
+                    FS.syncfs(false, function(err) {
+                        assert(!err);
+                        //Module.print("End File sync..");
+                        Module.syncdone = 1;
+                    });
+                }
+            , 0);
+            // clang-format on
+        }
+    }
+}
+
+void startEmscripten() {
+    mountFileSystem();
+}
+
+std::string getExceptionMessage(intptr_t exceptionPtr) {
+    return std::string(reinterpret_cast<std::exception *>(exceptionPtr)->what());
+}
+
+void onDebuggerClientConnected() {
+    using namespace eez::gui;
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_CONNECTED);
+}
+
+void onDebuggerClientDisconnected() {
+    using namespace eez::gui;
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_DISCONNECTED);
+}
+
+EMSCRIPTEN_BINDINGS(Bindings) {
+    emscripten::function("getExceptionMessage", &getExceptionMessage);
+    emscripten::function("onDebuggerClientConnected", &onDebuggerClientConnected);
+    emscripten::function("onDebuggerClientDisconnected", &onDebuggerClientDisconnected);
+};
+
+#endif
+
+#endif
