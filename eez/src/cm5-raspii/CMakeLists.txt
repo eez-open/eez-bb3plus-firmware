@@ -17,7 +17,7 @@ include_directories(SYSTEM ${SDL2IMAGE_INCLUDE_DIR})
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
 
-set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -g")
+set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -g -Wno-int-to-pointer-cast")
 
 add_definitions(-DEEZ_USE_SDL)
 add_definitions(-DHAVE_STRTOLL)
@@ -37,9 +37,12 @@ include_directories(
     ../eez-framework/src/eez/libs/agg
     ../eez-framework/src/eez/libs/libscpi/inc
     ../eez-framework/src/eez/platform/simulator
+    ../bb3/libs/mqtt
+)
+
+include_directories(SYSTEM
     ../micropython
     ../micropython/ports/bb3
-    ../bb3/libs/mqtt
 )
 
 set(src_files)
@@ -75,8 +78,9 @@ file(GLOB_RECURSE src_eez
     ../bb3/*.c
     ../eez-framework/src/eez/*.cpp
     ../eez-framework/src/eez/*.c
+)
 
-    # MicroPython files
+file(GLOB_RECURSE src_micropython
     ../micropython/extmod/virtpin.c
     ../micropython/extmod/utime_mphal.c
 
@@ -89,13 +93,14 @@ file(GLOB_RECURSE src_eez
     ../micropython/ports/bb3/mod/utime/modutime.c
 
     ../micropython/py/*.c
-
 )
+set_source_files_properties(${src_micropython} PROPERTIES COMPILE_FLAGS "-w")
+
 file(GLOB_RECURSE header_eez
     ../eez-framework/src/eez/*.h
 )
 
-list (APPEND src_files ${src_eez})
+list (APPEND src_files ${src_eez} ${src_micropython})
 list (APPEND src_files
     ./layer_shell_display.cpp
     ${LAYER_SHELL_PROTOCOL_SOURCE}

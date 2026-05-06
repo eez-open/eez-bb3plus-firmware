@@ -441,7 +441,7 @@ HAL_StatusTypeDef transmit(uint8_t *data, uint16_t size, uint32_t timeout) {
     return HAL_UART_Transmit(PHUART, data, size, timeout);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return HAL_ERROR;
 #endif
 }
@@ -467,7 +467,7 @@ HAL_StatusTypeDef receive(uint8_t *data, uint16_t size, uint32_t timeout, uint16
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return HAL_ERROR;
 #endif
 }
@@ -484,7 +484,7 @@ bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
     return HAL_UART_Transmit(PHUART, data, size, timeout) == HAL_OK;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return HAL_ERROR;
 #endif
 }

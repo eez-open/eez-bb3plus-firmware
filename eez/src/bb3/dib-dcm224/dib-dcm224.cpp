@@ -236,7 +236,7 @@ struct DcmChannel : public Channel {
     void tickSpecific() override;
 	
 	bool isInCcMode() override {
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
         return ccMode;
 #endif
 

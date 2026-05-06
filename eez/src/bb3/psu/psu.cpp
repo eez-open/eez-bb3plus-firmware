@@ -106,6 +106,7 @@
 
 namespace eez {
 
+bool g_autoRecallExecuted = false;
 bool g_autoRecallFinished = false;
 
 using namespace scpi;
@@ -136,7 +137,11 @@ char *getConfFilePath(const char *file_name) {
     }
     if (home_dir) {
         stringAppendString(file_path, sizeof(file_path), home_dir);
+#if defined(EEZ_PLATFORM_CM5_RASPI)        
+        stringAppendString(file_path, sizeof(file_path), "/.bb3_plus");
+#else
         stringAppendString(file_path, sizeof(file_path), sizeof(void*) == 4 ? "/.bb3_plus_sim" : "/.bb3_plus_sim_64bit");
+#endif
         mkdir(file_path, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
         stringAppendString(file_path, sizeof(file_path), "/");
     }
@@ -1362,6 +1367,7 @@ void changePowerState(bool up) {
         if (!autoRecall(profile::RECALL_OPTION_IGNORE_POWER)) {
             io_pins::refresh();
         }
+        g_autoRecallExecuted = true;
     } else {
         powerDown();
 

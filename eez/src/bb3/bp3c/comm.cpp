@@ -130,7 +130,7 @@ TransferResult transfer(int slotIndex, uint8_t *output, uint8_t *input, uint32_t
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return TRANSFER_STATUS_OK;
 #endif
 }
@@ -148,7 +148,7 @@ TransferResult transferDMA(int slotIndex, uint8_t *output, uint8_t *input, uint3
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return TRANSFER_STATUS_OK;
 #endif
 }

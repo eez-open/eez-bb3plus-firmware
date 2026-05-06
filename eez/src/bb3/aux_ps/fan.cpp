@@ -385,7 +385,7 @@ bool test() {
 	g_fanSpeedLastMeasuredTickMs = millis();
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	g_testResult = TEST_OK;
 #endif
 
@@ -566,7 +566,7 @@ void tick() {
 	}
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	g_fanSpeedPWM = updateFanSpeed();
     if (g_fanSpeedPWM != 0) {
         g_rpm = (int)roundf(remap(1.0f * g_fanSpeedPWM, FAN_MIN_PWM, 500, FAN_MAX_PWM, 3200));

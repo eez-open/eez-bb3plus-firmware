@@ -79,7 +79,7 @@ float TempSensor::doRead() {
     }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    return 0;
+    return 25.0;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)

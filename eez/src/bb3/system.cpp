@@ -105,7 +105,7 @@ uint32_t micros() {
 	return (uint32_t)(tc2 * 200);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	return osKernelGetTickCount() * 1000;
 #endif
 }

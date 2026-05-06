@@ -142,8 +142,6 @@ void onEncoder(int counter, bool clicked);
 static void moveToNextFocusCursor();
 static void testIsEncoderEnabledInActivePage();
 
-static bool g_autoRecallExecuted = false;
-
 const uint16_t g_ytGraphStyles[] = {
     STYLE_ID_YT_GRAPH_Y1,
     STYLE_ID_YT_GRAPH_Y2,

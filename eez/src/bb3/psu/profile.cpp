@@ -791,10 +791,12 @@ static struct {
     int recallOptions;
     int *err;
     bool result;
+    bool isDone;
 } g_recallStateParams;
 
 void recallStateFromPsuThread() {
     g_recallStateParams.result = recallState(*g_recallStateParams.profile, g_recallStateParams.lists, g_recallStateParams.recallOptions, g_recallStateParams.err);
+    g_recallStateParams.isDone = true;
 }
 
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err) {
@@ -803,12 +805,16 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
         g_recallStateParams.lists = lists;
         g_recallStateParams.recallOptions = recallOptions;
         g_recallStateParams.err= err;
+        g_recallStateParams.isDone = false;
         sendMessageToPsu(PSU_MESSAGE_RECALL_STATE);
+        while (!g_recallStateParams.isDone) {
+            osDelay(1);
+        }
         return g_recallStateParams.result;
     }
 
     if (!(recallOptions & RECALL_OPTION_IGNORE_POWER)) {
-        if (profile.flags.powerIsUp) {
+        if (true || profile.flags.powerIsUp) {
             if (!powerUp()) {
                 if (err) {
                     *err = SCPI_ERROR_EXECUTION_ERROR;

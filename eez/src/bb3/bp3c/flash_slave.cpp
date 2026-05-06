@@ -407,7 +407,7 @@ bool syncWithSlave(int slotIndex) {
 	}
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return true;
 #endif
 }
@@ -469,7 +469,7 @@ bool eraseAll(int slotIndex) {
 	}
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return true;
 #endif
 }
@@ -568,7 +568,7 @@ bool writeMemory(int slotIndex, uint32_t address, const uint8_t *buffer, uint32_
 	}
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     osDelay(1);
     return true;
 #endif

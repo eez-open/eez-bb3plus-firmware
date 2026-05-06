@@ -41,6 +41,7 @@
 /// Namespace for the everything from the EEZ.
 namespace eez {
 
+extern bool g_autoRecallExecuted;
 extern bool g_autoRecallFinished;
 
 extern TestResult g_masterTestResult;
@@ -48,7 +49,7 @@ extern uint8_t g_numMasterErrors;
 static const size_t MASTER_ERROR_MESSAGE_SIZE = 100;
 extern char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 char *getConfFilePath(const char *file_name);
 #endif
 

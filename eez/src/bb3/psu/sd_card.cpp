@@ -109,7 +109,7 @@ void init() {
     stateTransition(!(usb::isMassStorageActive() && g_selectedMassStorageDevice == 0) && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     stateTransition(EVENT_CARD_PRESENT);
 #endif
 }

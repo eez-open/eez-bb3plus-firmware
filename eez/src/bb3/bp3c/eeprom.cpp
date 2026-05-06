@@ -24,7 +24,7 @@
 #include <i2c.h>
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <stdio.h>
 #endif
 
@@ -92,7 +92,7 @@ bool read(uint8_t slotIndex, uint8_t *buffer, uint16_t bufferSize, uint16_t addr
     return true;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     char fileName[20];
     snprintf(fileName, sizeof(fileName), "EEPROM_SLOT%d.state", slotIndex + 1);
     char *filePath = getConfFilePath(fileName);
@@ -177,7 +177,7 @@ bool write(uint8_t slotIndex, const uint8_t *buffer, uint16_t bufferSize, uint16
     return true;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     char fileName[20];
     snprintf(fileName, sizeof(fileName), "EEPROM_SLOT%d.state", slotIndex + 1);
     char *filePath = getConfFilePath(fileName);
