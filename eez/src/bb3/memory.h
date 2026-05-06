@@ -36,7 +36,7 @@ extern uint8_t *FILE_VIEW_BUFFER;
 #if defined(EEZ_PLATFORM_STM32)
 static const uint32_t FILE_VIEW_BUFFER_SIZE = 768 * 1024;
 #endif
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 static const uint32_t FILE_VIEW_BUFFER_SIZE = 3 * 512 * 1024;
 #endif
 

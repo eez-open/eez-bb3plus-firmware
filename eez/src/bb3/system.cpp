@@ -351,7 +351,7 @@ const char *getSerialNumber() {
 		uint32_t idw2 = HAL_GetUIDw2();
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 		uint32_t idw0 = 0x00000000;
 		uint32_t idw1 = 0x00000000;
 		uint32_t idw2 = 0x00000001;

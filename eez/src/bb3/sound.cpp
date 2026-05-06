@@ -22,7 +22,7 @@
 #include <memory.h>
 #include <assert.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 
 #include <cmath>
 #include <queue>
@@ -150,7 +150,7 @@ enum {
 #if !defined(__EMSCRIPTEN__)
 
 static const float g_clickTune[] = {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     440.0f, 1.0f / 32.0f,
 #else
     860.0f, 0.01f,
@@ -178,7 +178,7 @@ static const float g_powerDownTune[] = {
 
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 static const int16_t g_shutterSamples[] = {
 0, -1, 1, 0, 0, 0, 0, -1, 2, -2, 4, -5, 6, -7, 8, -5, 3, 0, -2, 4,
 -3, 4, -3, 4, -4, 4, 0, -2, 7, -7, 7, -3, 2, 2, -2, 5, -4, 6, -3, 4,
@@ -1446,7 +1446,7 @@ struct Tune {
 	const float *tune;
 	uint32_t sampleRate;
 	float durationBetweenNotesFactor;
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	int16_t *pSamples;
 #elif defined(EEZ_PLATFORM_STM32)
 	uint8_t *pSamples;
@@ -1456,7 +1456,7 @@ struct Tune {
 
 #if !defined(__EMSCRIPTEN__)
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #define SAMPLE_RATE 48000
 #elif defined(EEZ_PLATFORM_STM32)
 #define SAMPLE_RATE 12000
@@ -1464,7 +1464,7 @@ struct Tune {
 
 static Tune g_tunes[] = {
 	{ g_clickTune, SAMPLE_RATE, 1.3f },
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	{ nullptr, 48000, 0, (int16_t *)g_shutterSamples, g_shutterSamplesSize },
 #elif defined(EEZ_PLATFORM_STM32)
 	{ nullptr, 48000, 0, (uint8_t *)g_shutterSamples, g_shutterSamplesSize },
@@ -1484,7 +1484,7 @@ static uint32_t g_currentTuneStartPlayTime;
 
 #define PI 3.14159265f
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 static const uint32_t g_memoryForTuneSamplesSize = 256000;
 int16_t g_memoryForTuneSamples[g_memoryForTuneSamplesSize];
 SDL_AudioDeviceID g_audioDevice;
@@ -1497,7 +1497,7 @@ uint8_t *g_memoryForTuneSamples;
 
 uint32_t g_memoryForTuneSamplesOffset;
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 unsigned int generateTuneSamples(const float *tune, int sampleRate, int16_t *pMemBuffer, float durationBetweenNotesFactor) {
 #elif defined(EEZ_PLATFORM_STM32)
 unsigned int generateTuneSamples(const float *tune, int sampleRate, uint8_t *pMemBuffer, float durationBetweenNotesFactor) {
@@ -1519,7 +1519,7 @@ unsigned int generateTuneSamples(const float *tune, int sampleRate, uint8_t *pMe
         float f = 2 * PI * tune[i] / sampleRate;
 
 		for (unsigned int k = 0; k < duration; k++) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 			*pMemBuffer++ = (int16_t)clamp(32767.5f * sinf(k * f), -32768.0f, 32767.0f);
 #elif defined(EEZ_PLATFORM_STM32)
 			*pMemBuffer++ = (uint8_t)clamp(127.5f + 127.5f * sinf(k * f), 0.0f, 255.0f);
@@ -1559,7 +1559,7 @@ void init() {
 	initTune(g_tunes[POWER_UP_TUNE]);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 	SDL_InitSubSystem(SDL_INIT_AUDIO);
 
 	SDL_AudioSpec desiredSpec;
@@ -1584,7 +1584,7 @@ void startPlay(int iTune) {
 #if !defined(__EMSCRIPTEN__)
     Tune &tuneDef = g_tunes[iTune];
 	initTune(tuneDef);
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     SDL_QueueAudio(g_audioDevice, tuneDef.pSamples, tuneDef.numSamples * 2);
     SDL_PauseAudioDevice(g_audioDevice, 0);
 #elif defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
@@ -1601,7 +1601,7 @@ void startPlay(int iTune) {
 
 void tick() {
 #if !defined(__EMSCRIPTEN__)
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	if (!g_audioDevice) {
 		return;
 	}

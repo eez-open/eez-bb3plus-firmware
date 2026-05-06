@@ -22,7 +22,7 @@
 
 class UARTClass {
 public:
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     void put(int ch);
 #endif
 

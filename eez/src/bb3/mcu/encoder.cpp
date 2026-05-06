@@ -32,7 +32,7 @@
 #include <bb3/sysmcu.h>
 #include <bb3/mcu/button.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR)	
+#if defined(EEZ_PLATFORM_SIMULATOR)	|| defined(EEZ_PLATFORM_CM5_RASPI)
 #include <eez/platform/simulator/events.h>
 #endif
 
@@ -54,7 +54,7 @@ bool g_accelerationEnabled = false;
 float g_range;
 float g_step;
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_simulatorClicked;
 #endif	
 
@@ -77,7 +77,7 @@ void enableAcceleration(bool enable, float range, float step) {
     g_step = step;
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void write(int counter, bool clicked) {
 	g_counter += getAcceleratedCounter(counter);
 	g_simulatorClicked = clicked;
@@ -93,7 +93,7 @@ void write(int counter) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool isButtonPressed() {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return eez::platform::simulator::isMiddleButtonPressed();
 #endif
 
@@ -103,7 +103,7 @@ bool isButtonPressed() {
 }
 
 static bool isButtonClicked() {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return g_simulatorClicked;
 #endif
 

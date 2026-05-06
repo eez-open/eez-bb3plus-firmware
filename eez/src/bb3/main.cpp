@@ -24,7 +24,7 @@ extern "C" void eez_boot(void) {
     eez::boot();
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 #include <assert.h>
 #include <stdio.h>
@@ -90,7 +90,7 @@ void mainTask(void *) {
 
 	EEZ_THREAD_CREATE(consoleInput, consoleInputTask);
 
-    while (true) {
+    while (!eez::g_shutdown) {
         osDelay(1000);
     }
 }

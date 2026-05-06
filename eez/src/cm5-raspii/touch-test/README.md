@@ -1,0 +1,19 @@
+- Schematics: Mainboard (BB3plus mainboard.pdf) and TFT Module (BB3plus DVID TFT display.pdf)
+- Both CM5 Raspi and TFT Module are connected to the Mainboard
+- We are using the following TFT LCD with capacitive touch on TFT Module: [5" IPS TFT LCD Display WVGA 800x4805" IPS TFT LCD Display WVGA 800x480](https://www.buydisplay.com/ips-5-tft-lcd-display-module-wvga-800x480-high-resolution-for-mp4-gps)
+- Capacitive touch controller: GSL1680.pdf
+- Some source code for the capacitive touch controller: sunplus_gslX680.c and gslX680_311_5_F.h
+- Capacitive touch controller is connected on CM5 with I2C:
+    - Pin: 80, Signal: SCL0, Description: I2C clock pin (GPIO39): typically used for camera and display; internal 1.8 kΩ pull-up to CM5_3.3V
+    - Pin: 82, Signal: SDA0, Description: I2C data pin (GPIO38): typically used for camera and display; internal 1.8 kΩ pull-up to CM5_3.3V
+- Is this Capacitive touch controller supported by Raspian OS Kernel? 
+    - If yes touch will be available to all user programs. This would be great.
+    - But, if not is it possible to use it from user space (see sunplus_gslX680.c and gslX680_311_5_F.h) and at least have touch enabled in my own program?
+- There is also TOUCH_WAKE pin which must be set to HIGH through the IOEXP TCA9554A
+    - IOEXP must be configured like this:
+            - Bit 0-3: Key inputs (with pull-up)
+            - Bit 4: Not used (set as input)
+            - Bit 5: Touch IRQ input (with pull-up)
+            - Bit 6: Capacitive Touch WAKE output
+	        - Bit 7: Resistive Touch Enable output (not used)
+- There is also CM5 compatible board with STM32H7. For this board I already implemented touch support. You can find the relevant source code in touch/CM5-STM32H7. We will use this source code as reference for the CM5 Raspi implementation.

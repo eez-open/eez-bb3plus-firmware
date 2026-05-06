@@ -29,7 +29,7 @@
 namespace eez {
 namespace uart {
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 typedef enum 
 {
   HAL_OK       = 0x00U,

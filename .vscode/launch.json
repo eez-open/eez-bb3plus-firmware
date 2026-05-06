@@ -61,6 +61,39 @@
                     "symbolFileName": "${workspaceFolder}/Appli/build/eez-bb3plus-cm5-firmware_Appli.elf"
                 }
             ]
+        },
+        {
+            "type": "cppdbg",
+            "request": "launch",
+            "name": "CM5 Raspberry Pi: bb3-plus (Local TFT)",
+            "program": "${workspaceFolder}/eez/src/cm5-raspii/build/bb3-plus",
+            "cwd": "${workspaceFolder}/eez/src/cm5-raspii/build",
+            "stopAtEntry": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "externalConsole": false,
+            "environment": [
+                { "name": "XDG_RUNTIME_DIR", "value": "/run/user/1000" },
+                { "name": "WAYLAND_DISPLAY", "value": "wayland-0" },
+                { "name": "DISPLAY", "value": ":0" },
+                { "name": "SDL_VIDEODRIVER", "value": "wayland" }
+            ]
+        },
+        {
+            "type": "cppdbg",
+            "request": "launch",
+            "name": "CM5 Raspberry Pi: bb3-plus (X11 Forwarding)",
+            "program": "${workspaceFolder}/eez/src/cm5-raspii/build/bb3-plus",
+            "cwd": "${workspaceFolder}/eez/src/cm5-raspii/build",
+            "stopAtEntry": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "externalConsole": false,
+            "environment": [
+                { "name": "DISPLAY", "value": "localhost:10.0" },
+                { "name": "XAUTHORITY", "value": "/home/envox/.Xauthority" },
+                { "name": "SDL_VIDEODRIVER", "value": "x11" }
+            ]
         }
     ]
 }

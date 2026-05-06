@@ -63,8 +63,11 @@ include_directories(
     ../micropython
     ../micropython/ports/bb3
     ../bb3/libs/mqtt
-    ../simulator/win32
 )
+
+if(WIN32)
+    include_directories(../simulator/win32)
+endif()
 
 set(src_files)
 set(header_files)

@@ -56,10 +56,14 @@ extern "C" DMA2D_HandleTypeDef hdma2d_eval;
 
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
 #include <SDL.h>
 #include <SDL_image.h>
 #include <string>
+#endif
+
+#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
+#include <layer_shell_display.h>
 #endif
 
 #if DISPLAY_BPP == 16
@@ -172,7 +176,7 @@ static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x, int y, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || (defined(EEZ_PLATFORM_STM32) && DISPLAY_BPP == 16)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || (defined(EEZ_PLATFORM_STM32) && DISPLAY_BPP == 16) || defined(EEZ_PLATFORM_CM5_RASPI)
 static uint32_t color16to32(uint16_t color, uint8_t opacity = 255) {
     uint32_t color32;
     ((uint8_t *)&color32)[0] = RGB565_COLOR_TO_R(color);
@@ -414,7 +418,7 @@ void update() {
 			}
 		#endif
 
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_CM5_RASPI)
 		#if EEZ_OPTION_THREADS
         	osDelay(16);
         	sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_DISPLAY_VSYNC, 0, 0);
@@ -1387,7 +1391,7 @@ int getCursorXPosition(int cursorPosition, const char *text, int textLength, int
     return x;
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
 static SDL_Window *g_mainWindow;
 static SDL_Renderer *g_renderer;
 
@@ -1413,21 +1417,36 @@ static bool g_waitDMA;
 #endif
 
 static void initDriver() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 
-#if EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
+    eez::cm5::initLayerShellDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT);
+#elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        printf("SDL video could not initialize! SDL Error: %s\n", SDL_GetError());
+        return;
+    }
+
     // Set texture filtering to linear
     if (!SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1")) {
         printf("Warning: Linear texture filtering not enabled!");
     }
 
     // Create window
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    g_mainWindow = SDL_CreateWindow(TITLE, 0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT, SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS);
+#else
     g_mainWindow = SDL_CreateWindow(TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, DISPLAY_WIDTH, DISPLAY_HEIGHT, SDL_WINDOW_HIDDEN);
+#endif
 
     if (g_mainWindow == NULL) {
         printf("Window could not be created! SDL Error: %s\n", SDL_GetError());
         return;
     }
+
+// #if defined(EEZ_PLATFORM_CM5_RASPI)
+//     SDL_SetWindowPosition(g_mainWindow, 0, 0);
+// #endif
 
     // Create renderer
     g_renderer = SDL_CreateRenderer(g_mainWindow, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
@@ -1448,7 +1467,7 @@ static void initDriver() {
         // Set icon
         SDL_Surface *iconSurface = IMG_Load(getFullPath("images", ICON).c_str());
         if (!iconSurface) {
-            printf("Failed to load icon! SDL Error: %s\n", SDL_GetError());
+            printf("Warning: Failed to load icon! SDL Error: %s\n", SDL_GetError());
         } else {
             SDL_SetWindowIcon(g_mainWindow, iconSurface);
             SDL_FreeSurface(iconSurface);
@@ -1478,9 +1497,11 @@ static void initDriver() {
 }
 
 static void syncBuffer() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 
-#if EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
+    eez::cm5::presentLayerShellDisplay((const uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+#elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
     if (!g_mainWindow) {
 		return;
     }
@@ -1530,7 +1551,7 @@ static void bitBltRGB888(uint16_t *src, uint8_t *dst, int x, int y, int width, i
 #endif
 
 static void copySyncedBufferToScreenshotBuffer() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 
     auto appContext = getAppContextFromId(APP_CONTEXT_ID_DEVICE);
     uint8_t *src = (uint8_t *)(g_renderBuffer + appContext->rect.y * DISPLAY_WIDTH + appContext->rect.x);
@@ -1774,7 +1795,7 @@ void bitBlt(uint16_t *src, uint16_t *dst, int x, int y, int width, int height, i
 #endif
 
 void getPixel(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     uint8_t *dest = (uint8_t *)(g_renderBuffer + y * DISPLAY_WIDTH + x);
     *r = dest[0];
     *g = dest[1];
@@ -1798,7 +1819,7 @@ void getPixel(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
 
 
 void startPixelsDraw() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -1807,7 +1828,7 @@ void startPixelsDraw() {
 }
 
 void drawPixel(int x, int y) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     *(g_renderBuffer + y * DISPLAY_WIDTH + x) = g_fc;
 #endif
 
@@ -1827,7 +1848,7 @@ void drawPixel(int x, int y) {
 }
 
 void drawPixel(int x, int y, uint8_t opacity) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     auto dest = g_renderBuffer + y * DISPLAY_WIDTH + x;
 
     uint32_t srcColor = (g_fc & 0x00FFFFFF) | (opacity << 24);
@@ -1868,7 +1889,7 @@ void endPixelsDraw() {
 }
 
 void fillRect(int x1, int y1, int x2, int y2) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint32_t *dst = g_renderBuffer + y1 * DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
     if (width <= 0) {
@@ -1913,7 +1934,7 @@ void fillRect(int x1, int y1, int x2, int y2) {
 }
 
 void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     uint32_t *dst = (uint32_t *)dstBuffer + y1 * DISPLAY_WIDTH + x1;
     int nl = DISPLAY_WIDTH - (x2 - x1 + 1);
     for (int y = y1; y <= y2; y++) {
@@ -1932,7 +1953,7 @@ void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
 }
 
 void bitBlt(int x1, int y1, int x2, int y2, int dstx, int dsty) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     int width = x2 - x1 + 1;
 
     uint32_t *src = g_renderBuffer + y1 * DISPLAY_WIDTH + x1;
@@ -1960,7 +1981,7 @@ void bitBlt(void *src, int x1, int y1, int x2, int y2) {
 }
 
 void bitBlt(void *src, void *dst, int x1, int y1, int x2, int y2) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     for (int y = y1; y <= y2; ++y) {
         for (int x = x1; x <= x2; ++x) {
             int i = y * DISPLAY_WIDTH + x;
@@ -1981,7 +2002,7 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
         dst = g_renderBuffer;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (opacity == 255) {
         for (int y = 0; y < sh; ++y) {
             for (int x = 0; x < sw; ++x) {
@@ -2049,7 +2070,7 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
 }
 
 void drawBitmap(Image *image, int x, int y) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     uint32_t *dst = g_renderBuffer + y * DISPLAY_WIDTH + x;
     int nlDst = DISPLAY_WIDTH - image->width;
 
@@ -2099,7 +2120,7 @@ void drawBitmap(Image *image, int x, int y) {
 }
 
 static void drawStrInit() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -2139,7 +2160,7 @@ static void drawStrInit() {
 }
 
 static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x_glyph, int y_glyph, int width, int height) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     // glyph->pixels + offset + iStartByte, glyph->width - width, x_glyph, y_glyph, width,height
     // const gui::GlyphData &glyph, int x_glyph, int y_glyph, int width, int height, int offset, int iStartByte
 

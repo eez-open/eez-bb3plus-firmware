@@ -20,7 +20,7 @@
 
 #include <stdint.h>
 
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_STM32)
+#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_STM32) && !defined(EEZ_PLATFORM_CM5_RASPI)
 #define EEZ_PLATFORM_STM32
 #endif
 

@@ -97,7 +97,7 @@ EEZ_THREAD_DECLARE(highPriority, AboveNormal, 4 * 1024);
 #define HIGH_PRIORITY_QUEUE_SIZE 50
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #define HIGH_PRIORITY_QUEUE_SIZE 100
 #endif
 

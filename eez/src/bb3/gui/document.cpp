@@ -27,7 +27,7 @@
 namespace eez {
 namespace gui {
     
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 DataOperationsFunction g_dataOperationsFunctions[] = {
     data_none,

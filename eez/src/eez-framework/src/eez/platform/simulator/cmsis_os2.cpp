@@ -10,7 +10,7 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 #ifndef __EMSCRIPTEN__
 #include <chrono>

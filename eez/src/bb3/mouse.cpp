@@ -184,7 +184,7 @@ void onMouseEvent(USBH_HandleTypeDef *phost) {
 }
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void onMouseEvent(bool mouseButton1IsPressed, int mouseX, int mouseY) {
     g_mouseInfo.x = mouseX;
     g_mouseInfo.y = mouseY;

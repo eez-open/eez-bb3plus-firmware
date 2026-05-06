@@ -41,7 +41,7 @@ extern ip4_addr_t netmask;
 extern ip4_addr_t gw;
 #endif // EEZ_PLATFORM_STM32
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
 #undef INPUT
 #undef OUTPUT
@@ -104,7 +104,7 @@ EEZ_THREAD_DECLARE(ethernet, Normal, 2048);
 #if defined(EEZ_PLATFORM_STM32)
 #define ETHERNET_MESSAGE_QUEUE_SIZE 20
 #endif
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #define ETHERNET_MESSAGE_QUEUE_SIZE 100
 #endif
 
@@ -465,7 +465,7 @@ void onIdle() {
 }
 #endif // EEZ_PLATFORM_STM32
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 #define INPUT_BUFFER_SIZE 1024
 
 static uint16_t g_scpiPort;
@@ -1020,7 +1020,7 @@ IPAddress localIP() {
     return IPAddress(gnetif.ip_addr.addr);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
 #endif
 }
@@ -1030,7 +1030,7 @@ IPAddress subnetMask() {
     return IPAddress(gnetif.netmask.addr);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
 #endif
 }
@@ -1040,7 +1040,7 @@ IPAddress gatewayIP() {
     return IPAddress(gnetif.gw.addr);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
 #endif
 }
@@ -1050,7 +1050,7 @@ IPAddress dnsServerIP() {
     return IPAddress();
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
 #endif
 }
@@ -1126,7 +1126,7 @@ fail1:
 	length = 0;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     *buffer = inputBuffer;
     *length = inputBufferLength;
 #endif
@@ -1144,7 +1144,7 @@ void releaseInputBuffer(
 	inbuf = nullptr;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
     inputBufferLength = 0;
 #endif
 
@@ -1180,7 +1180,7 @@ int writeScpiBuffer(const char *buffer, uint32_t length) {
     return length;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
     int numWritten = write(g_scpiClientSocket, buffer, length);
     osDelay(1);
     return numWritten;
@@ -1219,7 +1219,7 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length) {
     return length;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
     int numWritten = write(g_debuggerClientSocket, buffer, length);
     osDelay(1);
     return numWritten;
@@ -1240,7 +1240,7 @@ void disconnectClients() {
 	g_debuggerClientConnection = nullptr;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
     stop(g_scpiClientSocket);
     stop(g_debuggerClientSocket);
 #endif    

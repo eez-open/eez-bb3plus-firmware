@@ -117,7 +117,7 @@ enum TransferResult {
 struct DcmChannel : public Channel {
     bool outputEnable;
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint16_t uSet;
 	uint16_t iSet;
 #endif
@@ -1123,24 +1123,49 @@ void DcmModule::tick(uint8_t slotIndex) {
 
 namespace gui {
 
+static DcmChannel *getDcmChannel(const WidgetCursor &widgetCursor) {
+    auto cursor = widgetCursor.cursor;
+    int iChannel = cursor >= 0 && cursor < CH_NUM ? cursor : (g_channel ? g_channel->channelIndex : -1);
+    if (iChannel >= 0 && iChannel < CH_NUM) {
+        return (DcmChannel *)Channel::g_channels[iChannel];
+    }
+    return (DcmChannel *)g_channel;
+}
+
+static DcmModule *getDcmModule(const WidgetCursor &widgetCursor) {
+    DcmChannel *channel = getDcmChannel(widgetCursor);
+    int slotIndex = channel ? channel->slotIndex : g_selectedSlotIndex;
+    if (slotIndex >= 0 && slotIndex < NUM_SLOTS && g_slots[slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+        return (DcmModule *)g_slots[slotIndex];
+    }
+    return nullptr;
+}
+
 void data_dib_dcm224_slot_2ch_ch1_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    data_channel_index(Channel::get(cursor), operation, widgetCursor, value);
+    if (cursor >= 0 && cursor < CH_NUM && Channel::g_channels[cursor]) {
+        data_channel_index(Channel::get(cursor), operation, widgetCursor, value);
+    }
 }
 
 void data_dib_dcm224_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    data_channel_index(Channel::get(persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && Channel::get(cursor).subchannelIndex == 1 ? cursor - 1 : cursor + 1), operation, widgetCursor, value);
+    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && Channel::get(cursor).subchannelIndex == 1 ? cursor - 1 : cursor + 1;
+    if (ch2Index >= 0 && ch2Index < CH_NUM && Channel::g_channels[ch2Index]) {
+        data_channel_index(Channel::get(ch2Index), operation, widgetCursor, value);
+    }
 }
 
 void data_dib_dcm224_slot_def_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        Channel &channel = Channel::get(cursor);
-        int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
-        value = channel.isOutputEnabled() ? 
-            (isVert ? PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_VERT_ON : PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_HORZ_ON) :
-            (isVert ? PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_VERT_OFF : PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_HORZ_OFF);
+        if (cursor >= 0 && cursor < CH_NUM && Channel::g_channels[cursor]) {
+            Channel &channel = Channel::get(cursor);
+            int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
+            value = channel.isOutputEnabled() ? 
+                (isVert ? PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_VERT_ON : PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_HORZ_ON) :
+                (isVert ? PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_VERT_OFF : PAGE_ID_DIB_DCM224_SLOT_DEF_2CH_HORZ_OFF);
+        }
     }
 }
 
@@ -1150,8 +1175,8 @@ void data_dib_dcm224_pwm_enabled(DataOperationEnum operation, const WidgetCursor
         if (page) {
             value = page->m_pwmEnabled;
         } else {
-            DcmChannel *channel = (DcmChannel *)g_channel;
-            value = channel->pwmEnabled;
+            DcmChannel *channel = getDcmChannel(widgetCursor);
+            value = channel ? channel->pwmEnabled : false;
         }
     }
 }
@@ -1168,8 +1193,8 @@ void data_dib_dcm224_pwm_frequency(DataOperationEnum operation, const WidgetCurs
             if (page) {
                 value = MakeValue(page->m_pwmFrequency, UNIT_HERTZ);
             } else {
-                DcmChannel *channel = (DcmChannel *)g_channel;
-                value = MakeValue(channel->pwmFrequency, UNIT_HERTZ);
+                DcmChannel *channel = getDcmChannel(widgetCursor);
+                value = channel ? MakeValue(channel->pwmFrequency, UNIT_HERTZ) : MakeValue(0.0f, UNIT_HERTZ);
             }
         }
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
@@ -1189,8 +1214,10 @@ void data_dib_dcm224_pwm_frequency(DataOperationEnum operation, const WidgetCurs
         if (page) {
             page->m_pwmFrequency = value.getFloat();
         } else {
-            DcmChannel *channel = (DcmChannel *)g_channel;
-            channel->pwmFrequency = value.getFloat();
+            DcmChannel *channel = getDcmChannel(widgetCursor);
+            if (channel) {
+                channel->pwmFrequency = value.getFloat();
+            }
         }
     } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
         static float values[] = { 1.0f, 100.0f, 500.0f, 1000.0f };
@@ -1204,7 +1231,8 @@ void data_dib_dcm224_pwm_frequency(DataOperationEnum operation, const WidgetCurs
         stepValues->encoderSettings.accelerationEnabled = true;
 
         ChSettingsAdvOptionsPage *page = (ChSettingsAdvOptionsPage *)getPage(PAGE_ID_DIB_DCM224_CH_SETTINGS_ADV_OPTIONS);
-        float fvalue = page && page->getDirty() ? page->m_pwmFrequency : ((DcmChannel *)g_channel)->pwmFrequency;
+        DcmChannel *channel = getDcmChannel(widgetCursor);
+        float fvalue = page && page->getDirty() ? page->m_pwmFrequency : (channel ? channel->pwmFrequency : 1.0f);
         float step = MAX(powf(10.0f, floorf(log10f(fabsf(fvalue))) - 1), 0.001f);
 
         stepValues->encoderSettings.range = step * 5.0f;
@@ -1220,7 +1248,7 @@ void data_dib_dcm224_pwm_frequency(DataOperationEnum operation, const WidgetCurs
 
 void data_dib_dcm224_pwm_duty(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_IO_PIN_PWM_DUTY;
+        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DIB_DCM224_PWM_DUTY;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             value = g_focusEditValue;
         } else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
@@ -1230,8 +1258,8 @@ void data_dib_dcm224_pwm_duty(DataOperationEnum operation, const WidgetCursor &w
             if (page) {
                 value = MakeValue(page->m_pwmDuty, UNIT_PERCENT);
             } else {
-                auto channel = (DcmChannel *)g_channel;
-                value = MakeValue(channel->pwmDuty, UNIT_PERCENT);
+                auto channel = getDcmChannel(widgetCursor);
+                value = channel ? MakeValue(channel->pwmDuty, UNIT_PERCENT) : MakeValue(0.0f, UNIT_PERCENT);
             }
         }
     } else if (operation == DATA_OPERATION_GET_MIN) {
@@ -1249,8 +1277,10 @@ void data_dib_dcm224_pwm_duty(DataOperationEnum operation, const WidgetCursor &w
         if (page) {
             page->m_pwmDuty = value.getFloat();
         } else {
-            auto channel = (DcmChannel *)g_channel;
-            channel->pwmDuty = value.getFloat();
+            auto channel = getDcmChannel(widgetCursor);
+            if (channel) {
+                channel->pwmDuty = value.getFloat();
+            }
         }
     } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
         static float values[] = { 0.1f, 0.5f, 1.0f, 5.0f };
@@ -1285,8 +1315,8 @@ void data_dib_dcm224_counterphase_frequency(DataOperationEnum operation, const W
             if (page) {
                 value = MakeValue(page->m_counterphaseFrequency, UNIT_HERTZ);
             } else {
-                auto module = (DcmModule *)g_slots[g_selectedSlotIndex];
-                value = MakeValue(module->counterphaseFrequency, UNIT_HERTZ);
+                auto module = getDcmModule(widgetCursor);
+                value = module ? MakeValue(module->counterphaseFrequency, UNIT_HERTZ) : MakeValue(0.0f, UNIT_HERTZ);
             }
         }
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
@@ -1306,8 +1336,10 @@ void data_dib_dcm224_counterphase_frequency(DataOperationEnum operation, const W
         if (page) {
             page->m_counterphaseFrequency = value.getFloat();
         } else {
-            auto module = (DcmModule *)g_slots[g_selectedSlotIndex];
-            module->counterphaseFrequency = value.getFloat();
+            auto module = getDcmModule(widgetCursor);
+            if (module) {
+                module->counterphaseFrequency = value.getFloat();
+            }
         }
     } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
         static float values[] = { 1.0f, 100.0f, 1000.0f, 10000.0f };
@@ -1321,7 +1353,8 @@ void data_dib_dcm224_counterphase_frequency(DataOperationEnum operation, const W
         stepValues->encoderSettings.accelerationEnabled = true;
 
         ChSettingsAdvOptionsPage *page = (ChSettingsAdvOptionsPage *)getPage(PAGE_ID_DIB_DCM224_CH_SETTINGS_ADV_OPTIONS);
-        float fvalue = page ? page->m_counterphaseFrequency : ((DcmModule *)g_slots[g_selectedSlotIndex])->counterphaseFrequency;
+        auto module = getDcmModule(widgetCursor);
+        float fvalue = page ? page->m_counterphaseFrequency : (module ? module->counterphaseFrequency : 1000.0f);
         float step = MAX(powf(10.0f, floorf(log10f(fabsf(fvalue))) - 1), 0.001f);
 
         stepValues->encoderSettings.range = step * 5.0f;
@@ -1341,20 +1374,24 @@ void data_dib_dcm224_counterphase_dithering(DataOperationEnum operation, const W
         if (page && page->getDirty()) {
             value = page->m_counterphaseDithering ? 1 : 0;
         } else {
-            auto module = (DcmModule *)g_slots[g_selectedSlotIndex];
-            value = module->counterphaseDithering ? 1 : 0;
+            auto module = getDcmModule(widgetCursor);
+            value = (module && module->counterphaseDithering) ? 1 : 0;
         }
     }
 }
 
 void action_dib_dcm224_ch_settings_adv_toggle_counterphase_dithering() {
     ChSettingsAdvOptionsPage *page = (ChSettingsAdvOptionsPage *)getPage(PAGE_ID_DIB_DCM224_CH_SETTINGS_ADV_OPTIONS);
-    page->m_counterphaseDithering = !page->m_counterphaseDithering;
+    if (page) {
+        page->m_counterphaseDithering = !page->m_counterphaseDithering;
+    }
 }
 
 void action_dib_dcm224_ch_settings_adv_toggle_pwm_enabled() {
     ChSettingsAdvOptionsPage *page = (ChSettingsAdvOptionsPage *)getPage(PAGE_ID_DIB_DCM224_CH_SETTINGS_ADV_OPTIONS);
-    page->m_pwmEnabled = !page->m_pwmEnabled;
+    if (page) {
+        page->m_pwmEnabled = !page->m_pwmEnabled;
+    }
 }
 
 } // namespace gui

@@ -78,7 +78,7 @@
 #include <bb3/bp3c/eeprom.h>
 #include <bb3/bp3c/flash_slave.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 // for home directory (see getConfFilePath)
 #ifdef _WIN32
@@ -114,7 +114,7 @@ TestResult g_masterTestResult;
 uint8_t g_numMasterErrors;
 char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 char *getConfFilePath(const char *file_name) {
     static char file_path[1024];

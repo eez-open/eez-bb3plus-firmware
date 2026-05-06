@@ -164,7 +164,7 @@ void onKeyboardEvent(USBH_HandleTypeDef *phost) {
 }
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
 void onKeyboardEvent(SDL_KeyboardEvent *key) {
     uint8_t mod = 
         (key->keysym.mod & KMOD_LCTRL ? KEY_MOD_LCTRL : 0) |

@@ -25,7 +25,7 @@
 
 namespace eez {
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__)) && !defined(EEZ_FOR_LVGL) && !defined(EEZ_DASHBOARD_API)
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(EEZ_FOR_LVGL) && !defined(EEZ_DASHBOARD_API)
 uint8_t g_memory[MEMORY_SIZE] = { 0 };
 #endif
 

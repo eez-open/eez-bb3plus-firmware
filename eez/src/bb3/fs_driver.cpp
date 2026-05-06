@@ -84,6 +84,10 @@ bool isDriverLinked(int slotIndex) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     return g_diskDriverLinked[slotIndex];
 #endif
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    return false;
+#endif
 }
 
 void LinkDriver(int slotIndex) {

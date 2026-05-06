@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 
+
+
 #if defined(EEZ_PLATFORM_STM32)
 static const uint32_t DISPLAY_WIDTH = 800;
 static const uint32_t DISPLAY_HEIGHT = 480;
@@ -35,6 +37,8 @@ static const uint32_t DISPLAY_HEIGHT = 480;
 
 #endif
 
+
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
 static const uint32_t DISPLAY_WIDTH = 1840;
 static const uint32_t DISPLAY_HEIGHT = 862;
@@ -48,6 +52,24 @@ static const uint32_t DISPLAY_HEIGHT = 862;
 static const char *TITLE = "BB3+ Firmware Simulator";
 static const char *ICON = "eez.png";
 #endif
+
+
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+static const uint32_t DISPLAY_WIDTH = 800;
+static const uint32_t DISPLAY_HEIGHT = 480;
+
+// RGB888
+#define DISPLAY_BPP 32
+
+#define CONF_MEMORY_SIZE 128 * 1024 * 1024
+#define CONF_MAX_DECOMPRESSED_ASSETS_SIZE  16 * 1024 * 1024
+
+static const char *TITLE = "BB3+ Firmware";
+static const char *ICON = "eez.png";
+#endif
+
+
 
 #define MAX_NUM_OF_Y_AXES 18
 #define MAX_NUM_OF_Y_VALUES MAX_NUM_OF_Y_AXES
@@ -135,7 +157,7 @@ static const char *ICON = "eez.png";
 #if defined(EEZ_PLATFORM_STM32)
 static const uint32_t GUI_STATE_BUFFER_SIZE = 64 * 1024;
 #endif
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #endif
 
@@ -158,7 +180,7 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define EEZ_OPTION_GUI 1
 #define OPTION_SCPI 1
 // #define HAVE_STRTOLL
-#define HAVE_STDBOOL
+// #define HAVE_STDBOOL
 #ifndef SCPI_USER_CONFIG
 #define SCPI_USER_CONFIG 1
 #endif

@@ -81,6 +81,9 @@
 #include <bb3/sysmcu.h>
 #include <bb3/platform/stm32/CM5-H7.h>
 
+#include <atomic>
+#include <cstdlib>
+
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -92,7 +95,7 @@ namespace eez {
 bool g_isBooted;
 bool g_bootTestSuccess;
 bool g_shutdownInProgress;
-bool g_shutdown;
+std::atomic_bool g_shutdown;
 
 void boot() {
     eez::bb3::initMemory();
@@ -535,17 +538,25 @@ void shutdown() {
         NVIC_SystemReset();
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
         psu::gui::showShutdownPage();
 #endif
 
         g_shutdown = true;
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    std::_Exit(EXIT_SUCCESS);
+#endif
     } else {
         psu::gui::showShutdownPage();
 
         osDelay(100);
 
         g_shutdown = true;
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    std::_Exit(EXIT_SUCCESS);
+#endif
 
 #if defined(EEZ_PLATFORM_STM32)
         while (1) {

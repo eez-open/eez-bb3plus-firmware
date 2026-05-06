@@ -38,7 +38,7 @@ void read(int &counter, bool &clicked);
 
 void enableAcceleration(bool enable, float range = DEFAULT_ENCODER_RANGE, float step = DEFAULT_ENCODER_STEP);
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFFORM_CM5_RASPI)
 void write(int counter, bool clicked);
 void setButtonState(bool pressed);
 #endif

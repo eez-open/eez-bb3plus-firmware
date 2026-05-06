@@ -65,7 +65,7 @@
 #include <bb3/bp3c/flash_slave.h>
 #include <bb3/bp3c/io_exp.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 #include <bb3/platform/simulator/front_panel.h>
 #endif
 
@@ -905,7 +905,7 @@ void action_ntp_edit_server() {
     ((SysSettingsDateTimePage *)getActivePage())->editNtpServer();
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 
 void onSimulatorLoadSet(float value) {
 	g_frontPanelAppContext.popPage();
@@ -1087,7 +1087,7 @@ void action_select_user_switch_action() {
     }
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 
 void onSetModuleType(uint16_t moduleType) {
     g_frontPanelAppContext.popPage();

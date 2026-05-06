@@ -69,7 +69,7 @@ static bool g_jpegInitialized;
 
 #else
 
-#ifndef EEZ_PLATFORM_SIMULATOR
+#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 #define NJ_USE_LIBC 0
 #define NJ_USE_WIN32 0
 extern "C" {

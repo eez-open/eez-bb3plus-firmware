@@ -24,7 +24,7 @@
 namespace eez {
 namespace gui {
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 enum DataEnum {
     DATA_ID_NONE = 0,

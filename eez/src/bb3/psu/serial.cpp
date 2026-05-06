@@ -22,7 +22,7 @@
 #include "usbd_cdc_if.h"
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <stdio.h>
 #include <string.h>
 #endif
@@ -40,7 +40,7 @@ uint8_t *g_buffer;
 uint32_t g_length;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 uint8_t g_serialInputChars[LOW_PRIORITY_THREAD_QUEUE_SIZE + 1];
 int g_serialInputCharPosition = 0;
 #endif
@@ -68,7 +68,7 @@ extern "C" void notifySerialInput(uint8_t *buffer, uint32_t length) {
 extern USBD_HandleTypeDef hUsbDeviceHS;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void UARTClass::put(int ch) {
     g_serialInputChars[g_serialInputCharPosition] = ch;
     
@@ -85,7 +85,7 @@ void UARTClass::getInputBuffer(int bufferPosition, uint8_t **buffer, uint32_t *l
     *length = g_length;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     *buffer = &g_serialInputChars[bufferPosition];
     *length = 1;
 #endif
@@ -103,7 +103,7 @@ int UARTClass::write(const char *buffer, int size) {
     return size;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return fwrite(buffer, 1, size, stdout);
 #endif
 }
@@ -119,7 +119,7 @@ int UARTClass::println(const char *data) {
     return write(buffer, size);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%s\n", data);
 #endif
 }
@@ -131,7 +131,7 @@ int UARTClass::print(int value) {
     return write(buffer, size);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%d", value);
 #endif
 }
@@ -143,7 +143,7 @@ int UARTClass::println(int value) {
     return write(buffer, size);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%d\n", value);
 #endif
 }
@@ -156,7 +156,7 @@ int UARTClass::print(float value, int numDigits) {
     return write(buffer, size);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%f", value);
 #endif
 }
@@ -169,7 +169,7 @@ int UARTClass::println(float value, int numDigits) {
     return write(buffer, size);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%f\n", value);
 #endif
 }

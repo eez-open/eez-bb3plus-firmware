@@ -78,6 +78,10 @@ float TempSensor::doRead() {
         return NAN;
     }
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    return 0;
+#endif
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
     return simulator::getTemperature(type);
 #endif

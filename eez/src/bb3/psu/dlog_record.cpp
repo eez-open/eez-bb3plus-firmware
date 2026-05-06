@@ -282,7 +282,7 @@ static void log() {
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint32_t tickCountMs = millis();
 #endif
 

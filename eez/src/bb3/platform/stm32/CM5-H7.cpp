@@ -28,7 +28,7 @@ void touch_init(void);
 void rgb_to_hdmi_init(void);
 #endif
 
-#ifdef EEZ_PLATFORM_SIMULATOR
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_mouse_pressed;
 int g_mouse_x;
 int g_mouse_y;
