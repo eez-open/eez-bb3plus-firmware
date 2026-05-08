@@ -151,7 +151,7 @@ void AnalogDigitalConverter::start(AdcDataType adcDataType_) {
 }
 
 float AnalogDigitalConverter::read() {
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)  
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (adcDataType == ADC_DATA_TYPE_U_MON) {
         return remap(g_ch1_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
     }
@@ -187,7 +187,7 @@ float AnalogDigitalConverter::read() {
 }
 
 void AnalogDigitalConverter::readAllRegisters(uint8_t registers[]) {
-#if defined(EEZ_PLATFORM_STM32)    
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)   
 #endif
 }
 

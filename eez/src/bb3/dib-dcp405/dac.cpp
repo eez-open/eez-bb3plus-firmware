@@ -73,7 +73,7 @@ void DigitalAnalogConverter::setVoltage(float value, RampOption rampOption) {
     g_uSet[channel.channelIndex] = value;
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_ch1_u_set = (uint32_t)remap(value, 0, 0, 40.0f, 65535);
 #endif
 }
@@ -84,7 +84,7 @@ void DigitalAnalogConverter::setDacVoltage(uint16_t value) {
     g_uSet[channel.channelIndex] = remap(value, (float)DAC_MIN, channel.params.U_MIN, (float)DAC_MAX, channel.params.U_MAX);
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_ch1_u_set = value;
 #endif
 }
@@ -95,7 +95,7 @@ void DigitalAnalogConverter::setCurrent(float value, RampOption rampOption) {
     g_iSet[channel.channelIndex] = value;
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_ch1_i_set = (uint32_t)remap(value, 0, 0, 5.0f, 65535);
 #endif
 }
@@ -106,7 +106,7 @@ void DigitalAnalogConverter::setDacCurrent(uint16_t value) {
     g_iSet[channel.channelIndex] = remap(value, (float)DAC_MIN, channel.params.I_MIN, (float)DAC_MAX, channel.getDualRangeMax());
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_ch1_i_set = value;
 #endif
 }

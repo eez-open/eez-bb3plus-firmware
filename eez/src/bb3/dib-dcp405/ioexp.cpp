@@ -45,7 +45,7 @@ bool IOExpander::test() {
 }
 
 void IOExpander::tick() {
-#if defined(EEZ_PLATFORM_STM32)    
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     gpio |= 1 << IOExpander::IO_BIT_IN_PWRGOOD;
     gpio |= 1 << IOExpander::IO_BIT_IN_RPOL;
 

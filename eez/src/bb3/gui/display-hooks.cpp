@@ -78,7 +78,7 @@ void turnOnDisplayStartHook() {
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
    g_displayState = ON;
 #endif
 }
@@ -113,7 +113,7 @@ void turnOnDisplayTickHook() {
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #endif
 }
 
@@ -140,7 +140,7 @@ void turnOffDisplayStartHook() {
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_displayState = OFF;
 #endif
 }

@@ -49,7 +49,7 @@ static const uint32_t DISPLAY_HEIGHT = 862;
 #define CONF_MEMORY_SIZE 128 * 1024 * 1024
 #define CONF_MAX_DECOMPRESSED_ASSETS_SIZE  16 * 1024 * 1024
 
-static const char *TITLE = "BB3+ Firmware Simulator";
+static const char *TITLE = "BB3+ Simulator";
 static const char *ICON = "eez.png";
 #endif
 
@@ -65,7 +65,7 @@ static const uint32_t DISPLAY_HEIGHT = 480;
 #define CONF_MEMORY_SIZE 128 * 1024 * 1024
 #define CONF_MAX_DECOMPRESSED_ASSETS_SIZE  16 * 1024 * 1024
 
-static const char *TITLE = "BB3+ Firmware";
+static const char *TITLE = "BB3+";
 static const char *ICON = "eez.png";
 #endif
 

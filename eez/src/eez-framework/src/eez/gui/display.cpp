@@ -12,6 +12,7 @@
 
 #if EEZ_OPTION_GUI
 
+#include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -700,6 +701,7 @@ void endRendering() {
         } else if (g_syncedBuffer == g_renderBuffer2) {
             bitBlt(g_renderBuffer2, 0, 0, getDisplayWidth() - 1, getDisplayHeight() - 1);
         }
+        clearDirty();
     }
 }
 
@@ -1394,6 +1396,8 @@ int getCursorXPosition(int cursorPosition, const char *text, int textLength, int
 #if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
 static SDL_Window *g_mainWindow;
 static SDL_Renderer *g_renderer;
+static SDL_Texture *g_texture;
+static bool g_textureInitialized;
 
 // heuristics to find resource file
 std::string getFullPath(std::string category, std::string path) {
@@ -1456,6 +1460,18 @@ static void initDriver() {
         return;
     }
 
+    SDL_RendererInfo rendererInfo;
+    if (SDL_GetRendererInfo(g_renderer, &rendererInfo) == 0) {
+        printf("SDL renderer: %s (%s)\n", rendererInfo.name, (rendererInfo.flags & SDL_RENDERER_PRESENTVSYNC) ? "VSYNC enabled" : "VSYNC unavailable");
+    }
+
+    g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    if (g_texture == NULL) {
+        printf("Streaming texture could not be created! SDL Error: %s\n", SDL_GetError());
+        return;
+    }
+    SDL_SetTextureBlendMode(g_texture, SDL_BLENDMODE_NONE);
+
     SDL_SetRenderDrawBlendMode(g_renderer, SDL_BLENDMODE_BLEND);
 
     // Initialize PNG loading
@@ -1502,27 +1518,20 @@ static void syncBuffer() {
 #if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
     eez::cm5::presentLayerShellDisplay((const uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
 #elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
-    if (!g_mainWindow) {
+    if (!g_mainWindow || !g_texture) {
 		return;
     }
 
-    SDL_Surface *rgbSurface = SDL_CreateRGBSurfaceFrom(
-        (uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT, 32, 4 * DISPLAY_WIDTH, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000);
-    if (rgbSurface != NULL) {
-        SDL_Texture *texture = SDL_CreateTextureFromSurface(g_renderer, rgbSurface);
-        if (texture != NULL) {
-            SDL_Rect srcRect = { 0, 0, (int)DISPLAY_WIDTH, (int)DISPLAY_HEIGHT };
-            SDL_Rect dstRect = { 0, 0, (int)DISPLAY_WIDTH, (int)DISPLAY_HEIGHT };
-
-            SDL_RenderCopyEx(g_renderer, texture, &srcRect, &dstRect, 0.0, NULL, SDL_FLIP_NONE);
-
-            SDL_DestroyTexture(texture);
+    if (isDirty() || !g_textureInitialized) {
+        if (SDL_UpdateTexture(g_texture, nullptr, g_syncedBuffer, DISPLAY_WIDTH * sizeof(uint32_t)) == 0) {
+            g_textureInitialized = true;
         } else {
-            printf("Unable to create texture from image buffer! SDL Error: %s\n", SDL_GetError());
+            printf("Unable to update streaming texture! SDL Error: %s\n", SDL_GetError());
         }
-        SDL_FreeSurface(rgbSurface);
-    } else {
-        printf("Unable to render text surface! SDL Error: %s\n", SDL_GetError());
+    }
+
+    if (g_textureInitialized && SDL_RenderCopy(g_renderer, g_texture, nullptr, nullptr) != 0) {
+        printf("Unable to render streaming texture! SDL Error: %s\n", SDL_GetError());
     }
     SDL_RenderPresent(g_renderer);
 #endif
@@ -1901,10 +1910,8 @@ void fillRect(int x1, int y1, int x2, int y2) {
     }
     int nl = DISPLAY_WIDTH - width;
     if (g_opacity == 255) {
-        for (uint32_t *dstEnd = dst + height * DISPLAY_WIDTH; dst != dstEnd; dst += nl) {
-            for (uint32_t *lineEnd = dst + width; dst != lineEnd; dst++) {
-                *dst = g_fc;
-            }
+        for (int y = 0; y < height; y++, dst += DISPLAY_WIDTH) {
+            std::fill_n(dst, width, g_fc);
         }
     } else {
         uint32_t fc = (g_fc & 0x00FFFFFF) | (g_opacity << 24);
@@ -1936,12 +1943,12 @@ void fillRect(int x1, int y1, int x2, int y2) {
 void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     uint32_t *dst = (uint32_t *)dstBuffer + y1 * DISPLAY_WIDTH + x1;
-    int nl = DISPLAY_WIDTH - (x2 - x1 + 1);
-    for (int y = y1; y <= y2; y++) {
-        for (int x = x1; x <= x2; x++) {
-            *dst++ = g_fc;
+    int width = x2 - x1 + 1;
+    if (width > 0) {
+        for (int y = y1; y <= y2; y++) {
+            std::fill_n(dst, width, g_fc);
+            dst += DISPLAY_WIDTH;
         }
-        dst += nl;
     }
 #endif
 
@@ -1982,10 +1989,16 @@ void bitBlt(void *src, int x1, int y1, int x2, int y2) {
 
 void bitBlt(void *src, void *dst, int x1, int y1, int x2, int y2) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    for (int y = y1; y <= y2; ++y) {
-        for (int x = x1; x <= x2; ++x) {
-            int i = y * DISPLAY_WIDTH + x;
-            ((uint32_t *)dst)[i] = ((uint32_t *)src)[i];
+    if (src != dst) {
+        int width = x2 - x1 + 1;
+        if (width > 0) {
+            uint32_t *srcRow = (uint32_t *)src + y1 * DISPLAY_WIDTH + x1;
+            uint32_t *dstRow = (uint32_t *)dst + y1 * DISPLAY_WIDTH + x1;
+            for (int y = y1; y <= y2; y++) {
+                memcpy(dstRow, srcRow, width * sizeof(uint32_t));
+                srcRow += DISPLAY_WIDTH;
+                dstRow += DISPLAY_WIDTH;
+            }
         }
     }
 #endif
@@ -2004,9 +2017,19 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (opacity == 255) {
-        for (int y = 0; y < sh; ++y) {
-            for (int x = 0; x < sw; ++x) {
-                ((uint32_t *)dst)[(dy + y) * DISPLAY_WIDTH + dx + x] = ((uint32_t *)src)[(sy + y) * DISPLAY_WIDTH + sx + x];
+        if (src != dst && sw > 0 && sh > 0) {
+            uint32_t *srcRow = (uint32_t *)src + sy * DISPLAY_WIDTH + sx;
+            uint32_t *dstRow = (uint32_t *)dst + dy * DISPLAY_WIDTH + dx;
+            for (int y = 0; y < sh; y++) {
+                memcpy(dstRow, srcRow, sw * sizeof(uint32_t));
+                srcRow += DISPLAY_WIDTH;
+                dstRow += DISPLAY_WIDTH;
+            }
+        } else {
+            for (int y = 0; y < sh; ++y) {
+                for (int x = 0; x < sw; ++x) {
+                    ((uint32_t *)dst)[(dy + y) * DISPLAY_WIDTH + dx + x] = ((uint32_t *)src)[(sy + y) * DISPLAY_WIDTH + sx + x];
+                }
             }
         }
     } else {

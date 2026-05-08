@@ -100,7 +100,7 @@ void getSystemDerivedMacAddress(uint8_t *macAddress) {
     macAddress[5] = pIdw0[1] ^ pIdw1[1] ^ pIdw2[2] ^ pIdw1[0];
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || EEZ_PLATFORM_CM5_RASPI
     macAddress[0] = 0;
     macAddress[1] = 0;
     macAddress[2] = 0;
@@ -141,7 +141,7 @@ void initDefaultDevConf() {
     // block 4
     g_defaultDevConf.usbMode = USB_MODE_DEVICE;
 
-#ifdef EEZ_PLATFORM_SIMULATOR
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_defaultDevConf.ethernetEnabled = 1;
 #else
     g_defaultDevConf.ethernetEnabled = 0;
