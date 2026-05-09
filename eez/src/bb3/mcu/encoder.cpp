@@ -56,6 +56,10 @@ float g_step;
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_simulatorClicked;
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+static bool g_hardwareButtonPressed;
+static bool g_hardwareClicked;
+#endif
 #endif	
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -82,6 +86,19 @@ void write(int counter, bool clicked) {
 	g_counter += getAcceleratedCounter(counter);
 	g_simulatorClicked = clicked;
 }
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+void write(int counter) {
+    g_counter += getAcceleratedCounter(counter);
+}
+
+void setButtonState(bool pressed) {
+    if (pressed && !g_hardwareButtonPressed) {
+        g_hardwareClicked = true;
+    }
+    g_hardwareButtonPressed = pressed;
+}
+#endif
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -94,6 +111,11 @@ void write(int counter) {
 
 bool isButtonPressed() {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    if (g_hardwareButtonPressed) {
+        return true;
+    }
+#endif
     return eez::platform::simulator::isMiddleButtonPressed();
 #endif
 
@@ -104,7 +126,13 @@ bool isButtonPressed() {
 
 static bool isButtonClicked() {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return g_simulatorClicked;
+    bool clicked = g_simulatorClicked;
+    g_simulatorClicked = false;
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    clicked = clicked || g_hardwareClicked;
+    g_hardwareClicked = false;
+#endif
+    return clicked;
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)

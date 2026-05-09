@@ -810,10 +810,21 @@ int test_sysmcu_prog() {
 
 #else
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+void cm5_sysmcu_init();
+void cm5_sysmcu_tick();
+#endif
+
 void sysmcu_init() {
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    cm5_sysmcu_init();
+#endif
 }
 
 void sysmcu_tick() {
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    cm5_sysmcu_tick();
+#endif
     g_persistConfReady = true;
 }
 
