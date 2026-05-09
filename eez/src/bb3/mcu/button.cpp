@@ -54,7 +54,7 @@ bool Button::isClicked() {
 }
 
 bool Button::isLongPress() {
-	if (m_btnIsDown && !m_longPressDetected) {
+    if (*m_buttonState && m_btnIsDown && !m_longPressDetected) {
 		int32_t diff = millis() - m_buttonPinStateChangedTick;
 		if (diff > CONF_GUI_LONG_TOUCH_TIMEOUT) {
 			m_longPressDetected = true;
