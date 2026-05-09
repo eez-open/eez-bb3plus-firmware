@@ -906,7 +906,7 @@ void uploadFile() {
 
     scpi_t *context = nullptr;
 
-#if !defined(EEZ_PLATFORM_SIMULATOR)
+#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
     if (psu::serial::isConnected()) {
         context = &psu::serial::g_scpiContext;
     }

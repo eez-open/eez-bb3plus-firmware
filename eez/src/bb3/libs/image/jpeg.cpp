@@ -69,7 +69,12 @@ static bool g_jpegInitialized;
 
 #else
 
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#define _NJ_INCLUDE_HEADER_ONLY
+extern "C" {
+#include "nanojpeg.c"
+}
+#elif !defined(EEZ_PLATFORM_SIMULATOR)
 #define NJ_USE_LIBC 0
 #define NJ_USE_WIN32 0
 extern "C" {
@@ -106,7 +111,7 @@ extern "C" void njCopyMem(void* dest, const void* src, int size) {
 #endif
 
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
-#if defined(EEZ_BB3_PLUS_PORTING)
+#if defined(EEZ_BB3_PLUS_PORTING) || defined(EEZ_PLATFORM_CM5_RASPI)
     eez::File file;
     if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
         return IMAGE_DECODE_ERR_FILE_NOT_FOUND;
@@ -155,7 +160,7 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
 
     uint32_t width = jpegInfo.ImageWidth;
     uint32_t height = jpegInfo.ImageHeight;
-    if (width > 480 || height > 272) {
+    if (width > DISPLAY_WIDTH || height > DISPLAY_HEIGHT) {
         return IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
     }
 
@@ -224,7 +229,8 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
         return IMAGE_DECODE_ERR_DECODE;
     }
 
-    if (njGetWidth() > 480 || njGetHeight() > 272 || !njIsColor() || njGetImageSize() > 480 * 272 * 3) {
+    if (njGetWidth() > DISPLAY_WIDTH || njGetHeight() > DISPLAY_HEIGHT || !njIsColor() ||
+        njGetImageSize() > DISPLAY_WIDTH * DISPLAY_HEIGHT * 3) {
         return IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
     }
 
