@@ -17,10 +17,15 @@
 #include <unistd.h>
 
 #include <bb3/mcu/encoder.h>
+#include <bb3/psu/psu.h>
+#include <bb3/psu/persist_conf.h>
 #include <bb3/sysmcu.h>
+#include <eez/fs/fs.h>
 
 #define SYSMCU_TAG 0xA2EF1780U
 #define PERSIST_CONF_SIZE (512U - 8U)
+#define PERSIST_CONF_FILE_PATH "/config.txt"
+#define PERSIST_CONF_FILE_HEADER "EEZ-BB3-PERSIST-CONF 1\n"
 #define DEFAULT_SPI_DEVICE "/dev/spidev3.0"
 #define DEFAULT_I2C_DEVICE "/dev/i2c-8"
 #define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
@@ -56,6 +61,113 @@ static SysmcuData g_rxData;
 static uint64_t g_nextOpenAttemptMs;
 static uint64_t g_nextI2cOpenAttemptMs;
 static unsigned g_consecutiveErrors;
+static uint8_t g_lastPersistConf[PERSIST_CONF_SIZE];
+static bool g_lastPersistConfValid;
+
+static int fromHexDigit(int value) {
+	if (value >= '0' && value <= '9') {
+		return value - '0';
+	}
+	if (value >= 'a' && value <= 'f') {
+		return value - 'a' + 10;
+	}
+	if (value >= 'A' && value <= 'F') {
+		return value - 'A' + 10;
+	}
+	return -1;
+}
+
+static int readHexDigit(eez::File &file) {
+	int value;
+	do {
+		value = file.read();
+	} while (value == ' ' || value == '\t' || value == '\r' || value == '\n');
+	return fromHexDigit(value);
+}
+
+static bool loadPersistConf() {
+	eez::File file;
+	if (!file.open(PERSIST_CONF_FILE_PATH, FILE_OPEN_EXISTING | FILE_READ)) {
+		return false;
+	}
+
+	const char *header = PERSIST_CONF_FILE_HEADER;
+	for (size_t index = 0; header[index]; ++index) {
+		if (file.read() != header[index]) {
+			fprintf(stderr, "Persistent configuration: invalid header in %s\n", PERSIST_CONF_FILE_PATH);
+			return false;
+		}
+	}
+
+	uint8_t persistConf[PERSIST_CONF_SIZE];
+	for (size_t index = 0; index < sizeof(persistConf); ++index) {
+		int high = readHexDigit(file);
+		int low = readHexDigit(file);
+		if (high < 0 || low < 0) {
+			fprintf(stderr, "Persistent configuration: invalid data in %s\n", PERSIST_CONF_FILE_PATH);
+			return false;
+		}
+		persistConf[index] = (uint8_t)((high << 4) | low);
+	}
+
+	eez::psu::persist_conf::setPersistConf(persistConf, sizeof(persistConf));
+	memcpy(g_lastPersistConf, persistConf, sizeof(g_lastPersistConf));
+	g_lastPersistConfValid = true;
+	return true;
+}
+
+static bool savePersistConf(const uint8_t *persistConf) {
+	eez::File file;
+	if (!file.open(PERSIST_CONF_FILE_PATH, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+		return false;
+	}
+
+	static const char hexDigits[] = "0123456789abcdef";
+	if (file.write(PERSIST_CONF_FILE_HEADER, strlen(PERSIST_CONF_FILE_HEADER)) != strlen(PERSIST_CONF_FILE_HEADER)) {
+		return false;
+	}
+
+	char line[64 + 1];
+	for (size_t offset = 0; offset < PERSIST_CONF_SIZE; offset += 32) {
+		size_t count = PERSIST_CONF_SIZE - offset;
+		if (count > 32) {
+			count = 32;
+		}
+		for (size_t index = 0; index < count; ++index) {
+			uint8_t value = persistConf[offset + index];
+			line[index * 2] = hexDigits[value >> 4];
+			line[index * 2 + 1] = hexDigits[value & 0x0f];
+		}
+		line[count * 2] = '\n';
+		if (file.write(line, count * 2 + 1) != count * 2 + 1) {
+			return false;
+		}
+	}
+
+	return file.sync() && file.close();
+}
+
+static void tickPersistConf(uint64_t now) {
+	static uint64_t nextSaveAttemptMs;
+	if (!g_persistConfReady || now < nextSaveAttemptMs) {
+		return;
+	}
+
+	uint8_t persistConf[PERSIST_CONF_SIZE] = {};
+	eez::psu::persist_conf::getPersistConf(persistConf, sizeof(persistConf));
+	if (g_lastPersistConfValid && memcmp(g_lastPersistConf, persistConf, sizeof(persistConf)) == 0) {
+		return;
+	}
+
+	if (!savePersistConf(persistConf)) {
+		fprintf(stderr, "Persistent configuration: cannot write %s: %s\n", PERSIST_CONF_FILE_PATH, strerror(errno));
+		nextSaveAttemptMs = now + RETRY_INTERVAL_MS;
+		return;
+	}
+
+	memcpy(g_lastPersistConf, persistConf, sizeof(g_lastPersistConf));
+	g_lastPersistConfValid = true;
+}
 
 static uint64_t monotonicMilliseconds() {
 	struct timespec now;
@@ -298,6 +410,7 @@ static void reportError(const char *operation) {
 void cm5_sysmcu_init() {
 	memset(&g_txData, 0, sizeof(g_txData));
 	memset(&g_rxData, 0, sizeof(g_rxData));
+	loadPersistConf();
 	if (!openIoExpander()) {
 		g_nextI2cOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
 	}
@@ -309,6 +422,7 @@ void cm5_sysmcu_init() {
 
 void cm5_sysmcu_tick() {
 	uint64_t now = monotonicMilliseconds();
+	tickPersistConf(now);
 	tickIoExpander(now);
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
