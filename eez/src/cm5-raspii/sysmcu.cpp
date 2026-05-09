@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/gpio.h>
+#include <linux/i2c-dev.h>
 #include <linux/spi/spidev.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -21,10 +22,16 @@
 #define SYSMCU_TAG 0xA2EF1780U
 #define PERSIST_CONF_SIZE (512U - 8U)
 #define DEFAULT_SPI_DEVICE "/dev/spidev3.0"
+#define DEFAULT_I2C_DEVICE "/dev/i2c-8"
 #define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
 #define DEFAULT_IRQ_OFFSET 24U
 #define SPI_SPEED_HZ 4687500U
 #define RETRY_INTERVAL_MS 1000U
+
+#define TCA9554A_ADDRESS 0x39
+#define TCA9554A_INPUT_REG 0x00
+#define TCA9554A_OUTPUT_REG 0x01
+#define TCA9554A_CONFIG_REG 0x03
 
 typedef struct {
 	uint32_t tag;
@@ -43,9 +50,11 @@ static_assert(offsetof(SysmcuData, persist_conf) == 12, "Unexpected SYSMCU packe
 
 static int g_spiFd = -1;
 static int g_irqFd = -1;
+static int g_i2cFd = -1;
 static SysmcuData g_txData;
 static SysmcuData g_rxData;
 static uint64_t g_nextOpenAttemptMs;
+static uint64_t g_nextI2cOpenAttemptMs;
 static unsigned g_consecutiveErrors;
 
 static uint64_t monotonicMilliseconds() {
@@ -65,6 +74,70 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 	}
 
 	return crc;
+}
+
+static bool selectI2cAddress(int fd, unsigned address) {
+	return ioctl(fd, I2C_SLAVE, address) >= 0;
+}
+
+static bool writeI2cRegister(int fd, unsigned address, uint8_t reg, uint8_t value) {
+	uint8_t buffer[] = { reg, value };
+	return selectI2cAddress(fd, address) && write(fd, buffer, sizeof(buffer)) == (ssize_t)sizeof(buffer);
+}
+
+static bool readI2cRegister(int fd, unsigned address, uint8_t reg, uint8_t *value) {
+	return selectI2cAddress(fd, address) && write(fd, &reg, 1) == 1 && read(fd, value, 1) == 1;
+}
+
+static bool openIoExpander() {
+	const char *device = getenv("EEZ_I2C_DEVICE");
+	if (!device || !*device) {
+		device = DEFAULT_I2C_DEVICE;
+	}
+
+	g_i2cFd = open(device, O_RDWR | O_CLOEXEC);
+	if (g_i2cFd < 0) {
+		fprintf(stderr, "TCA9554A: cannot open %s: %s\n", device, strerror(errno));
+		return false;
+	}
+
+	if (!writeI2cRegister(g_i2cFd, TCA9554A_ADDRESS, TCA9554A_CONFIG_REG, 0x3f) ||
+		!writeI2cRegister(g_i2cFd, TCA9554A_ADDRESS, TCA9554A_OUTPUT_REG, 0xff)) {
+		fprintf(stderr, "TCA9554A: initialization failed on %s: %s\n", device, strerror(errno));
+		close(g_i2cFd);
+		g_i2cFd = -1;
+		return false;
+	}
+
+	fprintf(stderr, "TCA9554A: initialized at 0x%02x on %s\n", TCA9554A_ADDRESS, device);
+	return true;
+}
+
+static void tickIoExpander(uint64_t now) {
+	if (g_i2cFd < 0) {
+		if (now < g_nextI2cOpenAttemptMs) {
+			return;
+		}
+		g_nextI2cOpenAttemptMs = now + RETRY_INTERVAL_MS;
+		if (!openIoExpander()) {
+			return;
+		}
+	}
+
+	uint8_t inputs;
+	if (!readI2cRegister(g_i2cFd, TCA9554A_ADDRESS, TCA9554A_INPUT_REG, &inputs)) {
+		fprintf(stderr, "TCA9554A: input read failed: %s\n", strerror(errno));
+		close(g_i2cFd);
+		g_i2cFd = -1;
+		g_nextI2cOpenAttemptMs = now + RETRY_INTERVAL_MS;
+		return;
+	}
+
+	g_user_sw1 = (inputs & (1U << 0)) == 0;
+	g_user_sw2 = (inputs & (1U << 1)) == 0;
+	g_user_sw3 = (inputs & (1U << 2)) == 0;
+	g_user_sw4 = (inputs & (1U << 3)) == 0;
+	g_touch_irq = (inputs & (1U << 5)) != 0;
 }
 
 static unsigned getIrqOffset() {
@@ -225,6 +298,9 @@ static void reportError(const char *operation) {
 void cm5_sysmcu_init() {
 	memset(&g_txData, 0, sizeof(g_txData));
 	memset(&g_rxData, 0, sizeof(g_rxData));
+	if (!openIoExpander()) {
+		g_nextI2cOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
+	}
 
 	if (!openDevices()) {
 		g_nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
@@ -233,6 +309,7 @@ void cm5_sysmcu_init() {
 
 void cm5_sysmcu_tick() {
 	uint64_t now = monotonicMilliseconds();
+	tickIoExpander(now);
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
 		if (now < g_nextOpenAttemptMs) {

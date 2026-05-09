@@ -74,9 +74,7 @@
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>
 #endif
-#if EEZ_PLATFORM_STM32
 #include <bb3/mcu/button.h>
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/front_panel.h>
@@ -112,12 +110,10 @@ Channel *g_channel = nullptr;
 int g_channelIndex = -1;
 static WidgetCursor g_toggleOutputWidgetCursor;
 
-#if EEZ_PLATFORM_STM32
 static mcu::Button g_userSwitch1(&g_user_sw1, true);
 static mcu::Button g_userSwitch2(&g_user_sw2, true);
 static mcu::Button g_userSwitch3(&g_user_sw3, true);
 static mcu::Button g_userSwitch4(&g_user_sw4, true);
-#endif
 
 Value g_progress;
 
@@ -208,13 +204,10 @@ void PsuAppContext::stateManagment() {
         }
     }
 
-#if EEZ_PLATFORM_STM32
     if (g_userSwitch1.isPressed() && mcu::encoder::isButtonPressed()) {
         scripting::stopScript();
     }
-#endif
 
-#if EEZ_PLATFORM_STM32
     if (g_userSwitch1.isLongPress()) {
         action_select_user_switch_action();
     } else if (g_userSwitch1.isClicked()) {
@@ -230,7 +223,6 @@ void PsuAppContext::stateManagment() {
     if (g_userSwitch4.isClicked()) {
         goBack();
     }
-#endif
 
     // turn the screen off if power is down and system is booted
     if (!g_powerIsUp) {

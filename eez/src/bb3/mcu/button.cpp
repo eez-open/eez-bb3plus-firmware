@@ -18,12 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-
 #include <bb3/mcu/button.h>
-
-#include <gpio.h>
-
 #include <bb3/system.h>
 
 #define CONF_DEBOUNCE_THRESHOLD_TIME 10 // 10 ms
@@ -75,5 +70,3 @@ bool Button::isPressed() {
 
 } // namespace mcu
 } // namespace eez
-
-#endif // EEZ_PLATFORM_STM32

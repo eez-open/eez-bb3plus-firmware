@@ -19,12 +19,7 @@
 extern void add_touch_point();
 
 #define DEFAULT_I2C_DEVICE "/dev/i2c-8"
-#define TCA9554A_ADDRESS 0x39
 #define GSL1680_ADDRESS 0x40
-
-#define TCA9554A_INPUT_REG 0x00
-#define TCA9554A_OUTPUT_REG 0x01
-#define TCA9554A_CONFIG_REG 0x03
 
 #define GSL_TOUCH_DATA_REG 0x80
 #define GSL_PAGE_REG 0xf0
@@ -73,26 +68,6 @@ static int read_register(int fd, unsigned int address, uint8_t reg, uint8_t *dat
     if (read(fd, data, length) != (ssize_t)length) {
         return -1;
     }
-    return 0;
-}
-
-static int tca9554_init(int fd) {
-    const uint8_t config = 0x3f;
-    const uint8_t outputs = 0xff;
-
-    if (write_register(fd, TCA9554A_ADDRESS, TCA9554A_CONFIG_REG, &config, 1) < 0) {
-        return -1;
-    }
-    return write_register(fd, TCA9554A_ADDRESS, TCA9554A_OUTPUT_REG, &outputs, 1);
-}
-
-static int tca9554_touch_irq(int fd, int *active) {
-    uint8_t inputs;
-
-    if (read_register(fd, TCA9554A_ADDRESS, TCA9554A_INPUT_REG, &inputs, 1) < 0) {
-        return -1;
-    }
-    *active = (inputs & (1u << 5)) != 0;
     return 0;
 }
 
@@ -213,14 +188,6 @@ uint8_t gsl1680_touch_init(void) {
         return 1;
     }
 
-    fprintf(stderr, "initializing TCA9554A at 0x%02x on %s\n", TCA9554A_ADDRESS, device);
-    if (tca9554_init(g_i2c_fd) < 0) {
-        fprintf(stderr, "TCA9554A init failed\n");
-        close(g_i2c_fd);
-        g_i2c_fd = -1;
-        return 1;
-    }
-
     osDelay(20);
 
     fprintf(stderr, "initializing GSL1680 at 0x%02x\n", GSL1680_ADDRESS);
@@ -238,11 +205,6 @@ uint8_t gsl1680_touch_init(void) {
 
 void gsl1680_touch_tick() {
     if (!g_touch_initialized || g_i2c_fd < 0) {
-        return;
-    }
-
-    int irq_active = 0;
-    if (tca9554_touch_irq(g_i2c_fd, &irq_active) < 0) {
         return;
     }
 
