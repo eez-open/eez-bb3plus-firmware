@@ -208,8 +208,8 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define EXTRAM_DATA
 #endif
 
-#define GUI_CALC_FPS
-#define NUM_FPS_VALUES 100
+// #define GUI_CALC_FPS
+// #define NUM_FPS_VALUES 100
 #define EEZ_STYLE_ID_FPS_GRAPH 52
 
 #if EEZ_PLATFORM_STM32

@@ -28,6 +28,11 @@ void touch_init(void);
 void rgb_to_hdmi_init(void);
 #endif
 
+#ifdef EEZ_PLATFORM_CM5_RASPI
+void cm5_dib1_init();
+void cm5_dib1_tick();
+#endif
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_mouse_pressed;
 int g_mouse_x;
@@ -61,6 +66,7 @@ static int g_sync;
 //
 uint32_t g_debugDIB1SpiSuccess;
 uint32_t g_debugDIB1SpiError;
+uint32_t g_debugDIB1I2cError;
 
 #ifdef EEZ_PLATFORM_STM32
 
@@ -188,12 +194,16 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+#define DCP405_PLUS_TAG 0x43A2D57C
+
 #define DCP_DATA_FLAG_OE (1 << 0)
 
 #define DCP_DATA_STATE_CV (1 << 0)
 #define DCP_DATA_STATE_CC (1 << 1)
 
 typedef struct {
+    uint32_t tag;
+
     // these are set by master
     unsigned OE: 1;
     unsigned CURR_RANGE: 1; // 0 - HI, 1 - LO
@@ -216,18 +226,21 @@ typedef struct {
     int32_t u_set;
     int32_t i_set;
 
+    uint32_t i2c_error;
+
     //
     CalibrationConfiguration cal_conf;
-} __attribute__((packed)) DCP_SPI_Comm_Packet;
+} DCP_SPI_Comm_Packet;
+
+static_assert(sizeof(DcpSpiPacket) == 816, "DCP SPI packet layout changed");
+static_assert(offsetof(DcpSpiPacket, u_dac) == 8, "Unexpected DCP SPI flags layout");
+static_assert(offsetof(DcpSpiPacket, cal_conf) == 36, "Unexpected DCP calibration layout");
 
 DCP_SPI_Comm_Packet dcp_data_tx;
 DCP_SPI_Comm_Packet dcp_data_rx;
 static bool g_calConfLoaded;
 
 void dib1_tick(void) {
-    // TODO
-    return;
-
 	if (g_spiDoneDIB1) {
         if (g_spiDoneDIB1 == 2) {
             g_debugDIB1SpiSuccess++;
@@ -241,6 +254,8 @@ void dib1_tick(void) {
             g_CV_ACTIVE = dcp_data_rx.CV_ACTIVE;
             g_CC_ACTIVE = dcp_data_rx.CC_ACTIVE;
 
+            g_debugDIB1I2cError = dcp_data_rx.i2c_error;
+
             if (!g_calConfLoaded) {
                 g_calConfLoaded = true;
 
@@ -251,7 +266,7 @@ void dib1_tick(void) {
                     memcpy(&channel.cal_conf, &dcp_data_rx.cal_conf, sizeof(dcp_data_rx.cal_conf));
                 }
             }
-            
+
             g_spiDoneDIB1 = 1;
         } else if (g_spiDoneDIB1 == 3) {
             g_debugDIB1SpiError++;
@@ -305,17 +320,21 @@ extern "C" void firmware_init(void)
 
     sysmcu_init();
 
+#ifdef EEZ_PLATFORM_CM5_RASPI
+    cm5_dib1_init();
+#endif
+
     touch_init();
 
 #if defined(EEZ_PLATFORM_STM32)
-    // Change baud rate prescaler (SPI2 600 Mhz): 
-    //  128:  4.6875  MBit/s 
+    // Change baud rate prescaler (SPI2 600 Mhz):
+    //  128:  4.6875  MBit/s
     //  64:  9.375   MBit/s -> works reliably when DCP405+ firmware is compiled with the -O2
     //  32:  18.75   MBit/s
     //  16:   37.5    MBit/s
     //  8:   75      MBit/s
     //  4:   150     MBit/s
-    MODIFY_REG(hspi2.Instance->CFG1, SPI_CFG1_MBR_Msk, SPI_BAUDRATEPRESCALER_32);    
+    MODIFY_REG(hspi2.Instance->CFG1, SPI_CFG1_MBR_Msk, SPI_BAUDRATEPRESCALER_32);
 #endif
 }
 
@@ -325,12 +344,14 @@ extern "C" void firmware_tick(void)
     HAL_GPIO_WritePin(LED_nACT_GPIO_Port, LED_nACT_Pin, HAL_GetTick() % 500 < 250 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 #endif
 
-    //HAL_GPIO_WritePin(USB_FS_SEL_GPIO_Port, USB_FS_SEL_Pin, GPIO_PIN_SET);    
+    //HAL_GPIO_WritePin(USB_FS_SEL_GPIO_Port, USB_FS_SEL_Pin, GPIO_PIN_SET);
 
     sysmcu_tick();
 
 #ifdef EEZ_PLATFORM_STM32
     dib1_tick();
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+    cm5_dib1_tick();
 #endif
 }
 

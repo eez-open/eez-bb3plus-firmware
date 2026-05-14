@@ -7706,7 +7706,7 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
     }
 
     snprintf(debug_info_str, 512, 
-        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u, touch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
+        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u, dib1_i2c_err = %u\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
         g_last_touch_x, g_last_touch_y, g_last_touch_pressed,
         g_user_sw1 ? "USER_SW1" : "",
         g_user_sw2 ? "USER_SW2" : "",
@@ -7720,6 +7720,7 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
         (unsigned int)g_debugDIB1SpiSuccess,
         (unsigned int)rate_debugDIB1SpiSuccess,
         (unsigned int)g_debugDIB1SpiError,
+        (unsigned int)g_debugDIB1I2cError,
         (unsigned int)g_touch_cnt_rate,
         (unsigned int)g_maxGuiStateSize,
 

@@ -5,6 +5,22 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "type": "cppdbg",
+            "request": "launch",
+            "name": "CM5 Raspberry Pi: bb3-plus (X11 Forwarding)",
+            "program": "${workspaceFolder}/eez/src/cm5-raspii/build/bb3-plus",
+            "cwd": "${workspaceFolder}/eez/src/cm5-raspii/build",
+            "stopAtEntry": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "externalConsole": false,
+            "environment": [
+                { "name": "DISPLAY", "value": "localhost:10.0" },
+                { "name": "XAUTHORITY", "value": "/home/envox/.Xauthority" },
+                { "name": "SDL_VIDEODRIVER", "value": "x11" }
+            ]
+        },
+        {
             "type": "stlinkgdbtarget",
             "request": "launch",
             "name": "STM32Cube: Boot+Appli",
@@ -77,22 +93,6 @@
                 { "name": "WAYLAND_DISPLAY", "value": "wayland-0" },
                 { "name": "DISPLAY", "value": ":0" },
                 { "name": "SDL_VIDEODRIVER", "value": "wayland" }
-            ]
-        },
-        {
-            "type": "cppdbg",
-            "request": "launch",
-            "name": "CM5 Raspberry Pi: bb3-plus (X11 Forwarding)",
-            "program": "${workspaceFolder}/eez/src/cm5-raspii/build/bb3-plus",
-            "cwd": "${workspaceFolder}/eez/src/cm5-raspii/build",
-            "stopAtEntry": false,
-            "MIMode": "gdb",
-            "miDebuggerPath": "/usr/bin/gdb",
-            "externalConsole": false,
-            "environment": [
-                { "name": "DISPLAY", "value": "localhost:10.0" },
-                { "name": "XAUTHORITY", "value": "/home/envox/.Xauthority" },
-                { "name": "SDL_VIDEODRIVER", "value": "x11" }
             ]
         }
     ]

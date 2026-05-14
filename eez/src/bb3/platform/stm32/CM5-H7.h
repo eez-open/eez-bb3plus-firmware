@@ -48,6 +48,7 @@ extern bool g_CC_ACTIVE;
 //
 extern uint32_t g_debugDIB1SpiSuccess;
 extern uint32_t g_debugDIB1SpiError;
+extern uint32_t g_debugDIB1I2cError;
 
 #ifdef __cplusplus
 }

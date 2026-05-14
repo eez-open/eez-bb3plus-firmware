@@ -21,6 +21,36 @@ The `bb3-plus` process also needs read/write access to `/dev/spidev3.0` and
 and back in. The device paths and IRQ offset can be overridden with
 `EEZ_SYSMCU_SPI_DEVICE`, `EEZ_GPIO_CHIP`, and `EEZ_SYSMCU_IRQ_OFFSET`.
 
+## SPI5 (DIB1 DCP405+)
+
+Add to `config.txt`:
+
+```text
+[all]
+dtoverlay=spi5-1cs,cs0_pin=12
+```
+
+This creates `/dev/spidev5.0` for the DCP405+ module in DIB1. The `bb3-plus`
+process also needs read/write access to `/dev/spidev5.0` and `/dev/gpiochip0`.
+The defaults are GPIO19 for the active-low DIB1 IRQ and GPIO27 for DIB_SYNC.
+They can be overridden with `EEZ_DIB1_SPI_DEVICE`, `EEZ_GPIO_CHIP`,
+`EEZ_DIB1_IRQ_OFFSET`, and `EEZ_DIB_SYNC_OFFSET`.
+
+## I/O ports
+
+BB3+ mainboard has 6 I/O ports which are connected to the hosted CM5 Raspberry module.
+
+Here is the port mapping to CM5 connector:
+
+|Direction|BB3+ Usage|CM5 Pin|CM5 Signal|CM5 Description|Raspi function (?)|
+|---------|----|-------|----------|---------------|--------------|
+|Output|RS485_TX/DOUT3|97|CAM_GPIO0|3.3 V signal: can be a GPIO (GPIO34) or part of the bus with pin 100|UART1_TX (a2)
+|Output|RS485_TX_EN/DOUT2|29|GPIO16|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V|PIO[16] (a7)
+|Output|UART_TX/DOUT1|56|GPIO3|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V; internal 1.8 kΩ pull-up to GPIO_VREF|	PIO[3] (a7)
+Input|UART_RX/DIN1|58|GPIO2|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V; internal 1.8 kΩ pull-up to GPIO_VREF|PIO[2] (a7)
+Input|DIN2|35|ID_SC|(RP1 GPIO 1) GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V|Note: When using these pins as GPIO pins, add force_eeprom_read=0 to the config.txt file.
+Input|RS485_RX/DIN3|100|CAM_GPIO1|3.3 V signal (GPIO35): internally pulled up with 15 kΩ to CM5_3.3V|UART1_RX (a2) Note: CAM_GPIO1 corresponds to GPIO35 on RP1.
+
 ## TFT LCD
 
 1) Add to `cmdline.txt`: `video=HDMI-A-2:800x480MR@60D`.
@@ -173,7 +203,7 @@ xauth -f /home/envox/.Xauthority list
     - DIB4_MOSI GPIO6
     - DIB4_SCLK GPIO7
 
-- DIB_OE_SYNC GPIO27
+- DIB_OE_SYNC/DIB_SYNC GPIO27
 
 - DIB1 SPI
     - DIB1_CSA GPIO12

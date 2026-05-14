@@ -808,7 +808,7 @@ bool match(BufferedFileRead &file, const char *str) {
 }
 
 bool matchUntil(BufferedFileRead &file, char ch, char *result, int count) {
-    char *end = count == -1 ? (char *)0xFFFFFFFF : result + count;
+    char *end = count == -1 ? (char *)UINTPTR_MAX : result + count;
 
     while (true) {
         int next = file.peek();

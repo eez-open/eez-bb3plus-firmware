@@ -9,7 +9,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/i2c-dev.h>
-#include <stdlib.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
@@ -177,11 +176,7 @@ static int gsl_read_touch_data(int fd, struct touch_point *points, unsigned int 
 }
 
 uint8_t gsl1680_touch_init(void) {
-    const char *device = getenv("EEZ_I2C_DEVICE");
-    if (!device) {
-        device = DEFAULT_I2C_DEVICE;
-    }
-
+    const char *device = DEFAULT_I2C_DEVICE;
     g_i2c_fd = open(device, O_RDWR);
     if (g_i2c_fd < 0) {
         fprintf(stderr, "cannot open %s: %s\n", device, strerror(errno));

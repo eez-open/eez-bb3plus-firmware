@@ -10,7 +10,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <time.h>
@@ -202,10 +201,7 @@ static bool readI2cRegister(int fd, unsigned address, uint8_t reg, uint8_t *valu
 }
 
 static bool openIoExpander() {
-	const char *device = getenv("EEZ_I2C_DEVICE");
-	if (!device || !*device) {
-		device = DEFAULT_I2C_DEVICE;
-	}
+	const char *device = DEFAULT_I2C_DEVICE;
 
 	g_i2cFd = open(device, O_RDWR | O_CLOEXEC);
 	if (g_i2cFd < 0) {
@@ -250,22 +246,6 @@ static void tickIoExpander(uint64_t now) {
 	g_user_sw3 = (inputs & (1U << 2)) == 0;
 	g_user_sw4 = (inputs & (1U << 3)) == 0;
 	g_touch_irq = (inputs & (1U << 5)) != 0;
-}
-
-static unsigned getIrqOffset() {
-	const char *text = getenv("EEZ_SYSMCU_IRQ_OFFSET");
-	if (!text || !*text) {
-		return DEFAULT_IRQ_OFFSET;
-	}
-
-	char *end;
-	errno = 0;
-	unsigned long value = strtoul(text, &end, 0);
-	if (errno != 0 || *end != '\0' || value > UINT32_MAX) {
-		fprintf(stderr, "Ignoring invalid EEZ_SYSMCU_IRQ_OFFSET=%s\n", text);
-		return DEFAULT_IRQ_OFFSET;
-	}
-	return (unsigned)value;
 }
 
 static int openSpi(const char *device) {
@@ -331,15 +311,9 @@ static void closeDevices() {
 }
 
 static bool openDevices() {
-	const char *spiDevice = getenv("EEZ_SYSMCU_SPI_DEVICE");
-	const char *gpioChip = getenv("EEZ_GPIO_CHIP");
-	if (!spiDevice || !*spiDevice) {
-		spiDevice = DEFAULT_SPI_DEVICE;
-	}
-	if (!gpioChip || !*gpioChip) {
-		gpioChip = DEFAULT_GPIO_CHIP;
-	}
-	unsigned irqOffset = getIrqOffset();
+	const char *spiDevice = DEFAULT_SPI_DEVICE;
+	const char *gpioChip = DEFAULT_GPIO_CHIP;
+	unsigned irqOffset = DEFAULT_IRQ_OFFSET;
 
 	g_spiFd = openSpi(spiDevice);
 	if (g_spiFd < 0) {
