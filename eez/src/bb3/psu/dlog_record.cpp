@@ -302,7 +302,7 @@ static void log() {
 	g_subsecond += diff / 1024.0;
 #endif
 	
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint32_t diff = tickCountMs - g_lastTickCountMs;
 	g_subsecond += diff / 1000.0;
 #endif

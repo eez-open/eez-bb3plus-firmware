@@ -31,6 +31,7 @@
 #define DEFAULT_IRQ_OFFSET 24U
 #define SPI_SPEED_HZ 4687500U
 #define RETRY_INTERVAL_MS 1000U
+#define IO_EXPANDER_POLL_INTERVAL_MS 5U
 
 #define TCA9554A_ADDRESS 0x39
 #define TCA9554A_INPUT_REG 0x00
@@ -59,6 +60,7 @@ static SysmcuData g_txData;
 static SysmcuData g_rxData;
 static uint64_t g_nextOpenAttemptMs;
 static uint64_t g_nextI2cOpenAttemptMs;
+static uint64_t g_nextIoExpanderPollMs;
 static unsigned g_consecutiveErrors;
 static uint8_t g_lastPersistConf[PERSIST_CONF_SIZE];
 static bool g_lastPersistConfValid;
@@ -218,6 +220,7 @@ static bool openIoExpander() {
 	}
 
 	fprintf(stderr, "TCA9554A: initialized at 0x%02x on %s\n", TCA9554A_ADDRESS, device);
+	g_nextIoExpanderPollMs = 0;
 	return true;
 }
 
@@ -231,6 +234,10 @@ static void tickIoExpander(uint64_t now) {
 			return;
 		}
 	}
+	if (now < g_nextIoExpanderPollMs) {
+		return;
+	}
+	g_nextIoExpanderPollMs = now + IO_EXPANDER_POLL_INTERVAL_MS;
 
 	uint8_t inputs;
 	if (!readI2cRegister(g_i2cFd, TCA9554A_ADDRESS, TCA9554A_INPUT_REG, &inputs)) {

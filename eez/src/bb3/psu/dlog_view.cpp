@@ -59,8 +59,8 @@ namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static int VIEW_WIDTH = 480;
-static int VIEW_HEIGHT = 240;
+static int VIEW_WIDTH = 800;
+static int VIEW_HEIGHT = 424;
 
 static int NUM_HORZ_DIVISIONS = 12;
 static int NUM_VERT_DIVISIONS = 6;
@@ -1296,7 +1296,7 @@ void uploadFile() {
 
     scpi_t *context = nullptr;
 
-#if !defined(EEZ_PLATFORM_SIMULATOR)
+#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
     if (psu::serial::isConnected()) {
         context = &psu::serial::g_scpiContext;
     }

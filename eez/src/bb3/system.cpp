@@ -89,7 +89,7 @@ void delay(uint32_t millis) {
     HAL_Delay(millis);
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	osDelay(millis);
 #endif
 }
@@ -337,7 +337,7 @@ void delayMicroseconds(uint32_t microseconds) {
 	}
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	osDelay((microseconds + 500) / 1000);
 #endif
 }

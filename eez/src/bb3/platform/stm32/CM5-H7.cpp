@@ -64,9 +64,14 @@ bool g_CC_ACTIVE;
 static int g_sync;
 
 //
+uint32_t g_debugDIB1Tick;
+uint32_t g_debugDIB1WaitForIrq;
 uint32_t g_debugDIB1SpiSuccess;
 uint32_t g_debugDIB1SpiError;
-uint32_t g_debugDIB1I2cError;
+uint8_t g_debugDIB1IoexpDiagFlags;
+uint8_t g_debugDIB1IoexpSpiErrorCount;
+uint8_t g_debugDIB1IoexpDiagExpected;
+uint8_t g_debugDIB1IoexpDiagActual;
 
 #ifdef EEZ_PLATFORM_STM32
 
@@ -226,7 +231,10 @@ typedef struct {
     int32_t u_set;
     int32_t i_set;
 
-    uint32_t i2c_error;
+    uint8_t ioexp_diag_flags;
+    uint8_t ioexp_spi_error_count;
+    uint8_t ioexp_diag_expected;
+    uint8_t ioexp_diag_actual;
 
     //
     CalibrationConfiguration cal_conf;
@@ -254,7 +262,10 @@ void dib1_tick(void) {
             g_CV_ACTIVE = dcp_data_rx.CV_ACTIVE;
             g_CC_ACTIVE = dcp_data_rx.CC_ACTIVE;
 
-            g_debugDIB1I2cError = dcp_data_rx.i2c_error;
+            g_debugDIB1IoexpDiagFlags = dcp_data_rx.ioexp_diag_flags;
+            g_debugDIB1IoexpSpiErrorCount = dcp_data_rx.ioexp_spi_error_count;
+            g_debugDIB1IoexpDiagExpected = dcp_data_rx.ioexp_diag_expected;
+            g_debugDIB1IoexpDiagActual = dcp_data_rx.ioexp_diag_actual;
 
             if (!g_calConfLoaded) {
                 g_calConfLoaded = true;

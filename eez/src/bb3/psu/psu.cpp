@@ -3216,7 +3216,7 @@ void tick0() {
         g_slots[i]->tick();
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	ramp::tick();
 	dcp405::tickDacRamp();
 	function_generator::tick();

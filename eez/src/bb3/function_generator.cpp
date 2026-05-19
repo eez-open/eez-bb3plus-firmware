@@ -1896,7 +1896,7 @@ void reloadWaveformParameters() {
 	g_tickCountAtStart = g_tickCount;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	g_tickCountAtStart = millis() * 1 / (1000 * PERIOD);
 #endif
 }
@@ -1918,7 +1918,7 @@ void tick() {
 	tickCount = g_tickCount;
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	tickCount = millis() * 1 / (1000 * PERIOD);
 #endif
 

@@ -198,10 +198,10 @@
 
 /// Number of history values shown in YT diagram. This value must be power of 2 and
 /// greater then width of YT widget.
-#define CHANNEL_HISTORY_SIZE 512
+#define CHANNEL_HISTORY_SIZE 1024
 
 #define GUI_YT_VIEW_RATE_DEFAULT 0.005f
-#define GUI_YT_VIEW_RATE_MIN 0.005f
+#define GUI_YT_VIEW_RATE_MIN 0.001f
 #define GUI_YT_VIEW_RATE_MAX 300.0f
 
 #define MAX_LIST_LENGTH 256

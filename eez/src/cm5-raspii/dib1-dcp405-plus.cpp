@@ -25,7 +25,7 @@
 #define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
 #define DEFAULT_IRQ_OFFSET 19U
 #define DEFAULT_SYNC_OFFSET 27U
-#define SPI_SPEED_HZ 4687500U
+#define SPI_SPEED_HZ (4687500U*2)
 #define RETRY_INTERVAL_MS 1000U
 
 #define DCP_FLAG_OE (1U << 0)
@@ -46,8 +46,11 @@ typedef struct {
 	int32_t i_mon;
 	int32_t u_set;
 	int32_t i_set;
-	uint32_t i2c_error;
-	eez::CalibrationConfiguration cal_conf;
+	uint8_t ioexp_diag_flags;
+	uint8_t ioexp_spi_error_count;
+	uint8_t ioexp_diag_expected;
+	uint8_t ioexp_diag_actual;
+	//eez::CalibrationConfiguration cal_conf;
 } __attribute__((packed)) DcpSpiPacket;
 
 enum {
@@ -55,9 +58,9 @@ enum {
 	SPI_TRANSFER_SIZE = sizeof(DcpSpiPacket) + 1
 };
 
-static_assert(sizeof(DcpSpiPacket) == 816, "DCP SPI packet layout changed");
+static_assert(sizeof(DcpSpiPacket) == 36, "DCP SPI packet layout changed");
 static_assert(offsetof(DcpSpiPacket, u_dac) == 8, "Unexpected DCP SPI flags layout");
-static_assert(offsetof(DcpSpiPacket, cal_conf) == 36, "Unexpected DCP calibration layout");
+//static_assert(offsetof(DcpSpiPacket, cal_conf) == 36, "Unexpected DCP calibration layout");
 
 static int g_spiFd = -1;
 static int g_irqFd = -1;
@@ -237,7 +240,7 @@ static bool pulseSync() {
 		return false;
 	}
 
-	const struct timespec duration = { 0, 10000000L };
+	const struct timespec duration = { 0, 1000000L };
 	nanosleep(&duration, nullptr);
 	values.bits = 0;
 	return ioctl(g_syncFd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values) >= 0;
@@ -302,8 +305,10 @@ void cm5_dib1_init() {
 }
 
 void cm5_dib1_tick() {
-	uint64_t now = monotonicMilliseconds();
+	++g_debugDIB1Tick;
+
 	if (g_spiFd < 0 || g_irqFd < 0 || g_syncFd < 0) {
+		uint64_t now = monotonicMilliseconds();
 		if (now < g_nextOpenAttemptMs) {
 			return;
 		}
@@ -327,10 +332,14 @@ void cm5_dib1_tick() {
 		return;
 	}
 	if (g_waitForIrqHigh) {
-		if (irq != 0 || irqEvent > 0) {
-			g_waitForIrqHigh = false;
+		if (irq == 0 && irqEvent == 0) {
+			++g_debugDIB1WaitForIrq;
+			return;
 		}
-		return;
+		g_waitForIrqHigh = false;
+		if (irq != 0) {
+			return;
+		}
 	}
 	if (irq != 0) {
 		return;
@@ -358,7 +367,7 @@ void cm5_dib1_tick() {
 
 	g_txData.u_dac = g_ch1_u_set;
 	g_txData.i_dac = g_ch1_i_set;
-	memcpy(&g_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(g_txData.cal_conf));
+	//memcpy(&g_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(g_txData.cal_conf));
 
 	if (!transferPacket()) {
 		g_forceOeTransfer = g_forceOeTransfer || oeTransfer;
@@ -379,17 +388,20 @@ void cm5_dib1_tick() {
 	g_ch1_i_set_dac = g_rxData.i_set;
 	g_CV_ACTIVE = (g_rxData.flags & DCP_FLAG_CV_ACTIVE) != 0U;
 	g_CC_ACTIVE = (g_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
-	g_debugDIB1I2cError = g_rxData.i2c_error;
+	g_debugDIB1IoexpDiagFlags = g_rxData.ioexp_diag_flags;
+	g_debugDIB1IoexpSpiErrorCount = g_rxData.ioexp_spi_error_count;
+	g_debugDIB1IoexpDiagExpected = g_rxData.ioexp_diag_expected;
+	g_debugDIB1IoexpDiagActual = g_rxData.ioexp_diag_actual;
 
-	if (!g_calConfLoaded) {
-		uint32_t checksum = eez::crc32(
-			reinterpret_cast<const uint8_t *>(&g_rxData.cal_conf) + sizeof(uint32_t),
-			sizeof(g_rxData.cal_conf) - sizeof(uint32_t));
-		if (checksum == g_rxData.cal_conf.header.checksum) {
-			memcpy(&eez::psu::Channel::get(0).cal_conf, &g_rxData.cal_conf, sizeof(g_rxData.cal_conf));
-			g_calConfLoaded = true;
-		}
-	}
+	// if (!g_calConfLoaded) {
+	// 	uint32_t checksum = eez::crc32(
+	// 		reinterpret_cast<const uint8_t *>(&g_rxData.cal_conf) + sizeof(uint32_t),
+	// 		sizeof(g_rxData.cal_conf) - sizeof(uint32_t));
+	// 	if (checksum == g_rxData.cal_conf.header.checksum) {
+	// 		memcpy(&eez::psu::Channel::get(0).cal_conf, &g_rxData.cal_conf, sizeof(g_rxData.cal_conf));
+	// 		g_calConfLoaded = true;
+	// 	}
+	// }
 }
 
 #endif

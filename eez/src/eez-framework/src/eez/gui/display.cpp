@@ -1268,6 +1268,12 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
 
     int i;
 
+    if (clip_x1 < 0) clip_x1 = 0;
+    if (clip_x2 >= DISPLAY_WIDTH) clip_x2 = DISPLAY_WIDTH - 1;
+
+    if (clip_y1 < 0) clip_y1 = 0;
+    if (clip_y2 >= DISPLAY_HEIGHT) clip_y2 = DISPLAY_HEIGHT - 1;
+
     for (i = 0; i < textLength; ++i) {
         utf8_int32_t encoding;
         text = utf8codepoint(text, &encoding);

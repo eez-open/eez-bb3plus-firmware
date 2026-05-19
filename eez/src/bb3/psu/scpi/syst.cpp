@@ -693,6 +693,8 @@ scpi_result_t scpi_cmd_systemCpuModelQ(scpi_t *context) {
     SCPI_ResultText(context, "Simulator");
 #elif defined(EEZ_PLATFORM_STM32)
     SCPI_ResultText(context, "STM32F7");
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+    SCPI_ResultText(context, "Raspberry Pi CM5");
 #endif
     return SCPI_RES_OK;
 }

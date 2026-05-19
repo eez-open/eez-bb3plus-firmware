@@ -20,6 +20,11 @@
 
 #include <stdio.h> // snprintf
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#include <chrono>
+#include <thread>
+#endif
+
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
 #include <usbd_msc_bot.h>
 #endif
@@ -138,7 +143,7 @@ void startHighPriorityThread() {
 
 void highPriorityThreadOneIter();
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_isForcedPsuThreadMessageHandling = false;
 #endif
 
@@ -148,9 +153,25 @@ void highPriorityThreadMainLoop(void *) {
 #else
     g_highPriorityTaskHandle = osThreadGetId();
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    const auto period = std::chrono::microseconds(500);
+    auto nextTick = std::chrono::steady_clock::now();
+
+    while (1) {
+        highPriorityThreadOneIter();
+
+        nextTick += period;
+        auto now = std::chrono::steady_clock::now();
+        while (nextTick <= now) {
+            nextTick += period;
+        }
+        std::this_thread::sleep_until(nextTick);
+    }
+#else
     while (1) {
         highPriorityThreadOneIter();
     }
+#endif
 #endif
 }
 
@@ -160,7 +181,11 @@ void highPriorityThreadOneIter() {
 #endif
 
     highPriorityMessageQueueObject obj;
+#if defined(EEZ_PLATFORM_STM32)
 	if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 1)) {
+#else
+    if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 0)) {
+#endif
         psu::onThreadMessage(obj.type, obj.param);
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -174,7 +199,7 @@ void highPriorityThreadOneIter() {
 #endif
 	}
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (g_isForcedPsuThreadMessageHandling) {
         return;
     }
@@ -188,7 +213,7 @@ void highPriorityThreadOneIter() {
 }
 
 bool isPsuThread() {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (g_isForcedPsuThreadMessageHandling) {
         return true;
     }
@@ -206,7 +231,7 @@ void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messagePar
     obj.param = messageParam;
 	EEZ_MESSAGE_QUEUE_PUT(highPriority, obj, timeoutMillisec);
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if defined(EEZ_PLATFORM_SIMULATOR) | defined(EEZ_PLATFORM_CM5_RASPI)
     // In simulator, force handling of PSU/High priority thread messages immediately - in STM32 this will be done automatically by the FreeRTOS.
     g_isForcedPsuThreadMessageHandling = true;
     highPriorityThreadOneIter();

@@ -268,7 +268,11 @@ void selectUsbMode(int usbMode, int otgMode) {
     }
 #endif
 
+#if EEZ_PLATFORM_CM5_RASPI
+    g_usbMode = USB_MODE_DISABLED;
+#else
     g_usbMode = usbMode;
+#endif
     g_otgMode = otgMode;
 
 #if defined(EEZ_PLATFORM_STM32)

@@ -793,6 +793,7 @@ void drawShadowGlyph(ShadowGlpyh shadowGlyph, int x, int y, int xClip = -1, int 
 		yClip = y + H - 1;
 	}
     char glyph = 32 + shadowGlyph;
+    
 	display::drawStr(&glyph, 1, x, y, x, y, xClip, yClip, font, -1);
 }
 

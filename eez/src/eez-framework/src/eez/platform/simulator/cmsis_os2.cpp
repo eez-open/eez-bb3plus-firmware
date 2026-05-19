@@ -141,8 +141,16 @@ osMessageQueueId_t osMessageQueueNew(uint32_t msg_count, uint32_t msg_size, cons
 
 osStatus osMessageQueueGet(osMessageQueueId_t queue, void *msg_ptr, uint8_t *, uint32_t timeout) {
 #ifndef __EMSCRIPTEN__
+#if !defined(EEZ_PLATFORM_CM5_RASPI)
     if (timeout == 0) timeout = 1;
+#endif
     queue->mutex.lock();
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    if (timeout == 0 && queue->elements.empty()) {
+        queue->mutex.unlock();
+        return osError;
+    }
+#endif
 #endif
 
     while (queue->elements.empty()) {
