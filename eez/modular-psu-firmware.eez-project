@@ -83,17 +83,17 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "gui/document.h",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_STM32)\n\n//${eez-studio DATA_ENUM stm32}\n\n//${eez-studio DATA_FUNCS_DECL stm32}\n\n//${eez-studio DATA_ARRAY_DECL stm32}\n\n//${eez-studio ACTIONS_ENUM stm32}\n\n//${eez-studio ACTIONS_FUNCS_DECL stm32}\n\n//${eez-studio ACTIONS_ARRAY_DECL stm32}\n\n//${eez-studio GUI_FONTS_ENUM stm32}\n\n//${eez-studio GUI_BITMAPS_ENUM stm32}\n\n//${eez-studio GUI_STYLES_ENUM stm32}\n\n//${eez-studio GUI_THEMES_ENUM stm32}\n\n//${eez-studio GUI_COLORS_ENUM stm32}\n\n//${eez-studio GUI_PAGES_ENUM stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ENUM stm32}\n\n//${eez-studio DATA_FUNCS_DECL stm32}\n\n//${eez-studio DATA_ARRAY_DECL stm32}\n\n//${eez-studio ACTIONS_ENUM stm32}\n\n//${eez-studio ACTIONS_FUNCS_DECL stm32}\n\n//${eez-studio ACTIONS_ARRAY_DECL stm32}\n\n//${eez-studio GUI_FONTS_ENUM stm32}\n\n//${eez-studio GUI_BITMAPS_ENUM stm32}\n\n//${eez-studio GUI_STYLES_ENUM stm32}\n\n//${eez-studio GUI_THEMES_ENUM stm32}\n\n//${eez-studio GUI_COLORS_ENUM stm32}\n\n//${eez-studio GUI_PAGES_ENUM stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
           "fileName": "gui/document.cpp",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#include <eez/conf-internal.h>\n\n#if OPTION_DISPLAY\n\n#include <bb3/gui/document.h>\n\n#include <bb3/system.h>\n\nnamespace eez {\nnamespace gui {\n    \n#if defined(EEZ_PLATFORM_STM32)\n\n//${eez-studio DATA_ARRAY_DEF stm32}\n\n//${eez-studio ACTIONS_ARRAY_DEF stm32}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ARRAY_DEF simulator}\n\n//${eez-studio ACTIONS_ARRAY_DEF simulator}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n\n#endif\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#include <eez/conf-internal.h>\n\n#if OPTION_DISPLAY\n\n#include <bb3/gui/document.h>\n\n#include <bb3/system.h>\n\nnamespace eez {\nnamespace gui {\n    \n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ARRAY_DEF stm32}\n\n//${eez-studio ACTIONS_ARRAY_DEF stm32}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ARRAY_DEF simulator}\n\n//${eez-studio ACTIONS_ARRAY_DEF simulator}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n\n#endif\n"
         },
         {
           "objID": "a7d71d8c-804f-2a14-68a3-97c7ebaaad73",
           "fileName": "scpi/commands.h",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#if defined(EEZ_PLATFORM_STM32)\n\n//${eez-studio SCPI_COMMANDS_DECL stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio SCPI_COMMANDS_DECL simulator}\n\n#endif\n\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio SCPI_COMMANDS_DECL stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio SCPI_COMMANDS_DECL simulator}\n\n#endif\n\n"
         }
       ],
       "destinationFolder": "src\\bb3",
@@ -66695,7 +66695,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 800,
-                          "height": 423,
+                          "height": 424,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "dlog_view_legend_view_option",
@@ -66714,7 +66714,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 800,
-                              "height": 423,
+                              "height": 424,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "recording",
@@ -66755,7 +66755,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 800,
-                              "height": 423,
+                              "height": 424,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "recording",
@@ -66796,7 +66796,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 800,
-                              "height": 423,
+                              "height": 424,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
@@ -67078,7 +67078,7 @@
                                   "left": 0,
                                   "top": 63,
                                   "width": 800,
-                                  "height": 360,
+                                  "height": 361,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "recording",
@@ -67851,7 +67851,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 533,
-                          "height": 423,
+                          "height": 424,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "recording",
