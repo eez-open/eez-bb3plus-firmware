@@ -2421,7 +2421,7 @@ public:
         params.doutStates = doutChannel.m_pinStates;
 
         for (int i = 0; i < 8; i++) {
-			auto waveformParameters = function_generator::getWaveformParameters(slotIndex, DOUT_SUBCHANNEL_INDEX, i);
+			auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{slotIndex, DOUT_SUBCHANNEL_INDEX}, i);
 			if (!powerDown && waveformParameters && doutChannel.m_triggerMode[i] == TRIGGER_MODE_FUNCTION_GENERATOR && function_generator::isActive()) {
                 params.doutStates &= ~(1 << i);
 
@@ -2470,7 +2470,7 @@ public:
             params.aout_dac7760[i].outputRange = channel->getMode() == SOURCE_MODE_VOLTAGE ? channel->getVoltageRange() : channel->getCurrentRange();
             params.aout_dac7760[i].outputValue = channel->getCalibratedValue();
 
-			auto waveformParameters = function_generator::getWaveformParameters(slotIndex, AOUT_1_SUBCHANNEL_INDEX + i, 0);
+			auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + i)}, 0);
 			if (!powerDown && !channel->ongoingCal && waveformParameters && channel->m_triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR && function_generator::isActive()) {
                 params.aout_dac7760[i].outputEnabled = 1;
 
@@ -2520,7 +2520,7 @@ public:
             auto channel = &aoutDac7563Channels[i];
             params.aout_dac7563[i].voltage = powerDown ? 0 : channel->getCalibratedValue();
 
-			auto waveformParameters = function_generator::getWaveformParameters(slotIndex, AOUT_3_SUBCHANNEL_INDEX + i, 0);
+			auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{slotIndex, (uint8_t)(AOUT_3_SUBCHANNEL_INDEX + i)}, 0);
 			if (!powerDown && !channel->ongoingCal && waveformParameters && channel->m_triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR && function_generator::isActive()) {
 				params.aoutWaveformParameters[2 + i].waveform = waveformParameters->waveform;
 				params.aoutWaveformParameters[2 + i].frequency = waveformParameters->frequency;
@@ -4267,13 +4267,13 @@ public:
 		if (subchannelIndex >= AOUT_1_SUBCHANNEL_INDEX && subchannelIndex <= AOUT_2_SUBCHANNEL_INDEX) {
 			for (int i = 0; i < 7; i++) {
 				CalConf *calConf = &aoutDac7760Channels[subchannelIndex - AOUT_1_SUBCHANNEL_INDEX].calConf[i];
-				if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(slotIndex, (subchannelIndex - AOUT_1_SUBCHANNEL_INDEX) * 7 + i, &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
+				if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)((subchannelIndex - AOUT_1_SUBCHANNEL_INDEX) * 7 + i)}, &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
 					calConf->clear();
 				}
 			}
 		} else if (subchannelIndex >= AOUT_3_SUBCHANNEL_INDEX && subchannelIndex <= AOUT_4_SUBCHANNEL_INDEX) {
 			CalConf *calConf = &aoutDac7563Channels[subchannelIndex - AOUT_3_SUBCHANNEL_INDEX].calConf;
-			if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(slotIndex, 2 * 7 + (subchannelIndex - AOUT_3_SUBCHANNEL_INDEX), &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
+			if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)(2 * 7 + (subchannelIndex - AOUT_3_SUBCHANNEL_INDEX))}, &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
 				calConf->clear();
 			}
 		} else if (subchannelIndex >= AIN_1_SUBCHANNEL_INDEX && subchannelIndex <= AIN_4_SUBCHANNEL_INDEX) {
@@ -4285,7 +4285,7 @@ public:
 			}
 			for (int i = 0; i < 5; i++) {
 				CalConf *calConf = &ainChannels[subchannelIndex - AIN_1_SUBCHANNEL_INDEX].calConf[i];
-				if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(slotIndex, 2 * 7 + 2 + (subchannelIndex - AIN_1_SUBCHANNEL_INDEX) * 5 + i, &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
+				if (!afeCheck || !persist_conf::loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)(2 * 7 + 2 + (subchannelIndex - AIN_1_SUBCHANNEL_INDEX) * 5 + i)}, &calConf->header, sizeof(CalConf), CalConf::VERSION)) {
 					calConf->clear();
 				}
 			}
@@ -4318,7 +4318,7 @@ public:
         }
 
         if (calConf) {
-            auto result = persist_conf::saveChannelCalibrationConfiguration(slotIndex, calConfIndex, &calConf->header, sizeof(CalConf), CalConf::VERSION);
+            auto result = persist_conf::saveChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)calConfIndex}, &calConf->header, sizeof(CalConf), CalConf::VERSION);
             if (result) {
                 if (persist_conf::getAfeVersion(slotIndex) != afeVersion) {
                     persist_conf::setAfeVersion(slotIndex, afeVersion);
@@ -5016,7 +5016,7 @@ public:
 
     bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) override {
         if (subchannelIndex == DOUT_SUBCHANNEL_INDEX) {
-            if (!function_generator::onTriggerModeChanged(slotIndex, subchannelIndex, resourceIndex, triggerMode, err)) {
+            if (!function_generator::onTriggerModeChanged(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, resourceIndex, triggerMode, err)) {
                 return false;
             }
             doutChannel.m_triggerMode[resourceIndex] = triggerMode;
@@ -5024,7 +5024,7 @@ public:
         }
 
         if (subchannelIndex >= AOUT_1_SUBCHANNEL_INDEX && subchannelIndex <= AOUT_2_SUBCHANNEL_INDEX) {
-            if (!function_generator::onTriggerModeChanged(slotIndex, subchannelIndex, resourceIndex, triggerMode, err)) {
+            if (!function_generator::onTriggerModeChanged(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, resourceIndex, triggerMode, err)) {
                 return false;
             }
             auto &channel = aoutDac7760Channels[subchannelIndex - AOUT_1_SUBCHANNEL_INDEX];
@@ -5033,7 +5033,7 @@ public:
         }
 
         if (subchannelIndex >= AOUT_3_SUBCHANNEL_INDEX && subchannelIndex <= AOUT_4_SUBCHANNEL_INDEX) {
-            if (!function_generator::onTriggerModeChanged(slotIndex, subchannelIndex, resourceIndex, triggerMode, err)) {
+            if (!function_generator::onTriggerModeChanged(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, resourceIndex, triggerMode, err)) {
                 return false;
             }
             auto &channel = aoutDac7563Channels[subchannelIndex - AOUT_3_SUBCHANNEL_INDEX];
@@ -5618,7 +5618,9 @@ public:
     uint8_t m_voltageRange;
     float m_nplc;
 
-    static uint8_t getModeRange(int slotIndex, int subchannelIndex) {
+    static uint8_t getModeRange(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
         Mio168Module *module = (Mio168Module *)g_slots[slotIndex];
         AinChannel &channel = module->ainChannels[subchannelIndex - AIN_1_SUBCHANNEL_INDEX];
 
@@ -5657,7 +5659,9 @@ public:
         return 0;
     }
 
-    static uint8_t getModeRangeForAutoRange(int slotIndex, int subchannelIndex) {
+    static uint8_t getModeRangeForAutoRange(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
         Mio168Module *module = (Mio168Module *)g_slots[slotIndex];
         AinChannel &channel = module->ainChannels[subchannelIndex - AIN_1_SUBCHANNEL_INDEX];
 
@@ -5678,7 +5682,9 @@ public:
         return 0;
     }
 
-    static void setModeRange(int slotIndex, int subchannelIndex, uint8_t modeRange) {
+    static void setModeRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t modeRange) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
         Mio168Module *module = (Mio168Module *)g_slots[slotIndex];
         AinChannel &channel = module->ainChannels[subchannelIndex - AIN_1_SUBCHANNEL_INDEX];
 
@@ -5788,7 +5794,7 @@ public:
     uint8_t m_voltageRange;
     TriggerMode m_triggerMode;
 
-    static EnumItem *getModeRangeEnumDefinition(int slotIndex, int subchannelIndex) {
+    static EnumItem *getModeRangeEnumDefinition(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 		static EnumItem g_aoutMdeRangeEnumDefinition[] = {
 			{ 0, "0 V - 5 V" },
 			{ 1, "0 V - 10 V" },
@@ -5804,7 +5810,7 @@ public:
         return g_aoutMdeRangeEnumDefinition;
     }
 
-    static EnumItem *getModeRangeShortEnumDefinition(int slotIndex, int subchannelIndex) {
+    static EnumItem *getModeRangeShortEnumDefinition(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 		static EnumItem g_aoutMdeRangeEnumDefinition[] = {
 			{ 0, "0-5 V" },
 			{ 1, "0-10 V" },
@@ -5820,7 +5826,9 @@ public:
         return g_aoutMdeRangeEnumDefinition;
     }
 
-    static uint8_t getModeRange(int slotIndex, int subchannelIndex) {
+    static uint8_t getModeRange(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
         Mio168Module *module = (Mio168Module *)g_slots[slotIndex];
         AoutDac7760Channel &channel = module->aoutDac7760Channels[subchannelIndex - AOUT_1_SUBCHANNEL_INDEX];
 
@@ -5836,7 +5844,9 @@ public:
 		}
     }
 
-   static  void setModeRange(int slotIndex, int subchannelIndex, uint8_t modeRange) {
+   static  void setModeRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t modeRange) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
         Mio168Module *module = (Mio168Module *)g_slots[slotIndex];
         AoutDac7760Channel &channel = module->aoutDac7760Channels[subchannelIndex - AOUT_1_SUBCHANNEL_INDEX];
 
@@ -5974,7 +5984,7 @@ const char *getPinLabel(int subchannelIndex, Cursor cursor) {
     int pinIndex = cursor % 8;
 
     if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-        const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, subchannelIndex);
+        const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
         const char *pinLabel = label + pinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
         if (!*pinLabel) {
             pinLabel = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex) + pinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
@@ -5985,7 +5995,9 @@ const char *getPinLabel(int subchannelIndex, Cursor cursor) {
     }
 }
 
-const char *getChannelLabel(int slotIndex, int subchannelIndex) {
+const char *getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     auto module = (Mio168Module *)g_slots[slotIndex];
     const char *label = module->getChannelLabel(subchannelIndex);
     if (*label) {
@@ -6025,7 +6037,7 @@ void data_dib_mio168_din_no(DataOperationEnum operation, const WidgetCursor &wid
     if (operation == DATA_OPERATION_GET) {
         value = cursor % 8 + 1;
     } else if (operation == DATA_OPERATION_GET_COLOR) {
-        if (!dlog_record::isIdle() && dlog_record::g_activeRecording.parameters.isDlogItemEnabled(cursor / 8, DIN_SUBCHANNEL_INDEX, (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + cursor % 8))) {
+        if (!dlog_record::isIdle() && dlog_record::g_activeRecording.parameters.isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)(cursor / 8), DIN_SUBCHANNEL_INDEX}, (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + cursor % 8))) {
             value = Value(COLOR_ID_DATA_LOGGING, VALUE_TYPE_UINT16);
         }
     }
@@ -6104,25 +6116,25 @@ static int g_editSubchannelIndex;
 static int g_editLabelPinIndex;
 
 void onSetPinLabel(char *value) {
-    const char *label = LabelsAndColorsPage::getChannelLabel(g_editLabelSlotIndex, g_editSubchannelIndex);
+    const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)g_editLabelSlotIndex, (uint8_t)g_editSubchannelIndex});
     char pinLabels[8 * (CHANNEL_LABEL_MAX_LENGTH + 1)];
     memcpy(pinLabels, label, 8 * (CHANNEL_LABEL_MAX_LENGTH + 1));
 
     stringCopy(pinLabels + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1), CHANNEL_LABEL_MAX_LENGTH + 1, value);
     
-    LabelsAndColorsPage::setChannelLabel(g_editLabelSlotIndex, g_editSubchannelIndex, pinLabels);
+    LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex{(uint8_t)g_editLabelSlotIndex, (uint8_t)g_editSubchannelIndex}, pinLabels);
     
     popPage();
 }
 
 void onSetPinDefaultLabel() {
-    const char *label = LabelsAndColorsPage::getChannelLabel(g_editLabelSlotIndex, g_editSubchannelIndex);
+    const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)g_editLabelSlotIndex, (uint8_t)g_editSubchannelIndex});
     char pinLabels[8 * (CHANNEL_LABEL_MAX_LENGTH + 1)];
     memcpy(pinLabels, label, 8 * (CHANNEL_LABEL_MAX_LENGTH + 1));
 
     *(pinLabels + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1)) = 0;
 
-    LabelsAndColorsPage::setChannelLabel(g_editLabelSlotIndex, g_editSubchannelIndex, pinLabels);
+    LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex{(uint8_t)g_editLabelSlotIndex, (uint8_t)g_editSubchannelIndex}, pinLabels);
     popPage();
 }
 
@@ -6132,7 +6144,7 @@ void editPinLabel(int subchannelIndex) {
     g_editSubchannelIndex = subchannelIndex;
     g_editLabelPinIndex = cursor % 8;
 
-    const char *label = LabelsAndColorsPage::getChannelLabel(g_editLabelSlotIndex, g_editSubchannelIndex);
+    const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)g_editLabelSlotIndex, (uint8_t)g_editSubchannelIndex});
     const char *pinLabel = label + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
     const char *pinLabelOrDefault = pinLabel;
     if (!*pinLabelOrDefault) {
@@ -6254,7 +6266,7 @@ void data_dib_mio168_dout_function_label(DataOperationEnum operation, const Widg
     auto cursor = widgetCursor.cursor;
 	if (operation == DATA_OPERATION_GET) {
         int pin = cursor % 8;
-        auto waveformParameters = function_generator::getWaveformParameters(hmi::g_selectedSlotIndex, DOUT_SUBCHANNEL_INDEX, pin);
+        auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{(uint8_t)hmi::g_selectedSlotIndex, DOUT_SUBCHANNEL_INDEX}, pin);
 		value = function_generator::g_waveformShortLabel[waveformParameters ? waveformParameters->waveform : function_generator::WAVEFORM_NONE];
 	}
 }
@@ -6315,7 +6327,7 @@ void action_dib_mio168_dout_show_function() {
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	function_generator::selectWaveformParametersForChannel(slotIndex, DOUT_SUBCHANNEL_INDEX, pin);
+	function_generator::selectWaveformParametersForChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, DOUT_SUBCHANNEL_INDEX}, pin);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -6332,8 +6344,7 @@ bool isDlogActiveOnAinChannel(int slotIndex, int ainChannelIndex) {
     eez::DlogResourceType resourceType = unit == UNIT_VOLT ?
 		DLOG_RESOURCE_TYPE_U : DLOG_RESOURCE_TYPE_I;
 
-    return dlog_record::g_activeRecording.parameters.isDlogItemEnabled(slotIndex,
-        AIN_1_SUBCHANNEL_INDEX + ainChannelIndex, resourceType);
+    return dlog_record::g_activeRecording.parameters.isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)}, resourceType);
 }
 
 void data_dib_mio168_ain_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -6351,7 +6362,7 @@ void data_dib_mio168_ain_label(DataOperationEnum operation, const WidgetCursor &
 	
 	if (operation == DATA_OPERATION_GET) {
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, AIN_1_SUBCHANNEL_INDEX + ainChannelIndex);
+            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)});
             if (*label) {
                 value = label;
             } else {
@@ -6364,7 +6375,7 @@ void data_dib_mio168_ain_label(DataOperationEnum operation, const WidgetCursor &
                 ainChannelIndex = page->g_selectedChannelIndex - AIN_1_SUBCHANNEL_INDEX;
             }
 
-            value = getChannelLabel(slotIndex, AIN_1_SUBCHANNEL_INDEX + ainChannelIndex);
+            value = getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)});
         }
     } else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
 		if (isDlogActiveOnAinChannel(slotIndex, ainChannelIndex)) {
@@ -6790,12 +6801,12 @@ void data_dib_mio168_ain_mode_and_range(DataOperationEnum operation, const Widge
         if (((Mio168Module *)g_slots[slotIndex])->ainChannels[ainChannelIndex].isAutoRange()) {
             value = getWidgetLabel(
                 ((Mio168Module *)g_slots[slotIndex])->ainChannels[ainChannelIndex].getModeRangeEnumDefinitionForAutoRange(),
-                AinConfigurationPage::getModeRangeForAutoRange(slotIndex, AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)
+                AinConfigurationPage::getModeRangeForAutoRange(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)})
             );
         } else {
             value = getWidgetLabel(
                 ((Mio168Module *)g_slots[slotIndex])->ainChannels[ainChannelIndex].getModeRangeEnumDefinition(),
-                AinConfigurationPage::getModeRange(slotIndex, AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)
+                AinConfigurationPage::getModeRange(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex)})
             );
         }
 	} else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
@@ -6808,8 +6819,7 @@ void data_dib_mio168_ain_mode_and_range(DataOperationEnum operation, const Widge
 void onSetAinModeRange(uint16_t value) {
     popPage();
     AinConfigurationPage::setModeRange(
-        hmi::g_selectedSlotIndex,
-        AinConfigurationPage::g_selectedChannelIndex,
+        SlotAndSubchannelIndex{(uint8_t)hmi::g_selectedSlotIndex, (uint8_t)AinConfigurationPage::g_selectedChannelIndex},
         (uint8_t)value\
     );
 }
@@ -6825,8 +6835,8 @@ void action_dib_mio168_ain_select_mode_and_range() {
 
 	pushSelectFromEnumPage(
 		((Mio168Module *)g_slots[slotIndex])->ainChannels[subchannelIndex - AIN_1_SUBCHANNEL_INDEX].getModeRangeEnumDefinition(),
-        AinConfigurationPage::getModeRange(slotIndex, subchannelIndex),
-        nullptr, 
+        AinConfigurationPage::getModeRange(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}),
+        nullptr,
         onSetAinModeRange
     );
 }
@@ -6846,7 +6856,7 @@ void action_dib_mio168_ain_change_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / 4;
     int subchannelIndex = cursor % 4;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, AIN_1_SUBCHANNEL_INDEX + subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AIN_1_SUBCHANNEL_INDEX + subchannelIndex)});
 }
 
 void data_dib_mio168_ain_active_power(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -7086,7 +7096,7 @@ void data_dib_mio168_aout_label(DataOperationEnum operation, const WidgetCursor 
         int subchannelIndex = cursor % 4;
 
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, AOUT_1_SUBCHANNEL_INDEX + subchannelIndex);
+            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + subchannelIndex)});
             if (*label) {
                 value = label;
             } else {
@@ -7109,7 +7119,7 @@ void data_dib_mio168_aout_label(DataOperationEnum operation, const WidgetCursor 
                 }
             }
 
-            value = getChannelLabel(slotIndex, AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex);
+            value = getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex)});
         }
     }
 }
@@ -7185,7 +7195,7 @@ void data_dib_mio168_aout_value(DataOperationEnum operation, const WidgetCursor 
             value = MakeValue(AOUT_DAC7563_MAX, UNIT_VOLT);
         }
     } else if (operation == DATA_OPERATION_GET_NAME) {
-        value = getChannelLabel(slotIndex, AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex);
+        value = getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex)});
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         if (aoutChannelIndex < 2) {
             auto &channel = ((Mio168Module *)g_slots[slotIndex])->aoutDac7760Channels[aoutChannelIndex];
@@ -7304,8 +7314,8 @@ void data_dib_mio168_aout_mode_and_range(DataOperationEnum operation, const Widg
         int slotIndex = cursor / 4;
         int subchannelIndex = AOUT_1_SUBCHANNEL_INDEX + cursor % 4;
 		value = getWidgetLabel(
-            AoutDac7760ConfigurationPage::getModeRangeShortEnumDefinition(slotIndex, subchannelIndex), 
-            AoutDac7760ConfigurationPage::getModeRange(slotIndex, subchannelIndex)
+            AoutDac7760ConfigurationPage::getModeRangeShortEnumDefinition(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}),
+            AoutDac7760ConfigurationPage::getModeRange(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex})
         );
 	}
 }
@@ -7313,8 +7323,7 @@ void data_dib_mio168_aout_mode_and_range(DataOperationEnum operation, const Widg
 void onSetAoutModeRange(uint16_t value) {
     popPage();
     AoutDac7760ConfigurationPage::setModeRange(
-        hmi::g_selectedSlotIndex,
-        AoutDac7760ConfigurationPage::g_selectedChannelIndex,
+        SlotAndSubchannelIndex{(uint8_t)hmi::g_selectedSlotIndex, (uint8_t)AoutDac7760ConfigurationPage::g_selectedChannelIndex},
         (uint8_t)value
     );
 }
@@ -7329,9 +7338,9 @@ void action_dib_mio168_aout_select_mode_and_range() {
     AoutDac7760ConfigurationPage::g_selectedChannelIndex = subchannelIndex;
 
 	pushSelectFromEnumPage(
-        AoutDac7760ConfigurationPage::getModeRangeEnumDefinition(slotIndex, subchannelIndex),
-        AoutDac7760ConfigurationPage::getModeRange(slotIndex, subchannelIndex),
-        nullptr, 
+        AoutDac7760ConfigurationPage::getModeRangeEnumDefinition(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}),
+        AoutDac7760ConfigurationPage::getModeRange(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}),
+        nullptr,
 		onSetAoutModeRange
     );
 }
@@ -7363,7 +7372,7 @@ void action_dib_mio168_aout_change_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / 4;
     int subchannelIndex = cursor % 4;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, AOUT_1_SUBCHANNEL_INDEX + subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + subchannelIndex)});
 }
 
 void data_dib_mio168_aout_trigger_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -7394,7 +7403,7 @@ void data_dib_mio168_aout_function_label(DataOperationEnum operation, const Widg
 	if (operation == DATA_OPERATION_GET) {
         int slotIndex = cursor / 4;
         int aoutChannelIndex = cursor % 4;
-        auto waveformParameters = function_generator::getWaveformParameters(slotIndex, AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex, 0);
+        auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(AOUT_1_SUBCHANNEL_INDEX + aoutChannelIndex)}, 0);
 		value = function_generator::g_waveformShortLabel[waveformParameters ? waveformParameters->waveform : function_generator::WAVEFORM_NONE];
 	}
 }
@@ -7471,7 +7480,7 @@ void action_dib_mio168_aout_show_function() {
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	function_generator::selectWaveformParametersForChannel(slotIndex, subchannelIndex, 0);
+	function_generator::selectWaveformParametersForChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -7491,14 +7500,14 @@ void data_dib_mio168_pwm_label(DataOperationEnum operation, const WidgetCursor &
         int subchannelIndex = cursor % 2;
 
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, PWM_1_SUBCHANNEL_INDEX + subchannelIndex);
+            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(PWM_1_SUBCHANNEL_INDEX + subchannelIndex)});
             if (*label) {
                 value = label;
             } else {
                 value = g_slots[slotIndex]->getDefaultChannelLabel(PWM_1_SUBCHANNEL_INDEX + subchannelIndex);
             }            
         } else {
-            value = getChannelLabel(slotIndex, PWM_1_SUBCHANNEL_INDEX + subchannelIndex);
+            value = getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(PWM_1_SUBCHANNEL_INDEX + subchannelIndex)});
         }        
     }
 }
@@ -7620,7 +7629,7 @@ void action_dib_mio168_pwm_change_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / 2;
     int subchannelIndex = cursor % 2;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, PWM_1_SUBCHANNEL_INDEX + subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(PWM_1_SUBCHANNEL_INDEX + subchannelIndex)});
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -7655,7 +7664,7 @@ void action_dib_mio168_show_calibration() {
 		hmi::g_selectedSubchannelIndex = g_ainConfigurationPage.g_selectedChannelIndex;
 	}
 
-    calibration::g_viewer.start(hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex);
+    calibration::g_viewer.start(SlotAndSubchannelIndex{(uint8_t)hmi::g_selectedSlotIndex, (uint8_t)hmi::g_selectedSubchannelIndex});
     
     pushPage(PAGE_ID_CH_SETTINGS_CALIBRATION);
 }

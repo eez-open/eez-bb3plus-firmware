@@ -33,6 +33,7 @@
 #include <bb3/usb.h>
 #include <bb3/tasks.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/mcu/encoder.h>
 #include <bb3/bp3c/eeprom.h>
 #include <bb3/psu/dlog_record.h>
@@ -244,8 +245,11 @@ void init() {
 void initChannels() {
     // load channels calibration parameters
     for (int i = 0; i < CH_NUM; ++i) {
-        auto &channel = Channel::get(i);
-        loadChannelCalibrationConfiguration(channel.slotIndex, channel.subchannelIndex, channel.cal_conf);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        CalibrationConfiguration calConf = {};
+        loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf);
+        channel_dispatcher::setCalibrationConfiguration(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf, nullptr);
     }
 }
 
@@ -492,14 +496,15 @@ void toggleMaxSlotIndex(int slotIndex) {
 }
 
 int getMaxChannelIndex() {
-    auto channel = Channel::getBySlotIndex(getMaxSlotIndex());
-    return channel ? channel->channelIndex + g_devConf.maxSubchannelIndex : -1;
+    int maxSlotIndex = getMaxSlotIndex();
+    return channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) ? channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) + g_devConf.maxSubchannelIndex : -1;
 }
 
 void setMaxChannelIndex(int channelIndex) {
-    auto &channel = Channel::get(channelIndex);
-    g_devConf.maxSlotIndex = channel.slotIndex + 1;
-    g_devConf.maxSubchannelIndex = channel.subchannelIndex;
+    int slotIndex, subchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
+    g_devConf.maxSlotIndex = slotIndex + 1;
+    g_devConf.maxSubchannelIndex = subchannelIndex;
 }
 
 void toggleMaxChannelIndex(int channelIndex) {
@@ -1044,12 +1049,16 @@ bool saveModuleConf(int slotIndex) {
     return false;
 }
 
-bool isChannelCalibrationEnabled(int slotIndex, int subchannelIndex) {
+bool isChannelCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
     return moduleConf.chCalEnabled & (1 << subchannelIndex);
 }
 
-void saveCalibrationEnabledFlag(int slotIndex, int subchannelIndex, bool enabled) {
+void saveCalibrationEnabledFlag(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabled) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
     if (enabled) {
         moduleConf.chCalEnabled |= 1 << subchannelIndex;
@@ -1070,29 +1079,34 @@ void setAfeVersion(int slotIndex, uint8_t afeVersion) {
     saveModuleConf(slotIndex);
 }
 
-bool loadChannelCalibrationConfiguration(int slotIndex, int subchannelIndex, BlockHeader *calConf, uint32_t calConfSize, int version) {
+bool loadChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, BlockHeader *calConf, uint32_t calConfSize, int version) {
     return false;
 }
 
-void loadChannelCalibrationConfiguration(int slotIndex, int subchannelIndex, CalibrationConfiguration &calConf) {
+void loadChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationConfiguration &calConf) {
 }
 
-bool saveChannelCalibrationConfiguration(int slotIndex, int subchannelIndex, const BlockHeader *calConf, uint32_t calConfSize, int version) {
+bool saveChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, const BlockHeader *calConf, uint32_t calConfSize, int version) {
     return false;
 }
 
-bool saveChannelCalibrationConfiguration(int slotIndex, int subchannelIndex, CalibrationConfiguration &calConf) {
+bool saveChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationConfiguration &calConf) {
     calConf.header.checksum = crc32(((const uint8_t *)&calConf) + sizeof(uint32_t), sizeof(calConf) - sizeof(uint32_t));
 
     return true;
 }
 
-bool saveChannelCalibration(int slotIndex, int subchannelIndex) {
-    Channel *channel = Channel::getBySlotIndex(slotIndex, subchannelIndex);
-    if (channel) {
-        return saveChannelCalibrationConfiguration(slotIndex, subchannelIndex, channel->cal_conf);
+bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        CalibrationConfiguration calConf;
+        channel_dispatcher::getCalibrationConfiguration(slotAndSubchannelIndex, calConf, nullptr);
+        bool result = saveChannelCalibrationConfiguration(slotAndSubchannelIndex, calConf);
+        channel_dispatcher::setCalibrationConfiguration(slotAndSubchannelIndex, calConf, nullptr);
+        return result;
     }
-    
+
     return g_slots[slotIndex]->saveChannelCalibration(subchannelIndex, nullptr);
 }
 

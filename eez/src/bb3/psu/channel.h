@@ -389,9 +389,9 @@ public:
         return *g_channels[channelIndex];
     } 
 
-    static inline Channel *getBySlotIndex(uint8_t slotIndex, uint8_t subchannelIndex = 0) {
-        int channelIndex = g_slotIndexToChannelIndex[slotIndex];
-        return channelIndex != -1 ? g_channels[channelIndex + subchannelIndex] : nullptr;
+    static inline Channel *getBySlotIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+        int channelIndex = g_slotIndexToChannelIndex[slotAndSubchannelIndex.slotIndex];
+        return channelIndex != -1 ? g_channels[channelIndex + slotAndSubchannelIndex.subchannelIndex] : nullptr;
     }
 
     /// Save and disable OE for all the channels.
@@ -400,14 +400,12 @@ public:
     /// Restore previously saved OE state for all the channels.
     static void restoreOE();
 
-    // Slot index. Starts from 0.
-    uint8_t slotIndex;
+    // Slot and subchannel index. Slot index starts from 0. Subchannel index is used in case
+    // when module has multiple channels, and starts from 0.
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
 
     /// Channel index. Starts from 0.
     uint8_t channelIndex;
-
-    /// In case when module has multiple channels. Starts from 0
-    uint8_t subchannelIndex;
 
     ChannelParams params;
 
@@ -680,8 +678,6 @@ public:
     virtual float getUSet() const;
     virtual float getISet() const;
 
-    virtual void readAllRegisters(uint8_t ioexpRegisters[], uint8_t adcRegisters[]);
-
     virtual void getVoltageStepValues(StepValues *stepValues, bool calibrationMode) = 0;
     virtual void setVoltageEncoderMode(EncoderMode encoderMode) = 0;
     virtual void getCurrentStepValues(StepValues *stepValues, bool calibrationMode, bool highRange = false) = 0;
@@ -690,12 +686,6 @@ public:
     virtual void setPowerEncoderMode(EncoderMode encoderMode) = 0;
 
     virtual bool isPowerLimitExceeded(float u, float i, int *err) = 0;
-
-#if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    virtual int getIoExpBitDirection(int io_bit);
-    virtual bool testIoExpBit(int io_bit);
-    virtual void changeIoExpBit(int io_bit, bool set);
-#endif
 
     virtual float readTemperature() = 0;
 

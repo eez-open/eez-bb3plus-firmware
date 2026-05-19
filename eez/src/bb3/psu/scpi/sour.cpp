@@ -41,7 +41,7 @@ namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static scpi_result_t set_step(scpi_t *context, Channel::Value *cv, float min_value, float max_value,
+static scpi_result_t set_step(scpi_t *context, SlotAndSubchannelIndex slotAndSubchannelIndex, bool isVoltage, float min_value, float max_value,
                               float def, _scpi_unit_t unit) {
     scpi_number_t step_param;
     if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &step_param, true)) {
@@ -70,7 +70,11 @@ static scpi_result_t set_step(scpi_t *context, Channel::Value *cv, float min_val
         }
     }
 
-    cv->step = step;
+    if (isVoltage) {
+        channel_dispatcher::setVoltageStepRaw(slotAndSubchannelIndex, step);
+    } else {
+        channel_dispatcher::setCurrentStepRaw(slotAndSubchannelIndex, step);
+    }
 
     return SCPI_RES_OK;
 }
@@ -121,24 +125,24 @@ scpi_result_t get_delay(scpi_t *context, float delay) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t get_state(scpi_t *context, Channel *channel, int type) {
+scpi_result_t get_state(scpi_t *context, int slotIndex, int subchannelIndex, int type) {
     switch (type) {
     case I_STATE:
-        SCPI_ResultBool(context, channel->prot_conf.flags.i_state);
+        SCPI_ResultBool(context, channel_dispatcher::getOcpState(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
         break;
     case P_STATE:
-        SCPI_ResultBool(context, channel->prot_conf.flags.p_state);
+        SCPI_ResultBool(context, channel_dispatcher::getOppState(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
         break;
     default:
-        SCPI_ResultBool(context, channel->prot_conf.flags.u_state);
+        SCPI_ResultBool(context, channel_dispatcher::getOvpState(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
         break;
     }
 
     return SCPI_RES_OK;
 }
 
-scpi_result_t get_tripped(scpi_t *context, ProtectionValue &cpv) {
-    SCPI_ResultBool(context, cpv.flags.tripped);
+scpi_result_t get_tripped(scpi_t *context, bool tripped) {
+    SCPI_ResultBool(context, tripped);
 
     return SCPI_RES_OK;
 }
@@ -151,40 +155,39 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitude(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
 
     float current;
-    if (!get_current_param(context, current, slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, channel ? &channel->i : nullptr)) {
+    if (!get_current_param(context, current, slotAndSubchannelIndex, channel_dispatcher::isPowerChannel(slotAndSubchannelIndex) ? channel_dispatcher::getIValue(slotAndSubchannelIndex) : nullptr)) {
         return SCPI_RES_ERR;
     }
 
 
-    if (channel) {
-        if (channel_dispatcher::getCurrentTriggerMode(*channel) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
             SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
             return SCPI_RES_ERR;
         }
 
-        if (channel->isCurrentLimitExceeded(current)) {
+        if (channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, current)) {
             SCPI_ErrorPush(context, SCPI_ERROR_CURRENT_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         int err;
-        if (channel->isPowerLimitExceeded(channel_dispatcher::getUSet(*channel), current, &err)) {
+        if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, channel_dispatcher::getUSet(slotAndSubchannelIndex), current, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
 
-        channel_dispatcher::setCurrent(*channel, current);
+        channel_dispatcher::setCurrent(slotAndSubchannelIndex, current);
     } else {
         int err;
-        if (!channel_dispatcher::setCurrent(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, current, &err)) {
+        if (!channel_dispatcher::setCurrent(slotAndSubchannelIndex, current, &err)) {
             SCPI_ErrorPush(context, err);
         }
     }
@@ -198,9 +201,8 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -209,20 +211,20 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(scpi_t *context) {
 
     float value;
 
-    if (channel) {
-        value = channel_dispatcher::getISet(*channel);
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        value = channel_dispatcher::getISet(slotAndSubchannelIndex);
     } else {
         int err;
-        if (!channel_dispatcher::getCurrent(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, value, &err)) {
+        if (!channel_dispatcher::getCurrent(slotAndSubchannelIndex, value, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }        
     }
 
     return get_source_value(context, UNIT_AMPER, value,
-        channel_dispatcher::getIMin(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex),
-        channel_dispatcher::getIMax(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex),
-        channel_dispatcher::getIDef(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex));
+        channel_dispatcher::getIMin(slotAndSubchannelIndex),
+        channel_dispatcher::getIMax(slotAndSubchannelIndex),
+        channel_dispatcher::getIDef(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitude(scpi_t *context) {
@@ -231,44 +233,43 @@ scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitude(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
 
     float voltage;
-    if (!get_voltage_param(context, voltage, slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, channel ? &channel->u : nullptr)) {
+    if (!get_voltage_param(context, voltage, slotAndSubchannelIndex, channel_dispatcher::isPowerChannel(slotAndSubchannelIndex) ? channel_dispatcher::getUValue(slotAndSubchannelIndex) : nullptr)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel) {
-        if (channel_dispatcher::getVoltageTriggerMode(*channel) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
             SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
             return SCPI_RES_ERR;
         }
 
-        if (channel->isRemoteProgrammingEnabled()) {
+        if (channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
             return SCPI_RES_ERR;
         }
 
-        if (channel->isVoltageLimitExceeded(voltage)) {
+        if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, voltage)) {
             SCPI_ErrorPush(context, SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         int err;
-        if (channel->isPowerLimitExceeded(voltage, channel_dispatcher::getISet(*channel), &err)) {
+        if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, voltage, channel_dispatcher::getISet(slotAndSubchannelIndex), &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
 
-        channel_dispatcher::setVoltage(*channel, voltage);
+        channel_dispatcher::setVoltage(slotAndSubchannelIndex, voltage);
     } else {
         int err;
-        if (!channel_dispatcher::setVoltage(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, voltage, &err)) {
+        if (!channel_dispatcher::setVoltage(slotAndSubchannelIndex, voltage, &err)) {
             SCPI_ErrorPush(context, err);
         }
     }
@@ -282,103 +283,102 @@ scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
 
     float value;
 
-    if (channel) {
-        if (channel->isRemoteProgrammingEnabled()) {
-            value = channel->u.mon_dac;
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex)) {
+            value = channel_dispatcher::getUMonDac(slotAndSubchannelIndex);
         } else {
-            value = channel_dispatcher::getUSet(*channel);
+            value = channel_dispatcher::getUSet(slotAndSubchannelIndex);
         }
     } else {
         int err;
-        if (!channel_dispatcher::getVoltage(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, value, &err)) {
+        if (!channel_dispatcher::getVoltage(slotAndSubchannelIndex, value, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }        
     }
 
     return get_source_value(context, UNIT_VOLT, value,
-        channel_dispatcher::getUMin(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex),
-        channel_dispatcher::getUMax(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex),
-        channel_dispatcher::getUDef(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex));
+        channel_dispatcher::getUMin(slotAndSubchannelIndex),
+        channel_dispatcher::getUMax(slotAndSubchannelIndex),
+        channel_dispatcher::getUDef(slotAndSubchannelIndex));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_sourceCurrentLevelImmediateStepIncrement(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return set_step(context, &channel->i, channel->params.I_MIN_STEP, channel->params.I_MAX_STEP, channel->params.I_DEF_STEP, SCPI_UNIT_AMPER);
+    return set_step(context, slotAndSubchannelIndex, false, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->I_MIN_STEP, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->I_MAX_STEP, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->I_DEF_STEP, SCPI_UNIT_AMPER);
 }
 
 scpi_result_t scpi_cmd_sourceCurrentLevelImmediateStepIncrementQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_AMPER, channel->i.step, channel->params.I_DEF_STEP);
+    return get_source_value(context, UNIT_AMPER, channel_dispatcher::getCurrentStep(slotAndSubchannelIndex), channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->I_DEF_STEP);
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLevelImmediateStepIncrement(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return set_step(context, &channel->u, channel->params.U_MIN_STEP, channel->params.U_MAX_STEP, channel->params.U_DEF_STEP, SCPI_UNIT_VOLT);
+    return set_step(context, slotAndSubchannelIndex, true, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_MIN_STEP, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_MAX_STEP, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_DEF_STEP, SCPI_UNIT_VOLT);
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLevelImmediateStepIncrementQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_VOLT, channel->u.step, channel->params.U_DEF_STEP);
+    return get_source_value(context, UNIT_VOLT, channel_dispatcher::getVoltageStep(slotAndSubchannelIndex), channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_DEF_STEP);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_sourceCurrentProtectionDelayTime(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float delay;
-    if (!get_duration_param(context, delay, channel->params.OCP_MIN_DELAY, channel->params.OCP_MAX_DELAY, channel->params.OCP_DEFAULT_DELAY)) {
+    if (!get_duration_param(context, delay, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OCP_MIN_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OCP_MAX_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OCP_DEFAULT_DELAY)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOcpDelay(*channel, delay);
+    channel_dispatcher::setOcpDelay(slotAndSubchannelIndex, delay);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentProtectionDelayTimeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_delay(context, channel->prot_conf.i_delay);
+    return get_delay(context, channel_dispatcher::getOcpDelay(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceCurrentProtectionState(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -387,88 +387,90 @@ scpi_result_t scpi_cmd_sourceCurrentProtectionState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOcpState(*channel, state);
+    channel_dispatcher::setOcpState(slotAndSubchannelIndex, state);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentProtectionStateQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 
-    return get_state(context, channel, I_STATE);
+    return get_state(context, slotIndex, subchannelIndex, I_STATE);
 }
 
 scpi_result_t scpi_cmd_sourceCurrentProtectionTrippedQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_tripped(context, channel->ocp);
+    return get_tripped(context, channel_dispatcher::isOcpTripped(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionLevel(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float power;
-    if (!get_power_param(context, power, channel_dispatcher::getOppMinLevel(*channel),
-                         channel_dispatcher::getOppMaxLevel(*channel),
-                         channel_dispatcher::getOppDefaultLevel(*channel))) {
+    if (!get_power_param(context, power, channel_dispatcher::getOppMinLevel(slotAndSubchannelIndex),
+                         channel_dispatcher::getOppMaxLevel(slotAndSubchannelIndex),
+                         channel_dispatcher::getOppDefaultLevel(slotAndSubchannelIndex))) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOppLevel(*channel, power);
+    channel_dispatcher::setOppLevel(slotAndSubchannelIndex, power);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionLevelQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_WATT, channel_dispatcher::getPowerProtectionLevel(*channel),
-        channel_dispatcher::getOppMinLevel(*channel),
-        channel_dispatcher::getOppMaxLevel(*channel),
-        channel_dispatcher::getOppDefaultLevel(*channel)
+    return get_source_value(context, UNIT_WATT, channel_dispatcher::getPowerProtectionLevel(slotAndSubchannelIndex),
+        channel_dispatcher::getOppMinLevel(slotAndSubchannelIndex),
+        channel_dispatcher::getOppMaxLevel(slotAndSubchannelIndex),
+        channel_dispatcher::getOppDefaultLevel(slotAndSubchannelIndex)
     );
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionDelayTime(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float delay;
-    if (!get_duration_param(context, delay, channel->params.OPP_MIN_DELAY, channel->params.OPP_MAX_DELAY, channel->params.OPP_DEFAULT_DELAY)) {
+    if (!get_duration_param(context, delay, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OPP_MIN_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OPP_MAX_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OPP_DEFAULT_DELAY)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOppDelay(*channel, delay);
+    channel_dispatcher::setOppDelay(slotAndSubchannelIndex, delay);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionDelayTimeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_delay(context, channel->prot_conf.p_delay);
+    return get_delay(context, channel_dispatcher::getOppDelay(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionState(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -477,32 +479,34 @@ scpi_result_t scpi_cmd_sourcePowerProtectionState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOppState(*channel, state);
+    channel_dispatcher::setOppState(slotAndSubchannelIndex, state);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionStateQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 
-    return get_state(context, channel, P_STATE);
+    return get_state(context, slotIndex, subchannelIndex, P_STATE);
 }
 
 scpi_result_t scpi_cmd_sourcePowerProtectionTrippedQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_tripped(context, channel->opp);
+    return get_tripped(context, channel_dispatcher::isOppTripped(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionLevel(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -510,57 +514,57 @@ scpi_result_t scpi_cmd_sourceVoltageProtectionLevel(scpi_t *context) {
     if (!get_voltage_protection_level_param(
         context, 
         voltage, 
-        channel_dispatcher::getUSet(*channel),
-        channel_dispatcher::getUMax(*channel),
-        channel_dispatcher::getUMaxOvpLevel(*channel)
+        channel_dispatcher::getUSet(slotAndSubchannelIndex),
+        channel_dispatcher::getUMax(slotAndSubchannelIndex),
+        channel_dispatcher::getUMaxOvpLevel(slotAndSubchannelIndex)
     )) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOvpLevel(*channel, voltage);
+    channel_dispatcher::setOvpLevel(slotAndSubchannelIndex, voltage);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionLevelQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_VOLT, channel_dispatcher::getUProtectionLevel(*channel),
-        channel_dispatcher::getUSet(*channel), channel_dispatcher::getUMax(*channel),
-        channel_dispatcher::getUMax(*channel));
+    return get_source_value(context, UNIT_VOLT, channel_dispatcher::getUProtectionLevel(slotAndSubchannelIndex),
+        channel_dispatcher::getUSet(slotAndSubchannelIndex), channel_dispatcher::getUMax(slotAndSubchannelIndex),
+        channel_dispatcher::getUMax(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionDelayTime(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float delay;
-    if (!get_duration_param(context, delay, channel->params.OVP_MIN_DELAY, channel->params.OVP_MAX_DELAY, channel->params.OVP_DEFAULT_DELAY)) {
+    if (!get_duration_param(context, delay, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OVP_MIN_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OVP_MAX_DELAY, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->OVP_DEFAULT_DELAY)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOvpDelay(*channel, delay);
+    channel_dispatcher::setOvpDelay(slotAndSubchannelIndex, delay);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionDelayTimeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_delay(context, channel->prot_conf.u_delay);
+    return get_delay(context, channel_dispatcher::getOvpDelay(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionState(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -569,27 +573,29 @@ scpi_result_t scpi_cmd_sourceVoltageProtectionState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOvpState(*channel, state);
+    channel_dispatcher::setOvpState(slotAndSubchannelIndex, state);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionStateQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 
-    return get_state(context, channel, U_STATE);
+    return get_state(context, slotIndex, subchannelIndex, U_STATE);
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionTrippedQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_tripped(context, channel->ovp);
+    return get_tripped(context, channel_dispatcher::isOvpTripped(slotAndSubchannelIndex));
 }
 
 static scpi_choice_def_t voltageProtectionType[] = {
@@ -599,12 +605,12 @@ static scpi_choice_def_t voltageProtectionType[] = {
 };
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionType(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_HW_OVP)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_HW_OVP)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
@@ -614,34 +620,34 @@ scpi_result_t scpi_cmd_sourceVoltageProtectionType(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOvpType(*channel, type);
+    channel_dispatcher::setOvpType(slotAndSubchannelIndex, type);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProtectionTypeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_HW_OVP)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_HW_OVP)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    resultChoiceName(context, voltageProtectionType, channel->prot_conf.flags.u_type);
+    resultChoiceName(context, voltageProtectionType, channel_dispatcher::getOvpType(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageSenseSource(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -651,43 +657,43 @@ scpi_result_t scpi_cmd_sourceVoltageSenseSource(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::remoteSensingEnable(*channel, choice == 0 ? false : true);
+    channel_dispatcher::remoteSensingEnable(slotAndSubchannelIndex, choice == 0 ? false : true);
 
     return SCPI_RES_OK;}
 
 scpi_result_t scpi_cmd_sourceVoltageSenseSourceQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, channel->isRemoteSensingEnabled());
+    SCPI_ResultBool(context, channel_dispatcher::isRemoteSensingEnabled(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProgramSource(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (channel->flags.trackingEnabled) {
+    if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE);
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_RPROG)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPROG)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
@@ -697,191 +703,191 @@ scpi_result_t scpi_cmd_sourceVoltageProgramSource(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel->remoteProgrammingEnable(choice == 0 ? false : true);
+    channel_dispatcher::remoteProgrammingEnable(slotAndSubchannelIndex, choice == 0 ? false : true);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageProgramSourceQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (channel->flags.trackingEnabled) {
+    if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE);
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_RPROG)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPROG)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, channel->isRemoteProgrammingEnabled());
+    SCPI_ResultBool(context, channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitude(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float limit;
-    if (!get_current_limit_param(context, limit, channel, &channel->i)) {
+    if (!get_current_limit_param(context, limit, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setCurrentLimit(*channel, limit);
+    channel_dispatcher::setCurrentLimit(slotAndSubchannelIndex, limit);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_AMPER, channel_dispatcher::getILimit(*channel),
-                            0, channel_dispatcher::getIMaxLimit(*channel),
-                            channel_dispatcher::getIMaxLimit(*channel));
+    return get_source_value(context, UNIT_AMPER, channel_dispatcher::getILimit(slotAndSubchannelIndex),
+                            0, channel_dispatcher::getIMaxLimit(slotAndSubchannelIndex),
+                            channel_dispatcher::getIMaxLimit(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitude(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    //if (channel->isRemoteProgrammingEnabled()) {
+    //if (channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex)) {
     //    SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
     //    return SCPI_RES_ERR;
     //}
 
     float limit;
-    if (!get_voltage_limit_param(context, limit, channel, &channel->i)) {
+    if (!get_voltage_limit_param(context, limit, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setVoltageLimit(*channel, limit);
+    channel_dispatcher::setVoltageLimit(slotAndSubchannelIndex, limit);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_VOLT, channel_dispatcher::getULimit(*channel),
-                            0, channel_dispatcher::getUMaxLimit(*channel),
-                            channel_dispatcher::getUMaxLimit(*channel));
+    return get_source_value(context, UNIT_VOLT, channel_dispatcher::getULimit(slotAndSubchannelIndex),
+                            0, channel_dispatcher::getUMaxLimit(slotAndSubchannelIndex),
+                            channel_dispatcher::getUMaxLimit(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourcePowerLimit(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->isRemoteProgrammingEnabled()) {
+    if (channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
 
     float limit;
-    if (!get_power_limit_param(context, limit, channel, &channel->i)) {
+    if (!get_power_limit_param(context, limit, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setPowerLimit(*channel, limit);
+    channel_dispatcher::setPowerLimit(slotAndSubchannelIndex, limit);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourcePowerLimitQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     return get_source_value(context, UNIT_WATT,
-                            channel_dispatcher::getPowerLimit(*channel),
-                            channel_dispatcher::getPowerMinLimit(*channel),
-                            channel_dispatcher::getPowerMaxLimit(*channel),
-                            channel_dispatcher::getPowerDefaultLimit(*channel));
+                            channel_dispatcher::getPowerLimit(slotAndSubchannelIndex),
+                            channel_dispatcher::getPowerMinLimit(slotAndSubchannelIndex),
+                            channel_dispatcher::getPowerMaxLimit(slotAndSubchannelIndex),
+                            channel_dispatcher::getPowerDefaultLimit(slotAndSubchannelIndex));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitude(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float current;
-    if (!get_current_param(context, current, channel, &channel->i)) {
+    if (!get_current_param(context, current, slotAndSubchannelIndex, channel_dispatcher::getIValue(slotAndSubchannelIndex))) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setTriggerCurrent(*channel, current);
+    channel_dispatcher::setTriggerCurrent(slotAndSubchannelIndex, current);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     return get_source_value(
-        context, UNIT_AMPER, channel_dispatcher::getTriggerCurrent(*channel),
-        channel_dispatcher::getIMin(*channel), channel_dispatcher::getIMax(*channel),
-        channel_dispatcher::getIDef(*channel));
+        context, UNIT_AMPER, channel_dispatcher::getTriggerCurrent(slotAndSubchannelIndex),
+        channel_dispatcher::getIMin(slotAndSubchannelIndex), channel_dispatcher::getIMax(slotAndSubchannelIndex),
+        channel_dispatcher::getIDef(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitude(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     float voltage;
-    if (!get_voltage_param(context, voltage, channel, &channel->u)) {
+    if (!get_voltage_param(context, voltage, slotAndSubchannelIndex, channel_dispatcher::getUValue(slotAndSubchannelIndex))) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setTriggerVoltage(*channel, voltage);
+    channel_dispatcher::setTriggerVoltage(slotAndSubchannelIndex, voltage);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     return get_source_value(
-        context, UNIT_VOLT, channel_dispatcher::getTriggerVoltage(*channel),
-        channel_dispatcher::getUMin(*channel), channel_dispatcher::getUMax(*channel),
-        channel_dispatcher::getUDef(*channel));
+        context, UNIT_VOLT, channel_dispatcher::getTriggerVoltage(slotAndSubchannelIndex),
+        channel_dispatcher::getUMin(slotAndSubchannelIndex), channel_dispatcher::getUMax(slotAndSubchannelIndex),
+        channel_dispatcher::getUDef(slotAndSubchannelIndex));
 }
 
 scpi_result_t scpi_cmd_sourceListCount(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -919,25 +925,25 @@ scpi_result_t scpi_cmd_sourceListCount(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setListCount(*channel, count);
+    channel_dispatcher::setListCount(slotAndSubchannelIndex, count);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListCountQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultInt(context, list::getListCount(*channel));
+    SCPI_ResultInt(context, channel_dispatcher::getListCount(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -945,7 +951,7 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
     uint16_t listLength = 0;
 
     uint16_t voltageListLength;
-    float *voltageList = list::getCurrentList(*channel, &voltageListLength);
+    float *voltageList = channel_dispatcher::getCurrentList(slotAndSubchannelIndex, &voltageListLength);
 
     for (int i = 0;; ++i) {
         scpi_number_t param;
@@ -965,14 +971,14 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (channel->isCurrentLimitExceeded(current)) {
+        if (channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, current)) {
             SCPI_ErrorPush(context, SCPI_ERROR_CURRENT_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         if (voltageListLength > 0) {
             int err;
-            if (channel->isPowerLimitExceeded(voltageList[i % voltageListLength], current, &err)) {
+            if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, voltageList[i % voltageListLength], current, &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -991,27 +997,27 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setCurrentList(*channel, list, listLength);
+    channel_dispatcher::setCurrentList(slotAndSubchannelIndex, list, listLength);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListCurrentLevelQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     uint16_t listLength;
-    float *list = list::getCurrentList(*channel, &listLength);
+    float *list = channel_dispatcher::getCurrentList(slotAndSubchannelIndex, &listLength);
     SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListDwell(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1049,27 +1055,27 @@ scpi_result_t scpi_cmd_sourceListDwell(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setDwellList(*channel, list, listLength);
+    channel_dispatcher::setDwellList(slotAndSubchannelIndex, list, listLength);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListDwellQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     uint16_t listLength;
-    float *list = list::getDwellList(*channel, &listLength);
+    float *list = channel_dispatcher::getDwellList(slotAndSubchannelIndex, &listLength);
     SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1077,7 +1083,7 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
     uint16_t listLength = 0;
 
     uint16_t currentListLength;
-    float *currentList = list::getCurrentList(*channel, &currentListLength);
+    float *currentList = channel_dispatcher::getCurrentList(slotAndSubchannelIndex, &currentListLength);
 
     for (int i = 0;; ++i) {
         scpi_number_t param;
@@ -1097,14 +1103,14 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (channel->isVoltageLimitExceeded(voltage)) {
+        if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, voltage)) {
             SCPI_ErrorPush(context, SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         if (currentListLength > 0) {
             int err;
-            if (channel->isPowerLimitExceeded(voltage, currentList[i % currentListLength], &err)) {
+            if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, voltage, currentList[i % currentListLength], &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -1123,27 +1129,27 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setVoltageList(*channel, list, listLength);
+    channel_dispatcher::setVoltageList(slotAndSubchannelIndex, list, listLength);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceListVoltageLevelQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     uint16_t listLength;
-    float *list = list::getVoltageList(*channel, &listLength);
+    float *list = channel_dispatcher::getVoltageList(slotAndSubchannelIndex, &listLength);
     SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentRampDuration(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1172,23 +1178,23 @@ scpi_result_t scpi_cmd_sourceCurrentRampDuration(scpi_t *context) {
         duration = (float)param.content.value;
     }
 
-    channel_dispatcher::setCurrentRampDuration(*channel, duration);
+    channel_dispatcher::setCurrentRampDuration(slotAndSubchannelIndex, duration);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceCurrentRampDurationQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_SECOND, channel->i.rampDuration, RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MAX_VALUE, RAMP_DURATION_DEF_VALUE_I);
+    return get_source_value(context, UNIT_SECOND, channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex), RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MAX_VALUE, RAMP_DURATION_DEF_VALUE_I);
 }
 
 scpi_result_t scpi_cmd_sourceVoltageRampDuration(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1199,7 +1205,7 @@ scpi_result_t scpi_cmd_sourceVoltageRampDuration(scpi_t *context) {
     float duration;
     if (param.special) {
         if (param.content.tag == SCPI_NUM_MIN) {
-            duration = channel->params.U_RAMP_DURATION_MIN_VALUE;
+            duration = channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE;
         } else if (param.content.tag == SCPI_NUM_MAX) {
             duration = RAMP_DURATION_MAX_VALUE;
         } else if (param.content.tag == SCPI_NUM_DEF) {
@@ -1217,18 +1223,18 @@ scpi_result_t scpi_cmd_sourceVoltageRampDuration(scpi_t *context) {
         duration = (float)param.content.value;
     }
 
-    channel_dispatcher::setVoltageRampDuration(*channel, duration);
+    channel_dispatcher::setVoltageRampDuration(slotAndSubchannelIndex, duration);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_sourceVoltageRampDurationQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_SECOND, channel->u.rampDuration, channel->params.U_RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MAX_VALUE, RAMP_DURATION_DEF_VALUE_U);
+    return get_source_value(context, UNIT_SECOND, channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex), channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MAX_VALUE, RAMP_DURATION_DEF_VALUE_U);
 }
 
 scpi_result_t scpi_cmd_sourceDigitalDataByte(scpi_t *context) {
@@ -1249,7 +1255,7 @@ scpi_result_t scpi_cmd_sourceDigitalDataByte(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setDigitalOutputData(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, data, &err)) {
+    if (!channel_dispatcher::setDigitalOutputData(*slotAndSubchannelIndex, data, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1266,7 +1272,7 @@ scpi_result_t scpi_cmd_sourceDigitalDataByteQ(scpi_t *context) {
 
     int err;
     uint8_t data;
-    if (!channel_dispatcher::getDigitalOutputData(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, data, &err)) {
+    if (!channel_dispatcher::getDigitalOutputData(*slotAndSubchannelIndex, data, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1294,15 +1300,15 @@ scpi_result_t scpi_cmd_sourceFunctionOn(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourceMode(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, (SourceMode)mode, &err)) {
+    if (!channel_dispatcher::setSourceMode(slotAndSubchannelIndex, (SourceMode)mode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
 
     TriggerMode triggerMode;
-    if (channel_dispatcher::getTriggerMode(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0, triggerMode, nullptr)) {
+    if (channel_dispatcher::getTriggerMode(slotAndSubchannelIndex, 0, triggerMode, nullptr)) {
         if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-			function_generator::setResourceType(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0,
+			function_generator::setResourceType(slotAndSubchannelIndex, 0,
 				mode == SOURCE_MODE_CURRENT ? FUNCTION_GENERATOR_RESOURCE_TYPE_I : FUNCTION_GENERATOR_RESOURCE_TYPE_U, nullptr);
         }
     }
@@ -1318,7 +1324,7 @@ scpi_result_t scpi_cmd_sourceFunctionOnQ(scpi_t *context) {
 
     SourceMode mode;
     int err;
-    if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, mode, &err)) {
+    if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex, mode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1340,7 +1346,7 @@ scpi_result_t scpi_cmd_sourceCurrentDcRange(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourceCurrentRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::setSourceCurrentRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1356,7 +1362,7 @@ scpi_result_t scpi_cmd_sourceCurrentDcRangeQ(scpi_t *context) {
 
     uint8_t range;
     int err;
-    if (!channel_dispatcher::getSourceCurrentRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::getSourceCurrentRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1378,7 +1384,7 @@ scpi_result_t scpi_cmd_sourceVoltageDcRange(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourceVoltageRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::setSourceVoltageRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1394,7 +1400,7 @@ scpi_result_t scpi_cmd_sourceVoltageDcRangeQ(scpi_t *context) {
 
     uint8_t range;
     int err;
-    if (!channel_dispatcher::getSourceVoltageRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::getSourceVoltageRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1416,7 +1422,7 @@ scpi_result_t scpi_cmd_sourcePwmState(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourcePwmState(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, enabled, &err)) {
+    if (!channel_dispatcher::setSourcePwmState(slotAndSubchannelIndex, enabled, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1432,7 +1438,7 @@ scpi_result_t scpi_cmd_sourcePwmStateQ(scpi_t *context) {
 
     bool enabled;
     int err;
-    if (!channel_dispatcher::getSourcePwmState(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, enabled, &err)) {
+    if (!channel_dispatcher::getSourcePwmState(slotAndSubchannelIndex, enabled, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1454,7 +1460,7 @@ scpi_result_t scpi_cmd_sourcePwmFrequency(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourcePwmFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, frequency, &err)) {
+    if (!channel_dispatcher::setSourcePwmFrequency(slotAndSubchannelIndex, frequency, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1470,7 +1476,7 @@ scpi_result_t scpi_cmd_sourcePwmFrequencyQ(scpi_t *context) {
 
     float frequency;
     int err;
-    if (!channel_dispatcher::getSourcePwmFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, frequency, &err)) {
+    if (!channel_dispatcher::getSourcePwmFrequency(slotAndSubchannelIndex, frequency, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1492,7 +1498,7 @@ scpi_result_t scpi_cmd_sourcePwmDuty(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setSourcePwmDuty(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, duty, &err)) {
+    if (!channel_dispatcher::setSourcePwmDuty(slotAndSubchannelIndex, duty, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1508,7 +1514,7 @@ scpi_result_t scpi_cmd_sourcePwmDutyQ(scpi_t *context) {
 
     float duty;
     int err;
-    if (!channel_dispatcher::getSourcePwmDuty(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, duty, &err)) {
+    if (!channel_dispatcher::getSourcePwmDuty(slotAndSubchannelIndex, duty, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1547,8 +1553,7 @@ scpi_result_t scpi_cmd_sourceVoltageMode(scpi_t *context) {
 
     int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
 		resourceIndex = 0;
     } else {
         if (triggerMode != TRIGGER_MODE_FIXED && triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
@@ -1560,7 +1565,7 @@ scpi_result_t scpi_cmd_sourceVoltageMode(scpi_t *context) {
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
-            if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, mode, &err)) {
+            if (!channel_dispatcher::getSourceMode(*slotAndSubchannelIndex, mode, &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -1578,7 +1583,7 @@ scpi_result_t scpi_cmd_sourceVoltageMode(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setTriggerMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
+    if (!channel_dispatcher::setTriggerMode(*slotAndSubchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1595,15 +1600,14 @@ scpi_result_t scpi_cmd_sourceVoltageModeQ(scpi_t *context) {
 
     int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
 		resourceIndex = 0;
     } else {
         auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
-            if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, mode, &err)) {
+            if (!channel_dispatcher::getSourceMode(*slotAndSubchannelIndex, mode, &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -1622,7 +1626,7 @@ scpi_result_t scpi_cmd_sourceVoltageModeQ(scpi_t *context) {
 
     TriggerMode triggerMode;
     int err;
-	if (!channel_dispatcher::getTriggerMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, triggerMode, &err)) {
+	if (!channel_dispatcher::getTriggerMode(*slotAndSubchannelIndex, resourceIndex, triggerMode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1651,8 +1655,7 @@ scpi_result_t scpi_cmd_sourceCurrentMode(scpi_t *context) {
 
 	int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         if (triggerMode != TRIGGER_MODE_FIXED && triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
@@ -1664,7 +1667,7 @@ scpi_result_t scpi_cmd_sourceCurrentMode(scpi_t *context) {
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
-            if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, mode, &err)) {
+            if (!channel_dispatcher::getSourceMode(*slotAndSubchannelIndex, mode, &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -1682,7 +1685,7 @@ scpi_result_t scpi_cmd_sourceCurrentMode(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setTriggerMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
+    if (!channel_dispatcher::setTriggerMode(*slotAndSubchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1699,15 +1702,14 @@ scpi_result_t scpi_cmd_sourceCurrentModeQ(scpi_t *context) {
 
     int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
-            if (!channel_dispatcher::getSourceMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, mode, &err)) {
+            if (!channel_dispatcher::getSourceMode(*slotAndSubchannelIndex, mode, &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
@@ -1776,7 +1778,7 @@ scpi_result_t scpi_cmd_sourceDigitalMode(scpi_t *context) {
 	int resourceIndex = pin - 1;
 
 	int err;
-	if (!channel_dispatcher::setTriggerMode(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
+	if (!channel_dispatcher::setTriggerMode(*slotAndSubchannelIndex, resourceIndex, (TriggerMode)triggerMode, &err)) {
 		SCPI_ErrorPush(context, err);
 		return SCPI_RES_ERR;
 	}
@@ -1854,13 +1856,12 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionShape(scpi_t *context) {
 
 	int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 0;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(*slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -1874,7 +1875,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionShape(scpi_t *context) {
     }
 
     int err;
-    if (!setWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
+    if (!setWaveform(*slotAndSubchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1891,13 +1892,12 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionShapeQ(scpi_t *context) {
 
 	int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 0;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(*slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -1912,7 +1912,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionShapeQ(scpi_t *context) {
 
     Waveform waveform;
     int err;
-	if (!getWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, waveform, &err)) {
+	if (!getWaveform(*slotAndSubchannelIndex, resourceIndex, waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1936,13 +1936,12 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionShape(scpi_t *context) {
 
 	int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(*slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -1956,7 +1955,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionShape(scpi_t *context) {
     }
 
     int err;
-    if (!setWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
+    if (!setWaveform(*slotAndSubchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1973,13 +1972,12 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionShapeQ(scpi_t *context) {
 
 	int resourceIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(*slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -1994,7 +1992,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionShapeQ(scpi_t *context) {
 
     Waveform waveform;
     int err;
-	if (!getWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, waveform, &err)) {
+	if (!getWaveform(*slotAndSubchannelIndex, resourceIndex, waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2019,13 +2017,12 @@ scpi_result_t getVoltageFunctionParam(scpi_t *context, SlotAndSubchannelIndex &s
 		return SCPI_RES_ERR;
 	}
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         resourceIndex = 0;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -2050,13 +2047,12 @@ scpi_result_t getVoltageFunctionChannel(scpi_t *context, SlotAndSubchannelIndex 
 
     slotAndSubchannelIndex = *pSlotAndSubchannelIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         resourceIndex = 0;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -2085,13 +2081,12 @@ scpi_result_t getCurrentFunctionParam(scpi_t *context, SlotAndSubchannelIndex &s
 		return SCPI_RES_ERR;
 	}
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -2116,13 +2111,12 @@ scpi_result_t getCurrentFunctionChannel(scpi_t *context, SlotAndSubchannelIndex 
 
     slotAndSubchannelIndex = *pSlotAndSubchannelIndex;
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
         FunctionGeneratorResourceType resourceType;
         int err;
-        if (!getResourceType(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, 0, resourceType, &err)) {
+        if (!getResourceType(slotAndSubchannelIndex, 0, resourceType, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -2147,7 +2141,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionFrequency(scpi_t *context) {
 	}
 
     int err;
-    if (!setFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2164,7 +2158,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionFrequencyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2183,7 +2177,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionPhaseshift(scpi_t *context) {
 	}
 
     int err;
-    if (!setPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2200,7 +2194,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionPhaseshiftQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2219,7 +2213,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionAmplitude(scpi_t *context) {
 	}
 
     int err;
-    if (!setAmplitude(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setAmplitude(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2236,7 +2230,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionAmplitudeQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getAmplitude(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getAmplitude(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2255,7 +2249,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionOffset(scpi_t *context) {
 	}
 
     int err;
-    if (!setOffset(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setOffset(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2272,7 +2266,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionOffsetQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getOffset(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getOffset(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2291,7 +2285,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionDuty(scpi_t *context) {
 	}
 
     int err;
-    if (!setDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2308,7 +2302,7 @@ scpi_result_t scpi_cmd_sourceVoltageFunctionDutyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2327,7 +2321,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionFrequency(scpi_t *context) {
 	}
 
     int err;
-    if (!setFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2344,7 +2338,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionFrequencyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2363,7 +2357,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionPhaseshift(scpi_t *context) {
 	}
 
     int err;
-    if (!setPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2380,7 +2374,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionPhaseshiftQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2399,7 +2393,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionAmplitude(scpi_t *context) {
 	}
 
     int err;
-    if (!setAmplitude(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setAmplitude(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2416,7 +2410,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionAmplitudeQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getAmplitude(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getAmplitude(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2435,7 +2429,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionOffset(scpi_t *context) {
 	}
 
     int err;
-    if (!setOffset(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setOffset(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2452,7 +2446,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionOffsetQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getOffset(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getOffset(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2471,7 +2465,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionDuty(scpi_t *context) {
 	}
 
     int err;
-    if (!setDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2488,7 +2482,7 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionDutyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2571,7 +2565,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionShape(scpi_t *context) {
 	int resourceIndex = pin - 1;
 
     int err;
-    if (!setWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
+    if (!setWaveform(*slotAndSubchannelIndex, resourceIndex, (Waveform)waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2604,7 +2598,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionShapeQ(scpi_t *context) {
 
     Waveform waveform;
     int err;
-	if (!getWaveform(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, resourceIndex, waveform, &err)) {
+	if (!getWaveform(*slotAndSubchannelIndex, resourceIndex, waveform, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2630,7 +2624,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionFrequency(scpi_t *context) {
 	int resourceIndex = pin - 1;
 
     int err;
-    if (!setFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2654,7 +2648,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionFrequencyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getFrequency(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getFrequency(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2680,7 +2674,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionPhaseshift(scpi_t *context) {
 	int resourceIndex = pin - 1;
 
     int err;
-    if (!setPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2704,7 +2698,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionPhaseshiftQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getPhaseShift(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getPhaseShift(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2730,7 +2724,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionDuty(scpi_t *context) {
 	int resourceIndex = pin - 1;
 
     int err;
-    if (!setDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+    if (!setDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2754,7 +2748,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionDutyQ(scpi_t *context) {
 
     float param;
     int err;
-	if (!getDutyCycle(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, resourceIndex, param, &err)) {
+	if (!getDutyCycle(slotAndSubchannelIndex, resourceIndex, param, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

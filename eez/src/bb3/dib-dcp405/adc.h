@@ -46,8 +46,6 @@ public:
     void start(AdcDataType adcDataType);
     float read();
 
-    void readAllRegisters(uint8_t registers[]);
-
 private:
     uint32_t start_time;
 };

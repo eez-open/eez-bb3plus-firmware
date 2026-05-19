@@ -1363,12 +1363,12 @@ void data_dib_mux14d_p1_relay_label(DataOperationEnum operation, const WidgetCur
         int slotIndex = cursor / NUM_RELAYS;
         int subchannelIndex = 11 + cursor % NUM_RELAYS - 1;
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, subchannelIndex);
+            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
             if (*label) {
                 value = label;
             } else {
                 value = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
-            }   
+            }
         } else {
             value = ((Mux14DModule *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);
         }
@@ -1395,7 +1395,7 @@ void action_dib_mux14d_change_p1_relay_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / NUM_RELAYS;
     int subchannelIndex = 11 + cursor % NUM_RELAYS - 1;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void data_dib_mux14d_p1_relay_cycles(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1445,7 +1445,7 @@ void data_dib_mux14d_p2_relay_label(DataOperationEnum operation, const WidgetCur
 		int slotIndex = cursor / NUM_RELAYS;
 		int subchannelIndex = 21 + cursor % NUM_RELAYS - 1;
 		if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-			const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, subchannelIndex);
+			const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 			if (*label) {
 				value = label;
 			} else {
@@ -1477,7 +1477,7 @@ void action_dib_mux14d_change_p2_relay_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / NUM_RELAYS;
     int subchannelIndex = 21 + cursor % NUM_RELAYS - 1;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void data_dib_mux14d_p2_relay_cycles(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

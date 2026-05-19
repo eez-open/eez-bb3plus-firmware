@@ -46,23 +46,30 @@ static bool g_active;
 
 static void setActive(bool active, bool forceUpdate = false);
 
-void executionStart(Channel &channel) {
-    g_execution[channel.channelIndex].state = 1;
+void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
+    g_execution[channelIndex].state = 1;
 
-    if (channel.outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && channel.u.rampDuration < channel.params.U_RAMP_DURATION_MIN_VALUE) {
-        channel_dispatcher::setVoltage(channel, channel.u.triggerLevel);
-        g_execution[channel.channelIndex].voltageRampDone = true;
+    float outputDelayDuration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex);
+
+    float uRampDuration = channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex);
+    float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
+    if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && uRampDuration < channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE) {
+        channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel);
+        g_execution[channelIndex].voltageRampDone = true;
     } else {
-        channel_dispatcher::setVoltage(channel, 0);
-        g_execution[channel.channelIndex].voltageRampDone = false;
+        channel_dispatcher::setVoltage(slotAndSubchannelIndex, 0);
+        g_execution[channelIndex].voltageRampDone = false;
     }
 
-    if (channel.outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && channel.i.rampDuration < RAMP_DURATION_MIN_VALUE) {
-        channel_dispatcher::setCurrent(channel, channel.i.triggerLevel);
-        g_execution[channel.channelIndex].currentRampDone = true;
+    float iRampDuration = channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex);
+    float iTriggerLevel = channel_dispatcher::getIValue(slotAndSubchannelIndex)->triggerLevel;
+    if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && iRampDuration < RAMP_DURATION_MIN_VALUE) {
+        channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel);
+        g_execution[channelIndex].currentRampDone = true;
     } else {
-        channel_dispatcher::setCurrent(channel, 0);
-        g_execution[channel.channelIndex].currentRampDone = false;
+        channel_dispatcher::setCurrent(slotAndSubchannelIndex, 0);
+        g_execution[channelIndex].currentRampDone = false;
     }
 
     setActive(true, true);
@@ -75,8 +82,10 @@ void tick() {
 
     for (int i = 0; i < CH_NUM; i++) {
         if (g_execution[i].state) {
-            auto &channel = Channel::get(i);
-            if (channel.isOutputEnabled()) {
+            int slotIndex, subchannelIndex;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
+            if (channel_dispatcher::isOutputEnabled(slotAndSubchannelIndex)) {
                 g_execution[i].currentTime = tick;
 
                 if (g_execution[i].state == 1) {
@@ -84,29 +93,35 @@ void tick() {
                     g_execution[i].state = 2;
                 }
 
+                float outputDelayDuration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex);
+
                 if (g_execution[i].state == 2) {
-                    if (tick >= g_execution[i].startTime + channel.outputDelayDuration) {
+                    if (tick >= g_execution[i].startTime + outputDelayDuration) {
                         g_execution[i].state = 3;
                     }
                 }
 
                 if (g_execution[i].state == 3) {
-                    if (tick < g_execution[i].startTime + channel.outputDelayDuration + channel.u.rampDuration) {
-                        channel_dispatcher::setVoltage(channel, channel.u.triggerLevel * (tick - g_execution[i].startTime - channel.outputDelayDuration) / channel.u.rampDuration);
+                    float uRampDuration = channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex);
+                    float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
+                    if (tick < g_execution[i].startTime + outputDelayDuration + uRampDuration) {
+                        channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / uRampDuration);
                     } else if (!g_execution[i].voltageRampDone) {
-                        channel_dispatcher::setVoltage(channel, channel.u.triggerLevel);
+                        channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel);
                         g_execution[i].voltageRampDone = true;
                     }
 
-                    if (tick < g_execution[i].startTime + channel.outputDelayDuration + channel.i.rampDuration) {
-                        channel_dispatcher::setCurrent(channel, channel.i.triggerLevel * (tick - g_execution[i].startTime - channel.outputDelayDuration) / channel.i.rampDuration);
+                    float iRampDuration = channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex);
+                    float iTriggerLevel = channel_dispatcher::getIValue(slotAndSubchannelIndex)->triggerLevel;
+                    if (tick < g_execution[i].startTime + outputDelayDuration + iRampDuration) {
+                        channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / iRampDuration);
                     } else if (!g_execution[i].currentRampDone) {
-                        channel_dispatcher::setCurrent(channel, channel.i.triggerLevel);
+                        channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel);
                         g_execution[i].currentRampDone = true;
                     }
-                    
+
                     if (g_execution[i].voltageRampDone && g_execution[i].currentRampDone) {
-                        trigger::setTriggerFinished(channel);
+                        trigger::setTriggerFinished(slotAndSubchannelIndex);
                         g_execution[i].state = 0;
                     }
                 }
@@ -127,8 +142,8 @@ bool isActive() {
     return g_active;
 }
 
-bool isActive(Channel &channel) {
-    return g_execution[channel.channelIndex].state != 0;
+bool isActive(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    return g_execution[channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)].state != 0;
 }
 
 void abort() {
@@ -143,8 +158,10 @@ void abort() {
 
 void getCountdownTime(int channelIndex, uint32_t &remaining, uint32_t &total) {
     if (g_execution[channelIndex].state) {
-        auto &channel = Channel::get(channelIndex);
-        float duration = channel.outputDelayDuration + MAX(channel.u.rampDuration, channel.i.rampDuration);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
+        SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
+        float duration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex) + MAX(channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex), channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex));
         total = (uint32_t)roundf(duration);
         if (g_execution[channelIndex].state == 1) {
             remaining = total;

@@ -138,11 +138,5 @@ void IOExpander::changeBit(int io_bit, bool set) {
     gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit));
 }
 
-void IOExpander::readAllRegisters(uint8_t registers[]) {
-    for (int i = 0; i < 22; i++) {
-        registers[i] = 0;
-    }
-}
-
 }
 } // namespace eez::psu

@@ -39,8 +39,7 @@ void resetContext(scpi_t *context) {
     if (CH_NUM > 0) {
         auto &channel = Channel::get(0);
         psuContext->selectedChannels.numChannels = 1;
-        psuContext->selectedChannels.channels[0].slotIndex = channel.slotIndex;
-        psuContext->selectedChannels.channels[0].subchannelIndex = channel.subchannelIndex;
+        psuContext->selectedChannels.channels[0] = channel.slotAndSubchannelIndex;
     } else {
         psuContext->selectedChannels.numChannels = 0;
     }

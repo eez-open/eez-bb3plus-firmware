@@ -376,7 +376,7 @@ struct DcmChannel : public Channel {
 
 	bool isPowerLimitExceeded(float u, float i, int *err) override {
 		float power = u * i;
-		if (power > channel_dispatcher::getPowerLimit(*this)) {
+		if (power > channel_dispatcher::getPowerLimit(this->slotAndSubchannelIndex)) {
 			if (err) {
 				*err = SCPI_ERROR_POWER_LIMIT_EXCEEDED;
 			}
@@ -384,11 +384,11 @@ struct DcmChannel : public Channel {
 		}
 
         float powerOtherChannel;
-        auto &otherChannel = Channel::get(channelIndex + (subchannelIndex == 0 ? 1 : -1));
+        auto &otherChannel = Channel::get(channelIndex + (slotAndSubchannelIndex.subchannelIndex == 0 ? 1 : -1));
         if (flags.trackingEnabled && otherChannel.flags.trackingEnabled) {
             powerOtherChannel = power;
         } else {
-            powerOtherChannel = channel_dispatcher::getUSet(otherChannel) * channel_dispatcher::getISet(otherChannel);
+            powerOtherChannel = channel_dispatcher::getUSet(otherChannel.slotAndSubchannelIndex) * channel_dispatcher::getISet(otherChannel.slotAndSubchannelIndex);
         }
         if (power + powerOtherChannel > PTOT) {
 			if (err) {
@@ -402,7 +402,7 @@ struct DcmChannel : public Channel {
 
     float readTemperature() override {
 #if defined(EEZ_PLATFORM_STM32)
-        if (g_slots[slotIndex]->moduleRevision == MODULE_REVISION_DCM224_R3B1) {
+        if (g_slots[slotAndSubchannelIndex.slotIndex]->moduleRevision == MODULE_REVISION_DCM224_R3B1) {
             return 25.0f + (isOutputEnabled() ? 5 * i.set : 0.0f);
         }
         return temperature;
@@ -422,7 +422,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmEnabled = enabled;
 					}
@@ -438,7 +438,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmFrequency = frequency;
 					}
@@ -454,7 +454,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmDuty = duty;
 					}
@@ -601,7 +601,7 @@ public:
         }
 
         for (int subchannelIndex = 0; subchannelIndex < 2; subchannelIndex++) {
-            auto &channel = *Channel::getBySlotIndex(slotIndex, subchannelIndex);
+            auto &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
             channel.flags.powerOk = pwrGood ? 1 : 0;
         }
 
@@ -610,7 +610,7 @@ public:
 		if (getTestResult() == TEST_OK) {
 			// test temp. sensors
 			for (int subchannelIndex = 0; testResult == TEST_OK && subchannelIndex < 2; subchannelIndex++) {
-				auto &channel = *Channel::getBySlotIndex(slotIndex, subchannelIndex);
+				auto &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
 				if (!temp_sensor::sensors[temp_sensor::CH1 + channel.channelIndex].test()) {
 					setTestResult(TEST_FAILED);
 				}
@@ -714,7 +714,7 @@ public:
     bool readPowerChannelProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) override;
 
     bool getSourcePwmState(int subchannelIndex, bool &enabled, int *err) override {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -728,7 +728,7 @@ public:
 	}
     
     bool setSourcePwmState(int subchannelIndex, bool enabled, int *err) override  {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -742,7 +742,7 @@ public:
 	}
 
     bool getSourcePwmFrequency(int subchannelIndex, float &frequency, int *err) override  {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -756,7 +756,7 @@ public:
 	}
     
     bool setSourcePwmFrequency(int subchannelIndex, float frequency, int *err) override  {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -777,7 +777,7 @@ public:
 	}
 
     bool getSourcePwmDuty(int subchannelIndex, float &duty, int *err) override  {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -791,7 +791,7 @@ public:
 	}
     
     bool setSourcePwmDuty(int subchannelIndex, float duty, int *err) override  {
-        auto channel = (DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+        auto channel = (DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
         if (!channel) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -831,21 +831,21 @@ public:
 void DcmChannel::onPowerDown() {
     Channel::onPowerDown();
 
-    if (subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotIndex])->onPowerDown();
+    if (slotAndSubchannelIndex.subchannelIndex == 0) {
+        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->onPowerDown();
     }
 }
 
 bool DcmChannel::test() {
-    if (subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotIndex])->test();
+    if (slotAndSubchannelIndex.subchannelIndex == 0) {
+        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->test();
     }
     return isOk();
 }
 
 void DcmChannel::tickSpecific() {
-    if (subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotIndex])->tick(slotIndex);
+    if (slotAndSubchannelIndex.subchannelIndex == 0) {
+        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->tick(slotAndSubchannelIndex.slotIndex);
     }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -937,7 +937,7 @@ void DcmModule::setPowerChannelProfileParameters(int channelIndex, uint8_t *buff
         channel.pwmFrequency = parameters->pwmFrequency;
         channel.pwmDuty = parameters->pwmDuty;
 
-        if (channel.subchannelIndex == 0) {
+        if (channel.slotAndSubchannelIndex.subchannelIndex == 0) {
             counterphaseFrequency = parameters->counterphaseFrequency;
             counterphaseDithering = parameters->counterphaseDithering;
         }
@@ -1044,8 +1044,8 @@ Page *DcmModule::getPageFromId(int pageId) {
 }
 
 void DcmModule::tick(uint8_t slotIndex) {
-    DcmChannel &channel1 = (DcmChannel &)*Channel::getBySlotIndex(slotIndex, 0);
-    DcmChannel &channel2 = (DcmChannel &)*Channel::getBySlotIndex(slotIndex, 1);
+    DcmChannel &channel1 = (DcmChannel &)*Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
+    DcmChannel &channel2 = (DcmChannel &)*Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 1});
 
     output[0] = 0x80 | (channel1.outputEnable ? REG0_OE1_MASK : 0) | (channel2.outputEnable ? REG0_OE2_MASK : 0);
 
@@ -1087,7 +1087,7 @@ void DcmModule::tick(uint8_t slotIndex) {
         uint16_t *inputSetValues = (uint16_t *)(input + 2);
 
         for (int subchannelIndex = 0; subchannelIndex < 2; subchannelIndex++) {
-            auto &channel = *(DcmChannel *)Channel::getBySlotIndex(slotIndex, subchannelIndex);
+            auto &channel = *(DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
             int offset = subchannelIndex * 2;
 
             channel.ccMode = (input[0] & (subchannelIndex == 0 ? REG0_CC1_MASK : REG0_CC2_MASK)) != 0;
@@ -1134,7 +1134,7 @@ static DcmChannel *getDcmChannel(const WidgetCursor &widgetCursor) {
 
 static DcmModule *getDcmModule(const WidgetCursor &widgetCursor) {
     DcmChannel *channel = getDcmChannel(widgetCursor);
-    int slotIndex = channel ? channel->slotIndex : g_selectedSlotIndex;
+    int slotIndex = channel ? channel->slotAndSubchannelIndex.slotIndex : g_selectedSlotIndex;
     if (slotIndex >= 0 && slotIndex < NUM_SLOTS && g_slots[slotIndex]->moduleType == MODULE_TYPE_DCM224) {
         return (DcmModule *)g_slots[slotIndex];
     }
@@ -1150,7 +1150,7 @@ void data_dib_dcm224_slot_2ch_ch1_index(DataOperationEnum operation, const Widge
 
 void data_dib_dcm224_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && Channel::get(cursor).subchannelIndex == 1 ? cursor - 1 : cursor + 1;
+    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && Channel::get(cursor).slotAndSubchannelIndex.subchannelIndex == 1 ? cursor - 1 : cursor + 1;
     if (ch2Index >= 0 && ch2Index < CH_NUM && Channel::g_channels[ch2Index]) {
         data_channel_index(Channel::get(ch2Index), operation, widgetCursor, value);
     }

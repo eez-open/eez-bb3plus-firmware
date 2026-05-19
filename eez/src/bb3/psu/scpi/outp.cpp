@@ -32,12 +32,12 @@ namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_outputModeQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, channel->getModeStr());
+    SCPI_ResultText(context, channel_dispatcher::getModeStr(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
@@ -50,9 +50,8 @@ scpi_result_t scpi_cmd_outputProtectionClear(scpi_t *context) {
     }
 
     for (int i = 0; i < channelList.numChannels; i++) {
-        auto channel = Channel::getBySlotIndex(channelList.channels[i].slotIndex, channelList.channels[i].subchannelIndex);
-        if (channel) {
-            channel_dispatcher::clearProtection(*channel);
+        if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
+            channel_dispatcher::clearProtection(channelList.channels[i]);
         }
     }
 
@@ -75,9 +74,8 @@ scpi_result_t scpi_cmd_outputState(scpi_t *context) {
     int numChannels = 0;
     uint8_t channels[MAX_NUM_CH_IN_CH_LIST];
     for (int i = 0; i < channelList.numChannels; i++) {
-        auto channel = Channel::getBySlotIndex(channelList.channels[i].slotIndex, channelList.channels[i].subchannelIndex);
-        if (channel) {
-            channels[numChannels++] = channel->channelIndex;
+        if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
+            channels[numChannels++] = channel_dispatcher::getChannelIndex(channelList.channels[i]);
         } else {
             int err;
             if (!g_slots[channelList.channels[i].slotIndex]->outputEnable(channelList.channels[i].subchannelIndex, enable, &err)) {
@@ -106,9 +104,8 @@ scpi_result_t scpi_cmd_outputStateQ(scpi_t *context) {
     }
 
     for (int i = 0; i < channelList.numChannels; i++) {
-        auto channel = Channel::getBySlotIndex(channelList.channels[i].slotIndex, channelList.channels[i].subchannelIndex);
-        if (channel) {
-            SCPI_ResultBool(context, channel->isOutputEnabled());
+        if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
+            SCPI_ResultBool(context, channel_dispatcher::isOutputEnabled(channelList.channels[i]));
         } else {
             bool enabled;
             int err;
@@ -165,9 +162,10 @@ scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
 
         // all power channels
         for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
-            auto &channel = Channel::get(channelIndex);
-            channelList.channels[channelIndex].slotIndex = channel.slotIndex;
-            channelList.channels[channelIndex].subchannelIndex = channel.subchannelIndex;
+            int slotIndex, subchannelIndex;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
+            channelList.channels[channelIndex].slotIndex = slotIndex;
+            channelList.channels[channelIndex].subchannelIndex = subchannelIndex;
         }
         channelList.numChannels = CH_NUM;
     } else {
@@ -181,15 +179,14 @@ scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
     uint16_t channelsMask = 0;
     int numChannels = 0;
     for (int i = 0; i < channelList.numChannels; i++) {
-        auto channel = Channel::getBySlotIndex(channelList.channels[i].slotIndex, channelList.channels[i].subchannelIndex);
-        if (channel) {
+        if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
             int err;
-            if (!channel_dispatcher::isTrackingAllowed(*channel, channel_dispatcher::getCouplingType(), &err)) {
+            if (!channel_dispatcher::isTrackingAllowed(channelList.channels[i], channel_dispatcher::getCouplingType(), &err)) {
                 SCPI_ErrorPush(context, err);
                 return SCPI_RES_ERR;
             }
 
-            channelsMask |= (1 << channel->channelIndex);
+            channelsMask |= (1 << channel_dispatcher::getChannelIndex(channelList.channels[i]));
             numChannels++;
         }
     }
@@ -212,9 +209,8 @@ scpi_result_t scpi_cmd_outputTrackStateQ(scpi_t *context) {
     }
 
     for (int i = 0; i < channelList.numChannels; i++) {
-        auto channel = Channel::getBySlotIndex(channelList.channels[i].slotIndex, channelList.channels[i].subchannelIndex);
-        if (channel) {
-            SCPI_ResultBool(context, channel->flags.trackingEnabled ? true : false);
+        if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
+            SCPI_ResultBool(context, channel_dispatcher::isTrackingEnabled(channelList.channels[i]));
         } else {
             SCPI_ResultBool(context, false);
         }
@@ -263,23 +259,23 @@ scpi_result_t scpi_cmd_outputStateTriggered(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setTriggerOutputState(*channel, enable);
+    channel_dispatcher::setTriggerOutputState(slotAndSubchannelIndex, enable);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_outputStateTriggeredQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, channel_dispatcher::getTriggerOutputState(*channel));
+    SCPI_ResultBool(context, channel_dispatcher::getTriggerOutputState(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
@@ -290,13 +286,13 @@ scpi_result_t scpi_cmd_outputDprog(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->params.features & CH_FEATURE_DPROG) {
-        channel->setDprogState((DprogState)enable);
+    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_DPROG) {
+        channel_dispatcher::setDprogState(slotAndSubchannelIndex, (DprogState)enable);
     } else {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
@@ -306,13 +302,13 @@ scpi_result_t scpi_cmd_outputDprog(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_outputDprogQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->params.features & CH_FEATURE_DPROG) {
-        SCPI_ResultBool(context, channel->flags.dprogState);
+    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_DPROG) {
+        SCPI_ResultBool(context, channel_dispatcher::getDprogState(slotAndSubchannelIndex));
     } else {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
@@ -347,23 +343,23 @@ scpi_result_t scpi_cmd_outputDelayDuration(scpi_t *context) {
         duration = (float)param.content.value;
     }
 
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOutputDelayDuration(*channel, duration);
+    channel_dispatcher::setOutputDelayDuration(slotAndSubchannelIndex, duration);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_outputDelayDurationQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_SECOND, channel->outputDelayDuration, OUTPUT_DELAY_DURATION_MIN_VALUE, OUTPUT_DELAY_DURATION_MAX_VALUE, OUTPUT_DELAY_DURATION_DEF_VALUE);
+    return get_source_value(context, UNIT_SECOND, channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex), OUTPUT_DELAY_DURATION_MIN_VALUE, OUTPUT_DELAY_DURATION_MAX_VALUE, OUTPUT_DELAY_DURATION_DEF_VALUE);
 }
 
 } // namespace scpi

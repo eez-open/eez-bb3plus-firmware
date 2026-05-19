@@ -63,8 +63,6 @@ public:
 
     bool isAdcReady();
 
-    void readAllRegisters(uint8_t registers[]);
-
     uint16_t gpio;
 };
 

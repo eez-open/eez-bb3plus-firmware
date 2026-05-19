@@ -46,7 +46,7 @@ scpi_result_t scpi_cmd_senseFunctionOn(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setMeasureMode(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, (MeasureMode)mode, &err)) {
+    if (!channel_dispatcher::setMeasureMode(slotAndSubchannelIndex, (MeasureMode)mode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -62,7 +62,7 @@ scpi_result_t scpi_cmd_senseFunctionOnQ(scpi_t *context) {
 
     MeasureMode mode;
     int err;
-    if (!channel_dispatcher::getMeasureMode(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, mode, &err)) {
+    if (!channel_dispatcher::getMeasureMode(slotAndSubchannelIndex, mode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -92,8 +92,7 @@ scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         if (SCPI_ParamIsNumber(&parameter, true)) {
             float value;
             if (!SCPI_ParamToFloat(context, &parameter, &value)) {
@@ -115,17 +114,17 @@ scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
             mode = (CurrentRangeSelectionMode)modeInt;
         }
 
-        if (!channel->hasSupportForCurrentDualRange()) {
+        if (!channel_dispatcher::hasSupportForCurrentDualRange(slotAndSubchannelIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
             return SCPI_RES_ERR;
         }
 
-        if (channel->flags.trackingEnabled) {
+        if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
             return SCPI_RES_ERR;
         }
 
-        channel_dispatcher::setCurrentRangeSelectionMode(*channel, mode);
+        channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, mode);
     } else {
         int32_t range;
         if (!SCPI_ParamToInt32(context, &parameter, &range)) {
@@ -134,7 +133,7 @@ scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
         }
 
         int err;
-        if (!channel_dispatcher::setMeasureCurrentRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+        if (!channel_dispatcher::setMeasureCurrentRange(slotAndSubchannelIndex, range, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -149,23 +148,18 @@ scpi_result_t scpi_cmd_senseCurrentDcRangeQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!channel) {
-            return SCPI_RES_ERR;
-        }
-
-        if (!channel->hasSupportForCurrentDualRange()) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!channel_dispatcher::hasSupportForCurrentDualRange(slotAndSubchannelIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
             return SCPI_RES_ERR;
         }
 
-        if (channel->flags.trackingEnabled) {
+        if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
             return SCPI_RES_ERR;
         }
 
-        CurrentRangeSelectionMode mode = channel->getCurrentRangeSelectionMode();
+        CurrentRangeSelectionMode mode = channel_dispatcher::getCurrentRangeSelectionMode(slotAndSubchannelIndex);
 
         if (mode == CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
             SCPI_ResultFloat(context, 0.05f);
@@ -177,7 +171,7 @@ scpi_result_t scpi_cmd_senseCurrentDcRangeQ(scpi_t *context) {
     } else {
         uint8_t range;
         int err;
-        if (!channel_dispatcher::getMeasureCurrentRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+        if (!channel_dispatcher::getMeasureCurrentRange(slotAndSubchannelIndex, range, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -200,7 +194,7 @@ scpi_result_t scpi_cmd_senseVoltageDcRange(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setMeasureVoltageRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::setMeasureVoltageRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -216,7 +210,7 @@ scpi_result_t scpi_cmd_senseVoltageDcRangeQ(scpi_t *context) {
 
     uint8_t range;
     int err;
-    if (!channel_dispatcher::getMeasureVoltageRange(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, range, &err)) {
+    if (!channel_dispatcher::getMeasureVoltageRange(slotAndSubchannelIndex, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -238,7 +232,7 @@ scpi_result_t scpi_cmd_senseNplcycles(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setMeasureNPLC(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, nplc, &err)) {
+    if (!channel_dispatcher::setMeasureNPLC(slotAndSubchannelIndex, nplc, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -254,7 +248,7 @@ scpi_result_t scpi_cmd_senseNplcyclesQ(scpi_t *context) {
 
     float nplc;
     int err;
-    if (!channel_dispatcher::getMeasureNPLC(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, nplc, &err)) {
+    if (!channel_dispatcher::getMeasureNPLC(slotAndSubchannelIndex, nplc, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -276,7 +270,7 @@ scpi_result_t scpi_cmd_senseAperture(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setMeasureAperture(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, aperture, &err)) {
+    if (!channel_dispatcher::setMeasureAperture(slotAndSubchannelIndex, aperture, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -292,7 +286,7 @@ scpi_result_t scpi_cmd_senseApertureQ(scpi_t *context) {
 
     float aperture;
     int err;
-    if (!channel_dispatcher::getMeasureAperture(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, aperture, &err)) {
+    if (!channel_dispatcher::getMeasureAperture(slotAndSubchannelIndex, aperture, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -332,7 +326,7 @@ scpi_result_t scpi_cmd_senseDigitalRange(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setDigitalInputRange(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, pin, range, &err)) {
+    if (!channel_dispatcher::setDigitalInputRange(*slotAndSubchannelIndex, pin, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -360,7 +354,7 @@ scpi_result_t scpi_cmd_senseDigitalRangeQ(scpi_t *context) {
 
     uint8_t range;
     int err;
-    if (!channel_dispatcher::getDigitalInputRange(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, pin, range, &err)) {
+    if (!channel_dispatcher::getDigitalInputRange(*slotAndSubchannelIndex, pin, range, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -400,7 +394,7 @@ scpi_result_t scpi_cmd_senseDigitalSpeed(scpi_t *context) {
     }
 
     int err;
-    if (!channel_dispatcher::setDigitalInputSpeed(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, pin, speed, &err)) {
+    if (!channel_dispatcher::setDigitalInputSpeed(*slotAndSubchannelIndex, pin, speed, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -428,7 +422,7 @@ scpi_result_t scpi_cmd_senseDigitalSpeedQ(scpi_t *context) {
 
     uint8_t speed;
     int err;
-    if (!channel_dispatcher::getDigitalInputSpeed(slotAndSubchannelIndex->slotIndex, slotAndSubchannelIndex->subchannelIndex, pin, speed, &err)) {
+    if (!channel_dispatcher::getDigitalInputSpeed(*slotAndSubchannelIndex, pin, speed, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

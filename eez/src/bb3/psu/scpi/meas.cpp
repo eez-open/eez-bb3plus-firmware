@@ -37,7 +37,7 @@ scpi_result_t scpi_cmd_measureScalarCurrentDcQ(scpi_t *context) {
 
     int err;
     float value;
-    if (!channel_dispatcher::getMeasuredCurrent(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, value, &err)) {
+    if (!channel_dispatcher::getMeasuredCurrent(slotAndSubchannelIndex, value, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -57,13 +57,13 @@ scpi_result_t scpi_cmd_measureScalarPowerDcQ(scpi_t *context) {
 
     int err;
     float voltage;
-    if (!channel_dispatcher::getMeasuredVoltage(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, voltage, &err)) {
+    if (!channel_dispatcher::getMeasuredVoltage(slotAndSubchannelIndex, voltage, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
 
     float current;
-    if (!channel_dispatcher::getMeasuredCurrent(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, current, &err)) {
+    if (!channel_dispatcher::getMeasuredCurrent(slotAndSubchannelIndex, current, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -83,7 +83,7 @@ scpi_result_t scpi_cmd_measureScalarVoltageDcQ(scpi_t *context) {
 
     int err;
     float value;
-    if (!channel_dispatcher::getMeasuredVoltage(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, value, &err)) {
+    if (!channel_dispatcher::getMeasuredVoltage(slotAndSubchannelIndex, value, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -103,7 +103,7 @@ scpi_result_t scpi_cmd_measureDigitalByteQ(scpi_t *context) {
 
     uint8_t data;
     int err;
-    if (!channel_dispatcher::getDigitalInputData(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, data, &err)) {
+    if (!channel_dispatcher::getDigitalInputData(slotAndSubchannelIndex, data, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

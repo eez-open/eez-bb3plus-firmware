@@ -36,6 +36,7 @@
 #endif
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/serial_psu.h>
 #include <bb3/psu/temperature.h>
 #include <bb3/psu/ontime.h>
@@ -349,49 +350,14 @@ scpi_result_t scpi_cmd_debugCsvQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_debugIoexp(scpi_t *context) {
-#if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t bit;
-    if (!SCPI_ParamInt(context, &bit, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-    if (bit < 0 || bit > 15) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t direction;
-    if (!SCPI_ParamInt(context, &direction, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (direction != channel->getIoExpBitDirection(bit)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    bool state;
-    if (!SCPI_ParamBool(context, &state, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    channel->changeIoExpBit(bit, state);
-
-    return SCPI_RES_OK;
-#else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;
-#endif // DEBUG
 }
 
 scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
 #if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -409,12 +375,12 @@ scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (direction != channel->getIoExpBitDirection(bit)) {
+    if (direction != channel_dispatcher::getIoExpBitDirection(slotAndSubchannelIndex, bit)) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
 
-    bool state = channel->testIoExpBit(bit);
+    bool state = channel_dispatcher::testIoExpBit(slotAndSubchannelIndex, bit);
 
     SCPI_ResultBool(context, state);
 

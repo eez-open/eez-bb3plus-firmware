@@ -204,7 +204,7 @@ struct DcpChannel : public Channel {
 	}
 
 	void init() {
-		g_slots[slotIndex]->setTestResult(TEST_NONE);
+		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
 
 		ioexp.testResult = TEST_OK;
 		ioexp.init();
@@ -214,7 +214,7 @@ struct DcpChannel : public Channel {
 
 	void onPowerDown() override {
 		Channel::onPowerDown();
-		g_slots[slotIndex]->setTestResult(TEST_FAILED);
+		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_FAILED);
 	}
 
 	void reset(bool resetLabelAndColor) override {
@@ -229,11 +229,11 @@ struct DcpChannel : public Channel {
 	}
 
 	bool test() override {
-        if (!g_slots[slotIndex]->enabled) {
+        if (!g_slots[slotAndSubchannelIndex.slotIndex]->enabled) {
             return true;
         }
 
-		g_slots[slotIndex]->setTestResult(TEST_NONE);
+		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
 
         flags.powerOk = 0;
 
@@ -246,11 +246,11 @@ struct DcpChannel : public Channel {
 		adc.test();
 		dac.test(ioexp, adc);
 
-		g_slots[slotIndex]->setTestResult(ioexp.testResult == TEST_OK && adc.testResult == TEST_OK && dac.testResult == TEST_OK ? TEST_OK : TEST_FAILED);
+		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(ioexp.testResult == TEST_OK && adc.testResult == TEST_OK && dac.testResult == TEST_OK ? TEST_OK : TEST_FAILED);
 
 		if (getTestResult() == TEST_OK) {
 			if (!temp_sensor::sensors[temp_sensor::CH1 + channelIndex].test()) {
-				g_slots[slotIndex]->setTestResult(TEST_FAILED);
+				g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_FAILED);
 			}
 		}
 
@@ -319,13 +319,13 @@ struct DcpChannel : public Channel {
 						if (dpOn) {
 							// DebugTrace("CH%d, neg. P, DP off: %f", channelIndex + 1, u.mon_last * i.mon_last);
 							dpNegMonitoringTimeMs = 0;
-							channel_dispatcher::outputEnable(*this, false, nullptr);
+							channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
 							generateChannelError(SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF, channelIndex);
 							return;
 						} else {
 							// DebugTrace("CH%d, neg. P, output off: %f", channelIndex + 1, u.mon_last * i.mon_last);
 							generateChannelError(SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED, channelIndex);
-							channel_dispatcher::outputEnable(*this, false, nullptr);
+							channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
 						}
 					} else if (tickCountMs - dpNegMonitoringTimeMs > 500UL) {
 						if (dpOn && channelIndex < 2) {
@@ -389,7 +389,7 @@ struct DcpChannel : public Channel {
 			if (!fallingEdge && !isOvpEnabled() && !isRemoteProgrammingEnabled() && u.set > 1.0f && u.mon_last > u.set * 1.03f) {
 				DebugTrace("U_MON (%.4g) is more then 3%% above U_SET (%.4g), difference is: %.4g\n", u.mon_last, u.set * 1.03f, u.mon_last - u.set * 1.03f);
 				trigger::abort();
-				channel_dispatcher::outputEnable(*this, false, nullptr);
+				channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
 				generateChannelError(SCPI_ERROR_CH1_MODULE_FAULT_DETECTED, channelIndex);
 				return;
 			}
@@ -403,7 +403,7 @@ struct DcpChannel : public Channel {
 
 	bool isOvpEnabled() override {
 		if (prot_conf.flags.u_state) {
-			auto &slot = *g_slots[slotIndex];
+			auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
 			if (slot.moduleRevision <= MODULE_REVISION_DCP405_R2B11) {
 				auto triggerMode = getVoltageTriggerMode();
 				return triggerMode != TRIGGER_MODE_LIST && triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR;
@@ -649,7 +649,7 @@ struct DcpChannel : public Channel {
 
 		uSet = value;
 
-		if (slotIndex == 2) {
+		if (slotAndSubchannelIndex.slotIndex == 2) {
 			g_uSet = value;
 		}
 
@@ -727,7 +727,7 @@ struct DcpChannel : public Channel {
 	}
 
 	void doSetCurrentRange() override {
-		auto &slot = *g_slots[slotIndex];
+		auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
 
 		if (!hasSupportForCurrentDualRange()) {
 			return;
@@ -778,11 +778,6 @@ struct DcpChannel : public Channel {
     float getISet() const override {
         return isCurrentBalanced() ? iBeforeBalancing : i.set;
     }
-
-	void readAllRegisters(uint8_t ioexpRegisters[], uint8_t adcRegisters[]) override {
-		ioexp.readAllRegisters(ioexpRegisters);
-		adc.readAllRegisters(adcRegisters);
-	}
 
     static void voltageBalancing(psu::Channel &channel) {
         DcpChannel &dcpChannel = (DcpChannel &)channel;
@@ -907,7 +902,7 @@ struct DcpChannel : public Channel {
     }
 
 	bool isPowerLimitExceeded(float u, float i, int *err) override {
-		if (u * i > channel_dispatcher::getPowerLimit(*this)) {
+		if (u * i > channel_dispatcher::getPowerLimit(this->slotAndSubchannelIndex)) {
 			if (err) {
 				*err = SCPI_ERROR_POWER_LIMIT_EXCEEDED;
 			}
@@ -997,7 +992,7 @@ public:
 		if (!enabled) {
 			return;
 		}
-		auto channel = (DcpChannel *)Channel::getBySlotIndex(slotIndex, 0);
+		auto channel = (DcpChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
 		channel->init();
 	}
 
@@ -1066,7 +1061,7 @@ float DcpChannel::readTemperature() {
 bool isDacRampActive() {
 	for (int i = 0; i < CH_NUM; i++) {
 		auto &channel = Channel::get(i);
-		if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
+		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
 			if (((DcpChannel&)channel).dac.isRampActive()) {
 				return true;
 			}
@@ -1078,7 +1073,7 @@ bool isDacRampActive() {
 void tickDacRamp() {
 	for (int i = 0; i < CH_NUM; i++) {
 		auto &channel = Channel::get(i);
-		if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
+		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
 			if (((DcpChannel&)channel).dac.isRampActive()) {
 				((DcpChannel&)channel).dac.tick();
 			}

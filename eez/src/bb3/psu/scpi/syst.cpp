@@ -537,34 +537,34 @@ scpi_result_t scpi_cmd_systemChannelCountQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationCurrentQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getIMax(*channel));
+    SCPI_ResultFloat(context, channel_dispatcher::getIMax(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationPowerQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel->params.PTOT);
+    SCPI_ResultFloat(context, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->PTOT);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    uint16_t features = channel->params.features;
+    uint16_t features = channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features;
 
     if (features & CH_FEATURE_VOLT) {
         SCPI_ResultText(context, "Volt");
@@ -610,56 +610,56 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationVoltageQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getUMax(*channel));
+    SCPI_ResultFloat(context, channel_dispatcher::getUMax(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationOntimeTotalQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[channel->slotIndex].getTotalTime());
+    outputOnTime(context, ontime::g_moduleCounters[slotAndSubchannelIndex.slotIndex].getTotalTime());
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationOntimeLastQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[channel->slotIndex].getLastTime());
+    outputOnTime(context, ontime::g_moduleCounters[slotAndSubchannelIndex.slotIndex].getLastTime());
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelModelQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, g_slots[channel->slotIndex]->moduleName);
+    SCPI_ResultText(context, g_slots[slotAndSubchannelIndex.slotIndex]->moduleName);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelVersionQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    auto &slot = *g_slots[channel->slotIndex];
+    auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
     char text[50];
     snprintf(text, sizeof(text), "R%dB%d", (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
     SCPI_ResultText(context, text);
@@ -668,12 +668,12 @@ scpi_result_t scpi_cmd_systemChannelVersionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelSlotQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, false, true);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultInt(context, channel->slotIndex + 1);
+    SCPI_ResultInt(context, slotAndSubchannelIndex.slotIndex + 1);
 
     return SCPI_RES_OK;
 }

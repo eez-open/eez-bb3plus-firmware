@@ -40,16 +40,16 @@ public:
     static void setSlotColor(int slotIndex, uint8_t color);
     static bool isSlotColorModified(int slotIndex);
 
-    static void editChannelLabel(int slotIndex, int subchannelIndex);
+    static void editChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex);
 
-    static const char *getChannelLabel(int slotIndex, int subchannelIndex);
-    static const char *getChannelLabelOrDefault(int slotIndex, int subchannelIndex);
-    static void setChannelLabel(int slotIndex, int subchannelIndex, const char *label);
-    static bool isChannelLabelModified(int slotIndex, int subchannelIndex);
+    static const char *getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static const char *getChannelLabelOrDefault(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static void setChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *label);
+    static bool isChannelLabelModified(SlotAndSubchannelIndex slotAndSubchannelIndex);
     
-    static uint8_t getChannelColor(int slotIndex, int subchannelIndex);
-    static void setChannelColor(int slotIndex, int subchannelIndex, uint8_t color);
-    static bool isChannelColorModified(int slotIndex, int subchannelIndex);
+    static uint8_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static void setChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t color);
+    static bool isChannelColorModified(SlotAndSubchannelIndex slotAndSubchannelIndex);
 
     void pageAlloc();
 

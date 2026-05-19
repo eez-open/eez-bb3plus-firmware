@@ -91,23 +91,23 @@ scpi_result_t scpi_cmd_simulatorLoadState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setLoadEnabled(*channel, state);
+    channel_dispatcher::setLoadEnabled(slotAndSubchannelIndex, state);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorLoadStateQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, channel->simulator.getLoadEnabled());
+    SCPI_ResultBool(context, channel_dispatcher::getLoadEnabled(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
@@ -118,19 +118,19 @@ scpi_result_t scpi_cmd_simulatorLoad(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setLoad(*channel, value);
+    channel_dispatcher::setLoad(slotAndSubchannelIndex, value);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorLoadQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
@@ -142,7 +142,7 @@ scpi_result_t scpi_cmd_simulatorLoadQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        value = channel->simulator.getLoad();
+        value = channel_dispatcher::getLoad(slotAndSubchannelIndex);
     } else {
         if (spec == SCPI_NUM_MIN) {
             value = SIM_LOAD_MIN;
@@ -161,47 +161,47 @@ scpi_result_t scpi_cmd_simulatorLoadQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_simulatorVoltageProgramExternal(scpi_t *context) {
     float value;
-    if (!get_voltage_param(context, value, 0, 0)) {
+    if (!SCPI_ParamFloat(context, &value, true)) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_RPROG)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPROG)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    channel->simulator.setVoltProgExt(value);
+    channel_dispatcher::setVoltProgExt(slotAndSubchannelIndex, value);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorVoltageProgramExternalQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (!(channel->params.features & CH_FEATURE_RPROG)) {
+    if (!(channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPROG)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    return result_float(context, channel->simulator.getVoltProgExt(), UNIT_VOLT);
+    return result_float(context, channel_dispatcher::getVoltProgExt(slotAndSubchannelIndex), UNIT_VOLT);
 }
 
 scpi_result_t scpi_cmd_simulatorPwrgood(scpi_t *context) {
@@ -210,23 +210,23 @@ scpi_result_t scpi_cmd_simulatorPwrgood(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    simulator::setPwrgood(channel->channelIndex, on);
+    simulator::setPwrgood(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), on);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorPwrgoodQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, simulator::getPwrgood(channel->channelIndex));
+    SCPI_ResultBool(context, simulator::getPwrgood(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)));
 
     return SCPI_RES_OK;
 }
@@ -238,43 +238,43 @@ scpi_result_t scpi_cmd_simulatorRpol(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (channel->params.features & CH_FEATURE_RPOL) {
+    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPOL) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    simulator::setRPol(channel->channelIndex, on);
+    simulator::setRPol(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), on);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorRpolQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context, FALSE, TRUE);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, FALSE, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
 
-    if (channel->params.features & CH_FEATURE_RPOL) {
+    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_RPOL) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, simulator::getRPol(channel->channelIndex));
+    SCPI_ResultBool(context, simulator::getRPol(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)));
 
     return SCPI_RES_OK;
 }
@@ -390,7 +390,7 @@ scpi_result_t scpi_cmd_simulatorDigitalDataByte(scpi_t *context) {
 	}
 
 	int err;
-	if (!channel_dispatcher::setDigitalInputData(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex, data, &err)) {
+	if (!channel_dispatcher::setDigitalInputData(slotAndSubchannelIndex, data, &err)) {
 		SCPI_ErrorPush(context, err);
 		return SCPI_RES_ERR;
 	}

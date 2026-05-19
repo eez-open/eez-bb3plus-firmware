@@ -23,6 +23,7 @@
 #include <bb3/file_type.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/list_program.h>
@@ -546,8 +547,8 @@ scpi_result_t scpi_cmd_mmemoryUnlock(scpi_t *context) {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_mmemoryLoadList(scpi_t *context) {
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -562,7 +563,7 @@ scpi_result_t scpi_cmd_mmemoryLoadList(scpi_t *context) {
     }
 
     int err;
-    if (!list::loadList(channel->channelIndex, filePath, &err)) {
+    if (!list::loadList(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), filePath, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -576,12 +577,12 @@ scpi_result_t scpi_cmd_mmemoryStoreList(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromCommandNumber(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (!list::areListLengthsEquivalent(*channel)) {
+    if (!channel_dispatcher::areListLengthsEquivalent(slotAndSubchannelIndex)) {
         SCPI_ErrorPush(context, SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT);
         return SCPI_RES_ERR;
     }
@@ -594,7 +595,7 @@ scpi_result_t scpi_cmd_mmemoryStoreList(scpi_t *context) {
     addExtension(filePath, LIST_EXT);
 
     int err;
-    if (!list::saveList(channel->channelIndex, filePath, &err)) {
+    if (!list::saveList(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), filePath, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

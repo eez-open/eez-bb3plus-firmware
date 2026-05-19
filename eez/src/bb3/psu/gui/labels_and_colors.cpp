@@ -53,7 +53,9 @@ SlotLabelAndColor *getSlotLabelAndColor(int slotIndex) {
     return SLOT_LABEL_AND_COLORS_BUFFER + slotIndex;
 }
 
-ChannelLabelAndColor *getChannelLabelAndColor(int slotIndex, int subchannelIndex) {
+ChannelLabelAndColor *getChannelLabelAndColor(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     SlotLabelAndColor *slotLabelAndColors = getSlotLabelAndColor(slotIndex);
     for (ChannelLabelAndColor *p = slotLabelAndColors->first; p; p = p->next) {
         if (p->subchannelIndex == subchannelIndex) {
@@ -99,55 +101,61 @@ bool LabelsAndColorsPage::isSlotColorModified(int slotIndex) {
     return getSlotLabelAndColor(slotIndex)->color != 0;
 }
 
-void LabelsAndColorsPage::editChannelLabel(int slotIndex, int subchannelIndex) {
+void LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     g_editSlotIndex = slotIndex;
     g_editSubchannelIndex = subchannelIndex;
-    startTextKeypad(0, 
-        LabelsAndColorsPage::getChannelLabelOrDefault(slotIndex, subchannelIndex), 
+    startTextKeypad(0,
+        LabelsAndColorsPage::getChannelLabelOrDefault(slotAndSubchannelIndex),
         1, g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex),
-        false, 
-        onSetChannelLabel, popPage, 
-        LabelsAndColorsPage::isChannelLabelModified(slotIndex, subchannelIndex) ? onSetChannelDefaultLabel : nullptr);
+        false,
+        onSetChannelLabel, popPage,
+        LabelsAndColorsPage::isChannelLabelModified(slotAndSubchannelIndex) ? onSetChannelDefaultLabel : nullptr);
 }
 
 void LabelsAndColorsPage::onSetChannelLabel(char *value) {
-    LabelsAndColorsPage::setChannelLabel(g_editSlotIndex, g_editSubchannelIndex, value);
+    LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex{g_editSlotIndex, g_editSubchannelIndex}, value);
     popPage();
 }
 
 void LabelsAndColorsPage::onSetChannelDefaultLabel() {
-    LabelsAndColorsPage::setChannelLabel(g_editSlotIndex, g_editSubchannelIndex, "");
+    LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex{g_editSlotIndex, g_editSubchannelIndex}, "");
     popPage();
 }
 
-const char *LabelsAndColorsPage::getChannelLabel(int slotIndex, int subchannelIndex) {
-    return getChannelLabelAndColor(slotIndex, subchannelIndex)->label;
+const char *LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    return getChannelLabelAndColor(slotAndSubchannelIndex)->label;
 }
 
-const char *LabelsAndColorsPage::getChannelLabelOrDefault(int slotIndex, int subchannelIndex) {
-    const char *label = getChannelLabelAndColor(slotIndex, subchannelIndex)->label;
+const char *LabelsAndColorsPage::getChannelLabelOrDefault(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    const char *label = getChannelLabelAndColor(slotAndSubchannelIndex)->label;
     return *label ? label : g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
 }
 
-void LabelsAndColorsPage::setChannelLabel(int slotIndex, int subchannelIndex, const char *label) {
+void LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *label) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);    
-    memcpy(getChannelLabelAndColor(slotIndex, subchannelIndex)->label, label, labelMaxLength + 1);
+    memcpy(getChannelLabelAndColor(slotAndSubchannelIndex)->label, label, labelMaxLength + 1);
 }
 
-bool LabelsAndColorsPage::isChannelLabelModified(int slotIndex, int subchannelIndex) {
-    return *getChannelLabelAndColor(slotIndex, subchannelIndex)->label;
+bool LabelsAndColorsPage::isChannelLabelModified(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    return *getChannelLabelAndColor(slotAndSubchannelIndex)->label;
 }
 
-uint8_t LabelsAndColorsPage::getChannelColor(int slotIndex, int subchannelIndex) {
-    return getChannelLabelAndColor(slotIndex, subchannelIndex)->color;
+uint8_t LabelsAndColorsPage::getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    return getChannelLabelAndColor(slotAndSubchannelIndex)->color;
 }
 
-void LabelsAndColorsPage::setChannelColor(int slotIndex, int subchannelIndex, uint8_t color) {
-    getChannelLabelAndColor(slotIndex, subchannelIndex)->color = color;
+void LabelsAndColorsPage::setChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t color) {
+    getChannelLabelAndColor(slotAndSubchannelIndex)->color = color;
 }
 
-bool LabelsAndColorsPage::isChannelColorModified(int slotIndex, int subchannelIndex) {
-    return getChannelLabelAndColor(slotIndex, subchannelIndex)->color != 0;
+bool LabelsAndColorsPage::isChannelColorModified(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    return getChannelLabelAndColor(slotAndSubchannelIndex)->color != 0;
 }
 
 void LabelsAndColorsPage::pageAlloc() {
@@ -298,14 +306,14 @@ void data_labels_and_colors_page_channel_title(DataOperationEnum operation, cons
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         auto &channel = psu::Channel::get(cursor);
-        value = LabelsAndColorsPage::getChannelLabelOrDefault(channel.slotIndex, channel.subchannelIndex);
+        value = LabelsAndColorsPage::getChannelLabelOrDefault(channel.slotAndSubchannelIndex);
     }
 }
 
 void data_labels_and_colors_is_color_modified(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         if (g_channel) {
-            value = LabelsAndColorsPage::isChannelColorModified(g_channel->slotIndex, g_channel->subchannelIndex);
+            value = LabelsAndColorsPage::isChannelColorModified(g_channel->slotAndSubchannelIndex);
         } else {
             value = LabelsAndColorsPage::isSlotColorModified(hmi::g_selectedSlotIndex);
         }
@@ -336,7 +344,7 @@ void action_change_slot_label() {
 
 void action_change_channel_label() {
     selectChannelByCursor();
-    LabelsAndColorsPage::editChannelLabel(g_channel->slotIndex, g_channel->subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(g_channel->slotAndSubchannelIndex);
 }
 
 void action_show_channel_color_picker() {
@@ -353,7 +361,7 @@ void action_show_slot_color_picker() {
 
 void action_pick_color() {
     if (g_channel) {
-        LabelsAndColorsPage::setChannelColor(g_channel->slotIndex, g_channel->subchannelIndex, 1 + getFoundWidgetAtDown().cursor);
+        LabelsAndColorsPage::setChannelColor(g_channel->slotAndSubchannelIndex, 1 + getFoundWidgetAtDown().cursor);
     } else {
         LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 1 + getFoundWidgetAtDown().cursor);
     }
@@ -362,7 +370,7 @@ void action_pick_color() {
 
 void action_pick_default_color() {
     if (g_channel) {
-        LabelsAndColorsPage::setChannelColor(g_channel->slotIndex, g_channel->subchannelIndex, 0);
+        LabelsAndColorsPage::setChannelColor(g_channel->slotAndSubchannelIndex, 0);
     } else {
         LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 0);
     }

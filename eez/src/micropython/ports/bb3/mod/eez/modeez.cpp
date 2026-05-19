@@ -78,7 +78,7 @@ mp_obj_t modeez_getU(mp_obj_t channelIndexObj) {
     }
     Channel &channel = Channel::get(channelIndex);
 
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel));
+    return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel.slotAndSubchannelIndex));
 }
 
 mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
@@ -88,26 +88,26 @@ mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
     }
     Channel &channel = Channel::get(channelIndex);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
     }
 
-    if (channel.isRemoteProgrammingEnabled()) {
+    if (channel_dispatcher::isRemoteProgrammingEnabled(channel.slotAndSubchannelIndex)) {
         mp_raise_ValueError("Remote programming enabled");
     }
 
     float voltage = (float)mp_obj_get_float(value);
 
-    if (voltage > channel_dispatcher::getULimit(channel)) {
+    if (voltage > channel_dispatcher::getULimit(channel.slotAndSubchannelIndex)) {
         mp_raise_ValueError("Voltage limit exceeded");
     }
 
     int err;
-    if (channel.isPowerLimitExceeded(voltage, channel_dispatcher::getISet(channel), &err)) {
+    if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, voltage, channel_dispatcher::getISet(channel.slotAndSubchannelIndex), &err)) {
         mp_raise_ValueError(SCPI_ErrorTranslate(err));
     }
 
-    channel_dispatcher::setVoltage(channel, voltage);
+    channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, voltage);
 
     return mp_const_none;
 }
@@ -119,7 +119,7 @@ mp_obj_t modeez_getI(mp_obj_t channelIndexObj) {
     }
     Channel &channel = Channel::get(channelIndex);
 
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel));
+    return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel.slotAndSubchannelIndex));
 }
 
 mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
@@ -129,22 +129,22 @@ mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
     }
     Channel &channel = Channel::get(channelIndex);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
     }
 
     float current = (float)mp_obj_get_float(value);
 
-    if (current > channel_dispatcher::getILimit(channel)) {
+    if (current > channel_dispatcher::getILimit(channel.slotAndSubchannelIndex)) {
         mp_raise_ValueError("Current limit exceeded");
     }
 
     int err;
-    if (channel.isPowerLimitExceeded(channel_dispatcher::getUSet(channel), current, &err)) {
+    if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, channel_dispatcher::getUSet(channel.slotAndSubchannelIndex), current, &err)) {
         mp_raise_ValueError(SCPI_ErrorTranslate(err));
     }
 
-    channel_dispatcher::setCurrent(channel, current);
+    channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, current);
 
     return mp_const_none;
 }
@@ -156,7 +156,7 @@ mp_obj_t modeez_getOutputMode(mp_obj_t channelIndexObj) {
     }
     Channel &channel = Channel::get(channelIndex);
 
-    const char *modeStr = channel.getModeStr();
+    const char *modeStr = channel_dispatcher::getModeStr(channel.slotAndSubchannelIndex);
 
     return mp_obj_new_str(modeStr, strlen(modeStr));
 }

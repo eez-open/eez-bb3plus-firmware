@@ -21,6 +21,7 @@
 #include <bb3/hmi.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/gui/psu.h>
 
 using namespace eez::psu;
@@ -34,7 +35,7 @@ int g_selectedSubchannelIndex;
 
 void selectSlot(int slotIndex) {
     g_selectedSlotIndex = slotIndex;
-    if (!Channel::getBySlotIndex(slotIndex)) {
+    if (!channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex})) {
         selectChannel(nullptr);
     }
 }

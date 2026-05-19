@@ -46,12 +46,6 @@ void setDelay(float delay);
 
 void setSource(Source source);
 
-void setVoltage(Channel &channel, float value);
-float getVoltage(Channel &channel);
-
-void setCurrent(Channel &channel, float value);
-float getCurrent(Channel &channel);
-
 enum State { STATE_IDLE, STATE_INITIATED, STATE_TRIGGERED, STATE_EXECUTING };
 State getState();
 bool isInitiated(Source source);
@@ -61,7 +55,7 @@ void startImmediatelyInPsuThread();
 int initiate();
 int enableInitiateContinuous(bool enable);
 void enableInitiateAll(bool enable);
-void setTriggerFinished(Channel &channel);
+void setTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex);
 bool isIdle();
 bool isInitiated();
 bool isTriggered();

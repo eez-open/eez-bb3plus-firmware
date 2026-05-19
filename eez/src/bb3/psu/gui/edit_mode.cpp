@@ -116,13 +116,16 @@ void enter(int tabIndex, bool setFocus) {
         int slotIndex = -1;
         int subchannelIndex = -1;
         if (isChannelData(widgetCursor, g_focusDataId)) {
-            auto &channel = widgetCursor.cursor >= 0 ? Channel::get(widgetCursor.cursor) : *g_channel;
-            slotIndex = channel.slotIndex;
-            subchannelIndex = channel.subchannelIndex;
+            if (widgetCursor.cursor >= 0) {
+                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+            } else {
+                slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
+                subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
+            }
 		} else {
 			getSlotAndSubchannelIndex(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
 		}
-        edit_mode_keypad::enter(slotIndex, subchannelIndex, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
+        edit_mode_keypad::enter(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
     } else {
         edit_mode_keypad::exit();
     }
@@ -186,7 +189,9 @@ Unit getUnit() {
 bool setValue(float floatValue) {
 	WidgetCursor widgetCursor = getFocusCursor();
 	if (isChannelData(widgetCursor, g_focusDataId)) {
-        floatValue = channel_dispatcher::roundChannelValue(Channel::get(widgetCursor.cursor), getUnit(), floatValue);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        floatValue = channel_dispatcher::roundChannelValue(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, getUnit(), floatValue);
     }
 
     Value value = MakeValue(floatValue, getUnit());
@@ -215,8 +220,9 @@ void getInfoText(char *infoText, int count) {
         getLimit(widgetCursor, g_focusDataId) : eez::gui::getMax(widgetCursor, g_focusDataId);
 
     if (isChannelData(widgetCursor, g_focusDataId)) {
-        Channel& channel = Channel::get(widgetCursor.cursor);
-        if ((channel.channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel.flags.trackingEnabled) {
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        if ((widgetCursor.cursor < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             stringCopy(infoText, count, "Set ");
         } else {
             snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
@@ -258,7 +264,9 @@ void onKeypadOk(float value) {
     }
 }
 
-void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
+void enter(SlotAndSubchannelIndex slotAndSubchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     g_keypad = &g_theKeypad;
 
     NumericKeypadOptions options;

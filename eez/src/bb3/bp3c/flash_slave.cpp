@@ -177,9 +177,9 @@ void enterBootloaderMode(int slotIndex) {
 	    g_slots[0]->initChannels();
 		auto &channel = Channel::get(0);
 
-		channel_dispatcher::setVoltage(channel, 40);
-		channel_dispatcher::setCurrent(channel, 3.5);
-        channel_dispatcher::outputEnable(channel, true, nullptr);
+		channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 40);
+		channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 3.5);
+        channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, true, nullptr);
 		
 		osDelay(100);
 	}

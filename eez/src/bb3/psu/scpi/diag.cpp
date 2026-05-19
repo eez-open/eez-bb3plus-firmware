@@ -24,6 +24,7 @@
 #include <bb3/index.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/calibration.h>
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/devices.h>
@@ -110,12 +111,12 @@ void printCalibrationParameters(scpi_t *context, Unit unit, uint8_t currentRange
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_diagnosticInformationAdcQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (!measureAllAdcValuesOnChannel(channel->channelIndex)) {
+    if (!measureAllAdcValuesOnChannel(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
@@ -123,19 +124,19 @@ scpi_result_t scpi_cmd_diagnosticInformationAdcQ(scpi_t *context) {
     char buffer[64] = { 0 };
 
     stringCopy(buffer, sizeof(buffer), "U_SET=");
-    stringAppendVoltage(buffer, sizeof(buffer), channel->u.mon_dac_last);
+    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonDacLast(slotAndSubchannelIndex));
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "U_MON=");
-    stringAppendVoltage(buffer, sizeof(buffer), channel->u.mon_adc);
+    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonAdc(slotAndSubchannelIndex));
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "I_SET=");
-    stringAppendCurrent(buffer, sizeof(buffer), channel->i.mon_dac_last);
+    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIValue(slotAndSubchannelIndex)->mon_dac_last);
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "I_MON=");
-    stringAppendCurrent(buffer, sizeof(buffer), channel->i.mon_adc);
+    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMonAdc(slotAndSubchannelIndex));
     SCPI_ResultText(context, buffer);
 
     return SCPI_RES_OK;
@@ -147,9 +148,7 @@ scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-
-    if (calibration::isChannelCalibrating(*channel)) {
+    if (calibration::isChannelCalibrating(slotAndSubchannelIndex)) {
         if (calibration::g_editor.isRemarkSet()) {
             char buffer[128] = { 0 };
             snprintf(buffer, sizeof(buffer), "remark=%s", calibration::g_editor.getRemark());
@@ -160,38 +159,30 @@ scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
     } else {
         char buffer[128] = { 0 };
 
-        if (channel) {
-            int year, month, day, hour, minute, second;
-            datetime::breakTime(channel->cal_conf.calibrationDate, year, month, day, hour, minute, second);
+        CalibrationConfiguration calConf;
+        int err;
+        if (!channel_dispatcher::getCalibrationConfiguration(slotAndSubchannelIndex, calConf, &err)) {
+            SCPI_ErrorPush(context, err);
+            return SCPI_RES_ERR;
+        }
 
-            snprintf(buffer, sizeof(buffer), "remark=%04d-%02d-%02d %s", year, month, day, channel->cal_conf.calibrationRemark);
-            SCPI_ResultText(context, buffer);
+        int year, month, day, hour, minute, second;
+        datetime::breakTime(calConf.calibrationDate, year, month, day, hour, minute, second);
 
-            printCalibrationParameters(context, UNIT_VOLT, -1, channel->isVoltageCalibrationExists(), channel->cal_conf.u);
-            if (channel->hasSupportForCurrentDualRange()) {
-                printCalibrationParameters(context, UNIT_AMPER, 0, channel->isCurrentCalibrationExists(0), channel->cal_conf.i[0]);
-                printCalibrationParameters(context, UNIT_AMPER, 1, channel->isCurrentCalibrationExists(1), channel->cal_conf.i[1]);
-            } else {
-                printCalibrationParameters(context, UNIT_AMPER, -1, channel->isCurrentCalibrationExists(0), channel->cal_conf.i[0]);
-            }
+        snprintf(buffer, sizeof(buffer), "remark=%04d-%02d-%02d %s", year, month, day, calConf.calibrationRemark);
+        SCPI_ResultText(context, buffer);
+
+        bool isPower = channel_dispatcher::isPowerChannel(slotAndSubchannelIndex);
+        bool voltageCalExists = isPower ? channel_dispatcher::isVoltageCalibrationExists(slotAndSubchannelIndex) : g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
+
+        if (isPower && channel_dispatcher::hasSupportForCurrentDualRange(slotAndSubchannelIndex)) {
+            printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
+            printCalibrationParameters(context, UNIT_AMPER, 0, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0), calConf.i[0]);
+            printCalibrationParameters(context, UNIT_AMPER, 1, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 1), calConf.i[1]);
         } else {
-            CalibrationConfiguration calConf;
-            int err;
-            if (!g_slots[slotAndSubchannelIndex.slotIndex]->getCalibrationConfiguration(slotAndSubchannelIndex.subchannelIndex, calConf, &err)) {
-                SCPI_ErrorPush(context, err);
-                return SCPI_RES_ERR;
-            }
-
-            int year, month, day, hour, minute, second;
-            datetime::breakTime(calConf.calibrationDate, year, month, day, hour, minute, second);
-
-            snprintf(buffer, sizeof(buffer), "remark=%04d-%02d-%02d %s", year, month, day, calConf.calibrationRemark);
-            SCPI_ResultText(context, buffer);
-
-            g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
-
-            printCalibrationParameters(context, UNIT_VOLT, -1, g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex), calConf.u);
-            printCalibrationParameters(context, UNIT_AMPER, -1, g_slots[slotAndSubchannelIndex.slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex.subchannelIndex), calConf.i[0]);
+            bool currentCalExists = isPower ? channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0) : g_slots[slotAndSubchannelIndex.slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
+            printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
+            printCalibrationParameters(context, UNIT_AMPER, -1, currentCalExists, calConf.i[0]);
         }
     }
 
@@ -202,45 +193,47 @@ scpi_result_t scpi_cmd_diagnosticInformationProtectionQ(scpi_t *context) {
     char buffer[256] = { 0 };
 
     for (int i = 0; i < CH_NUM; ++i) {
-        Channel *channel = &Channel::get(i);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        SlotAndSubchannelIndex slotAndSubchannelIndex{ (uint8_t)slotIndex, (uint8_t)subchannelIndex };
 
-        int channelIndex = channel->channelIndex + 1;
+        int channelIndex = i + 1;
 
         // voltage
-        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", channelIndex, (int)channel->ovp.flags.tripped);
+        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", channelIndex, (int)channel_dispatcher::isOvpTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", channelIndex, (int)channel->prot_conf.flags.u_state);
+        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", channelIndex, channel_dispatcher::getOvpState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", channelIndex, (int)channel->prot_conf.flags.u_type);
+        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", channelIndex, channel_dispatcher::getOvpType(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d u_delay=", channelIndex);
-        stringAppendDuration(buffer, sizeof(buffer), channel->prot_conf.u_delay);
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOvpDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         snprintf(buffer, sizeof(buffer), "CH%d u_level=", channelIndex);
-        stringAppendVoltage(buffer, sizeof(buffer), channel->prot_conf.u_level);
+        stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUProtectionLevel(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         // current
-        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", channelIndex, (int)channel->ocp.flags.tripped);
+        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", channelIndex, (int)channel_dispatcher::isOcpTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", channelIndex, (int)channel->prot_conf.flags.i_state);
+        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", channelIndex, channel_dispatcher::getOcpState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d i_delay=", channelIndex);
-        stringAppendDuration(buffer, sizeof(buffer), channel->prot_conf.i_delay);
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOcpDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         // power
-        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", channelIndex, (int)channel->opp.flags.tripped);
+        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", channelIndex, (int)channel_dispatcher::isOppTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", channelIndex, (int)channel->prot_conf.flags.p_state);
+        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", channelIndex, channel_dispatcher::getOppState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d p_delay=", channelIndex);
-        stringAppendDuration(buffer, sizeof(buffer), channel->prot_conf.p_delay);
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOppDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         snprintf(buffer, sizeof(buffer), "CH%d p_level=", channelIndex);
-        stringAppendPower(buffer, sizeof(buffer), channel->prot_conf.p_level);
+        stringAppendPower(buffer, sizeof(buffer), channel_dispatcher::getOppLevel(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
     }
 
@@ -301,66 +294,9 @@ scpi_result_t scpi_cmd_diagnosticInformationTestQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static uint8_t g_ioexpRegisters[CH_MAX][32];
-static uint8_t g_adcRegisters[CH_MAX][4];
-
-void diagCallback() {
-    for (int i = 0; i < CH_NUM; i++) {
-        Channel& channel = Channel::get(i);
-        channel.readAllRegisters(&g_ioexpRegisters[i][0], &g_adcRegisters[i][0]);
-    }
-}
-
 scpi_result_t scpi_cmd_diagnosticInformationRegsQ(scpi_t *context) {
-    g_diagCallback = diagCallback;
-    while (g_diagCallback) {
-    	osDelay(1);
-    }
-
-    char buffer[2048];
-
-    buffer[0] = 0;
-
-    for (int i = 0; i < CH_NUM; i++) {
-        Channel& channel = Channel::get(i);
-        if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "CH%d:\n", i + 1);
-
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\tIOEXP:\n");
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIODIRA   %X\n", (int)g_ioexpRegisters[i][0]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIODIRB   %X\n", (int)g_ioexpRegisters[i][1]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIPOLA    %X\n", (int)g_ioexpRegisters[i][2]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIPOLB    %X\n", (int)g_ioexpRegisters[i][3]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPINTENA %X\n", (int)g_ioexpRegisters[i][4]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPINTENB %X\n", (int)g_ioexpRegisters[i][5]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tDEFVALA  %X\n", (int)g_ioexpRegisters[i][6]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tDEFVALB  %X\n", (int)g_ioexpRegisters[i][7]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTCONA  %X\n", (int)g_ioexpRegisters[i][8]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTCONB  %X\n", (int)g_ioexpRegisters[i][9]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIOCON    %X\n", (int)g_ioexpRegisters[i][10]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tIOCON    %X\n", (int)g_ioexpRegisters[i][11]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPPUA    %X\n", (int)g_ioexpRegisters[i][12]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPPUB    %X\n", (int)g_ioexpRegisters[i][13]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTFA    %X\n", (int)g_ioexpRegisters[i][14]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTFB    %X\n", (int)g_ioexpRegisters[i][15]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTCAPA  %X\n", (int)g_ioexpRegisters[i][16]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tINTCAPB  %X\n", (int)g_ioexpRegisters[i][17]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPIOA    %X\n", (int)g_ioexpRegisters[i][18]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tGPIOB    %X\n", (int)g_ioexpRegisters[i][19]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tOLATA    %X\n", (int)g_ioexpRegisters[i][20]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tOLATB    %X\n", (int)g_ioexpRegisters[i][21]);
-
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\tADC:\n");
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tREG0     %X\n", (int)g_adcRegisters[i][0]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tREG1     %X\n", (int)g_adcRegisters[i][1]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tREG2     %X\n", (int)g_adcRegisters[i][2]);
-            snprintf(buffer + strlen(buffer), sizeof(buffer) - strlen(buffer), "\t\tREG3     %X\n", (int)g_adcRegisters[i][3]);
-        }
-    }
-
-    SCPI_ResultCharacters(context, buffer, strlen(buffer));
-
-    return SCPI_RES_OK;
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 } // namespace scpi

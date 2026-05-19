@@ -111,7 +111,9 @@ struct AllResources {
 		return false;
 	}
 
-	static int getAbsoluteResourceIndex(int slotIndex, int subchannelIndex, int resourceIndex) {
+	static int getAbsoluteResourceIndex(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 		for (int i = 0; i < getNumResources(); i++) {
 			if (g_resources[i].slotIndex == slotIndex && g_resources[i].subchannelIndex == subchannelIndex && g_resources[i].resourceIndex == resourceIndex) {
 				return i;
@@ -748,7 +750,7 @@ void initWaveformParameters(WaveformParameters &waveformParameters) {
 	waveformParameters.resourceType = g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
 	if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
 		SourceMode mode;
-		channel_dispatcher::getSourceMode(slotIndex, subchannelIndex, mode, nullptr);
+		channel_dispatcher::getSourceMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, mode, nullptr);
 		waveformParameters.resourceType = mode == SOURCE_MODE_CURRENT ? FUNCTION_GENERATOR_RESOURCE_TYPE_I : FUNCTION_GENERATOR_RESOURCE_TYPE_U;
 	}
 
@@ -878,8 +880,8 @@ eez::gui::SetPage *g_pFunctionGeneratorSelectChannelsPage = &g_functionGenerator
 
 ////////////////////////////////////////////////////////////////////////////////
 
-WaveformParameters *getWaveformParameters(int slotIndex, int subchannelIndex, int resourceIndex) {
-	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotIndex, subchannelIndex, resourceIndex);
+WaveformParameters *getWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, resourceIndex);
 	if (absoluteResourceIndex == -1) {
 		return nullptr;
 	}
@@ -957,13 +959,13 @@ void setProfileParameters(const psu::profile::Parameters &profileParams) {
 			}
 
 			int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(
-				profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex, profileWaveformParameters.resourceIndex);
+				SlotAndSubchannelIndex{profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex}, profileWaveformParameters.resourceIndex);
 			if (absoluteResourceIndex == -1) {
 				break;
 			}
 
 			TriggerMode triggerMode;
-			if (!channel_dispatcher::getTriggerMode(profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex, profileWaveformParameters.resourceIndex, triggerMode, nullptr)) {
+			if (!channel_dispatcher::getTriggerMode(SlotAndSubchannelIndex{profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex}, profileWaveformParameters.resourceIndex, triggerMode, nullptr)) {
 				break;
 			}
 			if (triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
@@ -997,10 +999,10 @@ void setProfileParameters(const psu::profile::Parameters &profileParams) {
 		AllResources::findResource(i, slotIndex, subchannelIndex, resourceIndex);
 
 		TriggerMode triggerMode;
-		if (channel_dispatcher::getTriggerMode(slotIndex, subchannelIndex, resourceIndex, triggerMode, nullptr)) {
+		if (channel_dispatcher::getTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr)) {
 			if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
 				if (g_selectedResources.findResource(i) == -1) {
-					channel_dispatcher::setTriggerMode(slotIndex, subchannelIndex, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
+					channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
 				}
 			}
 		}
@@ -1075,7 +1077,7 @@ bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Paramet
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool addChannelWaveformParameters(int slotIndex, int subchannelIndex, int resourceIndex, int *err) {
+bool addChannelWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, int *err) {
 	AllResources::reset();
 	
 	if (g_selectedResources.m_numResources == MAX_NUM_WAVEFORMS) {
@@ -1085,7 +1087,7 @@ bool addChannelWaveformParameters(int slotIndex, int subchannelIndex, int resour
 		return false;
 	}
 
-	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotIndex, subchannelIndex, resourceIndex);
+	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, resourceIndex);
 	if (absoluteResourceIndex == -1) {
 		if (err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
@@ -1119,8 +1121,8 @@ bool addChannelWaveformParameters(int slotIndex, int subchannelIndex, int resour
 	return true;
 }
 
-void removeChannelWaveformParameters(int slotIndex, int subchannelIndex, int resourceIndex) {
-	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotIndex, subchannelIndex, resourceIndex);
+void removeChannelWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, resourceIndex);
 	if (absoluteResourceIndex == -1) {
 		return;
 	}
@@ -1151,29 +1153,30 @@ void removePowerChannels() {
 		int subchannelIndex;
 		int resourceIndex;
 		AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-		
-		auto *channel = Channel::getBySlotIndex(slotIndex, subchannelIndex);
-		if (!channel) {
+
+		if (!channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
 			i++;
 			continue;
 		}
-		
-		removeChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+
+		removeChannelWaveformParameters(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 	}
 }
 
-bool onTriggerModeChanged(int slotIndex, int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) {
+bool onTriggerModeChanged(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) {
 	if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-		if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+		if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
             return false;
         }
 	} else {
-        removeChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+        removeChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex);
     }
 	return true;
 }
 
-void selectWaveformParametersForChannel(int slotIndex, int subchannelIndex, int resourceIndex) {
+void selectWaveformParametersForChannel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	for (int i = 0; i < g_functionGeneratorPage.m_selectedResources.m_numResources; i++) {
 		int tmpSlotIndex;
 		int tmpSubchannelIndex;
@@ -1192,10 +1195,6 @@ void selectWaveformParametersForChannel(int slotIndex, int subchannelIndex, int 
 			break;
 		}
 	}
-}
-
-void selectWaveformParametersForChannel(Channel &channel) {
-	selectWaveformParametersForChannel(channel.slotIndex, channel.subchannelIndex, -1);
 }
 
 int getNumChannelsInFunctionGeneratorTriggerMode() {
@@ -1218,8 +1217,8 @@ int getNumChannelsInFunctionGeneratorTriggerMode() {
 	return count;
 }
 
-bool getWaveform(int slotIndex, int subchannelIndex, int resourceIndex, Waveform &waveform, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getWaveform(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, Waveform &waveform, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	if (!waveformParameters) {
 		if (err) {
 			*err = SCPI_ERROR_QUERY_ERROR;
@@ -1271,12 +1270,12 @@ void onWaveformChanged(WaveformParameters &waveformParameters, Waveform oldWavef
 	}
 }
 
-bool setWaveform(int slotIndex, int subchannelIndex, int resourceIndex, Waveform waveform, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setWaveform(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, Waveform waveform, int *err) {
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 
 	auto oldWaveform = waveformParameters->waveform;
 	auto newWaveform = waveform;
@@ -1307,8 +1306,8 @@ bool setWaveform(int slotIndex, int subchannelIndex, int resourceIndex, Waveform
 	return true;
 }
 
-bool getFrequency(int slotIndex, int subchannelIndex, int resourceIndex, float &frequency, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &frequency, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	if (!waveformParameters) {
 		if (err) {
 			*err = SCPI_ERROR_QUERY_ERROR;
@@ -1319,12 +1318,14 @@ bool getFrequency(int slotIndex, int subchannelIndex, int resourceIndex, float &
 	return true;
 }
 
-bool setFrequency(int slotIndex, int subchannelIndex, int resourceIndex, float frequency, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float frequency, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 
 	float min;
 	float max;
@@ -1348,8 +1349,8 @@ bool setFrequency(int slotIndex, int subchannelIndex, int resourceIndex, float f
 	return true;
 }
 
-bool getPhaseShift(int slotIndex, int subchannelIndex, int resourceIndex, float &phaseShift, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getPhaseShift(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &phaseShift, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	if (!waveformParameters) {
 		if (err) {
 			*err = SCPI_ERROR_QUERY_ERROR;
@@ -1360,12 +1361,12 @@ bool getPhaseShift(int slotIndex, int subchannelIndex, int resourceIndex, float 
 	return true;
 }
 
-bool setPhaseShift(int slotIndex, int subchannelIndex, int resourceIndex, float phaseShift, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setPhaseShift(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float phaseShift, int *err) {
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
 	if (phaseShift < 0 || phaseShift > 360.0f) {
 		if (err) {
@@ -1385,8 +1386,8 @@ bool setPhaseShift(int slotIndex, int subchannelIndex, int resourceIndex, float 
 	return true;
 }
 
-bool getAmplitude(int slotIndex, int subchannelIndex, int resourceIndex, float &amplitude, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getAmplitude(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &amplitude, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 
 	if (!waveformParameters) {
 		if (err) {
@@ -1407,12 +1408,14 @@ bool getAmplitude(int slotIndex, int subchannelIndex, int resourceIndex, float &
 	return true;
 }
 
-bool setAmplitude(int slotIndex, int subchannelIndex, int resourceIndex, float amplitude, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setAmplitude(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float amplitude, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
 	if (waveformParameters->resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		if (err) {
@@ -1459,8 +1462,8 @@ bool setAmplitude(int slotIndex, int subchannelIndex, int resourceIndex, float a
 	return true;
 }
 
-bool getOffset(int slotIndex, int subchannelIndex, int resourceIndex, float &offset, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &offset, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 
 	if (!waveformParameters) {
 		if (err) {
@@ -1481,12 +1484,14 @@ bool getOffset(int slotIndex, int subchannelIndex, int resourceIndex, float &off
 	return true;
 }
 
-bool setOffset(int slotIndex, int subchannelIndex, int resourceIndex, float offset, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float offset, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
 	if (waveformParameters->resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		if (err) {
@@ -1533,8 +1538,8 @@ bool setOffset(int slotIndex, int subchannelIndex, int resourceIndex, float offs
 	return true;
 }
 
-bool getDutyCycle(int slotIndex, int subchannelIndex, int resourceIndex, float &dutyCycle, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getDutyCycle(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &dutyCycle, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	if (!waveformParameters) {
 		if (err) {
 			*err = SCPI_ERROR_QUERY_ERROR;
@@ -1545,12 +1550,12 @@ bool getDutyCycle(int slotIndex, int subchannelIndex, int resourceIndex, float &
 	return true;
 }
 
-bool setDutyCycle(int slotIndex, int subchannelIndex, int resourceIndex, float dutyCycle, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setDutyCycle(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float dutyCycle, int *err) {
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
 	if (dutyCycle < 0 || dutyCycle > 100.0f) {
 		if (err) {
@@ -1570,8 +1575,8 @@ bool setDutyCycle(int slotIndex, int subchannelIndex, int resourceIndex, float d
 	return true;
 }
 
-bool getResourceType(int slotIndex, int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err) {
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+bool getResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err) {
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 
 	if (!waveformParameters) {
 		if (err) {
@@ -1585,12 +1590,14 @@ bool getResourceType(int slotIndex, int subchannelIndex, int resourceIndex, Func
 	return true;
 }
 
-bool setResourceType(int slotIndex, int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err) {
-	if (!addChannelWaveformParameters(slotIndex, subchannelIndex, resourceIndex, err)) {
+bool setResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+	if (!addChannelWaveformParameters(slotAndSubchannelIndex, resourceIndex, err)) {
 		return false;
 	}
 	
-	WaveformParameters *waveformParameters = getWaveformParameters(slotIndex, subchannelIndex, resourceIndex);
+	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
 	if (g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex) != FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
 		if (err) {
@@ -1624,7 +1631,7 @@ bool setResourceType(int slotIndex, int subchannelIndex, int resourceIndex, Func
 	}
 
  	waveformParameters->resourceType = resourceType;
-	channel_dispatcher::setSourceMode(slotIndex, subchannelIndex, 
+	channel_dispatcher::setSourceMode(slotAndSubchannelIndex,
 		resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE, nullptr);
 
 	g_functionGeneratorPage.init();
@@ -1637,8 +1644,8 @@ bool setResourceType(int slotIndex, int subchannelIndex, int resourceIndex, Func
 }
 
 void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstSubchannelIndex, int resourceIndex) {
-	WaveformParameters *srcWaveformParameters = getWaveformParameters(srcSlotIndex, srcSubchannelIndex, resourceIndex);
-	WaveformParameters *dstWaveformParameters = getWaveformParameters(dstSlotIndex, dstSubchannelIndex, resourceIndex);
+	WaveformParameters *srcWaveformParameters = getWaveformParameters(SlotAndSubchannelIndex{srcSlotIndex, srcSubchannelIndex}, resourceIndex);
+	WaveformParameters *dstWaveformParameters = getWaveformParameters(SlotAndSubchannelIndex{dstSlotIndex, dstSubchannelIndex}, resourceIndex);
 	if (srcWaveformParameters && dstWaveformParameters) {
 		auto temp = dstWaveformParameters->absoluteResourceIndex;
 		memcpy(dstWaveformParameters, srcWaveformParameters, sizeof(WaveformParameters));
@@ -1704,10 +1711,12 @@ bool isActive() {
 }
 
 int checkLimits(int iChannel) {
-    Channel &channel = Channel::get(iChannel);
+    int slotIndex, subchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
-    int absoluteResourceIndexU = AllResources::getAbsoluteResourceIndex(channel.slotIndex, channel.subchannelIndex, 0);
-	int absoluteResourceIndexI = AllResources::getAbsoluteResourceIndex(channel.slotIndex, channel.subchannelIndex, 1);
+    int absoluteResourceIndexU = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, 0);
+	int absoluteResourceIndexI = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, 1);
 
 	int indexU = g_selectedResources.findResource(absoluteResourceIndexU);
 	int indexI = g_selectedResources.findResource(absoluteResourceIndexI);
@@ -1719,19 +1728,19 @@ int checkLimits(int iChannel) {
 	float voltage = getMax(g_selectedResources.m_waveformParameters[indexU]);
 	float current = getMax(g_selectedResources.m_waveformParameters[indexI]);
 
-	if (channel.isVoltageLimitExceeded(voltage)) {
-		g_errorChannelIndex = channel.channelIndex;
+	if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, voltage)) {
+		g_errorChannelIndex = iChannel;
 		return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
 	}
 
-	if (channel.isCurrentLimitExceeded(current)) {
-		g_errorChannelIndex = channel.channelIndex;
+	if (channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, current)) {
+		g_errorChannelIndex = iChannel;
 		return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
 	}
 
 	int err;
-	if (channel.isPowerLimitExceeded(voltage, current, &err)) {
-		g_errorChannelIndex = channel.channelIndex;
+	if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, voltage, current, &err)) {
+		g_errorChannelIndex = iChannel;
 		return err;
 	}
 
@@ -1793,27 +1802,30 @@ void reloadWaveformParameters() {
 		AllResources::findResource(
 			g_selectedResources.m_waveformParameters[i].absoluteResourceIndex,
 			slotIndex, subchannelIndex, resourceIndex);
+		SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
-		auto channel = Channel::getBySlotIndex(slotIndex, subchannelIndex);
+		bool isPower = channel_dispatcher::isPowerChannel(slotAndSubchannelIndex);
 
 		if (
-			channel &&
+			isPower &&
 			(
-				channel->flags.voltageTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR ||
-				channel->flags.currentTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR
+				channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR ||
+				channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR
 			)
 		) {
-			if (channel->channelIndex == 1 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES)) {
+			int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
+
+			if (channelIndex == 1 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES)) {
 				continue;
 			}
 
-			if (channel->flags.trackingEnabled) {
+			if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
 				if (trackingChannel != -1) {
-					if (trackingChannel != channel->channelIndex) {
+					if (trackingChannel != channelIndex) {
 						continue;
 					}
 				} else {
-					trackingChannel = channel->channelIndex;
+					trackingChannel = channelIndex;
 				}
 			}
 
@@ -1823,53 +1835,52 @@ void reloadWaveformParameters() {
 			__disable_irq();
 #endif
 			if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
-				g_waveFormFuncU[channel->channelIndex] = getWaveformFunction(waveformParameters);
+				g_waveFormFuncU[channelIndex] = getWaveformFunction(waveformParameters);
 
 				if (waveformParameters.waveform == WAVEFORM_DC) {
-					g_phiU[channel->channelIndex] = 0.0f;
-					g_dphiU[channel->channelIndex] = 1.0f;
-					g_amplitudeU[channel->channelIndex] = 0.0f;
-					g_offsetU[channel->channelIndex] = waveformParameters.amplitude;
-					g_isDcSetU[channel->channelIndex] = false;
+					g_phiU[channelIndex] = 0.0f;
+					g_dphiU[channelIndex] = 1.0f;
+					g_amplitudeU[channelIndex] = 0.0f;
+					g_offsetU[channelIndex] = waveformParameters.amplitude;
+					g_isDcSetU[channelIndex] = false;
 				} else {
-					g_dutyCycleU[channel->channelIndex] = g_dutyCycle;
-					g_phiU[channel->channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-					g_dphiU[channel->channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-					g_amplitudeU[channel->channelIndex] = waveformParameters.amplitude;
-					g_offsetU[channel->channelIndex] = waveformParameters.offset;
-					g_freqU[channel->channelIndex] = waveformParameters.frequency;
+					g_dutyCycleU[channelIndex] = g_dutyCycle;
+					g_phiU[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+					g_dphiU[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+					g_amplitudeU[channelIndex] = waveformParameters.amplitude;
+					g_offsetU[channelIndex] = waveformParameters.offset;
+					g_freqU[channelIndex] = waveformParameters.frequency;
 				}
 			} else {
-				g_waveFormFuncI[channel->channelIndex] = getWaveformFunction(waveformParameters);
+				g_waveFormFuncI[channelIndex] = getWaveformFunction(waveformParameters);
 
 				if (waveformParameters.waveform == WAVEFORM_DC) {
-					g_phiI[channel->channelIndex] = 0.0f;
-					g_dphiI[channel->channelIndex] = 1.0f;
-					g_amplitudeI[channel->channelIndex] = 0.0f;
-					g_offsetI[channel->channelIndex] = waveformParameters.amplitude;
-					g_isDcSetI[channel->channelIndex] = false;
+					g_phiI[channelIndex] = 0.0f;
+					g_dphiI[channelIndex] = 1.0f;
+					g_amplitudeI[channelIndex] = 0.0f;
+					g_offsetI[channelIndex] = waveformParameters.amplitude;
+					g_isDcSetI[channelIndex] = false;
 				} else {
-					g_dutyCycleI[channel->channelIndex] = g_dutyCycle;
-					g_phiI[channel->channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-					g_dphiI[channel->channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-					g_amplitudeI[channel->channelIndex] = waveformParameters.amplitude;
-					g_offsetI[channel->channelIndex] = waveformParameters.offset;
+					g_dutyCycleI[channelIndex] = g_dutyCycle;
+					g_phiI[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+					g_dphiI[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+					g_amplitudeI[channelIndex] = waveformParameters.amplitude;
+					g_offsetI[channelIndex] = waveformParameters.offset;
 				}
 
 				if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DCP405) {
-					Channel *channel = Channel::getBySlotIndex(slotIndex, subchannelIndex);
-					if (channel->getCurrentRangeSelectionMode() == CURRENT_RANGE_SELECTION_USE_BOTH) {
+					if (channel_dispatcher::getCurrentRangeSelectionMode(slotAndSubchannelIndex) == CURRENT_RANGE_SELECTION_USE_BOTH) {
 						float max = getMax(waveformParameters);
 
-						g_savedCurrentLimit[channel->channelIndex] = channel->getCurrentLimit();
+						g_savedCurrentLimit[channelIndex] = channel_dispatcher::getCurrentLimit(slotAndSubchannelIndex);
 
 						if (max > 0.05f) {
-							channel_dispatcher::setCurrentRangeSelectionMode(*channel, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
+							channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
 						} else {
-							channel_dispatcher::setCurrentRangeSelectionMode(*channel, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
+							channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
 						}
 
-						g_currentRangeModified[channel->channelIndex] = true;
+						g_currentRangeModified[channelIndex] = true;
 					}
 				}
 			}
@@ -1918,42 +1929,44 @@ void tick() {
 	for (int j = 0; j < CH_NUM && n > 0; j++) {
 		int i = g_funcGenChannelIndex;
 		g_funcGenChannelIndex = (g_funcGenChannelIndex + 1) % CH_NUM;
-		Channel &channel = Channel::get(i);
+		int slotIndex, subchannelIndex;
+		channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+		SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
-		if (channel.flags.trackingEnabled) {
+		if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
 			if (trackingChannel != -1) {
-				if (trackingChannel != channel.channelIndex) {
+				if (trackingChannel != i) {
 					continue;
 				}
 			} else {
-				trackingChannel = channel.channelIndex;
+				trackingChannel = i;
 			}
 		}
 
-		if (channel.flags.voltageTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
+		if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
 			if (g_waveFormFuncU[i] != dcf || !g_isDcSetU[i]) {
 				g_dutyCycle = g_dutyCycleU[i];
 				float phi = fmod(g_phiU[i] + tickDiff * g_dphiU[i], 2.0f * M_PI_F);
 				float value = g_offsetU[i] + g_amplitudeU[i] * g_waveFormFuncU[i](phi) / 2.0f;
 
-				if (channel_dispatcher::getUSet(channel) != value) {
+				if (channel_dispatcher::getUSet(slotAndSubchannelIndex) != value) {
 					if (!io_pins::isInhibited()) {
-						if (channel.isVoltageLimitExceeded(value)) {
-							g_errorChannelIndex = channel.channelIndex;
-							psuErrorMessage(channel.channelIndex, MakeScpiErrorValue(SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED));
+						if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, value)) {
+							g_errorChannelIndex = i;
+							psuErrorMessage(i, MakeScpiErrorValue(SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED));
 							trigger::abort();
 							return;
 						}
 
 						int err;
-						if (channel.isPowerLimitExceeded(value, channel.i.set, &err)) {
-							g_errorChannelIndex = channel.channelIndex;
-							psuErrorMessage(channel.channelIndex, MakeScpiErrorValue(err));
+						if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, value, channel_dispatcher::getIValue(slotAndSubchannelIndex)->set, &err)) {
+							g_errorChannelIndex = i;
+							psuErrorMessage(i, MakeScpiErrorValue(err));
 							trigger::abort();
 							return;
 						}
 
-						channel_dispatcher::setVoltage(channel, value);
+						channel_dispatcher::setVoltage(slotAndSubchannelIndex, value);
 						g_isDcSetU[i] = true;
 						n--;
 					}
@@ -1963,30 +1976,30 @@ void tick() {
 			}
 		}
 
-		if (channel.flags.currentTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
+		if (channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
 			if (g_waveFormFuncI[i] != dcf || !g_isDcSetI[i]) {
 				g_dutyCycle = g_dutyCycleI[i];
 				float phi = fmod(g_phiI[i] + tickDiff * g_dphiI[i], 2.0f * M_PI_F);
 				float value = g_offsetI[i] + g_amplitudeI[i] * g_waveFormFuncI[i](phi) / 2.0f;
 
-				if (channel_dispatcher::getISet(channel) != value) {
+				if (channel_dispatcher::getISet(slotAndSubchannelIndex) != value) {
 					if (!io_pins::isInhibited()) {
-						if (channel.isCurrentLimitExceeded(value)) {
-							g_errorChannelIndex = channel.channelIndex;
-							psuErrorMessage(channel.channelIndex, MakeScpiErrorValue(SCPI_ERROR_CURRENT_LIMIT_EXCEEDED));
+						if (channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, value)) {
+							g_errorChannelIndex = i;
+							psuErrorMessage(i, MakeScpiErrorValue(SCPI_ERROR_CURRENT_LIMIT_EXCEEDED));
 							trigger::abort();
 							return;
 						}
 
 						int err;
-						if (channel.isPowerLimitExceeded(channel.u.set, value, &err)) {
-							g_errorChannelIndex = channel.channelIndex;
-							psuErrorMessage(channel.channelIndex, MakeScpiErrorValue(err));
+						if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, channel_dispatcher::getUValue(slotAndSubchannelIndex)->set, value, &err)) {
+							g_errorChannelIndex = i;
+							psuErrorMessage(i, MakeScpiErrorValue(err));
 							trigger::abort();
 							return;
 						}
 
-						channel_dispatcher::setCurrent(channel, value);
+						channel_dispatcher::setCurrent(slotAndSubchannelIndex, value);
 						g_isDcSetI[i] = true;
 						n--;
 					}
@@ -1997,16 +2010,16 @@ void tick() {
 		}
 
 		// If DCP405 is selected, for 100 Hz or more, and measured current of 0.5 A or more, DP has to be disabled
-		if (g_slots[channel.slotIndex]->moduleType == MODULE_TYPE_DCP405 && g_freqU[i] >= 100.0f) {
-			if (channel.i.mon >= 0.5f) {
-				if (channel.flags.dprogState) {
-					channel.setDprogState(DPROG_STATE_OFF);
-					g_dprogStateModified[channel.channelIndex] = true;
+		if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DCP405 && g_freqU[i] >= 100.0f) {
+			if (channel_dispatcher::getIValue(slotAndSubchannelIndex)->mon >= 0.5f) {
+				if (channel_dispatcher::getDprogState(slotAndSubchannelIndex)) {
+					channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_OFF);
+					g_dprogStateModified[i] = true;
 				}
 			} else {
-				if (g_dprogStateModified[channel.channelIndex]) {
-					channel.setDprogState(DPROG_STATE_ON);
-					g_dprogStateModified[channel.channelIndex] = false;
+				if (g_dprogStateModified[i]) {
+					channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_ON);
+					g_dprogStateModified[i] = false;
 				}
 			}
 		}
@@ -2019,14 +2032,17 @@ void abort() {
 		updateFastTickEnabled();
 
 		for (int i = 0; i < CH_NUM; i++) {
+			int slotIndex, subchannelIndex;
+			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+			SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
+
 			if (g_dprogStateModified[i]) {
-				Channel::get(i).setDprogState(DPROG_STATE_ON);
+				channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_ON);
 			}
 
 			if (g_currentRangeModified[i]) {
-            	Channel &channel = Channel::get(i);
-				channel_dispatcher::setCurrentRangeSelectionMode(channel, CURRENT_RANGE_SELECTION_USE_BOTH);
-				channel_dispatcher::setCurrentLimit(channel, g_savedCurrentLimit[i]);
+				channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_USE_BOTH);
+				channel_dispatcher::setCurrentLimit(slotAndSubchannelIndex, g_savedCurrentLimit[i]);
 			}
 		}
 	}
@@ -2051,11 +2067,9 @@ void action_show_sys_settings_function_generator_select_channel() {
 		page->set();
 	}
 	
-	Channel *channel = g_channel;
-
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	selectWaveformParametersForChannel(*channel);
+	selectWaveformParametersForChannel(g_channel->slotAndSubchannelIndex, -1);
 }
 
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2273,7 +2287,7 @@ void data_function_generator_is_max_selected(DataOperationEnum operation, const 
 		int resourceIndex;
 		AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
 
-		if (Channel::getBySlotIndex(slotIndex, subchannelIndex)) {
+		if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
 			value = g_functionGeneratorSelectChannelsPage.getNumSelectedResources() >= MAX_NUM_WAVEFORMS - 1;
 		} else {
 			value = g_functionGeneratorSelectChannelsPage.getNumSelectedResources() == MAX_NUM_WAVEFORMS;
@@ -2300,7 +2314,7 @@ void action_function_generator_item_toggle_checked() {
 	int resourceIndex;
 	AllResources::findResource(absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
 
-	if (Channel::getBySlotIndex(slotIndex, subchannelIndex)) {
+	if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
 		if (resourceIndex == 0) {
 			if (isSelected) {
 				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << (absoluteResourceIndex + 1);
@@ -2862,7 +2876,7 @@ void action_function_generator_mode_select_mode() {
 	int resourceIndex;
 	AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
 
-	channel_dispatcher::setSourceMode(slotIndex, subchannelIndex,
+	channel_dispatcher::setSourceMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex},
 		waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE, nullptr);
 
 	float minFreq;

@@ -106,9 +106,8 @@ void NumericKeypad::onEncoderClicked() {
 }
 
 float NumericKeypad::getPrecision() {
-	auto channel = Channel::getBySlotIndex(m_options.slotIndex, m_options.subchannelIndex);
-	if (channel) {
-		return psu::channel_dispatcher::getValuePrecision(*channel, m_startValue.getUnit(), m_startValue.getFloat());
+	if (psu::channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex})) {
+		return psu::channel_dispatcher::getValuePrecision(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex}, m_startValue.getUnit(), m_startValue.getFloat());
 	}
 	return m_options.encoderPrecision;
 }
@@ -210,7 +209,7 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 #if defined(EEZ_PLATFORM_SIMULATOR)	
 		else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SIMULATOR_DISCONNECT_LOAD) {
 			g_frontPanelAppContext.popPage();
-			channel_dispatcher::setLoadEnabled(*g_channel, false);
+			channel_dispatcher::setLoadEnabled(g_channel->slotAndSubchannelIndex, false);
 		} 
 #endif
 	}

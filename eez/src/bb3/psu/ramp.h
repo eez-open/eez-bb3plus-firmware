@@ -22,11 +22,11 @@ namespace eez {
 namespace psu {
 namespace ramp {
 
-void executionStart(Channel &channel);
+void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex);
 void tick();
 
 bool isActive();
-bool isActive(Channel &channel);
+bool isActive(SlotAndSubchannelIndex slotAndSubchannelIndex);
 
 void abort();
 

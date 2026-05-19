@@ -1143,15 +1143,15 @@ bool openFile(const char *filePath, int *err) {
 
 					for (int channelIndex = 0; channelIndex < CH_MAX; ++channelIndex) {
 						if (columns & (1 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(255, channelIndex, 0, true);
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 0, true);
 						}
 
 						if (columns & (2 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(255, channelIndex, 1, true);
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 1, true);
 						}
 
 						if (columns & (4 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(255, channelIndex, 2, true);
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 2, true);
 						}
 					}
 
@@ -1318,12 +1318,14 @@ void uploadFile() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool Parameters::isDlogItemAvailable(int slotIndex, int subchannelIndex, int resourceIndex) {
-    if (getResourceMinPeriod(slotIndex, subchannelIndex, resourceIndex) > period) {
+bool Parameters::isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    if (getResourceMinPeriod(slotAndSubchannelIndex, resourceIndex) > period) {
         return false;
     }
 
-	if (isDlogItemEnabled(slotIndex, subchannelIndex, resourceIndex)) {
+	if (isDlogItemEnabled(slotAndSubchannelIndex, resourceIndex)) {
 		return true;
 	}
 
@@ -1346,19 +1348,23 @@ bool Parameters::isDlogItemAvailable(int slotIndex, int subchannelIndex, int res
 	return true;
 }
 
-bool Parameters::isDlogItemAvailable(int slotIndex, int subchannelIndex, DlogResourceType resourceType) {
+bool Parameters::isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
 	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
 		if (g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex) == resourceType) {
-			return isDlogItemAvailable(slotIndex, subchannelIndex, resourceIndex);
+			return isDlogItemAvailable(slotAndSubchannelIndex, resourceIndex);
 		}
 	}
 	return false;
 }
 
-eez_err_t Parameters::enableDlogItem(int slotIndex, int subchannelIndex, int resourceIndex, bool enable) {
+eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, bool enable) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	int dlogItemIndex;
-	bool enabled = findDlogItemIndex(slotIndex, subchannelIndex, resourceIndex, dlogItemIndex);
+	bool enabled = findDlogItemIndex(slotAndSubchannelIndex, resourceIndex, dlogItemIndex);
 	if (enable) {
 		if (!enabled) {
 			if (numDlogItems == MAX_NUM_OF_Y_AXES) {
@@ -1370,7 +1376,7 @@ eez_err_t Parameters::enableDlogItem(int slotIndex, int subchannelIndex, int res
 				return SCPI_ERROR_HARDWARE_MISSING;
 			}
 
-			if (!isDlogItemAvailable(slotIndex, subchannelIndex, resourceIndex)) {
+			if (!isDlogItemAvailable(slotAndSubchannelIndex, resourceIndex)) {
 				return SCPI_ERROR_HARDWARE_MISSING;
 			}
 
@@ -1409,31 +1415,35 @@ eez_err_t Parameters::enableDlogItem(int slotIndex, int subchannelIndex, int res
 	return SCPI_RES_OK;
 }
 
-eez_err_t Parameters::enableDlogItem(int slotIndex, int subchannelIndex, DlogResourceType resourceType, bool enable) {
+eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType, bool enable) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
 	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
 		if (g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex) == resourceType) {
-			return enableDlogItem(slotIndex, subchannelIndex, resourceIndex, enable);
+			return enableDlogItem(slotAndSubchannelIndex, resourceIndex, enable);
 		}
 	}
 	return SCPI_ERROR_HARDWARE_MISSING;
 }
 
-bool Parameters::isDlogItemEnabled(int slotIndex, int subchannelIndex, int resourceIndex) {
+bool Parameters::isDlogItemEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
 	int dlogItemIndex;
-	bool enabled = findDlogItemIndex(slotIndex, subchannelIndex, resourceIndex, dlogItemIndex);
+	bool enabled = findDlogItemIndex(slotAndSubchannelIndex, resourceIndex, dlogItemIndex);
 	(void)dlogItemIndex;
 	return enabled;
 }
 
-bool Parameters::isDlogItemEnabled(int slotIndex, int subchannelIndex, DlogResourceType resourceType) {
+bool Parameters::isDlogItemEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType) {
 	int dlogItemIndex;
-	bool enabled = findDlogItemIndex(slotIndex, subchannelIndex, resourceType, dlogItemIndex);
+	bool enabled = findDlogItemIndex(slotAndSubchannelIndex, resourceType, dlogItemIndex);
 	(void)dlogItemIndex;
 	return enabled;
 }
 
-bool Parameters::findDlogItemIndex(int slotIndex, int subchannelIndex, int resourceIndex, int &dlogItemIndex) {
+bool Parameters::findDlogItemIndex(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, int &dlogItemIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	for (dlogItemIndex = 0; dlogItemIndex < numDlogItems; dlogItemIndex++) {
 		if (slotIndex < dlogItems[dlogItemIndex].slotIndex) {
 			return false;
@@ -1458,7 +1468,9 @@ bool Parameters::findDlogItemIndex(int slotIndex, int subchannelIndex, int resou
 	return false;
 }
 
-bool Parameters::findDlogItemIndex(int slotIndex, int subchannelIndex, DlogResourceType resourceType, int &dlogItemIndex) {
+bool Parameters::findDlogItemIndex(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType, int &dlogItemIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	for (dlogItemIndex = 0; dlogItemIndex < numDlogItems; dlogItemIndex++) {
 		if (slotIndex < dlogItems[dlogItemIndex].slotIndex) {
 			return false;
@@ -1483,7 +1495,9 @@ bool Parameters::findDlogItemIndex(int slotIndex, int subchannelIndex, DlogResou
 	return false;
 }
 
-float Parameters::getResourceMinPeriod(int slotIndex, int subchannelIndex, int resourceIndex) {
+float Parameters::getResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
 	float minPeriod = g_slots[slotIndex]->getDlogResourceMinPeriod(subchannelIndex, resourceIndex);
 	if (isNaN(minPeriod)) {
 		return PERIOD_MIN;
@@ -1501,9 +1515,9 @@ unsigned Parameters::setPeriod(float value) {
 		for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
 			int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
 			for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-				if (isDlogItemEnabled(slotIndex, subchannelIndex, resourceIndex)) {
-					if (!isDlogItemAvailable(slotIndex, subchannelIndex, resourceIndex)) {
-						enableDlogItem(slotIndex, subchannelIndex, resourceIndex, false);
+				if (isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
+					if (!isDlogItemAvailable(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
+						enableDlogItem(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex, false);
 						numDisabled++;
 					}
 				}
@@ -1697,8 +1711,8 @@ public:
         return false;
     }
 
-	static float getResourceMinPeriod(int slotIndex, int subchannelIndex, int resourceIndex) {
-		return Parameters::getResourceMinPeriod(slotIndex, subchannelIndex, resourceIndex);
+	static float getResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+		return Parameters::getResourceMinPeriod(slotAndSubchannelIndex, resourceIndex);
 	}
 
 	static void setPeriod(float value) {
@@ -1764,7 +1778,7 @@ private:
 			for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
 				int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
 				for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-					minMinPeriod = MIN(getResourceMinPeriod(slotIndex, subchannelIndex, resourceIndex), minMinPeriod);
+					minMinPeriod = MIN(getResourceMinPeriod(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex), minMinPeriod);
 				}
 			}
 		}
@@ -1977,7 +1991,7 @@ void data_dlog_item_is_available(DataOperationEnum operation, const WidgetCursor
         int subchannelIndex;
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, subchannelIndex, resourceIndex)) {
-            value = DlogParamsPage::g_parameters.isDlogItemAvailable(slotIndex, subchannelIndex, resourceIndex);
+            value = DlogParamsPage::g_parameters.isDlogItemAvailable(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex);
         } else {
             value = 0;
         }
@@ -1991,10 +2005,10 @@ void data_dlog_item_is_checked(DataOperationEnum operation, const WidgetCursor &
         int subchannelIndex;
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, subchannelIndex, resourceIndex)) {
-            bool enabled = DlogParamsPage::g_parameters.isDlogItemEnabled(slotIndex, subchannelIndex, resourceIndex);
+            bool enabled = DlogParamsPage::g_parameters.isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex);
             if (!enabled && (
 				DlogParamsPage::g_parameters.numDlogItems >= MAX_NUM_OF_Y_AXES || 
-				DlogParamsPage::getResourceMinPeriod(slotIndex, subchannelIndex, resourceIndex)
+				DlogParamsPage::getResourceMinPeriod(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)
 					> DlogParamsPage::g_parameters.period
 			)) {
                 value = 0;
@@ -2038,8 +2052,8 @@ void action_dlog_item_toggle() {
     int subchannelIndex;
     int resourceIndex;
     if (DlogParamsPage::findResource(getFoundWidgetAtDown().cursor, slotIndex, subchannelIndex, resourceIndex)) {
-        DlogParamsPage::g_parameters.enableDlogItem(slotIndex, subchannelIndex, resourceIndex,
-            !DlogParamsPage::g_parameters.isDlogItemEnabled(slotIndex, subchannelIndex, resourceIndex));
+        DlogParamsPage::g_parameters.enableDlogItem(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex,
+            !DlogParamsPage::g_parameters.isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex));
     }
 }
 

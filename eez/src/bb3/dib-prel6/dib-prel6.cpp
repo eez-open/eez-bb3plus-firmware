@@ -961,7 +961,7 @@ void data_dib_prel6_relay_label(DataOperationEnum operation, const WidgetCursor 
         int slotIndex = cursor / NUM_RELAYS;
         int subchannelIndex = cursor % NUM_RELAYS;
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(slotIndex, subchannelIndex);
+            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
             if (*label) {
                 value = label;
             } else {
@@ -1013,7 +1013,7 @@ void action_dib_prel6_change_relay_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / NUM_RELAYS;
     int subchannelIndex = cursor % NUM_RELAYS;
-    LabelsAndColorsPage::editChannelLabel(slotIndex, subchannelIndex);
+    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void action_dib_prel6_show_info() {

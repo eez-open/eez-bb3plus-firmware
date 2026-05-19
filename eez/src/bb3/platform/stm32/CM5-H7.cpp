@@ -324,7 +324,9 @@ extern "C" void firmware_init(void)
     cm5_dib1_init();
 #endif
 
+#if !defined(EEZ_PLATFORM_SIMULATOR)
     touch_init();
+#endif
 
 #if defined(EEZ_PLATFORM_STM32)
     // Change baud rate prescaler (SPI2 600 Mhz):

@@ -80,9 +80,8 @@ scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
 		return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -123,9 +122,8 @@ scpi_result_t scpi_cmd_instrumentNselect(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex);
-    if (channel) {
-        if (!checkPowerChannel(context, channel->channelIndex)) {
+    if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
+        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -140,9 +138,8 @@ scpi_result_t scpi_cmd_instrumentNselectQ(scpi_t *context) {
 
 	if (psu_context->selectedChannels.numChannels > 0) {
 		for (int i = 0; i < psu_context->selectedChannels.numChannels; i++) {
-			auto channel = Channel::getBySlotIndex(psu_context->selectedChannels.channels[i].slotIndex, psu_context->selectedChannels.channels[i].subchannelIndex);
-			if (channel) {
-				SCPI_ResultInt(context, channel->channelIndex + 1);
+			if (channel_dispatcher::isPowerChannel(psu_context->selectedChannels.channels[i])) {
+				SCPI_ResultInt(context, channel_dispatcher::getChannelIndex(psu_context->selectedChannels.channels[i]) + 1);
 			} else {
 				SCPI_ResultInt(context, 0);
 			}
@@ -191,8 +188,8 @@ scpi_result_t scpi_cmd_instrumentCoupleTrackingQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayTrace(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -211,24 +208,24 @@ scpi_result_t scpi_cmd_instrumentDisplayTrace(scpi_t *context) {
     int displayValueIndex = traceNumber - 1;
     int otherDisplayValueIndex = displayValueIndex == 0 ? 1 : 0;
 
-    if (traceValue == channel->displayValues[otherDisplayValueIndex].type) {
+    DisplayValue displayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, displayValues);
+
+    if (traceValue == displayValues[otherDisplayValueIndex].type) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
 
-	DisplayValue displayValues[2];
-	displayValues[0] = channel->displayValues[0];
-	displayValues[1] = channel->displayValues[1];
     displayValues[displayValueIndex].type = (DisplayValueType)traceValue;
 
-    channel_dispatcher::setDisplayViewSettings(*channel, displayValues, channel->ytViewRate);
+    channel_dispatcher::setDisplayViewSettings(slotAndSubchannelIndex, displayValues, channel_dispatcher::getYtViewRate(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayTraceQ(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -240,7 +237,9 @@ scpi_result_t scpi_cmd_instrumentDisplayTraceQ(scpi_t *context) {
     }
 
     int displayValueIndex = traceNumber - 1;
-    auto type = channel->displayValues[displayValueIndex].type;
+    DisplayValue displayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, displayValues);
+    auto type = displayValues[displayValueIndex].type;
 
     char result[16];
 
@@ -258,8 +257,8 @@ scpi_result_t scpi_cmd_instrumentDisplayTraceQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayScale(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -276,9 +275,8 @@ scpi_result_t scpi_cmd_instrumentDisplayScale(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-	DisplayValue displayValues[2];
-	displayValues[0] = channel->displayValues[0];
-	displayValues[1] = channel->displayValues[1];
+    DisplayValue displayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, displayValues);
 
     if (SCPI_ParamIsNumber(&parameter, true)) {
         float range;
@@ -286,11 +284,11 @@ scpi_result_t scpi_cmd_instrumentDisplayScale(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (range < 0 || range > displayValues[displayValueIndex].getMaxRange(channel)) {
+        if (range < 0 || range > channel_dispatcher::getDisplayValueMaxRange(slotAndSubchannelIndex, displayValueIndex)) {
             SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
             return SCPI_RES_ERR;
         }
-        
+
         displayValues[displayValueIndex].scale = DISPLAY_VALUE_SCALE_CUSTOM;
         displayValues[displayValueIndex].range = range;
     } else {
@@ -301,7 +299,7 @@ scpi_result_t scpi_cmd_instrumentDisplayScale(scpi_t *context) {
         displayValues[displayValueIndex].scale = (DisplayValueScale)scale;
     }
 
-    channel_dispatcher::setDisplayViewSettings(*channel, displayValues, channel->ytViewRate);
+    channel_dispatcher::setDisplayViewSettings(slotAndSubchannelIndex, displayValues, channel_dispatcher::getYtViewRate(slotAndSubchannelIndex));
 
 #if OPTION_DISPLAY
 	gui::refreshScreen();
@@ -311,8 +309,8 @@ scpi_result_t scpi_cmd_instrumentDisplayScale(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayScaleQ(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -324,7 +322,9 @@ scpi_result_t scpi_cmd_instrumentDisplayScaleQ(scpi_t *context) {
     }
 	displayValueIndex--;
 
-    auto scale = channel->displayValues[displayValueIndex].scale;
+    DisplayValue displayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, displayValues);
+    auto scale = displayValues[displayValueIndex].scale;
 
     if (scale == DISPLAY_VALUE_SCALE_MAXIMUM) {
         SCPI_ResultText(context, "MAX");
@@ -333,30 +333,33 @@ scpi_result_t scpi_cmd_instrumentDisplayScaleQ(scpi_t *context) {
     } else if (scale == DISPLAY_VALUE_SCALE_AUTO) {
         SCPI_ResultText(context, "AUTO");
     } else {
-        SCPI_ResultFloat(context, channel->displayValues[displayValueIndex].range);
+        SCPI_ResultFloat(context, displayValues[displayValueIndex].range);
     }
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayTraceSwap(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-	DisplayValue displayValues[2];
-	displayValues[0] = channel->displayValues[1];
-	displayValues[1] = channel->displayValues[0];
+    DisplayValue currentDisplayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, currentDisplayValues);
 
-	channel_dispatcher::setDisplayViewSettings(*channel, displayValues, channel->ytViewRate);
+    DisplayValue displayValues[2];
+    displayValues[0] = currentDisplayValues[1];
+    displayValues[1] = currentDisplayValues[0];
+
+    channel_dispatcher::setDisplayViewSettings(slotAndSubchannelIndex, displayValues, channel_dispatcher::getYtViewRate(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayYtRate(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -366,18 +369,20 @@ scpi_result_t scpi_cmd_instrumentDisplayYtRate(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setDisplayViewSettings(*channel, channel->displayValues, ytViewRate);
+    DisplayValue displayValues[2];
+    channel_dispatcher::getDisplayValues(slotAndSubchannelIndex, displayValues);
+    channel_dispatcher::setDisplayViewSettings(slotAndSubchannelIndex, displayValues, ytViewRate);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_instrumentDisplayYtRateQ(scpi_t *context) {
-    Channel *channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel->ytViewRate);
+    SCPI_ResultFloat(context, channel_dispatcher::getYtViewRate(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }

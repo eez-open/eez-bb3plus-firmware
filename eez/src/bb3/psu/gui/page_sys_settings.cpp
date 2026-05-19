@@ -1086,7 +1086,9 @@ void SysSettingsTrackingPage::pageAlloc() {
 
     m_trackingEnabled = 0;
     for (int i = 0; i < CH_NUM; i++) {
-        if (Channel::get(i).flags.trackingEnabled) {
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             m_trackingEnabled |= 1 << i;
         }
     }
@@ -1121,7 +1123,9 @@ void SysSettingsTrackingPage::set() {
 
         m_trackingEnabledOrig = 0;
         for (int i = 0; i < CH_NUM; i++) {
-            if (Channel::get(i).flags.trackingEnabled) {
+            int slotIndex, subchannelIndex;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
                 m_trackingEnabledOrig |= 1 << i;
             }
         }
@@ -1198,17 +1202,18 @@ void SysSettingsCouplingPage::set() {
 
 void SysSettingsRampAndDelayPage::pageAlloc() {
     for (int i = 0; i < CH_NUM; i++) {
-        auto &channel = Channel::get(i);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
 
-        rampState[i] = rampStateOrig[i] = channel_dispatcher::getVoltageTriggerMode(channel) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(channel) == TRIGGER_MODE_STEP;
-        
-        triggerVoltage[i] = triggerVoltageOrig[i] = channel_dispatcher::getTriggerVoltage(channel);
-        triggerCurrent[i] = triggerCurrentOrig[i] = channel_dispatcher::getTriggerCurrent(channel);
-        
-        voltageRampDuration[i] = voltageRampDurationOrig[i] = channel.u.rampDuration;
-        currentRampDuration[i] = currentRampDurationOrig[i] = channel.i.rampDuration;
+        rampState[i] = rampStateOrig[i] = channel_dispatcher::getVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP;
 
-        outputDelayDuration[i] = outputDelayDurationOrig[i] = channel.outputDelayDuration;
+        triggerVoltage[i] = triggerVoltageOrig[i] = channel_dispatcher::getTriggerVoltage(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+        triggerCurrent[i] = triggerCurrentOrig[i] = channel_dispatcher::getTriggerCurrent(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+
+        voltageRampDuration[i] = voltageRampDurationOrig[i] = channel_dispatcher::getVoltageRampDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+        currentRampDuration[i] = currentRampDurationOrig[i] = channel_dispatcher::getCurrentRampDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+
+        outputDelayDuration[i] = outputDelayDurationOrig[i] = channel_dispatcher::getOutputDelayDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 
     version = 1;
@@ -1238,32 +1243,33 @@ void SysSettingsRampAndDelayPage::set() {
     bool triggerAborted = false;
 
     for (int i = 0; i < CH_NUM; i++) {
-        auto &channel = Channel::get(i);
+        int slotIndex, subchannelIndex;
+        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
 
         if (rampState[i]) {
-            channel_dispatcher::setTriggerVoltage(channel, triggerVoltage[i]);
-            channel_dispatcher::setVoltageRampDuration(channel, voltageRampDuration[i]);
-            channel_dispatcher::setTriggerCurrent(channel, triggerCurrent[i]);
-            channel_dispatcher::setCurrentRampDuration(channel, currentRampDuration[i]);
-            channel_dispatcher::setOutputDelayDuration(channel, outputDelayDuration[i]);
+            channel_dispatcher::setTriggerVoltage(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, triggerVoltage[i]);
+            channel_dispatcher::setVoltageRampDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, voltageRampDuration[i]);
+            channel_dispatcher::setTriggerCurrent(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, triggerCurrent[i]);
+            channel_dispatcher::setCurrentRampDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, currentRampDuration[i]);
+            channel_dispatcher::setOutputDelayDuration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, outputDelayDuration[i]);
 
-            if (channel_dispatcher::getVoltageTriggerMode(channel) != TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(channel) != TRIGGER_MODE_STEP) {
+            if (channel_dispatcher::getVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) != TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) != TRIGGER_MODE_STEP) {
                 if (!triggerAborted) {
                     trigger::abort();
                     triggerAborted = true;
                 }
-                channel_dispatcher::setVoltageTriggerMode(channel, TRIGGER_MODE_STEP);
-                channel_dispatcher::setCurrentTriggerMode(channel, TRIGGER_MODE_STEP);
-                channel_dispatcher::setTriggerOutputState(channel, true);
+                channel_dispatcher::setVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, TRIGGER_MODE_STEP);
+                channel_dispatcher::setCurrentTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, TRIGGER_MODE_STEP);
+                channel_dispatcher::setTriggerOutputState(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, true);
             }
         } else {
-            if (channel_dispatcher::getVoltageTriggerMode(channel) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(channel) == TRIGGER_MODE_STEP) {
+            if (channel_dispatcher::getVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP) {
                 if (!triggerAborted) {
                     trigger::abort();
                     triggerAborted = true;
                 }
-                channel_dispatcher::setVoltageTriggerMode(channel, TRIGGER_MODE_FIXED);
-                channel_dispatcher::setCurrentTriggerMode(channel, TRIGGER_MODE_FIXED);
+                channel_dispatcher::setVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, TRIGGER_MODE_FIXED);
+                channel_dispatcher::setCurrentTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, TRIGGER_MODE_FIXED);
             }
         }
     }
@@ -1274,13 +1280,17 @@ void SysSettingsRampAndDelayPage::set() {
 void SysSettingsRampAndDelayPage::toggleRampState(int channelIndex) {
     bool newRampState = !rampState[channelIndex];
 
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         rampState[0] = newRampState;
         rampState[1] = newRampState;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 rampState[i] = newRampState;
             }
         }
@@ -1292,13 +1302,17 @@ void SysSettingsRampAndDelayPage::toggleRampState(int channelIndex) {
 }
 
 void SysSettingsRampAndDelayPage::setTriggerVoltage(int channelIndex, float value) {
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         triggerVoltage[0] = value;
         triggerVoltage[1] = value;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 triggerVoltage[i] = value;
             }
         }
@@ -1310,13 +1324,17 @@ void SysSettingsRampAndDelayPage::setTriggerVoltage(int channelIndex, float valu
 }
 
 void SysSettingsRampAndDelayPage::setTriggerCurrent(int channelIndex, float value) {
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         triggerCurrent[0] = value;
         triggerCurrent[1] = value;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 triggerCurrent[i] = value;
             }
         }
@@ -1328,13 +1346,17 @@ void SysSettingsRampAndDelayPage::setTriggerCurrent(int channelIndex, float valu
 }
 
 void SysSettingsRampAndDelayPage::setVoltageRampDuration(int channelIndex, float value) {
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         voltageRampDuration[0] = value;
         voltageRampDuration[1] = value;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 voltageRampDuration[i] = value;
             }
         }
@@ -1346,13 +1368,17 @@ void SysSettingsRampAndDelayPage::setVoltageRampDuration(int channelIndex, float
 }
 
 void SysSettingsRampAndDelayPage::setCurrentRampDuration(int channelIndex, float value) {
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         currentRampDuration[0] = value;
         currentRampDuration[1] = value;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 currentRampDuration[i] = value;
             }
         }
@@ -1364,13 +1390,17 @@ void SysSettingsRampAndDelayPage::setCurrentRampDuration(int channelIndex, float
 }
 
 void SysSettingsRampAndDelayPage::setOutputDelayDuration(int channelIndex, float value) {
+    int channelSlotIndex, channelSubchannelIndex;
+    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, channelSlotIndex, channelSubchannelIndex);
+
     if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         outputDelayDuration[0] = value;
         outputDelayDuration[1] = value;
-    } else if (Channel::get(channelIndex).flags.trackingEnabled) {
+    } else if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{channelSlotIndex, channelSubchannelIndex})) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
-            if (trackingChannel.flags.trackingEnabled) {
+            int si, ssi;
+            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 outputDelayDuration[i] = value;
             }
         }

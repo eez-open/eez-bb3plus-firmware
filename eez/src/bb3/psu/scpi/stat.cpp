@@ -19,6 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 
 #include <bb3/psu/scpi/psu.h>
 
@@ -175,12 +176,12 @@ static int getSelectedChannelIndexFromCommandNumberOrContext(scpi_t *context) {
         return channelIndex;
     } 
 
-    auto channel = getSelectedPowerChannel(context);
-    if (!channel) {
+    auto selectedChannel = getSelectedChannel(context);
+    if (!selectedChannel || !channel_dispatcher::isPowerChannel(*selectedChannel)) {
         return -1;
     }
 
-    return channel->channelIndex;
+    return channel_dispatcher::getChannelIndex(*selectedChannel);
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *context) {

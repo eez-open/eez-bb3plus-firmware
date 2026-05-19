@@ -99,8 +99,8 @@ scpi_result_t scpi_cmd_triggerSequenceExitCondition(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -109,19 +109,19 @@ scpi_result_t scpi_cmd_triggerSequenceExitCondition(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setTriggerOnListStop(*channel, (TriggerOnListStop)triggerOnListStop);
+    channel_dispatcher::setTriggerOnListStop(slotAndSubchannelIndex, (TriggerOnListStop)triggerOnListStop);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_triggerSequenceExitConditionQ(scpi_t *context) {
-    Channel *channel = getPowerChannelFromParam(context);
-    if (!channel) {
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     resultChoiceName(context, triggerOnListStopChoice,
-                     channel_dispatcher::getTriggerOnListStop(*channel));
+                     channel_dispatcher::getTriggerOnListStop(slotAndSubchannelIndex));
 
     return SCPI_RES_OK;
 }

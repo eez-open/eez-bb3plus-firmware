@@ -186,10 +186,5 @@ float AnalogDigitalConverter::read() {
 #endif
 }
 
-void AnalogDigitalConverter::readAllRegisters(uint8_t registers[]) {
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)   
-#endif
-}
-
 } // namespace psu
 } // namespace eez
