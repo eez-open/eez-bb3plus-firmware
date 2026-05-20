@@ -143,8 +143,6 @@
     SCPI_COMMAND("MMEMory:TIME?", scpi_cmd_mmemoryTimeQ) \
     SCPI_COMMAND("MMEMory:UNLock", scpi_cmd_mmemoryUnlock) \
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
-    SCPI_COMMAND("OUTPut:DPRog", scpi_cmd_outputDprog) \
-    SCPI_COMMAND("OUTPut:DPRog?", scpi_cmd_outputDprogQ) \
     SCPI_COMMAND("OUTPut:MODE?", scpi_cmd_outputModeQ) \
     SCPI_COMMAND("OUTPut:PROTection:CLEar", scpi_cmd_outputProtectionClear) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \
@@ -677,8 +675,6 @@
     SCPI_COMMAND("MMEMory:TIME?", scpi_cmd_mmemoryTimeQ) \
     SCPI_COMMAND("MMEMory:UNLock", scpi_cmd_mmemoryUnlock) \
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
-    SCPI_COMMAND("OUTPut:DPRog", scpi_cmd_outputDprog) \
-    SCPI_COMMAND("OUTPut:DPRog?", scpi_cmd_outputDprogQ) \
     SCPI_COMMAND("OUTPut:MODE?", scpi_cmd_outputModeQ) \
     SCPI_COMMAND("OUTPut:PROTection:CLEar", scpi_cmd_outputProtectionClear) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \

@@ -1948,21 +1948,6 @@
         "native": true
       },
       {
-        "objID": "99eceed4-03f4-2849-3529-b13a92123467",
-        "name": "channel_dprog",
-        "description": "0",
-        "type": "enum:Channel_dprog",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "8e4ee537-c075-2e2a-b236-ca05d823218d",
-        "name": "channel_dprog_installed",
-        "type": "boolean",
-        "defaultValue": "1",
-        "native": true
-      },
-      {
         "objID": "b1a8d5a6-11eb-7865-3896-955a470ec76d",
         "name": "sys_info_sdcard_status",
         "description": "1",
@@ -5341,30 +5326,6 @@
         ]
       },
       {
-        "objID": "4dfc0a38-fb10-cb3f-a88d-6fc3f927ca53",
-        "name": "Channel_dprog",
-        "members": [
-          {
-            "objID": "1aec2e25-3740-346b-d417-a18e508950fe",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "cca91731-e92d-362e-96db-81715349a173",
-            "name": "On",
-            "automaticValue": false,
-            "specificValue": 1
-          },
-          {
-            "objID": "2c44605c-0424-6dd3-f7c8-744f24975700",
-            "name": "Auto",
-            "automaticValue": false,
-            "specificValue": 2
-          }
-        ]
-      },
-      {
         "objID": "98c79d80-d60a-c450-c189-aaa2a01aae8a",
         "name": "Sys_info_sdcard_status",
         "members": [
@@ -7583,16 +7544,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "io_pin_toggle_state",
-      "implementationType": "native"
-    },
-    {
-      "objID": "dd0442ca-b647-b85b-4201-46a4cefefc91",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_toggle_dprog",
       "implementationType": "native"
     },
     {
@@ -36431,190 +36382,6 @@
                           "eventHandlers": [],
                           "focusStyle": {
                             "objID": "8aa36cfa-9940-1731-abb2-3bbbe0a0dc0f",
-                            "useStyle": "default",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "layout": "static"
-                }
-              ]
-            },
-            {
-              "objID": "baecc496-6aea-489c-9c92-065ea7d0f4d8",
-              "type": "Select",
-              "left": 0,
-              "top": 296,
-              "width": 766,
-              "height": 88,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "channel_dprog_installed",
-              "style": {
-                "objID": "9a575d94-26ea-b3ed-3a06-cc5dbc1b83c6",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "d35465ca-bfda-4d6b-b118-257e1d5159b9",
-                  "type": "Rectangle",
-                  "left": 0,
-                  "top": 0,
-                  "width": 766,
-                  "height": 88,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "objID": "6892dc3f-d99c-6623-a2c9-dfb5a30a8c39",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "881616ae-478b-40ec-f331-98f1c935b29d",
-                  "type": "Container",
-                  "left": 0,
-                  "top": 0,
-                  "width": 766,
-                  "height": 88,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "objID": "307ad240-adb0-c37f-8245-ee019d1b60df",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": "Down-programmer",
-                  "widgets": [
-                    {
-                      "objID": "4f0e1fea-02a9-4df0-d740-7502e714eeaa",
-                      "type": "MultilineText",
-                      "left": 0,
-                      "top": 0,
-                      "width": 573,
-                      "height": 88,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"Down-programmer (max. sinking power: 2 W)\"",
-                      "style": {
-                        "objID": "5f7c5e40-c77c-78fe-30b6-8f56b1ee7eb6",
-                        "useStyle": "edit_value_S_left",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    },
-                    {
-                      "objID": "1f02eebc-5036-4ca3-d377-6d8696354573",
-                      "type": "Select",
-                      "left": 573,
-                      "top": 0,
-                      "width": 166,
-                      "height": 88,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "channel_dprog",
-                      "style": {
-                        "objID": "2a84d69e-cb35-c168-5bea-4b1cd228306a",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "2b1774eb-87d2-7e29-904e-44df43ba4599",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "ch_settings_adv_toggle_dprog",
-                          "userData": 0
-                        }
-                      ],
-                      "widgets": [
-                        {
-                          "objID": "d2c22edf-314d-418e-8bfa-6ddb17059638",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 166,
-                          "height": 88,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"OFF\"",
-                          "style": {
-                            "objID": "1c1fb014-6065-9d2b-abb5-a4ffb6e75634",
-                            "useStyle": "option_toggle_L_center",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "focusStyle": {
-                            "objID": "2e2e8961-9baa-e32c-87f0-f07f4554d8d3",
-                            "useStyle": "default",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        },
-                        {
-                          "objID": "a2b5e158-be59-4dcd-d9b1-8d5cd731a508",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 166,
-                          "height": 88,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"ON\"",
-                          "style": {
-                            "objID": "e8c20ad0-59a4-3d92-d13a-daca55fcb652",
-                            "useStyle": "option_toggle_L_center",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "focusStyle": {
-                            "objID": "889ad926-a270-b6c5-2341-3db86e132786",
-                            "useStyle": "default",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        },
-                        {
-                          "objID": "33ee8b2a-3d78-46cb-b135-869320703576",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 166,
-                          "height": 88,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"Auto\"",
-                          "style": {
-                            "objID": "f1214af4-5e58-7d47-e6a7-4e4f2251937f",
-                            "useStyle": "option_toggle_L_center",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "focusStyle": {
-                            "objID": "7dd6bfe9-0f32-da8f-1f06-daef3eb86c34",
                             "useStyle": "default",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -111545,49 +111312,6 @@
         "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html",
         "commands": [
           {
-            "objID": "5d464446-3be7-c9ce-cec6-647c134f4cb1",
-            "name": "OUTPut:DPRog",
-            "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html#outp_del_on",
-            "parameters": [
-              {
-                "objID": "b36d0a84-4a0a-3e49-b23c-f34fa67304fc",
-                "name": "DprogState",
-                "type": [
-                  {
-                    "objID": "69cbf431-004d-f4f9-2d39-15d2418dd7b9",
-                    "type": "discrete",
-                    "enumeration": "Switch"
-                  }
-                ],
-                "isOptional": false
-              }
-            ],
-            "response": {
-              "objID": "e46b60a8-e8be-5b3a-ef5c-a33c05dba2af",
-              "type": [
-                {
-                  "objID": "aeae8582-f138-5355-e8e5-f84240a1e1e3"
-                }
-              ]
-            }
-          },
-          {
-            "objID": "6619fa41-697f-ade2-0f62-855f958fb7b3",
-            "name": "OUTPut:DPRog?",
-            "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html#outp_del_on",
-            "parameters": [],
-            "response": {
-              "objID": "65cef687-34af-b13f-9594-28ff40fcddae",
-              "type": [
-                {
-                  "objID": "5ad24067-671d-4eda-12a6-826ec21a461e",
-                  "type": "discrete",
-                  "enumeration": "Switch"
-                }
-              ]
-            }
-          },
-          {
             "objID": "c6a2c50c-838d-36b1-949f-56b8199ae58c",
             "name": "OUTPut:MODE?",
             "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html#outp_mode",
@@ -122148,27 +121872,6 @@
             "objID": "d6cdaa2a-7a72-fb85-50e1-6695e2957c8f",
             "name": "SW",
             "value": "2"
-          }
-        ]
-      },
-      {
-        "objID": "1eaa0642-4ef7-b91a-cf02-6e66b5bb541d",
-        "name": "DprogState",
-        "members": [
-          {
-            "objID": "8c70df78-8d8f-4d35-c30d-d9722ae9c17e",
-            "name": "AUTO",
-            "value": "1"
-          },
-          {
-            "objID": "42f93678-19d0-82bf-63e5-08340ca5050b",
-            "name": "0",
-            "value": "2"
-          },
-          {
-            "objID": "1d53a892-fe67-d5fb-e838-a88a6c975296",
-            "name": "1",
-            "value": "3"
           }
         ]
       },
