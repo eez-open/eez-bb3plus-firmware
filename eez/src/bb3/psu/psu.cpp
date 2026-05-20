@@ -334,7 +334,6 @@ void PsuModule::resetPowerChannelProfileToDefaults(int channelIndex, uint8_t *bu
     parameters->flags.currentRangeSelectionMode = CURRENT_RANGE_SELECTION_USE_BOTH;
     parameters->flags.autoSelectCurrentRange = 0;
 
-    parameters->flags.dprogState = 1;
     parameters->flags.trackingEnabled = 0;
 
     parameters->u_rampDuration = RAMP_DURATION_DEF_VALUE_U;
@@ -403,7 +402,6 @@ void PsuModule::getPowerChannelProfileParameters(int channelIndex, uint8_t *buff
     parameters->flags.currentRangeSelectionMode = channel.flags.currentRangeSelectionMode;
     parameters->flags.autoSelectCurrentRange = channel.flags.autoSelectCurrentRange;
 
-    parameters->flags.dprogState = channel.flags.dprogState;
     parameters->flags.trackingEnabled = channel.flags.trackingEnabled;
 
     parameters->u_rampDuration = channel.u.rampDuration;
@@ -487,8 +485,6 @@ void PsuModule::setPowerChannelProfileParameters(int channelIndex, uint8_t *buff
     channel.i.triggerLevel = channel.roundChannelValue(UNIT_AMPER, parameters->i_triggerValue);
     list::setListCount(channel, parameters->listCount);
 
-    channel.flags.dprogState = parameters->flags.dprogState;
-
     channel.flags.trackingEnabled = parameters->flags.trackingEnabled;
     if (channel.flags.trackingEnabled) {
         ++numTrackingChannels;
@@ -522,7 +518,6 @@ bool PsuModule::writePowerChannelProfileProperties(profile::WriteContext &ctx, c
     WRITE_PROPERTY("triggerOutputState", parameters->flags.triggerOutputState);
     WRITE_PROPERTY("triggerOnListStop", parameters->flags.triggerOnListStop);
     WRITE_PROPERTY("u_type", parameters->flags.u_type);
-    WRITE_PROPERTY("dprogState", parameters->flags.dprogState);
     WRITE_PROPERTY("trackingEnabled", parameters->flags.trackingEnabled);
 
     WRITE_PROPERTY("u_set", parameters->u_set);
@@ -585,7 +580,6 @@ bool PsuModule::readPowerChannelProfileProperties(profile::ReadContext &ctx, uin
     READ_FLAG("triggerOutputState", parameters->flags.triggerOutputState);
     READ_FLAG("triggerOnListStop", parameters->flags.triggerOnListStop);
     READ_FLAG("u_type", parameters->flags.u_type);
-    READ_FLAG("dprogState", parameters->flags.dprogState);
     READ_FLAG("trackingEnabled", parameters->flags.trackingEnabled);
 
     READ_PROPERTY("u_set", parameters->u_set);
@@ -2571,10 +2565,6 @@ int PsuModule::getOvpType(int subchannelIndex) {
     return Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->prot_conf.flags.u_type;
 }
 
-bool PsuModule::isOvpHwOvpDeactivated(int subchannelIndex) {
-    return Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->prot_conf.flags.u_hwOvpDeactivated;
-}
-
 float PsuModule::getOvpDelay(int subchannelIndex) {
     return Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->prot_conf.u_delay;
 }
@@ -2614,14 +2604,6 @@ float PsuModule::getDisplayValueMaxRange(int subchannelIndex, int displayValueIn
 
 float PsuModule::getYtViewRate(int subchannelIndex) {
     return Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->ytViewRate;
-}
-
-int PsuModule::getDprogState(int subchannelIndex) {
-    return (int)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->flags.dprogState;
-}
-
-void PsuModule::setDprogState(int subchannelIndex, int state) {
-    Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->setDprogState((DprogState)state);
 }
 
 void PsuModule::getPowerStepValues(int subchannelIndex, StepValues *stepValues) {
@@ -2772,9 +2754,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } else if (type == PSU_MESSAGE_REMOTE_PROGRAMMING_ENABLE) {
         Channel &channel = Channel::get((param >> 8) & 0xFF);
         channel.remoteProgrammingEnable(param & 0xFF);
-    } else if (type == PSU_MESSAGE_SET_DPROG_STATE) {
-        Channel &channel = Channel::get((param >> 8) & 0xFF);
-        channel.setDprogState((DprogState)(param & 0xFF));
     } else if (type == PSU_MESSAGE_SAVE_SERIAL_NO) {
         persist_conf::saveSerialNo(param);
     } else if (type == PSU_MESSAGE_MODULE_RESYNC) {
@@ -3325,8 +3304,6 @@ static bool g_pwrgood[CH_MAX];
 static bool g_rpol[CH_MAX];
 static bool g_cv[CH_MAX];
 static bool g_cc[CH_MAX];
-float g_uSet[CH_MAX];
-float g_iSet[CH_MAX];
 
 void init() {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {

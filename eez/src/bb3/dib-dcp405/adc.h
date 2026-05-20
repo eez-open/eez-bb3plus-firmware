@@ -33,15 +33,11 @@ public:
 
     uint8_t channelIndex;
     uint8_t slotIndex;
-    TestResult testResult;
     
     AdcDataType adcDataType;
 
     int16_t m_uLastMonDac;
     int16_t m_iLastMonDac;
-
-    void init();
-    bool test();
 
     void start(AdcDataType adcDataType);
     float read();

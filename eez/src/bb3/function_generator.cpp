@@ -212,7 +212,6 @@ float g_offsetI[CH_MAX];
 float g_dutyCycleI[CH_MAX];
 bool g_isDcSetI[CH_MAX];
 
-bool g_dprogStateModified[CH_MAX];
 bool g_currentRangeModified[CH_MAX];
 float g_savedCurrentLimit[CH_MAX];
 
@@ -1749,7 +1748,6 @@ int checkLimits(int iChannel) {
 
 void executionStart() {
 	for (int i = 0; i < CH_NUM; i++) {
-		g_dprogStateModified[i] = false;
 		g_currentRangeModified[i] = false;
 	}
 
@@ -2009,20 +2007,6 @@ void tick() {
 			}
 		}
 
-		// If DCP405 is selected, for 100 Hz or more, and measured current of 0.5 A or more, DP has to be disabled
-		if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DCP405 && g_freqU[i] >= 100.0f) {
-			if (channel_dispatcher::getIValue(slotAndSubchannelIndex)->mon >= 0.5f) {
-				if (channel_dispatcher::getDprogState(slotAndSubchannelIndex)) {
-					channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_OFF);
-					g_dprogStateModified[i] = true;
-				}
-			} else {
-				if (g_dprogStateModified[i]) {
-					channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_ON);
-					g_dprogStateModified[i] = false;
-				}
-			}
-		}
 	}
 }
 
@@ -2035,10 +2019,6 @@ void abort() {
 			int slotIndex, subchannelIndex;
 			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
 			SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
-
-			if (g_dprogStateModified[i]) {
-				channel_dispatcher::setDprogState(slotAndSubchannelIndex, DPROG_STATE_ON);
-			}
 
 			if (g_currentRangeModified[i]) {
 				channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_USE_BOTH);

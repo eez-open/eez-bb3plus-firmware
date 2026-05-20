@@ -280,10 +280,6 @@ struct DcmChannel : public Channel {
 #endif
 	}
 
-	bool isDacTesting() override {
-		return false;
-	}
-
     void getVoltageStepValues(StepValues *stepValues, bool calibrationMode) override {
         static float values[] = { 0.01f, 0.1f, 0.5f, 1.0f};
 		static float calibrationModeValues[] = { 0.001f, 0.01f, 0.1f, 1.0f };

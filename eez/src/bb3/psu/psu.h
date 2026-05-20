@@ -275,7 +275,6 @@ public:
     int getAdvancedOptionsPageId(int subchannelIndex) override;
     int getOvpState(int subchannelIndex) override;
     int getOvpType(int subchannelIndex) override;
-    bool isOvpHwOvpDeactivated(int subchannelIndex) override;
     float getOvpDelay(int subchannelIndex) override;
     int getOcpState(int subchannelIndex) override;
     float getOcpDelay(int subchannelIndex) override;
@@ -285,8 +284,6 @@ public:
     float getDisplayValueRange(int subchannelIndex, int displayValueIndex) override;
     float getDisplayValueMaxRange(int subchannelIndex, int displayValueIndex) override;
     float getYtViewRate(int subchannelIndex) override;
-    int getDprogState(int subchannelIndex) override;
-    void setDprogState(int subchannelIndex, int state) override;
     void getPowerStepValues(int subchannelIndex, StepValues *stepValues) override;
     void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) override;
     void resetChannelHistory(int subchannelIndex) override;
@@ -321,7 +318,6 @@ struct PowerChannelProfileChannelFlags {
     unsigned triggerOutputState : 1;
     unsigned triggerOnListStop : 3;
     unsigned u_type : 1;
-    unsigned dprogState : 2;
     unsigned trackingEnabled : 1;
 };
 

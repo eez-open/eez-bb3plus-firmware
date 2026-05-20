@@ -34,16 +34,6 @@ namespace psu {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void IOExpander::init() {
-}
-
-bool IOExpander::test() {
-    Channel &channel = Channel::get(channelIndex);
-    testResult = TEST_OK;
-    channel.flags.powerOk = 1;
-	return testResult != TEST_FAILED;
-}
-
 void IOExpander::tick() {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     gpio |= 1 << IOExpander::IO_BIT_IN_PWRGOOD;
@@ -96,16 +86,7 @@ void IOExpander::tick() {
 }
 
 bool IOExpander::testBit(int io_bit) {
-    auto result = (gpio & (1 << io_bit)) ? true : false;
-
-    auto &slot = *g_slots[slotIndex];
-	if (slot.moduleRevision >= MODULE_REVISION_DCP405_R3B1 && slot.moduleRevision < MODULE_REVISION_DCP405_R3B3) {
-		if (io_bit == IO_BIT_OUT_OVP_ENABLE) {
-			result = !result;
-		}
-	}
-
-    return result;
+    return (gpio & (1 << io_bit)) ? true : false;
 }
 
 bool IOExpander::isAdcReady() {
@@ -127,12 +108,6 @@ void IOExpander::changeBit(int io_bit, bool set) {
 		if (io_bit == IO_BIT_OUT_OUTPUT_ENABLE) {
 			g_debugOE = set;
 		}        
-	}
-
-	if (slot.moduleRevision >= MODULE_REVISION_DCP405_R3B1 && slot.moduleRevision < MODULE_REVISION_DCP405_R3B3) {
-		if (io_bit == IO_BIT_OUT_OVP_ENABLE) {
-			set = !set;
-		}
 	}
 
     gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit));

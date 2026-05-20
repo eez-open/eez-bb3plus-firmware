@@ -2686,11 +2686,7 @@ void data_channel_protection_ovp_type(DataOperationEnum operation, const WidgetC
                 value = page->type ? 0 : 1;
             } else {
                 if (channel_dispatcher::getOvpType(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
-                    if (channel_dispatcher::getOvpState(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) && channel_dispatcher::isOutputEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) && channel_dispatcher::isOvpHwOvpDeactivated(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
-                        value = 3;
-                    } else {
-                        value = 0;
-                    }
+                    value = 0;
                 } else {
                     value = 1;
                 }
@@ -3210,26 +3206,6 @@ void data_channel_rprog_status(DataOperationEnum operation, const WidgetCursor &
         int slotIndex, subchannelIndex;
         channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
-    }
-}
-
-void data_channel_dprog_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
-        value = channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->features & CH_FEATURE_DPROG ? 1 : 0;
-    }
-}
-
-void data_channel_dprog(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
-        value = (int)channel_dispatcher::getDprogState(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 }
 

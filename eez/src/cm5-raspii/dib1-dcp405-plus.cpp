@@ -20,47 +20,14 @@
 #include <bb3/psu/channel.h>
 #include <eez/core/util.h>
 
-#define DCP405_PLUS_TAG 0x43A2D57CU
+#include <bb3/dib-dcp405/dib-dcp405.h>
+
 #define DEFAULT_SPI_DEVICE "/dev/spidev5.0"
 #define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
 #define DEFAULT_IRQ_OFFSET 19U
 #define DEFAULT_SYNC_OFFSET 27U
 #define SPI_SPEED_HZ (4687500U*2)
 #define RETRY_INTERVAL_MS 1000U
-
-#define DCP_FLAG_OE (1U << 0)
-#define DCP_FLAG_CURR_RANGE (1U << 1)
-#define DCP_FLAG_OVP_EN (1U << 2)
-#define DCP_FLAG_RSENSE_ERR (1U << 3)
-#define DCP_FLAG_PWRGOOD (1U << 4)
-#define DCP_FLAG_CC_ACTIVE (1U << 5)
-#define DCP_FLAG_CV_ACTIVE (1U << 6)
-#define DCP_FLAG_OVP_FAULT (1U << 7)
-
-typedef struct {
-	uint32_t tag;
-	uint32_t flags;
-	uint32_t u_dac;
-	uint32_t i_dac;
-	int32_t u_mon;
-	int32_t i_mon;
-	int32_t u_set;
-	int32_t i_set;
-	uint8_t ioexp_diag_flags;
-	uint8_t ioexp_spi_error_count;
-	uint8_t ioexp_diag_expected;
-	uint8_t ioexp_diag_actual;
-	//eez::CalibrationConfiguration cal_conf;
-} __attribute__((packed)) DcpSpiPacket;
-
-enum {
-	DCP_PACKET_SIZE = sizeof(DcpSpiPacket),
-	SPI_TRANSFER_SIZE = sizeof(DcpSpiPacket) + 1
-};
-
-static_assert(sizeof(DcpSpiPacket) == 36, "DCP SPI packet layout changed");
-static_assert(offsetof(DcpSpiPacket, u_dac) == 8, "Unexpected DCP SPI flags layout");
-//static_assert(offsetof(DcpSpiPacket, cal_conf) == 36, "Unexpected DCP calibration layout");
 
 static int g_spiFd = -1;
 static int g_irqFd = -1;
@@ -365,8 +332,11 @@ void cm5_dib1_tick() {
 	g_txData.flags &= ~DCP_FLAG_CURR_RANGE; // 0: high range
 	g_txData.flags &= ~DCP_FLAG_OVP_EN; // 0: disable OVP
 
-	g_txData.u_dac = g_ch1_u_set;
-	g_txData.i_dac = g_ch1_i_set;
+	// TODO send u_out and i_out instead of u_dac and i_dac
+	//g_txData.u_dac = g_ch1_u_set;
+	//g_txData.i_dac = g_ch1_i_set;
+
+
 	//memcpy(&g_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(g_txData.cal_conf));
 
 	if (!transferPacket()) {

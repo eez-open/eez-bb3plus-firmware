@@ -137,15 +137,6 @@ void updateValues(uint8_t channelIndex) {
 }
 #endif
 
-void AnalogDigitalConverter::init() {
-    testResult = TEST_OK;
-}
-
-bool AnalogDigitalConverter::test() {
-    testResult = TEST_OK;
-    return testResult != TEST_FAILED;
-}
-
 void AnalogDigitalConverter::start(AdcDataType adcDataType_) {
     adcDataType = adcDataType_;
 }

@@ -32,7 +32,6 @@ class ChSettingsAdvOptionsPage : public Page {
   public:
     void toggleSense();
     void toggleProgramming();
-    void toggleDprog();
 };
 
 class ChSettingsAdvRangesPage : public Page {

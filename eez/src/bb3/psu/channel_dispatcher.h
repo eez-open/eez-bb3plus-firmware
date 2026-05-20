@@ -220,7 +220,6 @@ const char *getModeStr(SlotAndSubchannelIndex slotAndSubchannelIndex);
 int getAdvancedOptionsPageId(SlotAndSubchannelIndex slotAndSubchannelIndex);
 int getOvpState(SlotAndSubchannelIndex slotAndSubchannelIndex);
 int getOvpType(SlotAndSubchannelIndex slotAndSubchannelIndex);
-bool isOvpHwOvpDeactivated(SlotAndSubchannelIndex slotAndSubchannelIndex);
 float getOvpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex);
 int getOcpState(SlotAndSubchannelIndex slotAndSubchannelIndex);
 float getOcpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex);
@@ -230,8 +229,6 @@ void getDisplayValues(SlotAndSubchannelIndex slotAndSubchannelIndex, DisplayValu
 float getDisplayValueRange(SlotAndSubchannelIndex slotAndSubchannelIndex, int displayValueIndex);
 float getDisplayValueMaxRange(SlotAndSubchannelIndex slotAndSubchannelIndex, int displayValueIndex);
 float getYtViewRate(SlotAndSubchannelIndex slotAndSubchannelIndex);
-DprogState getDprogState(SlotAndSubchannelIndex slotAndSubchannelIndex);
-void setDprogState(SlotAndSubchannelIndex slotAndSubchannelIndex, DprogState state);
 uint8_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex);
 eez_err_t setChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t color);
 void getPowerStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues);

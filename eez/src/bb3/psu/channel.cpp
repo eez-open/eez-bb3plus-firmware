@@ -429,7 +429,7 @@ void Channel::protectionCheck(ProtectionValue &cpv) {
     float delay;
 
     if (IS_OVP_VALUE(this, cpv)) {
-        state = (flags.rprogEnabled || isOvpEnabled()) && !((params.features & CH_FEATURE_HW_OVP) && (prot_conf.flags.u_type && !flags.rprogEnabled) && !prot_conf.flags.u_hwOvpDeactivated);
+        state = (flags.rprogEnabled || isOvpEnabled()) && !((params.features & CH_FEATURE_HW_OVP) && (prot_conf.flags.u_type && !flags.rprogEnabled));
         condition = checkSwOvpCondition();
         delay = prot_conf.u_delay;
         delay -= PROT_DELAY_CORRECTION;
@@ -492,8 +492,6 @@ void Channel::reset(bool resetLabelAndColor) {
     flags.currentCurrentRange = CURRENT_RANGE_HIGH;
     flags.currentRangeSelectionMode = CURRENT_RANGE_SELECTION_USE_BOTH;
     flags.autoSelectCurrentRange = 0;
-
-    flags.dprogState = DPROG_STATE_ON;
 
     // CAL:STAT ON if valid calibrating data for both voltage and current exists in the nonvolatile
     // memory, otherwise OFF.
@@ -1523,7 +1521,6 @@ void Channel::doAutoSelectCurrentRange() {
                 if (flags.autoSelectCurrentRange &&
                     flags.currentRangeSelectionMode == CURRENT_RANGE_SELECTION_USE_BOTH &&
                     hasSupportForCurrentDualRange() && 
-                    !isDacTesting() &&
                     !calibration::isChannelCalibrating(*this)) {
                     if (flags.currentCurrentRange == CURRENT_RANGE_LOW) {
                         if (i.set > 0.05f && isCcMode()) {
@@ -1544,10 +1541,6 @@ void Channel::doAutoSelectCurrentRange() {
     } else {
         autoRangeCheckLastTickCountMs = 0;
     }
-}
-
-void Channel::setDprogState(DprogState dprogState) {
-    flags.dprogState = dprogState;
 }
 
 unsigned Channel::getRPol() {

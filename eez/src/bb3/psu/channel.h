@@ -98,17 +98,11 @@ enum AdcDataType {
     ADC_DATA_TYPE_I_MON_DAC,
 };
 
-enum DprogState {
-    DPROG_STATE_OFF = 0,
-    DPROG_STATE_ON = 1
-};
-
 enum ChannelFeatures {
     CH_FEATURE_VOLT = (1 << 0),
     CH_FEATURE_CURRENT = (1 << 1),
     CH_FEATURE_POWER = (1 << 2),
     CH_FEATURE_OE = (1 << 3),
-    CH_FEATURE_DPROG = (1 << 4),
     CH_FEATURE_RPROG = (1 << 5),
     CH_FEATURE_RPOL = (1 << 6),
     CH_FEATURE_CURRENT_DUAL_RANGE = (1 << 7),
@@ -280,7 +274,6 @@ public:
         unsigned p_state : 1;
         /// HW(1) or SW(0)?
         unsigned u_type : 1;
-        unsigned u_hwOvpDeactivated : 1;
     };
 
     /// Channel OVP, OVP and OPP configuration parameters like level and delay.
@@ -318,7 +311,6 @@ public:
         unsigned autoSelectCurrentRange : 1;    // switch between 5A/50mA depending on Imon
         unsigned currentCurrentRange : 1;       // 0: 5A, 1:50mA
         unsigned trackingEnabled : 1;
-        unsigned dprogState: 2;
     };
 
     /// Voltage and current data set and measured during runtime.
@@ -661,14 +653,10 @@ public:
 
     virtual void setOutputEnable(bool enable, uint16_t tasks) = 0;
 
-    virtual void setDprogState(DprogState dprogState);
-
     virtual void setDacVoltage(uint16_t value) = 0;
     virtual void setDacVoltageFloat(float value) = 0;
     virtual void setDacCurrent(uint16_t value) = 0;
     virtual void setDacCurrentFloat(float value) = 0;
-
-    virtual bool isDacTesting() = 0;
 
     virtual void setRemoteSense(bool enable);
     virtual void setRemoteProgramming(bool enable);

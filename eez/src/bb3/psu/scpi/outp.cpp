@@ -280,43 +280,6 @@ scpi_result_t scpi_cmd_outputStateTriggeredQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_outputDprog(scpi_t *context) {
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_DPROG) {
-        channel_dispatcher::setDprogState(slotAndSubchannelIndex, (DprogState)enable);
-    } else {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_outputDprogQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features & CH_FEATURE_DPROG) {
-        SCPI_ResultBool(context, channel_dispatcher::getDprogState(slotAndSubchannelIndex));
-    } else {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_outputDelayDuration(scpi_t *context) {
     scpi_number_t param;
     if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {

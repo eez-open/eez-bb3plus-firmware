@@ -46,23 +46,8 @@ extern float g_iSet[CH_MAX];
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void DigitalAnalogConverter::init() {
-}
-
-bool DigitalAnalogConverter::test(IOExpander &ioexp, AnalogDigitalConverter &adc) {
-    testResult = TEST_OK;
-
-    return testResult != TEST_FAILED;
-}
-
 void DigitalAnalogConverter::tick() {
-}
-
-bool DigitalAnalogConverter::isOverHwOvpThreshold() {
-    static const float CONF_OVP_HW_VOLTAGE_THRESHOLD = 1.0f;
-    Channel &channel = Channel::get(channelIndex);
-    float u_set = remap(m_uRampLastValue, (float)DAC_MIN, channel.params.U_MIN, (float)DAC_MAX, channel.params.U_MAX);
-    return u_set > channel.getCalibratedVoltage(CONF_OVP_HW_VOLTAGE_THRESHOLD);
+    // TODO move ramp to DCP405+ onbaord MCU
 }
 
 ////////////////////////////////////////////////////////////////////////////////

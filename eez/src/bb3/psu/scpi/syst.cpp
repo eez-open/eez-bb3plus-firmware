@@ -582,10 +582,6 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         SCPI_ResultText(context, "OE");
     }
 
-    if (features & CH_FEATURE_DPROG) {
-        SCPI_ResultText(context, "DProg");
-    }
-
     if (features & CH_FEATURE_RPROG) {
         SCPI_ResultText(context, "Rprog");
     }

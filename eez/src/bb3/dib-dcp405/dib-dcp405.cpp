@@ -49,12 +49,6 @@
 /// ADC conversion should be finished after ADC_CONVERSION_MAX_TIME_MS milliseconds.
 #define CONF_ADC_CONVERSION_MAX_TIME_MS 10
 
-#define CONF_FALLING_EDGE_OVP_PERCENTAGE 2.0f
-
-#define CONF_FALLING_EDGE_HW_OVP_DELAY_MS 2
-#define CONF_FALLING_EDGE_SW_OVP_DELAY_MS 5
-#define CONF_FALLING_EDGE_DP_OFF_DELAY_MS 3000
-
 #define CONF_OVP_SW_OVP_AT_START_DURATION_MS 5
 #define CONF_OVP_SW_OVP_AT_START_U_SET_THRESHOLD 1.2f
 #define CONF_OVP_SW_OVP_AT_START_U_PROTECTION_LEVEL 1.55f
@@ -63,8 +57,6 @@
 #define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.6f
 
 #define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
-
-volatile float g_uSet;
 
 namespace eez {
 
@@ -78,20 +70,11 @@ struct DcpChannel : public Channel {
 	DigitalAnalogConverter dac;
 	IOExpander ioexp;
 
-    bool delayed_dp_off;
-	uint32_t delayed_dp_off_start;
-	bool dpOn;
-	uint32_t dpNegMonitoringTimeMs = 0;
-
     float uSet = 0;
 	float iSet = 0;
 
 	float uBeforeBalancing = NAN;
 	float iBeforeBalancing = NAN;
-
-	bool fallingEdge;
-	uint32_t fallingEdgeTimeout;
-	float fallingEdgePreviousUMonAdc;
 
 	float U_CAL_POINTS[2];
 	float I_CAL_POINTS[2];
@@ -188,7 +171,7 @@ struct DcpChannel : public Channel {
 		params.CALIBRATION_MID_TOLERANCE_PERCENT = 1.0f;
 
 		params.features = CH_FEATURE_VOLT | CH_FEATURE_CURRENT | CH_FEATURE_POWER | CH_FEATURE_OE | 
-			CH_FEATURE_DPROG | CH_FEATURE_RPROG | CH_FEATURE_RPOL | 
+			CH_FEATURE_RPROG | CH_FEATURE_RPOL | 
 			CH_FEATURE_CURRENT_DUAL_RANGE | CH_FEATURE_HW_OVP | CH_FEATURE_COUPLING;
 
 		params.MON_REFRESH_RATE_MS = 250;
@@ -196,7 +179,7 @@ struct DcpChannel : public Channel {
 		params.DAC_MAX = DigitalAnalogConverter::DAC_MAX;
 		params.ADC_MAX = AnalogDigitalConverter::ADC_MAX;
 
-		params.U_RAMP_DURATION_MIN_VALUE = moduleRevision <= MODULE_REVISION_DCP405_R2B11 ? 0.004f : 0.002f;
+		params.U_RAMP_DURATION_MIN_VALUE = 0.002f;
 
 		params.OCP_TRIP_LEVEL_PERCENT = 99.9f;
 		params.OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE = 0.0005f;
@@ -205,11 +188,6 @@ struct DcpChannel : public Channel {
 
 	void init() {
 		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
-
-		ioexp.testResult = TEST_OK;
-		ioexp.init();
-		adc.init();
-		dac.init();
 	}
 
 	void onPowerDown() override {
@@ -223,7 +201,6 @@ struct DcpChannel : public Channel {
 		uSet = 0;
 		iSet = 0;
 
-        dpOn = false;
 		uBeforeBalancing = NAN;
 		iBeforeBalancing = NAN;
 	}
@@ -235,18 +212,14 @@ struct DcpChannel : public Channel {
 
 		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
 
-        flags.powerOk = 0;
+        flags.powerOk = 1;
 
         init();
 
         doRemoteSensingEnable(false);
         doRemoteProgrammingEnable(false);
 
-		ioexp.test();
-		adc.test();
-		dac.test(ioexp, adc);
-
-		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(ioexp.testResult == TEST_OK && adc.testResult == TEST_OK && dac.testResult == TEST_OK ? TEST_OK : TEST_FAILED);
+		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_OK);
 
 		if (getTestResult() == TEST_OK) {
 			if (!temp_sensor::sensors[temp_sensor::CH1 + channelIndex].test()) {
@@ -270,10 +243,6 @@ struct DcpChannel : public Channel {
 	}
 
 	void tickSpecific() override {
-		if (isDacTesting()) {
-			return;
-		}
-
 		ioexp.tick();
 
 #if !CONF_SKIP_PWRGOOD_TEST
@@ -292,56 +261,6 @@ struct DcpChannel : public Channel {
 			onAdcData(adcDataType, value);
 		}
 
-		if (flags.dprogState == DPROG_STATE_ON) {
-			// turn off DP after delay
-			if (delayed_dp_off && (millis() - delayed_dp_off_start) >= DP_OFF_DELAY_PERIOD) {
-				delayed_dp_off = false;
-				setDpEnable(false);
-			}
-		}
-
-		if (isOutputEnabled() && !io_pins::isInhibited()) {
-			/// Output power is monitored and if its go below DP_NEG_LEV
-			/// that is negative value in Watts (default -1 W),
-			/// and that condition lasts more then DP_NEG_DELAY seconds (default 5 s),
-			/// down-programmer circuit has to be switched off.
-			uint32_t tickCountMs = millis();
-			if (u.mon_last * i.mon_last >= DP_NEG_LEV) {
-				dpNegMonitoringTimeMs = 0;
-			} else {
-				if (dpNegMonitoringTimeMs == 0) {
-					dpNegMonitoringTimeMs = tickCountMs;
-					if (dpNegMonitoringTimeMs == 0) {
-						dpNegMonitoringTimeMs = 1;
-					}
-				} else {
-					if (tickCountMs - dpNegMonitoringTimeMs > DP_NEG_DELAY * 1000UL) {
-						if (dpOn) {
-							// DebugTrace("CH%d, neg. P, DP off: %f", channelIndex + 1, u.mon_last * i.mon_last);
-							dpNegMonitoringTimeMs = 0;
-							channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
-							generateChannelError(SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF, channelIndex);
-							return;
-						} else {
-							// DebugTrace("CH%d, neg. P, output off: %f", channelIndex + 1, u.mon_last * i.mon_last);
-							generateChannelError(SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED, channelIndex);
-							channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
-						}
-					} else if (tickCountMs - dpNegMonitoringTimeMs > 500UL) {
-						if (dpOn && channelIndex < 2) {
-							if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-								psu::Channel &otherChannel = psu::Channel::get(channelIndex == 0 ? 1 : 0);
-								voltageBalancing(otherChannel);
-							} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-								psu::Channel &otherChannel = psu::Channel::get(channelIndex == 0 ? 1 : 0);
-								currentBalancing(otherChannel);
-							}
-						}
-					}
-				}
-			}
-		}
-
         if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
             unsigned cvMode = isInCvMode() ? 1 : 0;
             if (cvMode != flags.cvMode) {
@@ -355,46 +274,6 @@ struct DcpChannel : public Channel {
 				restoreCurrentToValueBeforeBalancing(psu::Channel::get(channelIndex == 0 ? 1 : 0));
 			}
 		}
-
-#if EEZ_BB3_PLUS_PORTING
-		if (fallingEdge) {
-			fallingEdge =
-				(int32_t(fallingEdgeTimeout - millis()) > 0) ||
-				(fallingEdgePreviousUMonAdc > u.mon_adc) ||
-				(u.mon_last > uSet * (1.0f + CONF_FALLING_EDGE_OVP_PERCENTAGE / 100.0f));
-
-			if (fallingEdge) {
-				fallingEdgePreviousUMonAdc = u.mon_adc;
-			}
-		}
-
-		// HW OVP handling
-		if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE)) {
-			if (!fallingEdge && isHwOvpEnabled() && !ioexp.testBit(IOExpander::IO_BIT_OUT_OVP_ENABLE)) {
-				if (dac.isOverHwOvpThreshold()) {
-					// activate HW OVP
-					prot_conf.flags.u_hwOvpDeactivated = 0;
-					ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, true);
-				} else {
-					prot_conf.flags.u_hwOvpDeactivated = 1;
-				}
-			} else if ((fallingEdge || !isHwOvpEnabled()) && ioexp.testBit(IOExpander::IO_BIT_OUT_OVP_ENABLE)) {
-				// deactivate HW OVP
-				prot_conf.flags.u_hwOvpDeactivated = fallingEdge ? 0 : 1;
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
-			}
-
-			// Check continuously output voltage when output is enabled if OVP is not enabled.
-			// If U_MON is higher then U_SET for more then 3% automatically switch off output and display popup.
-			if (!fallingEdge && !isOvpEnabled() && !isRemoteProgrammingEnabled() && u.set > 1.0f && u.mon_last > u.set * 1.03f) {
-				DebugTrace("U_MON (%.4g) is more then 3%% above U_SET (%.4g), difference is: %.4g\n", u.mon_last, u.set * 1.03f, u.mon_last - u.set * 1.03f);
-				trigger::abort();
-				channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
-				generateChannelError(SCPI_ERROR_CH1_MODULE_FAULT_DETECTED, channelIndex);
-				return;
-			}
-		}
-#endif
 	}
 
 	unsigned getRPol() override {
@@ -402,15 +281,7 @@ struct DcpChannel : public Channel {
 	}
 
 	bool isOvpEnabled() override {
-		if (prot_conf.flags.u_state) {
-			auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
-			if (slot.moduleRevision <= MODULE_REVISION_DCP405_R2B11) {
-				auto triggerMode = getVoltageTriggerMode();
-				return triggerMode != TRIGGER_MODE_LIST && triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR;
-			}
-			return true;
-		}
-		return false;
+		return prot_conf.flags.u_state ? true : false;
 	}
 
     bool isHwOvpEnabled() {
@@ -445,7 +316,7 @@ struct DcpChannel : public Channel {
 	}
 
 	void adcMeasureMonDac() override {
-		if (isOk() || isDacTesting()) {
+		if (isOk()) {
 			adc.start(ADC_DATA_TYPE_U_MON_DAC);
 			waitConversionEnd();
 			onAdcData(ADC_DATA_TYPE_U_MON_DAC, adc.read());
@@ -478,80 +349,25 @@ struct DcpChannel : public Channel {
         adc.start(ADC_DATA_TYPE_U_MON);
 	}
 
-	bool shouldDisableDP() {
-		// disable DP if low current range and current of 10 mA or less is set
-		if (flags.currentCurrentRange == 1 && i.set <= 10E-3f) {
-			return true;
-		}
-
-		// in parallel coupling, only DP on channel 1 could be enabled
-		if (channelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-			return true;
-		}
-
-		return false;
-	}
-
-	void setDpEnable(bool enable) {
-		if (enable && shouldDisableDP()) {
-			return;
-		}
-
-		// DP bit is active low
-		ioexp.changeBit(IOExpander::IO_BIT_OUT_DP_ENABLE, !enable);
-
-		setOperBits(OPER_ISUM_DP_OFF, !enable);
-		dpOn = enable;
-	}
-
 	void setOutputEnable(bool enable, uint16_t tasks) override {
 		if (enable) {
-			// OE
-			if (tasks & OUTPUT_ENABLE_TASK_OE) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE, true);
-			}
-
 			// DAC
 			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
 				dac.setVoltage(uSet, DigitalAnalogConverter::WITH_RAMP);
 				dac.setCurrent(iSet, DigitalAnalogConverter::WITH_RAMP);
 			}
 
-			// Current range
-			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
-				doSetCurrentRange();
-			}
-
 			// OVP
 			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
-				if (isHwOvpEnabled()) {
-					if (dac.isOverHwOvpThreshold()) {
-						// OVP has to be enabled after OE activation
-						prot_conf.flags.u_hwOvpDeactivated = 0;
-						ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, true);
-					}
-				}
-			}
-
-			// DP
-			if (tasks & OUTPUT_ENABLE_TASK_DP) {
-				if (flags.dprogState == DPROG_STATE_ON) {
-					// enable DP
-					delayed_dp_off = false;
-					setDpEnable(true);
-				}
+				ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, true);
 			}
 
             adc.start(ADC_DATA_TYPE_U_MON);
-
-			dpNegMonitoringTimeMs = 0;			
 		} else {
 			// OVP
 			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
 				if (isHwOvpEnabled()) {
 					// OVP has to be disabled before OE deactivation
-					prot_conf.flags.u_hwOvpDeactivated = 1;
 					ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
 				}
 			}
@@ -574,15 +390,6 @@ struct DcpChannel : public Channel {
 			// Current range
 			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
 				doSetCurrentRange();
-			}
-
-			// DP
-			if (tasks & OUTPUT_ENABLE_TASK_DP) {
-				if (flags.dprogState == DPROG_STATE_ON) {
-					// turn off DP after some delay
-					delayed_dp_off = true;
-					delayed_dp_off_start = millis();
-				}
 			}
 
             adc.start(ADC_DATA_TYPE_U_MON);
@@ -617,21 +424,6 @@ struct DcpChannel : public Channel {
 		}
 	}
 
-    void setDprogState(DprogState dprogState) override {
-		if (!isPsuThread()) {
-			sendMessageToPsu(PSU_MESSAGE_SET_DPROG_STATE, (channelIndex << 8) | dprogState);
-		} else {
-			Channel::setDprogState(dprogState);
-
-			if (dprogState == DPROG_STATE_OFF) {
-				setDpEnable(false);
-			} else {
-				setDpEnable(isOk() && ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE));
-			}
-			delayed_dp_off = false;
-		}
-    }
-    
     void setRemoteSense(bool enable) override {
 		ioexp.changeBit(IOExpander::IO_BIT_OUT_REMOTE_SENSE, enable);
 	}
@@ -645,43 +437,11 @@ struct DcpChannel : public Channel {
     }
 
 	void setDacVoltageFloat(float value) override {
-		float previousUSet = uSet;
-
 		uSet = value;
-
-		if (slotAndSubchannelIndex.slotIndex == 2) {
-			g_uSet = value;
-		}
 
 		bool bIsHwOvpEnabled = isHwOvpEnabled();
 
-		if (isOutputEnabled() && !io_pins::isInhibited()) {
-			bool belowThreshold = !dac.isOverHwOvpThreshold();
-
-			if (value < previousUSet) {
-				fallingEdge = true;
-				fallingEdgePreviousUMonAdc = u.mon_adc;
-
-				uint32_t delay = belowThreshold || !bIsHwOvpEnabled ?
-					(dpOn ? CONF_FALLING_EDGE_SW_OVP_DELAY_MS : CONF_FALLING_EDGE_DP_OFF_DELAY_MS) :
-					CONF_FALLING_EDGE_HW_OVP_DELAY_MS;
-				fallingEdgeTimeout = millis() + delay;
-
-				if (bIsHwOvpEnabled) {
-					// deactivate HW OVP
-					prot_conf.flags.u_hwOvpDeactivated = 0; // this flag should be 0 while fallingEdge is true
-					ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
-				}
-			} else if (belowThreshold) {
-				if (bIsHwOvpEnabled) {
-					// deactivate HW OVP
-					prot_conf.flags.u_hwOvpDeactivated = 1;
-					ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
-				}
-			}
-		}
-
-        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE) || isDacTesting()) {
+        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE)) {
 			dac.setVoltage(value);
 		} else {
 			dac.setDacVoltage(0);
@@ -698,21 +458,9 @@ struct DcpChannel : public Channel {
 	}
 
 	void setDacCurrentFloat(float value) override {
-		if (isOk() && ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE) && flags.dprogState == DPROG_STATE_ON) {
-			if (dpOn) {
-				if (shouldDisableDP()) {
-					setDpEnable(false);
-				}
-			} else {
-				if (!shouldDisableDP()) {
-					setDpEnable(true);
-				}
-			}
-		}
-
 		iSet = value;
 
-        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE) || isDacTesting()) {
+        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE)) {
 		    dac.setCurrent(value);
         }
 
@@ -722,10 +470,6 @@ struct DcpChannel : public Channel {
         }
 	}
 
-	bool isDacTesting() override {
-		return dac.isTesting();
-	}
-
 	void doSetCurrentRange() override {
 		auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
 
@@ -733,33 +477,23 @@ struct DcpChannel : public Channel {
 			return;
 		}
 
-		if (slot.moduleRevision == MODULE_REVISION_DCP405_R1B1) {
-			ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_500MA, false);
-		}
-
 		if (isOutputEnabled() && !io_pins::isInhibited()) {
-			if (flags.currentCurrentRange == 0 || dac.isTesting()) {
+			if (flags.currentCurrentRange == 0) {
 				// 5A
 				// DebugTrace("CH%d: Switched to 5A range", channelIndex + 1);
 				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, true);
-				ioexp.changeBit(slot.moduleRevision == MODULE_REVISION_DCP405_R1B1 ?
-					IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA :
-					IOExpander::R2B5_IO_BIT_OUT_CURRENT_RANGE_50MA, false);
+				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, false);
 				// calculateNegligibleAdcDiffForCurrent();
 			} else {
 				// 50mA
 				// DebugTrace("CH%d: Switched to 50mA range", channelIndex + 1);
-				ioexp.changeBit(slot.moduleRevision == MODULE_REVISION_DCP405_R1B1 ?
-					IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA :
-					IOExpander::R2B5_IO_BIT_OUT_CURRENT_RANGE_50MA, true);
+				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, true);
 				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, false);
 				// calculateNegligibleAdcDiffForCurrent();
 			}
 		} else {
 			ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, true);
-			ioexp.changeBit(slot.moduleRevision == MODULE_REVISION_DCP405_R1B1 ?
-				IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA :
-				IOExpander::R2B5_IO_BIT_OUT_CURRENT_RANGE_50MA, false);
+			ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, false);
 		}
 	}
 
@@ -961,7 +695,7 @@ public:
 		moduleType = MODULE_TYPE_DCP405;
 		moduleName = "DCP405";
 		moduleBrand = "Envox";
-		latestModuleRevision = MODULE_REVISION_DCP405_R3B3;
+		latestModuleRevision = MODULE_REVISION_DCP405_PLUS_R1B1;
 		flashMethod = FLASH_METHOD_NONE;
 		spiBaudRatePrescaler = 0;
 		spiCrcCalculationEnable = false;
@@ -1075,6 +809,7 @@ void tickDacRamp() {
 		auto &channel = Channel::get(i);
 		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
 			if (((DcpChannel&)channel).dac.isRampActive()) {
+				// TODO move ramp to DCP405+ onbaord MCU
 				((DcpChannel&)channel).dac.tick();
 			}
 		}

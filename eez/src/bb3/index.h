@@ -566,7 +566,7 @@ struct Module {
     // psu::Channel state (used by psu::channel_dispatcher). Base implementations are
     // safe no-ops/defaults for modules without power channels; PsuModule overrides
     // these with the real behaviour. Types living in bb3/psu/channel.h (ChannelParams,
-    // Channel::Value, ChannelMode, DprogState, MaxCurrentLimitCause, DisplayValue) are
+    // Channel::Value, ChannelMode, MaxCurrentLimitCause, DisplayValue) are
     // passed as void*/int here for the same header-dependency reason noted above.
 
     virtual int getChannelIndex(int subchannelIndex) { return -1; }
@@ -613,7 +613,6 @@ struct Module {
     virtual int getAdvancedOptionsPageId(int subchannelIndex) { return -1; }
     virtual int getOvpState(int subchannelIndex) { return 0; }
     virtual int getOvpType(int subchannelIndex) { return 0; }
-    virtual bool isOvpHwOvpDeactivated(int subchannelIndex) { return false; }
     virtual float getOvpDelay(int subchannelIndex) { return 0; }
     virtual int getOcpState(int subchannelIndex) { return 0; }
     virtual float getOcpDelay(int subchannelIndex) { return 0; }
@@ -623,8 +622,6 @@ struct Module {
     virtual float getDisplayValueRange(int subchannelIndex, int displayValueIndex) { return 0; }
     virtual float getDisplayValueMaxRange(int subchannelIndex, int displayValueIndex) { return 0; }
     virtual float getYtViewRate(int subchannelIndex) { return 0; }
-    virtual int getDprogState(int subchannelIndex) { return 0; }
-    virtual void setDprogState(int subchannelIndex, int state) {}
     virtual void getPowerStepValues(int subchannelIndex, StepValues *stepValues) {}
     virtual void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) {}
     virtual void resetChannelHistory(int subchannelIndex) {}

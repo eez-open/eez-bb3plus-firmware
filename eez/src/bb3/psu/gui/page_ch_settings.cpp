@@ -64,14 +64,6 @@ void ChSettingsAdvOptionsPage::toggleProgramming() {
     channel_dispatcher::remoteProgrammingEnable(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isRemoteProgrammingEnabled(g_channel->slotAndSubchannelIndex));
 }
 
-void ChSettingsAdvOptionsPage::toggleDprog() {
-    if (channel_dispatcher::getDprogState(g_channel->slotAndSubchannelIndex) == DPROG_STATE_OFF) {
-        channel_dispatcher::setDprogState(g_channel->slotAndSubchannelIndex, DPROG_STATE_ON);
-    } else {
-        channel_dispatcher::setDprogState(g_channel->slotAndSubchannelIndex, DPROG_STATE_OFF);
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsAdvRangesPage::onModeSet(uint16_t value) {

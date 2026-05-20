@@ -21,9 +21,6 @@
 namespace eez {
 namespace psu {
 
-class IOExpander;
-class AnalogDigitalConverter;
-
 /// Digital to analog converter HW used by the channel.
 class DigitalAnalogConverter {
 public:
@@ -32,13 +29,9 @@ public:
 
     uint8_t slotIndex;
     uint8_t channelIndex;
-    TestResult testResult;
 
 	uint16_t m_uLastValue;
 	uint16_t m_iLastValue;
-
-    void init();
-    bool test(IOExpander &ioexp, AnalogDigitalConverter &adc);
 
     void tick();
 
@@ -53,12 +46,6 @@ public:
 
     void setCurrent(float voltage, RampOption rampOption = NO_RAMP);
     void setDacCurrent(uint16_t current);
-
-    bool isTesting() {
-        return m_testing;
-    }
-
-    bool isOverHwOvpThreshold();
 
     bool isRampActive() {
         return m_uIsRampActive|| m_iIsRampActive;

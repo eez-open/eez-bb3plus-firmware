@@ -784,8 +784,6 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
     channel_dispatcher::setCurrentRangeSelectionMode(dstChannel.slotAndSubchannelIndex, (CurrentRangeSelectionMode)srcChannel.flags.currentRangeSelectionMode);
     channel_dispatcher::enableAutoSelectCurrentRange(dstChannel.slotAndSubchannelIndex, srcChannel.flags.autoSelectCurrentRange);
 
-    dstChannel.setDprogState((DprogState)srcChannel.flags.dprogState);
-
     channel_dispatcher::setDwellList(dstChannel.slotAndSubchannelIndex, dwellList, dwellListLength);
     channel_dispatcher::setVoltageList(dstChannel.slotAndSubchannelIndex, voltageList, voltageListLength);
     channel_dispatcher::setCurrentList(dstChannel.slotAndSubchannelIndex, currentList, currentListLength);
@@ -1690,12 +1688,6 @@ int getOvpType(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     return g_slots[slotIndex]->getOvpType(subchannelIndex);
 }
 
-bool isOvpHwOvpDeactivated(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->isOvpHwOvpDeactivated(subchannelIndex);
-}
-
 float getOvpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
@@ -1748,18 +1740,6 @@ float getYtViewRate(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     return g_slots[slotIndex]->getYtViewRate(subchannelIndex);
-}
-
-DprogState getDprogState(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return (DprogState)g_slots[slotIndex]->getDprogState(subchannelIndex);
-}
-
-void setDprogState(SlotAndSubchannelIndex slotAndSubchannelIndex, DprogState state) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    g_slots[slotIndex]->setDprogState(subchannelIndex, (int)state);
 }
 
 uint8_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex) {

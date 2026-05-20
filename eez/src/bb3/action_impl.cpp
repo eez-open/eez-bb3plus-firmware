@@ -417,10 +417,6 @@ void action_ch_settings_adv_remote_toggle_programming() {
     ((ChSettingsAdvOptionsPage *)getActivePage())->toggleProgramming();
 }
 
-void action_ch_settings_adv_toggle_dprog() {
-    ((ChSettingsAdvOptionsPage *)getActivePage())->toggleDprog();
-}
-
 void action_date_time_select_dst_rule() {
     ((SysSettingsDateTimePage *)getActivePage())->selectDstRule();
 }
