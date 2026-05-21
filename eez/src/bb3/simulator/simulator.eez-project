@@ -10,7 +10,7 @@
       "imports": [
         {
           "objID": "70e48ba1-a593-86b0-e5d5-53724a68d9a2",
-          "projectFilePath": "..\\..\\..\\modular-psu-firmware.eez-project"
+          "projectFilePath": "..\\..\\..\\bb3-plus-firmware.eez-project"
         }
       ],
       "flowSupport": true,
