@@ -32,8 +32,14 @@
 /// DAC chip resolution in number of bits.
 #define DAC_RES 16
 
+enum {
+	OUTPUT_VALUE_MODE_FIXED,
+	OUTPUT_VALUE_MODE_RAMP,
+	OUTPUT_VALUE_MODE_WAVEFORM,
+};
+
 typedef struct {
-    uint32_t mode; // 0 - none, 0 - fixed, 1 - ramp, 2 - waveform
+    uint32_t mode; // OUTPUT_VALUE_MODE_...
     union {
         struct {
             uint32_t value_dac;
@@ -56,17 +62,16 @@ typedef struct {
     };
 } OutputValue;
 
+static_assert(sizeof(OutputValue) == 28, "OutputValue struct size changed");
+
 typedef struct {
 	uint32_t tag;
 
     uint32_t flags;
 
-    //OutputValue u_out;
-    //OutputValue i_out;
+    OutputValue u_out;
+    OutputValue i_out;
     
-    uint32_t u_dac;
-    uint32_t i_dac; 
-
     int32_t u_mon;
 	int32_t i_mon;
     int32_t u_set;
@@ -85,9 +90,8 @@ enum {
 	SPI_TRANSFER_SIZE = sizeof(DcpSpiPacket) + 1
 };
 
-static_assert(sizeof(DcpSpiPacket) == 36, "DCP SPI packet layout changed");
-static_assert(offsetof(DcpSpiPacket, u_dac) == 8, "Unexpected DCP SPI flags layout");
-//static_assert(offsetof(DcpSpiPacket, cal_conf) == 36, "Unexpected DCP calibration layout");
+static_assert(sizeof(DcpSpiPacket) == 84, "DCP SPI packet layout changed");
+static_assert(offsetof(DcpSpiPacket, u_mon) == 64, "Unexpected DCP SPI flags layout");
 
 struct Sync {
     static const uint16_t DAC_MIN = 0;

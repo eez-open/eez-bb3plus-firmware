@@ -530,9 +530,9 @@ void Sync::tick() {
 
 	// TODO send u_out and i_out instead of u_dac and i_dac
 	
-	m_txData.u_dac = m_ch1_u_set;
-	m_txData.i_dac = m_ch1_i_set;
-
+	m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
+	m_txData.u_out.fixed.value_dac = m_ch1_u_set;
+	m_txData.i_out.fixed.value_dac = m_ch1_i_set;
 
 	//memcpy(&m_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(m_txData.cal_conf));
 
