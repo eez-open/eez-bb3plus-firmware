@@ -89,21 +89,13 @@ bool Sync::isRampActive() {
 #include <time.h>
 #include <unistd.h>
 
-static const char *DEFAULT_SPI_DEVICE[] = {
-	"/dev/spidev5.0"
-};
-
-static const char *DEFAULT_GPIO_CHIP[] = {
-	"/dev/gpiochip0"
-};
-
-
-static unsigned DEFAULT_IRQ_OFFSET[] = {
-	19U
-};
-
-static unsigned DEFAULT_SYNC_OFFSET[] = {
-	19U
+static const struct {
+	const char *SPI_DEVICE;
+	const char *GPIO_CHIP;
+	unsigned IRQ_OFFSET;
+	unsigned SYNC_OFFSET;
+} DIB1_RESOURCES[] = {
+	{ "/dev/spidev5.0", "/dev/gpiochip0", 19U, 27U }
 };
 
 #define SPI_SPEED_HZ (4687500U*2)
@@ -208,10 +200,10 @@ void Sync::closeDevices() {
 }
 
 bool Sync::openDevices() {
-	const char *spiDevice = DEFAULT_SPI_DEVICE[channelIndex];
-	const char *gpioChip = DEFAULT_GPIO_CHIP[channelIndex];
-	unsigned irqOffset = DEFAULT_IRQ_OFFSET[channelIndex];
-	unsigned syncOffset = DEFAULT_SYNC_OFFSET[channelIndex];
+	const char *spiDevice = DIB1_RESOURCES[channelIndex].SPI_DEVICE;
+	const char *gpioChip = DIB1_RESOURCES[channelIndex].GPIO_CHIP;
+	unsigned irqOffset = DIB1_RESOURCES[channelIndex].IRQ_OFFSET;
+	unsigned syncOffset = DIB1_RESOURCES[channelIndex].SYNC_OFFSET;
 
 	m_spiFd = openSpi(spiDevice);
 	if (m_spiFd < 0) {

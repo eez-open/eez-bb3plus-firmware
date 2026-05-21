@@ -36,21 +36,21 @@ typedef struct {
     uint32_t mode; // 0 - none, 0 - fixed, 1 - ramp, 2 - waveform
     union {
         struct {
-            float value; // this is not DAC value, but real value in voltage (DCP405+ will calculate DAC value from calibration parameters)
+            uint32_t value_dac;
         } fixed;
 
         struct {
             float delay; // (outputDelayDuration)
             float duration; // (rampDuration) 
-            float value; // (triggerLevel)  // this is not DAC value, but real value in voltage (DCP405+ will calculate DAC value from calibration parameters)
+            uint32_t value_dac; // (triggerLevel)
         } ramp;
 
         struct {
             eez::function_generator::Waveform waveform;
             float frequency;
             float phaseShift;
-            float amplitude;
-            float offset;
+            uint32_t amplitude_dac;
+            uint32_t offset_dac;
             float dutyCycle;
         } waveform;
     };
@@ -117,8 +117,7 @@ struct Sync {
 
     enum RampOption {
         NO_RAMP,
-        WITH_RAMP,
-        FROM_RAMP
+        WITH_RAMP
     };
 
     void setVoltage(float voltage, RampOption rampOption = NO_RAMP);
