@@ -231,7 +231,7 @@ struct DcpChannel : public Channel {
 	}
 
 	void tickSpecific() override {
-    	sync.m_ch1_on = isOutputEnabled();
+    	sync.m_is_on = isOutputEnabled();
 
 		sync.tick();
 
@@ -244,16 +244,16 @@ struct DcpChannel : public Channel {
 		}
 #endif
 
-		float uLastMon = remap(sync.m_ch1_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		float uLastMon = remap(sync.m_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
 		onAdcData(ADC_DATA_TYPE_U_MON, uLastMon);
 
-		float iLastMon = remap(sync.m_ch1_i_mon_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		float iLastMon = remap(sync.m_i_mon_dac, 0, 0, (1 << 23) - 1, 5.0f);
 		onAdcData(ADC_DATA_TYPE_I_MON, iLastMon);
 
-		m_uLastMonDac = remap(sync.m_ch1_u_set_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		m_uLastMonDac = remap(sync.m_u_set_dac, 0, 0, (1 << 23) - 1, 40.0f);
 		onAdcData(ADC_DATA_TYPE_U_MON_DAC, m_uLastMonDac);
 		
-		m_iLastMonDac = remap(sync.m_ch1_i_set_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		m_iLastMonDac = remap(sync.m_i_set_dac, 0, 0, (1 << 23) - 1, 5.0f);
 		onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
 
         if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
@@ -301,8 +301,8 @@ struct DcpChannel : public Channel {
 			
 			// DAC
 			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				sync.setVoltage(uSet, Sync::WITH_RAMP);
-				sync.setCurrent(iSet, Sync::WITH_RAMP);
+				sync.setVoltage(uSet);
+				sync.setCurrent(iSet);
 			}
 
 			// Current range

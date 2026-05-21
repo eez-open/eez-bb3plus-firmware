@@ -100,13 +100,15 @@ struct Sync {
     uint8_t slotIndex;
     uint8_t channelIndex;
 
-    bool m_ch1_on;
-    uint32_t m_ch1_u_set;
-    uint32_t m_ch1_i_set;
-    int32_t m_ch1_u_mon_dac;
-    int32_t m_ch1_i_mon_dac;
-    int32_t m_ch1_u_set_dac;
-    int32_t m_ch1_i_set_dac;
+    bool m_is_on;
+
+    uint32_t m_u_set;
+    uint32_t m_i_set;
+
+    int32_t m_u_mon_dac;
+    int32_t m_i_mon_dac;
+    int32_t m_u_set_dac;
+    int32_t m_i_set_dac;
 
     bool m_CV_ACTIVE;
     bool m_CC_ACTIVE;
@@ -119,15 +121,10 @@ struct Sync {
     void init();
     void tick();
 
-    enum RampOption {
-        NO_RAMP,
-        WITH_RAMP
-    };
-
-    void setVoltage(float voltage, RampOption rampOption = NO_RAMP);
+    void setVoltage(float voltage);
     void setDacVoltage(uint16_t voltage);
 
-    void setCurrent(float voltage, RampOption rampOption = NO_RAMP);
+    void setCurrent(float voltage);
     void setDacCurrent(uint16_t current);
 
     bool isRampActive();

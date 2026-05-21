@@ -26,47 +26,52 @@ extern float g_uSet[CH_MAX];
 extern float g_iSet[CH_MAX];
 #endif
 
-void Sync::setVoltage(float value, RampOption rampOption) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+void Sync::setVoltage(float value) {
+	using eez::psu::Channel;
     Channel &channel = Channel::get(channelIndex);
-    g_uSet[channel.channelIndex] = value;
-#endif
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_ch1_u_set = (uint32_t)eez::remap(value, 0, 0, 40.0f, 65535);
+    m_u_set = (uint32_t)eez::remap(value, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+#endif
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    g_uSet[channel.channelIndex] = value;
 #endif
 }
 
 void Sync::setDacVoltage(uint16_t value) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+    m_u_set = value;
+#endif
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
+	using eez::psu::Channel;
     Channel &channel = Channel::get(channelIndex);
     g_uSet[channel.channelIndex] = eez::remap(value, (float)DAC_MIN, channel.params.U_MIN, (float)DAC_MAX, channel.params.U_MAX);
 #endif
-
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_ch1_u_set = value;
-#endif
 }
 
-void Sync::setCurrent(float value, RampOption rampOption) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    Channel &channel = Channel::get(channelIndex);
-    g_iSet[channel.channelIndex] = value;
-#endif
+void Sync::setCurrent(float value) {
+	using eez::psu::Channel;
+	Channel &channel = Channel::get(channelIndex);
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_ch1_i_set = (uint32_t)eez::remap(value, 0, 0, 5.0f, 65535);
+    m_i_set = (uint32_t)eez::remap(value, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+#endif
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    g_iSet[channel.channelIndex] = value;
 #endif
 }
 
 void Sync::setDacCurrent(uint16_t value) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+    m_i_set = value;
+#endif
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
     Channel &channel = Channel::get(channelIndex);
     g_iSet[channel.channelIndex] = eez::remap(value, (float)DAC_MIN, channel.params.I_MIN, (float)DAC_MAX, channel.getDualRangeMax());
-#endif
-
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_ch1_i_set = value;
 #endif
 }
 
@@ -516,9 +521,9 @@ void Sync::tick() {
 		m_syncPending = false;
 	}
 
-	bool oeTransfer = m_forceOeTransfer || ((m_txData.flags & DCP_FLAG_OE) != 0U) != m_ch1_on;
+	bool oeTransfer = m_forceOeTransfer || ((m_txData.flags & DCP_FLAG_OE) != 0U) != m_is_on;
 	if (oeTransfer) {
-		if (m_ch1_on) {
+		if (m_is_on) {
 			m_txData.flags |= DCP_FLAG_OE;
 		} else {
 			m_txData.flags &= ~DCP_FLAG_OE;
@@ -531,8 +536,8 @@ void Sync::tick() {
 	// TODO send u_out and i_out instead of u_dac and i_dac
 	
 	m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
-	m_txData.u_out.fixed.value_dac = m_ch1_u_set;
-	m_txData.i_out.fixed.value_dac = m_ch1_i_set;
+	m_txData.u_out.fixed.value_dac = m_u_set;
+	m_txData.i_out.fixed.value_dac = m_i_set;
 
 	//memcpy(&m_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(m_txData.cal_conf));
 
@@ -549,10 +554,10 @@ void Sync::tick() {
 	++g_debugDIB1SpiSuccess;
 	m_consecutiveErrors = 0;
 
-	m_ch1_u_mon_dac = m_rxData.u_mon;
-	m_ch1_i_mon_dac = m_rxData.i_mon;
-	m_ch1_u_set_dac = m_rxData.u_set;
-	m_ch1_i_set_dac = m_rxData.i_set;
+	m_u_mon_dac = m_rxData.u_mon;
+	m_i_mon_dac = m_rxData.i_mon;
+	m_u_set_dac = m_rxData.u_set;
+	m_i_set_dac = m_rxData.i_set;
 
 	m_CV_ACTIVE = (m_rxData.flags & DCP_FLAG_CV_ACTIVE) != 0U;
 	m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
@@ -580,10 +585,10 @@ void Sync::tick() {
             g_debugDIB1SpiSuccess++;
 
 	        HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
-            m_ch1_u_mon_dac = m_rxData.u_mon;
-            m_ch1_i_mon_dac = m_rxData.i_mon;
-            m_ch1_u_set_dac = m_rxData.u_set;
-            m_ch1_i_set_dac = m_rxData.i_set;
+            m_u_mon_dac = m_rxData.u_mon;
+            m_i_mon_dac = m_rxData.i_mon;
+            m_u_set_dac = m_rxData.u_set;
+            m_i_set_dac = m_rxData.i_set;
 
             m_CV_ACTIVE = (m_rxData.flags & DCP_FLAG_CV_ACTIVE) != 0U;
             m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
@@ -616,8 +621,8 @@ void Sync::tick() {
         // Is slave ready?
         if (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) == GPIO_PIN_RESET) {
             if (m_sync == 0) {
-                if (m_txData.OE != m_ch1_on) {
-                    if (m_ch1_on) {
+                if (m_txData.OE != m_is_on) {
+                    if (m_is_on) {
                         m_txData.flags |= DCP_FLAG_OE;
                     } else {
                         m_txData.flags &= ~DCP_FLAG_OE;
@@ -631,8 +636,8 @@ void Sync::tick() {
                 m_sync = 0;
             }
 
-            m_txData.u_dac = m_ch1_u_set;
-            m_txData.i_dac = m_ch1_i_set;
+            m_txData.u_dac = m_u_set;
+            m_txData.i_dac = m_i_set;
 
             // auto &channel = eez::psu::Channel::get(0);
             // memcpy(&m_txData.cal_conf, &channel.cal_conf, sizeof(m_txData.cal_conf));
@@ -647,10 +652,10 @@ void Sync::tick() {
 #if defined(EEZ_PLATFORM_SIMULATOR)	
     updateValues(channelIndex);
 
-    m_ch1_u_mon_dac = g_uMon[channelIndex];
-    m_ch1_i_mon_dac = g_iMon[channelIndex];
-    m_ch1_u_set_dac = g_uSet[channelIndex];
-    m_ch1_i_set_dac = g_iSet[channelIndex];
+    m_u_mon_dac = g_uMon[channelIndex];
+    m_i_mon_dac = g_iMon[channelIndex];
+    m_u_set_dac = g_uSet[channelIndex];
+    m_i_set_dac = g_iSet[channelIndex];
 
 	m_CV_ACTIVE = simulator::getCV(channelIndex);
 	m_CC_ACTIVE = simulator::getCC(channelIndex);
