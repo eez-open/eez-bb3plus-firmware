@@ -127,6 +127,22 @@ struct Sync {
     void setCurrent(float voltage);
     void setDacCurrent(uint16_t current);
 
+    // Hand off a hardware ramp (OUTPUT_VALUE_MODE_RAMP) to the DCP405+ onboard MCU.
+    // Called once when the ramp starts; the DCP405+ drives the DAC through the
+    // ramp on its own. BB3+ still tracks the delay/duration locally (see
+    // psu::ramp) to know when to switch the channel back to a fixed value.
+    void setVoltageRamp(float delay, float duration, float triggerLevel);
+    void setCurrentRamp(float delay, float duration, float triggerLevel);
+
+    // Hand off function generator waveform parameters (OUTPUT_VALUE_MODE_WAVEFORM)
+    // to the DCP405+ onboard MCU. Called every tick while the function generator
+    // is active for this resource; the DCP405+ generates the waveform samples.
+    void setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle);
+    void setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle);
+
+    bool isVoltageWaveformActive();
+    bool isCurrentWaveformActive();
+
     bool isRampActive();
 
 private:

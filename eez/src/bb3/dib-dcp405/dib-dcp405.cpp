@@ -27,6 +27,8 @@
 
 #include <eez/core/unit.h>
 
+#include <bb3/function_generator.h>
+
 #include <bb3/psu/psu.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/channel_dispatcher.h>
@@ -233,6 +235,8 @@ struct DcpChannel : public Channel {
 	void tickSpecific() override {
     	sync.m_is_on = isOutputEnabled();
 
+		updateFunctionGeneratorOutput();
+
 		sync.tick();
 
 #if !CONF_SKIP_PWRGOOD_TEST
@@ -415,6 +419,78 @@ struct DcpChannel : public Channel {
             iBeforeBalancing = NAN;
             restoreVoltageToValueBeforeBalancing(*this);
         }
+	}
+
+	bool hasHardwareOutputRamp() override {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+		return true;
+#else
+		return false;
+#endif
+	}
+
+	void setVoltageRamp(float delay, float duration, float triggerLevel) override {
+		sync.setVoltageRamp(delay, duration, triggerLevel);
+	}
+
+	void setCurrentRamp(float delay, float duration, float triggerLevel) override {
+		sync.setCurrentRamp(delay, duration, triggerLevel);
+	}
+
+	bool hasHardwareOutputWaveform() override {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+		return true;
+#else
+		return false;
+#endif
+	}
+
+	// Called every tick from tickSpecific(). While the function generator is
+	// active for this channel's U or I resource, hand the waveform parameters
+	// off to the DCP405+ onboard MCU (OUTPUT_VALUE_MODE_WAVEFORM) instead of
+	// computing and setting a new DAC value on every tick. When the function
+	// generator stops (or the resource's trigger mode changes away from it),
+	// switch back to a fixed value equal to the last commanded set point.
+	void updateFunctionGeneratorOutput() {
+		if (!hasHardwareOutputWaveform()) {
+			return;
+		}
+
+		// Mirrors setDacVoltageFloat/setDacCurrentFloat: while the channel's
+		// output is off the DAC must stay pinned to 0, not follow the waveform
+		// or the last commanded set point.
+		bool outputEnabled = testBit(IO_BIT_OUT_OUTPUT_ENABLE);
+
+		bool uWaveformActive = false;
+		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+			auto waveformParameters = function_generator::getWaveformParameters(slotAndSubchannelIndex, 0);
+			if (waveformParameters) {
+				sync.setVoltageWaveform(waveformParameters->waveform, waveformParameters->frequency, waveformParameters->phaseShift, waveformParameters->amplitude, waveformParameters->offset, waveformParameters->dutyCycle);
+				uWaveformActive = true;
+			}
+		}
+		if (!uWaveformActive && sync.isVoltageWaveformActive()) {
+			if (outputEnabled) {
+				sync.setVoltage(uSet);
+			} else {
+				sync.setDacVoltage(0);
+			}
+		}
+
+		bool iWaveformActive = false;
+		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+			auto waveformParameters = function_generator::getWaveformParameters(slotAndSubchannelIndex, 1);
+			if (waveformParameters) {
+				sync.setCurrentWaveform(waveformParameters->waveform, waveformParameters->frequency, waveformParameters->phaseShift, waveformParameters->amplitude, waveformParameters->offset, waveformParameters->dutyCycle);
+				iWaveformActive = true;
+			}
+		}
+		if (!iWaveformActive && sync.isCurrentWaveformActive() && outputEnabled) {
+			// Mirrors setDacCurrentFloat: when disabled the current DAC is left
+			// as-is (already pinned to CURRENT_WHEN_CHANNEL_IS_OFF by setOutputEnable),
+			// not forced to 0 or to the last commanded set point.
+			sync.setCurrent(iSet);
+		}
 	}
 
 	void doSetCurrentRange() override {
@@ -748,14 +824,10 @@ bool isDacRampActive() {
 }
 
 void tickDacRamp() {
-	for (int i = 0; i < CH_NUM; i++) {
-		auto &channel = Channel::get(i);
-		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
-			if (((DcpChannel&)channel).sync.isRampActive()) {
-				// TODO move ramp to DCP405+ onbaord MCU
-			}
-		}
-	}
+	// Nothing to do here: the ramp itself is executed by the DCP405+ onboard
+	// MCU (see psu::ramp::executionStart/tick and Sync::setVoltageRamp), BB3+
+	// only needs isDacRampActive() above to keep the fast tick enabled while
+	// a hardware ramp is in progress.
 }
 
 } // namespace dcp405

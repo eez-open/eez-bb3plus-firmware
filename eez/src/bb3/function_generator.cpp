@@ -35,6 +35,7 @@
 #include <bb3/system.h>
 #include <eez/gui/gui.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/trigger.h>
@@ -1829,41 +1830,51 @@ void reloadWaveformParameters() {
 
 			auto &waveformParameters = g_selectedResources.m_waveformParameters[i];
 
+			// Some modules (e.g. DCP405+) generate the waveform on their own
+			// onboard MCU: BB3+ just hands off the parameters (done every tick
+			// in the module's own driver, see e.g. DcpChannel::updateFunctionGeneratorOutput)
+			// instead of computing a phase/value here for tick() to apply.
+			bool hwWaveform = Channel::get(channelIndex).hasHardwareOutputWaveform();
+
 #if defined(EEZ_PLATFORM_STM32)
 			__disable_irq();
 #endif
 			if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
-				g_waveFormFuncU[channelIndex] = getWaveformFunction(waveformParameters);
+				if (!hwWaveform) {
+					g_waveFormFuncU[channelIndex] = getWaveformFunction(waveformParameters);
 
-				if (waveformParameters.waveform == WAVEFORM_DC) {
-					g_phiU[channelIndex] = 0.0f;
-					g_dphiU[channelIndex] = 1.0f;
-					g_amplitudeU[channelIndex] = 0.0f;
-					g_offsetU[channelIndex] = waveformParameters.amplitude;
-					g_isDcSetU[channelIndex] = false;
-				} else {
-					g_dutyCycleU[channelIndex] = g_dutyCycle;
-					g_phiU[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-					g_dphiU[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-					g_amplitudeU[channelIndex] = waveformParameters.amplitude;
-					g_offsetU[channelIndex] = waveformParameters.offset;
-					g_freqU[channelIndex] = waveformParameters.frequency;
+					if (waveformParameters.waveform == WAVEFORM_DC) {
+						g_phiU[channelIndex] = 0.0f;
+						g_dphiU[channelIndex] = 1.0f;
+						g_amplitudeU[channelIndex] = 0.0f;
+						g_offsetU[channelIndex] = waveformParameters.amplitude;
+						g_isDcSetU[channelIndex] = false;
+					} else {
+						g_dutyCycleU[channelIndex] = g_dutyCycle;
+						g_phiU[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+						g_dphiU[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+						g_amplitudeU[channelIndex] = waveformParameters.amplitude;
+						g_offsetU[channelIndex] = waveformParameters.offset;
+						g_freqU[channelIndex] = waveformParameters.frequency;
+					}
 				}
 			} else {
-				g_waveFormFuncI[channelIndex] = getWaveformFunction(waveformParameters);
+				if (!hwWaveform) {
+					g_waveFormFuncI[channelIndex] = getWaveformFunction(waveformParameters);
 
-				if (waveformParameters.waveform == WAVEFORM_DC) {
-					g_phiI[channelIndex] = 0.0f;
-					g_dphiI[channelIndex] = 1.0f;
-					g_amplitudeI[channelIndex] = 0.0f;
-					g_offsetI[channelIndex] = waveformParameters.amplitude;
-					g_isDcSetI[channelIndex] = false;
-				} else {
-					g_dutyCycleI[channelIndex] = g_dutyCycle;
-					g_phiI[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-					g_dphiI[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-					g_amplitudeI[channelIndex] = waveformParameters.amplitude;
-					g_offsetI[channelIndex] = waveformParameters.offset;
+					if (waveformParameters.waveform == WAVEFORM_DC) {
+						g_phiI[channelIndex] = 0.0f;
+						g_dphiI[channelIndex] = 1.0f;
+						g_amplitudeI[channelIndex] = 0.0f;
+						g_offsetI[channelIndex] = waveformParameters.amplitude;
+						g_isDcSetI[channelIndex] = false;
+					} else {
+						g_dutyCycleI[channelIndex] = g_dutyCycle;
+						g_phiI[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+						g_dphiI[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+						g_amplitudeI[channelIndex] = waveformParameters.amplitude;
+						g_offsetI[channelIndex] = waveformParameters.offset;
+					}
 				}
 
 				if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DCP405) {
@@ -1939,6 +1950,12 @@ void tick() {
 			} else {
 				trackingChannel = i;
 			}
+		}
+
+		if (Channel::get(i).hasHardwareOutputWaveform()) {
+			// The module's own driver pulls getWaveformParameters() and hands
+			// them off to its onboard MCU every tick; nothing to compute here.
+			continue;
 		}
 
 		if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {

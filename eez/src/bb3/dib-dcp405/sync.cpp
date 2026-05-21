@@ -32,6 +32,8 @@ void Sync::setVoltage(float value) {
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     m_u_set = (uint32_t)eez::remap(value, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+    m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
+    m_txData.u_out.fixed.value_dac = m_u_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -42,6 +44,8 @@ void Sync::setVoltage(float value) {
 void Sync::setDacVoltage(uint16_t value) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     m_u_set = value;
+    m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
+    m_txData.u_out.fixed.value_dac = m_u_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -57,6 +61,8 @@ void Sync::setCurrent(float value) {
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     m_i_set = (uint32_t)eez::remap(value, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+    m_txData.i_out.mode = OUTPUT_VALUE_MODE_FIXED;
+    m_txData.i_out.fixed.value_dac = m_i_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -67,6 +73,8 @@ void Sync::setCurrent(float value) {
 void Sync::setDacCurrent(uint16_t value) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
     m_i_set = value;
+    m_txData.i_out.mode = OUTPUT_VALUE_MODE_FIXED;
+    m_txData.i_out.fixed.value_dac = m_i_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -75,9 +83,97 @@ void Sync::setDacCurrent(uint16_t value) {
 #endif
 }
 
-bool Sync::isRampActive() {
-	// TODO
+void Sync::setVoltageRamp(float delay, float duration, float triggerLevel) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	using eez::psu::Channel;
+	Channel &channel = Channel::get(channelIndex);
+
+	m_txData.u_out.mode = OUTPUT_VALUE_MODE_RAMP;
+	m_txData.u_out.ramp.delay = delay;
+	m_txData.u_out.ramp.duration = duration;
+	m_txData.u_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+#endif
+}
+
+void Sync::setCurrentRamp(float delay, float duration, float triggerLevel) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	using eez::psu::Channel;
+	Channel &channel = Channel::get(channelIndex);
+
+	m_txData.i_out.mode = OUTPUT_VALUE_MODE_RAMP;
+	m_txData.i_out.ramp.delay = delay;
+	m_txData.i_out.ramp.duration = duration;
+	m_txData.i_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+#endif
+}
+
+void Sync::setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	using eez::psu::Channel;
+	Channel &channel = Channel::get(channelIndex);
+
+	// DCP405+ (like the BB3+ software function generator) evaluates every
+	// waveform as offset_dac + amplitude_dac * f(phi) / 2. DC has f(phi) == 0,
+	// so its absolute level (passed in "amplitude", see WaveformParameters/
+	// initWaveformParameters) has to travel as the offset with amplitude 0,
+	// otherwise it would evaluate to 0 instead of the requested level.
+	bool isDc = waveform == eez::function_generator::WAVEFORM_DC;
+	float effectiveAmplitude = isDc ? 0.0f : amplitude;
+	float effectiveOffset = isDc ? amplitude : offset;
+
+	m_txData.u_out.mode = OUTPUT_VALUE_MODE_WAVEFORM;
+	m_txData.u_out.waveform.waveform = waveform;
+	m_txData.u_out.waveform.frequency = frequency;
+	m_txData.u_out.waveform.phaseShift = phaseShift;
+	m_txData.u_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (channel.params.U_MAX - channel.params.U_MIN));
+	m_txData.u_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+	m_txData.u_out.waveform.dutyCycle = dutyCycle;
+#endif
+}
+
+void Sync::setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	using eez::psu::Channel;
+	Channel &channel = Channel::get(channelIndex);
+
+	// See the comment in setVoltageWaveform: DC's absolute level travels as
+	// the offset (with amplitude 0), matching how the formula is evaluated.
+	bool isDc = waveform == eez::function_generator::WAVEFORM_DC;
+	float effectiveAmplitude = isDc ? 0.0f : amplitude;
+	float effectiveOffset = isDc ? amplitude : offset;
+
+	m_txData.i_out.mode = OUTPUT_VALUE_MODE_WAVEFORM;
+	m_txData.i_out.waveform.waveform = waveform;
+	m_txData.i_out.waveform.frequency = frequency;
+	m_txData.i_out.waveform.phaseShift = phaseShift;
+	m_txData.i_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (channel.getDualRangeMax() - channel.params.I_MIN));
+	m_txData.i_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+	m_txData.i_out.waveform.dutyCycle = dutyCycle;
+#endif
+}
+
+bool Sync::isVoltageWaveformActive() {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	return m_txData.u_out.mode == OUTPUT_VALUE_MODE_WAVEFORM;
+#else
 	return false;
+#endif
+}
+
+bool Sync::isCurrentWaveformActive() {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	return m_txData.i_out.mode == OUTPUT_VALUE_MODE_WAVEFORM;
+#else
+	return false;
+#endif
+}
+
+bool Sync::isRampActive() {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	return m_txData.u_out.mode == OUTPUT_VALUE_MODE_RAMP || m_txData.i_out.mode == OUTPUT_VALUE_MODE_RAMP;
+#else
+	return false;
+#endif
 }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -533,11 +629,10 @@ void Sync::tick() {
 	m_txData.flags &= ~DCP_FLAG_CURR_RANGE; // 0: high range
 	m_txData.flags &= ~DCP_FLAG_OVP_EN; // 0: disable OVP
 
-	// TODO send u_out and i_out instead of u_dac and i_dac
-	
-	m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
-	m_txData.u_out.fixed.value_dac = m_u_set;
-	m_txData.i_out.fixed.value_dac = m_i_set;
+	// m_txData.u_out / m_txData.i_out (mode + value) are kept up to date by
+	// setVoltage/setDacVoltage/setCurrent/setDacCurrent (FIXED), setVoltageRamp/
+	// setCurrentRamp (RAMP) and setVoltageWaveform/setCurrentWaveform (WAVEFORM),
+	// so there's nothing to fill in here.
 
 	//memcpy(&m_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(m_txData.cal_conf));
 

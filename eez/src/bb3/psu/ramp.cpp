@@ -23,6 +23,7 @@
 #include <eez/core/util.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/ramp.h>
 #include <bb3/psu/trigger.h>
@@ -50,6 +51,12 @@ void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
     g_execution[channelIndex].state = 1;
 
+    // Some modules (e.g. DCP405+) execute the ramp on their own onboard MCU:
+    // the parameters are handed off once here and the module drives the DAC
+    // itself. BB3+ still tracks the delay/duration below (see tick()) purely
+    // to know when the ramp is done and the trigger can be finished.
+    bool hwRamp = Channel::get(channelIndex).hasHardwareOutputRamp();
+
     float outputDelayDuration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex);
 
     float uRampDuration = channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex);
@@ -57,6 +64,9 @@ void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && uRampDuration < channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE) {
         channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel);
         g_execution[channelIndex].voltageRampDone = true;
+    } else if (hwRamp) {
+        Channel::get(channelIndex).setVoltageRamp(outputDelayDuration, uRampDuration, uTriggerLevel);
+        g_execution[channelIndex].voltageRampDone = false;
     } else {
         channel_dispatcher::setVoltage(slotAndSubchannelIndex, 0);
         g_execution[channelIndex].voltageRampDone = false;
@@ -67,6 +77,9 @@ void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && iRampDuration < RAMP_DURATION_MIN_VALUE) {
         channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel);
         g_execution[channelIndex].currentRampDone = true;
+    } else if (hwRamp) {
+        Channel::get(channelIndex).setCurrentRamp(outputDelayDuration, iRampDuration, iTriggerLevel);
+        g_execution[channelIndex].currentRampDone = false;
     } else {
         channel_dispatcher::setCurrent(slotAndSubchannelIndex, 0);
         g_execution[channelIndex].currentRampDone = false;
@@ -102,10 +115,14 @@ void tick() {
                 }
 
                 if (g_execution[i].state == 3) {
+                    bool hwRamp = Channel::get(i).hasHardwareOutputRamp();
+
                     float uRampDuration = channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex);
                     float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
                     if (tick < g_execution[i].startTime + outputDelayDuration + uRampDuration) {
-                        channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / uRampDuration);
+                        if (!hwRamp) {
+                            channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / uRampDuration);
+                        }
                     } else if (!g_execution[i].voltageRampDone) {
                         channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel);
                         g_execution[i].voltageRampDone = true;
@@ -114,7 +131,9 @@ void tick() {
                     float iRampDuration = channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex);
                     float iTriggerLevel = channel_dispatcher::getIValue(slotAndSubchannelIndex)->triggerLevel;
                     if (tick < g_execution[i].startTime + outputDelayDuration + iRampDuration) {
-                        channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / iRampDuration);
+                        if (!hwRamp) {
+                            channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel * (tick - g_execution[i].startTime - outputDelayDuration) / iRampDuration);
+                        }
                     } else if (!g_execution[i].currentRampDone) {
                         channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel);
                         g_execution[i].currentRampDone = true;
