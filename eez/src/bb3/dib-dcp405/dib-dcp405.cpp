@@ -24,9 +24,6 @@
 #include <stdio.h>
 
 #include <bb3/dib-dcp405/dib-dcp405.h>
-#include <bb3/dib-dcp405/adc.h>
-#include <bb3/dib-dcp405/dac.h>
-#include <bb3/dib-dcp405/ioexp.h>
 
 #include <eez/core/unit.h>
 
@@ -46,12 +43,7 @@
 
 #include <bb3/gui/document.h>
 
-/// ADC conversion should be finished after ADC_CONVERSION_MAX_TIME_MS milliseconds.
-#define CONF_ADC_CONVERSION_MAX_TIME_MS 10
-
-#define CONF_OVP_SW_OVP_AT_START_DURATION_MS 5
-#define CONF_OVP_SW_OVP_AT_START_U_SET_THRESHOLD 1.2f
-#define CONF_OVP_SW_OVP_AT_START_U_PROTECTION_LEVEL 1.55f
+#include "sync.h"
 
 #define SIGNIFICANT_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.1f
 #define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.6f
@@ -65,10 +57,19 @@ using namespace psu;
 
 namespace dcp405 {
 
+enum {
+    IO_BIT_OUT_OUTPUT_ENABLE,
+    IO_BIT_OUT_REMOTE_SENSE,
+    IO_BIT_OUT_REMOTE_PROGRAMMING,
+    IO_BIT_OUT_CURRENT_RANGE_50MA,
+    IO_BIT_OUT_CURRENT_RANGE_5A,
+    IO_BIT_OUT_OVP_ENABLE,
+    IO_BIT_OUT_OE_UNCOUPLED_LED,
+    IO_BIT_OUT_OE_COUPLED_LED
+};
+
 struct DcpChannel : public Channel {
-	AnalogDigitalConverter adc;
-	DigitalAnalogConverter dac;
-	IOExpander ioexp;
+	Sync sync;
 
     float uSet = 0;
 	float iSet = 0;
@@ -82,20 +83,22 @@ struct DcpChannel : public Channel {
 
     bool valueBalancing = false;
 
+    int16_t m_uLastMonDac;
+    int16_t m_iLastMonDac;
+
+    uint16_t gpio;
+	bool testBit(int io_bit) { return (gpio & (1 << io_bit)) ? true : false; }
+    void changeBit(int io_bit, bool set) { gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit)); }
+
     DcpChannel(uint8_t slotIndex, uint8_t channelIndex, uint8_t subchannelIndex)
         : Channel(slotIndex, channelIndex, subchannelIndex)
     {
-		ioexp.slotIndex = slotIndex;
-		ioexp.channelIndex = channelIndex;
-		
-		adc.slotIndex = slotIndex;
-		adc.channelIndex = channelIndex;
-		
-		dac.slotIndex = slotIndex;
-		dac.channelIndex = channelIndex;
+		sync.slotIndex = slotIndex;
+		sync.channelIndex = channelIndex;
+		sync.init();
 
 		channelHistory = new ChannelHistory(*this);
-    }
+	}
 	
 	void getParams(uint16_t moduleRevision) override {
 		params.U_MIN = 0.0f;
@@ -176,9 +179,6 @@ struct DcpChannel : public Channel {
 
 		params.MON_REFRESH_RATE_MS = 250;
 
-		params.DAC_MAX = DigitalAnalogConverter::DAC_MAX;
-		params.ADC_MAX = AnalogDigitalConverter::ADC_MAX;
-
 		params.U_RAMP_DURATION_MIN_VALUE = 0.002f;
 
 		params.OCP_TRIP_LEVEL_PERCENT = 99.9f;
@@ -230,36 +230,31 @@ struct DcpChannel : public Channel {
 		return isOk();
 	}
 
-	AdcDataType getNextAdcDataType(AdcDataType adcDataType) {
-		if (adcDataType == ADC_DATA_TYPE_U_MON) {
-			return ADC_DATA_TYPE_I_MON;
-		}
-
-		if (adcDataType == ADC_DATA_TYPE_I_MON && isRemoteProgrammingEnabled()) {
-			return ADC_DATA_TYPE_U_MON_DAC;
-		}
-
-		return ADC_DATA_TYPE_U_MON;
-	}
-
 	void tickSpecific() override {
-		ioexp.tick();
+    	sync.m_ch1_on = isOutputEnabled();
+
+		sync.tick();
 
 #if !CONF_SKIP_PWRGOOD_TEST
-		if (!ioexp.testBit(IOExpander::IO_BIT_IN_PWRGOOD)) {
-			DebugTrace("Ch%d PWRGOOD bit changed to 0, gpio=%d\n", channelIndex + 1, (int)ioexp.gpio);
+		if (!sync.m_PWRGOOD) {
+			DebugTrace("Ch%d PWRGOOD bit changed to 0, gpio=%d\n", channelIndex + 1, (int)gpio);
 			generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, channelIndex);
 			powerDownOnlyPowerChannels();
 			return;
 		}
 #endif
 
-        if (ioexp.isAdcReady()) {
-            auto adcDataType = adc.adcDataType;
-			float value = adc.read();
-			adc.start(getNextAdcDataType(adcDataType));
-			onAdcData(adcDataType, value);
-		}
+		float uLastMon = remap(sync.m_ch1_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		onAdcData(ADC_DATA_TYPE_U_MON, uLastMon);
+
+		float iLastMon = remap(sync.m_ch1_i_mon_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		onAdcData(ADC_DATA_TYPE_I_MON, iLastMon);
+
+		m_uLastMonDac = remap(sync.m_ch1_u_set_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		onAdcData(ADC_DATA_TYPE_U_MON_DAC, m_uLastMonDac);
+		
+		m_iLastMonDac = remap(sync.m_ch1_i_set_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
 
         if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
             unsigned cvMode = isInCvMode() ? 1 : 0;
@@ -277,7 +272,7 @@ struct DcpChannel : public Channel {
 	}
 
 	unsigned getRPol() override {
-		return !ioexp.testBit(IOExpander::IO_BIT_IN_RPOL);
+		return sync.m_RPOL;
 	}
 
 	bool isOvpEnabled() override {
@@ -289,99 +284,55 @@ struct DcpChannel : public Channel {
     }
 
 	bool isInCcMode() override {
-		return ioexp.testBit(IOExpander::IO_BIT_IN_CC_ACTIVE);
+		return sync.m_CC_ACTIVE;
 	}
 
 	bool isInCvMode() override {
-		return ioexp.testBit(IOExpander::IO_BIT_IN_CV_ACTIVE);
-	}
-
-	void waitConversionEnd() {
-    }
-
-	void adcMeasureUMon() override {
-		adc.start(ADC_DATA_TYPE_U_MON);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_U_MON, adc.read());
-
-        adc.start(ADC_DATA_TYPE_U_MON);
-	}
-
-	void adcMeasureIMon() override {
-		adc.start(ADC_DATA_TYPE_U_MON);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_U_MON, adc.read());
-
-        adc.start(ADC_DATA_TYPE_U_MON);
-	}
-
-	void adcMeasureMonDac() override {
-		if (isOk()) {
-			adc.start(ADC_DATA_TYPE_U_MON_DAC);
-			waitConversionEnd();
-			onAdcData(ADC_DATA_TYPE_U_MON_DAC, adc.read());
-
-			adc.start(ADC_DATA_TYPE_I_MON_DAC);
-			waitConversionEnd();
-			onAdcData(ADC_DATA_TYPE_I_MON_DAC, adc.read());
-
-            adc.start(ADC_DATA_TYPE_U_MON);
-		}
-	}
-
-	void adcMeasureAll() override {
-		adc.start(ADC_DATA_TYPE_U_MON);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_U_MON, adc.read());
-
-		adc.start(ADC_DATA_TYPE_I_MON);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_I_MON, adc.read());
-
-		adc.start(ADC_DATA_TYPE_U_MON_DAC);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_U_MON_DAC, adc.read());
-
-		adc.start(ADC_DATA_TYPE_I_MON_DAC);
-		waitConversionEnd();
-		onAdcData(ADC_DATA_TYPE_I_MON_DAC, adc.read());
-
-        adc.start(ADC_DATA_TYPE_U_MON);
+		return sync.m_CV_ACTIVE;
 	}
 
 	void setOutputEnable(bool enable, uint16_t tasks) override {
 		if (enable) {
+			// OE
+			if (tasks & OUTPUT_ENABLE_TASK_OE) {
+				changeBit(IO_BIT_OUT_OVP_ENABLE, false);
+				changeBit(IO_BIT_OUT_OUTPUT_ENABLE, true);
+			}
+			
 			// DAC
 			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				dac.setVoltage(uSet, DigitalAnalogConverter::WITH_RAMP);
-				dac.setCurrent(iSet, DigitalAnalogConverter::WITH_RAMP);
+				sync.setVoltage(uSet, Sync::WITH_RAMP);
+				sync.setCurrent(iSet, Sync::WITH_RAMP);
 			}
 
+			// Current range
+			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
+				doSetCurrentRange();
+			}
+			
 			// OVP
 			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, true);
+				changeBit(IO_BIT_OUT_OVP_ENABLE, true);
 			}
-
-            adc.start(ADC_DATA_TYPE_U_MON);
 		} else {
 			// OVP
 			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
 				if (isHwOvpEnabled()) {
 					// OVP has to be disabled before OE deactivation
-					ioexp.changeBit(IOExpander::IO_BIT_OUT_OVP_ENABLE, false);
+					changeBit(IO_BIT_OUT_OVP_ENABLE, false);
 				}
 			}
 
 			// DAC
 			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				dac.setDacVoltage(0);
+				sync.setDacVoltage(0);
 
-                dac.setCurrent(getCalibratedCurrent(CURRENT_WHEN_CHANNEL_IS_OFF)); // set 1.0 mA to prevent both CC and CV leds on when channel is off
+                sync.setCurrent(getCalibratedCurrent(CURRENT_WHEN_CHANNEL_IS_OFF)); // set 1.0 mA to prevent both CC and CV leds on when channel is off
             }
 
 			// OE
 			if (tasks & OUTPUT_ENABLE_TASK_OE) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE, false);
+				changeBit(IO_BIT_OUT_OUTPUT_ENABLE, false);
 
 				u.resetMonValues();
 				i.resetMonValues();
@@ -391,32 +342,30 @@ struct DcpChannel : public Channel {
 			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
 				doSetCurrentRange();
 			}
-
-            adc.start(ADC_DATA_TYPE_U_MON);
 		}
 
 		if (tasks & OUTPUT_ENABLE_TASK_FINALIZE) {
 			if (channelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, enable);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
 			} else if (channelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
 			} else if (channelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, enable);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
 			} else if (channelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
 			} else if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, enable);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
 			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_COMMON_GND) {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, enable);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
 			} else {
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_UNCOUPLED_LED, enable);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_OE_COUPLED_LED, false);
+				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, enable);
+				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
 			}
 
 			restoreVoltageToValueBeforeBalancing(*this);
@@ -425,26 +374,24 @@ struct DcpChannel : public Channel {
 	}
 
     void setRemoteSense(bool enable) override {
-		ioexp.changeBit(IOExpander::IO_BIT_OUT_REMOTE_SENSE, enable);
+		changeBit(IO_BIT_OUT_REMOTE_SENSE, enable);
 	}
 
 	void setRemoteProgramming(bool enable) override {
-		ioexp.changeBit(IOExpander::IO_BIT_OUT_REMOTE_PROGRAMMING, enable);
+		changeBit(IO_BIT_OUT_REMOTE_PROGRAMMING, enable);
 	}
 
 	void setDacVoltage(uint16_t value) override {
-		dac.setDacVoltage(value);
+		sync.setDacVoltage(value);
     }
 
 	void setDacVoltageFloat(float value) override {
 		uSet = value;
 
-		bool bIsHwOvpEnabled = isHwOvpEnabled();
-
-        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE)) {
-			dac.setVoltage(value);
+        if (testBit(IO_BIT_OUT_OUTPUT_ENABLE)) {
+			sync.setVoltage(value);
 		} else {
-			dac.setDacVoltage(0);
+			sync.setDacVoltage(0);
 		}
 
         if (!valueBalancing) {
@@ -454,14 +401,14 @@ struct DcpChannel : public Channel {
 	}
 
 	void setDacCurrent(uint16_t value) override {
-		dac.setDacCurrent(value);
+		sync.setDacCurrent(value);
 	}
 
 	void setDacCurrentFloat(float value) override {
 		iSet = value;
 
-        if (ioexp.testBit(IOExpander::IO_BIT_OUT_OUTPUT_ENABLE)) {
-		    dac.setCurrent(value);
+        if (testBit(IO_BIT_OUT_OUTPUT_ENABLE)) {
+		    sync.setCurrent(value);
         }
 
         if (!valueBalancing) {
@@ -480,20 +427,16 @@ struct DcpChannel : public Channel {
 		if (isOutputEnabled() && !io_pins::isInhibited()) {
 			if (flags.currentCurrentRange == 0) {
 				// 5A
-				// DebugTrace("CH%d: Switched to 5A range", channelIndex + 1);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, true);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, false);
-				// calculateNegligibleAdcDiffForCurrent();
+				changeBit(IO_BIT_OUT_CURRENT_RANGE_5A, true);
+				changeBit(IO_BIT_OUT_CURRENT_RANGE_50MA, false);
 			} else {
 				// 50mA
-				// DebugTrace("CH%d: Switched to 50mA range", channelIndex + 1);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, true);
-				ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, false);
-				// calculateNegligibleAdcDiffForCurrent();
+				changeBit(IO_BIT_OUT_CURRENT_RANGE_50MA, true);
+				changeBit(IO_BIT_OUT_CURRENT_RANGE_5A, false);
 			}
 		} else {
-			ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_5A, true);
-			ioexp.changeBit(IOExpander::IO_BIT_OUT_CURRENT_RANGE_50MA, false);
+			changeBit(IO_BIT_OUT_CURRENT_RANGE_5A, true);
+			changeBit(IO_BIT_OUT_CURRENT_RANGE_50MA, false);
 		}
 	}
 
@@ -654,22 +597,22 @@ struct DcpChannel : public Channel {
 	void dumpDebugVariables(scpi_t *context) override {
 		char buffer[100];
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", channelIndex + 1, (int)dac.m_uLastValue);
+		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", channelIndex + 1, (int)sync.m_uLastValue);
 		SCPI_ResultText(context, buffer);
 
 		snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", channelIndex + 1, (int)u.mon_adc);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %d", channelIndex + 1, (int)adc.m_uLastMonDac);
+		snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %d", channelIndex + 1, (int)m_uLastMonDac);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", channelIndex + 1, (int)dac.m_iLastValue);
+		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", channelIndex + 1, (int)sync.m_iLastValue);
 		SCPI_ResultText(context, buffer);
 
 		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", channelIndex + 1, (int)i.mon_adc);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %d", channelIndex + 1, (int)adc.m_iLastMonDac);
+		snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %d", channelIndex + 1, (int)m_iLastMonDac);
 		SCPI_ResultText(context, buffer);
 	}
 
@@ -796,7 +739,7 @@ bool isDacRampActive() {
 	for (int i = 0; i < CH_NUM; i++) {
 		auto &channel = Channel::get(i);
 		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
-			if (((DcpChannel&)channel).dac.isRampActive()) {
+			if (((DcpChannel&)channel).sync.isRampActive()) {
 				return true;
 			}
 		}
@@ -808,9 +751,8 @@ void tickDacRamp() {
 	for (int i = 0; i < CH_NUM; i++) {
 		auto &channel = Channel::get(i);
 		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
-			if (((DcpChannel&)channel).dac.isRampActive()) {
+			if (((DcpChannel&)channel).sync.isRampActive()) {
 				// TODO move ramp to DCP405+ onbaord MCU
-				((DcpChannel&)channel).dac.tick();
 			}
 		}
 	}

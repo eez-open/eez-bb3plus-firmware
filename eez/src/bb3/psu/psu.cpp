@@ -219,8 +219,6 @@ bool g_rprogAlarm = false;
 
 void (*g_diagCallback)();
 
-bool g_adcMeasureAllFinished = false;
-
 bool g_fastTickEnabled;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2702,10 +2700,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         g_slots[slotIndex]->onSpiDmaTransferCompleted(status);
     }
 #endif
-    else if (type == PSU_MESSAGE_ADC_MEASURE_ALL) {
-        Channel::get(param).adcMeasureAll();
-        g_adcMeasureAllFinished = true;
-    } else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
+    else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
         trigger::startImmediatelyInPsuThread();
     } else if (type == PSU_MESSAGE_TRIGGER_ABORT) {
         trigger::abort();
@@ -2776,22 +2771,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         int slotIndex = param & 0xff;
         g_slots[slotIndex]->onHighPriorityThreadMessage(type, param);
     }
-}
-
-bool measureAllAdcValuesOnChannel(int channelIndex) {
-	if (g_slots[Channel::get(channelIndex).slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_NONE) {
-		return true;
-	}
-
-    g_adcMeasureAllFinished = false;
-    sendMessageToPsu(PSU_MESSAGE_ADC_MEASURE_ALL, channelIndex, 0);
-
-    int i;
-    for (i = 0; i < 100 && !g_adcMeasureAllFinished; ++i) {
-        osDelay(10);
-    }
-
-    return g_adcMeasureAllFinished;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3300,8 +3279,8 @@ MaxCurrentLimitCause getMaxCurrentLimitCause() {
 namespace simulator {
 
 static float g_temperature[temp_sensor::NUM_TEMP_SENSORS];
-static bool g_pwrgood[CH_MAX];
-static bool g_rpol[CH_MAX];
+static bool m_PWRGOOD[CH_MAX];
+static bool m_RPOL[CH_MAX];
 static bool g_cv[CH_MAX];
 static bool g_cc[CH_MAX];
 
@@ -3311,8 +3290,8 @@ void init() {
     }
 
     for (int i = 0; i < CH_MAX; ++i) {
-        g_pwrgood[i] = true;
-        g_rpol[i] = false;
+        m_PWRGOOD[i] = true;
+        m_RPOL[i] = false;
     }
 
     eez::dib_generic::loadDynamicDibModules();
@@ -3331,19 +3310,19 @@ float getTemperature(int sensor) {
 }
 
 bool getPwrgood(int pin) {
-    return g_pwrgood[pin];
+    return m_PWRGOOD[pin];
 }
 
 void setPwrgood(int pin, bool on) {
-    g_pwrgood[pin] = on;
+    m_PWRGOOD[pin] = on;
 }
 
 bool getRPol(int pin) {
-    return g_rpol[pin];
+    return m_RPOL[pin];
 }
 
 void setRPol(int pin, bool on) {
-    g_rpol[pin] = on;
+    m_RPOL[pin] = on;
 }
 
 bool getCV(int pin) {

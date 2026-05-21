@@ -186,9 +186,6 @@ struct ChannelParams {
 
     uint32_t MON_REFRESH_RATE_MS;
 
-    uint32_t DAC_MAX;
-    uint32_t ADC_MAX;
-
     float U_RAMP_DURATION_MIN_VALUE;
 
     float OCP_TRIP_LEVEL_PERCENT;
@@ -641,15 +638,6 @@ public:
 
     virtual bool isInCcMode() = 0;
     virtual bool isInCvMode() = 0;
-
-    virtual void adcMeasureUMon() = 0;
-    virtual void adcMeasureIMon() = 0;
-    
-    /// Force ADC to measure u.mon_dac and i.mon_dac.
-    virtual void adcMeasureMonDac() = 0;
-    
-    /// Force ADC to measure all values: u.mon, u.mon_dac, i.mon and i.mon_dac.
-    virtual void adcMeasureAll() = 0;
 
     virtual void setOutputEnable(bool enable, uint16_t tasks) = 0;
 

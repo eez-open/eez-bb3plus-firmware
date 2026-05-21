@@ -188,9 +188,6 @@ struct DcmChannel : public Channel {
 
 		params.MON_REFRESH_RATE_MS = 500;
 
-		params.DAC_MAX = DAC_MAX;
-		params.ADC_MAX = ADC_MAX;
-
 		I_MAX_FOR_REMAP = 4.1667f;
 
 		params.U_RAMP_DURATION_MIN_VALUE = 0.002f;
@@ -215,18 +212,6 @@ struct DcmChannel : public Channel {
 
 	bool isInCvMode() override {
 		return !isInCcMode();
-	}
-
-	void adcMeasureUMon() override {
-	}
-
-	void adcMeasureIMon() override {
-	}
-
-	void adcMeasureMonDac() override {
-	}
-
-	void adcMeasureAll() override {
 	}
 
 	void setOutputEnable(bool enable, uint16_t tasks) override {

@@ -116,11 +116,6 @@ scpi_result_t scpi_cmd_diagnosticInformationAdcQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (!measureAllAdcValuesOnChannel(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
     char buffer[64] = { 0 };
 
     stringCopy(buffer, sizeof(buffer), "U_SET=");

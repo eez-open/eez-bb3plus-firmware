@@ -356,8 +356,6 @@ void init();
 
 void onThreadMessage(uint8_t type, uint32_t param);
 
-bool measureAllAdcValuesOnChannel(int channelIndex);
-
 void initChannels();
 bool testChannels();
 

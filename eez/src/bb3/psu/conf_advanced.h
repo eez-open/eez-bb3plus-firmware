@@ -49,9 +49,6 @@
 /// Name of the DAC chip.
 #define DAC_NAME "DAC8552"
 
-/// DAC chip resolution in number of bits.
-#define DAC_RES 16
-
 /// Allowed difference, in percentage, between DAC and ADC value during testing.
 #define DAC_TEST_TOLERANCE 4.0f
 
@@ -60,11 +57,6 @@
 
 /// Name of the ADC chip.
 #define ADC_NAME "ADS1120"
-
-/// ADC chip resolution in number of bits.
-#define ADC_RES 15
-
-#define ADC_READ_TIME_US 1800
 
 /// Maximum number of attempts to recover from ADC timeout before giving up.
 #define MAX_ADC_TIMEOUT_RECOVERY_ATTEMPTS 3

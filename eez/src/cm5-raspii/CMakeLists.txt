@@ -102,7 +102,6 @@ file(GLOB_RECURSE header_eez
 
 list (APPEND src_files ${src_eez} ${src_micropython})
 list (APPEND src_files
-    ./dib1-dcp405-plus.cpp
     ./layer_shell_display.cpp
     ./sysmcu.cpp
     ${LAYER_SHELL_PROTOCOL_SOURCE}

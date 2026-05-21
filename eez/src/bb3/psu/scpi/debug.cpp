@@ -233,15 +233,6 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
         }
     }
 
-#ifndef __EMSCRIPTEN__
-    for (int i = 0; i < CH_NUM; i++) {
-        if (!measureAllAdcValuesOnChannel(i)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-    }
-#endif
-
     for (int i = 0; i < CH_NUM; i++) {
         Channel &channel = Channel::get(i);
         channel.dumpDebugVariables(context);
