@@ -143,6 +143,9 @@ struct Sync {
     bool isVoltageWaveformActive();
     bool isCurrentWaveformActive();
 
+    bool isVoltageRampActive();
+    bool isCurrentRampActive();
+
     bool isRampActive();
 
 private:

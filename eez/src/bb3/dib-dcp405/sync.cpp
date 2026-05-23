@@ -168,12 +168,24 @@ bool Sync::isCurrentWaveformActive() {
 #endif
 }
 
-bool Sync::isRampActive() {
+bool Sync::isVoltageRampActive() {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	return m_txData.u_out.mode == OUTPUT_VALUE_MODE_RAMP || m_txData.i_out.mode == OUTPUT_VALUE_MODE_RAMP;
+	return m_txData.u_out.mode == OUTPUT_VALUE_MODE_RAMP;
 #else
 	return false;
 #endif
+}
+
+bool Sync::isCurrentRampActive() {
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+	return m_txData.i_out.mode == OUTPUT_VALUE_MODE_RAMP;
+#else
+	return false;
+#endif
+}
+
+bool Sync::isRampActive() {
+	return isVoltageRampActive() || isCurrentRampActive();
 }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)

@@ -305,8 +305,18 @@ struct DcpChannel : public Channel {
 			
 			// DAC
 			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				sync.setVoltage(uSet);
-				sync.setCurrent(iSet);
+				// ramp::executionStart() (psu/ramp.cpp) runs earlier in this same
+				// trigger-start call and, for a hardware ramp, already put this
+				// resource's OutputValue into RAMP mode via sync.setVoltageRamp()/
+				// setCurrentRamp(). Don't stomp that with a FIXED command at the
+				// (already-armed) set point here - DCP405+ would never see the
+				// ramp at all, just jump straight to the target value.
+				if (!sync.isVoltageRampActive()) {
+					sync.setVoltage(uSet);
+				}
+				if (!sync.isCurrentRampActive()) {
+					sync.setCurrent(iSet);
+				}
 			}
 
 			// Current range
