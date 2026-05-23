@@ -700,6 +700,7 @@ void Sync::tick() {
             m_CV_ACTIVE = (m_rxData.flags & DCP_FLAG_CV_ACTIVE) != 0U;
             m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
 			m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
+			m_RPOL = (m_rxData.flags & DCP_FLAG_RSENSE_ERR) == 0U;
 
             g_debugDIB1IoexpDiagFlags = m_rxData.ioexp_diag_flags;
             g_debugDIB1IoexpSpiErrorCount = m_rxData.ioexp_spi_error_count;
