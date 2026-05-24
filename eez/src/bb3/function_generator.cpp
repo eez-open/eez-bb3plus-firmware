@@ -60,15 +60,15 @@ namespace function_generator {
 ////////////////////////////////////////////////////////////////////////////////
 
 static EnumItem g_waveformEnumDefinition[] = {
-	{ WAVEFORM_DC, "\xc9 DC" },
-	{ WAVEFORM_SINE, "\xc3 Sine" },
-	{ WAVEFORM_HALF_RECTIFIED, "\xca Half rectified" },
-	{ WAVEFORM_FULL_RECTIFIED, "\xcb Full rectified" },
-	{ WAVEFORM_TRIANGLE, "\xc4 Triangle" },
-	{ WAVEFORM_SQUARE, "\xc5 Square" },
-	{ WAVEFORM_PULSE, "\xc6 Pulse" },
-	{ WAVEFORM_SAWTOOTH, "\xc7 Sawtooth" },
-	{ WAVEFORM_ARBITRARY, "\xc8 Arbitrary" },
+	{ WAVEFORM_DC, "\u00c9 DC" },
+	{ WAVEFORM_SINE, "\u00c3 Sine" },
+	{ WAVEFORM_HALF_RECTIFIED, "\u00ca Half rectified" },
+	{ WAVEFORM_FULL_RECTIFIED, "\u00cb Full rectified" },
+	{ WAVEFORM_TRIANGLE, "\u00c4 Triangle" },
+	{ WAVEFORM_SQUARE, "\u00c5 Square" },
+	{ WAVEFORM_PULSE, "\u00c6 Pulse" },
+	{ WAVEFORM_SAWTOOTH, "\u00c7 Sawtooth" },
+	{ WAVEFORM_ARBITRARY, "\u00c8 Arbitrary" },
 	{ 0, 0 }
 };
 
@@ -2245,8 +2245,7 @@ void data_function_generator_selected_item_label(DataOperationEnum operation, co
 			g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].absoluteResourceIndex,
 			slotIndex, subchannelIndex, resourceIndex
 		);
-		value = Value((int)((slotIndex << 6) | (subchannelIndex << 1) | resourceIndex),
-			g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex));
+		value = Value(g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex));
 	}
 }
 

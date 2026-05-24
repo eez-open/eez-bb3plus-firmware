@@ -666,10 +666,15 @@ void Sync::tick() {
 	m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
 	m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 	
-	g_debugDIB1IoexpDiagFlags = m_rxData.ioexp_diag_flags;
-	g_debugDIB1IoexpSpiErrorCount = m_rxData.ioexp_spi_error_count;
-	g_debugDIB1IoexpDiagExpected = m_rxData.ioexp_diag_expected;
-	g_debugDIB1IoexpDiagActual = m_rxData.ioexp_diag_actual;
+	static uint32_t last_tick;
+	uint32_t tick = millis();
+	if (tick - last_tick >= 500) {
+		g_debugDIB1IoexpDiagFlags = m_rxData.ioexp_diag_flags;
+		g_debugDIB1IoexpSpiErrorCount = m_rxData.ioexp_spi_error_count;
+		g_debugDIB1IoexpDiagExpected = m_rxData.ioexp_diag_expected;
+		g_debugDIB1IoexpDiagActual = m_rxData.ioexp_diag_actual;
+		last_tick = tick;
+	}
 
 	// if (!m_calConfLoaded) {
 	// 	uint32_t checksum = eez::crc32(

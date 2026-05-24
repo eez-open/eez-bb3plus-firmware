@@ -605,7 +605,7 @@ bool SelectFromEnumPage::calcSize() {
     }
 
     height = containerStyle->paddingTop + (numColumns == 2 ? (numItems + 1) / 2 : numItems) * itemHeight + containerStyle->paddingBottom;
-    if (height >rect.h) {
+    if (height > rect.h) {
         if (numColumns == 1) {
             return false;
         }

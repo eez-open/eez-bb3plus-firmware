@@ -7832,7 +7832,7 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
 
 #if 1
     snprintf(debug_info_str, 512, 
-        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\n\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u\ndib1_tick = %u per sec, wait_irq = %u per sec\nioexp_diag = %s, ioexp_spi_err = %u, expected = %02x, actual = %02x\n\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
+        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\n\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u\ndib1_tick = %u per sec, wait_irq = %u per sec\nDiagFlags = %u, SpiErrorCount = %u, DiagExpected = %u, DiagActual = %u\n\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
         g_last_touch_x, g_last_touch_y, g_last_touch_pressed,
         g_user_sw1 ? "USER_SW1" : "",
         g_user_sw2 ? "USER_SW2" : "",
@@ -7848,7 +7848,8 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
         (unsigned int)g_debugDIB1SpiError,
         (unsigned int)rate_debugDIB1Tick,
         (unsigned int)rate_debugDIB1WaitForIrq,
-        ioexp_diag_flags_str,
+        //ioexp_diag_flags_str,
+        (unsigned int)g_debugDIB1IoexpDiagFlags,
         (unsigned int)g_debugDIB1IoexpSpiErrorCount,
         (unsigned int)g_debugDIB1IoexpDiagExpected,
         (unsigned int)g_debugDIB1IoexpDiagActual,
