@@ -1390,10 +1390,9 @@
                   "data": "\"\\u00a1\"",
                   "style": {
                     "objID": "af249ce1-d006-489f-e8bf-5372434e7bb2",
-                    "useStyle": "encoder_cursor_14_enabled",
+                    "useStyle": "button_M",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "font": "Oswald17"
+                    "childStyles": []
                   },
                   "timeline": [],
                   "eventHandlers": [
@@ -1424,10 +1423,9 @@
                   "data": "\"\\u00b5\"",
                   "style": {
                     "objID": "a9f77bab-98e2-47bb-8a2a-62ca90da7d9e",
-                    "useStyle": "encoder_cursor_14_enabled",
+                    "useStyle": "button_M",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "font": "Oswald17"
+                    "childStyles": []
                   },
                   "timeline": [],
                   "eventHandlers": [
@@ -1457,11 +1455,10 @@
                   "customOutputs": [],
                   "data": "\"\\u00c2\"",
                   "style": {
-                    "objID": "59312c36-8741-47a2-99f9-37bfbebb97f1",
-                    "useStyle": "encoder_cursor_14_enabled",
+                    "objID": "0d02dd01-66c7-474e-a5d1-647fe8f8a1ee",
+                    "useStyle": "button_M",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "font": "Oswald17"
+                    "childStyles": []
                   },
                   "timeline": [],
                   "eventHandlers": [

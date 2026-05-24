@@ -83,7 +83,7 @@ typedef struct {
 	uint8_t ioexp_diag_actual;
 
     //eez::CalibrationConfiguration cal_conf;
-} __attribute__((packed)) DcpSpiPacket;
+} DcpSpiPacket;
 
 enum {
 	DCP_PACKET_SIZE = sizeof(DcpSpiPacket),

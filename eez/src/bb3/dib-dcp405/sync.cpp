@@ -26,8 +26,10 @@ extern float g_uSet[CH_MAX];
 extern float g_iSet[CH_MAX];
 #endif
 
+using namespace eez;
+using namespace eez::psu;
+
 void Sync::setVoltage(float value) {
-	using eez::psu::Channel;
     Channel &channel = Channel::get(channelIndex);
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
@@ -49,14 +51,12 @@ void Sync::setDacVoltage(uint16_t value) {
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-	using eez::psu::Channel;
     Channel &channel = Channel::get(channelIndex);
     g_uSet[channel.channelIndex] = eez::remap(value, (float)DAC_MIN, channel.params.U_MIN, (float)DAC_MAX, channel.params.U_MAX);
 #endif
 }
 
 void Sync::setCurrent(float value) {
-	using eez::psu::Channel;
 	Channel &channel = Channel::get(channelIndex);
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
@@ -85,7 +85,6 @@ void Sync::setDacCurrent(uint16_t value) {
 
 void Sync::setVoltageRamp(float delay, float duration, float triggerLevel) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	using eez::psu::Channel;
 	Channel &channel = Channel::get(channelIndex);
 
 	m_txData.u_out.mode = OUTPUT_VALUE_MODE_RAMP;
@@ -97,7 +96,6 @@ void Sync::setVoltageRamp(float delay, float duration, float triggerLevel) {
 
 void Sync::setCurrentRamp(float delay, float duration, float triggerLevel) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	using eez::psu::Channel;
 	Channel &channel = Channel::get(channelIndex);
 
 	m_txData.i_out.mode = OUTPUT_VALUE_MODE_RAMP;
@@ -109,7 +107,6 @@ void Sync::setCurrentRamp(float delay, float duration, float triggerLevel) {
 
 void Sync::setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	using eez::psu::Channel;
 	Channel &channel = Channel::get(channelIndex);
 
 	// DCP405+ (like the BB3+ software function generator) evaluates every
@@ -133,7 +130,6 @@ void Sync::setVoltageWaveform(eez::function_generator::Waveform waveform, float 
 
 void Sync::setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	using eez::psu::Channel;
 	Channel &channel = Channel::get(channelIndex);
 
 	// See the comment in setVoltageWaveform: DC's absolute level travels as

@@ -2368,7 +2368,7 @@ enum PagesEnum {
     PAGE_ID_DIB_MUX14D_RELAY_CYCLES = 175
 };
 
-extern const uint8_t assets[634391];
+extern const uint8_t assets[634399];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -4786,7 +4786,7 @@ enum PagesEnum {
     PAGE_ID_DIB_MUX14D_RELAY_CYCLES = 187
 };
 
-extern const uint8_t assets[932511];
+extern const uint8_t assets[935395];
 
 #endif
 
