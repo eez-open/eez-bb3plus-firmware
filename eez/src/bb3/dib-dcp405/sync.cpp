@@ -16,10 +16,9 @@ uint32_t g_debugDIB1Tick;
 uint32_t g_debugDIB1WaitForIrq;
 uint32_t g_debugDIB1SpiSuccess;
 uint32_t g_debugDIB1SpiError;
-uint8_t g_debugDIB1IoexpDiagFlags;
-uint8_t g_debugDIB1IoexpSpiErrorCount;
-uint8_t g_debugDIB1IoexpDiagExpected;
-uint8_t g_debugDIB1IoexpDiagActual;
+
+uint32_t g_debug_dib1_adc_sps_rate;
+uint32_t g_debug_dib1_spi_transfer_rate;
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 extern float g_uSet[CH_MAX];
@@ -666,15 +665,8 @@ void Sync::tick() {
 	m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
 	m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 	
-	static uint32_t last_tick;
-	uint32_t tick = millis();
-	if (tick - last_tick >= 500) {
-		g_debugDIB1IoexpDiagFlags = m_rxData.ioexp_diag_flags;
-		g_debugDIB1IoexpSpiErrorCount = m_rxData.ioexp_spi_error_count;
-		g_debugDIB1IoexpDiagExpected = m_rxData.ioexp_diag_expected;
-		g_debugDIB1IoexpDiagActual = m_rxData.ioexp_diag_actual;
-		last_tick = tick;
-	}
+	g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
+	g_debug_dib1_spi_transfer_rate = m_rxData.spi_transfer_rate;
 
 	// if (!m_calConfLoaded) {
 	// 	uint32_t checksum = eez::crc32(
@@ -703,10 +695,8 @@ void Sync::tick() {
 			m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 			m_RPOL = (m_rxData.flags & DCP_FLAG_RSENSE_ERR) == 0U;
 
-            g_debugDIB1IoexpDiagFlags = m_rxData.ioexp_diag_flags;
-            g_debugDIB1IoexpSpiErrorCount = m_rxData.ioexp_spi_error_count;
-            g_debugDIB1IoexpDiagExpected = m_rxData.ioexp_diag_expected;
-            g_debugDIB1IoexpDiagActual = m_rxData.ioexp_diag_actual;
+            g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
+            g_debug_dib1_spi_transfer_rate = m_rxData.spi_transfer_rate;
 
             // if (!m_calConfLoaded) {
             //     m_calConfLoaded = true;

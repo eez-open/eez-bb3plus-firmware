@@ -77,10 +77,8 @@ typedef struct {
     int32_t u_set;
 	int32_t i_set;
 
-    uint8_t ioexp_diag_flags;
-	uint8_t ioexp_spi_error_count;
-	uint8_t ioexp_diag_expected;
-	uint8_t ioexp_diag_actual;
+    uint32_t adc_sps_rate;
+    uint32_t spi_transfer_rate;
 
     //eez::CalibrationConfiguration cal_conf;
 } DcpSpiPacket;
@@ -90,7 +88,7 @@ enum {
 	SPI_TRANSFER_SIZE = sizeof(DcpSpiPacket) + 1
 };
 
-static_assert(sizeof(DcpSpiPacket) == 84, "DCP SPI packet layout changed");
+static_assert(sizeof(DcpSpiPacket) == 88, "DCP SPI packet layout changed");
 static_assert(offsetof(DcpSpiPacket, u_mon) == 64, "Unexpected DCP SPI flags layout");
 
 struct Sync {
@@ -192,7 +190,6 @@ extern uint32_t g_debugDIB1Tick;
 extern uint32_t g_debugDIB1WaitForIrq;
 extern uint32_t g_debugDIB1SpiSuccess;
 extern uint32_t g_debugDIB1SpiError;
-extern uint8_t g_debugDIB1IoexpDiagFlags;
-extern uint8_t g_debugDIB1IoexpSpiErrorCount;
-extern uint8_t g_debugDIB1IoexpDiagExpected;
-extern uint8_t g_debugDIB1IoexpDiagActual;
+
+extern uint32_t g_debug_dib1_adc_sps_rate;
+extern uint32_t g_debug_dib1_spi_transfer_rate;
