@@ -80,6 +80,8 @@ typedef struct {
     uint32_t adc_sps_rate;
     uint32_t spi_transfer_rate;
 
+    uint8_t buffer[106 * 2 * 2];
+
     //eez::CalibrationConfiguration cal_conf;
 } DcpSpiPacket;
 
@@ -88,7 +90,7 @@ enum {
 	SPI_TRANSFER_SIZE = sizeof(DcpSpiPacket) + 1
 };
 
-static_assert(sizeof(DcpSpiPacket) == 88, "DCP SPI packet layout changed");
+static_assert(sizeof(DcpSpiPacket) == 88 + 106 * 2 * 2, "DCP SPI packet layout changed");
 static_assert(offsetof(DcpSpiPacket, u_mon) == 64, "Unexpected DCP SPI flags layout");
 
 struct Sync {

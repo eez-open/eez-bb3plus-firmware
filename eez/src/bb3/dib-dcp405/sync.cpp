@@ -206,7 +206,7 @@ static const struct {
 	{ "/dev/spidev5.0", "/dev/gpiochip0", 19U, 27U }
 };
 
-#define SPI_SPEED_HZ (4687500U*2)
+#define SPI_SPEED_HZ (16000000U)
 #define RETRY_INTERVAL_MS 1000U
 
 static uint64_t monotonicMilliseconds() {
