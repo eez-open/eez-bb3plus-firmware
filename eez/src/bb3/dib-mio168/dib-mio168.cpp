@@ -46,6 +46,7 @@
 #include <bb3/psu/psu.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/calibration.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/dlog_record.h>
@@ -2305,7 +2306,7 @@ public:
         if (synchronized) {
 			for (int otherChannelIndex = 0; otherChannelIndex < numOtherChannels; otherChannelIndex++) {
 				int subchannelIndex = numPowerChannels + otherChannelIndex;
-				g_slots[slotIndex]->loadChannelCalibration(subchannelIndex, nullptr);
+				channel_dispatcher::loadChannelCalibration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, nullptr);
 			}
         }
     }
@@ -5443,7 +5444,7 @@ public:
     void apply() {
         for (int i = 0; i < 8; i++) {
             if (m_triggerMode[i] != m_triggerModeOrig[i]) {
-				g_slots[g_slotIndex]->setFunctionGeneratorResourceTriggerMode(DOUT_SUBCHANNEL_INDEX, i, m_triggerMode[i], nullptr);
+				channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{g_slotIndex, DOUT_SUBCHANNEL_INDEX}, i, m_triggerMode[i], nullptr);
             }
         }
     }
@@ -5956,7 +5957,7 @@ void Mio168Module::onHighPriorityThreadMessage(uint8_t type, uint32_t param) {
         channel.setCurrentRange(g_aoutDac7760ConfigurationPage.m_currentRange);
         channel.setVoltageRange(g_aoutDac7760ConfigurationPage.m_voltageRange);
 
-		g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(AoutDac7760ConfigurationPage::g_selectedChannelIndex, 0, g_aoutDac7760ConfigurationPage.m_triggerMode, nullptr);
+		channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, AoutDac7760ConfigurationPage::g_selectedChannelIndex}, 0, g_aoutDac7760ConfigurationPage.m_triggerMode, nullptr);
 
         if (channel.getValue() < channel.getMinValue()) {
             channel.setValue(channel.getMinValue());
@@ -5965,7 +5966,7 @@ void Mio168Module::onHighPriorityThreadMessage(uint8_t type, uint32_t param) {
         }
 
     } else if (type == PSU_MESSAGE_AOUT_DAC7563_CONFIGURE) {
-        g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(AoutDac7563ConfigurationPage::g_selectedChannelIndex, 0, g_aoutDac7563ConfigurationPage.m_triggerMode, nullptr);
+        channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, AoutDac7563ConfigurationPage::g_selectedChannelIndex}, 0, g_aoutDac7563ConfigurationPage.m_triggerMode, nullptr);
 	} else if (type == PSU_MESSAGE_DISK_DRIVE_OPERATION) {
         tick();
     }
@@ -5987,7 +5988,7 @@ const char *getPinLabel(int subchannelIndex, Cursor cursor) {
         const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
         const char *pinLabel = label + pinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
         if (!*pinLabel) {
-            pinLabel = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex) + pinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
+            pinLabel = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) + pinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
         }
         return pinLabel;
     } else {
@@ -6148,7 +6149,7 @@ void editPinLabel(int subchannelIndex) {
     const char *pinLabel = label + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
     const char *pinLabelOrDefault = pinLabel;
     if (!*pinLabelOrDefault) {
-        pinLabelOrDefault = g_slots[g_editLabelSlotIndex]->getDefaultChannelLabel(g_editSubchannelIndex) + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
+        pinLabelOrDefault = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{g_editLabelSlotIndex, g_editSubchannelIndex}) + g_editLabelPinIndex * (CHANNEL_LABEL_MAX_LENGTH + 1);
     }
 
     startTextKeypad(0, 
@@ -6323,7 +6324,7 @@ void action_dib_mio168_dout_show_function() {
 
 	int pin = cursor % 8;
 
-    g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(DOUT_SUBCHANNEL_INDEX, pin, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
+    channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, DOUT_SUBCHANNEL_INDEX}, pin, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
@@ -6366,7 +6367,7 @@ void data_dib_mio168_ain_label(DataOperationEnum operation, const WidgetCursor &
             if (*label) {
                 value = label;
             } else {
-                value = g_slots[slotIndex]->getDefaultChannelLabel(AIN_1_SUBCHANNEL_INDEX + ainChannelIndex);
+                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, AIN_1_SUBCHANNEL_INDEX + ainChannelIndex});
             }            
         } else {
             AinConfigurationPage *page = (AinConfigurationPage *)getPage(PAGE_ID_DIB_MIO168_AIN_CONFIGURATION);
@@ -7100,7 +7101,7 @@ void data_dib_mio168_aout_label(DataOperationEnum operation, const WidgetCursor 
             if (*label) {
                 value = label;
             } else {
-                value = g_slots[slotIndex]->getDefaultChannelLabel(AOUT_1_SUBCHANNEL_INDEX + subchannelIndex);
+                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, AOUT_1_SUBCHANNEL_INDEX + subchannelIndex});
             }            
         } else {
             int aoutChannelIndex;
@@ -7476,7 +7477,7 @@ void action_dib_mio168_aout_show_function() {
 		subchannelIndex = AOUT_1_SUBCHANNEL_INDEX + cursor % 4;
 	}
 
-	g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(subchannelIndex, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
+	channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
@@ -7504,7 +7505,7 @@ void data_dib_mio168_pwm_label(DataOperationEnum operation, const WidgetCursor &
             if (*label) {
                 value = label;
             } else {
-                value = g_slots[slotIndex]->getDefaultChannelLabel(PWM_1_SUBCHANNEL_INDEX + subchannelIndex);
+                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, PWM_1_SUBCHANNEL_INDEX + subchannelIndex});
             }            
         } else {
             value = getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(PWM_1_SUBCHANNEL_INDEX + subchannelIndex)});

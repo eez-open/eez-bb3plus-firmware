@@ -29,6 +29,7 @@
 
 #include <eez/core/debug.h>
 #include <bb3/index.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 
@@ -46,12 +47,11 @@ namespace bp3c {
 namespace comm {
 
 bool masterSynchro(int slotIndex) {
-    auto &slot = *g_slots[slotIndex];
-
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
     uint32_t start = millis();
 
-    uint8_t txBuffer[15] = { SPI_MASTER_SYNBYTE, (uint8_t)(slot.moduleRevision >> 8), (uint8_t)(slot.moduleRevision & 0xFF) };
+    auto moduleRevision = psu::channel_dispatcher::getModuleRevision(slotIndex);
+    uint8_t txBuffer[15] = { SPI_MASTER_SYNBYTE, (uint8_t)(moduleRevision >> 8), (uint8_t)(moduleRevision & 0xFF) };
     uint8_t rxBuffer[15];
 
     while (true) {
@@ -63,12 +63,13 @@ bool masterSynchro(int slotIndex) {
             spi::deselect(slotIndex);
 
             if (result == HAL_OK && rxBuffer[0] == SPI_SLAVE_SYNBYTE) {
-				slot.firmwareVersionAcquired = true;
-				slot.firmwareMajorVersion = rxBuffer[1];
-				slot.firmwareMinorVersion = rxBuffer[2];
-				slot.idw0 = (rxBuffer[3] << 24) | (rxBuffer[4] << 16) | (rxBuffer[5] << 8) | rxBuffer[6];
-				slot.idw1 = (rxBuffer[7] << 24) | (rxBuffer[8] << 16) | (rxBuffer[9] << 8) | rxBuffer[10];
-				slot.idw2 = (rxBuffer[11] << 24) | (rxBuffer[12] << 16) | (rxBuffer[13] << 8) | rxBuffer[14];
+				psu::channel_dispatcher::setFirmwareVersionAcquired(slotIndex, true);
+				psu::channel_dispatcher::setFirmwareMajorVersion(slotIndex, rxBuffer[1]);
+				psu::channel_dispatcher::setFirmwareMinorVersion(slotIndex, rxBuffer[2]);
+				uint32_t idw0 = (rxBuffer[3] << 24) | (rxBuffer[4] << 16) | (rxBuffer[5] << 8) | rxBuffer[6];
+				uint32_t idw1 = (rxBuffer[7] << 24) | (rxBuffer[8] << 16) | (rxBuffer[9] << 8) | rxBuffer[10];
+				uint32_t idw2 = (rxBuffer[11] << 24) | (rxBuffer[12] << 16) | (rxBuffer[13] << 8) | rxBuffer[14];
+				psu::channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
 				return true;
             }
         }
@@ -81,22 +82,18 @@ bool masterSynchro(int slotIndex) {
         osDelay(1);
     }
 
-    slot.firmwareVersionAcquired = true;
-    slot.firmwareMajorVersion = 0;
-    slot.firmwareMinorVersion = 0;
-    slot.idw0 = 0;
-    slot.idw1 = 0;
-    slot.idw2 = 0;
+    psu::channel_dispatcher::setFirmwareVersionAcquired(slotIndex, true);
+    psu::channel_dispatcher::setFirmwareMajorVersion(slotIndex, 0);
+    psu::channel_dispatcher::setFirmwareMinorVersion(slotIndex, 0);
+    psu::channel_dispatcher::setIdw(slotIndex, 0, 0, 0);
     return false;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || !defined(EEZ_BB3_PLUS_PORTING)
-    slot.firmwareVersionAcquired = true;
-    slot.firmwareMajorVersion = 1;
-    slot.firmwareMinorVersion = 0;
-    slot.idw0 = 0;
-    slot.idw1 = 0;
-    slot.idw2 = 0;
+    psu::channel_dispatcher::setFirmwareVersionAcquired(slotIndex, true);
+    psu::channel_dispatcher::setFirmwareMajorVersion(slotIndex, 1);
+    psu::channel_dispatcher::setFirmwareMinorVersion(slotIndex, 0);
+    psu::channel_dispatcher::setIdw(slotIndex, 0, 0, 0);
     return true;
 #endif
 }
@@ -111,7 +108,7 @@ TransferResult transfer(int slotIndex, uint8_t *output, uint8_t *input, uint32_t
     auto result = spi::transfer(slotIndex, output, input, bufferSize);
     spi::deselect(slotIndex);
 
-    if (g_slots[slotIndex]->spiCrcCalculationEnable) {
+    if (psu::channel_dispatcher::isSpiCrcCalculationEnabled(slotIndex)) {
         if (spi::handle[slotIndex]->ErrorCode == HAL_SPI_ERROR_CRC) {
             return TRANSFER_STATUS_CRC_ERROR;
         } else {

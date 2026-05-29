@@ -1097,8 +1097,6 @@ bool saveChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchanne
 }
 
 bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         CalibrationConfiguration calConf;
         channel_dispatcher::getCalibrationConfiguration(slotAndSubchannelIndex, calConf, nullptr);
@@ -1107,7 +1105,7 @@ bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
         return result;
     }
 
-    return g_slots[slotIndex]->saveChannelCalibration(subchannelIndex, nullptr);
+    return channel_dispatcher::saveChannelCalibration(slotAndSubchannelIndex, nullptr);
 }
 
 uint32_t readCounter(int slotIndex, int counterIndex) {

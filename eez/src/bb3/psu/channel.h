@@ -700,9 +700,6 @@ protected:
     ChannelHistory *channelHistory;
 
 private:
-    bool delayLowRippleCheck;
-    uint32_t outputEnableStartTime;
-    
     MaxCurrentLimitCause maxCurrentLimitCause;
 
     int reg_get_ques_isum_bit_mask_for_channel_protection_value(ProtectionValue &cpv);

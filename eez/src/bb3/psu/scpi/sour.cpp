@@ -1561,7 +1561,7 @@ scpi_result_t scpi_cmd_sourceVoltageMode(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
+        auto resourceType = channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
@@ -1603,7 +1603,7 @@ scpi_result_t scpi_cmd_sourceVoltageModeQ(scpi_t *context) {
     if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
 		resourceIndex = 0;
     } else {
-        auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
+        auto resourceType = channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
@@ -1663,7 +1663,7 @@ scpi_result_t scpi_cmd_sourceCurrentMode(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
+        auto resourceType = channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
@@ -1705,7 +1705,7 @@ scpi_result_t scpi_cmd_sourceCurrentModeQ(scpi_t *context) {
     if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
         resourceIndex = 1;
     } else {
-        auto resourceType = g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0);
+        auto resourceType = channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0);
         if (resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
             SourceMode mode;
             int err;
@@ -1728,7 +1728,7 @@ scpi_result_t scpi_cmd_sourceCurrentModeQ(scpi_t *context) {
 
     TriggerMode triggerMode;
     int err;
-	if (!g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceTriggerMode(slotAndSubchannelIndex->subchannelIndex, resourceIndex, triggerMode, &err)) {
+	if (!channel_dispatcher::getTriggerMode(*slotAndSubchannelIndex, resourceIndex, triggerMode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1770,7 +1770,7 @@ scpi_result_t scpi_cmd_sourceDigitalMode(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -1802,7 +1802,7 @@ scpi_result_t scpi_cmd_sourceDigitalModeQ(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -1811,7 +1811,7 @@ scpi_result_t scpi_cmd_sourceDigitalModeQ(scpi_t *context) {
 
     TriggerMode triggerMode;
     int err;
-	if (!g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceTriggerMode(slotAndSubchannelIndex->subchannelIndex, resourceIndex, triggerMode, &err)) {
+	if (!channel_dispatcher::getTriggerMode(*slotAndSubchannelIndex, resourceIndex, triggerMode, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -2557,7 +2557,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionShape(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-	if (g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2589,7 +2589,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionShapeQ(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex->slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex->subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(*slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2616,7 +2616,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionFrequency(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2639,7 +2639,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionFrequencyQ(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2666,7 +2666,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionPhaseshift(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2689,7 +2689,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionPhaseshiftQ(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2716,7 +2716,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionDuty(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}
@@ -2739,7 +2739,7 @@ scpi_result_t scpi_cmd_sourceDigitalFunctionDutyQ(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	if (g_slots[slotAndSubchannelIndex.slotIndex]->getFunctionGeneratorResourceType(slotAndSubchannelIndex.subchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(slotAndSubchannelIndex, 0) != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
 		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
 		return SCPI_RES_ERR;
 	}

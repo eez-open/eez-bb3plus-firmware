@@ -80777,6 +80777,7 @@
         },
         {
           "objID": "aabc411a-9a90-78df-f10b-4f84f475a549",
+          "id": 53,
           "name": "edit_value_S_left",
           "conditionalStyles": [],
           "childStyles": [],
@@ -81414,6 +81415,7 @@
         },
         {
           "objID": "febf697f-8fec-4c7c-52e9-9a4179d79b35",
+          "id": 54,
           "name": "option_toggle_L_center",
           "conditionalStyles": [],
           "childStyles": [],

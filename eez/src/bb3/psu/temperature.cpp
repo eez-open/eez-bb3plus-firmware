@@ -87,7 +87,7 @@ void tick() {
         }
 
         for (int i = 0; i < NUM_SLOTS; ++i) {
-            maxChannelTemperature = MAX(maxChannelTemperature, g_slots[i]->getMaxTemperature());
+            maxChannelTemperature = MAX(maxChannelTemperature, channel_dispatcher::getMaxTemperature(i));
         }
 
         // check if max_channel_temperature is too high

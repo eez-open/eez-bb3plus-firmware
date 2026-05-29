@@ -41,6 +41,7 @@
 #include <bb3/fs_driver.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/dlog_view.h>
@@ -470,7 +471,7 @@ void lowPriorityThreadOneIter() {
                 psu::gui::loadCustomLogo();
             } else if (type >= THREAD_MESSAGE_MODULE_SPECIFIC) {
                 int slotIndex = param & 0xff;
-                g_slots[slotIndex]->onLowPriorityThreadMessage(type, param);
+                psu::channel_dispatcher::onLowPriorityThreadMessage(slotIndex, type, param);
             }
             else if (type == THREAD_MESSAGE_FS_DRIVER_LINK) {
                 fs_driver::LinkDriver(param);
@@ -510,7 +511,7 @@ void lowPriorityThreadOneIter() {
 
         ontime::g_mcuCounter.tick();
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+            if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
                 ontime::g_moduleCounters[slotIndex].tick();
             }
         }

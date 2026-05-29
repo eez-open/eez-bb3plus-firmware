@@ -29,6 +29,7 @@
 #include <bb3/index.h>
 #include <eez/core/debug.h>
 #include <bb3/usb.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/sd_card.h>
 
 #if OPTION_DISPLAY
@@ -213,16 +214,16 @@ int getDiskDriveIndex(int iterationIndex, bool includeUsbMassStorageDevice) {
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
 
 DSTATUS DiskDriver_initialize(BYTE lun) {
-    return (DSTATUS)g_slots[lun]->diskDriveInitialize();
+    return (DSTATUS)psu::channel_dispatcher::diskDriveInitialize(lun);
 }
 
 DSTATUS DiskDriver_status(BYTE lun) {
-    return (DSTATUS)g_slots[lun]->diskDriveStatus();
+    return (DSTATUS)psu::channel_dispatcher::diskDriveStatus(lun);
 }
 
 DRESULT DiskDriver_read(BYTE lun, BYTE* buff, DWORD sector, UINT count) {
     for (UINT i = 0; i < count; i++) {
-        auto result = (DRESULT)g_slots[lun]->diskDriveRead(buff + i * 512, sector + i);
+        auto result = (DRESULT)psu::channel_dispatcher::diskDriveRead(lun, buff + i * 512, sector + i);
         if (result != RES_OK) {
             return result;
         }
@@ -232,7 +233,7 @@ DRESULT DiskDriver_read(BYTE lun, BYTE* buff, DWORD sector, UINT count) {
 
 DRESULT DiskDriver_write(BYTE lun, const BYTE* buff, DWORD sector, UINT count) {
     for (UINT i = 0; i < count; i++) {
-        auto result = (DRESULT)g_slots[lun]->diskDriveWrite((BYTE *)buff + i * 512, sector + i);
+        auto result = (DRESULT)psu::channel_dispatcher::diskDriveWrite(lun, (BYTE *)buff + i * 512, sector + i);
         if (result != RES_OK) {
             return result;
         }
@@ -241,7 +242,7 @@ DRESULT DiskDriver_write(BYTE lun, const BYTE* buff, DWORD sector, UINT count) {
 }
 
 DRESULT DiskDriver_ioctl(BYTE lun, BYTE cmd, void *buff) {
-    return (DRESULT)g_slots[lun]->diskDriveIoctl(cmd, (BYTE *)buff);
+    return (DRESULT)psu::channel_dispatcher::diskDriveIoctl(lun, cmd, (BYTE *)buff);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

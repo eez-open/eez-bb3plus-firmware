@@ -390,7 +390,7 @@ CalibrationValueType ChSettingsCalibrationEditPage::getCalibrationValueType() {
 
 void ChSettingsCalibrationEditPage::getCalibrationValueTypeInfo(char *text, int count) {
     const char *valueTypeDescription = m_calibrationValueType == CALIBRATION_VALUE_U ? "Voltage" : "Current";
-    const char *rangeDescription = g_slots[calibration::g_editor.slotAndSubchannelIndex.slotIndex]->getCalibrationValueRangeDescription(calibration::g_editor.slotAndSubchannelIndex.subchannelIndex);
+    const char *rangeDescription = channel_dispatcher::getCalibrationValueRangeDescription(SlotAndSubchannelIndex{calibration::g_editor.slotAndSubchannelIndex.slotIndex, calibration::g_editor.slotAndSubchannelIndex.subchannelIndex});
 
     if (rangeDescription) {
         snprintf(text, count, "%s [%s]", valueTypeDescription, rangeDescription);
@@ -837,7 +837,7 @@ CalibrationValueType ChSettingsCalibrationViewPage::getCalibrationValueType() {
 
 void ChSettingsCalibrationViewPage::getCalibrationValueTypeInfo(char *text, int count) {
     const char *valueTypeDescription = m_calibrationValueType == CALIBRATION_VALUE_U ? "Voltage" : "Current";
-    const char *rangeDescription = g_slots[calibration::g_viewer.slotAndSubchannelIndex.slotIndex]->getCalibrationValueRangeDescription(calibration::g_viewer.slotAndSubchannelIndex.subchannelIndex);
+    const char *rangeDescription = channel_dispatcher::getCalibrationValueRangeDescription(SlotAndSubchannelIndex{calibration::g_viewer.slotAndSubchannelIndex.slotIndex, calibration::g_viewer.slotAndSubchannelIndex.subchannelIndex});
 
     if (rangeDescription) {
         snprintf(text, count, "%s [%s]", valueTypeDescription, rangeDescription);
@@ -947,8 +947,8 @@ void data_channel_calibration_state(DataOperationEnum operation, const WidgetCur
             channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
             value = channel_dispatcher::isCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
         } else {
-            value = g_slots[hmi::g_selectedSlotIndex]->isVoltageCalibrationEnabled(hmi::g_selectedSubchannelIndex) ||
-            		g_slots[hmi::g_selectedSlotIndex]->isCurrentCalibrationEnabled(hmi::g_selectedSubchannelIndex);
+            value = channel_dispatcher::isVoltageCalibrationEnabled(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}) ||
+            		channel_dispatcher::isCurrentCalibrationEnabled(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
         }
     }
 }
@@ -964,7 +964,7 @@ void data_channel_calibration_date(DataOperationEnum operation, const WidgetCurs
             channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
             channel_dispatcher::getCalibrationDate(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, calibrationDate, nullptr);
         } else {
-            g_slots[hmi::g_selectedSlotIndex]->getCalibrationDate(hmi::g_selectedSubchannelIndex, calibrationDate, nullptr);
+            channel_dispatcher::getCalibrationDate(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}, calibrationDate, nullptr);
         }
 
         value = Value(calibrationDate, persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12 ? VALUE_TYPE_DATE_DMY : VALUE_TYPE_DATE_MDY);
@@ -982,7 +982,7 @@ void data_channel_calibration_remark(DataOperationEnum operation, const WidgetCu
             channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
             channel_dispatcher::getCalibrationRemark(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, calibrationRemark, nullptr);
         } else {
-            g_slots[hmi::g_selectedSlotIndex]->getCalibrationRemark(hmi::g_selectedSubchannelIndex, calibrationRemark, nullptr);
+            channel_dispatcher::getCalibrationRemark(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}, calibrationRemark, nullptr);
         }
 
         if (calibrationRemark) {
@@ -1105,9 +1105,9 @@ void data_calibration_point_set_value(DataOperationEnum operation, const WidgetC
         } else if (operation == DATA_OPERATION_SET) {
             editPage->setDacValue(value.getFloat());
         } else if (operation == DATA_OPERATION_IS_MICRO_AMPER_ALLOWED) {
-			value = g_slots[calibration::g_editor.slotAndSubchannelIndex.slotIndex]->isMicroAmperAllowed(calibration::g_editor.slotAndSubchannelIndex.subchannelIndex);
+			value = channel_dispatcher::isMicroAmperAllowedChannel(SlotAndSubchannelIndex{calibration::g_editor.slotAndSubchannelIndex.slotIndex, calibration::g_editor.slotAndSubchannelIndex.subchannelIndex});
 		} else if (operation == DATA_OPERATION_IS_AMPER_ALLOWED) {
-			value = g_slots[calibration::g_editor.slotAndSubchannelIndex.slotIndex]->isAmperAllowed(calibration::g_editor.slotAndSubchannelIndex.subchannelIndex);
+			value = channel_dispatcher::isAmperAllowedChannel(SlotAndSubchannelIndex{calibration::g_editor.slotAndSubchannelIndex.slotIndex, calibration::g_editor.slotAndSubchannelIndex.subchannelIndex});
 		}
     } else {
         auto viewPage = (ChSettingsCalibrationViewPage *)getPage(PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW);
@@ -1177,9 +1177,9 @@ void data_calibration_point_measured_value(DataOperationEnum operation, const Wi
         } else if (operation == DATA_OPERATION_SET) {
             editPage->setMeasuredValue(value.getFloat());
 		} else if (operation == DATA_OPERATION_IS_MICRO_AMPER_ALLOWED) {
-			value = g_slots[calibration::g_editor.slotAndSubchannelIndex.slotIndex]->isMicroAmperAllowed(calibration::g_editor.slotAndSubchannelIndex.subchannelIndex);
+			value = channel_dispatcher::isMicroAmperAllowedChannel(SlotAndSubchannelIndex{calibration::g_editor.slotAndSubchannelIndex.slotIndex, calibration::g_editor.slotAndSubchannelIndex.subchannelIndex});
 		} else if (operation == DATA_OPERATION_IS_AMPER_ALLOWED) {
-			value = g_slots[calibration::g_editor.slotAndSubchannelIndex.slotIndex]->isAmperAllowed(calibration::g_editor.slotAndSubchannelIndex.subchannelIndex);
+			value = channel_dispatcher::isAmperAllowedChannel(SlotAndSubchannelIndex{calibration::g_editor.slotAndSubchannelIndex.slotIndex, calibration::g_editor.slotAndSubchannelIndex.subchannelIndex});
 		}
     } else {
         auto viewPage = (ChSettingsCalibrationViewPage *)getPage(PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW);

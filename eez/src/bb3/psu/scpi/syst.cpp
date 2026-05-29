@@ -407,26 +407,26 @@ scpi_result_t scpi_cmd_systemSlotCountQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-Module *getModuleFromSlotIndexParam(scpi_t *context) {
+int getSlotIndexFromSlotIndexParam(scpi_t *context) {
     int32_t slotIndex;
     if (!SCPI_ParamInt(context, &slotIndex, TRUE)) {
-        return nullptr;
+        return -1;
     }
     if (slotIndex < 1 || slotIndex > NUM_SLOTS) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return nullptr;
+        return -1;
     }
-    return g_slots[slotIndex - 1];
+    return slotIndex - 1;
 }
 
 scpi_result_t scpi_cmd_systemSlotModelQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
-    if (module->moduleType != MODULE_TYPE_NONE) {
-        SCPI_ResultText(context, module->moduleName);
+    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        SCPI_ResultText(context, channel_dispatcher::getModuleName(slotIndex));
     } else {
         SCPI_ResultText(context, "");
     }
@@ -435,14 +435,15 @@ scpi_result_t scpi_cmd_systemSlotModelQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotVersionQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
-    if (module->moduleType != MODULE_TYPE_NONE) {
+    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
         char text[50];
-        snprintf(text, sizeof(text), "R%dB%d", (int)(module->moduleRevision >> 8), (int)(module->moduleRevision & 0xFF));
+        snprintf(text, sizeof(text), "R%dB%d", (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         SCPI_ResultText(context, text);
     } else {
         SCPI_ResultText(context, "");
@@ -452,14 +453,14 @@ scpi_result_t scpi_cmd_systemSlotVersionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotFirmwareQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
-    if (module->moduleType != MODULE_TYPE_NONE) {
+    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
         char text[50];
-        snprintf(text, sizeof(text), "%d.%d", (int)(module->firmwareMajorVersion), (int)(module->firmwareMinorVersion));
+        snprintf(text, sizeof(text), "%d.%d", (int)channel_dispatcher::getFirmwareMajorVersion(slotIndex), (int)channel_dispatcher::getFirmwareMinorVersion(slotIndex));
         SCPI_ResultText(context, text);
     } else {
         SCPI_ResultText(context, "");
@@ -469,8 +470,8 @@ scpi_result_t scpi_cmd_systemSlotFirmwareQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
@@ -479,25 +480,25 @@ scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    sendMessageToPsu(PSU_MESSAGE_SLOT_SET_ENABLED, (module->slotIndex << 8) | (enabled ? 1 : 0));
+    sendMessageToPsu(PSU_MESSAGE_SLOT_SET_ENABLED, (slotIndex << 8) | (enabled ? 1 : 0));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemSlotStateQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, module->enabled);
+    SCPI_ResultBool(context, channel_dispatcher::isModuleEnabled(slotIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
@@ -508,7 +509,7 @@ scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
     }
 
     int err;
-    if (!setModuleSerialInfo(module->slotIndex, serialStr, serialStrLen, &err)) {
+    if (!setModuleSerialInfo(slotIndex, serialStr, serialStrLen, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -517,13 +518,13 @@ scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotSnoQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
     char text[50];
-    getModuleSerialInfo(module->slotIndex, text);
+    getModuleSerialInfo(slotIndex, text);
     SCPI_ResultText(context, text);
 
     return SCPI_RES_OK;
@@ -644,7 +645,7 @@ scpi_result_t scpi_cmd_systemChannelModelQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, g_slots[slotAndSubchannelIndex.slotIndex]->moduleName);
+    SCPI_ResultText(context, channel_dispatcher::getModuleName(slotAndSubchannelIndex.slotIndex));
 
     return SCPI_RES_OK;
 }
@@ -655,9 +656,9 @@ scpi_result_t scpi_cmd_systemChannelVersionQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
+    auto moduleRevision = channel_dispatcher::getModuleRevision(slotAndSubchannelIndex.slotIndex);
     char text[50];
-    snprintf(text, sizeof(text), "R%dB%d", (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+    snprintf(text, sizeof(text), "R%dB%d", (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     SCPI_ResultText(context, text);
 
     return SCPI_RES_OK;
@@ -2077,7 +2078,7 @@ scpi_result_t scpi_cmd_systemRelayCyclesQ(scpi_t *context) {
 
     for (int i = 0; i < channelList.numChannels; i++) {
         uint32_t relayCycles;
-        if (!g_slots[channelList.channels[i].slotIndex]->getRelayCycles(channelList.channels[i].subchannelIndex, relayCycles, &err)) {
+        if (!channel_dispatcher::getRelayCycles(channelList.channels[i], relayCycles, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -2101,8 +2102,8 @@ bool getLabelFromParam(scpi_t *context, const char *&label, size_t &labelLength,
 }
 
 scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
@@ -2112,7 +2113,7 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = module->setLabel(label, labelLength);
+    auto err = channel_dispatcher::setLabel(slotIndex, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2126,13 +2127,13 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotLabelQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
     const char *label;
-    auto err = module->getLabel(label);
+    auto err = channel_dispatcher::getLabel(slotIndex, label);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2141,7 +2142,7 @@ scpi_result_t scpi_cmd_systemSlotLabelQ(scpi_t *context) {
     if (*label) {
         SCPI_ResultText(context, label);
     } else {
-        SCPI_ResultText(context, module->getDefaultLabel());
+        SCPI_ResultText(context, channel_dispatcher::getDefaultLabel(slotIndex));
     }
 
     return SCPI_RES_OK;
@@ -2161,8 +2162,8 @@ bool getColorFromParam(scpi_t *context, uint8_t &color) {
 }
 
 scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
@@ -2171,7 +2172,7 @@ scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = module->setColor(color);
+    auto err = channel_dispatcher::setColor(slotIndex, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2185,13 +2186,13 @@ scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotColorQ(scpi_t *context) {
-    auto module = getModuleFromSlotIndexParam(context);
-    if (!module) {
+    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
+    if (slotIndex == -1) {
         return SCPI_RES_ERR;
     }
 
     uint8_t color;
-    auto err = module->getColor(color);
+    auto err = channel_dispatcher::getColor(slotIndex, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2210,11 +2211,11 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, g_slots[slotAndSubchannelIndex.slotIndex]->getChannelLabelMaxLength(slotAndSubchannelIndex.subchannelIndex))) {
+    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelLabelMaxLength(slotAndSubchannelIndex))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[slotAndSubchannelIndex.slotIndex]->setChannelLabel(slotAndSubchannelIndex.subchannelIndex, label, labelLength);
+    auto err = channel_dispatcher::setChannelLabel(slotAndSubchannelIndex, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2236,7 +2237,7 @@ scpi_result_t scpi_cmd_systemChannelLabelQ(scpi_t *context) {
 
     for (int i = 0; i < channelList.numChannels; i++) {
         const char *label;
-        auto err = g_slots[channelList.channels[i].slotIndex]->getChannelLabel(channelList.channels[i].subchannelIndex, label);
+        auto err = channel_dispatcher::getChannelLabel(channelList.channels[i], label);
         if (err != SCPI_RES_OK) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
@@ -2245,7 +2246,7 @@ scpi_result_t scpi_cmd_systemChannelLabelQ(scpi_t *context) {
         if (*label) {
             SCPI_ResultText(context, label);
         } else {
-            SCPI_ResultText(context, g_slots[channelList.channels[i].slotIndex]->getDefaultChannelLabel(channelList.channels[i].subchannelIndex));
+            SCPI_ResultText(context, channel_dispatcher::getDefaultChannelLabel(channelList.channels[i]));
         }
     }
 
@@ -2263,7 +2264,7 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[slotAndSubchannelIndex.slotIndex]->setChannelColor(slotAndSubchannelIndex.subchannelIndex, color);
+    auto err = channel_dispatcher::setChannelColor(slotAndSubchannelIndex, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2283,7 +2284,7 @@ scpi_result_t scpi_cmd_systemChannelColorQ(scpi_t *context) {
     }
 
     uint8_t color;
-    auto err = g_slots[slotAndSubchannelIndex.slotIndex]->getChannelColor(slotAndSubchannelIndex.subchannelIndex, color);
+    auto err = channel_dispatcher::getChannelColor(slotAndSubchannelIndex, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2311,11 +2312,11 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, g_slots[slotAndSubchannelIndex.slotIndex]->getChannelPinLabelMaxLength(slotAndSubchannelIndex.subchannelIndex, pin))) {
+    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelPinLabelMaxLength(slotAndSubchannelIndex, pin))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[slotAndSubchannelIndex.slotIndex]->setChannelPinLabel(slotAndSubchannelIndex.subchannelIndex, pin, label, labelLength);
+    auto err = channel_dispatcher::setChannelPinLabel(slotAndSubchannelIndex, pin, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2344,7 +2345,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
 	}
 
     const char *label;
-    auto err = g_slots[slotAndSubchannelIndex.slotIndex]->getChannelPinLabel(slotAndSubchannelIndex.subchannelIndex, pin, label);
+    auto err = channel_dispatcher::getChannelPinLabel(slotAndSubchannelIndex, pin, label);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2353,7 +2354,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
     if (*label) {
         SCPI_ResultText(context, label);
     } else {
-        SCPI_ResultText(context, g_slots[slotAndSubchannelIndex.slotIndex]->getDefaultChannelPinLabel(slotAndSubchannelIndex.subchannelIndex, pin));
+        SCPI_ResultText(context, channel_dispatcher::getDefaultChannelPinLabel(slotAndSubchannelIndex, pin));
     }
 
     return SCPI_RES_OK;

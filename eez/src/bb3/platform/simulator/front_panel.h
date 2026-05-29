@@ -27,6 +27,8 @@ namespace gui {
 
 class FrontPanelAppContext : public AppContext {
 public:
+    FrontPanelAppContext();
+
     void stateManagment() override;
 
     int getLongTouchActionHook(const WidgetCursor &widgetCursor) override;

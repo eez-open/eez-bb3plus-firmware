@@ -40,6 +40,7 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/calibration.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/animations.h>
@@ -294,7 +295,7 @@ public:
         if (synchronized) {
 			for (int otherChannelIndex = 0; otherChannelIndex < numOtherChannels; otherChannelIndex++) {
 				int subchannelIndex = numPowerChannels + otherChannelIndex;
-				g_slots[slotIndex]->loadChannelCalibration(subchannelIndex, nullptr);
+				channel_dispatcher::loadChannelCalibration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, nullptr);
 			}
         }
     }
@@ -1687,14 +1688,14 @@ void data_dib_smx46_aout_label(DataOperationEnum operation, const WidgetCursor &
 			if (*label) {
 				value = label;
 			} else {
-				value = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			}
 		} else {
-			const char *label = ((Smx46Module *)g_slots[slotIndex])->getChannelLabel(subchannelIndex);
+			const char *label = channel_dispatcher::getChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			if (*label) {
 				value = label;
 			} else {
-				value = ((Smx46Module *)g_slots[slotIndex])->getDefaultChannelLabel(subchannelIndex);
+				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			}
 		}
     }
@@ -1776,7 +1777,7 @@ static void onSetTriggerMode(uint16_t value) {
 	popPage();
 
 	int err;
-	if (!g_slots[g_aoutConfigurationPage.g_slotIndex]->setFunctionGeneratorResourceTriggerMode(g_aoutConfigurationPage.g_subchannelIndex, 0, (TriggerMode)value, &err)) {
+	if (!channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, (TriggerMode)value, &err)) {
 		g_psuAppContext.errorMessage("Too many function generator resources");
 	}
 }
@@ -1793,7 +1794,7 @@ void action_dib_smx46_aout_select_trigger_mode() {
 }
 
 void action_dib_smx46_aout_show_function() {
-	g_slots[g_aoutConfigurationPage.g_slotIndex]->setFunctionGeneratorResourceTriggerMode(g_aoutConfigurationPage.g_subchannelIndex, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
+	channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 

@@ -502,9 +502,10 @@ void dumpCatalog(scpi_t *context, bool dumpIndex) {
     }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        Module *module = g_slots[slotIndex];
-        for (int relativeChannelIndex = module->numPowerChannels; relativeChannelIndex < module->numPowerChannels + module->numOtherChannels; relativeChannelIndex++) {
-            int subchannelIndex = module->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
+        auto numPowerChannels = channel_dispatcher::getNumPowerChannels(slotIndex);
+        auto numOtherChannels = channel_dispatcher::getNumOtherChannels(slotIndex);
+        for (int relativeChannelIndex = numPowerChannels; relativeChannelIndex < numPowerChannels + numOtherChannels; relativeChannelIndex++) {
+            int subchannelIndex = channel_dispatcher::getSubchannelIndexFromRelativeChannelIndex(slotIndex, relativeChannelIndex);
 
             char channelStr[20];
             snprintf(channelStr, sizeof(channelStr), "(@%d%02d)", slotIndex + 1, subchannelIndex + 1);

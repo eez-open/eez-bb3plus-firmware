@@ -168,14 +168,14 @@ scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
         SCPI_ResultText(context, buffer);
 
         bool isPower = channel_dispatcher::isPowerChannel(slotAndSubchannelIndex);
-        bool voltageCalExists = isPower ? channel_dispatcher::isVoltageCalibrationExists(slotAndSubchannelIndex) : g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
+        bool voltageCalExists = channel_dispatcher::isVoltageCalibrationExists(slotAndSubchannelIndex);
 
         if (isPower && channel_dispatcher::hasSupportForCurrentDualRange(slotAndSubchannelIndex)) {
             printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
             printCalibrationParameters(context, UNIT_AMPER, 0, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0), calConf.i[0]);
             printCalibrationParameters(context, UNIT_AMPER, 1, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 1), calConf.i[1]);
         } else {
-            bool currentCalExists = isPower ? channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0) : g_slots[slotAndSubchannelIndex.slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
+            bool currentCalExists = isPower ? channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0) : channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex);
             printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
             printCalibrationParameters(context, UNIT_AMPER, -1, currentCalExists, calConf.i[0]);
         }

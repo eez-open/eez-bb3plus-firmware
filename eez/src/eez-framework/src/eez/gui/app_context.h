@@ -33,6 +33,8 @@ class AppContext {
     friend struct AppViewWidgetState;
 
 public:
+    int app_context_id;
+
 	Rect rect;
 
     AppContext();

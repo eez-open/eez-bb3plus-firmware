@@ -19,9 +19,11 @@
 #pragma once
 
 
+#include <bb3/psu/psu.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temp_sensor.h>
 #include <bb3/psu/channel.h>
+#include <bb3/index.h>
 
 namespace eez {
 
@@ -71,6 +73,7 @@ bool isListActive(SlotAndSubchannelIndex slotAndSubchannelIndex);
 bool getCurrentDwellTime(SlotAndSubchannelIndex slotAndSubchannelIndex, int32_t &remaining, uint32_t &total);
 const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex);
 bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err);
+bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &isRouteOpen, int *err);
 bool isPowerChannel(SlotAndSubchannelIndex slotAndSubchannelIndex);
 bool getSlotAndSubchannelIndexFromChannelIndex(int channelIndex, int &slotIndex, int &subchannelIndex);
 
@@ -309,6 +312,7 @@ bool getMeasuredCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float &va
 ////////////////////////////////////////////////////////////////////////////////
 
 bool outputEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable, int *err);  // DCM220, DCM224, DCP405 and MIO168
+int getNumFunctionGeneratorResources(SlotAndSubchannelIndex slotAndSubchannelIndex); // DCM220, DCM224, DCP405, MIO168 and SMX46
 bool getTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode &mode, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
 bool setTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode mode, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
 bool routeOpen(ChannelList channelList, int *err);  // MUX14D, PREL6 and SMX46
@@ -326,7 +330,9 @@ bool setSourcePwmFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, float 
 bool getSourcePwmDuty(SlotAndSubchannelIndex slotAndSubchannelIndex, float &duty, int *err);  // DCM224 and MIO168
 bool setSourcePwmDuty(SlotAndSubchannelIndex slotAndSubchannelIndex, float duty, int *err);  // DCM224 and MIO168
 bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405 and MIO168
+bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &enabled, int *err);
 bool isVoltageCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405, MIO168 and SMX46
+bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex);  // general existence check (no current range)
 bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t currentRange);  // DCM220, DCM224, DCP405 and MIO168
 const char *getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
 const char *getChannelLabelOrDefault(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
@@ -338,6 +344,163 @@ bool getCalibrationRemark(SlotAndSubchannelIndex slotAndSubchannelIndex, const c
 bool getCalibrationDate(SlotAndSubchannelIndex slotAndSubchannelIndex, uint32_t &date, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
 bool isMicroAmperAllowedChannel(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405 and MIO168
 bool isAmperAllowedChannel(SlotAndSubchannelIndex slotAndSubchannelIndex);  // DCM220, DCM224, DCP405 and MIO168
+
+////////////////////////////////////////////////////////////////////////////////
+// Function generator resource info (not per-resource trigger mode - see getTriggerMode/
+// setTriggerMode above, which already forward to
+// getFunctionGeneratorResourceTriggerMode/setFunctionGeneratorResourceTriggerMode).
+////////////////////////////////////////////////////////////////////////////////
+
+void getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues = nullptr);
+void getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues = nullptr);
+const char *getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+FunctionGeneratorResourceType getFunctionGeneratorResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+
+////////////////////////////////////////////////////////////////////////////////
+// Calibration (per subchannel).
+////////////////////////////////////////////////////////////////////////////////
+
+bool loadChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err);
+bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err);
+void enableVoltageCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
+void enableCurrentCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
+bool isVoltageCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);
+bool isCurrentCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);
+void getDefaultCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationValueType type, unsigned int &numPoints, float *&points);
+bool calibrationReadAdcValue(SlotAndSubchannelIndex slotAndSubchannelIndex, float &adcValue, int *err);
+bool calibrationMeasure(SlotAndSubchannelIndex slotAndSubchannelIndex, float &measuredValue, int *err);
+CalibrationValueType getCalibrationValueType(SlotAndSubchannelIndex slotAndSubchannelIndex);
+bool isCalibrationValueSource(SlotAndSubchannelIndex slotAndSubchannelIndex);
+void initChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex);
+void startChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex);
+void stopChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex);
+unsigned int getMaxCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex);
+bool isConstantVoltageMode(SlotAndSubchannelIndex slotAndSubchannelIndex);
+const char *getCalibrationValueRangeDescription(SlotAndSubchannelIndex slotAndSubchannelIndex);
+
+////////////////////////////////////////////////////////////////////////////////
+// Dlog resources (per subchannel) and dlog start/stop (per slot).
+////////////////////////////////////////////////////////////////////////////////
+
+int getNumDlogResources(SlotAndSubchannelIndex slotAndSubchannelIndex);
+DlogResourceType getDlogResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+dlog_file::DataType getDlogResourceDataType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+double getDlogResourceTransformOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+double getDlogResourceTransformScale(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+const char *getDlogResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+float getDlogResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+bool isDlogPeriodAllowed(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float period);
+void onStartDlog(int slotIndex);
+void onStopDlog(int slotIndex);
+
+////////////////////////////////////////////////////////////////////////////////
+// Subchannel addressing/labels (per subchannel).
+////////////////////////////////////////////////////////////////////////////////
+
+size_t getChannelLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex);
+bool isValidSubchannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex);
+eez_err_t getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *&label);
+eez_err_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &color);
+bool getRelayCycles(SlotAndSubchannelIndex slotAndSubchannelIndex, uint32_t &relayCycles, int *err);
+size_t getChannelPinLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin);
+const char *getDefaultChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin);
+eez_err_t getChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *&label);
+eez_err_t setChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *label, int length = -1);
+
+////////////////////////////////////////////////////////////////////////////////
+// Switch matrix (implemented only by SMX46; row/column index, not subchannel-addressed).
+////////////////////////////////////////////////////////////////////////////////
+
+bool getSwitchMatrixNumRows(int slotIndex, int &numRows, int *err);
+bool setSwitchMatrixRowLabel(int slotIndex, int rowIndex, const char *label, int *err);
+bool getSwitchMatrixRowLabel(int slotIndex, int rowIndex, char *label, size_t labelLength, int *err);
+bool getSwitchMatrixNumColumns(int slotIndex, int &numColumns, int *err);
+bool setSwitchMatrixColumnLabel(int slotIndex, int columnIndex, const char *label, int *err);
+bool getSwitchMatrixColumnLabel(int slotIndex, int columnIndex, char *label, size_t labelLength, int *err);
+
+////////////////////////////////////////////////////////////////////////////////
+// Slot-level (module) operations - no subchannel involved. These cover module
+// identity/lifecycle, GUI, profile, disk driver glue, and bootloader/transport
+// plumbing that used to reach directly into g_slots[slotIndex] from outside
+// channel_dispatcher.
+////////////////////////////////////////////////////////////////////////////////
+
+uint16_t getModuleType(int slotIndex);
+const char *getModuleName(int slotIndex);
+const char *getModuleBrand(int slotIndex);
+FlashMethod getFlashMethod(int slotIndex);
+bool isSpiCrcCalculationEnabled(int slotIndex);
+uint32_t getSpiBaudRatePrescaler(int slotIndex);
+uint8_t getNumPowerChannels(int slotIndex);
+uint8_t getNumOtherChannels(int slotIndex);
+bool isFirmwareInstalled(int slotIndex);
+void setFirmwareInstalled(int slotIndex, bool value);
+uint16_t getModuleRevision(int slotIndex);
+void setModuleRevision(int slotIndex, uint16_t moduleRevision);
+bool isModuleEnabled(int slotIndex);
+void setModuleEnabledField(int slotIndex, bool enabled);
+void setEnabled(int slotIndex, bool value);
+void setSlotIndexField(int slotIndex);
+void boot(int slotIndex);
+void tick(int slotIndex);
+void writeUnsavedData(int slotIndex);
+void onPowerDown(int slotIndex);
+void resync(int slotIndex);
+void onSpiIrq(int slotIndex);
+void onSpiDmaTransferCompleted(int slotIndex, int status);
+void initChannels(int slotIndex);
+void resetConfiguration(int slotIndex);
+void onLowPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
+void onHighPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
+eez::gui::Page *getPageFromId(int slotIndex, int pageId);
+void animatePageAppearance(int slotIndex, int previousPageId, int activePageId);
+int getSlotView(int slotIndex, SlotViewType slotViewType, int cursor);
+int getSlotSettingsPageId(int slotIndex);
+int getLabelsAndColorsPageId(int slotIndex);
+TestResult getTestResult(int slotIndex);
+void setTestResult(int slotIndex, TestResult testResult);
+void setIdw(int slotIndex, uint32_t idw0, uint32_t idw1, uint32_t idw2);
+uint32_t getIdw0(int slotIndex);
+uint32_t getIdw1(int slotIndex);
+uint32_t getIdw2(int slotIndex);
+uint8_t getFirmwareMajorVersion(int slotIndex);
+uint8_t getFirmwareMinorVersion(int slotIndex);
+bool isFirmwareVersionAcquired(int slotIndex);
+void setFirmwareVersionAcquired(int slotIndex, bool value);
+bool isFirmwareBasedModule(int slotIndex);
+void setFirmwareMajorVersion(int slotIndex, uint8_t value);
+void setFirmwareMinorVersion(int slotIndex, uint8_t value);
+void resetProfileToDefaults(int slotIndex, uint8_t *buffer);
+void getProfileParameters(int slotIndex, uint8_t *buffer);
+void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int recallOptions);
+bool getProfileOutputEnable(int slotIndex, uint8_t *buffer);
+float getProfileUSet(int slotIndex, uint8_t *buffer);
+float getProfileISet(int slotIndex, uint8_t *buffer);
+void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer);
+void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer);
+void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
+bool testAutoRecallValuesMatch(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t *bufferRecall, uint8_t *bufferDefault);
+float getMaxTemperature(int slotIndex);
+bool measureTemperature(SlotAndSubchannelIndex slotAndSubchannelIndex, float &temperature, int *err);
+int diskDriveInitialize(int slotIndex);
+int diskDriveStatus(int slotIndex);
+int diskDriveRead(int slotIndex, uint8_t *buff, uint32_t sector);
+int diskDriveWrite(int slotIndex, uint8_t *buff, uint32_t sector);
+int diskDriveIoctl(int slotIndex, uint8_t cmd, void *buff);
+const char *getLabelOrDefault(int slotIndex);
+const char *getDefaultLabel(int slotIndex);
+const char *getLabel(int slotIndex);
+eez_err_t getLabel(int slotIndex, const char *&label);
+uint8_t getColor(int slotIndex);
+eez_err_t getColor(int slotIndex, uint8_t &color);
+eez_err_t setLabel(int slotIndex, const char *label, int length = -1);
+eez_err_t setColor(int slotIndex, uint8_t color);
+int getNumSubchannels(int slotIndex);
+int getSubchannelIndexFromRelativeChannelIndex(int slotIndex, int relativeChannelIndex);
+const char *getPinoutFile(int slotIndex);
+void copyTo(int slotIndex, int destSlotIndex);
+bool isCopyToAvailable(int slotIndex);
+bool isResyncSupported(int slotIndex);
 
 } // namespace channel_dispatcher
 } // namespace psu

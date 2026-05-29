@@ -73,7 +73,7 @@ void Value::reset() {
             points = params->I_LOW_RANGE_CAL_POINTS;
         }
     } else {
-        g_slots[editor.slotAndSubchannelIndex.slotIndex]->getDefaultCalibrationPoints(editor.slotAndSubchannelIndex.subchannelIndex, type, configuration.numPoints, points);
+        channel_dispatcher::getDefaultCalibrationPoints(SlotAndSubchannelIndex{editor.slotAndSubchannelIndex.slotIndex, editor.slotAndSubchannelIndex.subchannelIndex}, type, configuration.numPoints, points);
     }
 
     for (unsigned int i = 0; i < configuration.numPoints; i++) {
@@ -146,7 +146,7 @@ bool Value::readAdcValue(float &adcValue, int *err) {
             channel_dispatcher::getIValue(SlotAndSubchannelIndex{editor.slotAndSubchannelIndex.slotIndex, editor.slotAndSubchannelIndex.subchannelIndex})->mon_last;
     	return true;
     }
-    return g_slots[editor.slotAndSubchannelIndex.slotIndex]->calibrationReadAdcValue(editor.slotAndSubchannelIndex.subchannelIndex, adcValue, err);
+    return channel_dispatcher::calibrationReadAdcValue(SlotAndSubchannelIndex{editor.slotAndSubchannelIndex.slotIndex, editor.slotAndSubchannelIndex.subchannelIndex}, adcValue, err);
 }
 
 bool Value::checkValueAndAdc(float value, float adc) {
@@ -167,7 +167,7 @@ bool Value::checkValueAndAdc(float value, float adc) {
             return false;
         }
 
-        if (g_slots[editor.slotAndSubchannelIndex.slotIndex]->moduleType != MODULE_TYPE_DCM220 && g_slots[editor.slotAndSubchannelIndex.slotIndex]->moduleType != MODULE_TYPE_DCM224) {
+        if (channel_dispatcher::getModuleType(editor.slotAndSubchannelIndex.slotIndex) != MODULE_TYPE_DCM220 && channel_dispatcher::getModuleType(editor.slotAndSubchannelIndex.slotIndex) != MODULE_TYPE_DCM224) {
             diff = fabsf(dac - adc);
             if (diff > allowedDiff) {
                 DebugTrace("ADC check failed: level=%f, adc=%f, diff=%f, allowedDiff=%f\n", dac, adc, diff, allowedDiff);
@@ -215,7 +215,7 @@ bool Value::checkPoints() {
 }
 
 bool Value::measure(float &measuredValue, int *err) {
-    return g_slots[editor.slotAndSubchannelIndex.slotIndex]->calibrationMeasure(editor.slotAndSubchannelIndex.subchannelIndex, measuredValue, err);
+    return channel_dispatcher::calibrationMeasure(SlotAndSubchannelIndex{editor.slotAndSubchannelIndex.slotIndex, editor.slotAndSubchannelIndex.subchannelIndex}, measuredValue, err);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -231,7 +231,7 @@ CalibrationValueType CalibrationBase::getInitialCalibrationValueType() {
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         return CALIBRATION_VALUE_U;
     } else {
-        return g_slots[slotAndSubchannelIndex.slotIndex]->getCalibrationValueType(slotAndSubchannelIndex.subchannelIndex);
+        return channel_dispatcher::getCalibrationValueType(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
     }
 }
 
@@ -245,18 +245,18 @@ CalibrationValueType CalibrationBase::getCalibrationValueType() {
         auto viewPage = (eez::psu::gui::ChSettingsCalibrationViewPage *)eez::psu::gui::getPage(eez::gui::PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW);
         return viewPage->getCalibrationValueType();
     }
-	return g_slots[slotAndSubchannelIndex.slotIndex]->getCalibrationValueType(slotAndSubchannelIndex.subchannelIndex);
+	return channel_dispatcher::getCalibrationValueType(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 }
 
 bool CalibrationBase::isCalibrationValueSource() {
-    return g_slots[slotAndSubchannelIndex.slotIndex]->isCalibrationValueSource(slotAndSubchannelIndex.subchannelIndex);
+    return channel_dispatcher::isCalibrationValueSource(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 }
 
 bool CalibrationBase::isCalibrationExists() {
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         return channel_dispatcher::isCalibrationExists(slotAndSubchannelIndex);
     } else {
-        return g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex) || g_slots[slotAndSubchannelIndex.slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex.subchannelIndex);
+        return channel_dispatcher::isVoltageCalibrationExists(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}) || channel_dispatcher::isCurrentCalibrationExists(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
     }
 }
 
@@ -335,7 +335,7 @@ float CalibrationBase::getDacValue(CalibrationValueType valueType) {
 void CalibrationEditor::doStart() {
     trigger::abort();
 
-    g_slots[slotAndSubchannelIndex.slotIndex]->initChannelCalibration(slotAndSubchannelIndex.subchannelIndex);
+    channel_dispatcher::initChannelCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 
     bool isPower = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 
@@ -345,7 +345,7 @@ void CalibrationEditor::doStart() {
         channel_dispatcher::setCurrent(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getIValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex})->min);
         m_savedCurrentRangeSelectionMode = channel_dispatcher::getCurrentRangeSelectionMode(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
     } else {
-        g_slots[slotAndSubchannelIndex.slotIndex]->outputEnable(slotAndSubchannelIndex.subchannelIndex, false, nullptr);
+        channel_dispatcher::outputEnable(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, false, nullptr);
         channel_dispatcher::setVoltage(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getVoltageMinValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}), nullptr);
         channel_dispatcher::setCurrent(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getCurrentMinValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}), nullptr);
     }
@@ -367,12 +367,12 @@ void CalibrationEditor::doStart() {
 
         m_maxCalibrationPoints = MAX_CALIBRATION_POINTS;
     } else {
-        g_slots[slotAndSubchannelIndex.slotIndex]->enableVoltageCalibration(slotAndSubchannelIndex.subchannelIndex, false);
-        g_slots[slotAndSubchannelIndex.slotIndex]->enableCurrentCalibration(slotAndSubchannelIndex.subchannelIndex, false);
-        g_slots[slotAndSubchannelIndex.slotIndex]->outputEnable(slotAndSubchannelIndex.subchannelIndex, true, nullptr);
-        g_slots[slotAndSubchannelIndex.slotIndex]->startChannelCalibration(slotAndSubchannelIndex.subchannelIndex);
+        channel_dispatcher::enableVoltageCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, false);
+        channel_dispatcher::enableCurrentCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, false);
+        channel_dispatcher::outputEnable(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, true, nullptr);
+        channel_dispatcher::startChannelCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 
-        m_maxCalibrationPoints = g_slots[slotAndSubchannelIndex.slotIndex]->getMaxCalibrationPoints(slotAndSubchannelIndex.subchannelIndex);;
+        m_maxCalibrationPoints = channel_dispatcher::getMaxCalibrationPoints(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});;
     }
 
     m_voltageValue.reset();
@@ -430,17 +430,17 @@ void CalibrationEditor::stop() {
         channel_dispatcher::setCurrent(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getIValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex})->min);
         channel_dispatcher::setCurrentRangeSelectionMode(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, m_savedCurrentRangeSelectionMode);
     } else {
-        if (g_slots[slotAndSubchannelIndex.slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex.subchannelIndex)) {
-            g_slots[slotAndSubchannelIndex.slotIndex]->enableVoltageCalibration(slotAndSubchannelIndex.subchannelIndex, true);
+        if (channel_dispatcher::isVoltageCalibrationExists(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex})) {
+            channel_dispatcher::enableVoltageCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, true);
         }
 
-        if (g_slots[slotAndSubchannelIndex.slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex.subchannelIndex)) {
-            g_slots[slotAndSubchannelIndex.slotIndex]->enableCurrentCalibration(slotAndSubchannelIndex.subchannelIndex, true);
+        if (channel_dispatcher::isCurrentCalibrationExists(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex})) {
+            channel_dispatcher::enableCurrentCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, true);
         }
 
-        g_slots[slotAndSubchannelIndex.slotIndex]->stopChannelCalibration(slotAndSubchannelIndex.subchannelIndex);
+        channel_dispatcher::stopChannelCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 
-        g_slots[slotAndSubchannelIndex.slotIndex]->outputEnable(slotAndSubchannelIndex.subchannelIndex, false, nullptr);
+        channel_dispatcher::outputEnable(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, false, nullptr);
         channel_dispatcher::setVoltage(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getVoltageMinValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}), nullptr);
         channel_dispatcher::setCurrent(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}, channel_dispatcher::getCurrentMinValue(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex}), nullptr);
     }
@@ -459,7 +459,7 @@ ChannelMode CalibrationEditor::getChannelMode() {
         return channel_dispatcher::getMode(slotAndSubchannelIndex);
     }
 
-    if (g_slots[slotAndSubchannelIndex.slotIndex]->isConstantVoltageMode(slotAndSubchannelIndex.subchannelIndex)) {
+    if (channel_dispatcher::isConstantVoltageMode(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex})) {
         return CHANNEL_MODE_CV;
     }
 
@@ -713,22 +713,20 @@ void CalibrationViewer::start(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     slotAndSubchannelIndex.slotIndex = slotIndex;
     slotAndSubchannelIndex.subchannelIndex = subchannelIndex;
 
-    g_slots[slotAndSubchannelIndex.slotIndex]->initChannelCalibration(slotAndSubchannelIndex.subchannelIndex);
+    channel_dispatcher::initChannelCalibration(SlotAndSubchannelIndex{slotAndSubchannelIndex.slotIndex, slotAndSubchannelIndex.subchannelIndex});
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 bool clear(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     CalibrationConfiguration calConf;
     clearCalibrationConf(&calConf);
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
         channel_dispatcher::calibrationEnable(slotAndSubchannelIndex, false);
     } else {
-        g_slots[slotIndex]->enableVoltageCalibration(subchannelIndex, false);
-        g_slots[slotIndex]->enableCurrentCalibration(subchannelIndex, false);
+        channel_dispatcher::enableVoltageCalibration(slotAndSubchannelIndex, false);
+        channel_dispatcher::enableCurrentCalibration(slotAndSubchannelIndex, false);
     }
 
     if (!channel_dispatcher::setCalibrationConfiguration(slotAndSubchannelIndex, calConf, err)) {

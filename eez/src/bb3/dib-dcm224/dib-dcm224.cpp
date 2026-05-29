@@ -383,7 +383,7 @@ struct DcmChannel : public Channel {
 
     float readTemperature() override {
 #if defined(EEZ_PLATFORM_STM32)
-        if (g_slots[slotAndSubchannelIndex.slotIndex]->moduleRevision == MODULE_REVISION_DCM224_R3B1) {
+        if (channel_dispatcher::getModuleRevision(slotAndSubchannelIndex.slotIndex) == MODULE_REVISION_DCM224_R3B1) {
             return 25.0f + (isOutputEnabled() ? 5 * i.set : 0.0f);
         }
         return temperature;
@@ -403,7 +403,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmEnabled = enabled;
 					}
@@ -419,7 +419,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmFrequency = frequency;
 					}
@@ -435,7 +435,7 @@ struct DcmChannel : public Channel {
 			for (int i = 0; i < CH_NUM; i++) {
 				if (i != channelIndex) {
 					auto &channel = Channel::get(i);
-					if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+					if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCM224) {
 						auto &dcmChannel = (DcmChannel &)channel;
 						dcmChannel.pwmDuty = duty;
 					}
@@ -507,7 +507,7 @@ public:
                lastTransferTickCount = millis();
                numConsecutiveTransferErrors = 0;
            } else {
-               if (g_slots[slotIndex]->firmwareInstalled) {
+               if (channel_dispatcher::isFirmwareInstalled(slotIndex)) {
                    event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + slotIndex);
                }
            }
@@ -813,7 +813,7 @@ void DcmChannel::onPowerDown() {
     Channel::onPowerDown();
 
     if (slotAndSubchannelIndex.subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->onPowerDown();
+        channel_dispatcher::onPowerDown(slotAndSubchannelIndex.slotIndex);
     }
 }
 
@@ -1116,7 +1116,7 @@ static DcmChannel *getDcmChannel(const WidgetCursor &widgetCursor) {
 static DcmModule *getDcmModule(const WidgetCursor &widgetCursor) {
     DcmChannel *channel = getDcmChannel(widgetCursor);
     int slotIndex = channel ? channel->slotAndSubchannelIndex.slotIndex : g_selectedSlotIndex;
-    if (slotIndex >= 0 && slotIndex < NUM_SLOTS && g_slots[slotIndex]->moduleType == MODULE_TYPE_DCM224) {
+    if (slotIndex >= 0 && slotIndex < NUM_SLOTS && channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCM224) {
         return (DcmModule *)g_slots[slotIndex];
     }
     return nullptr;

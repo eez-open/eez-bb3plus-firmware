@@ -43,6 +43,7 @@
 
 #include <bb3/gui/document.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/persist_conf.h>
 
@@ -1008,7 +1009,7 @@ Module *getModule(uint16_t moduleType) {
 int getNumModules() {
     int count = 0;
     for (int i = 0; i < NUM_SLOTS; i++) {
-        if (g_slots[i]->moduleType != MODULE_TYPE_NONE) {
+        if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
             count++;
         }
     }
@@ -1016,11 +1017,13 @@ int getNumModules() {
 }
 
 void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
-    auto &module = *g_slots[slotIndex];
-    if (module.idw0 != 0 || module.idw1 != 0 || module.idw2 != 0) {
-        snprintf(serialStr, 9, "%08X", (unsigned int)module.idw0);
-        snprintf(serialStr + 8, 9, "%08X", (unsigned int)module.idw1);
-        snprintf(serialStr + 16, 9, "%08X", (unsigned int)module.idw2);
+    uint32_t idw0 = psu::channel_dispatcher::getIdw0(slotIndex);
+    uint32_t idw1 = psu::channel_dispatcher::getIdw1(slotIndex);
+    uint32_t idw2 = psu::channel_dispatcher::getIdw2(slotIndex);
+    if (idw0 != 0 || idw1 != 0 || idw2 != 0) {
+        snprintf(serialStr, 9, "%08X", (unsigned int)idw0);
+        snprintf(serialStr + 8, 9, "%08X", (unsigned int)idw1);
+        snprintf(serialStr + 16, 9, "%08X", (unsigned int)idw2);
     } else {
         snprintf(serialStr, 9, "N/A");
     }
@@ -1046,9 +1049,7 @@ bool hexStringToNumber(const char *str, uint32_t &num, int *err) {
 }
 
 bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err) {
-    Module *module = g_slots[slotIndex];
-
-    if (module->moduleType != MODULE_TYPE_DCP405) {
+    if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_DCP405) {
         if (err) {
             *err = SCPI_ERROR_EXECUTION_ERROR;
         }
@@ -1086,9 +1087,7 @@ bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serial
         return false;
     }
 
-    g_slots[slotIndex]->idw0 = idw0;
-    g_slots[slotIndex]->idw1 = idw1;
-    g_slots[slotIndex]->idw2 = idw2;
+    psu::channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
 
     psu::persist_conf::saveSerialNo(slotIndex);
 

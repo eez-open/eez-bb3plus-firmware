@@ -2693,11 +2693,11 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } 
 #if defined(EEZ_PLATFORM_STM32)
     else if (type == PSU_MESSAGE_SPI_IRQ) {
-        g_slots[param]->onSpiIrq();
+        channel_dispatcher::onSpiIrq(param);
     } else if (type == PSU_MESSAGE_SPI_DMA_TRANSFER_COMPLETED) {
         int slotIndex = param & 0xff;
         int status = param >> 8;
-        g_slots[slotIndex]->onSpiDmaTransferCompleted(status);
+        channel_dispatcher::onSpiDmaTransferCompleted(slotIndex, status);
     }
 #endif
     else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
@@ -2733,7 +2733,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } else if (type == PSU_MESSAGE_RECALL_STATE) {
         profile::recallStateFromPsuThread();
     } else if (type == PSU_MESSAGE_SLOT_SET_ENABLED) {
-        g_slots[(param >> 8) & 0xFF]->setEnabled(param & 0xFF ? true : false);
+        channel_dispatcher::setEnabled((param >> 8) & 0xFF, param & 0xFF ? true : false);
     } else if (type == PSU_MESSAGE_SET_CURRENT_RANGE_SELECTION_MODE) {
     	Channel &channel = Channel::get((param >> 8) & 0xFF);
         channel_dispatcher::setCurrentRangeSelectionMode(channel.slotAndSubchannelIndex, (CurrentRangeSelectionMode)(param & 0xFF));
@@ -2752,7 +2752,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } else if (type == PSU_MESSAGE_SAVE_SERIAL_NO) {
         persist_conf::saveSerialNo(param);
     } else if (type == PSU_MESSAGE_MODULE_RESYNC) {
-        g_slots[param]->resync();
+        channel_dispatcher::resync(param);
     } else if (type == PSU_MESSAGE_COPY_CHANNEL_TO_CHANNEL) {
         channel_dispatcher::copyChannelToChannel(param >> 8, param & 0xFF);
     } else if (type == PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST) {
@@ -2769,7 +2769,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         // handled
     } else if (type >= PSU_MESSAGE_MODULE_SPECIFIC) {
         int slotIndex = param & 0xff;
-        g_slots[slotIndex]->onHighPriorityThreadMessage(type, param);
+        channel_dispatcher::onHighPriorityThreadMessage(slotIndex, type, param);
     }
 }
 
@@ -2778,7 +2778,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
 void initChannels() {
     for (int i = 0; i < NUM_SLOTS; ++i) {
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-    	g_slots[i]->initChannels();
+    	channel_dispatcher::initChannels(i);
     }    
 }
 
@@ -2882,7 +2882,7 @@ bool psuReset() {
 #endif
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        g_slots[slotIndex]->resetConfiguration();
+        channel_dispatcher::resetConfiguration(slotIndex);
     }
 
     // TEMP:PROT[AUX]
@@ -2997,7 +2997,7 @@ bool powerUp() {
 
     ontime::g_mcuCounter.start();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
             WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
             ontime::g_moduleCounters[slotIndex].start();
         }
@@ -3041,7 +3041,7 @@ void powerDownOnlyPowerChannels() {
     board::powerDown();
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE && g_slots[slotIndex]->numPowerChannels > 0) {
+        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE && channel_dispatcher::getNumPowerChannels(slotIndex) > 0) {
             ontime::g_moduleCounters[slotIndex].stop();
         }
     }
@@ -3082,7 +3082,7 @@ void powerDown() {
 
     ontime::g_mcuCounter.stop();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
             ontime::g_moduleCounters[slotIndex].stop();
         }
     }
@@ -3103,8 +3103,8 @@ void powerDownChannels(bool onlyPowerChannels) {
     }
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
-        if (!onlyPowerChannels || g_slots[i]->numPowerChannels > 0) {
-            g_slots[i]->onPowerDown();
+        if (!onlyPowerChannels || channel_dispatcher::getNumPowerChannels(i) > 0) {
+            channel_dispatcher::onPowerDown(i);
         }
     }
 }
@@ -3171,7 +3171,7 @@ void tick0() {
     WATCHDOG_RESET(WATCHDOG_HIGH_PRIORITY_THREAD);
 
     for (int i = 0; i < NUM_SLOTS; i++) {
-        g_slots[i]->tick();
+        channel_dispatcher::tick(i);
     }
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)

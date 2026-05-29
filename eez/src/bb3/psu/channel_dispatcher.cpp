@@ -2087,6 +2087,12 @@ bool outputEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable, in
     return g_slots[slotIndex]->outputEnable(subchannelIndex, enable, err);
 }
 
+int getNumFunctionGeneratorResources(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getNumFunctionGeneratorResources(subchannelIndex);
+}
+
 bool getTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode &mode, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
@@ -2231,10 +2237,22 @@ bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220
     return g_slots[slotIndex]->isOutputEnabled(subchannelIndex);
 }
 
+bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &enabled, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isOutputEnabled(subchannelIndex, enabled, err);
+}
+
 bool isVoltageCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     return g_slots[slotIndex]->isVoltageCalibrationExists(subchannelIndex);
+}
+
+bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // general existence check (no current range)
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isCurrentCalibrationExists(subchannelIndex);
 }
 
 bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t currentRange) {  // DCM220, DCM224, DCP405 and MIO168
@@ -2304,6 +2322,603 @@ bool isAmperAllowedChannel(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // 
     return g_slots[slotIndex]->isAmperAllowed(subchannelIndex);
 }
 
+bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &isRouteOpen, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isRouteOpen(subchannelIndex, isRouteOpen, err);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Function generator resource info.
+////////////////////////////////////////////////////////////////////////////////
+
+void getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, resourceType, min, max, stepValues);
+}
+
+void getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
+}
+
+const char *getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
+}
+
+FunctionGeneratorResourceType getFunctionGeneratorResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Calibration (per subchannel).
+////////////////////////////////////////////////////////////////////////////////
+
+bool loadChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->loadChannelCalibration(subchannelIndex, err);
+}
+
+bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->saveChannelCalibration(subchannelIndex, err);
+}
+
+void enableVoltageCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->enableVoltageCalibration(subchannelIndex, enable);
+}
+
+void enableCurrentCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->enableCurrentCalibration(subchannelIndex, enable);
+}
+
+bool isVoltageCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isVoltageCalibrationEnabled(subchannelIndex);
+}
+
+bool isCurrentCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isCurrentCalibrationEnabled(subchannelIndex);
+}
+
+void getDefaultCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationValueType type, unsigned int &numPoints, float *&points) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->getDefaultCalibrationPoints(subchannelIndex, type, numPoints, points);
+}
+
+bool calibrationReadAdcValue(SlotAndSubchannelIndex slotAndSubchannelIndex, float &adcValue, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->calibrationReadAdcValue(subchannelIndex, adcValue, err);
+}
+
+bool calibrationMeasure(SlotAndSubchannelIndex slotAndSubchannelIndex, float &measuredValue, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->calibrationMeasure(subchannelIndex, measuredValue, err);
+}
+
+CalibrationValueType getCalibrationValueType(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getCalibrationValueType(subchannelIndex);
+}
+
+bool isCalibrationValueSource(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isCalibrationValueSource(subchannelIndex);
+}
+
+void initChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->initChannelCalibration(subchannelIndex);
+}
+
+void startChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->startChannelCalibration(subchannelIndex);
+}
+
+void stopChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    g_slots[slotIndex]->stopChannelCalibration(subchannelIndex);
+}
+
+unsigned int getMaxCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getMaxCalibrationPoints(subchannelIndex);
+}
+
+bool isConstantVoltageMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isConstantVoltageMode(subchannelIndex);
+}
+
+const char *getCalibrationValueRangeDescription(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getCalibrationValueRangeDescription(subchannelIndex);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Dlog resources (per subchannel) and dlog start/stop (per slot).
+////////////////////////////////////////////////////////////////////////////////
+
+int getNumDlogResources(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+}
+
+DlogResourceType getDlogResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex);
+}
+
+dlog_file::DataType getDlogResourceDataType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceDataType(subchannelIndex, resourceIndex);
+}
+
+double getDlogResourceTransformOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceTransformOffset(subchannelIndex, resourceIndex);
+}
+
+double getDlogResourceTransformScale(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceTransformScale(subchannelIndex, resourceIndex);
+}
+
+const char *getDlogResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceLabel(subchannelIndex, resourceIndex);
+}
+
+float getDlogResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDlogResourceMinPeriod(subchannelIndex, resourceIndex);
+}
+
+bool isDlogPeriodAllowed(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float period) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isDlogPeriodAllowed(subchannelIndex, resourceIndex, period);
+}
+
+void onStartDlog(int slotIndex) {
+    g_slots[slotIndex]->onStartDlog();
+}
+
+void onStopDlog(int slotIndex) {
+    g_slots[slotIndex]->onStopDlog();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Subchannel addressing/labels (per subchannel).
+////////////////////////////////////////////////////////////////////////////////
+
+size_t getChannelLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);
+}
+
+bool isValidSubchannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isValidSubchannelIndex(subchannelIndex);
+}
+
+eez_err_t getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *&label) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getChannelLabel(subchannelIndex, label);
+}
+
+eez_err_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &color) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getChannelColor(subchannelIndex, color);
+}
+
+bool getRelayCycles(SlotAndSubchannelIndex slotAndSubchannelIndex, uint32_t &relayCycles, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getRelayCycles(subchannelIndex, relayCycles, err);
+}
+
+size_t getChannelPinLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getChannelPinLabelMaxLength(subchannelIndex, pin);
+}
+
+const char *getDefaultChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getDefaultChannelPinLabel(subchannelIndex, pin);
+}
+
+eez_err_t getChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *&label) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->getChannelPinLabel(subchannelIndex, pin, label);
+}
+
+eez_err_t setChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *label, int length) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->setChannelPinLabel(subchannelIndex, pin, label, length);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Switch matrix (implemented only by SMX46; row/column index, not subchannel-addressed).
+////////////////////////////////////////////////////////////////////////////////
+
+bool getSwitchMatrixNumRows(int slotIndex, int &numRows, int *err) {
+    return g_slots[slotIndex]->getSwitchMatrixNumRows(numRows, err);
+}
+
+bool setSwitchMatrixRowLabel(int slotIndex, int rowIndex, const char *label, int *err) {
+    return g_slots[slotIndex]->setSwitchMatrixRowLabel(rowIndex, label, err);
+}
+
+bool getSwitchMatrixRowLabel(int slotIndex, int rowIndex, char *label, size_t labelLength, int *err) {
+    return g_slots[slotIndex]->getSwitchMatrixRowLabel(rowIndex, label, labelLength, err);
+}
+
+bool getSwitchMatrixNumColumns(int slotIndex, int &numColumns, int *err) {
+    return g_slots[slotIndex]->getSwitchMatrixNumColumns(numColumns, err);
+}
+
+bool setSwitchMatrixColumnLabel(int slotIndex, int columnIndex, const char *label, int *err) {
+    return g_slots[slotIndex]->setSwitchMatrixColumnLabel(columnIndex, label, err);
+}
+
+bool getSwitchMatrixColumnLabel(int slotIndex, int columnIndex, char *label, size_t labelLength, int *err) {
+    return g_slots[slotIndex]->getSwitchMatrixColumnLabel(columnIndex, label, labelLength, err);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Slot-level (module) operations - no subchannel involved.
+////////////////////////////////////////////////////////////////////////////////
+
+uint16_t getModuleType(int slotIndex) {
+    return g_slots[slotIndex]->moduleType;
+}
+
+const char *getModuleName(int slotIndex) {
+    return g_slots[slotIndex]->moduleName;
+}
+
+const char *getModuleBrand(int slotIndex) {
+    return g_slots[slotIndex]->moduleBrand;
+}
+
+FlashMethod getFlashMethod(int slotIndex) {
+    return g_slots[slotIndex]->flashMethod;
+}
+
+bool isSpiCrcCalculationEnabled(int slotIndex) {
+    return g_slots[slotIndex]->spiCrcCalculationEnable;
+}
+
+uint32_t getSpiBaudRatePrescaler(int slotIndex) {
+    return g_slots[slotIndex]->spiBaudRatePrescaler;
+}
+
+uint8_t getNumPowerChannels(int slotIndex) {
+    return g_slots[slotIndex]->numPowerChannels;
+}
+
+uint8_t getNumOtherChannels(int slotIndex) {
+    return g_slots[slotIndex]->numOtherChannels;
+}
+
+bool isFirmwareInstalled(int slotIndex) {
+    return g_slots[slotIndex]->firmwareInstalled;
+}
+
+void setFirmwareInstalled(int slotIndex, bool value) {
+    g_slots[slotIndex]->firmwareInstalled = value;
+}
+
+uint16_t getModuleRevision(int slotIndex) {
+    return g_slots[slotIndex]->moduleRevision;
+}
+
+void setModuleRevision(int slotIndex, uint16_t moduleRevision) {
+    g_slots[slotIndex]->moduleRevision = moduleRevision;
+}
+
+bool isModuleEnabled(int slotIndex) {
+    return g_slots[slotIndex]->enabled;
+}
+
+void setModuleEnabledField(int slotIndex, bool enabled) {
+    g_slots[slotIndex]->enabled = enabled;
+}
+
+void setEnabled(int slotIndex, bool value) {
+    g_slots[slotIndex]->setEnabled(value);
+}
+
+void setSlotIndexField(int slotIndex) {
+    g_slots[slotIndex]->slotIndex = slotIndex;
+}
+
+void boot(int slotIndex) {
+    g_slots[slotIndex]->boot();
+}
+
+void tick(int slotIndex) {
+    g_slots[slotIndex]->tick();
+}
+
+void writeUnsavedData(int slotIndex) {
+    g_slots[slotIndex]->writeUnsavedData();
+}
+
+void onPowerDown(int slotIndex) {
+    g_slots[slotIndex]->onPowerDown();
+}
+
+void resync(int slotIndex) {
+    g_slots[slotIndex]->resync();
+}
+
+void onSpiIrq(int slotIndex) {
+    g_slots[slotIndex]->onSpiIrq();
+}
+
+void onSpiDmaTransferCompleted(int slotIndex, int status) {
+    g_slots[slotIndex]->onSpiDmaTransferCompleted(status);
+}
+
+void initChannels(int slotIndex) {
+    g_slots[slotIndex]->initChannels();
+}
+
+void resetConfiguration(int slotIndex) {
+    g_slots[slotIndex]->resetConfiguration();
+}
+
+void onLowPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param) {
+    g_slots[slotIndex]->onLowPriorityThreadMessage(type, param);
+}
+
+void onHighPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param) {
+    g_slots[slotIndex]->onHighPriorityThreadMessage(type, param);
+}
+
+eez::gui::Page *getPageFromId(int slotIndex, int pageId) {
+    return g_slots[slotIndex]->getPageFromId(pageId);
+}
+
+void animatePageAppearance(int slotIndex, int previousPageId, int activePageId) {
+    g_slots[slotIndex]->animatePageAppearance(previousPageId, activePageId);
+}
+
+int getSlotView(int slotIndex, SlotViewType slotViewType, int cursor) {
+    return g_slots[slotIndex]->getSlotView(slotViewType, slotIndex, cursor);
+}
+
+int getSlotSettingsPageId(int slotIndex) {
+    return g_slots[slotIndex]->getSlotSettingsPageId();
+}
+
+int getLabelsAndColorsPageId(int slotIndex) {
+    return g_slots[slotIndex]->getLabelsAndColorsPageId();
+}
+
+TestResult getTestResult(int slotIndex) {
+    return g_slots[slotIndex]->getTestResult();
+}
+
+void setTestResult(int slotIndex, TestResult testResult) {
+    g_slots[slotIndex]->setTestResult(testResult);
+}
+
+void setIdw(int slotIndex, uint32_t idw0, uint32_t idw1, uint32_t idw2) {
+    g_slots[slotIndex]->idw0 = idw0;
+    g_slots[slotIndex]->idw1 = idw1;
+    g_slots[slotIndex]->idw2 = idw2;
+}
+
+uint32_t getIdw0(int slotIndex) {
+    return g_slots[slotIndex]->idw0;
+}
+
+uint32_t getIdw1(int slotIndex) {
+    return g_slots[slotIndex]->idw1;
+}
+
+uint32_t getIdw2(int slotIndex) {
+    return g_slots[slotIndex]->idw2;
+}
+
+uint8_t getFirmwareMajorVersion(int slotIndex) {
+    return g_slots[slotIndex]->firmwareMajorVersion;
+}
+
+uint8_t getFirmwareMinorVersion(int slotIndex) {
+    return g_slots[slotIndex]->firmwareMinorVersion;
+}
+
+bool isFirmwareVersionAcquired(int slotIndex) {
+    return g_slots[slotIndex]->firmwareVersionAcquired;
+}
+
+void setFirmwareVersionAcquired(int slotIndex, bool value) {
+    g_slots[slotIndex]->firmwareVersionAcquired = value;
+}
+
+bool isFirmwareBasedModule(int slotIndex) {
+    return g_slots[slotIndex]->firmareBasedModule;
+}
+
+void setFirmwareMajorVersion(int slotIndex, uint8_t value) {
+    g_slots[slotIndex]->firmwareMajorVersion = value;
+}
+
+void setFirmwareMinorVersion(int slotIndex, uint8_t value) {
+    g_slots[slotIndex]->firmwareMinorVersion = value;
+}
+
+void resetProfileToDefaults(int slotIndex, uint8_t *buffer) {
+    g_slots[slotIndex]->resetProfileToDefaults(buffer);
+}
+
+void getProfileParameters(int slotIndex, uint8_t *buffer) {
+    g_slots[slotIndex]->getProfileParameters(buffer);
+}
+
+void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int recallOptions) {
+    g_slots[slotIndex]->setProfileParameters(buffer, mismatch, recallOptions);
+}
+
+bool getProfileOutputEnable(int slotIndex, uint8_t *buffer) {
+    return g_slots[slotIndex]->getProfileOutputEnable(buffer);
+}
+
+float getProfileUSet(int slotIndex, uint8_t *buffer) {
+    return g_slots[slotIndex]->getProfileUSet(buffer);
+}
+
+float getProfileISet(int slotIndex, uint8_t *buffer) {
+    return g_slots[slotIndex]->getProfileISet(buffer);
+}
+
+void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->resetPowerChannelProfileToDefaults(channelIndex, buffer);
+}
+
+void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->getPowerChannelProfileParameters(channelIndex, buffer);
+}
+
+void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->setPowerChannelProfileParameters(channelIndex, buffer, mismatch, recallOptions, numTrackingChannels);
+}
+
+bool testAutoRecallValuesMatch(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t *bufferRecall, uint8_t *bufferDefault) {
+    return g_slots[slotAndSubchannelIndex.slotIndex]->testAutoRecallValuesMatch(bufferRecall, bufferDefault);
+}
+
+float getMaxTemperature(int slotIndex) {
+    return g_slots[slotIndex]->getMaxTemperature();
+}
+
+bool measureTemperature(SlotAndSubchannelIndex slotAndSubchannelIndex, float &temperature, int *err) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->measureTemperature(subchannelIndex, temperature, err);
+}
+
+int diskDriveInitialize(int slotIndex) {
+    return g_slots[slotIndex]->diskDriveInitialize();
+}
+
+int diskDriveStatus(int slotIndex) {
+    return g_slots[slotIndex]->diskDriveStatus();
+}
+
+int diskDriveRead(int slotIndex, uint8_t *buff, uint32_t sector) {
+    return g_slots[slotIndex]->diskDriveRead(buff, sector);
+}
+
+int diskDriveWrite(int slotIndex, uint8_t *buff, uint32_t sector) {
+    return g_slots[slotIndex]->diskDriveWrite(buff, sector);
+}
+
+int diskDriveIoctl(int slotIndex, uint8_t cmd, void *buff) {
+    return g_slots[slotIndex]->diskDriveIoctl(cmd, buff);
+}
+
+const char *getLabelOrDefault(int slotIndex) {
+    return g_slots[slotIndex]->getLabelOrDefault();
+}
+
+const char *getDefaultLabel(int slotIndex) {
+    return g_slots[slotIndex]->getDefaultLabel();
+}
+
+const char *getLabel(int slotIndex) {
+    return g_slots[slotIndex]->getLabel();
+}
+
+eez_err_t getLabel(int slotIndex, const char *&label) {
+    return g_slots[slotIndex]->getLabel(label);
+}
+
+uint8_t getColor(int slotIndex) {
+    return g_slots[slotIndex]->getColor();
+}
+
+eez_err_t getColor(int slotIndex, uint8_t &color) {
+    return g_slots[slotIndex]->getColor(color);
+}
+
+eez_err_t setLabel(int slotIndex, const char *label, int length) {
+    return g_slots[slotIndex]->setLabel(label, length);
+}
+
+eez_err_t setColor(int slotIndex, uint8_t color) {
+    return g_slots[slotIndex]->setColor(color);
+}
+
+int getNumSubchannels(int slotIndex) {
+    return g_slots[slotIndex]->getNumSubchannels();
+}
+
+int getSubchannelIndexFromRelativeChannelIndex(int slotIndex, int relativeChannelIndex) {
+    return g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
+}
+
+const char *getPinoutFile(int slotIndex) {
+    return g_slots[slotIndex]->getPinoutFile();
+}
+
+void copyTo(int slotIndex, int destSlotIndex) {
+    g_slots[slotIndex]->copyTo(destSlotIndex);
+}
+
+bool isCopyToAvailable(int slotIndex) {
+    return g_slots[slotIndex]->isCopyToAvailable();
+}
+
+bool isResyncSupported(int slotIndex) {
+    return g_slots[slotIndex]->isResyncSupported;
+}
 
 } // namespace channel_dispatcher
 } // namespace psu

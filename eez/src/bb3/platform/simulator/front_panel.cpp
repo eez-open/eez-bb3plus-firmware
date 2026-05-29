@@ -25,6 +25,7 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/gui/psu.h>
 
 #include <bb3/gui/document.h>
@@ -35,6 +36,10 @@ namespace gui {
 FrontPanelAppContext g_frontPanelAppContext;
 
 ////////////////////////////////////////////////////////////////////////////////
+
+FrontPanelAppContext::FrontPanelAppContext() {
+    app_context_id = APP_CONTEXT_ID_SIMULATOR_FRONT_PANEL;
+}
 
 void FrontPanelAppContext::stateManagment() {
     AppContext::stateManagment();
@@ -64,33 +69,33 @@ void data_main_app_view(DataOperationEnum operation, const WidgetCursor &widgetC
 }
 
 int getSlotView(int slotIndex, Cursor cursor) {
-    auto &slot = *g_slots[slotIndex];
-    
-    if (slot.moduleType == MODULE_TYPE_DCP405) {
+    auto moduleType = psu::channel_dispatcher::getModuleType(slotIndex);
+
+    if (moduleType == MODULE_TYPE_DCP405) {
         return PAGE_ID_DIB_DCP405_SIMULATOR_FRONT_PANEL_MASK;
     }
-    
-    if (slot.moduleType == MODULE_TYPE_DCM220) {
+
+    if (moduleType == MODULE_TYPE_DCM220) {
         return PAGE_ID_DIB_DCM220_SIMULATOR_FRONT_PANEL_MASK;
     }
-    
-    if (slot.moduleType == MODULE_TYPE_DCM224) {
+
+    if (moduleType == MODULE_TYPE_DCM224) {
         return PAGE_ID_DIB_DCM224_SIMULATOR_FRONT_PANEL_MASK;
     }
-    
-    if (slot.moduleType == MODULE_TYPE_DIB_MIO168) {
+
+    if (moduleType == MODULE_TYPE_DIB_MIO168) {
         return PAGE_ID_DIB_MIO168_SIMULATOR_FRONT_PANEL_MASK;
     }
-    
-    if (slot.moduleType == MODULE_TYPE_DIB_PREL6) {
+
+    if (moduleType == MODULE_TYPE_DIB_PREL6) {
         return PAGE_ID_DIB_PREL6_SIMULATOR_FRONT_PANEL_MASK;
     }
-    
-    if (slot.moduleType == MODULE_TYPE_DIB_SMX46) {
+
+    if (moduleType == MODULE_TYPE_DIB_SMX46) {
         return PAGE_ID_DIB_SMX46_SIMULATOR_FRONT_PANEL_MASK;
     }
 
-    if (slot.moduleType == MODULE_TYPE_DIB_MUX14D) {
+    if (moduleType == MODULE_TYPE_DIB_MUX14D) {
         return PAGE_ID_DIB_MUX14D_SIMULATOR_FRONT_PANEL_MASK;
     }
 

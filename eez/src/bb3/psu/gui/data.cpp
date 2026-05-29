@@ -1106,16 +1106,16 @@ bool compare_CHANNEL_LONG_TITLE_value(const Value &a, const Value &b) {
 void CHANNEL_LONG_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
     channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(value.getInt(), slotIndex, subchannelIndex);
-    auto &slot = *g_slots[slotIndex];
+    auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
     auto channelParams = channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
         snprintf(text, count, "\xA2 %s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(SlotAndSubchannelIndex{slotIndex, subchannelIndex}),
             (int)floor(channelParams->U_MAX), (int)floor(channelParams->I_MAX),
-            (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+            (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     } else {
         snprintf(text, count, "%s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(SlotAndSubchannelIndex{slotIndex, subchannelIndex}),
             (int)floor(channelParams->U_MAX), (int)floor(channelParams->I_MAX),
-            (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+            (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     }
 }
 
@@ -1240,9 +1240,9 @@ bool compare_SLOT_INFO_value(const Value &a, const Value &b) {
 
 void SLOT_INFO_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    auto &slot = *g_slots[slotIndex];
-    if (slot.moduleType != MODULE_TYPE_NONE) {
-        snprintf(text, count, "%s R%dB%d", slot.moduleName, (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
+        snprintf(text, count, "%s R%dB%d", channel_dispatcher::getModuleName(slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     } else {
         stringCopy(text, count, "Not installed");
     }
@@ -1258,14 +1258,17 @@ bool compare_SLOT_INFO_WITH_FW_VER_value(const Value &a, const Value &b) {
 
 void SLOT_INFO_WITH_FW_VER_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt() & 0xFF;
-    auto &slot = *g_slots[slotIndex];
-    if (slot.moduleType != MODULE_TYPE_NONE) {
-        if (slot.firmwareVersionAcquired && (slot.firmwareMajorVersion != 0 || slot.firmwareMinorVersion != 0)) {
-            snprintf(text, count, "%s R%dB%d v%d.%d", slot.moduleName, (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF), slot.firmwareMajorVersion, slot.firmwareMinorVersion);
-        } else if (slot.firmareBasedModule && slot.firmwareVersionAcquired) {
-            snprintf(text, count, "%s R%dB%d ---", slot.moduleName, (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        auto moduleName = channel_dispatcher::getModuleName(slotIndex);
+        auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
+        auto firmwareMajorVersion = channel_dispatcher::getFirmwareMajorVersion(slotIndex);
+        auto firmwareMinorVersion = channel_dispatcher::getFirmwareMinorVersion(slotIndex);
+        if (channel_dispatcher::isFirmwareVersionAcquired(slotIndex) && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
+            snprintf(text, count, "%s R%dB%d v%d.%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF), firmwareMajorVersion, firmwareMinorVersion);
+        } else if (channel_dispatcher::isFirmwareBasedModule(slotIndex) && channel_dispatcher::isFirmwareVersionAcquired(slotIndex)) {
+            snprintf(text, count, "%s R%dB%d ---", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         } else {
-            snprintf(text, count, "%s R%dB%d", slot.moduleName, (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+            snprintf(text, count, "%s R%dB%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         }
     } else {
         stringCopy(text, count, "Not installed");
@@ -1282,8 +1285,7 @@ bool compare_SLOT_TITLE_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt() & 0xFF;
-    auto &slot = *g_slots[slotIndex];
-    snprintf(text, count, "%s #%d", slot.getLabelOrDefault(), slotIndex + 1);
+    snprintf(text, count, "%s #%d", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
 }
 
 const char *SLOT_TITLE_value_type_name(const Value &value) {
@@ -1296,8 +1298,7 @@ bool compare_SLOT_TITLE_DEF_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_DEF_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    auto &slot = *g_slots[slotIndex];
-    snprintf(text, count, "%s", slot.getLabelOrDefault());
+    snprintf(text, count, "%s", channel_dispatcher::getLabelOrDefault(slotIndex));
 }
 
 const char *SLOT_TITLE_DEF_value_type_name(const Value &value) {
@@ -1310,8 +1311,7 @@ bool compare_SLOT_TITLE_MAX_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_MAX_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    auto &slot = *g_slots[slotIndex];
-    snprintf(text, count, "%s #%d", slot.getLabelOrDefault(), slotIndex + 1);
+    snprintf(text, count, "%s #%d", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
 }
 
 const char *SLOT_TITLE_MAX_value_type_name(const Value &value) {
@@ -1330,8 +1330,7 @@ void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count
         channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, chSlotIndex, chSubchannelIndex);
         snprintf(text, count, "%s:", channel_dispatcher::getChannelLabelOrDefault(SlotAndSubchannelIndex{chSlotIndex, chSubchannelIndex}));
     } else {
-        auto &slot = *g_slots[slotIndex];
-        snprintf(text, count, "%s #%d:", slot.getLabelOrDefault(), slotIndex + 1);
+        snprintf(text, count, "%s #%d:", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
     }
 }
 
@@ -1561,7 +1560,7 @@ void MASS_STORAGE_DEVICE_LABEL_value_to_text(const Value &value, char *text, int
 		stringCopy(text, count, "Master (0:)");
 	} else {
 		int slotIndex = massStorageDevice - 1;
-		snprintf(text, count, "%s (%d:)", g_slots[slotIndex]->getLabelOrDefault(), massStorageDevice);
+		snprintf(text, count, "%s (%d:)", channel_dispatcher::getLabelOrDefault(slotIndex), massStorageDevice);
 	}
 }
 
@@ -1682,9 +1681,9 @@ void editValue(int16_t dataId) {
 }
 
 int getSlotView(SlotViewType slotViewType, int slotIndex, Cursor cursor) {
-    auto testResult = g_slots[slotIndex]->getTestResult();
-    if ((g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING)) || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
-        return g_slots[slotIndex]->getSlotView(slotViewType, slotIndex, cursor);
+    auto testResult = channel_dispatcher::getTestResult(slotIndex);
+    if ((channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING)) || channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
+        return channel_dispatcher::getSlotView(slotIndex, slotViewType, cursor);
     } else {
         if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
             int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;        
@@ -1750,7 +1749,7 @@ void data_channel_is_cv(DataOperationEnum operation, const WidgetCursor &widgetC
             channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
             value = channel_dispatcher::getMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == CHANNEL_MODE_CV;
         } else {
-            value = g_slots[hmi::g_selectedSlotIndex]->isConstantVoltageMode(hmi::g_selectedSubchannelIndex);
+            value = channel_dispatcher::isConstantVoltageMode(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
         }
     }
 }
@@ -2078,9 +2077,9 @@ void data_channels_is_2col_view(DataOperationEnum operation, const WidgetCursor 
 void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
 		int slotIndex = hmi::g_selectedSlotIndex;
-        auto testResult = g_slots[slotIndex]->getTestResult();
-        if (g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
-            value = g_slots[hmi::g_selectedSlotIndex]->numPowerChannels == 2;
+        auto testResult = channel_dispatcher::getTestResult(slotIndex);
+        if (channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
+            value = channel_dispatcher::getNumPowerChannels(hmi::g_selectedSlotIndex) == 2;
         } else {
             value = 0;
         }
@@ -2107,13 +2106,13 @@ void data_channels_view_mode_in_max(DataOperationEnum operation, const WidgetCur
 
 void data_slot_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_slots[hmi::g_selectedSlotIndex]->enabled;
+        value = channel_dispatcher::isModuleEnabled(hmi::g_selectedSlotIndex);
     }
 }
 
 void data_slot_is_dcpsupply_module(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_slots[hmi::g_selectedSlotIndex]->numPowerChannels > 0;
+        value = channel_dispatcher::getNumPowerChannels(hmi::g_selectedSlotIndex) > 0;
     }
 }
 
@@ -2164,8 +2163,8 @@ void data_slot_channel_index(int slotIndex, Channel *channel, DataOperationEnum 
 	// TODO without this it crashes when going back from max view to normal view
 	if (slotIndex == -1) return;
 
-	auto testResult = g_slots[slotIndex]->getTestResult();
-    if (channel && g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
+	auto testResult = channel_dispatcher::getTestResult(slotIndex);
+    if (channel && channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
         data_channel_index(*channel, operation, widgetCursor, value);
     } else {
         data_no_channel_index(slotIndex, operation, widgetCursor, value);
@@ -2542,8 +2541,7 @@ void data_channel_long_title(DataOperationEnum operation, const WidgetCursor &wi
 
 void data_channel_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto &slot = *g_slots[hmi::g_selectedSlotIndex];
-        value = slot.moduleBrand;
+        value = channel_dispatcher::getModuleBrand(hmi::g_selectedSlotIndex);
     }
 }
 
@@ -3147,14 +3145,14 @@ void data_channel_has_advanced_options(DataOperationEnum operation, const Widget
 
 void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto modulType = g_slots[hmi::g_selectedSlotIndex]->moduleType;
+        auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
         value = modulType != MODULE_TYPE_DCP405 ? 1 : 0;
     }
 }
 
 void data_channel_has_error_settings(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto modulType = g_slots[hmi::g_selectedSlotIndex]->moduleType;
+        auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
         if (modulType != MODULE_TYPE_DCP405) {
             value = 1;
         } else {
@@ -3165,8 +3163,7 @@ void data_channel_has_error_settings(DataOperationEnum operation, const WidgetCu
 
 void data_channel_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto &slot = *g_slots[hmi::g_selectedSlotIndex];
-        value = MakeFirmwareVersionValue(slot.firmwareMajorVersion, slot.firmwareMinorVersion);
+        value = MakeFirmwareVersionValue(channel_dispatcher::getFirmwareMajorVersion(hmi::g_selectedSlotIndex), channel_dispatcher::getFirmwareMinorVersion(hmi::g_selectedSlotIndex));
     }
 }
 
@@ -3176,7 +3173,7 @@ void data_channel_rsense_installed(DataOperationEnum operation, const WidgetCurs
 		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
 		int slotIndex, subchannelIndex;
 		channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
-        auto modulType = g_slots[slotIndex]->moduleType;
+        auto modulType = channel_dispatcher::getModuleType(slotIndex);
         if (modulType == MODULE_TYPE_DCP405) {
             value = 1;
         } else {
@@ -3382,7 +3379,7 @@ void data_channel_copy_available(DataOperationEnum operation, const WidgetCursor
         if (g_channel) {
             value = CH_NUM >= 2 ? 1 : 0;
         } else {
-            value = g_slots[hmi::g_selectedSlotIndex]->isCopyToAvailable();
+            value = channel_dispatcher::isCopyToAvailable(hmi::g_selectedSlotIndex);
         }
     }
 }
@@ -3878,7 +3875,7 @@ void data_profile_channel_u_set(DataOperationEnum operation, const WidgetCursor 
             if (profile) {
                 int slotIndex, subchannelIndex;
                 channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = MakeValue(g_slots[slotIndex]->getProfileUSet((uint8_t *)profile->channels[cursor].parameters), UNIT_VOLT);
+                value = MakeValue(channel_dispatcher::getProfileUSet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_VOLT);
             }
         }
     }
@@ -3893,7 +3890,7 @@ void data_profile_channel_i_set(DataOperationEnum operation, const WidgetCursor 
             if (profile) {
                 int slotIndex, subchannelIndex;
                 channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = MakeValue(g_slots[slotIndex]->getProfileISet((uint8_t *)profile->channels[cursor].parameters), UNIT_AMPER);
+                value = MakeValue(channel_dispatcher::getProfileISet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_AMPER);
             }
         }
     }
@@ -3908,7 +3905,7 @@ void data_profile_channel_output_state(DataOperationEnum operation, const Widget
             if (profile) {
                 int slotIndex, subchannelIndex;
                 channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = (int)g_slots[slotIndex]->getProfileOutputEnable((uint8_t *)profile->channels[cursor].parameters);
+                value = (int)channel_dispatcher::getProfileOutputEnable(slotIndex, (uint8_t *)profile->channels[cursor].parameters);
             }
         }
     }
@@ -5942,14 +5939,14 @@ void data_slot_info(DataOperationEnum operation, const WidgetCursor &widgetCurso
 void data_slot_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor | (g_slots[cursor]->firmwareMajorVersion << 8) | (g_slots[cursor]->firmwareMinorVersion << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
+        value = Value(cursor | (channel_dispatcher::getFirmwareMajorVersion(cursor) << 8) | (channel_dispatcher::getFirmwareMinorVersion(cursor) << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
     }
 }
 
 void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value((int)g_slots[cursor]->getTestResult(), VALUE_TYPE_TEST_RESULT);
+        value = Value((int)channel_dispatcher::getTestResult(cursor), VALUE_TYPE_TEST_RESULT);
     }
 }
 
@@ -6253,9 +6250,9 @@ void data_channel_output_delay(DataOperationEnum operation, const WidgetCursor &
 
 void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto slot = g_slots[hmi::g_selectedSlotIndex];
-        if (slot->enabled) {
-            if (slot->flashMethod == FLASH_METHOD_NONE || slot->firmwareInstalled) {
+        int slotIndex = hmi::g_selectedSlotIndex;
+        if (channel_dispatcher::isModuleEnabled(slotIndex)) {
+            if (channel_dispatcher::getFlashMethod(slotIndex) == FLASH_METHOD_NONE || channel_dispatcher::isFirmwareInstalled(slotIndex)) {
                 if (bp3c::flash_slave::g_bootloaderMode) {
                     value = "";
                 } else {
@@ -6335,7 +6332,7 @@ void data_selected_mass_storage_device(DataOperationEnum operation, const Widget
 
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_slots[hmi::g_selectedSlotIndex]->isResyncSupported;
+        value = channel_dispatcher::isResyncSupported(hmi::g_selectedSlotIndex);
     }
 }
 

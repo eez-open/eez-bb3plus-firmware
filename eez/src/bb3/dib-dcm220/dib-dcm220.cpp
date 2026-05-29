@@ -414,7 +414,7 @@ public:
                 synchronized = true;
                 numCrcErrors = 0;
             } else {
-                if (g_slots[slotIndex]->firmwareInstalled) {
+                if (channel_dispatcher::isFirmwareInstalled(slotIndex)) {
                     event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + slotIndex);
                 }
             }
@@ -617,7 +617,7 @@ public:
 void DcmChannel::onPowerDown() {
     Channel::onPowerDown();
     if (slotAndSubchannelIndex.subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->onPowerDown();
+        channel_dispatcher::onPowerDown(slotAndSubchannelIndex.slotIndex);
     }
 }
 

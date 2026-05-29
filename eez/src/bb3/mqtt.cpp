@@ -724,8 +724,8 @@ void tick() {
             if (g_lastValueIndex == 0) {
                 if (!g_channelStates[channelIndex].modelPublished) {
                     char moduleInfo[50];
-                    auto &slot = *g_slots[channel.slotAndSubchannelIndex.slotIndex];
-                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", slot.moduleName, (int)(slot.moduleRevision >> 8), (int)(slot.moduleRevision & 0xFF));
+                    auto moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
+                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", channel_dispatcher::getModuleName(channel.slotAndSubchannelIndex.slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
                     if (publish(channelIndex, PUB_TOPIC_DCPSUPPLY_MODEL, moduleInfo, true)) {
                         g_channelStates[channelIndex].modelPublished = true;
                     }

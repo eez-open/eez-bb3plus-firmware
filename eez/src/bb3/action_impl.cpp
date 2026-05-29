@@ -184,10 +184,10 @@ void action_show_sys_info() {
 }
 
 int getSlotSettingsPageId(int slotIndex) {
-    if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
+    if (channel_dispatcher::getTestResult(slotIndex) != TEST_OK) {
         return PAGE_ID_SLOT_SETTINGS;
     }
-    return g_slots[slotIndex]->getSlotSettingsPageId();
+    return channel_dispatcher::getSlotSettingsPageId(slotIndex);
 }
 
 void action_show_slot_settings() {
@@ -280,7 +280,7 @@ void onChannelCopyDestinationSelected(uint16_t value) {
 			g_psuAppContext.errorMessage(message);
         }
     } else {
-        g_slots[hmi::g_selectedSlotIndex]->copyTo(value);
+        channel_dispatcher::copyTo(hmi::g_selectedSlotIndex, value);
     }
 }
 
@@ -299,7 +299,7 @@ void channelsEnumDefinition(DataOperationEnum operation, const WidgetCursor &wid
     } else {
         int slotIndex;
         for (slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (g_slots[slotIndex]->moduleType == g_slots[hmi::g_selectedSlotIndex]->moduleType) {
+            if (channel_dispatcher::getModuleType(slotIndex) == channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex)) {
                 if (slotIndex != hmi::g_selectedSlotIndex) {
                     if (cursor == 0) {
                         break;
@@ -327,12 +327,13 @@ void action_ch_settings_calibration_toggle_enable() {
     if (g_channel) {
         channel_dispatcher::calibrationEnable(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isCalibrationEnabled(g_channel->slotAndSubchannelIndex));
     } else {
+        SlotAndSubchannelIndex slotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex};
         bool enable = !(
-            g_slots[hmi::g_selectedSlotIndex]->isVoltageCalibrationEnabled(hmi::g_selectedSubchannelIndex) || 
-            g_slots[hmi::g_selectedSlotIndex]->isCurrentCalibrationEnabled(hmi::g_selectedSubchannelIndex)
+            channel_dispatcher::isVoltageCalibrationEnabled(slotAndSubchannelIndex) ||
+            channel_dispatcher::isCurrentCalibrationEnabled(slotAndSubchannelIndex)
         );
-        g_slots[hmi::g_selectedSlotIndex]->enableVoltageCalibration(hmi::g_selectedSubchannelIndex, enable);
-        g_slots[hmi::g_selectedSlotIndex]->enableCurrentCalibration(hmi::g_selectedSubchannelIndex, enable);
+        channel_dispatcher::enableVoltageCalibration(slotAndSubchannelIndex, enable);
+        channel_dispatcher::enableCurrentCalibration(slotAndSubchannelIndex, enable);
     }
 }
 
@@ -1101,7 +1102,7 @@ void onSetModuleType(uint16_t moduleType) {
 
 void selectSlotModuleType(int slotIndex) {
     hmi::selectSlot(slotIndex);
-	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, g_slots[slotIndex]->moduleType, NULL, onSetModuleType);
+	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, channel_dispatcher::getModuleType(slotIndex), NULL, onSetModuleType);
 }
 
 void action_front_panel_select_slot1() {
@@ -1166,7 +1167,7 @@ void onFirmwareSelected(const char *filePath) {
 
 bool firmareFileNameFilter(const char *fileName) {
 	char tmp[64];
-	stringCopy(tmp, sizeof(tmp), g_slots[hmi::g_selectedSlotIndex]->moduleName);
+	stringCopy(tmp, sizeof(tmp), channel_dispatcher::getModuleName(hmi::g_selectedSlotIndex));
 	auto len = strlen(tmp);
 	for (unsigned i = 0; i < len; i++) {
 		tmp[i] = tolower(tmp[i]);
@@ -1302,7 +1303,7 @@ void action_select_ac_mains() {
 }
 
 void action_show_pinout() {
-    const char *fileName = g_slots[hmi::g_selectedSlotIndex]->getPinoutFile();
+    const char *fileName = channel_dispatcher::getPinoutFile(hmi::g_selectedSlotIndex);
     if (fileName) {
         char filePath[MAX_PATH_LENGTH + 1];
         stringCopy(filePath, MAX_PATH_LENGTH + 1, "/Docs/");
@@ -1345,8 +1346,8 @@ void action_show_prev_channel_in_max_view() {
 			subchannelIndex = 1;
 		}
 		
-		if (g_slots[slotIndex]->numPowerChannels > 0) {
-			subchannelIndex = g_slots[slotIndex]->numPowerChannels - 1;
+		if (channel_dispatcher::getNumPowerChannels(slotIndex) > 0) {
+			subchannelIndex = channel_dispatcher::getNumPowerChannels(slotIndex) - 1;
 		} else {
 			subchannelIndex = 0;
 		}
@@ -1359,7 +1360,7 @@ void action_show_prev_channel_in_max_view() {
 	}
 
 	slotIndex = persist_conf::getMaxSlotIndex();
-	if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+	if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
 		action_show_prev_channel_in_max_view();
 		return;
 	}
@@ -1384,7 +1385,7 @@ void action_show_next_channel_in_max_view() {
 	}
     
 	slotIndex = persist_conf::getMaxSlotIndex();
-	if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+	if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
 		action_show_next_channel_in_max_view();
 		return;
 	}

@@ -162,7 +162,7 @@ void boot() {
         uint16_t prolog[3];
         assert(sizeof(prolog) <= bp3c::eeprom::EEPROM_PROLOG_SIZE);
         if (!bp3c::eeprom::read(slotIndex, (uint8_t *)prolog, bp3c::eeprom::EEPROM_PROLOG_SIZE, bp3c::eeprom::EEPROM_PROLOG_START_ADDRESS)) {
-            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
+            psu::channel_dispatcher::setTestResult(slotIndex, TEST_SKIPPED);
             prolog[0] = MODULE_TYPE_NONE;
             prolog[1] = 0;
             prolog[2] = 0;
@@ -182,28 +182,28 @@ void boot() {
 #endif
         
         g_slots[slotIndex] = getModule(moduleType)->createModule();
-        g_slots[slotIndex]->slotIndex = slotIndex;
-        g_slots[slotIndex]->enabled = true;
-        g_slots[slotIndex]->moduleRevision = moduleRevision;
-        g_slots[slotIndex]->firmwareInstalled = firmwareInstalled;
-        
-        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
-            g_slots[slotIndex]->enabled = psu::persist_conf::isSlotEnabled(slotIndex);
+        psu::channel_dispatcher::setSlotIndexField(slotIndex);
+        psu::channel_dispatcher::setModuleEnabledField(slotIndex, true);
+        psu::channel_dispatcher::setModuleRevision(slotIndex, moduleRevision);
+        psu::channel_dispatcher::setFirmwareInstalled(slotIndex, firmwareInstalled);
+
+        if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+            psu::channel_dispatcher::setModuleEnabledField(slotIndex, psu::persist_conf::isSlotEnabled(slotIndex));
             psu::persist_conf::loadModuleConf(slotIndex);
             psu::ontime::g_moduleCounters[slotIndex].init();
             numInstalledModules++;
         }
 
-        g_slots[slotIndex]->boot();
+        psu::channel_dispatcher::boot(slotIndex);
     }
 
     if (numInstalledModules == 1) {
         g_isCol2Mode = true;
 
-        if (g_slots[0]->moduleType == MODULE_TYPE_NONE) {
+        if (psu::channel_dispatcher::getModuleType(0) == MODULE_TYPE_NONE) {
             int i;
             for (i = 1; i < NUM_SLOTS; i++) {
-                if (g_slots[i]->moduleType != MODULE_TYPE_NONE) {
+                if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
                     g_slotIndexes[0] = i - 1;
                     g_slotIndexes[1] = i;
                     break;
@@ -223,7 +223,7 @@ void boot() {
 
         int j = 0;
         for (int i = 0; i < NUM_SLOTS; i++) {
-            if (g_slots[i]->moduleType != MODULE_TYPE_NONE) {
+            if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
                 g_slotIndexes[j++] = i;
             } else {
                 g_slotIndexes[2] = i;
@@ -505,7 +505,7 @@ void shutdown() {
 
     profile::saveIfDirty();
 
-    channel_dispatcher::disableOutputForAllChannels();
+    psu::channel_dispatcher::disableOutputForAllChannels();
     psu::tick();
 
     if (psu::g_powerIsUp) {
@@ -519,7 +519,7 @@ void shutdown() {
     // save on-time counters
     persist_conf::writeTotalOnTime(ontime::g_mcuCounter.getType(), ontime::g_mcuCounter.getTotalTime());
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+        if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
             persist_conf::writeTotalOnTime(ontime::g_moduleCounters[slotIndex].getType(), ontime::g_moduleCounters[slotIndex].getTotalTime());
         }
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
@@ -527,7 +527,7 @@ void shutdown() {
 
     //
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        g_slots[slotIndex]->writeUnsavedData();
+        psu::channel_dispatcher::writeUnsavedData(slotIndex);
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
 
@@ -576,7 +576,7 @@ void updateSpiIrqPin(int slotIndex) {
 		GPIO_InitTypeDef GPIO_InitStruct = {0};
 #endif
 
-		TestResult testResult = g_slots[slotIndex]->getTestResult();
+		TestResult testResult = psu::channel_dispatcher::getTestResult(slotIndex);
 		
 		static bool irqDisabled[NUM_SLOTS];
 

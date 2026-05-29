@@ -171,15 +171,15 @@ void enterBootloaderMode(int slotIndex) {
 #endif // EEZ_PLATFORM_STM32
 
 	using namespace psu;
-	if (g_ate && g_slotIndex == 2 && g_slots[0]->moduleType == MODULE_TYPE_DCP405) {
+	if (g_ate && g_slotIndex == 2 && psu::channel_dispatcher::getModuleType(0) == MODULE_TYPE_DCP405) {
 	    WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
 
-	    g_slots[0]->initChannels();
+	    psu::channel_dispatcher::initChannels(0);
 		auto &channel = Channel::get(0);
 
-		channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 40);
-		channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 3.5);
-        channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, true, nullptr);
+		psu::channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 40);
+		psu::channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 3.5);
+        psu::channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, true, nullptr);
 		
 		osDelay(100);
 	}
@@ -260,7 +260,7 @@ Exit:
 		if (eofReached) {
 			uint16_t value = 0xA5A5;
 			bp3c::eeprom::write(g_slotIndex, (const uint8_t *)&value, 2, 4);
-			g_slots[g_slotIndex]->firmwareInstalled = true;
+			psu::channel_dispatcher::setFirmwareInstalled(g_slotIndex, true);
 
 			success = true;
 		} else {
@@ -373,7 +373,7 @@ bool waitForAck(int slotIndex, uint32_t timeout = SPI_ACK_TIMEOUT) {
 
 bool syncWithSlave(int slotIndex) {
 #if defined(EEZ_PLATFORM_STM32)
-	if (g_slots[slotIndex]->flashMethod == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
+	if (psu::channel_dispatcher::getFlashMethod(slotIndex) == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
 		uint8_t txData;
 
 		txData = BL_SPI_SOF;
@@ -416,7 +416,7 @@ bool eraseAll(int slotIndex) {
 #if defined(EEZ_PLATFORM_STM32)
 	static uint8_t buffer[3] = { 0xFF, 0xFF, 0x00 };
 
-	if (g_slots[slotIndex]->flashMethod == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
+	if (psu::channel_dispatcher::getFlashMethod(slotIndex) == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
 		uint8_t txData[3];
 
 		txData[0] = BL_SPI_SOF;
@@ -493,7 +493,7 @@ bool writeMemory(int slotIndex, uint32_t address, const uint8_t *buffer, uint32_
 		crc ^= buffer[i];
 	}
 
-	if (g_slots[slotIndex]->flashMethod == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
+	if (psu::channel_dispatcher::getFlashMethod(slotIndex) == FLASH_METHOD_STM32_BOOTLOADER_SPI) {
 		uint8_t txData[3];
 
 		txData[0] = BL_SPI_SOF;

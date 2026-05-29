@@ -413,8 +413,8 @@ scpi_result_t scpi_cmd_calibrationState(scpi_t *context) {
         }
     } else {
         if (!(
-            g_slots[slotAndSubchannelIndex->slotIndex]->isVoltageCalibrationExists(slotAndSubchannelIndex->subchannelIndex) ||
-            g_slots[slotAndSubchannelIndex->slotIndex]->isCurrentCalibrationExists(slotAndSubchannelIndex->subchannelIndex)
+            channel_dispatcher::isVoltageCalibrationExists(*slotAndSubchannelIndex) ||
+            channel_dispatcher::isCurrentCalibrationExists(*slotAndSubchannelIndex)
         )) {
             SCPI_ErrorPush(context, SCPI_ERROR_CAL_PARAMS_MISSING);
             return SCPI_RES_ERR;
@@ -434,16 +434,16 @@ scpi_result_t scpi_cmd_calibrationState(scpi_t *context) {
 
         channel_dispatcher::calibrationEnable(*slotAndSubchannelIndex, calibrationEnabled);
     } else {
-        auto enabled = g_slots[slotAndSubchannelIndex->slotIndex]->isCurrentCalibrationEnabled(slotAndSubchannelIndex->subchannelIndex) ||
-            g_slots[slotAndSubchannelIndex->slotIndex]->isVoltageCalibrationEnabled(slotAndSubchannelIndex->subchannelIndex);
+        auto enabled = channel_dispatcher::isCurrentCalibrationEnabled(*slotAndSubchannelIndex) ||
+            channel_dispatcher::isVoltageCalibrationEnabled(*slotAndSubchannelIndex);
 
         if (calibrationEnabled == enabled) {
             SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
             return SCPI_RES_ERR;
         }
 
-        g_slots[slotAndSubchannelIndex->slotIndex]->enableVoltageCalibration(slotAndSubchannelIndex->subchannelIndex, calibrationEnabled);
-        g_slots[slotAndSubchannelIndex->slotIndex]->enableCurrentCalibration(slotAndSubchannelIndex->subchannelIndex, calibrationEnabled);
+        channel_dispatcher::enableVoltageCalibration(*slotAndSubchannelIndex, calibrationEnabled);
+        channel_dispatcher::enableCurrentCalibration(*slotAndSubchannelIndex, calibrationEnabled);
     }
 
     return SCPI_RES_OK;
@@ -460,8 +460,8 @@ scpi_result_t scpi_cmd_calibrationStateQ(scpi_t *context) {
         SCPI_ResultBool(context, channel_dispatcher::isCalibrationEnabled(*slotAndSubchannelIndex));
     } else {
         SCPI_ResultBool(context, 
-            g_slots[slotAndSubchannelIndex->slotIndex]->isCurrentCalibrationEnabled(slotAndSubchannelIndex->subchannelIndex) ||
-            g_slots[slotAndSubchannelIndex->slotIndex]->isVoltageCalibrationEnabled(slotAndSubchannelIndex->subchannelIndex));
+            channel_dispatcher::isCurrentCalibrationEnabled(*slotAndSubchannelIndex) ||
+            channel_dispatcher::isVoltageCalibrationEnabled(*slotAndSubchannelIndex));
     }
 
     return SCPI_RES_OK;

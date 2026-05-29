@@ -1336,7 +1336,7 @@ bool Parameters::isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelInd
 	// If period is less then PERIOD_MIN (in which case, logging is controlled by the module)
 	// then do not allow logging from different modules.
 	if (period < PERIOD_MIN) {
-		if (!g_slots[slotIndex]->isDlogPeriodAllowed(subchannelIndex, resourceIndex, period)) {
+		if (!channel_dispatcher::isDlogPeriodAllowed(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, period)) {
 			return false;
 		}
 
@@ -1351,9 +1351,9 @@ bool Parameters::isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelInd
 bool Parameters::isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-	int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+	int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-		if (g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex) == resourceType) {
+		if (channel_dispatcher::getDlogResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex) == resourceType) {
 			return isDlogItemAvailable(slotAndSubchannelIndex, resourceIndex);
 		}
 	}
@@ -1371,7 +1371,7 @@ eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelInd
 				return SCPI_ERROR_TOO_MUCH_DATA;
 			}
 
-			int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+			int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			if (resourceIndex >= numResources) {
 				return SCPI_ERROR_HARDWARE_MISSING;
 			}
@@ -1389,7 +1389,7 @@ eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelInd
 			dlogItems[dlogItemIndex].slotIndex = slotIndex;
 			dlogItems[dlogItemIndex].subchannelIndex = subchannelIndex;
 			dlogItems[dlogItemIndex].resourceIndex = resourceIndex;
-			dlogItems[dlogItemIndex].resourceType = g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex);
+			dlogItems[dlogItemIndex].resourceType = channel_dispatcher::getDlogResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 
 			numDlogItems++;
 
@@ -1418,9 +1418,9 @@ eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelInd
 eez_err_t Parameters::enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType, bool enable) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-	int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+	int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-		if (g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex) == resourceType) {
+		if (channel_dispatcher::getDlogResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex) == resourceType) {
 			return enableDlogItem(slotAndSubchannelIndex, resourceIndex, enable);
 		}
 	}
@@ -1498,7 +1498,7 @@ bool Parameters::findDlogItemIndex(SlotAndSubchannelIndex slotAndSubchannelIndex
 float Parameters::getResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-	float minPeriod = g_slots[slotIndex]->getDlogResourceMinPeriod(subchannelIndex, resourceIndex);
+	float minPeriod = channel_dispatcher::getDlogResourceMinPeriod(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 	if (isNaN(minPeriod)) {
 		return PERIOD_MIN;
 	}
@@ -1511,9 +1511,9 @@ unsigned Parameters::setPeriod(float value) {
 	int numDisabled = 0;
 
 	for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-		int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
+		int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
 		for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-			int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+			int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
 				if (isDlogItemEnabled(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
 					if (!isDlogItemAvailable(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
@@ -1696,9 +1696,9 @@ public:
     static bool findResource(int absoluteResourceIndex, int &slotIndex, int &subchannelIndex, int &resourceIndex) {
         int index = 0;
         for (slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
+            int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
             for (subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-                int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+                int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
                 for (resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
                     if (index == absoluteResourceIndex) {
                         return true;
@@ -1753,9 +1753,9 @@ private:
     static int countDlogResources() {
         int count = 0;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
+            int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
             for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-                count += g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+                count += channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
             }
         }
         return count;
@@ -1774,9 +1774,9 @@ private:
 	static float getMinPeriod() {
 		float minMinPeriod = PERIOD_MIN;
 		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
+			int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
 			for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-				int numResources = g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
+				int numResources = channel_dispatcher::getNumDlogResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 				for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
 					minMinPeriod = MIN(getResourceMinPeriod(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex), minMinPeriod);
 				}
@@ -2042,7 +2042,7 @@ void data_dlog_item_label(DataOperationEnum operation, const WidgetCursor &widge
         int subchannelIndex;
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, subchannelIndex, resourceIndex)) {
-            value = g_slots[slotIndex]->getDlogResourceLabel(subchannelIndex, resourceIndex);
+            value = channel_dispatcher::getDlogResourceLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
         }
     }
 }

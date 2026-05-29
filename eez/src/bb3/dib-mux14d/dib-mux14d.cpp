@@ -35,6 +35,7 @@
 #include <bb3/hmi.h>
 #include <bb3/gui/document.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/timer.h>
@@ -1282,7 +1283,7 @@ public:
     bool isCopyToAvailable() override {
         int n = 0;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DIB_MUX14D) {
+            if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DIB_MUX14D) {
                 n++;
             }
         }
@@ -1367,7 +1368,7 @@ void data_dib_mux14d_p1_relay_label(DataOperationEnum operation, const WidgetCur
             if (*label) {
                 value = label;
             } else {
-                value = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
             }
         } else {
             value = ((Mux14DModule *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);
@@ -1449,7 +1450,7 @@ void data_dib_mux14d_p2_relay_label(DataOperationEnum operation, const WidgetCur
 			if (*label) {
 				value = label;
 			} else {
-				value = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 			}
 		} else {
 			value = ((Mux14DModule *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);

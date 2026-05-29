@@ -78,7 +78,7 @@ scpi_result_t scpi_cmd_outputState(scpi_t *context) {
             channels[numChannels++] = channel_dispatcher::getChannelIndex(channelList.channels[i]);
         } else {
             int err;
-            if (!g_slots[channelList.channels[i].slotIndex]->outputEnable(channelList.channels[i].subchannelIndex, enable, &err)) {
+            if (!channel_dispatcher::outputEnable(channelList.channels[i], enable, &err)) {
                 SCPI_ErrorPush(context, err);    
                 return SCPI_RES_ERR;
             }
@@ -109,7 +109,7 @@ scpi_result_t scpi_cmd_outputStateQ(scpi_t *context) {
         } else {
             bool enabled;
             int err;
-            if (!g_slots[channelList.channels[i].slotIndex]->isOutputEnabled(channelList.channels[i].subchannelIndex, enabled, &err)) {
+            if (!channel_dispatcher::isOutputEnabled(channelList.channels[i], enabled, &err)) {
                 SCPI_ErrorPush(context, err);    
                 return SCPI_RES_ERR;
             }

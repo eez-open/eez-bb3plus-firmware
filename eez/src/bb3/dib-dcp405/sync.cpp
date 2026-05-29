@@ -758,6 +758,7 @@ void Sync::tick() {
 
 	m_CV_ACTIVE = simulator::getCV(channelIndex);
 	m_CC_ACTIVE = simulator::getCC(channelIndex);
+    Channel &channel = Channel::get(channelIndex);
 	m_PWRGOOD = simulator::getPwrgood(channel.channelIndex);
 	m_RPOL = simulator::getRPol(channelIndex);
 #endif

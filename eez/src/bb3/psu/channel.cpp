@@ -600,7 +600,7 @@ void Channel::clearProtectionConf() {
 }
 
 TestResult Channel::getTestResult() {
-    return g_slots[slotAndSubchannelIndex.slotIndex]->getTestResult();
+    return channel_dispatcher::getTestResult(slotAndSubchannelIndex.slotIndex);
 }
 
 bool Channel::isTestFailed() {
@@ -612,7 +612,7 @@ bool Channel::isTestOk() {
 }
 
 bool Channel::isOk() {
-    return (g_slots[slotAndSubchannelIndex.slotIndex]->enabled && g_powerIsUp && flags.powerOk && g_slots[slotAndSubchannelIndex.slotIndex]->getTestResult() == TEST_OK && !bp3c::flash_slave::g_bootloaderMode) ||
+    return (channel_dispatcher::isModuleEnabled(slotAndSubchannelIndex.slotIndex) && g_powerIsUp && flags.powerOk && channel_dispatcher::getTestResult(slotAndSubchannelIndex.slotIndex) == TEST_OK && !bp3c::flash_slave::g_bootloaderMode) ||
     	(bp3c::flash_slave::g_bootloaderMode && bp3c::flash_slave::g_ate && channelIndex == 0);
 }
 
@@ -742,10 +742,6 @@ void Channel::addIMonAdcValue(float value) {
     if (isCurrentCalibrationEnabled()) {
         value = remapAdcValue(value, cal_conf.i[flags.currentCurrentRange]);
     }
-
-    // if (g_slots[slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405 && value < 0 && isCvMode() &&  u.set >= 0.1f) {
-    //     value = 0;
-    // }
 
     i.addMonValue(value, getCurrentResolution());
 }
@@ -1574,7 +1570,7 @@ const char *Channel::getLabel() {
 
 const char *Channel::getDefaultLabel() {
     static char g_defaultLabel[Channel::CHANNEL_LABEL_MAX_LENGTH + 1];
-    snprintf(g_defaultLabel, Channel::CHANNEL_LABEL_MAX_LENGTH + 1, "%s #%d", g_slots[slotAndSubchannelIndex.slotIndex]->moduleName, (int)(channelIndex + 1));
+    snprintf(g_defaultLabel, Channel::CHANNEL_LABEL_MAX_LENGTH + 1, "%s #%d", channel_dispatcher::getModuleName(slotAndSubchannelIndex.slotIndex), (int)(channelIndex + 1));
     g_defaultLabel[Channel::CHANNEL_LABEL_MAX_LENGTH] = 0;
     return g_defaultLabel;
 }

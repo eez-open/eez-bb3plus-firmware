@@ -189,12 +189,12 @@ struct DcpChannel : public Channel {
 	}
 
 	void init() {
-		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
+		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_NONE);
 	}
 
 	void onPowerDown() override {
 		Channel::onPowerDown();
-		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_FAILED);
+		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
 	}
 
 	void reset(bool resetLabelAndColor) override {
@@ -208,11 +208,11 @@ struct DcpChannel : public Channel {
 	}
 
 	bool test() override {
-        if (!g_slots[slotAndSubchannelIndex.slotIndex]->enabled) {
+        if (!channel_dispatcher::isModuleEnabled(slotAndSubchannelIndex.slotIndex)) {
             return true;
         }
 
-		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_NONE);
+		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_NONE);
 
         flags.powerOk = 1;
 
@@ -221,11 +221,11 @@ struct DcpChannel : public Channel {
         doRemoteSensingEnable(false);
         doRemoteProgrammingEnable(false);
 
-		g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_OK);
+		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_OK);
 
 		if (getTestResult() == TEST_OK) {
 			if (!temp_sensor::sensors[temp_sensor::CH1 + channelIndex].test()) {
-				g_slots[slotAndSubchannelIndex.slotIndex]->setTestResult(TEST_FAILED);
+				channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
 			}
 		}
 
@@ -504,8 +504,6 @@ struct DcpChannel : public Channel {
 	}
 
 	void doSetCurrentRange() override {
-		auto &slot = *g_slots[slotAndSubchannelIndex.slotIndex];
-
 		if (!hasSupportForCurrentDualRange()) {
 			return;
 		}
@@ -824,7 +822,7 @@ float DcpChannel::readTemperature() {
 bool isDacRampActive() {
 	for (int i = 0; i < CH_NUM; i++) {
 		auto &channel = Channel::get(i);
-		if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
+		if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCP405) {
 			if (((DcpChannel&)channel).sync.isRampActive()) {
 				return true;
 			}

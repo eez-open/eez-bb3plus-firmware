@@ -25,6 +25,7 @@
 #include <bb3/hmi.h>
 #include <bb3/memory.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/labels_and_colors.h>
 
@@ -78,7 +79,7 @@ const char *LabelsAndColorsPage::getSlotLabel(int slotIndex) {
 
 const char *LabelsAndColorsPage::getSlotLabelOrDefault(int slotIndex) {
     const char *label = getSlotLabelAndColor(slotIndex)->label;
-    return *label ? label : g_slots[slotIndex]->getDefaultLabel();
+    return *label ? label : psu::channel_dispatcher::getDefaultLabel(slotIndex);
 }
 
 void LabelsAndColorsPage::setSlotLabel(int slotIndex, const char *label) {
@@ -108,7 +109,7 @@ void LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex slotAndSubchan
     g_editSubchannelIndex = subchannelIndex;
     startTextKeypad(0,
         LabelsAndColorsPage::getChannelLabelOrDefault(slotAndSubchannelIndex),
-        1, g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex),
+        1, psu::channel_dispatcher::getChannelLabelMaxLength(SlotAndSubchannelIndex{slotIndex, subchannelIndex}),
         false,
         onSetChannelLabel, popPage,
         LabelsAndColorsPage::isChannelLabelModified(slotAndSubchannelIndex) ? onSetChannelDefaultLabel : nullptr);
@@ -132,13 +133,13 @@ const char *LabelsAndColorsPage::getChannelLabelOrDefault(SlotAndSubchannelIndex
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
     const char *label = getChannelLabelAndColor(slotAndSubchannelIndex)->label;
-    return *label ? label : g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+    return *label ? label : psu::channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 }
 
 void LabelsAndColorsPage::setChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *label) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);    
+    auto labelMaxLength = psu::channel_dispatcher::getChannelLabelMaxLength(SlotAndSubchannelIndex{slotIndex, subchannelIndex});    
     memcpy(getChannelLabelAndColor(slotAndSubchannelIndex)->label, label, labelMaxLength + 1);
 }
 
@@ -162,23 +163,23 @@ void LabelsAndColorsPage::pageAlloc() {
     ChannelLabelAndColor *channelLabelAndColors = (ChannelLabelAndColor *)(FILE_VIEW_BUFFER + NUM_SLOTS * sizeof(SlotLabelAndColor));
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, g_slots[slotIndex]->getLabel());
-        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = g_slots[slotIndex]->getColor();
+        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, psu::channel_dispatcher::getLabel(slotIndex));
+        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = psu::channel_dispatcher::getColor(slotIndex);
         SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first = channelLabelAndColors;
 
-        auto numChannels = g_slots[slotIndex]->getNumSubchannels();
+        auto numChannels = psu::channel_dispatcher::getNumSubchannels(slotIndex);
         if (numChannels > 0) {
             SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first = channelLabelAndColors;
 
             for (int relativeChannelIndex = 0; relativeChannelIndex < numChannels; relativeChannelIndex++) {
-                int subchannelIndex = g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
+                int subchannelIndex = psu::channel_dispatcher::getSubchannelIndexFromRelativeChannelIndex(slotIndex, relativeChannelIndex);
                 channelLabelAndColors->subchannelIndex = subchannelIndex;
                 
-                auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);
+                auto labelMaxLength = psu::channel_dispatcher::getChannelLabelMaxLength(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 
                 channelLabelAndColors->label = (char *)(channelLabelAndColors + 1);
-                memcpy(channelLabelAndColors->label, g_slots[slotIndex]->getChannelLabel(subchannelIndex), labelMaxLength + 1);
-                channelLabelAndColors->color = g_slots[slotIndex]->getChannelColor(subchannelIndex);
+                memcpy(channelLabelAndColors->label, psu::channel_dispatcher::getChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), labelMaxLength + 1);
+                channelLabelAndColors->color = psu::channel_dispatcher::getChannelColor(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 
                 ChannelLabelAndColor *next = (ChannelLabelAndColor *)((uint8_t *)(channelLabelAndColors + 1) + (((labelMaxLength + 1) + 3) / 4) * 4);
 
@@ -198,24 +199,24 @@ void LabelsAndColorsPage::pageAlloc() {
 
 int LabelsAndColorsPage::getDirty() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, g_slots[slotIndex]->getLabel()) != 0) {
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, psu::channel_dispatcher::getLabel(slotIndex)) != 0) {
             return 1;
         }
 
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != g_slots[slotIndex]->getColor()) {
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != psu::channel_dispatcher::getColor(slotIndex)) {
             return 1;
         }
 
         for (ChannelLabelAndColor *p = SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first; p; p = p->next) {
             ChannelLabelAndColor &channelLabelAndColors = *p;
 
-            auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(channelLabelAndColors.subchannelIndex);
+            auto labelMaxLength = psu::channel_dispatcher::getChannelLabelMaxLength(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex});
 
-            if (memcmp(channelLabelAndColors.label, g_slots[slotIndex]->getChannelLabel(channelLabelAndColors.subchannelIndex), labelMaxLength) != 0) {
+            if (memcmp(channelLabelAndColors.label, psu::channel_dispatcher::getChannelLabel(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex}), labelMaxLength) != 0) {
                 return 1;
             }
 
-            if (channelLabelAndColors.color != g_slots[slotIndex]->getChannelColor(channelLabelAndColors.subchannelIndex)) {
+            if (channelLabelAndColors.color != psu::channel_dispatcher::getChannelColor(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex})) {
                 return 1;
             }
          }
@@ -226,25 +227,25 @@ int LabelsAndColorsPage::getDirty() {
 
 void LabelsAndColorsPage::set() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, g_slots[slotIndex]->getLabel()) != 0) {
-            g_slots[slotIndex]->setLabel(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, psu::channel_dispatcher::getLabel(slotIndex)) != 0) {
+            psu::channel_dispatcher::setLabel(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
         }
         
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != g_slots[slotIndex]->getColor()) {
-            g_slots[slotIndex]->setColor(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != psu::channel_dispatcher::getColor(slotIndex)) {
+            psu::channel_dispatcher::setColor(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
         }
 
         for (ChannelLabelAndColor *p = SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first; p; p = p->next) {
             ChannelLabelAndColor &channelLabelAndColors = *p;
 
-            auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(channelLabelAndColors.subchannelIndex);
+            auto labelMaxLength = psu::channel_dispatcher::getChannelLabelMaxLength(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex});
 
-            if (memcmp(channelLabelAndColors.label, g_slots[slotIndex]->getChannelLabel(channelLabelAndColors.subchannelIndex), labelMaxLength) != 0) {
-                g_slots[slotIndex]->setChannelLabel(channelLabelAndColors.subchannelIndex, channelLabelAndColors.label);
+            if (memcmp(channelLabelAndColors.label, psu::channel_dispatcher::getChannelLabel(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex}), labelMaxLength) != 0) {
+                psu::channel_dispatcher::setChannelLabel(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex}, channelLabelAndColors.label);
             }
             
-            if (channelLabelAndColors.color != g_slots[slotIndex]->getChannelColor(channelLabelAndColors.subchannelIndex)) {
-                g_slots[slotIndex]->setChannelColor(channelLabelAndColors.subchannelIndex, channelLabelAndColors.color);
+            if (channelLabelAndColors.color != psu::channel_dispatcher::getChannelColor(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex})) {
+                psu::channel_dispatcher::setChannelColor(SlotAndSubchannelIndex{slotIndex, channelLabelAndColors.subchannelIndex}, channelLabelAndColors.color);
             }
         }
     }
@@ -261,7 +262,7 @@ using namespace eez::psu::gui;
 
 void data_slot_labels_and_colors_view(int slotIndex, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_slots[slotIndex]->getLabelsAndColorsPageId();
+        value = psu::channel_dispatcher::getLabelsAndColorsPageId(slotIndex);
     }
 }
 

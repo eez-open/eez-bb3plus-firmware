@@ -23,6 +23,7 @@
 #include <eez/core/os.h>
 
 #include <bb3/index.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/tasks.h>
 #include <bb3/firmware.h>
 #include <bb3/psu/conf_advanced.h>
@@ -53,17 +54,15 @@ const uint16_t IRQ_Pin[] = { SPI2_IRQ_Pin, SPI4_IRQ_Pin, SPI5_IRQ_Pin };
 
 void select(uint8_t slotIndex, int chip) {
 #ifdef EEZ_BB3_PLUS_PORTING
-    auto &slot = *g_slots[slotIndex];
-
     if (g_chip[slotIndex] != chip) {
         __HAL_SPI_DISABLE(handle[slotIndex]);
 
         if (chip == CHIP_SLAVE_MCU) {
-            uint32_t crcCalculation = (slot.spiCrcCalculationEnable ? SPI_CRCCALCULATION_ENABLE : SPI_CRCCALCULATION_DISABLE);
-            WRITE_REG(handle[slotIndex]->Instance->CR1, SPI_MODE_MASTER | SPI_DIRECTION_2LINES | SPI_POLARITY_LOW | SPI_PHASE_1EDGE | (SPI_NSS_SOFT & SPI_CR1_SSM) | slot.spiBaudRatePrescaler | SPI_FIRSTBIT_MSB | crcCalculation);
+            uint32_t crcCalculation = (psu::channel_dispatcher::isSpiCrcCalculationEnabled(slotIndex) ? SPI_CRCCALCULATION_ENABLE : SPI_CRCCALCULATION_DISABLE);
+            WRITE_REG(handle[slotIndex]->Instance->CR1, SPI_MODE_MASTER | SPI_DIRECTION_2LINES | SPI_POLARITY_LOW | SPI_PHASE_1EDGE | (SPI_NSS_SOFT & SPI_CR1_SSM) | psu::channel_dispatcher::getSpiBaudRatePrescaler(slotIndex) | SPI_FIRSTBIT_MSB | crcCalculation);
             handle[slotIndex]->Init.CRCCalculation = crcCalculation;
         } else if (chip == CHIP_SLAVE_MCU_NO_CRC) {
-            WRITE_REG(handle[slotIndex]->Instance->CR1, SPI_MODE_MASTER | SPI_DIRECTION_2LINES | SPI_POLARITY_LOW | SPI_PHASE_1EDGE | (SPI_NSS_SOFT & SPI_CR1_SSM) | slot.spiBaudRatePrescaler | SPI_FIRSTBIT_MSB | SPI_CRCCALCULATION_DISABLE);
+            WRITE_REG(handle[slotIndex]->Instance->CR1, SPI_MODE_MASTER | SPI_DIRECTION_2LINES | SPI_POLARITY_LOW | SPI_PHASE_1EDGE | (SPI_NSS_SOFT & SPI_CR1_SSM) | psu::channel_dispatcher::getSpiBaudRatePrescaler(slotIndex) | SPI_FIRSTBIT_MSB | SPI_CRCCALCULATION_DISABLE);
             handle[slotIndex]->Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
         } else if (chip == CHIP_IOEXP || chip == CHIP_TEMP_SENSOR) {
             WRITE_REG(handle[slotIndex]->Instance->CR1, SPI_MODE_MASTER | SPI_DIRECTION_2LINES | SPI_POLARITY_LOW | SPI_PHASE_1EDGE | (SPI_NSS_SOFT & SPI_CR1_SSM) | SPI_BAUDRATEPRESCALER_16 | SPI_FIRSTBIT_MSB | SPI_CRCCALCULATION_DISABLE);
@@ -81,7 +80,7 @@ void select(uint8_t slotIndex, int chip) {
         // __HAL_SPI_ENABLE(handle[slotIndex]);
     }
 
-    if (slot.moduleType == MODULE_TYPE_DCP405) {
+    if (psu::channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCP405) {
         if (chip == CHIP_DAC) {
             // 00
             SPI_CSA_GPIO_Port[slotIndex]->BSRR = (uint32_t)SPI_CSA_Pin[slotIndex] << 16U; // RESET CSB
@@ -108,9 +107,7 @@ void select(uint8_t slotIndex, int chip) {
 
 void deselect(uint8_t slotIndex) {
 #ifdef EEZ_BB3_PLUS_PORTING
-    auto &slot = *g_slots[slotIndex];
-
-    if (slot.moduleType == MODULE_TYPE_DCP405) {
+    if (psu::channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCP405) {
         // 01 ADC
         SPI_CSA_GPIO_Port[slotIndex]->BSRR = SPI_CSA_Pin[slotIndex]; // SET CSA
         SPI_CSB_GPIO_Port[slotIndex]->BSRR = (uint32_t)SPI_CSB_Pin[slotIndex] << 16U; // RESET CSB
@@ -316,7 +313,7 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     // if (g_isBooted) {
 	//     sendMessageToPsu(PSU_MESSAGE_SPI_DMA_TRANSFER_COMPLETED, slotIndex | (TRANSFER_STATUS_OK << 8));
     // } else {
-        g_slots[slotIndex]->onSpiDmaTransferCompleted(TRANSFER_STATUS_OK);
+        psu::channel_dispatcher::onSpiDmaTransferCompleted(slotIndex, TRANSFER_STATUS_OK);
     // }
 }
 
@@ -340,13 +337,13 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
         // if (g_isBooted) {
         //     sendMessageToPsu(PSU_MESSAGE_SPI_DMA_TRANSFER_COMPLETED, slotIndex | (TRANSFER_STATUS_CRC_ERROR << 8));
         // } else {
-            g_slots[slotIndex]->onSpiDmaTransferCompleted(TRANSFER_STATUS_CRC_ERROR);
+            psu::channel_dispatcher::onSpiDmaTransferCompleted(slotIndex, TRANSFER_STATUS_CRC_ERROR);
         // }
 	} else {
         // if (g_isBooted) {
         //     sendMessageToPsu(PSU_MESSAGE_SPI_DMA_TRANSFER_COMPLETED, slotIndex | (TRANSFER_STATUS_ERROR << 8));
         // } else {
-            g_slots[slotIndex]->onSpiDmaTransferCompleted(TRANSFER_STATUS_ERROR);
+            psu::channel_dispatcher::onSpiDmaTransferCompleted(slotIndex, TRANSFER_STATUS_ERROR);
         // }
 	}
 }

@@ -54,7 +54,7 @@ scpi_result_t scpi_cmd_routeOpenQ(scpi_t *context) {
     for (int i = 0; i < channelList.numChannels; i++) {
         bool isRouteOpen;
 
-        if (!g_slots[channelList.channels[i].slotIndex]->isRouteOpen(channelList.channels[i].subchannelIndex, isRouteOpen, &err)) {
+        if (!channel_dispatcher::isRouteOpen(channelList.channels[i], isRouteOpen, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -109,7 +109,7 @@ scpi_result_t scpi_cmd_routeCloseQ(scpi_t *context) {
     for (int i = 0; i < channelList.numChannels; i++) {
         bool isRouteOpen;
 
-        if (!g_slots[channelList.channels[i].slotIndex]->isRouteOpen(channelList.channels[i].subchannelIndex, isRouteOpen, &err)) {
+        if (!channel_dispatcher::isRouteOpen(channelList.channels[i], isRouteOpen, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -137,7 +137,7 @@ scpi_result_t scpi_cmd_routeLabelRow(scpi_t *context) {
     }
     int err;
     int numRows;
-    if (!g_slots[slotIndex]->getSwitchMatrixNumRows(numRows, &err)) {
+    if (!channel_dispatcher::getSwitchMatrixNumRows(slotIndex, numRows, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -165,7 +165,7 @@ scpi_result_t scpi_cmd_routeLabelRow(scpi_t *context) {
     memcpy(label, str, len);
     label[len] = 0;
 
-    if (!g_slots[slotIndex]->setSwitchMatrixRowLabel(rowIndex, label, &err)) {
+    if (!channel_dispatcher::setSwitchMatrixRowLabel(slotIndex, rowIndex, label, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -190,7 +190,7 @@ scpi_result_t scpi_cmd_routeLabelRowQ(scpi_t *context) {
     }
     int err;
     int numRows;
-    if (!g_slots[slotIndex]->getSwitchMatrixNumRows(numRows, &err)) {
+    if (!channel_dispatcher::getSwitchMatrixNumRows(slotIndex, numRows, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -201,7 +201,7 @@ scpi_result_t scpi_cmd_routeLabelRowQ(scpi_t *context) {
     rowIndex--;
 
     char label[Module::MAX_SWITCH_MATRIX_LABEL_LENGTH + 1];
-    if (!g_slots[slotIndex]->getSwitchMatrixRowLabel(rowIndex, label, sizeof(label), &err)) {
+    if (!channel_dispatcher::getSwitchMatrixRowLabel(slotIndex, rowIndex, label, sizeof(label), &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -228,7 +228,7 @@ scpi_result_t scpi_cmd_routeLabelColumn(scpi_t *context) {
     }
     int err;
     int numColumns;
-    if (!g_slots[slotIndex]->getSwitchMatrixNumColumns(numColumns, &err)) {
+    if (!channel_dispatcher::getSwitchMatrixNumColumns(slotIndex, numColumns, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -256,7 +256,7 @@ scpi_result_t scpi_cmd_routeLabelColumn(scpi_t *context) {
     memcpy(label, str, len);
     label[len] = 0;
 
-    if (!g_slots[slotIndex]->setSwitchMatrixColumnLabel(columnIndex, label, &err)) {
+    if (!channel_dispatcher::setSwitchMatrixColumnLabel(slotIndex, columnIndex, label, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -281,7 +281,7 @@ scpi_result_t scpi_cmd_routeLabelColumnQ(scpi_t *context) {
     }
     int err;
     int numColumns;
-    if (!g_slots[slotIndex]->getSwitchMatrixNumColumns(numColumns, &err)) {
+    if (!channel_dispatcher::getSwitchMatrixNumColumns(slotIndex, numColumns, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -292,7 +292,7 @@ scpi_result_t scpi_cmd_routeLabelColumnQ(scpi_t *context) {
     columnIndex--;
 
     char label[Module::MAX_SWITCH_MATRIX_LABEL_LENGTH + 1];
-    if (!g_slots[slotIndex]->getSwitchMatrixColumnLabel(columnIndex, label, sizeof(label), &err)) {
+    if (!channel_dispatcher::getSwitchMatrixColumnLabel(slotIndex, columnIndex, label, sizeof(label), &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

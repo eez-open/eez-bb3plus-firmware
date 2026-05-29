@@ -30,13 +30,16 @@ namespace eez {
 namespace gui {
 
 int getLayoutId(const WidgetCursor &widgetCursor) {
+    int layoutId;
     if (widgetCursor.widget->data) {
         auto layoutValue = get(widgetCursor, widgetCursor.widget->data);
-        return layoutValue.getInt();
+        layoutId = layoutValue.getInt();
+    } else {
+        auto userWidgetWidget = (const UserWidgetWidget *)widgetCursor.widget;
+        layoutId = userWidgetWidget->layout;
     }
 
-    auto userWidgetWidget = (const UserWidgetWidget *)widgetCursor.widget;
-    return userWidgetWidget->layout;
+    return layoutId;
 }
 
 bool UserWidgetWidgetState::updateState() {

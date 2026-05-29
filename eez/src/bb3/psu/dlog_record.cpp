@@ -406,7 +406,7 @@ static int doStartImmediately() {
 
     for (int8_t dlogItemIndex = 0; dlogItemIndex < g_activeRecording.parameters.numDlogItems; ++dlogItemIndex) {
         auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = g_slots[dlogItem.slotIndex]->getDlogResourceType(dlogItem.subchannelIndex, dlogItem.resourceIndex);
+        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
     }
 
     if (!g_traceInitiated) {
@@ -419,9 +419,9 @@ static int doStartImmediately() {
             auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
             auto &yAxis = g_activeRecording.parameters.yAxes[dlogItemIndex];
 
-            yAxis.dataType = g_slots[dlogItem.slotIndex]->getDlogResourceDataType(dlogItem.subchannelIndex, dlogItem.resourceIndex);
-            yAxis.transformOffset = g_slots[dlogItem.slotIndex]->getDlogResourceTransformOffset(dlogItem.subchannelIndex, dlogItem.resourceIndex);
-			yAxis.transformScale = g_slots[dlogItem.slotIndex]->getDlogResourceTransformScale(dlogItem.subchannelIndex, dlogItem.resourceIndex);
+            yAxis.dataType = channel_dispatcher::getDlogResourceDataType(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+            yAxis.transformOffset = channel_dispatcher::getDlogResourceTransformOffset(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+			yAxis.transformScale = channel_dispatcher::getDlogResourceTransformScale(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
 
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 yAxis.unit = UNIT_VOLT;
@@ -445,7 +445,7 @@ static int doStartImmediately() {
                 yAxis.channelIndex = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
             }
 
-            stringCopy(yAxis.label, sizeof(yAxis.label), g_slots[dlogItem.slotIndex]->getDlogResourceLabel(dlogItem.subchannelIndex, dlogItem.resourceIndex));
+            stringCopy(yAxis.label, sizeof(yAxis.label), channel_dispatcher::getDlogResourceLabel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex));
         }
 
         g_activeRecording.parameters.numYAxes = g_activeRecording.parameters.numDlogItems;
@@ -473,8 +473,8 @@ static int doStartImmediately() {
 	for (uint8_t channelIndex = 0; channelIndex < dlog_file::MAX_NUM_OF_CHANNELS; channelIndex++) {
         if (channelIndex < CH_NUM) {
 		    Channel &channel = Channel::get(channelIndex);
-			g_recordingParameters.channels[channelIndex].moduleType = g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType;
-			g_recordingParameters.channels[channelIndex].moduleRevision = g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleRevision;
+			g_recordingParameters.channels[channelIndex].moduleType = channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex);
+			g_recordingParameters.channels[channelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
         } else {
 			g_recordingParameters.channels[channelIndex].moduleType = 0;
 			g_recordingParameters.channels[channelIndex].moduleRevision = 0;
@@ -490,7 +490,7 @@ static int doStartImmediately() {
     }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        g_slots[slotIndex]->onStartDlog();
+        channel_dispatcher::onStartDlog(slotIndex);
     }
 
     g_activeRecording.dataOffset = g_writer.getDataOffset();
@@ -588,7 +588,7 @@ static void doFinish(bool afterError) {
     resetFilePath();
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        g_slots[slotIndex]->onStopDlog();
+        channel_dispatcher::onStopDlog(slotIndex);
     }
 }
 

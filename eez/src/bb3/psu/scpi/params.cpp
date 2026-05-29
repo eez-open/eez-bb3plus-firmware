@@ -100,13 +100,11 @@ void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t manda
 }
 
 int getNumSlotChannels(int slotIndex) {
-    return g_slots[slotIndex]->getNumSubchannels();
+    return channel_dispatcher::getNumSubchannels(slotIndex);
 }
 
 bool isValidSlotAndSubchannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->isValidSubchannelIndex(subchannelIndex);
+    return channel_dispatcher::isValidSubchannelIndex(slotAndSubchannelIndex);
 }
 
 bool absoluteChannelIndexToSlotAndSubchannelIndex(int absoluteChannelIndex, SlotAndSubchannelIndex &slotAndSubchannelIndex) {

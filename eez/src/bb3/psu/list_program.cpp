@@ -542,7 +542,7 @@ void executionStart(Channel &channel) {
     channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 0);
 
     g_currentRangeModified[channel.channelIndex] = false;
-    if (g_slots[channel.slotAndSubchannelIndex.slotIndex]->moduleType == MODULE_TYPE_DCP405) {
+    if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCP405) {
         if (channel.getCurrentRangeSelectionMode() == CURRENT_RANGE_SELECTION_USE_BOTH) {
             float max = 0.0f;
             

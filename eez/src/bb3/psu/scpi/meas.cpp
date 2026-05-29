@@ -122,7 +122,7 @@ scpi_result_t scpi_cmd_measureScalarTemperatureThermistorDcQ(scpi_t *context) {
 	for (int i = 0; i < channelList.numChannels; i++) {
 		float temperature;
 		int err;
-		if (!g_slots[channelList.channels[i].slotIndex]->measureTemperature(channelList.channels[i].subchannelIndex, temperature, &err)) {
+		if (!channel_dispatcher::measureTemperature(channelList.channels[i], temperature, &err)) {
 			SCPI_ErrorPush(context, err);
 			return SCPI_RES_ERR;
 		}

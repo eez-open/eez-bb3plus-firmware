@@ -35,6 +35,7 @@
 #include <bb3/hmi.h>
 #include <bb3/gui/document.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/timer.h>
@@ -885,7 +886,7 @@ public:
 	bool isCopyToAvailable() override {
 		int n = 0;
 		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DIB_PREL6) {
+			if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DIB_PREL6) {
 				n++;
 			}
 		}
@@ -965,7 +966,7 @@ void data_dib_prel6_relay_label(DataOperationEnum operation, const WidgetCursor 
             if (*label) {
                 value = label;
             } else {
-                value = g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
             }   
         } else {
             value = ((Prel6Module *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);

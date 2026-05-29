@@ -138,9 +138,9 @@ private:
 		int i = 0;
 
 		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
+			int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
 			for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-				int numResources = g_slots[slotIndex]->getNumFunctionGeneratorResources(subchannelIndex);
+				int numResources = channel_dispatcher::getNumFunctionGeneratorResources(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
 				for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
 					g_resources[i].slotIndex = slotIndex;
 					g_resources[i].subchannelIndex = subchannelIndex;
@@ -384,7 +384,7 @@ public:
 					trigger::abort();
 				}
 
-				g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
+				channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
 			} else {
 				i++;
 			}
@@ -399,14 +399,14 @@ public:
 			AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
 
 			TriggerMode triggerMode;
-			g_slots[slotIndex]->getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, nullptr);
+			channel_dispatcher::getTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
 			if (triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
 				if (!triggerAbortCalled) {
 					triggerAbortCalled = true;
 					trigger::abort();
 				}
 
-				g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
+				channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
 			}
 		}
 
@@ -459,7 +459,7 @@ public:
 
 				float lower;
 				float upper;
-				g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, lower, upper);
+				channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, lower, upper);
 
 				if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
 					if (lower < minU) {
@@ -584,7 +584,7 @@ public:
 
 		float lower;
 		float upper;
-		g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, lower, upper);
+		channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, lower, upper);
 
 		auto tmpChannelIndex = g_channelIndex;
 		auto tmpSlotIndex = hmi::g_selectedSlotIndex;
@@ -677,7 +677,7 @@ public:
 		}
 
 		if (selected && yOffset == 1) {
-			const char *label = g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
+			const char *label = channel_dispatcher::getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 			int textWidth = display::measureStr(label, -1, font, 0);
 
 			int yText = yBottom - roundf(((ytMin + ytMax) / 2 - min) / range * widgetCursor.h) - yOffset;
@@ -747,7 +747,7 @@ void initWaveformParameters(WaveformParameters &waveformParameters) {
 	int resourceIndex;
 	AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
 
-	waveformParameters.resourceType = g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
+	waveformParameters.resourceType = channel_dispatcher::getFunctionGeneratorResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 	if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
 		SourceMode mode;
 		channel_dispatcher::getSourceMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, mode, nullptr);
@@ -756,11 +756,11 @@ void initWaveformParameters(WaveformParameters &waveformParameters) {
 
 	float minFreq;
 	float maxFreq;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, minFreq, maxFreq);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
 
 	float minAmp;
 	float maxAmp;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
 
 	waveformParameters.waveform = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL ? WAVEFORM_SQUARE : WAVEFORM_DC;
 	waveformParameters.frequency = 10.0f;
@@ -920,7 +920,7 @@ void getProfileParameters(psu::profile::Parameters &profileParams) {
 
 			auto &profileWaveformParameters = profileParams.functionGeneratorParameters.waveformParameters[i];
 
-			profileWaveformParameters.moduleType = g_slots[slotIndex]->moduleType;
+			profileWaveformParameters.moduleType = channel_dispatcher::getModuleType(slotIndex);
 			
 			profileWaveformParameters.slotIndex = slotIndex;
 			profileWaveformParameters.subchannelIndex = subchannelIndex;
@@ -954,7 +954,7 @@ void setProfileParameters(const psu::profile::Parameters &profileParams) {
 				break;
 			}
 
-			if (profileWaveformParameters.moduleType != g_slots[profileWaveformParameters.slotIndex]->moduleType) {
+			if (profileWaveformParameters.moduleType != channel_dispatcher::getModuleType(profileWaveformParameters.slotIndex)) {
 				break;
 			}
 
@@ -1207,7 +1207,7 @@ int getNumChannelsInFunctionGeneratorTriggerMode() {
 		AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
 
 		TriggerMode triggerMode;
-		g_slots[slotIndex]->getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, nullptr);
+		channel_dispatcher::getTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
 
 		if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
 			count++;
@@ -1329,7 +1329,7 @@ bool setFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceInd
 
 	float min;
 	float max;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, min, max);
 
 	if (frequency < min || frequency > max) {
 		if (err) {
@@ -1426,7 +1426,7 @@ bool setAmplitude(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceInd
 
 	float min;
 	float max;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters->resourceType, min, max);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters->resourceType, min, max);
 
 	if (waveformParameters->waveform == WAVEFORM_DC) {
 		if (amplitude < min || amplitude > max) {
@@ -1509,7 +1509,7 @@ bool setOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex,
 
 	float min;
 	float max;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters->resourceType, min, max);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters->resourceType, min, max);
 
 	if (waveformParameters->waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters->waveform == WAVEFORM_FULL_RECTIFIED) {
 		if (offset + waveformParameters->amplitude > max) {
@@ -1599,7 +1599,7 @@ bool setResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resource
 	
 	WaveformParameters *waveformParameters = getWaveformParameters(slotAndSubchannelIndex, resourceIndex);
 	
-	if (g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex) != FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
+	if (channel_dispatcher::getFunctionGeneratorResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex) != FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
 		if (err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
 		}
@@ -1608,7 +1608,7 @@ bool setResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resource
 
 	float minFreq;
 	float maxFreq;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, minFreq, maxFreq);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
 
 	if (waveformParameters->frequency < minFreq) {
 		waveformParameters->frequency = minFreq;
@@ -1618,7 +1618,7 @@ bool setResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resource
 
 	float minAmpl;
 	float maxAmpl;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters->resourceType, minAmpl, maxAmpl);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters->resourceType, minAmpl, maxAmpl);
 	if (waveformParameters->frequency > maxAmpl - minAmpl) {
 		waveformParameters->frequency = maxAmpl - minAmpl;
 	}
@@ -1655,7 +1655,7 @@ void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstS
 
 		float min;
 		float max;
-		g_slots[dstSlotIndex]->getFunctionGeneratorAmplitudeInfo(dstSubchannelIndex, resourceIndex, waveformParameters.resourceType, min, max);
+		channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{dstSlotIndex, dstSubchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max);
 		if (waveformParameters.waveform == WAVEFORM_DC) {
 			if (waveformParameters.amplitude < min) {
 				waveformParameters.amplitude = min;
@@ -1688,7 +1688,7 @@ void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstS
 			}
 		}
 
-		g_slots[dstSlotIndex]->getFunctionGeneratorFrequencyInfo(dstSubchannelIndex, resourceIndex, min, max);
+		channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{dstSlotIndex, dstSubchannelIndex}, resourceIndex, min, max);
 		if (dstWaveformParameters->frequency < min) {
 			dstWaveformParameters->frequency = min;
 		}
@@ -1761,7 +1761,7 @@ void executionStart() {
 			slotIndex, subchannelIndex, resourceIndex);
 
 		TriggerMode triggerMode;
-		g_slots[slotIndex]->getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, nullptr);
+		channel_dispatcher::getTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
 
 		if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
 			g_active = true;
@@ -1877,7 +1877,7 @@ void reloadWaveformParameters() {
 					}
 				}
 
-				if (g_slots[slotIndex]->moduleType == MODULE_TYPE_DCP405) {
+				if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCP405) {
 					if (channel_dispatcher::getCurrentRangeSelectionMode(slotAndSubchannelIndex) == CURRENT_RANGE_SELECTION_USE_BOTH) {
 						float max = getMax(waveformParameters);
 
@@ -2224,7 +2224,7 @@ void data_function_generator_item_label(DataOperationEnum operation, const Widge
 				g_functionGeneratorPage.m_selectedResources.m_waveformParameters[cursor].absoluteResourceIndex,
 				slotIndex, subchannelIndex, resourceIndex
 			);
-			value = g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
+			value = channel_dispatcher::getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 		}
 	} else if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS) {
 		if (operation == DATA_OPERATION_GET) {
@@ -2232,7 +2232,7 @@ void data_function_generator_item_label(DataOperationEnum operation, const Widge
 			int subchannelIndex;
 			int resourceIndex;
 			AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
-			value = g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
+			value = channel_dispatcher::getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex);
 		}
 	}
 }
@@ -2245,7 +2245,7 @@ void data_function_generator_selected_item_label(DataOperationEnum operation, co
 			g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].absoluteResourceIndex,
 			slotIndex, subchannelIndex, resourceIndex
 		);
-		value = Value(g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex));
+		value = Value(channel_dispatcher::getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex));
 	}
 }
 
@@ -2386,7 +2386,7 @@ void getDurationStepValues(StepValues *stepValues) {
 		slotIndex, subchannelIndex, resourceIndex);
 	float minFreq;
 	float maxFreq;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, minFreq, maxFreq);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
 
 	static float g_values1[] = { 0.001f, 0.01f, 0.1f, 1.0f };
 	static float g_values2[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
@@ -2431,7 +2431,7 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
 	float minFreq;
 	float maxFreq;
 	if (slotIndex == -1) return;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, minFreq, maxFreq);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
 
 	Unit unit = UNIT_HERTZ;
 
@@ -2468,7 +2468,7 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
     } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
 		StepValues *stepValues = getStepValues(value);
 		if (g_options.isFreq) {
-			g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
+			channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, min, max, stepValues);
 
 			stepValues->encoderSettings.accelerationEnabled = true;
 
@@ -2572,7 +2572,7 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 	float max;
 	StepValues stepValues;
 	if (slotIndex == -1) return;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
 
 	float range = max - min;
 
@@ -2682,7 +2682,7 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 	float max;
 	StepValues stepValues;
 	if (slotIndex == -1) return;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
 
 	float range = max - min;
 
@@ -2846,7 +2846,7 @@ void data_function_generator_has_mode_select(DataOperationEnum operation, const 
 				slotIndex, subchannelIndex, resourceIndex
 			)
 		) {
-			value = g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex) == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I;
+			value = channel_dispatcher::getFunctionGeneratorResourceType(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex) == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I;
 		} else {
 			value = 0;
 		}
@@ -2877,11 +2877,11 @@ void action_function_generator_mode_select_mode() {
 
 	float minFreq;
 	float maxFreq;
-	g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, minFreq, maxFreq);
+	channel_dispatcher::getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
 
 	float minAmp;
 	float maxAmp;
-	g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
+	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
 
 	waveformParameters.frequency = 10.0f;
 	waveformParameters.amplitude = maxAmp - minAmp;
