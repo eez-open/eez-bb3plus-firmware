@@ -9,18 +9,53 @@
 
 - MIO168:  (@n01)
 
+MEASure:DIGital[:BYTE]?
+SENSe:DIGital:RANGe
+SENSe:DIGital:RANGe?
+SENSe:DIGital:SPEed
+SENSe:DIGital:SPEed?
+
 ## Digital Output
 
 - MIO168: (@n02)
+
+SOURce:DIGital:DATA[:BYTE]
+SOURce:DIGital:DATA[:BYTE]?
+SOURce:DIGital:MODE?
+SOURce:DIGital:FUNCtion...
 
 ## Analog Input
 
 - MIO168: (@n03-@n06)
 
+getMeasureMode/setMeasureMode
+getMeasureCurrentRange/setMeasureCurrentRange
+getMeasuredVoltage/
+
+MEASure[:SCALar][:VOLTage][:DC]?
+
 ## Analog Output
 
 - MIO168: (@n07-@n10)
 - SMX46: (@n01), (@n02)
+
+getSourceMode/setSourceMode
+getSourceCurrentRange/setSourceCurrentRange
+getSourceVoltageRange/setSourceVoltageRange
+outputEnable/isOutputEnabled
+getVoltage/setVoltage
+...
+
+## PWM Source
+
+- MIO168: (@n11-@n12)
+
+SOURce:PWM:STATe
+SOURce:PWM:STATe?
+SOURce:PWM:DUTY
+SOURce:PWM:DUTY?
+SOURce:PWM:FREQuency
+SOURce:PWM:FREQuency?
 
 ## Relay/Route
 

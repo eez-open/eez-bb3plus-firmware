@@ -453,6 +453,7 @@ struct Assets {
 	ListOfAssetsPtr<const char> variableNames;
 	AssetsPtr<FlowDefinition> flowDefinition;
     ListOfAssetsPtr<Language> languages;
+    AssetsPtr<void> metadata;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
