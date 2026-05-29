@@ -58,17 +58,17 @@ enable_language(C ASM)
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/NemaGFX/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/bb3/conf
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/bb3/scpi
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/eez-framework/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/eez-framework/src/eez/libs/agg
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/eez-framework/src/eez/libs/libscpi/inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/NemaGFX/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/bb3/conf
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/bb3/scpi
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/eez-framework/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/eez-framework/src/eez/libs/agg
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/eez-framework/src/eez/libs/libscpi/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/bb3/scpi
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/bb3/scpi
 
     ${CMAKE_CURRENT_SOURCE_DIR}/../Middlewares/ST/STM32_USB_Host_Library/Class/HUB/Inc
 )
@@ -78,23 +78,23 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 set(other_SRCS)
 
 file(GLOB_RECURSE other_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/bb3/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/bb3/*.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/eez-framework/*.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/eez-framework/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/bb3/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/bb3/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/eez-framework/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/eez-framework/*.c
     # MicroPython files
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/extmod/virtpin.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/extmod/utime_mphal.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/extmod/virtpin.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/extmod/utime_mphal.c
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/main.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/gccollect.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/mphalport.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/main.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/gccollect.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/mphalport.cpp
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/mod/eez/modeez_table.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/mod/eez/modeez.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/ports/bb3/mod/utime/modutime.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/mod/eez/modeez_table.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/mod/eez/modeez.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/ports/bb3/mod/utime/modutime.c
 
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/micropython/py/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/micropython/py/*.c
 )
 
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
@@ -107,7 +107,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../eez/src/NemaGFX/lib/core/cortex_m7/gcc/libnemagfx-float-abi-hard.a
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../eez/src/NemaGFX/lib/core/cortex_m7/gcc/libnemagfx-float-abi-hard.a
 )
 
 # Remove wrong libob.a library dependency when using cpp files

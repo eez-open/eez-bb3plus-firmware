@@ -1,0 +1,66 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "stlinkgdbtarget",
+            "request": "launch",
+            "name": "STM32Cube: Boot+Appli",
+            "origin": "snippet",
+            "cwd": "${workspaceFolder}",
+            "deviceName": "STM32H7R7L8H6H",
+            "deviceCore": "Cortex-M7",
+            "serverSerialNumber": "066FFF393934504157073250",
+            "serverApID": "1",
+            "serverReset": "Connect under reset",
+            "serverExtLoader": [
+                {
+                    "loader": "C:/Users/mvladic/AppData/Local/stm32cube/bundles/programmer/2.22.0+st.1/bin/ExternalLoader/MX66UW1G45G_STM32H7S78-DK.stldr",
+                    "initialize": false
+                }
+            ],
+            "preLaunchTask": "stm32: kill stale st-link gdbserver",
+            "preBuild": "${command:st-stm32-ide-debug-launch.build}",
+            "runEntry": "main",
+            "imagesAndSymbols": [
+                {
+                    "imageFileName": "${workspaceFolder}/Boot/build/eez-bb3plus-cm5-firmware_Boot.elf",
+                    "symbolFileName": "${workspaceFolder}/Boot/build/eez-bb3plus-cm5-firmware_Boot.elf"
+                },
+                {
+                    "imageFileName": "${workspaceFolder}/Appli/build/eez-bb3plus-cm5-firmware_Appli.elf",
+                    "symbolFileName": "${workspaceFolder}/Appli/build/eez-bb3plus-cm5-firmware_Appli.elf"
+                }
+            ]
+        },
+        {
+            "type": "stlinkgdbtarget",
+            "request": "launch",
+            "name": "STM32Cube: Appli",
+            "origin": "snippet",
+            "cwd": "${workspaceFolder}",
+            "deviceName": "STM32H7R7L8H6H",
+            "deviceCore": "Cortex-M7",
+            "serverSerialNumber": "066FFF393934504157073250",
+            "serverApID": "1",
+            "serverReset": "Connect under reset",
+            "serverExtLoader": [
+                {
+                    "loader": "C:/Users/mvladic/AppData/Local/stm32cube/bundles/programmer/2.22.0+st.1/bin/ExternalLoader/MX66UW1G45G_STM32H7S78-DK.stldr",
+                    "initialize": false
+                }
+            ],
+            "preLaunchTask": "stm32: kill stale st-link gdbserver",
+            "preBuild": "${command:st-stm32-ide-debug-launch.build}",
+            "runEntry": "main",
+            "imagesAndSymbols": [
+                {
+                    "imageFileName": "${workspaceFolder}/Appli/build/eez-bb3plus-cm5-firmware_Appli.elf",
+                    "symbolFileName": "${workspaceFolder}/Appli/build/eez-bb3plus-cm5-firmware_Appli.elf"
+                }
+            ]
+        }
+    ]
+}

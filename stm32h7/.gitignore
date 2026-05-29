@@ -1,0 +1,8 @@
+build
+mx.scratch
+!.settings
+.eez-project-build
+*.eez-project-ui-state
+cm5-raspi/build
+simulator/build
+.cache
