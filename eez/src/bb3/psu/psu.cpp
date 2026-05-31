@@ -3294,7 +3294,7 @@ void init() {
         m_RPOL[i] = false;
     }
 
-    eez::dib_generic::loadDynamicDibModules();
+    loadDynamicDibModules();
 }
 
 void tick() {

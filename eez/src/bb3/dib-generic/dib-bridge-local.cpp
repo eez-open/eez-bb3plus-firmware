@@ -336,7 +336,7 @@ void loadDynamicDibModules() {
 static void *dib_bridge_local_init(uint16_t moduleType) {
     loadDynamicDibModules();
 
-    DynamicDibModule *dynamicDibModule;
+    DynamicDibModule *dynamicDibModule = nullptr;
 
     for (int i = 0; i < g_numDynamicDibModules; i++) {
         if (g_dynamicDibModules[i].type == moduleType) {

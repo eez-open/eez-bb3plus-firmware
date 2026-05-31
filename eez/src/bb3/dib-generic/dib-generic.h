@@ -27,9 +27,9 @@ extern uint16_t g_currentModuleType;
 
 extern Module *g_module;
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
-void loadDynamicDibModules();
-#endif
-
 } // namespace dib_generic
 } // namespace eez
+
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+void loadDynamicDibModules();
+#endif
