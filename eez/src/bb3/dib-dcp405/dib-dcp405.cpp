@@ -722,7 +722,6 @@ public:
 		moduleType = MODULE_TYPE_DCP405;
 		moduleName = "DCP405";
 		moduleBrand = "Envox";
-		latestModuleRevision = MODULE_REVISION_DCP405_PLUS_R1B1;
 		flashMethod = FLASH_METHOD_NONE;
 		spiBaudRatePrescaler = 0;
 		spiCrcCalculationEnable = false;
@@ -737,10 +736,6 @@ public:
 		PsuModule::boot();
 
 		persist_conf::loadSerialNo(slotIndex);
-	}
-
-	Module *createModule() override {
-		return new DcpModule();
 	}
 
 	Channel *createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex) override {
@@ -812,8 +807,9 @@ public:
     }
 };
 
-static DcpModule g_dcpModule;
-Module *g_module = &g_dcpModule;
+Module *createModule() {
+	return new DcpModule();
+}
 
 float DcpChannel::readTemperature() {
 	return 25.0f;

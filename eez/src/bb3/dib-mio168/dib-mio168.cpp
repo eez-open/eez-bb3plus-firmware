@@ -2243,10 +2243,9 @@ public:
     Mio168Module() {
 		assert(sizeof(Request) == sizeof(Response));
 
-        moduleType = MODULE_TYPE_DIB_MIO168;
+        moduleType = MODULE_TYPE_MIO168;
         moduleName = "MIO168";
         moduleBrand = "Envox";
-        latestModuleRevision = MODULE_REVISION_R1B2;
         flashMethod = FLASH_METHOD_STM32_BOOTLOADER_SPI;
 #if defined(EEZ_PLATFORM_STM32)        
         spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
@@ -2263,10 +2262,6 @@ public:
 
         memset(input, 0, sizeof(input));
         memset(output, 0, sizeof(output));
-    }
-
-    Module *createModule() override {
-        return new Mio168Module();
     }
 
     void initChannels() override {
@@ -5355,8 +5350,9 @@ const Mio168Module::CommandDef Mio168Module::diskDriveIoctl_command = {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static EXTRAM_DATA Mio168Module g_mio168Module;
-Module *g_module = &g_mio168Module;
+Module *createModule() {
+    return new Mio168Module();
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

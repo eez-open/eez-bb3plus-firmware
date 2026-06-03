@@ -2,10 +2,53 @@
   "version": 4,
   "configurations": [
     {
-      "name": "EEZ CM5",
+      "name": "Linux",
       "compilerPath": "g++",
       "intelliSenseMode": "linux-gcc-x64",
       "compileCommands": "${workspaceFolder}/eez/src/cm5-raspii/build/compile_commands.json",
+      "browse": {
+        "path": [
+          "${workspaceFolder}",
+          "${workspaceFolder}/eez/src",
+          "${workspaceFolder}/eez/src/bb3",
+          "${workspaceFolder}/eez/src/eez-framework/src",
+          "${workspaceFolder}/eez/src/micropython",
+          "${workspaceFolder}/eez/src/cm5-raspii"
+        ],
+        "limitSymbolsToIncludedHeaders": true
+      },
+      "cStandard": "c17",
+      "cppStandard": "c++17"
+    },
+    {
+      "name": "Win32",
+      "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x86/cl.exe",
+      "intelliSenseMode": "windows-msvc-x86",
+      "includePath": [
+        "${workspaceFolder}/eez/src",
+        "${workspaceFolder}/eez/src/bb3/conf",
+        "${workspaceFolder}/eez/src/bb3/scpi",
+        "${workspaceFolder}/eez/src/eez-framework/src",
+        "${workspaceFolder}/eez/src/eez-framework/src/eez/libs/agg",
+        "${workspaceFolder}/eez/src/eez-framework/src/eez/libs/libscpi/inc",
+        "${workspaceFolder}/eez/src/eez-framework/src/eez/platform/simulator",
+        "${workspaceFolder}/eez/src/micropython",
+        "${workspaceFolder}/eez/src/micropython/ports/bb3",
+        "${workspaceFolder}/eez/src/bb3/libs/mqtt",
+        "${workspaceFolder}/eez/src/simulator/win32"
+      ],
+      "defines": [
+        "EEZ_PLATFORM_SIMULATOR",
+        "EEZ_USE_SDL",
+        "HAVE_STRTOLL",
+        "FIRMWARE_VERSION_MAJOR=0",
+        "FIRMWARE_VERSION_MINOR=1",
+        "SCPI_USER_CONFIG=1",
+        "_CRT_SECURE_NO_WARNINGS",
+        "EEZ_PLATFORM_SIMULATOR_WIN32",
+        "TVG_STATIC",
+        "NOMINMAX"
+      ],
       "browse": {
         "path": [
           "${workspaceFolder}",

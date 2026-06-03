@@ -99,7 +99,7 @@ bool read(uint8_t slotIndex, uint8_t *buffer, uint16_t bufferSize, uint16_t addr
     FILE *fp = fopen(filePath, "r+b");
     if (fp == NULL) {
         if (slotIndex == 2) {
-            writeModuleType(slotIndex, MODULE_TYPE_DIB_MIO168);
+            writeModuleType(slotIndex, MODULE_TYPE_MIO168);
             psu::persist_conf::setAfeVersion(slotIndex, 3);
         } else {
             writeModuleType(slotIndex, MODULE_TYPE_DCP405);
@@ -215,7 +215,7 @@ bool test() {
 void writeModuleType(uint8_t slotIndex, uint16_t moduleType) {
     uint16_t buffer[] = {
         moduleType,
-        getModule(moduleType)->latestModuleRevision,
+        getLatestModuleRevision(moduleType),
         0xA5A5
     };
     write(slotIndex, (uint8_t *)buffer, sizeof(buffer), 0);

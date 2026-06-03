@@ -25,13 +25,13 @@ static void *dib_bridge_spi_init(uint16_t moduleType) {
     return nullptr;
 }
 
-static void *dib_bridge_spi_get_assets(void *context) {
-    return nullptr;
+static int dib_bridge_spi_transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    return -1;
 }
 
 DibBridge g_dibBridgeSPI = {
     dib_bridge_spi_init,
-    dib_bridge_spi_get_assets
+    dib_bridge_spi_transmit
 };
 
 #endif

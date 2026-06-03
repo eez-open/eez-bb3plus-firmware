@@ -122856,414 +122856,517 @@
   "colors": [
     {
       "objID": "a4771d1c-1385-aa2a-51c3-422528b3a556",
+      "id": 0,
       "name": "background"
     },
     {
       "objID": "1d6f3fcd-6aca-0ea7-fd06-42586af59fe3",
+      "id": 1,
       "name": "text_regular"
     },
     {
       "objID": "3dc2fc9d-fd74-6e96-fbdd-eab8049a7893",
+      "id": 2,
       "name": "action_color"
     },
     {
       "objID": "4fb33ed7-643c-8877-b474-b4da6e7038a8",
+      "id": 3,
       "name": "text_selected"
     },
     {
       "objID": "dcd30cf5-027d-6bf3-1d5b-1cc28d70c00d",
+      "id": 4,
       "name": "text_enable_background"
     },
     {
       "objID": "0ebbf84b-5b3c-e378-d72f-b41a29551a62",
+      "id": 5,
       "name": "status_line_text"
     },
     {
       "objID": "e823576f-7bb5-f0c9-9368-d8980cf3085d",
+      "id": 6,
       "name": "status_line_text_disabled"
     },
     {
       "objID": "d5bca3cc-1986-ced6-4ed9-58161f82c61a",
+      "id": 7,
       "name": "text_disabled_background"
     },
     {
       "objID": "f95e09a5-4be9-df68-3258-00868fdbe188",
+      "id": 8,
       "name": "status_line_background"
     },
     {
       "objID": "ab50f56f-3b78-7e88-5b02-22793c16d9f5",
+      "id": 9,
       "name": "status_ok"
     },
     {
       "objID": "e7d2a4bd-9378-b6e3-e782-023e8866fa0b",
+      "id": 10,
       "name": "status_warning"
     },
     {
       "objID": "56feecbb-c6c1-137d-ceef-02812e2623e3",
+      "id": 11,
       "name": "text_selectable_background"
     },
     {
       "objID": "8936201a-694d-b81a-62c1-4ef6860dce69",
+      "id": 12,
       "name": "protection_text"
     },
     {
       "objID": "ce0f248d-579d-4714-22c1-8dab75c997bc",
+      "id": 13,
       "name": "text_disabled"
     },
     {
       "objID": "caede8fb-505e-8fc4-446c-caf9762888f7",
+      "id": 14,
       "name": "bar_graph_voltage"
     },
     {
       "objID": "1a05af43-03a1-ad54-1eaf-2de93c89e425",
+      "id": 15,
       "name": "bar_graph_current"
     },
     {
       "objID": "48cbc55e-54c1-a219-c282-e67f77ce1d47",
+      "id": 16,
       "name": "bar_graph_power"
     },
     {
       "objID": "e764b66b-a7b9-d494-2db3-91332f57b526",
+      "id": 17,
       "name": "bar_graph_background"
     },
     {
       "objID": "8eb44b25-17eb-0bf5-5d1e-a46d3ec49631",
+      "id": 18,
       "name": "bar_graph_text"
     },
     {
       "objID": "c2e7d574-9b9b-b838-7f5a-d9a0452b0cb4",
+      "id": 19,
       "name": "bar_graph_text_inside"
     },
     {
       "objID": "cc782a66-56ab-ab35-9549-61386ce2aa81",
+      "id": 20,
       "name": "bar_graph_set_line"
     },
     {
       "objID": "30a094ac-e6ae-b668-a1e0-3da2d86a7652",
+      "id": 21,
       "name": "popup_background_regular"
     },
     {
       "objID": "31a0774c-f549-167f-4b35-7c0e34f50cfa",
+      "id": 22,
       "name": "popup_text_selected"
     },
     {
       "objID": "e39d59d9-6ef8-cd3a-524f-d54a1e51a83d",
+      "id": 23,
       "name": "popup_background_warning"
     },
     {
       "objID": "5ad5fa99-b198-2d17-cf40-7b8962ecdbed",
+      "id": 24,
       "name": "popup_background_info"
     },
     {
       "objID": "3b95c037-6ca1-9adf-12e5-0b57c729e9ad",
+      "id": 25,
       "name": "text_edited"
     },
     {
       "objID": "5d2ff7ca-70d9-bbf1-69d9-133e7643ca30",
+      "id": 26,
       "name": "text_value"
     },
     {
       "objID": "18ea5071-374f-0b6d-6ba3-5d96c2a31e83",
+      "id": 27,
       "name": "data_logging"
     },
     {
       "objID": "fbf9dec5-c017-b0ec-e1ae-5a2610a7746c",
+      "id": 28,
       "name": "overlay_background"
     },
     {
       "objID": "c59cfb16-ba53-e2cf-e35c-02021172940a",
+      "id": 29,
       "name": "overlay_drag_background"
     },
     {
       "objID": "7c84cf8c-3dbd-fec8-6217-c91abd9856a6",
+      "id": 30,
       "name": "overlay_text"
     },
     {
       "objID": "8c55436c-f5b7-ba15-c28a-fc8696f1c368",
+      "id": 31,
       "name": "channel1"
     },
     {
       "objID": "564c7723-94dd-1c6d-76eb-ffe4ae86fa2c",
+      "id": 32,
       "name": "channel2"
     },
     {
       "objID": "edcbe410-9135-cf35-5f35-775a8e87db41",
+      "id": 33,
       "name": "channel3"
     },
     {
       "objID": "343bc785-a7ed-bbab-b674-271a24a28db7",
+      "id": 34,
       "name": "channel4"
     },
     {
       "objID": "c877ea1a-c371-a151-4dbd-1806689a0db8",
+      "id": 35,
       "name": "channel5"
     },
     {
       "objID": "39840ed3-0ff3-d20b-b085-2891e0dc5c59",
+      "id": 36,
       "name": "channel6"
     },
     {
       "objID": "ecfeb595-b25b-5bf4-d09e-74ab2fae7117",
+      "id": 37,
       "name": "channel7"
     },
     {
       "objID": "fb9b49b5-3bcd-b8b3-6531-6cb036b92ffe",
+      "id": 38,
       "name": "channel8"
     },
     {
       "objID": "53db9c8b-9c00-3540-0c76-fd6eef9b46c0",
+      "id": 39,
       "name": "channel9"
     },
     {
       "objID": "8865b613-1a4d-6852-5066-d0e520714322",
+      "id": 40,
       "name": "channel10"
     },
     {
       "objID": "923341fa-7211-a734-2453-6a0a4ed9f5a4",
+      "id": 41,
       "name": "channel11"
     },
     {
       "objID": "daf00f4c-8bea-1137-f116-ddc2cffdb596",
+      "id": 42,
       "name": "channel12"
     },
     {
       "objID": "a930bba1-5dad-ee48-5cde-de00eb23e223",
+      "id": 43,
       "name": "channel13"
     },
     {
       "objID": "499c5f96-ee79-2216-05b2-25026d50dbbe",
+      "id": 44,
       "name": "channel14"
     },
     {
       "objID": "562ab2de-955d-c31f-5d07-ad3badcf0014",
+      "id": 45,
       "name": "channel15"
     },
     {
       "objID": "fa9facb6-c7d9-de38-004b-0ae95fecfaf3",
+      "id": 46,
       "name": "channel16"
     },
     {
       "objID": "76d83ccc-ad0d-d63d-d1cf-fb2ed6d6d05b",
+      "id": 47,
       "name": "channel17"
     },
     {
       "objID": "3a7b24cc-85eb-69f9-5134-6fd81a2417dc",
+      "id": 48,
       "name": "channel18"
     },
     {
       "objID": "a5b98b2a-977f-3a22-074f-39a29bad08e7",
+      "id": 49,
       "name": "channel19"
     },
     {
       "objID": "29c496dd-3ee7-0e2b-4026-bd6bd52eb655",
+      "id": 50,
       "name": "channel20"
     },
     {
       "objID": "f317ed4b-ca44-7c97-fff4-894db796da16",
+      "id": 51,
       "name": "channel21"
     },
     {
       "objID": "58d5d4b4-52a3-593b-67cd-f964ad91e7cd",
+      "id": 52,
       "name": "channel22"
     },
     {
       "objID": "aee14f7e-3353-3467-1ae2-0e8c7e647dfc",
+      "id": 53,
       "name": "channel23"
     },
     {
       "objID": "6c140d92-10fd-97f9-8486-3c64d7722172",
+      "id": 54,
       "name": "channel24"
     },
     {
       "objID": "e1543fcf-804e-c480-6b16-f156b427ac8d",
+      "id": 55,
       "name": "channel1_text"
     },
     {
       "objID": "ecca8d49-36d5-1e4b-a488-50f48e1c535d",
+      "id": 56,
       "name": "channel2_text"
     },
     {
       "objID": "a78b8d1e-8fa6-5262-5d1c-75dbac8d08f1",
+      "id": 57,
       "name": "channel3_text"
     },
     {
       "objID": "67011f58-7ce6-902b-65a8-521b0f8d79e3",
+      "id": 58,
       "name": "channel4_text"
     },
     {
       "objID": "661a8c94-8474-80c7-f5fb-9d41c68aab92",
+      "id": 59,
       "name": "channel5_text"
     },
     {
       "objID": "b9478fa0-14d7-1c6c-0bfe-93571e173cfc",
+      "id": 60, 
       "name": "channel6_text"
     },
     {
       "objID": "85e37a16-b401-ee58-3171-4e4ed784c5eb",
+      "id": 61, 
       "name": "channel7_text"
     },
     {
       "objID": "2235acc7-f1a6-2f00-1a95-f711602ff96d",
+      "id": 62, 
       "name": "channel8_text"
     },
     {
       "objID": "26d99468-abd0-5d88-4cc9-5d6952c88e1f",
+      "id": 63, 
       "name": "channel9_text"
     },
     {
       "objID": "c4a4ea23-0857-dcc1-c9d7-5d2062521656",
+      "id": 64, 
       "name": "channel10_text"
     },
     {
       "objID": "44b0a261-2adc-59e7-9093-ef1d59e5f263",
+      "id": 65,
       "name": "channel11_text"
     },
     {
       "objID": "43f63db7-627f-e783-99f4-7c630b842437",
+      "id": 66,
       "name": "channel12_text"
     },
     {
       "objID": "f7b75136-8443-9cca-7df2-ea6777449e4f",
+      "id": 67,
       "name": "channel13_text"
     },
     {
       "objID": "53672d50-4ab6-1c7d-c25d-d58f02dfbb05",
+      "id": 68,
       "name": "channel14_text"
     },
     {
       "objID": "33a2d860-24c5-2b98-bb29-469aefecb2a2",
+      "id": 69,
       "name": "channel15_text"
     },
     {
       "objID": "43c35a5c-7d11-967c-8159-9f91ee42150b",
+      "id": 70,
       "name": "channel16_text"
     },
     {
       "objID": "428fc78a-1965-6f6b-660b-4db3e73c48df",
+      "id": 71,
       "name": "channel17_text"
     },
     {
       "objID": "6600731c-48e7-4cf4-d968-fe6394f9046f",
+      "id": 72,
       "name": "channel18_text"
     },
     {
       "objID": "28ba56a3-cd6f-a10e-2ae9-c14341d74c9a",
+      "id": 73,
       "name": "channel19_text"
     },
     {
       "objID": "c7b3ec28-0dab-b77f-3996-848d5d42d1f1",
+      "id": 74,
       "name": "channel20_text"
     },
     {
       "objID": "c9a875e9-4661-9121-3160-1f07e3f1c882",
+      "id": 75,
       "name": "channel21_text"
     },
     {
       "objID": "8ca93f61-86bc-215c-4468-2cbee63c8a51",
+      "id": 76,
       "name": "channel22_text"
     },
     {
       "objID": "43ff8c44-80f0-724f-0fa7-4e482d8f7ad7",
+      "id": 77,
       "name": "channel23_text"
     },
     {
       "objID": "f4d6dc35-9367-af10-76ac-c2e020ae4f20",
+      "id": 78,
       "name": "channel24_text"
     },
     {
       "objID": "e2dac266-5f4a-b81e-4144-d8283a639945",
+      "id": 79,
       "name": "scrollbar_track"
     },
     {
       "objID": "4943dc46-01c6-a1a9-1d13-5f136704095f",
+      "id": 80,
       "name": "scrollbar_thumb"
     },
     {
       "objID": "0a4953c1-3ea7-2e64-48d4-ddf8f0493c7a",
+      "id": 81,
       "name": "scrollbar_button"
     },
     {
       "objID": "22c1f1c2-8e2e-c410-fd31-f2c7947010f2",
+      "id": 82,
       "name": "yt_graph_grid"
     },
     {
       "objID": "4390599e-b3ab-c889-36fb-a05f169948ce",
+      "id": 83,
       "name": "yt_graph_background"
     },
     {
       "objID": "d759bbf5-d3df-89dc-b003-2fda597fbb3b",
+      "id": 84,
       "name": "yt_graph_cursor"
     },
     {
       "objID": "4dca478a-7e61-b99f-34e5-0ef373f95c71",
+      "id": 85,
       "name": "yt_graph_y1"
     },
     {
       "objID": "5804d08f-fde5-a9aa-f8dc-4498ee60fccd",
+      "id": 86,
       "name": "yt_graph_y2"
     },
     {
       "objID": "1b17d0d6-ab59-7fb9-d0f0-82c3a843ef42",
+      "id": 87,
       "name": "yt_graph_y3"
     },
     {
       "objID": "060314c0-3352-b83d-dbfc-eaec08b94d4e",
+      "id": 88,
       "name": "yt_graph_y4"
     },
     {
       "objID": "960d6980-f1f6-8e62-aae6-dfd6b633fd06",
+      "id": 89,
       "name": "yt_graph_y5"
     },
     {
       "objID": "3f5cec04-ba76-d750-7fb2-81eff7a70989",
+      "id": 90,
       "name": "loading"
     },
     {
       "objID": "e4cd624e-2f84-f7bb-3a50-3fb909468c93",
+      "id": 91,
       "name": "progress"
     },
     {
       "objID": "213dd6a5-891b-0a35-f027-6398e323c289",
+      "id": 92,
       "name": "progress_background"
     },
     {
       "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
+      "id": 93,
       "name": "backdrop"
     },
     {
       "objID": "e88f406d-dcdc-60bc-cc0a-f033dc34d4bd",
+      "id": 94,
       "name": "pick_color"
     },
     {
       "objID": "76ce567f-53f0-f21b-d16c-81ac527e9675",
+      "id": 95,
       "name": "labels_and_colors_page_slot_color"
     },
     {
       "objID": "a019948b-bdf1-7ecd-4241-34db79ddf9b5",
+      "id": 96,
       "name": "labels_and_colors_page_slot_color_text"
     },
     {
       "objID": "73b82326-27ea-77fa-ae8a-0bbfbbdb476f",
+      "id": 97,
       "name": "labels_and_colors_page_channel_color"
     },
     {
       "objID": "d8fb1ac1-e7d4-bba2-c6c0-fc708577a030",
+      "id": 98,
       "name": "labels_and_colors_page_channel_color_text"
     },
     {
       "objID": "a28f11f1-a36d-af7b-3f55-60c7a84882ab",
+      "id": 99,
       "name": "bookmark"
     },
     {
       "objID": "88adb3cc-9a21-13b1-cb13-f70b14c6795f",
+      "id": 100,
       "name": "selected_bookmark"
     },
     {
       "objID": "6b827200-6e3d-456e-d7f1-c3fadd199a90",
+      "id": 101,
       "name": "confirm"
     },
     {
       "objID": "23d84098-e177-46a6-954c-11d070f3fc44",
+      "id": 102,
       "name": "discard"
     }
   ],

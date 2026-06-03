@@ -1,5 +1,8 @@
 {
     "search.exclude": {
         "stm32h7": true
+    },
+    "github.copilot.enable": {
+        "*": false
     }
 }

@@ -47,11 +47,11 @@ static const uint16_t MODULE_TYPE_NONE = 0;
 static const uint16_t MODULE_TYPE_DCP405 = 405;
 static const uint16_t MODULE_TYPE_DCM220 = 220;
 static const uint16_t MODULE_TYPE_DCM224 = 224;
-static const uint16_t MODULE_TYPE_DIB_MIO168 = 168;
-static const uint16_t MODULE_TYPE_DIB_PREL6 = 6;
-static const uint16_t MODULE_TYPE_DIB_SMX46 = 46;
-static const uint16_t MODULE_TYPE_DIB_MUX14D = 14;
-static const uint16_t MODULE_TYPE_DIB_GENERIC = 9999;
+static const uint16_t MODULE_TYPE_MIO168 = 168;
+static const uint16_t MODULE_TYPE_PREL6 = 6;
+static const uint16_t MODULE_TYPE_SMX46 = 46;
+static const uint16_t MODULE_TYPE_MUX14D = 14;
+static const uint16_t MODULE_TYPE_GENERIC = 9999;
 
 enum SlotViewType {
     SLOT_VIEW_TYPE_DEFAULT,
@@ -194,7 +194,6 @@ struct Module {
     uint16_t moduleType;
     const char *moduleName;
     const char *moduleBrand;
-    uint16_t latestModuleRevision;
     FlashMethod flashMethod;
     uint32_t spiBaudRatePrescaler;
     bool spiCrcCalculationEnable;
@@ -218,8 +217,6 @@ struct Module {
     TestResult testResult = TEST_NONE;
 
     virtual void setEnabled(bool value);
-
-    virtual Module *createModule() = 0;
 
     virtual TestResult getTestResult();
     virtual void setTestResult(TestResult testResult);
@@ -644,7 +641,9 @@ struct Module {
 static const int NUM_SLOTS = 5;
 extern Module *g_slots[NUM_SLOTS];
 
-Module *getModule(uint16_t moduleType);
+Module *createModule(uint16_t moduleType);
+
+uint16_t getLatestModuleRevision(uint16_t moduleType);
 
 int getNumModules();
 

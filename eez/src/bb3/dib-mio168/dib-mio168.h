@@ -20,10 +20,12 @@
 
 #include <bb3/index.h>
 
+static const uint16_t MODULE_REVISION_MIO168_R1B1  = 0x0101;
+
 namespace eez {
 namespace dib_mio168 {
 
-extern Module *g_module;
+Module *createModule();
 
 } // namespace dib_mio168
 } // namespace eez

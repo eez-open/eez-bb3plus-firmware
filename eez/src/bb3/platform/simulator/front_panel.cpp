@@ -83,19 +83,19 @@ int getSlotView(int slotIndex, Cursor cursor) {
         return PAGE_ID_DIB_DCM224_SIMULATOR_FRONT_PANEL_MASK;
     }
 
-    if (moduleType == MODULE_TYPE_DIB_MIO168) {
+    if (moduleType == MODULE_TYPE_MIO168) {
         return PAGE_ID_DIB_MIO168_SIMULATOR_FRONT_PANEL_MASK;
     }
 
-    if (moduleType == MODULE_TYPE_DIB_PREL6) {
+    if (moduleType == MODULE_TYPE_PREL6) {
         return PAGE_ID_DIB_PREL6_SIMULATOR_FRONT_PANEL_MASK;
     }
 
-    if (moduleType == MODULE_TYPE_DIB_SMX46) {
+    if (moduleType == MODULE_TYPE_SMX46) {
         return PAGE_ID_DIB_SMX46_SIMULATOR_FRONT_PANEL_MASK;
     }
 
-    if (moduleType == MODULE_TYPE_DIB_MUX14D) {
+    if (moduleType == MODULE_TYPE_MUX14D) {
         return PAGE_ID_DIB_MUX14D_SIMULATOR_FRONT_PANEL_MASK;
     }
 

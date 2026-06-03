@@ -18,12 +18,14 @@
 
 #pragma once
 
+static const uint16_t MODULE_REVISION_PREL6_R1B2  = 0x0102;
+
 #include <bb3/index.h>
 
 namespace eez {
 namespace dib_prel6 {
 
-extern Module *g_module;
+Module *createModule();
 
 } // namespace dib_prel6
 } // namespace eez

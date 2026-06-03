@@ -105,7 +105,7 @@ static bool isComponentReadyToRun(FlowState *flowState, unsigned componentIndex)
     }
 
     if (component->type == defs_v3::COMPONENT_TYPE_START_ACTION) {
-        if (flowState->parentComponent && flowState->parentComponentIndex != -1) {
+        if (flowState->parentComponent && flowState->parentComponentIndex != -1 && flowState->parentComponent->inputs.count > 0) {
             auto flowInputIndex = flowState->parentComponent->inputs[0];
             auto value = flowState->parentFlowState->values[flowInputIndex];
             return value.getType() != VALUE_TYPE_UNDEFINED;

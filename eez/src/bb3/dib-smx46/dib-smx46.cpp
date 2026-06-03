@@ -68,8 +68,6 @@ enum Smx46LowPriorityThreadMessage {
     THREAD_MESSAGE_SAVE_RELAY_CYCLES = THREAD_MESSAGE_MODULE_SPECIFIC
 };
 
-static const uint16_t MODULE_REVISION_R1B2  = 0x0102;
-
 static float U_CAL_POINTS[2] = { 1.0f, 9.0f };
 static float DAC_MIN = 0.0f;
 static float DAC_MAX = 10.0f;
@@ -230,10 +228,9 @@ public:
     psu::Interval relayCyclesWriteInterval = WRITE_ONTIME_INTERVAL * MIN_TO_MS;
 
     Smx46Module() {
-        moduleType = MODULE_TYPE_DIB_SMX46;
+        moduleType = MODULE_TYPE_SMX46;
         moduleName = "SMX46";
         moduleBrand = "Envox";
-        latestModuleRevision = MODULE_REVISION_R1B2;
         flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
 #if defined(EEZ_PLATFORM_STM32)        
         spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
@@ -259,10 +256,6 @@ public:
         
         calibrationEnabled[0] = persist_conf::isChannelCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, 0});
         calibrationEnabled[1] = persist_conf::isChannelCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, 1});
-    }
-
-    Module *createModule() override {
-        return new Smx46Module();
     }
 
     void initChannels() override {
@@ -306,7 +299,7 @@ public:
         if (isSuccess) {
             auto &data = response.getInfo;
 
-            if (data.moduleType == MODULE_TYPE_DIB_SMX46) {
+            if (data.moduleType == MODULE_TYPE_SMX46) {
                 firmwareMajorVersion = data.firmwareMajorVersion;
                 firmwareMinorVersion = data.firmwareMinorVersion;
                 idw0 = data.idw0;
@@ -600,7 +593,7 @@ public:
                     response->command = 0x8000 | currentCommand->command;
 
                     if (currentCommand->command == COMMAND_GET_INFO) {
-						response->getInfo.moduleType = MODULE_TYPE_DIB_SMX46;
+						response->getInfo.moduleType = MODULE_TYPE_SMX46;
                         response->getInfo.firmwareMajorVersion = 1;
                         response->getInfo.firmwareMinorVersion = 0;
                         response->getInfo.idw0 = 0;
@@ -1443,8 +1436,9 @@ const Smx46Module::CommandDef Smx46Module::setParams_command = {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static EXTRAM_DATA Smx46Module g_smx46Module;
-Module *g_module = &g_smx46Module;
+Module *createModule() {
+    return new Smx46Module();
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

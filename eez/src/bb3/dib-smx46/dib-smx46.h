@@ -20,10 +20,12 @@
 
 #include <bb3/index.h>
 
+static const uint16_t MODULE_REVISION_SMX46_R1B2  = 0x0102;
+
 namespace eez {
 namespace dib_smx46 {
 
-extern Module *g_module;
+Module *createModule();
 
 } // namespace dib_smx46
 } // namespace eez

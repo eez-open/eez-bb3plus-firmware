@@ -222,7 +222,7 @@ FlowState *getPageFlowState(Assets *assets, int16_t pageIndex, const WidgetCurso
 		auto flowState = widgetCursor.flowState;
 		auto userWidgetWidgetComponentIndex = userWidgetWidget->componentIndex;
 
-		return getUserWidgetFlowState(flowState, userWidgetWidgetComponentIndex, pageIndex);
+		return getUserWidgetFlowState(widgetCursor.assets, flowState, userWidgetWidgetComponentIndex, pageIndex);
 	} else {
         if (pageIndex >= 0 && pageIndex < (int16_t)assets->pages.count) {
 		    auto page = assets->pages[pageIndex];

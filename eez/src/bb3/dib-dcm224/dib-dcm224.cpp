@@ -77,11 +77,6 @@ namespace eez {
 
 namespace dcm224 {
 
-#if defined(EEZ_PLATFORM_STM32)
-static const uint16_t MODULE_REVISION_DCM224_R3B1 = 0x0301;
-#endif
-static const uint16_t MODULE_REVISION_DCM224_R3B2 = 0x0302;
-
 static const uint16_t DAC_MIN = 0;
 static const uint16_t DAC_MAX = 4095;
 
@@ -477,7 +472,6 @@ public:
         moduleType = MODULE_TYPE_DCM224;
         moduleName = "DCM224";
         moduleBrand = "Envox";
-        latestModuleRevision = MODULE_REVISION_DCM224_R3B2;
         flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
 #if defined(EEZ_PLATFORM_STM32)        
         spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
@@ -493,10 +487,6 @@ public:
 
     	memset(output, 0, sizeof(output));
     	memset(input, 0, sizeof(input));
-    }
-
-	Module *createModule() override {
-        return new DcmModule();
     }
 
     void initChannels() override {
@@ -959,8 +949,9 @@ bool DcmModule::readPowerChannelProfileProperties(profile::ReadContext &ctx, uin
     return false;
 }
 
-static DcmModule g_dcmModule;
-Module *g_module = &g_dcmModule;
+Module *createModule() {
+    return new DcmModule();
+}
 
 class ChSettingsAdvOptionsPage : public SetPage {
 public:

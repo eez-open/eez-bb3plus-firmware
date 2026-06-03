@@ -25,7 +25,7 @@ static const uint16_t MODULE_REVISION_DCP405_PLUS_R1B1  = 0x0303;
 namespace eez {
 namespace dcp405 {
 
-extern Module *g_module;
+Module *createModule();
 
 bool isDacRampActive();
 void tickDacRamp();

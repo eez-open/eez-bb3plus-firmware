@@ -3294,7 +3294,7 @@ void init() {
         m_RPOL[i] = false;
     }
 
-    loadDynamicDibModules();
+    loadDynamicDibModuleLibraries();
 }
 
 void tick() {

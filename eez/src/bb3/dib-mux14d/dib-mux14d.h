@@ -20,10 +20,12 @@
 
 #include <bb3/index.h>
 
+static const uint16_t MODULE_REVISION_MUX14D_R1B2  = 0x0102;
+
 namespace eez {
 namespace dib_mux14d {
 
-extern Module *g_module;
+Module *createModule();
 
 } // namespace dib_mux14d
 } // namespace eez

@@ -23,13 +23,11 @@
 namespace eez {
 namespace dib_generic {
 
-extern uint16_t g_currentModuleType;
-
-extern Module *g_module;
+Module *createModule(uint16_t moduleType);
 
 } // namespace dib_generic
 } // namespace eez
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-void loadDynamicDibModules();
+void loadDynamicDibModuleLibraries();
 #endif

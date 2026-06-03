@@ -2920,6 +2920,22 @@ bool isResyncSupported(int slotIndex) {
     return g_slots[slotIndex]->isResyncSupported;
 }
 
+bool writePowerChannelProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer) {
+    return g_slots[slotIndex]->writePowerChannelProfileProperties(ctx, buffer);
+}
+
+bool readPowerChannelProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer) {
+    return g_slots[slotIndex]->readPowerChannelProfileProperties(ctx, buffer);
+}
+
+bool writeProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer) {
+    return g_slots[slotIndex]->writeProfileProperties(ctx, buffer);
+}
+
+bool readProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer) {
+    return g_slots[slotIndex]->readProfileProperties(ctx, buffer);
+}
+
 } // namespace channel_dispatcher
 } // namespace psu
 } // namespace eez

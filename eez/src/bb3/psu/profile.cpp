@@ -1026,7 +1026,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("moduleType", slot.moduleType);
             WRITE_PROPERTY("moduleRevision", slot.moduleRevision);
 
-            if (!getModule(slot.moduleType)->writeProfileProperties(ctx, (uint8_t *)slot.parameters)) {
+            if (!channel_dispatcher::writeProfileProperties(slotIndex, ctx, (uint8_t *)slot.parameters)) {
                 return false;
             }
         }
@@ -1050,7 +1050,8 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("moduleType", channel.moduleType);
             WRITE_PROPERTY("moduleRevision", channel.moduleRevision);
 
-            if (!getModule(channel.moduleType)->writePowerChannelProfileProperties(ctx, (uint8_t *)channel.parameters)) {
+            uint8_t slotIndex = Channel::get(channelIndex).slotAndSubchannelIndex.slotIndex;
+            if (!channel_dispatcher::writePowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
                 return false;
             }
 
@@ -1440,8 +1441,10 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_PROPERTY("moduleType", slot.moduleType);
         READ_PROPERTY("moduleRevision", slot.moduleRevision);
 
-        if (getModule(slot.moduleType)->readProfileProperties(ctx, (uint8_t *)slot.parameters)) {
-            return true;
+        if (channel_dispatcher::getModuleType(slotIndex) == slot.moduleType) {
+            if (channel_dispatcher::readProfileProperties(slotIndex, ctx, (uint8_t *)slot.parameters)) {
+                return true;
+            }
         }
     }
 
@@ -1453,19 +1456,22 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
     if (ctx.matchGroup("dcpsupply.ch", channelIndex) || ctx.matchGroup("ch", channelIndex)) {
         --channelIndex;
 
-        auto &channel = parameters.channels[channelIndex];
+        if (channelIndex < CH_NUM) {
+            auto &channel = parameters.channels[channelIndex];
         
-        channel.parametersAreValid = 1;
+            channel.parametersAreValid = 1;
 
-        READ_PROPERTY("moduleType", channel.moduleType);
-        READ_PROPERTY("moduleRevision", channel.moduleRevision);
+            READ_PROPERTY("moduleType", channel.moduleType);
+            READ_PROPERTY("moduleRevision", channel.moduleRevision);
 
-        if (getModule(channel.moduleType)->readPowerChannelProfileProperties(ctx, (uint8_t *)channel.parameters)) {
-            return true;
-        }
+            uint8_t slotIndex = Channel::get(channelIndex).slotAndSubchannelIndex.slotIndex;
+            if (channel_dispatcher::readPowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
+                return true;
+            }
 
-        if (lists) {
-            READ_LIST_PROPERTY("list", channelIndex, lists);
+            if (lists) {
+                READ_LIST_PROPERTY("list", channelIndex, lists);
+            }
         }
     }
 

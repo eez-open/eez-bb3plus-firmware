@@ -181,7 +181,7 @@ void boot() {
         }
 #endif
         
-        g_slots[slotIndex] = getModule(moduleType)->createModule();
+        g_slots[slotIndex] = createModule(moduleType);
         psu::channel_dispatcher::setSlotIndexField(slotIndex);
         psu::channel_dispatcher::setModuleEnabledField(slotIndex, true);
         psu::channel_dispatcher::setModuleRevision(slotIndex, moduleRevision);

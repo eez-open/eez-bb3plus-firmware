@@ -22,8 +22,6 @@
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
-// for loadDynamicDibModules
-
 #include <string.h>
 #include <stdio.h>
 
@@ -46,30 +44,12 @@
 #endif
 #endif
 
-#define INIT_FUNC_NAME "init"
-#define SEND_FUNC_NAME "send"
-#define RECEIVE_FUNC_NAME "receive"
-#define TRANSMIT_FUNC_NAME "transmit"
+#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "get_dib_module_library"
 
-typedef void (*InitFuncType)();
-typedef int (*SendFuncType)(uint8_t* data, int data_length);
-typedef int (*ReceiveFuncType)(uint8_t* data, int data_length);
-typedef int (*TransmitFuncType)(uint8_t* in_data, uint8_t* out_data, int data_length);
+typedef dib_module_library_t *(*GetDibModuleLibraryFuncType)();
 
-struct DynamicDibModule {
-    const char* name;
-    uint16_t type;
-
-    uint8_t *assets_data;
-    uint32_t assets_data_length;
-
-    SendFuncType send_func;
-    ReceiveFuncType receive_func;
-    TransmitFuncType transmit_func;
-};
-
-DynamicDibModule g_dynamicDibModules[16];
-int g_numDynamicDibModules;
+static dib_module_library_t *g_dibModuleLibraries[16];
+static int g_numDibModuleLibraries;
 
 void getFromData(const uint8_t* data, uint8_t field_tag, uint8_t** field_address, uint32_t* field_length) {
     const uint8_t* ptr = data;
@@ -94,10 +74,8 @@ void getFromData(const uint8_t* data, uint8_t field_tag, uint8_t** field_address
     *field_length = 0;
 }
 
-#define INIT_FUNC_NAME "init"
-#define SEND_FUNC_NAME "send"
-#define RECEIVE_FUNC_NAME "receive"
-#define TRANSMIT_FUNC_NAME "transmit"
+static const char *prefix = "dib-module-";
+static const size_t prefix_len = 11;
 
 char* getExecutableDir() {
     static char path[1024];
@@ -126,127 +104,45 @@ char* getExecutableDir() {
     return path;
 }
 
-void addDynamicDibModule(const char *filename, const char *start, const char *end) {
-    if (g_numDynamicDibModules == sizeof(g_dynamicDibModules) / sizeof(DynamicDibModule)) {
+void addDynamicDibModule(const char *fullpath) {
+    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(dib_module_library_t)) {
         printf("Too many dynamic DIB modules\n");
         return;
     }
 
-    // name
-    size_t name_len = end - start;
-    char* name = (char*)malloc(name_len + 1);
-    if (!name) {
-        printf("Memory allocation failed in addDynamicDibModule\n");
-        return;
-    }
-    strncpy(name, start, name_len);
-    name[name_len] = '\0';
-
     // handle
     void* handle;
 #ifdef _WIN32
-    handle = LoadLibraryA(filename);
+    handle = LoadLibraryA(fullpath);
 #else
-    handle = dlopen(filename, RTLD_LAZY);
+    handle = dlopen(fullpath, RTLD_LAZY);
 #endif
     if (!handle) {
-        printf("Error loading DIB module library: %s\n", filename);
+        printf("Error loading DIB module library: %s\n", fullpath);
         return;
     }
 
-    // init_func
-    InitFuncType init_func;
+    // get_dib_module_library_func
+    GetDibModuleLibraryFuncType get_dib_module_library_func;
 #ifdef _WIN32
-    init_func = (InitFuncType)GetProcAddress((HMODULE)handle, INIT_FUNC_NAME);
+    get_dib_module_library_func = (GetDibModuleLibraryFuncType)GetProcAddress((HMODULE)handle, GET_DIB_MODULE_LIBRARY_FUNC_NAME);
 #else
-    init_func = (InitFuncType)dlsym(handle, INIT_FUNC_NAME);
+    get_dib_module_library_func = (GetDibModuleLibraryFuncType)dlsym(handle, GET_DIB_MODULE_LIBRARY_FUNC_NAME);
 #endif
-    if (!init_func) {
-        printf("Error getting \"init\" function from DIB module library: % s\n", filename);
-        return;
-    }    
-
-    // send_func
-    SendFuncType send_func;
-#ifdef _WIN32
-    send_func = (SendFuncType)GetProcAddress((HMODULE)handle, SEND_FUNC_NAME);
-#else
-    send_func = (SendFuncType)dlsym(handle, SEND_FUNC_NAME);
-#endif
-    if (!send_func) {
-        printf("Error getting \"send\" function from DIB module library: % s\n", filename);
+    if (!get_dib_module_library_func) {
+        printf("Error getting \"get_dib_module_library\" function from DIB module library: % s\n", fullpath);
         return;
     }
 
-    // receive_func
-    ReceiveFuncType receive_func;
-#ifdef _WIN32
-    receive_func = (ReceiveFuncType)GetProcAddress((HMODULE)handle, RECEIVE_FUNC_NAME);
-#else
-    receive_func = (ReceiveFuncType)dlsym(handle, SEND_FUNC_NAME);
-#endif
-    if (!receive_func) {
-        printf("Error getting \"receive\" function from DIB module library: % s\n", filename);
+    dib_module_library_t *dib_module_library = get_dib_module_library_func();
+    if (!dib_module_library) {
+        printf("Error in get_dib_module_library call from DIB module library: % s\n", fullpath);
         return;
     }
 
-    // receive_func
-    TransmitFuncType transmit_func;
-#ifdef _WIN32
-    transmit_func = (TransmitFuncType)GetProcAddress((HMODULE)handle, TRANSMIT_FUNC_NAME);
-#else
-    transmit_func = (TransmitFuncType)dlsym(handle, TRANSMIT_FUNC_NAME);
-#endif
-    if (!transmit_func) {
-        printf("Error getting \"transmit\" function from DIB module library: % s\n", filename);
-        return;
-    }
+    g_dibModuleLibraries[g_numDibModuleLibraries] = dib_module_library;
 
-    init_func();
-
-    g_dynamicDibModules[g_numDynamicDibModules].name = name;
-
-    // retrieve data
-    uint8_t in_data[1024];
-    transmit_func(in_data, in_data, sizeof(in_data));
-
-    uint8_t *fieldAddress;
-    uint32_t fieldLength;
-
-    // type
-    getFromData(in_data, FIELD_TAG_TYPE, &fieldAddress, &fieldLength);
-    if (fieldAddress == nullptr) {
-        printf("Missing type field in DIB module: %s\n", filename);
-        return;
-    }
-    if (fieldLength != sizeof(uint16_t)) {
-        printf("Invalid type field length in DIB module: %s\n", filename);
-        return;
-    }
-
-    g_dynamicDibModules[g_numDynamicDibModules].type = *(uint16_t*)fieldAddress;
-    
-    // assets
-    getFromData(in_data, FIELD_TAG_ASSETS, &fieldAddress, &fieldLength);
-    if (fieldAddress == nullptr) {
-        printf("Missing assets field in DIB module: %s\n", filename);
-        return;
-    }
-
-    g_dynamicDibModules[g_numDynamicDibModules].assets_data = (uint8_t*)malloc(fieldLength);
-    if (!g_dynamicDibModules[g_numDynamicDibModules].assets_data) {
-        printf("Memory allocation failed in addDynamicDibModule for assets\n");
-        return;
-    }
-    memcpy(g_dynamicDibModules[g_numDynamicDibModules].assets_data, fieldAddress, fieldLength);
-    g_dynamicDibModules[g_numDynamicDibModules].assets_data_length = fieldLength;
-
-    // store function pointers
-    g_dynamicDibModules[g_numDynamicDibModules].send_func = send_func;
-    g_dynamicDibModules[g_numDynamicDibModules].receive_func = receive_func;
-    g_dynamicDibModules[g_numDynamicDibModules].transmit_func = transmit_func;
-
-    g_numDynamicDibModules++;
+    g_numDibModuleLibraries++;
 }
 
 void enumDynamicDibModules() {
@@ -255,9 +151,6 @@ void enumDynamicDibModules() {
         fprintf(stderr, "Failed to get executable directory\n");
         return;
     }
-
-    const char *prefix = "dib-module-";
-    size_t prefix_len = strlen(prefix);
 
 #ifdef _WIN32
     const char *ext = ".dll";
@@ -276,7 +169,8 @@ void enumDynamicDibModules() {
     if (hFind != INVALID_HANDLE_VALUE) {
         do {
             const char *filename = findData.cFileName;
-
+            char fullpath[1024];
+            snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, filename);
 #else
     DIR* d = opendir(dir);
     if (d) {
@@ -294,7 +188,7 @@ void enumDynamicDibModules() {
                 const char *start = filename + prefix_len;
                 const char *end = strrchr(start, '.');
                 if (end && strcmp(end, ext) == 0) {
-                    addDynamicDibModule(filename, start, end);
+                    addDynamicDibModule(fullpath);
                 }
             }
 
@@ -307,9 +201,15 @@ void enumDynamicDibModules() {
         closedir(d);
     }
 #endif
+
+#ifdef _WIN32
+    addDynamicDibModule("C:\\Work\\eez\\dib-module-custom1\\build\\win32\\Debug\\dib-module-custom1.dll");
+#elif __linux__
+    addDynamicDibModule("/home/envox/Documents/GitHub/dib-module-custom1/build/linux/dib-module-custom1.so");
+#endif
 }
 
-void loadDynamicDibModules() {
+void loadDynamicDibModuleLibraries() {
     static bool g_dynamicDibModulesLoaded = false;
     if (g_dynamicDibModulesLoaded) {
         return;
@@ -326,46 +226,52 @@ void loadDynamicDibModules() {
         }
     }
 
-    for (int module_index = 0; module_index < g_numDynamicDibModules; module_index++) {
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].value = g_dynamicDibModules[module_index].type;
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].menuLabel = g_dynamicDibModules[module_index].name;
+    for (int module_index = 0; module_index < g_numDibModuleLibraries; module_index++) {
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].value = g_dibModuleLibraries[module_index]->module_type;
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].menuLabel = g_dibModuleLibraries[module_index]->name;
     }
 }
 
+struct DibBridgeLocalContext {
+    dib_module_library_t *dibModuleLibrary;
+    void *moduleContext;
+};
 
 static void *dib_bridge_local_init(uint16_t moduleType) {
-    loadDynamicDibModules();
+    loadDynamicDibModuleLibraries();
 
-    DynamicDibModule *dynamicDibModule = nullptr;
+    dib_module_library_t *dibModuleLibrary = nullptr;
 
-    for (int i = 0; i < g_numDynamicDibModules; i++) {
-        if (g_dynamicDibModules[i].type == moduleType) {
-            dynamicDibModule = &g_dynamicDibModules[i];
+    for (int i = 0; i < g_numDibModuleLibraries; i++) {
+        if (g_dibModuleLibraries[i]->module_type == moduleType) {
+            dibModuleLibrary = g_dibModuleLibraries[i];
             break;
         }
     }
 
-    if (!dynamicDibModule) {
+    if (!dibModuleLibrary) {
         return nullptr;
     }
 
-    return dynamicDibModule;
+    void *moduleContext = dibModuleLibrary->create_module_context();
+    if (!moduleContext) {
+        return nullptr;
+    }
+
+    DibBridgeLocalContext *context = new DibBridgeLocalContext;
+    context->dibModuleLibrary = dibModuleLibrary;
+    context->moduleContext = moduleContext;
+    return context;
 }
 
-static void *dib_bridge_get_assets(void *context) {
-    DynamicDibModule *dynamicDibModule = (DynamicDibModule *)context;
-
-    return eez::loadExternalAssets(
-        dynamicDibModule->assets_data,
-        dynamicDibModule->assets_data_length,
-        nullptr
-    );
-
+static int dib_bridge_local_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
+    return context->dibModuleLibrary->transmit(context->moduleContext, in_data, out_data, data_length);
 }
 
 DibBridge g_dibBridgeLocal = {
     dib_bridge_local_init,
-    dib_bridge_get_assets
+    dib_bridge_local_transmit
 };
 
 #endif

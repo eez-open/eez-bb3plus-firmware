@@ -60,8 +60,6 @@ enum Prel6LowPriorityThreadMessage {
     THREAD_MESSAGE_SAVE_RELAY_CYCLES = THREAD_MESSAGE_MODULE_SPECIFIC
 };
 
-static const uint16_t MODULE_REVISION_R1B2  = 0x0102;
-
 static const int NUM_RELAYS = 6;
 
 static const uint32_t MIN_TO_MS = 60L * 1000L;
@@ -186,10 +184,9 @@ public:
         assert(sizeof(Request) <= BUFFER_SIZE);
         assert(sizeof(Response) <= BUFFER_SIZE);
 
-        moduleType = MODULE_TYPE_DIB_PREL6;
+        moduleType = MODULE_TYPE_PREL6;
         moduleName = "PREL6";
         moduleBrand = "Envox";
-        latestModuleRevision = MODULE_REVISION_R1B2;
         flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
 #if defined(EEZ_PLATFORM_STM32)        
         spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
@@ -210,10 +207,6 @@ public:
         Module::boot();
 
         loadRelayCylces();
-    }
-
-    Module *createModule() override {
-        return new Prel6Module();
     }
 
     void initChannels() override {
@@ -248,7 +241,7 @@ public:
         if (isSuccess) {
             auto &data = response.getInfo;
 
-            if (data.moduleType == MODULE_TYPE_DIB_PREL6) {
+            if (data.moduleType == MODULE_TYPE_PREL6) {
                 firmwareMajorVersion = data.firmwareMajorVersion;
                 firmwareMinorVersion = data.firmwareMinorVersion;
                 idw0 = data.idw0;
@@ -518,7 +511,7 @@ public:
                     response->command = 0x8000 | currentCommand->command;
 
                     if (currentCommand->command == COMMAND_GET_INFO) {
-						response->getInfo.moduleType = MODULE_TYPE_DIB_PREL6;
+						response->getInfo.moduleType = MODULE_TYPE_PREL6;
 						response->getInfo.firmwareMajorVersion = 1;
                         response->getInfo.firmwareMinorVersion = 0;
                         response->getInfo.idw0 = 0;
@@ -886,7 +879,7 @@ public:
 	bool isCopyToAvailable() override {
 		int n = 0;
 		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DIB_PREL6) {
+			if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_PREL6) {
 				n++;
 			}
 		}
@@ -922,8 +915,9 @@ const Prel6Module::CommandDef Prel6Module::setParams_command = {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static Prel6Module g_prel6Module;
-Module *g_module = &g_prel6Module;
+Module *createModule() {
+    return new Prel6Module();
+}
 
 } // namespace dib_prel6
 

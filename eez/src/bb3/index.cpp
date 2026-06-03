@@ -959,7 +959,6 @@ public:
         moduleType = MODULE_TYPE_NONE;
         moduleName = "None";
         moduleBrand = "None";
-        latestModuleRevision = 0;
         flashMethod = FLASH_METHOD_NONE;
         spiBaudRatePrescaler = 0;
         spiCrcCalculationEnable = false;
@@ -967,43 +966,36 @@ public:
         numOtherChannels = 0;
         isResyncSupported = false;
     }
-
-    Module *createModule() {
-        return new NoneModule();
-    }
 };
 
 static NoneModule noneModule;
 
-////////////////////////////////////////////////////////////////////////////////
-
-static Module *g_modules[] = {
-    dcp405::g_module,
-    dcm220::g_module,
-    dcm224::g_module,
-    dib_mio168::g_module,
-    dib_prel6::g_module,
-    dib_smx46::g_module,
-    dib_mux14d::g_module,
-    dib_generic::g_module,
-};
-
 Module *g_slots[NUM_SLOTS] = { &noneModule, &noneModule, &noneModule, &noneModule, &noneModule };
 
+
 ////////////////////////////////////////////////////////////////////////////////
 
-Module *getModule(uint16_t moduleType) {
-    if (moduleType >= MODULE_TYPE_DIB_GENERIC) {
-        dib_generic::g_currentModuleType = moduleType;
-        return dib_generic::g_module;
-    }
+uint16_t getLatestModuleRevision(uint16_t moduleType) {
+    if (moduleType == MODULE_TYPE_DCP405) return MODULE_REVISION_DCP405_PLUS_R1B1;
+    if (moduleType == MODULE_TYPE_DCM220) return MODULE_REVISION_DCM220_R2B4;
+    if (moduleType == MODULE_TYPE_DCM224) return MODULE_REVISION_DCM224_R3B2;
+    if (moduleType == MODULE_TYPE_MIO168) return MODULE_REVISION_MIO168_R1B1;
+    if (moduleType == MODULE_TYPE_PREL6) return MODULE_REVISION_PREL6_R1B2;
+    if (moduleType == MODULE_TYPE_SMX46) return MODULE_REVISION_SMX46_R1B2;
+    if (moduleType == MODULE_TYPE_MUX14D) return MODULE_REVISION_MUX14D_R1B2;
+    return 0;
+}
 
-    for (unsigned int i = 0; i < sizeof(g_modules) / sizeof(Module *); i++) {
-        if (g_modules[i]->moduleType == moduleType) {
-            return g_modules[i];
-        }
-    }
-    return &noneModule;
+Module *createModule(uint16_t moduleType) {
+    if (moduleType == MODULE_TYPE_DCP405) return dcp405::createModule();
+    if (moduleType == MODULE_TYPE_DCM220) return dcm220::createModule();
+    if (moduleType == MODULE_TYPE_DCM224) return dcm224::createModule();
+    if (moduleType == MODULE_TYPE_MIO168) return dib_mio168::createModule();
+    if (moduleType == MODULE_TYPE_PREL6) return dib_prel6::createModule();
+    if (moduleType == MODULE_TYPE_SMX46) return dib_smx46::createModule();
+    if (moduleType == MODULE_TYPE_MUX14D) return dib_mux14d::createModule();
+    if (moduleType >= MODULE_TYPE_GENERIC) return dib_generic::createModule(moduleType);
+    return &noneModule;    
 }
 
 int getNumModules() {

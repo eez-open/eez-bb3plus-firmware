@@ -56,8 +56,6 @@ using namespace psu;
 
 namespace dcm220 {
 
-static const uint16_t MODULE_REVISION_DCM220_R2B4  = 0x0204;
-
 static const uint16_t DAC_MIN = 0;
 static const uint16_t DAC_MAX = 4095;
 
@@ -385,7 +383,6 @@ public:
         moduleType = MODULE_TYPE_DCM220;
         moduleName = "DCM220";
         moduleBrand = "Envox";
-        latestModuleRevision = MODULE_REVISION_DCM220_R2B4;
         flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
 #if defined(EEZ_PLATFORM_STM32)        
         spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
@@ -400,10 +397,6 @@ public:
 
     	memset(output, 0, sizeof(output));
     	memset(input, 0, sizeof(input));
-    }
-
-	Module *createModule() override {
-        return new DcmModule();
     }
 
     void initChannels() override {
@@ -684,8 +677,9 @@ void DcmChannel::tickSpecific() {
 #endif
 }
 
-static DcmModule g_dcmModule;
-Module *g_module = &g_dcmModule;
+Module *createModule() {
+    return new DcmModule();
+}
 
 } // namespace dcm220
 

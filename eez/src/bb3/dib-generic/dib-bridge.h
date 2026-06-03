@@ -18,6 +18,11 @@
 #pragma once
 
 typedef struct {
+    // Returns bridge context or nullptr if module is not available.
     void *(*init)(uint16_t moduleType);
-    void *(*get_assets)(void *context);
+
+    // Exchanges one frame of data_length bytes with the module: in_data is sent
+    // to the module and out_data is filled with the module's response.
+    // Returns 0 on success.
+    int (*transmit)(void *context, uint8_t *in_data, uint8_t *out_data, int data_length);
 } DibBridge;

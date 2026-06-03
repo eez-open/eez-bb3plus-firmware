@@ -20,10 +20,16 @@
 
 #include <bb3/index.h>
 
+#if defined(EEZ_PLATFORM_STM32)
+static const uint16_t MODULE_REVISION_DCM224_R3B1 = 0x0301;
+#endif
+static const uint16_t MODULE_REVISION_DCM224_R3B2 = 0x0302;
+
 namespace eez {
 namespace dcm224 {
 
-extern Module *g_module;
+Module *createModule();
+
 class ChSettingsAdvOptionsPage;
 
 } // namespace dcm224

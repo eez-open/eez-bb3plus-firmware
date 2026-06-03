@@ -20,10 +20,12 @@
 
 #include <bb3/index.h>
 
+static const uint16_t MODULE_REVISION_DCM220_R2B4  = 0x0204;
+
 namespace eez {
 namespace dcm220 {
 
-extern Module *g_module;
+Module *createModule();
 
 } // namespace dcm220
 } // namespace eez

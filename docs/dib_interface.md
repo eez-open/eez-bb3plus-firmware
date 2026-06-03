@@ -1,3 +1,23 @@
+# Introduction
+
+## Architecture
+
+- BB3+
+- 5 slots, N virtual slots
+- Different module types
+- Different comm interface
+- Transport specifics:
+    - master/slave (SPI)
+        - master always initiate communication
+    - bidirectional (UART, RS485, USB, Ethernet)
+- Same protocol
+    - no special signaling: message frame out, message frame in
+    - message: [cmd data?]*
+    - Commands:
+        - predefined
+        - user defined
+
+
 # Type of channels
 
 ## Power
