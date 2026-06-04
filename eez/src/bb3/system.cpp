@@ -29,8 +29,6 @@
 #if defined(EEZ_PLATFORM_STM32)
 #include <main.h>
 
-volatile uint64_t g_tickCount;
-
 bool g_supervisorWatchdogEnabled = 1;
 
 #ifdef EEZ_BB3_PLUS_PORTING
@@ -95,19 +93,7 @@ void delay(uint32_t millis) {
 }
 
 uint32_t micros() {
-#if defined(EEZ_PLATFORM_STM32)
-    auto tc1 = g_tickCount;
-	auto cnt = TIM7->CNT;
-	auto tc2 = g_tickCount;
-	if (tc1 == tc2) {
-		return (uint32_t)(tc1 * 200 + 2 * cnt);
-	}
-	return (uint32_t)(tc2 * 200);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	return osKernelGetTickCount() * 1000;
-#endif
 }
 
 void delayMicroseconds(uint32_t microseconds) {

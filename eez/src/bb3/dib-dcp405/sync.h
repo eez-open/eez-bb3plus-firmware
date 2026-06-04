@@ -146,8 +146,6 @@ struct Sync {
     bool isVoltageRampActive();
     bool isCurrentRampActive();
 
-    bool isRampActive();
-
 private:
     DcpSpiPacket m_txData;
     DcpSpiPacket m_rxData;

@@ -26,7 +26,6 @@ namespace eez {
 #define LOW_PRIORITY_THREAD_QUEUE_SIZE 10
 
 enum HighPriorityThreadMessage {
-    PSU_MESSAGE_TICK,
     PSU_MESSAGE_CHANGE_POWER_STATE,
     PSU_MESSAGE_RESET,
     PSU_MESSAGE_TEST,

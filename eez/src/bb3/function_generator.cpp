@@ -1765,7 +1765,6 @@ void executionStart() {
 
 		if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
 			g_active = true;
-			updateFastTickEnabled();
 			reloadWaveformParameters();
 			return;
 		}
@@ -1901,13 +1900,7 @@ void reloadWaveformParameters() {
 
 	g_funcGenChannelIndex = 0;
 
-#if defined(EEZ_PLATFORM_STM32)
-	g_tickCountAtStart = g_tickCount;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	g_tickCountAtStart = millis() * 1 / (1000 * PERIOD);
-#endif
 }
 
 void tick() {
@@ -1923,13 +1916,7 @@ void tick() {
 
 	uint64_t tickCount;
 
-#if defined(EEZ_PLATFORM_STM32)
-	tickCount = g_tickCount;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	tickCount = millis() * 1 / (1000 * PERIOD);
-#endif
 
 	uint64_t tickDiff = tickCount - g_tickCountAtStart;
 
@@ -2030,8 +2017,6 @@ void tick() {
 void abort() {
 	if (g_active) {
 		g_active = false;
-		updateFastTickEnabled();
-
 		for (int i = 0; i < CH_NUM; i++) {
 			int slotIndex, subchannelIndex;
 			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);

@@ -302,7 +302,7 @@ private:
             memcpy(&tag, rxFrame, sizeof(tag));
             memcpy(&length, rxFrame + sizeof(tag), sizeof(length));
 
-            if (tag != FIELD_TAG_ASSETS) {
+            if (tag != BB3_FIELD_TAG_ASSETS) {
                 printf("Missing assets field in DIB module\n");
             } else if (length == 0 || length > MAX_ASSETS_SIZE) {
                 printf("Invalid assets field length in DIB module: %u\n", (unsigned)length);

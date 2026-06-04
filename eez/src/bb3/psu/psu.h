@@ -373,9 +373,6 @@ bool autoRecall(int recallOptions = 0);
 
 void onProtectionTripped();
 
-extern bool g_fastTickEnabled;
-void updateFastTickEnabled();
-
 void tick();
 
 void setQuesBits(int bit_mask, bool on);

@@ -54,7 +54,6 @@
 
 namespace eez {
 
-using namespace gui;
 using namespace psu;
 
 namespace dcp405 {
@@ -672,7 +671,9 @@ struct DcpChannel : public Channel {
 		return false;
 	}
 
-	float readTemperature() override;
+	float readTemperature() {
+		return 25.0f;
+	}
 
 	int getAdvancedOptionsPageId() override {
 		return eez::gui::PAGE_ID_CH_SETTINGS_ADV_OPTIONS;
@@ -809,29 +810,6 @@ public:
 
 Module *createModule() {
 	return new DcpModule();
-}
-
-float DcpChannel::readTemperature() {
-	return 25.0f;
-}
-
-bool isDacRampActive() {
-	for (int i = 0; i < CH_NUM; i++) {
-		auto &channel = Channel::get(i);
-		if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCP405) {
-			if (((DcpChannel&)channel).sync.isRampActive()) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-void tickDacRamp() {
-	// Nothing to do here: the ramp itself is executed by the DCP405+ onboard
-	// MCU (see psu::ramp::executionStart/tick and Sync::setVoltageRamp), BB3+
-	// only needs isDacRampActive() above to keep the fast tick enabled while
-	// a hardware ramp is in progress.
 }
 
 } // namespace dcp405

@@ -179,10 +179,6 @@ bool Sync::isCurrentRampActive() {
 #endif
 }
 
-bool Sync::isRampActive() {
-	return isVoltageRampActive() || isCurrentRampActive();
-}
-
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
 #include <errno.h>

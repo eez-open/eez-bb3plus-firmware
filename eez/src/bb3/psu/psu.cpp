@@ -188,20 +188,6 @@ using namespace scpi;
 }
 } // namespacee eez::psu
 
-#if defined(EEZ_PLATFORM_STM32)
-
-extern "C" void PSU_IncTick() {
-    g_tickCount++;
-
-    using namespace eez;
-    using namespace eez::psu;
-    if (g_fastTickEnabled) {
-        sendMessageToPsu(PSU_MESSAGE_TICK, 0, 0);
-    }
-}
-
-#endif
-
 namespace eez {
 namespace psu {
 
@@ -218,14 +204,6 @@ RLState g_rlState = RL_STATE_LOCAL;
 bool g_rprogAlarm = false;
 
 void (*g_diagCallback)();
-
-bool g_fastTickEnabled;
-
-////////////////////////////////////////////////////////////////////////////////
-
-void updateFastTickEnabled() {
-    g_fastTickEnabled = ramp::isActive() || eez::dcp405::isDacRampActive() || function_generator::isActive();
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -2673,18 +2651,7 @@ void init() {
 }
 
 void onThreadMessage(uint8_t type, uint32_t param) {
-    if (type == PSU_MESSAGE_TICK) {
-#if defined(EEZ_PLATFORM_STM32)
-        ramp::tick();
-        dcp405::tickDacRamp();
-        function_generator::tick();
-
-        static uint32_t g_tick = 0;
-        typedef void (*TickFunc)();
-        static const TickFunc g_tickFuncs[] = { tick0, tick1, tick2, tick3, tick4 };
-        g_tickFuncs[g_tick++ % 5]();
-#endif
-    } else if (type == PSU_MESSAGE_CHANGE_POWER_STATE) {
+    if (type == PSU_MESSAGE_CHANGE_POWER_STATE) {
         changePowerState(param ? true : false);
     } else if (type == PSU_MESSAGE_RESET) {
         reset();
@@ -3174,11 +3141,8 @@ void tick0() {
         channel_dispatcher::tick(i);
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	ramp::tick();
-	dcp405::tickDacRamp();
 	function_generator::tick();
-#endif
 }
 
 void tick1() {

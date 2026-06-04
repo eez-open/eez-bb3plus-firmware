@@ -27,8 +27,5 @@ namespace dcp405 {
 
 Module *createModule();
 
-bool isDacRampActive();
-void tickDacRamp();
-
 } // namespace dcp405
 } // namespace eez

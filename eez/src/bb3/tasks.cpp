@@ -155,18 +155,18 @@ void highPriorityThreadMainLoop(void *) {
     g_highPriorityTaskHandle = osThreadGetId();
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    const auto period = std::chrono::microseconds(500);
-    auto nextTick = std::chrono::steady_clock::now();
+    // const auto period = std::chrono::microseconds(500);
+    // auto nextTick = std::chrono::steady_clock::now();
 
     while (1) {
         highPriorityThreadOneIter();
 
-        nextTick += period;
-        auto now = std::chrono::steady_clock::now();
-        while (nextTick <= now) {
-            nextTick += period;
-        }
-        std::this_thread::sleep_until(nextTick);
+        // nextTick += period;
+        // auto now = std::chrono::steady_clock::now();
+        // while (nextTick <= now) {
+        //     nextTick += period;
+        // }
+        // std::this_thread::sleep_until(nextTick);
     }
 #else
     while (1) {
@@ -192,9 +192,6 @@ void highPriorityThreadOneIter() {
 #if defined(EEZ_PLATFORM_STM32)
         uint32_t diffMs = millis() - g_lastTickCountMs;
         if (diffMs == 0) {
-            return;
-        }
-        if (psu::g_fastTickEnabled) {
             return;
         }
 #endif

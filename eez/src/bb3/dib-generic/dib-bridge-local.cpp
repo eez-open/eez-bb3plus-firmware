@@ -44,11 +44,11 @@
 #endif
 #endif
 
-#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "get_dib_module_library"
+#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "BB3_get_dib_module_library"
 
-typedef dib_module_library_t *(*GetDibModuleLibraryFuncType)();
+typedef BB3_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
 
-static dib_module_library_t *g_dibModuleLibraries[16];
+static BB3_DIBModuleLibrary *g_dibModuleLibraries[16];
 static int g_numDibModuleLibraries;
 
 void getFromData(const uint8_t* data, uint8_t field_tag, uint8_t** field_address, uint32_t* field_length) {
@@ -105,7 +105,7 @@ char* getExecutableDir() {
 }
 
 void addDynamicDibModule(const char *fullpath) {
-    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(dib_module_library_t)) {
+    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(BB3_DIBModuleLibrary)) {
         printf("Too many dynamic DIB modules\n");
         return;
     }
@@ -134,7 +134,7 @@ void addDynamicDibModule(const char *fullpath) {
         return;
     }
 
-    dib_module_library_t *dib_module_library = get_dib_module_library_func();
+    BB3_DIBModuleLibrary *dib_module_library = get_dib_module_library_func();
     if (!dib_module_library) {
         printf("Error in get_dib_module_library call from DIB module library: % s\n", fullpath);
         return;
@@ -233,14 +233,14 @@ void loadDynamicDibModuleLibraries() {
 }
 
 struct DibBridgeLocalContext {
-    dib_module_library_t *dibModuleLibrary;
+    BB3_DIBModuleLibrary *dibModuleLibrary;
     void *moduleContext;
 };
 
 static void *dib_bridge_local_init(uint16_t moduleType) {
     loadDynamicDibModuleLibraries();
 
-    dib_module_library_t *dibModuleLibrary = nullptr;
+    BB3_DIBModuleLibrary *dibModuleLibrary = nullptr;
 
     for (int i = 0; i < g_numDibModuleLibraries; i++) {
         if (g_dibModuleLibraries[i]->module_type == moduleType) {
