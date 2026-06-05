@@ -519,7 +519,7 @@ enum DataEnum {
     DATA_ID_TEST_TOUCH_CANVAS = 489,
     DATA_ID_TEST_NEMA_GFX_CANVAS = 490,
     DATA_ID_DEBUG_INFO = 491,
-    DATA_ID_DIB_DCP405_CHANNEL_OFF_STATUS = 492,
+    DATA_ID_POWER_CHANNEL_OFF_STATUS = 492,
     DATA_ID_DIB_DCM220_SLOT_DEF_2CH_VIEW = 493,
     DATA_ID_DIB_DCM220_SLOT_2CH_CH1_INDEX = 494,
     DATA_ID_DIB_DCM220_SLOT_2CH_CH2_INDEX = 495,
@@ -1156,7 +1156,7 @@ void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &curso
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_nema_gfx_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_dib_dcp405_channel_off_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_def_2ch_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_2ch_ch1_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2007,8 +2007,8 @@ enum BitmapsEnum {
     BITMAP_ID_COUPLED_SERIES = 12,
     BITMAP_ID_COUPLED_CGND = 13,
     BITMAP_ID_COUPLED_SPLIT_RAILS = 14,
-    BITMAP_ID_DIB_DCP405_COUPLED_SERIES_DEF_VIEW = 15,
-    BITMAP_ID_DIB_DCP405_COUPLED_PARALLEL_DEF_VIEW = 16
+    BITMAP_ID_POWER_CHANNEL_COUPLED_SERIES_DEF_VIEW = 15,
+    BITMAP_ID_POWER_CHANNEL_COUPLED_PARALLEL_DEF_VIEW = 16
 };
 
 enum StylesEnum {
@@ -2289,20 +2289,20 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_SCRIPTS_VIEW = 94,
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 95,
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 96,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_NUM_ON = 97,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VBAR_ON = 98,
-    PAGE_ID_DIB_DCP405_LABELS_AND_COLORS = 99,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_OFF = 100,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_SERIES = 101,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL = 102,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HBAR_ON = 103,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_YT_ON = 104,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_OFF = 105,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_SERIES = 106,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL = 107,
-    PAGE_ID_DIB_DCP405_SLOT_MAX = 108,
-    PAGE_ID_DIB_DCP405_VOLTAGE_MONITOR = 109,
-    PAGE_ID_DIB_DCP405_CURRENT_MONITOR = 110,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON = 97,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON = 98,
+    PAGE_ID_POWER_CHANNEL_LABELS_AND_COLORS = 99,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF = 100,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES = 101,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL = 102,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON = 103,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON = 104,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF = 105,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES = 106,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL = 107,
+    PAGE_ID_POWER_CHANNEL_SLOT_MAX = 108,
+    PAGE_ID_POWER_CHANNEL_VOLTAGE_MONITOR = 109,
+    PAGE_ID_POWER_CHANNEL_CURRENT_MONITOR = 110,
     PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_VERT = 111,
     PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_VERT_WITH_BORDER = 112,
     PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_VERT_ON = 113,
@@ -2370,7 +2370,7 @@ enum PagesEnum {
     PAGE_ID_DIB_MUX14D_LABELS_AND_COLORS = 175
 };
 
-extern const uint8_t assets[634473];
+extern const uint8_t assets[634480];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2867,20 +2867,20 @@ enum DataEnum {
     DATA_ID_TEST_TOUCH_CANVAS = 489,
     DATA_ID_TEST_NEMA_GFX_CANVAS = 490,
     DATA_ID_DEBUG_INFO = 491,
-    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 492,
-    DATA_ID_SIMULATOR_LOAD_STATE = 493,
-    DATA_ID_SIMULATOR_LOAD_STATE2 = 494,
-    DATA_ID_SIMULATOR_LOAD = 495,
-    DATA_ID_SIMULATOR_LOAD2 = 496,
-    DATA_ID_MAIN_APP_VIEW = 497,
-    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 498,
-    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 499,
-    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 500,
-    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 501,
-    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 502,
-    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 503,
-    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 504,
-    DATA_ID_DIB_DCP405_CHANNEL_OFF_STATUS = 505,
+    DATA_ID_POWER_CHANNEL_OFF_STATUS = 492,
+    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 493,
+    DATA_ID_SIMULATOR_LOAD_STATE = 494,
+    DATA_ID_SIMULATOR_LOAD_STATE2 = 495,
+    DATA_ID_SIMULATOR_LOAD = 496,
+    DATA_ID_SIMULATOR_LOAD2 = 497,
+    DATA_ID_MAIN_APP_VIEW = 498,
+    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 499,
+    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 500,
+    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 501,
+    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 502,
+    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 503,
+    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 504,
+    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 505,
     DATA_ID_DIB_DCM220_SLOT_DEF_2CH_VIEW = 506,
     DATA_ID_DIB_DCM220_SLOT_2CH_CH1_INDEX = 507,
     DATA_ID_DIB_DCM220_SLOT_2CH_CH2_INDEX = 508,
@@ -3518,6 +3518,7 @@ void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &curso
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_nema_gfx_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_simulator_load_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_simulator_load_state2(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -3531,7 +3532,6 @@ void data_front_panel_slot2_size(DataOperationEnum operation, const WidgetCursor
 void data_front_panel_slot4_size(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot4_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot5_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_dib_dcp405_channel_off_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_def_2ch_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_2ch_ch1_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dib_dcm220_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -4397,9 +4397,9 @@ enum BitmapsEnum {
     BITMAP_ID_COUPLED_SERIES = 12,
     BITMAP_ID_COUPLED_CGND = 13,
     BITMAP_ID_COUPLED_SPLIT_RAILS = 14,
-    BITMAP_ID_FRONT_PANEL = 15,
-    BITMAP_ID_DIB_DCP405_COUPLED_SERIES_DEF_VIEW = 16,
-    BITMAP_ID_DIB_DCP405_COUPLED_PARALLEL_DEF_VIEW = 17,
+    BITMAP_ID_POWER_CHANNEL_COUPLED_SERIES_DEF_VIEW = 15,
+    BITMAP_ID_POWER_CHANNEL_COUPLED_PARALLEL_DEF_VIEW = 16,
+    BITMAP_ID_FRONT_PANEL = 17,
     BITMAP_ID_DIB_DCP405_SIMULATOR_FRONT_PANEL_MASK = 18,
     BITMAP_ID_DIB_DCM220_SIMULATOR_FRONT_PANEL_MASK = 19,
     BITMAP_ID_DIB_DCM224_SIMULATOR_FRONT_PANEL_MASK = 20,
@@ -4697,23 +4697,23 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_SCRIPTS_VIEW = 94,
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 95,
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 96,
-    PAGE_ID_FRONT_PANEL = 97,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 98,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 99,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_NUM_ON = 100,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VBAR_ON = 101,
-    PAGE_ID_DIB_DCP405_LABELS_AND_COLORS = 102,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_OFF = 103,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_SERIES = 104,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL = 105,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HBAR_ON = 106,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_YT_ON = 107,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_OFF = 108,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_SERIES = 109,
-    PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL = 110,
-    PAGE_ID_DIB_DCP405_SLOT_MAX = 111,
-    PAGE_ID_DIB_DCP405_VOLTAGE_MONITOR = 112,
-    PAGE_ID_DIB_DCP405_CURRENT_MONITOR = 113,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON = 97,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON = 98,
+    PAGE_ID_POWER_CHANNEL_LABELS_AND_COLORS = 99,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF = 100,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES = 101,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL = 102,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON = 103,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON = 104,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF = 105,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES = 106,
+    PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL = 107,
+    PAGE_ID_POWER_CHANNEL_SLOT_MAX = 108,
+    PAGE_ID_POWER_CHANNEL_VOLTAGE_MONITOR = 109,
+    PAGE_ID_POWER_CHANNEL_CURRENT_MONITOR = 110,
+    PAGE_ID_FRONT_PANEL = 111,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 112,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 113,
     PAGE_ID_DIB_DCP405_SIMULATOR_FRONT_PANEL_MASK = 114,
     PAGE_ID_DIB_DCM220_SIMULATOR_FRONT_PANEL_MASK = 115,
     PAGE_ID_DIB_DCM220_FRONT_PANEL_LED = 116,
@@ -4790,7 +4790,7 @@ enum PagesEnum {
     PAGE_ID_DIB_MUX14D_LABELS_AND_COLORS = 187
 };
 
-extern const uint8_t assets[935458];
+extern const uint8_t assets[935420];
 
 #endif
 

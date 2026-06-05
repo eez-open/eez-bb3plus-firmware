@@ -7932,6 +7932,21 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
     value = debug_info_str;
 }
 
+void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto cursor = widgetCursor.cursor;
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        auto &channel = Channel::get(iChannel);
+
+        int ignoreChannelIndex;
+        value =
+            channel_dispatcher::isErrorInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, ignoreChannelIndex) ? 2 :
+            channel_dispatcher::isSignificantInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, ignoreChannelIndex) ? 1 :
+            0;
+        (void)ignoreChannelIndex;
+    }
+}
+
 } // namespace gui
 } // namespace eez
 

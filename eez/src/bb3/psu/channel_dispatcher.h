@@ -144,6 +144,7 @@ void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabl
 void remoteSensingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
 void remoteProgrammingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
 bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
+bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
 bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
 void clearProtection(SlotAndSubchannelIndex slotAndSubchannelIndex);
 void clearOvpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex);

@@ -518,6 +518,7 @@ struct Module {
     virtual void remoteSensingEnable(int subchannelIndex, bool enable) {}
 
     virtual bool isTripped(int subchannelIndex, int &channelIndex) { return false; }
+    virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) { return false; }
     virtual bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) { return false; }
     virtual void clearProtection(int subchannelIndex) {}
     virtual void clearOvpProtection(int subchannelIndex) {}

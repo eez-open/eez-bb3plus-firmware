@@ -289,10 +289,10 @@ float Channel::Simulator::getVoltProgExt() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Channel::Channel(uint8_t slotIndex_, uint8_t channelIndex_, uint8_t subchannelIndex_) {
-	slotAndSubchannelIndex.slotIndex = slotIndex_;
+Channel::Channel(uint8_t slotIndex, uint8_t channelIndex_, uint8_t subchannelIndex)
+    : DibChannel(dib_generic::DIB_CHANNEL_TYPE_POWER, slotIndex, subchannelIndex)
+{
     channelIndex = channelIndex_;
-    slotAndSubchannelIndex.subchannelIndex = subchannelIndex_;
     *label = 0;
     color = channelIndex;
 }
@@ -1573,6 +1573,10 @@ const char *Channel::getDefaultLabel() {
     snprintf(g_defaultLabel, Channel::CHANNEL_LABEL_MAX_LENGTH + 1, "%s #%d", channel_dispatcher::getModuleName(slotAndSubchannelIndex.slotIndex), (int)(channelIndex + 1));
     g_defaultLabel[Channel::CHANNEL_LABEL_MAX_LENGTH] = 0;
     return g_defaultLabel;
+}
+
+bool Channel::isSignificantInputVoltageDetectedWhenChannellIsOff() {
+    return false;
 }
 
 bool Channel::isErrorInputVoltageDetectedWhenChannellIsOff() {

@@ -22,7 +22,7 @@
 namespace eez {
 namespace dib_generic {
 
-enum {
+enum DibChannelType {
     DIB_CHANNEL_TYPE_POWER = 0,
     DIB_CHANNEL_TYPE_DIGITAL_INPUT = 1,
     DIB_CHANNEL_TYPE_DIGITAL_OUTPUT = 2,
@@ -32,6 +32,7 @@ enum {
     DIB_CHANNEL_TYPE_RELAY = 6,
     DIB_CHANNEL_TYPE_ROUTE = 7,
     DIB_CHANNEL_TYPE_TEMPERATURE = 8,
+    DIB_CHANNEL_TYPE_USER = 1000,
 };
 
 enum ChannelFeatures {
@@ -54,13 +55,13 @@ enum ChannelProtectionDefaultState {
     OPP_DEFAULT_STATE = 1 << 2
 };
 
-struct DibChannel {
+struct DibChannelMetadata {
     uint16_t type;
-    uint8_t minIndex;
-    uint8_t maxIndex;
+    uint8_t channelIndex;
+    uint8_t reserved;
 };
 
-struct PowerChannel : public DibChannel {
+struct PowerChannelMetadata : public DibChannelMetadata {
     uint32_t FEATURES;
 
     float U_MIN;
@@ -132,7 +133,7 @@ struct PowerChannel : public DibChannel {
     float OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE;
 };
 
-struct PWMSourceChannel : public DibChannel {
+struct PWMSourceChannelMetadata : public DibChannelMetadata {
     float MIN_FREQUENCY;
     float MAX_FREQUENCY;
 };
@@ -144,7 +145,7 @@ struct Metadata {
     uint16_t firmwareVersion;
     AssetsPtr<const char> moduleName;
     AssetsPtr<const char> moduleBrand;
-    ListOfAssetsPtr<DibChannel> channels;
+    ListOfAssetsPtr<DibChannelMetadata> channels;
 };
 
 } // namespace dib_generic

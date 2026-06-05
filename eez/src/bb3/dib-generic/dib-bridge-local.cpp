@@ -29,7 +29,7 @@
 
 #include <bb3/psu/gui/data.h>
 
-#include "dib-module.h"
+#include <bb3p-dib-module.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -46,9 +46,9 @@
 
 #define GET_DIB_MODULE_LIBRARY_FUNC_NAME "BB3_get_dib_module_library"
 
-typedef BB3_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
+typedef BB3P_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
 
-static BB3_DIBModuleLibrary *g_dibModuleLibraries[16];
+static BB3P_DIBModuleLibrary *g_dibModuleLibraries[16];
 static int g_numDibModuleLibraries;
 
 void getFromData(const uint8_t* data, uint8_t field_tag, uint8_t** field_address, uint32_t* field_length) {
@@ -105,7 +105,7 @@ char* getExecutableDir() {
 }
 
 void addDynamicDibModule(const char *fullpath) {
-    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(BB3_DIBModuleLibrary)) {
+    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(BB3P_DIBModuleLibrary)) {
         printf("Too many dynamic DIB modules\n");
         return;
     }
@@ -134,7 +134,7 @@ void addDynamicDibModule(const char *fullpath) {
         return;
     }
 
-    BB3_DIBModuleLibrary *dib_module_library = get_dib_module_library_func();
+    BB3P_DIBModuleLibrary *dib_module_library = get_dib_module_library_func();
     if (!dib_module_library) {
         printf("Error in get_dib_module_library call from DIB module library: % s\n", fullpath);
         return;
@@ -202,10 +202,21 @@ void enumDynamicDibModules() {
     }
 #endif
 
+    char cwd[1024];
 #ifdef _WIN32
-    addDynamicDibModule("C:\\Work\\eez\\dib-module-custom1\\build\\win32\\Debug\\dib-module-custom1.dll");
+    if (GetCurrentDirectoryA(sizeof(cwd), cwd)) {
+#else
+    if (getcwd(cwd, sizeof(cwd))) {
+#endif
+        printf("Current working directory: %s\n", cwd);
+    }
+
+#ifdef _WIN32
+    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-custom1\\build\\win32\\Debug\\dib-module-custom1.dll");
+    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-dcp405\\build\\win32\\Debug\\dib-module-dcp405.dll");
 #elif __linux__
-    addDynamicDibModule("/home/envox/Documents/GitHub/dib-module-custom1/build/linux/dib-module-custom1.so");
+    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-custom1/build/linux/dib-module-custom1.so");
+    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-dcp405/build/linux/dib-module-dcp405.so");
 #endif
 }
 
@@ -233,14 +244,14 @@ void loadDynamicDibModuleLibraries() {
 }
 
 struct DibBridgeLocalContext {
-    BB3_DIBModuleLibrary *dibModuleLibrary;
+    BB3P_DIBModuleLibrary *dibModuleLibrary;
     void *moduleContext;
 };
 
 static void *dib_bridge_local_init(uint16_t moduleType) {
     loadDynamicDibModuleLibraries();
 
-    BB3_DIBModuleLibrary *dibModuleLibrary = nullptr;
+    BB3P_DIBModuleLibrary *dibModuleLibrary = nullptr;
 
     for (int i = 0; i < g_numDibModuleLibraries; i++) {
         if (g_dibModuleLibraries[i]->module_type == moduleType) {

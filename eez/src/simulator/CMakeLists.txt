@@ -63,6 +63,7 @@ include_directories(
     ../micropython
     ../micropython/ports/bb3
     ../bb3/libs/mqtt
+    ../../../bb3-plus-dib-interface
 )
 
 if(WIN32)

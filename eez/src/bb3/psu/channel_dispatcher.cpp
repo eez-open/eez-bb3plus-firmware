@@ -1251,6 +1251,12 @@ bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex)
     return g_slots[slotIndex]->isTripped(subchannelIndex, channelIndex);
 }
 
+bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex) {
+    int slotIndex = slotAndSubchannelIndex.slotIndex;
+    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+    return g_slots[slotIndex]->isSignificantInputVoltageDetectedWhenChannellIsOff(subchannelIndex, channelIndex);
+}
+
 bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;

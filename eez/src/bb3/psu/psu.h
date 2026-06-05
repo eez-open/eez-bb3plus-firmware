@@ -189,6 +189,7 @@ public:
     void remoteSensingEnable(int subchannelIndex, bool enable) override;
 
     bool isTripped(int subchannelIndex, int &channelIndex) override;
+    bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) override;
     bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) override;
     void clearProtection(int subchannelIndex) override;
     void clearOvpProtection(int subchannelIndex) override;

@@ -38,6 +38,7 @@ include_directories(
     ../eez-framework/src/eez/libs/libscpi/inc
     ../eez-framework/src/eez/platform/simulator
     ../bb3/libs/mqtt
+    ../../../bb3-plus-dib-interface
 )
 
 include_directories(SYSTEM

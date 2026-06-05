@@ -201,6 +201,12 @@ int getExternalAssetsPageId(Assets *assets, int pageId) {
 		return EEZ_PAGE_ID_NONE;
 	}
 
+	int pageIndex = pageId - 1;
+	if (!(pageIndex < (int)assets->pages.count && assets->pages[pageIndex])) {
+		// page not defined for the pageId in external assets
+		return EEZ_PAGE_ID_NONE;
+	}
+
 	// combine assets index with the pageId
 	return -(((i + 1) << 16) | pageId);
 }
@@ -209,14 +215,22 @@ int resolveExternalPageHook(int pageId, Assets **assets) {
 	assert(pageId < 0);
 
 	int temp = -pageId;
-	int externalAssetsArrayIndex = temp >> 16;
-	int externalPageId = temp & 0xFFFF;
+	unsigned externalAssetsArrayIndex = temp >> 16;
+	unsigned externalPageId = temp & 0xFFFF;
 
 	if (externalAssetsArrayIndex > 0) {
 		externalAssetsArrayIndex--;
 		if (externalAssetsArrayIndex < EXTERNAL_ASSETS_ARRAY_SIZE && g_externalAssetsArray[externalAssetsArrayIndex] != nullptr) {
 			*assets = g_externalAssetsArray[externalAssetsArrayIndex];
-			return externalPageId;
+
+			int pageIndex = externalPageId - 1;
+			if (pageIndex < (int)(*assets)->pages.count) {
+				PageAsset *page = (*assets)->pages[pageIndex];
+				if (page) {
+					return externalPageId;
+				}
+				// page not defined for the pageId in external assets
+			}
 		}
 	} else if (*assets != nullptr && *assets != g_mainAssets) {
 		return externalPageId;

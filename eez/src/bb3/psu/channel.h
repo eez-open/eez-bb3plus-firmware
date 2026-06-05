@@ -21,6 +21,7 @@
 #include <math.h>
 
 #include <eez/core/util.h>
+#include <bb3/dib-generic/dib-metadata.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temp_sensor.h>
 
@@ -255,7 +256,23 @@ private:
 };
 
 /// PSU channel.
-struct Channel {
+struct DibChannel {
+    // Slot and subchannel index. Slot index starts from 0. Subchannel index is used in case
+    // when module has multiple channels, and starts from 0.
+    dib_generic::DibChannelType channelType;
+    SlotAndSubchannelIndex slotAndSubchannelIndex;
+
+    DibChannel(dib_generic::DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
+        : channelType(channelType_)
+    {
+        slotAndSubchannelIndex.slotIndex = slotIndex;
+        slotAndSubchannelIndex.subchannelIndex = subchannelIndex;
+    }
+
+    virtual void init() = 0;
+};
+
+struct Channel : public DibChannel {
     friend class DigitalAnalogConverter;
     friend struct calibration::Value;
     friend struct ChannelHistory;
@@ -389,11 +406,7 @@ public:
     /// Restore previously saved OE state for all the channels.
     static void restoreOE();
 
-    // Slot and subchannel index. Slot index starts from 0. Subchannel index is used in case
-    // when module has multiple channels, and starts from 0.
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-
-    /// Channel index. Starts from 0.
+    /// Channel index. Starts from 0. This is only for power channel index.
     uint8_t channelIndex;
 
     ChannelParams params;
@@ -426,6 +439,8 @@ public:
 #endif // EEZ_PLATFORM_SIMULATOR
 
     Channel(uint8_t slotIndex, uint8_t channelIndex, uint8_t subchannelIndex);
+
+    void init() override {}
 
     void initParams(uint16_t moduleRevision);
 
@@ -685,6 +700,7 @@ public:
 
     virtual void dumpDebugVariables(scpi_t *context) = 0;
 
+    virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff();
     virtual bool isErrorInputVoltageDetectedWhenChannellIsOff();
 
     //

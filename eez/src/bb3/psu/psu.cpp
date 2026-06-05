@@ -1781,6 +1781,47 @@ bool PsuModule::isTripped(int subchannelIndex, int &channelIndex) {
     }
 }
 
+bool PsuModule::isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) {
+    Channel &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+    if (channel.channelIndex < 2 && (getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
+        if (Channel::get(0).isSignificantInputVoltageDetectedWhenChannellIsOff()) {
+            channelIndex = 0;
+            return true;
+        }
+        channelIndex = 1;
+        return Channel::get(1).isSignificantInputVoltageDetectedWhenChannellIsOff();
+    } else if (channel.flags.trackingEnabled) {
+        for (int i = 0; i < CH_NUM; ++i) {
+            Channel &trackingChannel = Channel::get(i);
+            if (trackingChannel.flags.trackingEnabled && trackingChannel.isSignificantInputVoltageDetectedWhenChannellIsOff()) {
+                channelIndex = i;
+                return true;
+            }
+        }
+        return false;
+    } else {
+        if (channel.isSignificantInputVoltageDetectedWhenChannellIsOff()) {
+            channelIndex = channel.channelIndex;
+            return true;
+        }
+
+        bool triggerModeEnabled = channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || channel_dispatcher::getCurrentTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED;
+        if (triggerModeEnabled) {
+            for (int i = 0; i < CH_NUM; ++i) {
+                if (i != channel.channelIndex) {
+                    Channel &otherChannel = Channel::get(i);
+                    bool otherTriggerModeEnabled = channel_dispatcher::getVoltageTriggerMode(otherChannel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || channel_dispatcher::getCurrentTriggerMode(otherChannel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED;
+                    if (otherTriggerModeEnabled && otherChannel.isSignificantInputVoltageDetectedWhenChannellIsOff()) {
+                        channelIndex = i;
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }    
+}
+
 bool PsuModule::isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) {
     Channel &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     if (channel.channelIndex < 2 && (getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
@@ -2748,7 +2789,7 @@ void initChannels() {
     	channel_dispatcher::initChannels(i);
     }    
 }
-
+ 
 bool testChannels() {
     if (!g_powerIsUp) {
         // test is skipped

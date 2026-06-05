@@ -187,7 +187,7 @@ struct DcpChannel : public Channel {
 		params.OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE = 0.000005f;
 	}
 
-	void init() {
+	void init() override {
 		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_NONE);
 	}
 
@@ -701,7 +701,7 @@ struct DcpChannel : public Channel {
 		SCPI_ResultText(context, buffer);
 	}
 
-    bool isSignificantInputVoltageDetectedWhenChannellIsOff() {
+    bool isSignificantInputVoltageDetectedWhenChannellIsOff() override {
         return u.mon > SIGNIFICANT_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
     }
 
@@ -760,35 +760,35 @@ public:
 		if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
 			if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel.channelIndex == 1) {
 				if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-					return PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
+					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
 				} else {
-					return PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
+					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
 				}
 			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel.channelIndex == 1) {
 				if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-					return PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
+					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
 				} else {
-					return PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL;
+					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL;
 				}
 			} else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC) {
-				return channel.isOutputEnabled() ? PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_NUM_ON : PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_OFF;
+				return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
 			} else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-				return channel.isOutputEnabled() ? PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VBAR_ON : PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_VERT_OFF;
+				return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
 			} else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_HORZ_BAR) {
-				return channel.isOutputEnabled() ? PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HBAR_ON : PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_OFF;
+				return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
 			} else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_YT) {
-				return channel.isOutputEnabled() ? PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_YT_ON : PAGE_ID_DIB_DCP405_SLOT_DEF_1CH_HORZ_OFF;
+				return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
 			} else {
 				return isVert ? PAGE_ID_SLOT_ERROR : PAGE_ID_SLOT_ERROR;
 			}
 		}
 
 		assert(slotViewType == SLOT_VIEW_TYPE_MAX);
-		return PAGE_ID_DIB_DCP405_SLOT_MAX;
+		return PAGE_ID_POWER_CHANNEL_SLOT_MAX;
 	}
 
     int getLabelsAndColorsPageId() override {
-        return getTestResult() == TEST_OK ? PAGE_ID_DIB_DCP405_LABELS_AND_COLORS : PAGE_ID_NONE;
+        return getTestResult() == TEST_OK ? PAGE_ID_POWER_CHANNEL_LABELS_AND_COLORS : PAGE_ID_NONE;
     }
 
 	const char *getPinoutFile() override {
@@ -813,24 +813,4 @@ Module *createModule() {
 }
 
 } // namespace dcp405
-
-namespace gui {
-
-using namespace dcp405;
-using namespace psu::gui;
-
-void data_dib_dcp405_channel_off_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto cursor = widgetCursor.cursor;
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-        auto &channel = (DcpChannel &)Channel::get(iChannel);
-        value =
-            channel.isErrorInputVoltageDetectedWhenChannellIsOff() ? 2 :
-            channel.isSignificantInputVoltageDetectedWhenChannellIsOff() ? 1 :
-            0;
-    }
-}
-
-} // namespace gui
-
 } // namespace eez
