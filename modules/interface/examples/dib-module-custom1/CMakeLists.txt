@@ -4,10 +4,6 @@ set (PROJECT_NAME "dib-module-custom1")
 
 project(${PROJECT_NAME})
 
-include_directories(
-    include
-)
-
 # libscpi
 set (LIB_SCPI "../../libs/scpi-parser/libscpi")
 include_directories(${LIB_SCPI}/inc)
