@@ -44,7 +44,7 @@
 #endif
 #endif
 
-#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "BB3_get_dib_module_library"
+#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "BB3P_get_dib_module_library"
 
 typedef BB3P_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
 
@@ -213,10 +213,10 @@ void enumDynamicDibModules() {
 
 #ifdef _WIN32
     addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-custom1\\build\\win32\\Debug\\dib-module-custom1.dll");
-    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-dcp405\\build\\win32\\Debug\\dib-module-dcp405.dll");
+    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-dcp405-sim\\build\\win32\\Debug\\dib-module-dcp405-sim.dll");
 #elif __linux__
     addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-custom1/build/linux/dib-module-custom1.so");
-    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-dcp405/build/linux/dib-module-dcp405.so");
+    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-dcp405/build/linux/dib-module-dcp405-sim.so");
 #endif
 }
 

@@ -1027,9 +1027,11 @@ public:
     }
 
     int getSlotView(SlotViewType slotViewType, int slotIndex, int cursor) override {
-        int pageId = getExternalAssetsPageId(assets, 1);
-        if (pageId != EEZ_PAGE_ID_NONE) {
-            return pageId;
+        if (assets) {
+            int pageId = getExternalAssetsPageId(assets, 1);
+            if (pageId != EEZ_PAGE_ID_NONE) {
+                return pageId;
+            }
         }
 
         if (hasOnlyPowerChannels() && numPowerChannels == 1) {
