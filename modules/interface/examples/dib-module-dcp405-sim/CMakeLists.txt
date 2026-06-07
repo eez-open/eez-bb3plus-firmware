@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-set (PROJECT_NAME "dib-module-dcp405")
+set (PROJECT_NAME "dib-module-dcp405-sim")
 
 project(${PROJECT_NAME})
 
@@ -9,12 +9,13 @@ include_directories(
 )
 
 # libscpi
-set (LIB_SCPI "../../src/eez-framework/src/eez/libs/libscpi")
+set (LIB_SCPI "../../libs/scpi-parser/libscpi")
 include_directories(${LIB_SCPI}/inc)
 add_definitions(-DHAVE_STRTOLL=1)
 file(GLOB_RECURSE libscpi_files
-    ${LIB_SCPI}/*.c
-    ${LIB_SCPI}/*.h
+    ${LIB_SCPI}/inc/*.h
+    ${LIB_SCPI}/src/*.c
+    ${LIB_SCPI}/src/*.h
 )
 
 # libscpi is a third-party library, silence its MSVC warnings
@@ -44,8 +45,8 @@ if(EMSCRIPTEN)
     target_link_options(${PROJECT_NAME} PRIVATE -s SIDE_MODULE=1)
 else()
     # Ensure consistent output name without extra 'lib' prefix on Unix,
-    # so the built library is named dib-module-dcp405.so (not
-    # libdib-module-dcp405.so), matching what the firmware's DIB module
+    # so the built library is named dib-module-dcp405-sim.so (not
+    # libdib-module-dcp405-sim.so), matching what the firmware's DIB module
     # loader looks for.
     set_target_properties(${PROJECT_NAME} PROPERTIES
         OUTPUT_NAME ${PROJECT_NAME}

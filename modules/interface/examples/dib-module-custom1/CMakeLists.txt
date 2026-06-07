@@ -9,12 +9,13 @@ include_directories(
 )
 
 # libscpi
-set (LIB_SCPI "../../src/eez-framework/src/eez/libs/libscpi")
+set (LIB_SCPI "../../libs/scpi-parser/libscpi")
 include_directories(${LIB_SCPI}/inc)
 add_definitions(-DHAVE_STRTOLL=1)
 file(GLOB_RECURSE libscpi_files
-    ${LIB_SCPI}/*.c
-    ${LIB_SCPI}/*.h
+    ${LIB_SCPI}/inc/*.h
+    ${LIB_SCPI}/src/*.c
+    ${LIB_SCPI}/src/*.h
 )
 
 # libscpi is a third-party library, silence its MSVC warnings

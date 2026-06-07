@@ -14,7 +14,7 @@
 #include "gui/document.h"
 #include "cmsis_os2.h"
 
-#include <bb3p-dib-module.h>
+#include "../../../bb3p-dib-module.h"
 
 typedef struct {
     scpi_t *scpi_context;
@@ -150,7 +150,7 @@ static int send_data(module_context_t *module_context, const void *data, size_t 
 static void module_thread(void *argument) {
     module_context_t *module_context = (module_context_t *)argument;
 
-    uint16_t tag = BB3_FIELD_TAG_ASSETS;
+    uint16_t tag = BB3P_FIELD_TAG_ASSETS;
     uint32_t assets_length = sizeof(assets);
     if (!send_data(module_context, &tag, sizeof(tag)) ||
         !send_data(module_context, &assets_length, sizeof(assets_length)) ||
@@ -232,7 +232,7 @@ static int transmit(module_context_t *module_context_, uint8_t* in_data, uint8_t
 
 #define MODULE_TYPE 10405
 
-static BB3_DIBModuleLibrary dib_module_library = {
+static BB3P_DIBModuleLibrary dib_module_library = {
     .module_type = MODULE_TYPE,
     .name = "DCP405 Sim",
     .create_module_context = create_module_context,
@@ -240,6 +240,6 @@ static BB3_DIBModuleLibrary dib_module_library = {
     .transmit = transmit
 };
 
-BB3_DLLEXPORT BB3_DIBModuleLibrary *BB3_get_dib_module_library() {
+BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {
     return &dib_module_library;
 }
