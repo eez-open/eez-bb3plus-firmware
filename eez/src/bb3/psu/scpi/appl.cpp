@@ -106,7 +106,7 @@ scpi_result_t scpi_cmd_applyQ(scpi_t *context) {
         }
 
         // return both current and voltage
-        snprintf(buffer, sizeof(buffer), "CH%d:", channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) + 1);
+        snprintf(buffer, sizeof(buffer), "CH%d:", channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) + 1);
         stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMax(slotAndSubchannelIndex));
         stringAppendString(buffer, sizeof(buffer), "/");
         stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMax(slotAndSubchannelIndex));

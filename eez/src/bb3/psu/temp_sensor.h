@@ -59,7 +59,7 @@ public:
 
 	bool isInstalled();
 	
-	Channel *getChannel();
+	PowerChannel *getChannel();
 
 	void init();
 	bool test();

@@ -75,7 +75,7 @@ scpi_result_t scpi_cmd_outputState(scpi_t *context) {
     uint8_t channels[MAX_NUM_CH_IN_CH_LIST];
     for (int i = 0; i < channelList.numChannels; i++) {
         if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
-            channels[numChannels++] = channel_dispatcher::getChannelIndex(channelList.channels[i]);
+            channels[numChannels++] = channel_dispatcher::getPowerChannelIndex(channelList.channels[i]);
         } else {
             int err;
             if (!channel_dispatcher::outputEnable(channelList.channels[i], enable, &err)) {
@@ -161,11 +161,11 @@ scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
         }
 
         // all power channels
-        for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
+        for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
-            channelList.channels[channelIndex].slotIndex = slotIndex;
-            channelList.channels[channelIndex].subchannelIndex = subchannelIndex;
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
+            channelList.channels[powerChannelIndex].slotIndex = slotIndex;
+            channelList.channels[powerChannelIndex].subchannelIndex = subchannelIndex;
         }
         channelList.numChannels = CH_NUM;
     } else {
@@ -186,7 +186,7 @@ scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
                 return SCPI_RES_ERR;
             }
 
-            channelsMask |= (1 << channel_dispatcher::getChannelIndex(channelList.channels[i]));
+            channelsMask |= (1 << channel_dispatcher::getPowerChannelIndex(channelList.channels[i]));
             numChannels++;
         }
     }

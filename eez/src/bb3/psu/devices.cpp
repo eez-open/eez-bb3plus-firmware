@@ -146,13 +146,13 @@ bool getDevice(int deviceIndex, Device &device) {
         return true;
     }
 
-    for (int channelIndex = 0; channelIndex < 6; channelIndex++) {
+    for (int powerChannelIndex = 0; powerChannelIndex < 6; powerChannelIndex++) {
         if (deviceIndex == i++) {
-            device.id = (DeviceId)(DEVICE_ID_CH1_TEMP + channelIndex);
-            snprintf(device.name, sizeof(device.name), "CH%d temp", channelIndex + 1);
-            if (channelIndex < CH_NUM) {
+            device.id = (DeviceId)(DEVICE_ID_CH1_TEMP + powerChannelIndex);
+            snprintf(device.name, sizeof(device.name), "CH%d temp", powerChannelIndex + 1);
+            if (powerChannelIndex < CH_NUM) {
                 device.installed = true;
-                device.testResult = temp_sensor::sensors[temp_sensor::CH1 + channelIndex].g_testResult;
+                device.testResult = temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].g_testResult;
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;
@@ -161,13 +161,13 @@ bool getDevice(int deviceIndex, Device &device) {
         }
     }
 
-    for (int channelIndex = 0; channelIndex < 6; channelIndex++) {
+    for (int powerChannelIndex = 0; powerChannelIndex < 6; powerChannelIndex++) {
         if (deviceIndex == i++) {
-            device.id = (DeviceId)(DEVICE_ID_CH1 + channelIndex);
-            snprintf(device.name, sizeof(device.name), "CH%d", channelIndex + 1);
-            if (channelIndex < CH_NUM) {
+            device.id = (DeviceId)(DEVICE_ID_CH1 + powerChannelIndex);
+            snprintf(device.name, sizeof(device.name), "CH%d", powerChannelIndex + 1);
+            if (powerChannelIndex < CH_NUM) {
                 device.installed = true;
-                device.testResult = Channel::get(channelIndex).getTestResult();
+                device.testResult = PowerChannel::get(powerChannelIndex).getTestResult();
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;

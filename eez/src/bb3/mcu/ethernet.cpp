@@ -113,7 +113,7 @@ EEZ_MESSAGE_QUEUE_DECLARE(ethernet, {
 	union {
 		struct {
 			int16_t eventId;
-			int8_t channelIndex;
+			int8_t powerChannelIndex;
 		} pushEvent;
 		int transition;
 	};
@@ -980,7 +980,7 @@ void oneIter() {
     ethernetMessageQueueObject obj;
     if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, 10)) {
         if (obj.type == QUEUE_MESSAGE_PUSH_EVENT) {
-            mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.channelIndex);
+            mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.powerChannelIndex);
         } else if (obj.type == QUEUE_MESSAGE_NTP_STATE_TRANSITION) {
             ntp::stateTransition(obj.transition);
         } else {
@@ -1246,12 +1246,12 @@ void disconnectClients() {
 #endif    
 }
 
-void pushEvent(int16_t eventId, int8_t channelIndex) {
+void pushEvent(int16_t eventId, int8_t powerChannelIndex) {
     if (!g_shutdownInProgress) {
         ethernetMessageQueueObject obj;
         obj.type = QUEUE_MESSAGE_PUSH_EVENT;
         obj.pushEvent.eventId = eventId;
-        obj.pushEvent.channelIndex = channelIndex;
+        obj.pushEvent.powerChannelIndex = powerChannelIndex;
 		EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, 0);
     }
 }

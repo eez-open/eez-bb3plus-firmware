@@ -37,7 +37,7 @@ void resetContext(scpi_t *context) {
     auto psuContext = (eez::psu::scpi::scpi_psu_t *)context->user_context;
 
     if (CH_NUM > 0) {
-        auto &channel = Channel::get(0);
+        auto &channel = PowerChannel::get(0);
         psuContext->selectedChannels.numChannels = 1;
         psuContext->selectedChannels.channels[0] = channel.slotAndSubchannelIndex;
     } else {

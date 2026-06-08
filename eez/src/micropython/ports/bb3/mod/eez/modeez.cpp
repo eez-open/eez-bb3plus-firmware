@@ -72,21 +72,21 @@ mp_obj_t modeez_scpi(mp_obj_t commandOrQueryText) {
 }
 
 mp_obj_t modeez_getU(mp_obj_t channelIndexObj) {
-    int channelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
     return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel.slotAndSubchannelIndex));
 }
 
 mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
-    int channelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
     if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
@@ -113,21 +113,21 @@ mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
 }
 
 mp_obj_t modeez_getI(mp_obj_t channelIndexObj) {
-    int channelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
     return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel.slotAndSubchannelIndex));
 }
 
 mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
-    int channelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
     if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
@@ -150,11 +150,11 @@ mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
 }
 
 mp_obj_t modeez_getOutputMode(mp_obj_t channelIndexObj) {
-    int channelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
     const char *modeStr = channel_dispatcher::getModeStr(channel.slotAndSubchannelIndex);
 

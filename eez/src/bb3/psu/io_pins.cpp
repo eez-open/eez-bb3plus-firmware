@@ -131,7 +131,7 @@ uint8_t isOutputFault() {
 #endif
 
     for (int i = 0; i < CH_NUM; ++i) {
-        Channel &channel = Channel::get(i);
+        PowerChannel &channel = PowerChannel::get(i);
         if (channel.isTripped() || !channel.isTestOk()) {
             return 1;
         }
@@ -142,7 +142,7 @@ uint8_t isOutputFault() {
 
 uint8_t isOutputEnabled() {
     for (int i = 0; i < CH_NUM; ++i) {
-        if (Channel::get(i).isOutputEnabled() && !isInhibited()) {
+        if (PowerChannel::get(i).isOutputEnabled() && !isInhibited()) {
             return 1;
         }
     }
@@ -325,7 +325,7 @@ void tick() {
 
     if (inhibited != g_lastState.inhibited) {
         g_lastState.inhibited = inhibited;
-        Channel::onInhibitedChanged(inhibited);
+        PowerChannel::onInhibitedChanged(inhibited);
     }
 
     if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[0].state) {

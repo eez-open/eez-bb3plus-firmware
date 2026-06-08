@@ -2013,7 +2013,7 @@ scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *conte
         return SCPI_RES_ERR;
     }
 
-    Channel *channel = temperature::sensors[sensor].getChannel();
+    PowerChannel *channel = temperature::sensors[sensor].getChannel();
     if (channel && (!g_powerIsUp || !channel->flags.powerOk)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;

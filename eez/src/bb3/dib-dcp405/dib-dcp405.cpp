@@ -69,7 +69,7 @@ enum {
     IO_BIT_OUT_OE_COUPLED_LED
 };
 
-struct DcpChannel : public Channel {
+struct DcpChannel : public PowerChannel {
 	Sync sync;
 
     float uSet = 0;
@@ -91,11 +91,11 @@ struct DcpChannel : public Channel {
 	bool testBit(int io_bit) { return (gpio & (1 << io_bit)) ? true : false; }
     void changeBit(int io_bit, bool set) { gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit)); }
 
-    DcpChannel(uint8_t slotIndex, uint8_t channelIndex, uint8_t subchannelIndex)
-        : Channel(slotIndex, channelIndex, subchannelIndex)
+    DcpChannel(uint8_t slotIndex, uint8_t powerChannelIndex, uint8_t subchannelIndex)
+        : PowerChannel(slotIndex, powerChannelIndex, subchannelIndex)
     {
 		sync.slotIndex = slotIndex;
-		sync.channelIndex = channelIndex;
+		sync.powerChannelIndex = powerChannelIndex;
 		sync.init();
 
 		channelHistory = new ChannelHistory(*this);
@@ -192,12 +192,12 @@ struct DcpChannel : public Channel {
 	}
 
 	void onPowerDown() override {
-		Channel::onPowerDown();
+		PowerChannel::onPowerDown();
 		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
 	}
 
 	void reset(bool resetLabelAndColor) override {
-		Channel::reset(resetLabelAndColor);
+		PowerChannel::reset(resetLabelAndColor);
 
 		uSet = 0;
 		iSet = 0;
@@ -223,7 +223,7 @@ struct DcpChannel : public Channel {
 		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_OK);
 
 		if (getTestResult() == TEST_OK) {
-			if (!temp_sensor::sensors[temp_sensor::CH1 + channelIndex].test()) {
+			if (!temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].test()) {
 				channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
 			}
 		}
@@ -238,14 +238,12 @@ struct DcpChannel : public Channel {
 
 		sync.tick();
 
-#if !CONF_SKIP_PWRGOOD_TEST
 		if (!sync.m_PWRGOOD) {
-			DebugTrace("Ch%d PWRGOOD bit changed to 0, gpio=%d\n", channelIndex + 1, (int)gpio);
-			generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, channelIndex);
+			DebugTrace("Ch%d PWRGOOD bit changed to 0, gpio=%d\n", powerChannelIndex + 1, (int)gpio);
+			generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
 			powerDownOnlyPowerChannels();
 			return;
 		}
-#endif
 
 		float uLastMon = remap(sync.m_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
 		onAdcData(ADC_DATA_TYPE_U_MON, uLastMon);
@@ -259,17 +257,17 @@ struct DcpChannel : public Channel {
 		m_iLastMonDac = remap(sync.m_i_set_dac, 0, 0, (1 << 23) - 1, 5.0f);
 		onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
 
-        if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+        if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
             unsigned cvMode = isInCvMode() ? 1 : 0;
             if (cvMode != flags.cvMode) {
-                restoreVoltageToValueBeforeBalancing(psu::Channel::get(channelIndex == 0 ? 1 : 0));
+                restoreVoltageToValueBeforeBalancing(psu::PowerChannel::get(powerChannelIndex == 0 ? 1 : 0));
             }
         }
 
-        if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
+        if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
             unsigned ccMode = isInCcMode() ? 1 : 0;
 		    if (ccMode != flags.ccMode) {
-				restoreCurrentToValueBeforeBalancing(psu::Channel::get(channelIndex == 0 ? 1 : 0));
+				restoreCurrentToValueBeforeBalancing(psu::PowerChannel::get(powerChannelIndex == 0 ? 1 : 0));
 			}
 		}
 	}
@@ -358,19 +356,19 @@ struct DcpChannel : public Channel {
 		}
 
 		if (tasks & OUTPUT_ENABLE_TASK_FINALIZE) {
-			if (channelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
+			if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
 				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
 				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else if (channelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
+			} else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
 				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
 				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
-			} else if (channelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+			} else if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
 				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
 				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else if (channelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+			} else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
 				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
 				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
-			} else if (channelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS) {
+			} else if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS) {
 				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
 				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
 			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_COMMON_GND) {
@@ -539,7 +537,7 @@ struct DcpChannel : public Channel {
         return isCurrentBalanced() ? iBeforeBalancing : i.set;
     }
 
-    static void voltageBalancing(psu::Channel &channel) {
+    static void voltageBalancing(psu::PowerChannel &channel) {
         DcpChannel &dcpChannel = (DcpChannel &)channel;
         if (isNaN(dcpChannel.uBeforeBalancing)) {
             dcpChannel.uBeforeBalancing = channel.u.set;
@@ -549,14 +547,14 @@ struct DcpChannel : public Channel {
         channel.doSetVoltage(
         	channel.roundChannelValue(
         		UNIT_VOLT,
-        		(psu::Channel::get(0).u.mon_last + psu::Channel::get(1).u.mon_last) / 2
+        		(psu::PowerChannel::get(0).u.mon_last + psu::PowerChannel::get(1).u.mon_last) / 2
 			)
 		);
 
         dcpChannel.valueBalancing = false;
     }
 
-    static void currentBalancing(psu::Channel &channel) {
+    static void currentBalancing(psu::PowerChannel &channel) {
         DcpChannel &dcpChannel = (DcpChannel &)channel;
         if (isNaN(dcpChannel.iBeforeBalancing)) {
             dcpChannel.iBeforeBalancing = channel.i.set;
@@ -566,14 +564,14 @@ struct DcpChannel : public Channel {
         channel.doSetCurrent(
         	channel.roundChannelValue(
         		UNIT_AMPER,
-        		(psu::Channel::get(0).i.mon_last + psu::Channel::get(1).i.mon_last) / 2
+        		(psu::PowerChannel::get(0).i.mon_last + psu::PowerChannel::get(1).i.mon_last) / 2
 			)
 		);
 
         dcpChannel.valueBalancing = false;
     }
 
-    static void restoreVoltageToValueBeforeBalancing(psu::Channel &channel) {
+    static void restoreVoltageToValueBeforeBalancing(psu::PowerChannel &channel) {
         DcpChannel &dcpChannel = (DcpChannel &)channel;
         if (!isNaN(dcpChannel.uBeforeBalancing)) {
             // DebugTrace("Restore voltage to value before balancing: %f", uBeforeBalancing);
@@ -582,7 +580,7 @@ struct DcpChannel : public Channel {
         }
     }
 
-    static void restoreCurrentToValueBeforeBalancing(psu::Channel &channel) {
+    static void restoreCurrentToValueBeforeBalancing(psu::PowerChannel &channel) {
         DcpChannel &dcpChannel = (DcpChannel &)channel;
         if (!isNaN(dcpChannel.iBeforeBalancing)) {
             // DebugTrace("Restore current to value before balancing: %f", index, iBeforeBalancing);
@@ -682,22 +680,22 @@ struct DcpChannel : public Channel {
 	void dumpDebugVariables(scpi_t *context) override {
 		char buffer[100];
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", channelIndex + 1, (int)sync.m_uLastValue);
+		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", powerChannelIndex + 1, (int)sync.m_uLastValue);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", channelIndex + 1, (int)u.mon_adc);
+		snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", powerChannelIndex + 1, (int)u.mon_adc);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %d", channelIndex + 1, (int)m_uLastMonDac);
+		snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %d", powerChannelIndex + 1, (int)m_uLastMonDac);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", channelIndex + 1, (int)sync.m_iLastValue);
+		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", powerChannelIndex + 1, (int)sync.m_iLastValue);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", channelIndex + 1, (int)i.mon_adc);
+		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", powerChannelIndex + 1, (int)i.mon_adc);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %d", channelIndex + 1, (int)m_iLastMonDac);
+		snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %d", powerChannelIndex + 1, (int)m_iLastMonDac);
 		SCPI_ResultText(context, buffer);
 	}
 
@@ -707,8 +705,8 @@ struct DcpChannel : public Channel {
 
     bool isErrorInputVoltageDetectedWhenChannellIsOff() override {
         if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-            auto otherChannelIndex = channelIndex == 0 ? 1 : 0;
-            auto &otherChannel = Channel::get(otherChannelIndex);
+            auto otherChannelIndex = powerChannelIndex == 0 ? 1 : 0;
+            auto &otherChannel = PowerChannel::get(otherChannelIndex);
             return u.mon + otherChannel.u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
         }
         return u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
@@ -739,32 +737,32 @@ public:
 		persist_conf::loadSerialNo(slotIndex);
 	}
 
-	Channel *createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex) override {
+	PowerChannel *createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex) override {
 		void *buffer = malloc(sizeof(DcpChannel));
 		memset(buffer, 0, sizeof(DcpChannel));
-		return new (buffer) DcpChannel(slotIndex, channelIndex, subchannelIndex);
+		return new (buffer) DcpChannel(slotIndex, powerChannelIndex, subchannelIndex);
 	}
 
 	void initChannels() override {
 		if (!enabled) {
 			return;
 		}
-		auto channel = (DcpChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
+		auto channel = (DcpChannel *)PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
 		channel->init();
 	}
 
 	int getSlotView(SlotViewType slotViewType, int slotIndex, int cursor) override {
 		int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
-		Channel &channel = Channel::get(cursor);
+		PowerChannel &channel = PowerChannel::get(cursor);
 
 		if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
-			if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel.channelIndex == 1) {
+			if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel.powerChannelIndex == 1) {
 				if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
 					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
 				} else {
 					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
 				}
-			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel.channelIndex == 1) {
+			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel.powerChannelIndex == 1) {
 				if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
 					return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
 				} else {

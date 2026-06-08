@@ -7,7 +7,7 @@
 namespace eez {
 
 namespace psu {
-struct Channel;
+struct PowerChannel;
 }
 
 namespace gui {
@@ -65,9 +65,9 @@ void editValue(int16_t dataId);
 Value MakeLogEventValue(psu::event_queue::Event *e);
 void eventValueToText(const Value &value, char *text, int count);
 bool compareEventValues(const Value &a, const Value &b);
-Value MakeLogEventMessageValue(int16_t eventId, int channelIndex);
+Value MakeLogEventMessageValue(int16_t eventId, int powerChannelIndex);
 
-void data_channel_index(psu::Channel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
+void data_channel_index(psu::PowerChannel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
 } // namespace gui
 } // namespace eez

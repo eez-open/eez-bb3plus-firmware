@@ -38,7 +38,7 @@
 namespace eez {
 namespace psu {
 
-struct Channel;
+struct PowerChannel;
 
 } // namespace psu
 } // namespace eez
@@ -239,8 +239,8 @@ int getMaxSubchannelIndex();
 
 int getMaxChannelIndex();
 
-void setMaxChannelIndex(int channelIndex);
-void toggleMaxChannelIndex(int channelIndex);
+void setMaxChannelIndex(int powerChannelIndex);
+void toggleMaxChannelIndex(int powerChannelIndex);
 
 uint32_t readTotalOnTime(int type);
 bool writeTotalOnTime(int type, uint32_t time);

@@ -271,7 +271,7 @@ void onChannelCopyDestinationSelected(uint16_t value) {
     popPage();
 
     if (g_channel) {
-        const char *err = channel_dispatcher::copyChannelToChannel(channel_dispatcher::getChannelIndex(g_channel->slotAndSubchannelIndex), value);
+        const char *err = channel_dispatcher::copyChannelToChannel(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex), value);
         if (err) {
             char message[100];
             stringCopy(message, sizeof(message), "Copying is not possible!");
@@ -287,13 +287,13 @@ void onChannelCopyDestinationSelected(uint16_t value) {
 void channelsEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (g_channel) {
-        int channelIndex = cursor < channel_dispatcher::getChannelIndex(g_channel->slotAndSubchannelIndex) ? cursor : cursor + 1;
+        int powerChannelIndex = cursor < channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex) ? cursor : cursor + 1;
 
         if (operation == DATA_OPERATION_GET_VALUE) {
-            value = (uint8_t)channelIndex;
+            value = (uint8_t)powerChannelIndex;
         } else if (operation == DATA_OPERATION_GET_LABEL) {
-            if (channelIndex < CH_NUM) {
-                value = Value(channelIndex, VALUE_TYPE_CHANNEL_TITLE);
+            if (powerChannelIndex < CH_NUM) {
+                value = Value(powerChannelIndex, VALUE_TYPE_CHANNEL_TITLE);
             }
         }
     } else {
@@ -513,7 +513,7 @@ void action_toggle_channels_max_view() {
     auto isMaxViewBefore = persist_conf::isMaxView();
     auto maxSlotIndexBefore = isMaxViewBefore ? persist_conf::getMaxSlotIndex() : -1;
 
-    persist_conf::toggleMaxChannelIndex(channel_dispatcher::getChannelIndex(g_channel->slotAndSubchannelIndex));
+    persist_conf::toggleMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex));
     
     if (!isMaxViewBefore && persist_conf::isMaxView()) {
         animateFromDefaultViewToMaxView(g_channel->slotAndSubchannelIndex.slotIndex);
@@ -626,7 +626,7 @@ void action_toggle_enable_tracking_mode_in_coupling() {
 void action_toggle_channel_tracking() {
     selectChannelByCursor();
     auto page = (SysSettingsTrackingPage *)getActivePage();
-    page->toggleChannelTracking(channel_dispatcher::getChannelIndex(g_channel->slotAndSubchannelIndex));
+    page->toggleChannelTracking(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex));
 }
 
 void action_untrack_all() {
@@ -851,8 +851,8 @@ void action_ch_settings_adv_ranges_select_mode() {
 	if (page) {
 		page->selectMode();
 	} else {
-		int channelIndex = getFoundWidgetAtDown().cursor;
-		selectChannel(&Channel::get(channelIndex));
+		int powerChannelIndex = getFoundWidgetAtDown().cursor;
+		selectChannel(&PowerChannel::get(powerChannelIndex));
 		pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_channel->slotAndSubchannelIndex), 0, onModeSet);
 	}
 }
@@ -929,11 +929,11 @@ void selectSimulatorLoad() {
 }
 
 void action_simulator_load() {
-    int channelIndex = getFoundWidgetAtDown().cursor;
+    int powerChannelIndex = getFoundWidgetAtDown().cursor;
     if (getFoundWidgetAtDown().widget->data == DATA_ID_SIMULATOR_LOAD_STATE2) {
-        channelIndex++;
+        powerChannelIndex++;
     }
-    selectChannel(&Channel::get(channelIndex));
+    selectChannel(&PowerChannel::get(powerChannelIndex));
     selectSimulatorLoad();
 }
 
@@ -1028,7 +1028,7 @@ void action_user_switch_clicked() {
     case persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE:
         for (int i = 0; i < CH_NUM; ++i) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
             SlotAndSubchannelIndex slotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex};
             if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
                 int err;
@@ -1354,7 +1354,7 @@ void action_show_prev_channel_in_max_view() {
 	}
 
 	if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
+		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
 	} else {
         persist_conf::setMaxSlotIndex(slotIndex);
 	}
@@ -1375,7 +1375,7 @@ void action_show_next_channel_in_max_view() {
     int subchannelIndex = persist_conf::getMaxSubchannelIndex();
 
 	if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)}));
+		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)}));
 	} else {
 		if (slotIndex == NUM_SLOTS - 1) {
 			persist_conf::setMaxSlotIndex(0);

@@ -56,16 +56,16 @@ bool TempSensor::isInstalled() {
         return false;
 #endif
     } else if (type >= CH1 && type <= CH6) {
-        int channelIndex = type - CH1;
-        return channelIndex < CH_NUM;
+        int powerChannelIndex = type - CH1;
+        return powerChannelIndex < CH_NUM;
     } else {
         return false;
     }
 }
 
-Channel *TempSensor::getChannel() {
+PowerChannel *TempSensor::getChannel() {
     if (type >= CH1 && type < CH1 + CH_NUM) {
-        return &Channel::get(type - CH1);
+        return &PowerChannel::get(type - CH1);
     }
     return nullptr;
 }
@@ -102,7 +102,7 @@ float TempSensor::doRead() {
 }
 
 void TempSensor::testTemperatureValidity(float& value) {
-    Channel *channel = getChannel();
+    PowerChannel *channel = getChannel();
     if (!channel || channel->isOk()) {
         bool isTemperatureValueInvalid = isNaN(value) || value < TEMP_SENSOR_MIN_VALID_TEMPERATURE || value > TEMP_SENSOR_MAX_VALID_TEMPERATURE;
         if (isTemperatureValueInvalid) {

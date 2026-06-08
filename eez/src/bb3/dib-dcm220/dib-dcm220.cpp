@@ -79,7 +79,7 @@ static const float I_MON_RESOLUTION = 0.02f;
 #define REG0_CC2_MASK     (1 << 3)
 #define REG0_PWRGOOD_MASK (1 << 4)
 
-struct DcmChannel : public Channel {
+struct DcmChannel : public PowerChannel {
     bool outputEnable;
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
@@ -106,8 +106,8 @@ struct DcmChannel : public Channel {
 
 	bool ccMode = false;
 
-    DcmChannel(uint8_t slotIndex, uint8_t channelIndex, uint8_t subchannelIndex)
-        : Channel(slotIndex, channelIndex, subchannelIndex)
+    DcmChannel(uint8_t slotIndex, uint8_t powerChannelIndex, uint8_t subchannelIndex)
+        : PowerChannel(slotIndex, powerChannelIndex, subchannelIndex)
     {
         channelHistory = new ChannelHistory(*this);
     }
@@ -204,7 +204,7 @@ struct DcmChannel : public Channel {
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-        return simulator::getCC(channelIndex);
+        return simulator::getCC(powerChannelIndex);
 #endif
 	}
 
@@ -331,7 +331,7 @@ struct DcmChannel : public Channel {
 		}
 
         float powerOtherChannel;
-        auto &otherChannel = Channel::get(channelIndex + (slotAndSubchannelIndex.subchannelIndex == 0 ? 1 : -1));
+        auto &otherChannel = PowerChannel::get(powerChannelIndex + (slotAndSubchannelIndex.subchannelIndex == 0 ? 1 : -1));
         if (flags.trackingEnabled && otherChannel.flags.trackingEnabled) {
             powerOtherChannel = power;
         } else {
@@ -358,16 +358,16 @@ struct DcmChannel : public Channel {
 	void dumpDebugVariables(scpi_t *context) override {
 		char buffer[100];
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", channelIndex + 1, (int)uSet);
+		snprintf(buffer, sizeof(buffer), "CH%d U_DAC = %d", powerChannelIndex + 1, (int)uSet);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", channelIndex + 1, (int)uMonAdc);
+		snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", powerChannelIndex + 1, (int)uMonAdc);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", channelIndex + 1, (int)iSet);
+		snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", powerChannelIndex + 1, (int)iSet);
 		SCPI_ResultText(context, buffer);
 
-		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", channelIndex + 1, (int)iMonAdc);
+		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", powerChannelIndex + 1, (int)iMonAdc);
 		SCPI_ResultText(context, buffer);
     }
 };
@@ -414,10 +414,10 @@ public:
         }
     }
 
-	Channel *createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex) override {
+	PowerChannel *createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex) override {
         void *buffer = malloc(sizeof(DcmChannel));
         memset(buffer, 0, sizeof(DcmChannel));
-		return new (buffer) DcmChannel(slotIndex, channelIndex, subchannelIndex);
+		return new (buffer) DcmChannel(slotIndex, powerChannelIndex, subchannelIndex);
 	}
 
     void onPowerDown() override {
@@ -453,15 +453,15 @@ public:
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-            auto channelIndex = Channel::getBySlotIndex(slotIndex)->channelIndex;
-            pwrGood = simulator::getPwrgood(channelIndex) && simulator::getPwrgood(channelIndex + 1);
+            auto powerChannelIndex = PowerChannel::getBySlotIndex(slotIndex)->powerChannelIndex;
+            pwrGood = simulator::getPwrgood(powerChannelIndex) && simulator::getPwrgood(powerChannelIndex + 1);
 #endif
         } else {
             pwrGood = true;
         }
 
         for (int subchannelIndex = 0; subchannelIndex < 2; subchannelIndex++) {
-            auto &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
+            auto &channel = *PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
             channel.flags.powerOk = pwrGood ? 1 : 0;
         }
 
@@ -470,8 +470,8 @@ public:
 		if (getTestResult() == TEST_OK) {
             // test temp. sensors
             for (int subchannelIndex = 0; testResult == TEST_OK && subchannelIndex < 2; subchannelIndex++) {
-                auto &channel = *Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
-                if (!temp_sensor::sensors[temp_sensor::CH1 + channel.channelIndex].test()) {
+                auto &channel = *PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
+                if (!temp_sensor::sensors[temp_sensor::CH1 + channel.powerChannelIndex].test()) {
 					setTestResult(TEST_FAILED);
                 }
             }
@@ -561,13 +561,11 @@ public:
                 iMon = roundPrec(iMon, I_MON_RESOLUTION);
                 channel.onAdcData(ADC_DATA_TYPE_I_MON, iMon);
 
-#if !CONF_SKIP_PWRGOOD_TEST
                 bool pwrGood = input[0] & REG0_PWRGOOD_MASK ? true : false;
                 if (!pwrGood) {
-                    generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, channel.channelIndex);
+                    generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, channel.powerChannelIndex);
                     powerDownOnlyPowerChannels();
                 }
-#endif
 
                 channel.temperature = calcTemperature(*((uint16_t *)(input + 10 + subchannelIndex * 2)));
             }
@@ -608,7 +606,7 @@ public:
 };
 
 void DcmChannel::onPowerDown() {
-    Channel::onPowerDown();
+    PowerChannel::onPowerDown();
     if (slotAndSubchannelIndex.subchannelIndex == 0) {
         channel_dispatcher::onPowerDown(slotAndSubchannelIndex.slotIndex);
     }
@@ -640,9 +638,9 @@ void DcmChannel::tickSpecific() {
                 u_mon_v = u_set_v;
                 i_mon_a = u_set_v / simulator.load;
 
-                simulator::setCC(channelIndex, false);
+                simulator::setCC(powerChannelIndex, false);
             } else {
-                simulator::setCC(channelIndex, true);
+                simulator::setCC(powerChannelIndex, true);
             }
 
             uMon = u_mon_v;
@@ -651,28 +649,26 @@ void DcmChannel::tickSpecific() {
             uMon = uSet;
             iMon = 0;
             if (uSet > 0 && iSet > 0) {
-                simulator::setCC(channelIndex, false);
+                simulator::setCC(powerChannelIndex, false);
             } else {
-                simulator::setCC(channelIndex, true);
+                simulator::setCC(powerChannelIndex, true);
             }
         }
     } else {
         uMon = 0;
         iMon = 0;
-        simulator::setCC(channelIndex, false);
+        simulator::setCC(powerChannelIndex, false);
     }
 
     onAdcData(ADC_DATA_TYPE_U_MON, uMon);
     onAdcData(ADC_DATA_TYPE_I_MON, iMon);
 
-#if !CONF_SKIP_PWRGOOD_TEST
-    bool pwrGood = simulator::getPwrgood(channelIndex);
+    bool pwrGood = simulator::getPwrgood(powerChannelIndex);
     if (!pwrGood) {
-        generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, channelIndex);
+        generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
         powerDownOnlyPowerChannels();
         return;
     }
-#endif
 
 #endif
 }
@@ -687,24 +683,24 @@ namespace gui {
 
 void data_dib_dcm220_slot_2ch_ch1_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    if (cursor >= 0 && cursor < CH_NUM && Channel::g_channels[cursor]) {
-        data_channel_index(Channel::get(cursor), operation, widgetCursor, value);
+    if (cursor >= 0 && cursor < CH_NUM && PowerChannel::g_channels[cursor]) {
+        data_channel_index(PowerChannel::get(cursor), operation, widgetCursor, value);
     }
 }
 
 void data_dib_dcm220_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && Channel::get(cursor).slotAndSubchannelIndex.subchannelIndex == 1 ? cursor - 1 : cursor + 1;
-    if (ch2Index >= 0 && ch2Index < CH_NUM && Channel::g_channels[ch2Index]) {
-        data_channel_index(Channel::get(ch2Index), operation, widgetCursor, value);
+    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && PowerChannel::get(cursor).slotAndSubchannelIndex.subchannelIndex == 1 ? cursor - 1 : cursor + 1;
+    if (ch2Index >= 0 && ch2Index < CH_NUM && PowerChannel::g_channels[ch2Index]) {
+        data_channel_index(PowerChannel::get(ch2Index), operation, widgetCursor, value);
     }
 }
 
 void data_dib_dcm220_slot_def_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        if (cursor >= 0 && cursor < CH_NUM && Channel::g_channels[cursor]) {
-            Channel &channel = Channel::get(cursor);
+        if (cursor >= 0 && cursor < CH_NUM && PowerChannel::g_channels[cursor]) {
+            PowerChannel &channel = PowerChannel::get(cursor);
             int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
             value = channel.isOutputEnabled() ? 
                 (isVert ? PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_VERT_ON : PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_HORZ_ON) :

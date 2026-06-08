@@ -84,7 +84,7 @@ static const size_t EVENT_MESSAGE_MAX_SIZE = 256;
 struct QueueEvent {
     uint32_t dateTime;
     int16_t eventId;
-    int16_t channelIndex;
+    int16_t powerChannelIndex;
     char message[EVENT_MESSAGE_MAX_SIZE];
 };
 static EXTRAM_DATA QueueEvent g_writeQueue[WRITE_QUEUE_MAX_SIZE];
@@ -122,7 +122,7 @@ static int g_selectedEventIndex = -1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void addEventToWriteQueue(int16_t eventId, char *message, int channelIndex);
+static void addEventToWriteQueue(int16_t eventId, char *message, int powerChannelIndex);
 static bool getEventFromWriteQueue(QueueEvent *queueEvent);
 
 static void getIndexFilePath(int indexType, char *filePath);
@@ -262,16 +262,16 @@ const char *getEventMessage(int16_t eventId) {
     return 0;
 }
 
-void pushEvent(int16_t eventId, int channelIndex) {
-    addEventToWriteQueue(eventId, nullptr, channelIndex);
+void pushEvent(int16_t eventId, int powerChannelIndex) {
+    addEventToWriteQueue(eventId, nullptr, powerChannelIndex);
 
 #if OPTION_ETHERNET
-    eez::mcu::ethernet::pushEvent(eventId, (int8_t)channelIndex);
+    eez::mcu::ethernet::pushEvent(eventId, (int8_t)powerChannelIndex);
 #endif
 
     if (getEventType(eventId) == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
-        g_lastErrorEventChannelIndex = channelIndex;
+        g_lastErrorEventChannelIndex = powerChannelIndex;
 
         sound::playBeep();
 
@@ -287,14 +287,14 @@ void pushEvent(int16_t eventId, int channelIndex) {
             activePageId != PAGE_ID_SHUTDOWN &&
             activePageId != PAGE_ID_DISPLAY_OFF
         ) {
-            psuErrorMessage(0, MakeLogEventMessageValue(eventId, channelIndex));
+            psuErrorMessage(0, MakeLogEventMessageValue(eventId, powerChannelIndex));
         }
 #endif
     }
 }
 
-void pushChannelEvent(int16_t eventId, int channelIndex) {
-    pushEvent(eventId, channelIndex);
+void pushChannelEvent(int16_t eventId, int powerChannelIndex) {
+    pushEvent(eventId, powerChannelIndex);
 }
 
 void pushTraceMessage(int16_t traceMessageType, const char *message, size_t messageLength) {
@@ -380,11 +380,11 @@ static bool getEventFromWriteQueue(QueueEvent *queueEvent) {
     return result;
 }
 
-static void addEventToWriteQueue(int16_t eventId, char *message, int channelIndex) {
+static void addEventToWriteQueue(int16_t eventId, char *message, int powerChannelIndex) {
     if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
         g_writeQueue[g_writeQueueHead].dateTime = datetime::now();
         g_writeQueue[g_writeQueueHead].eventId = eventId;
-        g_writeQueue[g_writeQueueHead].channelIndex = channelIndex;
+        g_writeQueue[g_writeQueueHead].powerChannelIndex = powerChannelIndex;
 
         if (message) {
             stringCopy(g_writeQueue[g_writeQueueHead].message, sizeof(g_writeQueue[g_writeQueueHead].message), message);
@@ -579,9 +579,9 @@ static bool writeToLog(QueueEvent *event, uint32_t &logOffset, int &eventType) {
             result = bufferedFile.write((const uint8_t *)event->message, strlen(event->message));
         } else {
             const char *message = getEventMessage(event->eventId);
-            if (event->channelIndex != -1) {
+            if (event->powerChannelIndex != -1) {
                 char buffer[128];
-                snprintf(buffer, sizeof(buffer), message, event->channelIndex + 1);
+                snprintf(buffer, sizeof(buffer), message, event->powerChannelIndex + 1);
                 result = bufferedFile.write((const uint8_t *)buffer, strlen(buffer));
             } else {
                 result = bufferedFile.write((const uint8_t *)message, strlen(message));
@@ -801,7 +801,7 @@ static void readEvents(uint32_t fromPosition) {
                             auto &event = g_events[k];
                             event.dateTime = g_writeQueue[i].dateTime;
                             event.eventType = eventType;
-                            if (g_writeQueue[i].channelIndex == -1 || g_writeQueue[i].message[0]) {
+                            if (g_writeQueue[i].powerChannelIndex == -1 || g_writeQueue[i].message[0]) {
                                 stringCopy(event.message, sizeof(event.message),
 									g_writeQueue[i].eventId == EVENT_DEBUG_TRACE ||
 									g_writeQueue[i].eventId == EVENT_INFO_TRACE ||
@@ -810,7 +810,7 @@ static void readEvents(uint32_t fromPosition) {
 										getEventMessage(g_writeQueue[i].eventId)
 								);
                             } else {
-                                snprintf(event.message, sizeof(event.message), getEventMessage(g_writeQueue[i].eventId), g_writeQueue[i].channelIndex + 1);
+                                snprintf(event.message, sizeof(event.message), getEventMessage(g_writeQueue[i].eventId), g_writeQueue[i].powerChannelIndex + 1);
                             }
                             updateIsLongMessageText(event);
                             event.logOffset = i;

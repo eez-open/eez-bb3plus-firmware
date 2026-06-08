@@ -79,7 +79,7 @@ class CalibrationEditor : public CalibrationBase {
 public:
     bool isEnabled() { return m_enabled; }
 
-    bool isChannelCalibrating(const Channel& channel) {
+    bool isChannelCalibrating(const PowerChannel& channel) {
         return m_enabled &&
             slotAndSubchannelIndex.slotIndex == channel.slotAndSubchannelIndex.slotIndex &&
             slotAndSubchannelIndex.subchannelIndex == channel.slotAndSubchannelIndex.subchannelIndex;
@@ -172,7 +172,7 @@ float remapValue(float value, CalibrationValueConfiguration &cal);
 
 bool onHighPriorityThreadMessage(uint8_t type, uint32_t param);
 
-inline bool isChannelCalibrating(const Channel& channel) {
+inline bool isChannelCalibrating(const PowerChannel& channel) {
     return g_editor.isChannelCalibrating(channel);
 }
 

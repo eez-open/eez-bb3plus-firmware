@@ -41,20 +41,20 @@ SlotAndSubchannelIndex *getSelectedChannel(scpi_t *context);
 bool getSelectedPowerChannel(scpi_t *context, SlotAndSubchannelIndex &slotAndSubchannelIndex);
 bool getPowerChannelFromParam(scpi_t *context, SlotAndSubchannelIndex &slotAndSubchannelIndex, scpi_bool_t mandatory = FALSE, scpi_bool_t skip_channel_check = FALSE);
 bool getPowerChannelFromCommandNumber(scpi_t *context, SlotAndSubchannelIndex &slotAndSubchannelIndex);
-bool checkPowerChannel(scpi_t *context, int channelIndex);
+bool checkPowerChannel(scpi_t *context, int powerChannelIndex);
 
 bool param_temp_sensor(scpi_t *context, int32_t &sensor);
 
-bool get_voltage_param(scpi_t *context, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const Channel::Value *cv);
+bool get_voltage_param(scpi_t *context, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const PowerChannel::Value *cv);
 bool get_voltage_protection_level_param(scpi_t *context, float &value, float min, float max, float def);
-bool get_current_param(scpi_t *context, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const Channel::Value *cv);
+bool get_current_param(scpi_t *context, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const PowerChannel::Value *cv);
 bool get_power_param(scpi_t *context, float &value, float min, float max, float def);
 bool get_temperature_param(scpi_t *context, float &value, float min, float max, float def);
 bool get_duration_param(scpi_t *context, float &value, float min, float max, float def);
 
-bool get_voltage_from_param(scpi_t *context, const scpi_number_t &param, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const Channel::Value *cv);
+bool get_voltage_from_param(scpi_t *context, const scpi_number_t &param, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const PowerChannel::Value *cv);
 bool get_voltage_protection_level_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
-bool get_current_from_param(scpi_t *context, const scpi_number_t &param, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const Channel::Value *cv);
+bool get_current_from_param(scpi_t *context, const scpi_number_t &param, float &value, SlotAndSubchannelIndex slotAndSubchannelIndex, const PowerChannel::Value *cv);
 bool get_power_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
 bool get_temperature_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
 bool get_duration_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);

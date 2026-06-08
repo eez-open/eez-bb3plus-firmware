@@ -98,8 +98,8 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
     writeStringField(FIELD_ID_X_LABEL, parameters.xAxis.label);
 
     bool writeChannelFields[MAX_NUM_OF_CHANNELS];
-    for (uint8_t channelIndex = 0; channelIndex < MAX_NUM_OF_CHANNELS; channelIndex++) {
-        writeChannelFields[channelIndex] = false;
+    for (uint8_t dlogChannelIndex = 0; dlogChannelIndex < MAX_NUM_OF_CHANNELS; dlogChannelIndex++) {
+        writeChannelFields[dlogChannelIndex] = false;
     }
 
     if (parameters.yAxis.unit != UNIT_UNKNOWN) {
@@ -134,13 +134,13 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
             writeStringFieldWithIndex(FIELD_ID_Y_LABEL, parameters.yAxes[yAxisIndex].label, yAxisIndex + 1);
         }
 
-		writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, parameters.yAxes[yAxisIndex].channelIndex + 1, yAxisIndex + 1);
+		writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, parameters.yAxes[yAxisIndex].dlogChannelIndex + 1, yAxisIndex + 1);
 		if (
-			parameters.yAxes[yAxisIndex].channelIndex >= 0 && 
-			parameters.yAxes[yAxisIndex].channelIndex < MAX_NUM_OF_CHANNELS && 
+			parameters.yAxes[yAxisIndex].dlogChannelIndex >= 0 && 
+			parameters.yAxes[yAxisIndex].dlogChannelIndex < MAX_NUM_OF_CHANNELS && 
 			parameters.yAxes[yAxisIndex].dataType == DATA_TYPE_FLOAT
 		) {
-			writeChannelFields[parameters.yAxes[yAxisIndex].channelIndex] = true;
+			writeChannelFields[parameters.yAxes[yAxisIndex].dlogChannelIndex] = true;
 		}
 
         if (parameters.yAxis.unit == UNIT_UNKNOWN || parameters.yAxes[yAxisIndex].transformOffset != parameters.yAxis.transformOffset) {
@@ -154,11 +154,11 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
 
     writeUint8Field(FIELD_ID_Y_SCALE_TYPE, parameters.yAxisScaleType);
 
-    for (uint8_t channelIndex = 0; channelIndex < MAX_NUM_OF_CHANNELS; channelIndex++) {
-        if (writeChannelFields[channelIndex]) {
-            const ChannelInfo &channelInfo = parameters.channels[channelIndex];
-            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_TYPE, channelInfo.moduleType, channelIndex + 1);
-            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_REVISION, channelInfo.moduleRevision, channelIndex + 1);
+    for (uint8_t dlogChannelIndex = 0; dlogChannelIndex < MAX_NUM_OF_CHANNELS; dlogChannelIndex++) {
+        if (writeChannelFields[dlogChannelIndex]) {
+            const ChannelInfo &channelInfo = parameters.channels[dlogChannelIndex];
+            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_TYPE, channelInfo.moduleType, dlogChannelIndex + 1);
+            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_REVISION, channelInfo.moduleRevision, dlogChannelIndex + 1);
         }
     }
 
@@ -500,7 +500,7 @@ bool Reader::readRemainingFileHeaderAndMetaFields(Parameters &parameters) {
 				destYAxis.label[MAX_LABEL_LENGTH] = 0;
 			}
 			else if (fieldId == FIELD_ID_Y_CHANNEL_INDEX) {
-				destYAxis.channelIndex = (int16_t)(readUint8()) - 1;
+				destYAxis.dlogChannelIndex = (int16_t)(readUint8()) - 1;
 			}
 			else if (fieldId == FIELD_ID_Y_TRANSFORM_OFFSET) {
 				destYAxis.transformOffset = readDouble();
@@ -517,17 +517,17 @@ bool Reader::readRemainingFileHeaderAndMetaFields(Parameters &parameters) {
 			parameters.yAxisScaleType = (ScaleType)readUint8();
 		}
 		else if (fieldId == FIELD_ID_CHANNEL_MODULE_TYPE) {
-			uint8_t channelIndex = readUint8(); // channel index
-			uint16_t moduleType = readUint16(); // module type
-			if (channelIndex < MAX_NUM_OF_CHANNELS) {
-				parameters.channels[channelIndex].moduleType = moduleType;
+			uint8_t dlogChannelIndex = readUint8();
+			uint16_t moduleType = readUint16();
+			if (dlogChannelIndex < MAX_NUM_OF_CHANNELS) {
+				parameters.channels[dlogChannelIndex].moduleType = moduleType;
 			}			
 		}
 		else if (fieldId == FIELD_ID_CHANNEL_MODULE_REVISION) {
-			uint8_t channelIndex = readUint8(); // channel index
-			uint16_t moduleRevision = readUint16(); // module revision
-			if (channelIndex < MAX_NUM_OF_CHANNELS) {
-				parameters.channels[channelIndex].moduleRevision = moduleRevision;
+			uint8_t dlogChannelIndex = readUint8();
+			uint16_t moduleRevision = readUint16();
+			if (dlogChannelIndex < MAX_NUM_OF_CHANNELS) {
+				parameters.channels[dlogChannelIndex].moduleRevision = moduleRevision;
 			}			
 		}
 		else {

@@ -8,35 +8,35 @@ This module contains following functions:
 Execute any SCPI command or query. If command is executed then None is returned. If query is executed then it returns query result as integer or string.
 
 ---
-`eez.getU(channelIndex)`
+`eez.getU(powerChannelIndex)`
 
 Returns measured voltage as float for the given channel index.
 
 This is same as `MEASure[:SCALar]:VOLTage[:DC]?` SCPI query. Use this function instead of `scpi` function when performance requirement is critical.
 
 ---
-`eez.setU(channelIndex, currentLevel)`
+`eez.setU(powerChannelIndex, currentLevel)`
 
 This function sets the immediate voltage level for the given channel index.
 
 This is same as `[SOURce[<n>]]:VOLTage[:LEVel][:IMMediate][:AMPLitude]` SCPI command. Use this function instead of `scpi` function when performance requirement is critical.
 
 ---
-`eez.getI(channelIndex)`
+`eez.getI(powerChannelIndex)`
 
 Returns measured current as float for the given channel index. 
 
 This is same as `MEASure[:SCALar]:CURRent[:DC]?` SCPI query. Use this function instead of `scpi` function when performance requirement is critical.
 
 ---
-`eez.setI(channelIndex, currentLevel)`
+`eez.setI(powerChannelIndex, currentLevel)`
 
 This function sets the immediate current level for the given channel index.
 
 This is same as `[SOURce[<n>]]:CURRent[:LEVel][:IMMediate][:AMPLitude]` SCPI command. Use this function instead of `scpi` function when performance requirement is critical.
 
 ---
-`eez.getOutputMode(channelIndex)`
+`eez.getOutputMode(powerChannelIndex)`
 
 For the given channel index, returns:
 

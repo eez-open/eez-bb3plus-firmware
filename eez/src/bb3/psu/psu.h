@@ -54,14 +54,14 @@ char *getConfFilePath(const char *file_name);
 #endif
 
 void generateError(int16_t error);
-void generateChannelError(int16_t error, int channelIndex);
+void generateChannelError(int16_t error, int powerChannelIndex);
 
 void onSdCardFileChangeHook(const char *filePath1, const char *filePath2 = nullptr);
 
 /// PSU firmware.
 namespace psu {
 
-struct Channel;
+struct PowerChannel;
 
 struct PsuModule : public Module {
 public:
@@ -69,9 +69,9 @@ public:
 
     int getSlotSettingsPageId() override;
 
-    void resetPowerChannelProfileToDefaults(int channelIndex, uint8_t *buffer) override;
-    void getPowerChannelProfileParameters(int channelIndex, uint8_t *buffer) override;
-    void setPowerChannelProfileParameters(int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) override;
+    void resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer) override;
+    void getPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer) override;
+    void setPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) override;
     bool writePowerChannelProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) override;
     bool readPowerChannelProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) override;
     bool getProfileOutputEnable(uint8_t *buffer) override;
@@ -188,9 +188,9 @@ public:
     void calibrationEnable(int subchannelIndex, bool enable) override;
     void remoteSensingEnable(int subchannelIndex, bool enable) override;
 
-    bool isTripped(int subchannelIndex, int &channelIndex) override;
-    bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) override;
-    bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) override;
+    bool isTripped(int subchannelIndex, int &powerChannelIndex) override;
+    bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) override;
+    bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) override;
     void clearProtection(int subchannelIndex) override;
     void clearOvpProtection(int subchannelIndex) override;
     void clearOcpProtection(int subchannelIndex) override;
@@ -231,7 +231,7 @@ public:
     void setCurrentRangeSelectionMode(int subchannelIndex, int mode) override;
     void enableAutoSelectCurrentRange(int subchannelIndex, bool enable) override;
 
-    int getChannelIndex(int subchannelIndex) override;
+    int getPowerChannelIndex(int subchannelIndex) override;
     const void *getChannelParams(int subchannelIndex) override;
     float getUMonAdc(int subchannelIndex) override;
     float getIMonAdc(int subchannelIndex) override;
@@ -343,7 +343,7 @@ struct PowerChannelProfileParameters {
     float u_rampDuration;
     float i_rampDuration;
     float outputDelayDuration;
-    char label[Channel::CHANNEL_LABEL_MAX_LENGTH + 1];
+    char label[PowerChannel::CHANNEL_LABEL_MAX_LENGTH + 1];
     uint8_t color;
 	DisplayValue displayValues[2];
 #ifdef EEZ_PLATFORM_SIMULATOR

@@ -37,29 +37,29 @@ namespace list {
 
 void init();
 
-void resetChannelList(Channel &channel);
+void resetChannelList(PowerChannel &channel);
 void reset();
 
-void setDwellList(Channel &channel, float *list, uint16_t listLength);
-float *getDwellList(Channel &channel, uint16_t *listLength);
+void setDwellList(PowerChannel &channel, float *list, uint16_t listLength);
+float *getDwellList(PowerChannel &channel, uint16_t *listLength);
 
-void setVoltageList(Channel &channel, float *list, uint16_t listLength);
-float *getVoltageList(Channel &channel, uint16_t *listLength);
+void setVoltageList(PowerChannel &channel, float *list, uint16_t listLength);
+float *getVoltageList(PowerChannel &channel, uint16_t *listLength);
 
-void setCurrentList(Channel &channel, float *list, uint16_t listLength);
-float *getCurrentList(Channel &channel, uint16_t *listLength);
+void setCurrentList(PowerChannel &channel, float *list, uint16_t listLength);
+float *getCurrentList(PowerChannel &channel, uint16_t *listLength);
 
-uint16_t getListCount(Channel &channel);
-void setListCount(Channel &channel, uint16_t value);
+uint16_t getListCount(PowerChannel &channel);
+void setListCount(PowerChannel &channel, uint16_t value);
 
-bool isListEmpty(Channel &channel);
+bool isListEmpty(PowerChannel &channel);
 
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2);
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
-bool areListLengthsEquivalent(Channel &channel);
-bool areVoltageAndDwellListLengthsEquivalent(Channel &channel);
-bool areCurrentAndDwellListLengthsEquivalent(Channel &channel);
-bool areVoltageAndCurrentListLengthsEquivalent(Channel &channel);
+bool areListLengthsEquivalent(PowerChannel &channel);
+bool areVoltageAndDwellListLengthsEquivalent(PowerChannel &channel);
+bool areCurrentAndDwellListLengthsEquivalent(PowerChannel &channel);
+bool areVoltageAndCurrentListLengthsEquivalent(PowerChannel &channel);
 
 int checkLimits(int iChannel);
 
@@ -99,20 +99,20 @@ bool saveList(
 );
 bool saveList(int iChannel, const char *filePath, int *err);
 
-void executionStart(Channel &channel);
+void executionStart(PowerChannel &channel);
 
-int maxListsSize(Channel &channel);
+int maxListsSize(PowerChannel &channel);
 
-bool setListValue(Channel &channel, int16_t it, int *err);
+bool setListValue(PowerChannel &channel, int16_t it, int *err);
 
 void tick();
 
 bool isActive();
-bool isActive(Channel &channel);
+bool isActive(PowerChannel &channel);
 
 extern int g_numChannelsWithVisibleCounters;
 extern int g_channelsWithVisibleCounters[CH_MAX];
-bool getCurrentDwellTime(Channel &channel, int32_t &remaining, uint32_t &total);
+bool getCurrentDwellTime(PowerChannel &channel, int32_t &remaining, uint32_t &total);
 
 void abort();
 

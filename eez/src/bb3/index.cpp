@@ -78,15 +78,15 @@ void Module::boot() {
 
     if (numPowerChannels > 0) {
         for (int subchannelIndex = 0; subchannelIndex < numPowerChannels; subchannelIndex++) {
-            Channel::g_slotAndSubchannelIndexes[CH_NUM] = SlotAndSubchannelIndex{slotIndex, subchannelIndex};
-            Channel::g_channels[CH_NUM] = createPowerChannel(slotIndex, CH_NUM, subchannelIndex);
-            Channel::g_channels[CH_NUM]->initParams(moduleRevision);
+            PowerChannel::g_slotAndSubchannelIndexes[CH_NUM] = SlotAndSubchannelIndex{slotIndex, subchannelIndex};
+            PowerChannel::g_channels[CH_NUM] = createPowerChannel(slotIndex, CH_NUM, subchannelIndex);
+            PowerChannel::g_channels[CH_NUM]->initParams(moduleRevision);
             CH_NUM++;
         }
     }
 }
 
-psu::Channel *Module::createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex) {
+psu::PowerChannel *Module::createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex) {
     return nullptr;
 }
 
@@ -142,13 +142,13 @@ void Module::onLowPriorityThreadMessage(uint8_t type, uint32_t param) {
 void Module::onHighPriorityThreadMessage(uint8_t type, uint32_t param) {
 }
 
-void Module::resetPowerChannelProfileToDefaults(int channelIndex, uint8_t *buffer) {
+void Module::resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer) {
 }
 
-void Module::getPowerChannelProfileParameters(int channelIndex, uint8_t *buffer) {
+void Module::getPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer) {
 }
 
-void Module::setPowerChannelProfileParameters(int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
+void Module::setPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
 }
 
 bool Module::writePowerChannelProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) {

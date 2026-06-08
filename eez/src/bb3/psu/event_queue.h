@@ -224,8 +224,8 @@ const char *getEventMessage(int16_t eventId);
 
 void setFilter(int filter);
 
-void pushEvent(int16_t eventId, int channelIndex = -1);
-void pushChannelEvent(int16_t eventId, int channelIndex);
+void pushEvent(int16_t eventId, int powerChannelIndex = -1);
+void pushChannelEvent(int16_t eventId, int powerChannelIndex);
 
 void markAsRead();
 void moveToTop();

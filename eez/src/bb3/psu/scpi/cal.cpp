@@ -236,7 +236,7 @@ scpi_result_t scpi_cmd_calibrationMode(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
-        if (channel_dispatcher::getChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+        if (channel_dispatcher::getPowerChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
             return SCPI_RES_ERR;
         }
@@ -397,7 +397,7 @@ scpi_result_t scpi_cmd_calibrationState(scpi_t *context) {
 
     bool isPower = channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex);
     if (isPower) {
-        if (channel_dispatcher::getChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+        if (channel_dispatcher::getPowerChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
             return SCPI_RES_ERR;
         }

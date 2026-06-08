@@ -427,22 +427,22 @@ static int doStartImmediately() {
                 yAxis.unit = UNIT_VOLT;
                 yAxis.range.min = channel_dispatcher::getUMin(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
                 yAxis.range.max = channel_dispatcher::getUMax(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.channelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 yAxis.unit = UNIT_AMPER;
                 yAxis.range.min = channel_dispatcher::getIMin(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
                 yAxis.range.max = channel_dispatcher::getIMaxLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.channelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
                 yAxis.unit = UNIT_WATT;
                 yAxis.range.min = channel_dispatcher::getPowerMinLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
                 yAxis.range.max = channel_dispatcher::getPowerMaxLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.channelIndex = channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 yAxis.unit = UNIT_NONE;
                 yAxis.range.min = 0;
                 yAxis.range.max = 1;
-                yAxis.channelIndex = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
+                yAxis.dlogChannelIndex = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
             }
 
             stringCopy(yAxis.label, sizeof(yAxis.label), channel_dispatcher::getDlogResourceLabel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex));
@@ -470,14 +470,14 @@ static int doStartImmediately() {
 
     g_writer.reset();
 
-	for (uint8_t channelIndex = 0; channelIndex < dlog_file::MAX_NUM_OF_CHANNELS; channelIndex++) {
-        if (channelIndex < CH_NUM) {
-		    Channel &channel = Channel::get(channelIndex);
-			g_recordingParameters.channels[channelIndex].moduleType = channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex);
-			g_recordingParameters.channels[channelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
+	for (uint8_t powerChannelIndex = 0; powerChannelIndex < dlog_file::MAX_NUM_OF_CHANNELS; powerChannelIndex++) {
+        if (powerChannelIndex < CH_NUM) {
+		    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
         } else {
-			g_recordingParameters.channels[channelIndex].moduleType = 0;
-			g_recordingParameters.channels[channelIndex].moduleRevision = 0;
+			g_recordingParameters.channels[powerChannelIndex].moduleType = 0;
+			g_recordingParameters.channels[powerChannelIndex].moduleRevision = 0;
         }
 	}
 
@@ -873,7 +873,7 @@ void log(uint32_t bits) {
 
         for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
             assert (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT);
-            if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].channelIndex)) {
+            if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
                 g_writer.writeBit(1);
             } else {
                 g_writer.writeBit(0);
@@ -892,7 +892,7 @@ void logInt16(uint8_t *values, uint32_t bits) {
 
         for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
             if (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT) {
-                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].channelIndex)) {
+                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
                     g_writer.writeBit(1);
                 } else {
                     g_writer.writeBit(0);
@@ -916,7 +916,7 @@ void logInt24(uint8_t *values, uint32_t bits) {
 
         for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
             if (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT) {
-                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].channelIndex)) {
+                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
                     g_writer.writeBit(1);
                 } else {
                     g_writer.writeBit(0);

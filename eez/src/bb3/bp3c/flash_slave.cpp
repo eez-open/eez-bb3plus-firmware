@@ -175,7 +175,7 @@ void enterBootloaderMode(int slotIndex) {
 	    WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
 
 	    psu::channel_dispatcher::initChannels(0);
-		auto &channel = Channel::get(0);
+		auto &channel = PowerChannel::get(0);
 
 		psu::channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 40);
 		psu::channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 3.5);

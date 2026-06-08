@@ -92,10 +92,10 @@ void onKeyDown(uint16_t param) {
                 } else {
                     if (key >= KEY_1_EXCLAMATION_MARK && key <= KEY_0_CPARENTHESIS) {
                         if (getActivePageId() == PAGE_ID_MAIN) {
-                            int channelIndex = key - KEY_1_EXCLAMATION_MARK;
-                            if (channelIndex < CH_MAX) {
+                            int powerChannelIndex = key - KEY_1_EXCLAMATION_MARK;
+                            if (powerChannelIndex < CH_MAX) {
                                 using namespace psu;
-                                auto &channel = Channel::get(channelIndex);
+                                auto &channel = PowerChannel::get(powerChannelIndex);
                                 selectChannel(&channel);
                                 clearFoundWidgetAtDown();
                                 channelToggleOutput();

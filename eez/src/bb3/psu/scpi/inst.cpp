@@ -81,7 +81,7 @@ scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -110,20 +110,20 @@ scpi_result_t scpi_cmd_instrumentSelectQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentNselect(scpi_t *context) {
-    int32_t channelIndex;
-    if (!SCPI_ParamInt(context, &channelIndex, TRUE)) {
+    int32_t powerChannelIndex;
+    if (!SCPI_ParamInt(context, &powerChannelIndex, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    channelIndex--;
+    powerChannelIndex--;
 
     SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!absoluteChannelIndexToSlotAndSubchannelIndex(channelIndex, slotAndSubchannelIndex)) {
+    if (!absoluteChannelIndexToSlotAndSubchannelIndex(powerChannelIndex, slotAndSubchannelIndex)) {
         return SCPI_RES_ERR;
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -139,7 +139,7 @@ scpi_result_t scpi_cmd_instrumentNselectQ(scpi_t *context) {
 	if (psu_context->selectedChannels.numChannels > 0) {
 		for (int i = 0; i < psu_context->selectedChannels.numChannels; i++) {
 			if (channel_dispatcher::isPowerChannel(psu_context->selectedChannels.channels[i])) {
-				SCPI_ResultInt(context, channel_dispatcher::getChannelIndex(psu_context->selectedChannels.channels[i]) + 1);
+				SCPI_ResultInt(context, channel_dispatcher::getPowerChannelIndex(psu_context->selectedChannels.channels[i]) + 1);
 			} else {
 				SCPI_ResultInt(context, 0);
 			}
@@ -490,12 +490,12 @@ void dumpCatalog(scpi_t *context, bool dumpIndex) {
     bool catalogEmpty = true;
 
     if (CH_NUM > 0) {
-        for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
+        for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
             char channelStr[20];
-            snprintf(channelStr, sizeof(channelStr), "CH%d", channelIndex + 1);
+            snprintf(channelStr, sizeof(channelStr), "CH%d", powerChannelIndex + 1);
             SCPI_ResultText(context, channelStr);
             if (dumpIndex) {
-                SCPI_ResultInt(context, channelIndex + 1);
+                SCPI_ResultInt(context, powerChannelIndex + 1);
             }
             catalogEmpty = false;
         }

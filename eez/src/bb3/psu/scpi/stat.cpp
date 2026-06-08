@@ -164,16 +164,16 @@ scpi_result_t scpi_cmd_statusOperationInstrumentEnableQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static int getSelectedChannelIndexFromCommandNumberOrContext(scpi_t *context) {
-    int32_t channelIndex;
-    SCPI_CommandNumbers(context, &channelIndex, 1, -1);
-    if (channelIndex != -1) {
-        channelIndex--;
-        if (channelIndex < 0 || channelIndex > MIN(CH_NUM, 2) - 1) {
+static int getSelectedpowerChannelIndexFromCommandNumberOrContext(scpi_t *context) {
+    int32_t powerChannelIndex;
+    SCPI_CommandNumbers(context, &powerChannelIndex, 1, -1);
+    if (powerChannelIndex != -1) {
+        powerChannelIndex--;
+        if (powerChannelIndex < 0 || powerChannelIndex > MIN(CH_NUM, 2) - 1) {
             SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
             return -1;
         }
-        return channelIndex;
+        return powerChannelIndex;
     } 
 
     auto selectedChannel = getSelectedChannel(context);
@@ -181,16 +181,16 @@ static int getSelectedChannelIndexFromCommandNumberOrContext(scpi_t *context) {
         return -1;
     }
 
-    return channel_dispatcher::getChannelIndex(*selectedChannel);
+    return channel_dispatcher::getPowerChannelIndex(*selectedChannel);
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 + channelIndex);
+    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumReg));
@@ -202,12 +202,12 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *contex
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryConditionQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1 + channelIndex);
+    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumReg));
@@ -216,12 +216,12 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryConditionQ(scpi_t *co
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnable(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + channelIndex);
+    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + powerChannelIndex);
 
     int32_t newVal;
     if (SCPI_ParamInt32(context, &newVal, TRUE)) {
@@ -232,12 +232,12 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnable(scpi_t *contex
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnableQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + channelIndex);
+    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumeReg));
@@ -246,12 +246,12 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnableQ(scpi_t *conte
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 + channelIndex);
+    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumReg));
@@ -263,12 +263,12 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) 
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryConditionQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1 + channelIndex);
+    scpi_psu_reg_name_t isumReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumReg));
@@ -277,12 +277,12 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryConditionQ(scpi_t *conte
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnable(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + channelIndex);
+    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + powerChannelIndex);
 
     int32_t newVal;
     if (SCPI_ParamInt32(context, &newVal, TRUE)) {
@@ -293,12 +293,12 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnable(scpi_t *context) 
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnableQ(scpi_t *context) {
-    int32_t channelIndex = getSelectedChannelIndexFromCommandNumberOrContext(context);
-    if (channelIndex == -1 || channelIndex >= NUM_REG_INSTRUMENTS) {
+    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
+    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + channelIndex);
+    scpi_psu_reg_name_t isumeReg = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + powerChannelIndex);
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, isumeReg));

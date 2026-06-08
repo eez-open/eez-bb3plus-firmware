@@ -45,7 +45,7 @@ void setTrackingChannels(uint16_t trackingEnabled);
 // Internal helpers, also used by psu::PsuModule power channel dispatch implementations.
 float getTrackingValuePrecision(Unit unit, float value);
 float roundTrackingValuePrecision(Unit unit, float value);
-bool testOutputEnable(Channel &channel, bool enable, bool &callTriggerAbort, int *err);
+bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err);
 float getPowerMinLimit(SlotAndSubchannelIndex slotAndSubchannelIndex);
 void syncOutputEnable();
 bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err);
@@ -75,7 +75,7 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex);
 bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err);
 bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &isRouteOpen, int *err);
 bool isPowerChannel(SlotAndSubchannelIndex slotAndSubchannelIndex);
-bool getSlotAndSubchannelIndexFromChannelIndex(int channelIndex, int &slotIndex, int &subchannelIndex);
+bool getSlotAndSubchannelIndexFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Implemented in the power modules (DCM220, DCM224, DCP405) but not in any other module.
@@ -143,9 +143,9 @@ void outputEnableOnNextSync(SlotAndSubchannelIndex slotAndSubchannelIndex, bool 
 void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
 void remoteSensingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
 void remoteProgrammingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
-bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
-bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
-bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex);
+bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex);
+bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex);
+bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex);
 void clearProtection(SlotAndSubchannelIndex slotAndSubchannelIndex);
 void clearOvpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex);
 void clearOcpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex);
@@ -176,13 +176,13 @@ void setCurrentList(SlotAndSubchannelIndex slotAndSubchannelIndex, float *list, 
 void setListCount(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t value);
 void setCurrentRangeSelectionMode(SlotAndSubchannelIndex slotAndSubchannelIndex, CurrentRangeSelectionMode mode);
 void enableAutoSelectCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable);
-void setVoltageInPsuThread(int channelIndex);
-void setCurrentInPsuThread(int channelIndex);
-void setVoltageLimitInPsuThread(int channelIndex);
-void setCurrentLimitInPsuThread(int channelIndex);
+void setVoltageInPsuThread(int powerChannelIndex);
+void setCurrentInPsuThread(int powerChannelIndex);
+void setVoltageLimitInPsuThread(int powerChannelIndex);
+void setCurrentLimitInPsuThread(int powerChannelIndex);
 bool getSourcePwmState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &enabled, int *err);
 bool setSourcePwmState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabled, int *err);
-int getChannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex);
+int getPowerChannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex);
 const ChannelParams *getChannelParams(SlotAndSubchannelIndex slotAndSubchannelIndex);
 bool isRemoteProgrammingEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);
 bool isRemoteSensingEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);
@@ -206,8 +206,8 @@ bool isCurrentLimitExceeded(SlotAndSubchannelIndex slotAndSubchannelIndex, float
 bool isPowerLimitExceeded(SlotAndSubchannelIndex slotAndSubchannelIndex, float u, float i, int *err);
 bool isMaxCurrentLimited(SlotAndSubchannelIndex slotAndSubchannelIndex);
 MaxCurrentLimitCause getMaxCurrentLimitCause(SlotAndSubchannelIndex slotAndSubchannelIndex);
-const Channel::Value *getUValue(SlotAndSubchannelIndex slotAndSubchannelIndex);
-const Channel::Value *getIValue(SlotAndSubchannelIndex slotAndSubchannelIndex);
+const PowerChannel::Value *getUValue(SlotAndSubchannelIndex slotAndSubchannelIndex);
+const PowerChannel::Value *getIValue(SlotAndSubchannelIndex slotAndSubchannelIndex);
 float getVoltageStep(SlotAndSubchannelIndex slotAndSubchannelIndex);
 float getCurrentStep(SlotAndSubchannelIndex slotAndSubchannelIndex);
 // Raw (non-coupling/tracking-aware) setters, matching the pre-existing behavior of
@@ -477,9 +477,9 @@ void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int rec
 bool getProfileOutputEnable(int slotIndex, uint8_t *buffer);
 float getProfileUSet(int slotIndex, uint8_t *buffer);
 float getProfileISet(int slotIndex, uint8_t *buffer);
-void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer);
-void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer);
-void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
+void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer);
+void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer);
+void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
 bool testAutoRecallValuesMatch(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t *bufferRecall, uint8_t *bufferDefault);
 float getMaxTemperature(int slotIndex);
 bool measureTemperature(SlotAndSubchannelIndex slotAndSubchannelIndex, float &temperature, int *err);

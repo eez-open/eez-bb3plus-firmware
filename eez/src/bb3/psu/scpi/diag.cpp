@@ -189,45 +189,45 @@ scpi_result_t scpi_cmd_diagnosticInformationProtectionQ(scpi_t *context) {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         SlotAndSubchannelIndex slotAndSubchannelIndex{ (uint8_t)slotIndex, (uint8_t)subchannelIndex };
 
-        int channelIndex = i + 1;
+        int chi = i + 1;
 
         // voltage
-        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", channelIndex, (int)channel_dispatcher::isOvpTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", chi, (int)channel_dispatcher::isOvpTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", channelIndex, channel_dispatcher::getOvpState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", chi, channel_dispatcher::getOvpState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", channelIndex, channel_dispatcher::getOvpType(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", chi, channel_dispatcher::getOvpType(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_delay=", channelIndex);
+        snprintf(buffer, sizeof(buffer), "CH%d u_delay=", chi);
         stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOvpDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
-        snprintf(buffer, sizeof(buffer), "CH%d u_level=", channelIndex);
+        snprintf(buffer, sizeof(buffer), "CH%d u_level=", chi);
         stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUProtectionLevel(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         // current
-        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", channelIndex, (int)channel_dispatcher::isOcpTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", chi, (int)channel_dispatcher::isOcpTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", channelIndex, channel_dispatcher::getOcpState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", chi, channel_dispatcher::getOcpState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d i_delay=", channelIndex);
+        snprintf(buffer, sizeof(buffer), "CH%d i_delay=", chi);
         stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOcpDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
         // power
-        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", channelIndex, (int)channel_dispatcher::isOppTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", chi, (int)channel_dispatcher::isOppTripped(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", channelIndex, channel_dispatcher::getOppState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", chi, channel_dispatcher::getOppState(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d p_delay=", channelIndex);
+        snprintf(buffer, sizeof(buffer), "CH%d p_delay=", chi);
         stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOppDelay(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
 
-        snprintf(buffer, sizeof(buffer), "CH%d p_level=", channelIndex);
+        snprintf(buffer, sizeof(buffer), "CH%d p_level=", chi);
         stringAppendPower(buffer, sizeof(buffer), channel_dispatcher::getOppLevel(slotAndSubchannelIndex));
         SCPI_ResultText(context, buffer);
     }

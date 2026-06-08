@@ -156,7 +156,7 @@ struct YAxis {
     DataType dataType;
     Range range;
     char label[MAX_LABEL_LENGTH + 1] = {0};
-    int8_t channelIndex;
+    int8_t dlogChannelIndex;
     double transformOffset;
     double transformScale;
 };

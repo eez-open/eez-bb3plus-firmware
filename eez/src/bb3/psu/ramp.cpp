@@ -48,14 +48,14 @@ static bool g_active;
 static void setActive(bool active, bool forceUpdate = false);
 
 void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
-    g_execution[channelIndex].state = 1;
+    int powerChannelIndex = channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex);
+    g_execution[powerChannelIndex].state = 1;
 
     // Some modules (e.g. DCP405+) execute the ramp on their own onboard MCU:
     // the parameters are handed off once here and the module drives the DAC
     // itself. BB3+ still tracks the delay/duration below (see tick()) purely
     // to know when the ramp is done and the trigger can be finished.
-    bool hwRamp = Channel::get(channelIndex).hasHardwareOutputRamp();
+    bool hwRamp = PowerChannel::get(powerChannelIndex).hasHardwareOutputRamp();
 
     float outputDelayDuration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex);
 
@@ -63,26 +63,26 @@ void executionStart(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
     if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && uRampDuration < channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE) {
         channel_dispatcher::setVoltage(slotAndSubchannelIndex, uTriggerLevel);
-        g_execution[channelIndex].voltageRampDone = true;
+        g_execution[powerChannelIndex].voltageRampDone = true;
     } else if (hwRamp) {
-        Channel::get(channelIndex).setVoltageRamp(outputDelayDuration, uRampDuration, uTriggerLevel);
-        g_execution[channelIndex].voltageRampDone = false;
+        PowerChannel::get(powerChannelIndex).setVoltageRamp(outputDelayDuration, uRampDuration, uTriggerLevel);
+        g_execution[powerChannelIndex].voltageRampDone = false;
     } else {
         channel_dispatcher::setVoltage(slotAndSubchannelIndex, 0);
-        g_execution[channelIndex].voltageRampDone = false;
+        g_execution[powerChannelIndex].voltageRampDone = false;
     }
 
     float iRampDuration = channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex);
     float iTriggerLevel = channel_dispatcher::getIValue(slotAndSubchannelIndex)->triggerLevel;
     if (outputDelayDuration < OUTPUT_DELAY_DURATION_MIN_VALUE && iRampDuration < RAMP_DURATION_MIN_VALUE) {
         channel_dispatcher::setCurrent(slotAndSubchannelIndex, iTriggerLevel);
-        g_execution[channelIndex].currentRampDone = true;
+        g_execution[powerChannelIndex].currentRampDone = true;
     } else if (hwRamp) {
-        Channel::get(channelIndex).setCurrentRamp(outputDelayDuration, iRampDuration, iTriggerLevel);
-        g_execution[channelIndex].currentRampDone = false;
+        PowerChannel::get(powerChannelIndex).setCurrentRamp(outputDelayDuration, iRampDuration, iTriggerLevel);
+        g_execution[powerChannelIndex].currentRampDone = false;
     } else {
         channel_dispatcher::setCurrent(slotAndSubchannelIndex, 0);
-        g_execution[channelIndex].currentRampDone = false;
+        g_execution[powerChannelIndex].currentRampDone = false;
     }
 
     setActive(true, true);
@@ -96,7 +96,7 @@ void tick() {
     for (int i = 0; i < CH_NUM; i++) {
         if (g_execution[i].state) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
             SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
             if (channel_dispatcher::isOutputEnabled(slotAndSubchannelIndex)) {
                 g_execution[i].currentTime = tick;
@@ -115,7 +115,7 @@ void tick() {
                 }
 
                 if (g_execution[i].state == 3) {
-                    bool hwRamp = Channel::get(i).hasHardwareOutputRamp();
+                    bool hwRamp = PowerChannel::get(i).hasHardwareOutputRamp();
 
                     float uRampDuration = channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex);
                     float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
@@ -162,7 +162,7 @@ bool isActive() {
 }
 
 bool isActive(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return g_execution[channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)].state != 0;
+    return g_execution[channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex)].state != 0;
 }
 
 void abort() {
@@ -175,17 +175,17 @@ void abort() {
     setActive(false, true);
 }
 
-void getCountdownTime(int channelIndex, uint32_t &remaining, uint32_t &total) {
-    if (g_execution[channelIndex].state) {
+void getCountdownTime(int powerChannelIndex, uint32_t &remaining, uint32_t &total) {
+    if (g_execution[powerChannelIndex].state) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
         SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
         float duration = channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex) + MAX(channel_dispatcher::getVoltageRampDuration(slotAndSubchannelIndex), channel_dispatcher::getCurrentRampDuration(slotAndSubchannelIndex));
         total = (uint32_t)roundf(duration);
-        if (g_execution[channelIndex].state == 1) {
+        if (g_execution[powerChannelIndex].state == 1) {
             remaining = total;
         } else {
-            int32_t aux = (int32_t)roundf(g_execution[channelIndex].startTime + duration - g_execution[channelIndex].currentTime);
+            int32_t aux = (int32_t)roundf(g_execution[powerChannelIndex].startTime + duration - g_execution[powerChannelIndex].currentTime);
             if (aux > 0) {
                 remaining = aux;
             } else {
@@ -200,12 +200,12 @@ void getCountdownTime(int channelIndex, uint32_t &remaining, uint32_t &total) {
 
 static void updateChannelsWithVisibleCountersList() {
     g_numChannelsWithVisibleCounters = 0;
-    for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
         uint32_t remaining;
         uint32_t total;
-        getCountdownTime(channelIndex, remaining, total);
+        getCountdownTime(powerChannelIndex, remaining, total);
         if (total >= CONF_RAMP_COUNDOWN_DISPLAY_THRESHOLD) {
-            g_channelsWithVisibleCounters[g_numChannelsWithVisibleCounters++] = channelIndex;
+            g_channelsWithVisibleCounters[g_numChannelsWithVisibleCounters++] = powerChannelIndex;
         }
     }
 }

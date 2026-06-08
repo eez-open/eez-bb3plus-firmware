@@ -306,7 +306,7 @@ void data_labels_and_colors_page_slot_title(DataOperationEnum operation, const W
 void data_labels_and_colors_page_channel_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        auto &channel = psu::Channel::get(cursor);
+        auto &channel = psu::PowerChannel::get(cursor);
         value = LabelsAndColorsPage::getChannelLabelOrDefault(channel.slotAndSubchannelIndex);
     }
 }

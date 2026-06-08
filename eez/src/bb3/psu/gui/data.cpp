@@ -518,10 +518,10 @@ Value MakeScpiErrorValue(int16_t errorCode) {
     return value;
 }
 
-Value MakeLogEventMessageValue(int16_t eventId, int channelIndex) {
+Value MakeLogEventMessageValue(int16_t eventId, int powerChannelIndex) {
     Value value;
     value.pairOfInt16Value.first = eventId;
-    value.pairOfInt16Value.second = channelIndex;
+    value.pairOfInt16Value.second = powerChannelIndex;
     value.type = VALUE_TYPE_LOG_EVENT_MESSAGE;
     return value;
 }
@@ -1053,7 +1053,7 @@ bool compare_CHANNEL_TITLE_value(const Value &a, const Value &b) {
 
 void CHANNEL_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(value.getInt(), slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
     if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
         snprintf(text, count, "\xA2 %s", channel_dispatcher::getChannelLabelOrDefault(SlotAndSubchannelIndex{slotIndex, subchannelIndex}));
     } else {
@@ -1071,7 +1071,7 @@ bool compare_CHANNEL_SHORT_TITLE_value(const Value &a, const Value &b) {
 
 void CHANNEL_SHORT_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(value.getInt(), slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
     if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
         snprintf(text, count, "\xA2");
     } else {
@@ -1097,15 +1097,15 @@ const char *CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_type_name(const Valu
 
 bool compare_CHANNEL_LONG_TITLE_value(const Value &a, const Value &b) {
     int aSlotIndex, aSubchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(a.getInt(), aSlotIndex, aSubchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(a.getInt(), aSlotIndex, aSubchannelIndex);
     int bSlotIndex, bSubchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(b.getInt(), bSlotIndex, bSubchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(b.getInt(), bSlotIndex, bSubchannelIndex);
     return a.getInt() == b.getInt() && channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{aSlotIndex, aSubchannelIndex}) == channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{bSlotIndex, bSubchannelIndex});
 }
 
 void CHANNEL_LONG_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(value.getInt(), slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
     auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
     auto channelParams = channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
@@ -1324,10 +1324,10 @@ bool compare_SLOT_TITLE_SETTINGS_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt() & 0xFF;
-    int channelIndex = value.getInt() >> 8;
-    if (channelIndex != -1) {
+    int powerChannelIndex = value.getInt() >> 8;
+    if (powerChannelIndex != -1) {
         int chSlotIndex, chSubchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, chSlotIndex, chSubchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(powerChannelIndex, chSlotIndex, chSubchannelIndex);
         snprintf(text, count, "%s:", channel_dispatcher::getChannelLabelOrDefault(SlotAndSubchannelIndex{chSlotIndex, chSubchannelIndex}));
     } else {
         snprintf(text, count, "%s #%d:", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
@@ -1704,18 +1704,18 @@ void data_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor
         value = CH_NUM;
     } else if (operation == DATA_OPERATION_SELECT) {
         value = Value(g_channel, VALUE_TYPE_POINTER);
-        selectChannel(&Channel::get(cursor));
+        selectChannel(&PowerChannel::get(cursor));
     } else if (operation == DATA_OPERATION_DESELECT) {
-        selectChannel((Channel * )value.getVoidPointer());
+        selectChannel((PowerChannel * )value.getVoidPointer());
     }
 }
 
 void data_channel_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::isChannelOk(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) ? 1 : 0;
     }
 }
@@ -1723,9 +1723,9 @@ void data_channel_status(DataOperationEnum operation, const WidgetCursor &widget
 void data_channel_output_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::isOutputEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 }
@@ -1733,9 +1733,9 @@ void data_channel_output_state(DataOperationEnum operation, const WidgetCursor &
 void data_channel_is_cc(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::getMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == CHANNEL_MODE_CC;
     }
 }
@@ -1743,10 +1743,10 @@ void data_channel_is_cc(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_channel_is_cv(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         if (iChannel != -1) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             value = channel_dispatcher::getMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == CHANNEL_MODE_CV;
         } else {
             value = channel_dispatcher::isConstantVoltageMode(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
@@ -1756,9 +1756,9 @@ void data_channel_is_cv(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = RPROG_LABEL;
@@ -1772,9 +1772,9 @@ void data_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_u_mon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getUMon(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_VOLT);
     } else if (operation == DATA_OPERATION_GET_MIN) {
@@ -1808,9 +1808,9 @@ void data_channel_u_mon(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_u_mon_dac(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getUMonDac(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_VOLT);
     } else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
@@ -1822,9 +1822,9 @@ void data_channel_u_mon_dac(DataOperationEnum operation, const WidgetCursor &wid
 
 void data_channel_u_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getULimit(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_VOLT);
     }
@@ -1832,9 +1832,9 @@ void data_channel_u_limit(DataOperationEnum operation, const WidgetCursor &widge
 
 void data_channel_u_edit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_CHANNEL_U_EDIT;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
@@ -1885,9 +1885,9 @@ void data_channel_u_edit(DataOperationEnum operation, const WidgetCursor &widget
 
 void data_channel_i_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getISet(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_AMPER);
     } else {
@@ -1897,9 +1897,9 @@ void data_channel_i_set(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_i_mon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         float iMon = channel_dispatcher::getIMon(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
         float iMonMin = channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->I_MON_MIN;
@@ -1939,9 +1939,9 @@ void data_channel_i_mon(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_i_mon_dac(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getIMonDac(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_AMPER);
     } else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
@@ -1953,9 +1953,9 @@ void data_channel_i_mon_dac(DataOperationEnum operation, const WidgetCursor &wid
 
 void data_channel_i_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(channel_dispatcher::getILimit(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_AMPER);
     }
@@ -1963,9 +1963,9 @@ void data_channel_i_limit(DataOperationEnum operation, const WidgetCursor &widge
 
 void data_channel_i_edit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_CHANNEL_I_EDIT;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
@@ -2012,9 +2012,9 @@ void data_channel_i_edit(DataOperationEnum operation, const WidgetCursor &widget
 
 void data_channel_p_mon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         auto iMon = channel_dispatcher::getIMon(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
         float iMonMin = channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->I_MON_MIN;
@@ -2116,7 +2116,7 @@ void data_slot_is_dcpsupply_module(DataOperationEnum operation, const WidgetCurs
     }
 }
 
-void data_channel_index(Channel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_channel_index(PowerChannel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_SET_CONTEXT) {
         // save currently selected channel and slot index
         value.pairOfInt16Value.first = g_channelIndex;
@@ -2127,12 +2127,12 @@ void data_channel_index(Channel &channel, DataOperationEnum operation, const Wid
     } else if (operation == DATA_OPERATION_GET_CONTEXT) {
         value = Value(g_channel, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_GET_CONTEXT_CURSOR) {
-        value = channel.channelIndex;
+        value = channel.powerChannelIndex;
     } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
         // restore channel and slot index
-        auto channelIndex = value.pairOfInt16Value.first;
+        auto powerChannelIndex = value.pairOfInt16Value.first;
         auto slotIndex = value.pairOfInt16Value.second;
-        selectChannel(channelIndex != -1 ? &Channel::get(channelIndex) : nullptr);
+        selectChannel(powerChannelIndex != -1 ? &PowerChannel::get(powerChannelIndex) : nullptr);
         hmi::selectSlot(slotIndex);
     }
 }
@@ -2152,14 +2152,14 @@ void data_no_channel_index(int slotIndex, DataOperationEnum operation, const Wid
         value = slotIndex;
     } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
         // restore channel and slot index
-        auto channelIndex = value.pairOfInt16Value.first;
+        auto powerChannelIndex = value.pairOfInt16Value.first;
         auto slotIndex = value.pairOfInt16Value.second;
-        selectChannel(channelIndex != -1 ? &Channel::get(channelIndex) : nullptr);
+        selectChannel(powerChannelIndex != -1 ? &PowerChannel::get(powerChannelIndex) : nullptr);
         hmi::selectSlot(slotIndex);
     }
 }
 
-void data_slot_channel_index(int slotIndex, Channel *channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_channel_index(int slotIndex, PowerChannel *channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	// TODO without this it crashes when going back from max view to normal view
 	if (slotIndex == -1) return;
 
@@ -2172,32 +2172,32 @@ void data_slot_channel_index(int slotIndex, Channel *channel, DataOperationEnum 
 }
 
 void data_slot1_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    data_slot_channel_index(g_slotIndexes[0], Channel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[0]}), operation, widgetCursor, value);
+    data_slot_channel_index(g_slotIndexes[0], PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[0]}), operation, widgetCursor, value);
 }
 
 void data_slot2_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    data_slot_channel_index(g_slotIndexes[1], Channel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[1]}), operation, widgetCursor, value);
+    data_slot_channel_index(g_slotIndexes[1], PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[1]}), operation, widgetCursor, value);
 }
 
 void data_slot3_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    data_slot_channel_index(g_slotIndexes[2], Channel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[2]}), operation, widgetCursor, value);
+    data_slot_channel_index(g_slotIndexes[2], PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{g_slotIndexes[2]}), operation, widgetCursor, value);
 }
 
 void data_slot1_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(0, Channel::getBySlotIndex(SlotAndSubchannelIndex{0}), operation, widgetCursor, value);
+	data_slot_channel_index(0, PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{0}), operation, widgetCursor, value);
 }
 
 void data_slot2_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(1, Channel::getBySlotIndex(SlotAndSubchannelIndex{1}), operation, widgetCursor, value);
+	data_slot_channel_index(1, PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{1}), operation, widgetCursor, value);
 }
 
 void data_slot3_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(2, Channel::getBySlotIndex(SlotAndSubchannelIndex{2}), operation, widgetCursor, value);
+	data_slot_channel_index(2, PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{2}), operation, widgetCursor, value);
 }
 
 void data_slot_max_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    int channelIndex = persist_conf::getMaxChannelIndex();
-    data_slot_channel_index(persist_conf::getMaxSlotIndex(), channelIndex == -1 ? nullptr : &Channel::get(channelIndex), operation, widgetCursor, value);
+    int powerChannelIndex = persist_conf::getMaxChannelIndex();
+    data_slot_channel_index(persist_conf::getMaxSlotIndex(), powerChannelIndex == -1 ? nullptr : &PowerChannel::get(powerChannelIndex), operation, widgetCursor, value);
 }
 
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2216,13 +2216,13 @@ void data_slot_max_view(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_channel_display_value1(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     if (iChannel > 0) {
         // TODO
         return;
     }
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     DisplayValue displayValues[2];
     channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
     if (operation == DATA_OPERATION_GET_DISPLAY_VALUE_RANGE) {
@@ -2241,9 +2241,9 @@ void data_channel_display_value1(DataOperationEnum operation, const WidgetCursor
 void data_channel_display_value1_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         DisplayValue displayValues[2];
         channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
         if (displayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
@@ -2261,9 +2261,9 @@ void data_channel_display_value1_set(DataOperationEnum operation, const WidgetCu
 void data_channel_display_value1_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         DisplayValue displayValues[2];
         channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
         if (displayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
@@ -2280,9 +2280,9 @@ void data_channel_display_value1_limit(DataOperationEnum operation, const Widget
 
 void data_channel_display_value2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     DisplayValue displayValues[2];
     channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
     if (operation == DATA_OPERATION_GET_DISPLAY_VALUE_RANGE) {
@@ -2301,9 +2301,9 @@ void data_channel_display_value2(DataOperationEnum operation, const WidgetCursor
 void data_channel_display_value2_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         DisplayValue displayValues[2];
         channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
         if (displayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
@@ -2321,9 +2321,9 @@ void data_channel_display_value2_set(DataOperationEnum operation, const WidgetCu
 void data_channel_display_value2_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         DisplayValue displayValues[2];
         channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
         if (displayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
@@ -2340,9 +2340,9 @@ void data_channel_display_value2_limit(DataOperationEnum operation, const Widget
 
 void data_channel_display_value3(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     DisplayValue displayValues[2];
     channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
     if (displayValues[0].type != DISPLAY_VALUE_VOLTAGE && displayValues[1].type != DISPLAY_VALUE_VOLTAGE) {
@@ -2356,9 +2356,9 @@ void data_channel_display_value3(DataOperationEnum operation, const WidgetCursor
 
 void data_ovp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (!channel_dispatcher::getOvpState(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = 0;
@@ -2372,9 +2372,9 @@ void data_ovp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Val
 
 void data_ocp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (!channel_dispatcher::getOcpState(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = 0;
@@ -2388,9 +2388,9 @@ void data_ocp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Val
 
 void data_opp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (!channel_dispatcher::getOppState(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = 0;
@@ -2404,9 +2404,9 @@ void data_opp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Val
 
 void data_otp_ch(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::CH1 + iChannel];
         if (!tempSensor.isInstalled() || !tempSensor.isTestOK() || !tempSensor.prot_conf.state) {
@@ -2490,7 +2490,7 @@ void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &wid
 void data_channel_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         value = Value(iChannel + 1, VALUE_TYPE_CHANNEL_LABEL);
     }
 }
@@ -2498,7 +2498,7 @@ void data_channel_label(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_channel_short_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         value = Value(iChannel, VALUE_TYPE_CHANNEL_SHORT_LABEL);
     }
 }
@@ -2506,9 +2506,9 @@ void data_channel_short_label(DataOperationEnum operation, const WidgetCursor &w
 void data_channel_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = Value(iChannel, VALUE_TYPE_CHANNEL_TITLE, channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}));
     }
 }
@@ -2516,9 +2516,9 @@ void data_channel_title(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_channel_short_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = Value(iChannel, VALUE_TYPE_CHANNEL_SHORT_TITLE, channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}));
     }
 }
@@ -2526,7 +2526,7 @@ void data_channel_short_title(DataOperationEnum operation, const WidgetCursor &w
 void data_channel_short_title_without_tracking_icon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         value = Value(iChannel, VALUE_TYPE_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON);
     }
 }
@@ -2534,7 +2534,7 @@ void data_channel_short_title_without_tracking_icon(DataOperationEnum operation,
 void data_channel_long_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         value = Value(iChannel, VALUE_TYPE_CHANNEL_LONG_TITLE);
     }
 }
@@ -2554,9 +2554,9 @@ void data_slot_serial_info(DataOperationEnum operation, const WidgetCursor &widg
 void data_channel_info_serial(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = Value(slotIndex, VALUE_TYPE_MODULE_SERIAL_INFO);
     }
 }
@@ -2564,7 +2564,7 @@ void data_channel_info_serial(DataOperationEnum operation, const WidgetCursor &w
 void data_channel_temp_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::CH1 + iChannel];
         if (tempSensor.isInstalled()) {
             if (tempSensor.isTestOK()) {
@@ -2583,7 +2583,7 @@ void data_channel_temp(DataOperationEnum operation, const WidgetCursor &widgetCu
     if (operation == DATA_OPERATION_GET) {
         float temperature = 0;
 
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::CH1 + iChannel];
         if (tempSensor.isInstalled() && tempSensor.isTestOK()) {
             temperature = tempSensor.temperature;
@@ -2608,9 +2608,9 @@ void data_channel_on_time_last(DataOperationEnum operation, const WidgetCursor &
 void data_channel_protection_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
 
         bool ovp = channel_dispatcher::isOvpTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
         bool ocp = channel_dispatcher::isOcpTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
@@ -2624,9 +2624,9 @@ void data_channel_protection_status(DataOperationEnum operation, const WidgetCur
 void data_channel_protection_status_ovp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
 
         value = channel_dispatcher::isOvpTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
@@ -2635,9 +2635,9 @@ void data_channel_protection_status_ovp(DataOperationEnum operation, const Widge
 void data_channel_protection_status_ocp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
 
         value = channel_dispatcher::isOcpTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
@@ -2646,9 +2646,9 @@ void data_channel_protection_status_ocp(DataOperationEnum operation, const Widge
 void data_channel_protection_status_opp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
 
         value = channel_dispatcher::isOppTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
@@ -2657,9 +2657,9 @@ void data_channel_protection_status_opp(DataOperationEnum operation, const Widge
 void data_channel_protection_status_otp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
 
         value = channel_dispatcher::isOtpTripped(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
@@ -2677,9 +2677,9 @@ void data_channel_protection_ovp_state(DataOperationEnum operation, const Widget
 void data_channel_protection_ovp_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         if ((channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->features & CH_FEATURE_HW_OVP) && !channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OVP);
             if (page) {
@@ -2699,9 +2699,9 @@ void data_channel_protection_ovp_type(DataOperationEnum operation, const WidgetC
 
 void data_channel_protection_ovp_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OVP);
         if (page) {
@@ -2738,9 +2738,9 @@ void getProtectionDelayStepValues(StepValues *stepValues) {
 
 void data_channel_protection_ovp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OVP);
         if (page) {
@@ -2775,9 +2775,9 @@ void data_channel_protection_ovp_delay(DataOperationEnum operation, const Widget
 
 void data_channel_protection_ovp_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = RPROG_LABEL;
@@ -2832,9 +2832,9 @@ void data_channel_ocp_trip_level_info(DataOperationEnum operation, const WidgetC
 
 void data_channel_protection_ocp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OCP);
         if (page) {
@@ -2869,9 +2869,9 @@ void data_channel_protection_ocp_delay(DataOperationEnum operation, const Widget
 
 void data_channel_protection_ocp_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OCP);
         if (page) {
@@ -2921,9 +2921,9 @@ void data_channel_protection_opp_state(DataOperationEnum operation, const Widget
 
 void data_channel_protection_opp_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OPP);
         if (page) {
@@ -2958,9 +2958,9 @@ void data_channel_protection_opp_level(DataOperationEnum operation, const Widget
 
 void data_channel_protection_opp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OPP);
         if (page) {
@@ -2995,9 +2995,9 @@ void data_channel_protection_opp_delay(DataOperationEnum operation, const Widget
 
 void data_channel_protection_opp_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     if (operation == DATA_OPERATION_GET) {
         if (channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             value = RPROG_LABEL;
@@ -3052,8 +3052,8 @@ void data_channel_protection_otp_state(DataOperationEnum operation, const Widget
 
 void data_channel_protection_otp_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-    Channel &channel = Channel::get(iChannel);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
+    PowerChannel &channel = PowerChannel::get(iChannel);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OTP);
         if (page) {
@@ -3099,8 +3099,8 @@ void data_channel_protection_otp_level(DataOperationEnum operation, const Widget
     
 void data_channel_protection_otp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-    Channel &channel = Channel::get(iChannel);
+    int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
+    PowerChannel &channel = PowerChannel::get(iChannel);
     if (operation == DATA_OPERATION_GET) {
         ChSettingsProtectionSetPage *page = (ChSettingsProtectionSetPage *)getPage(PAGE_ID_CH_SETTINGS_PROT_OTP);
         if (page) {
@@ -3136,9 +3136,9 @@ void data_channel_protection_otp_delay(DataOperationEnum operation, const Widget
 void data_channel_has_advanced_options(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
 		int slotIndex, subchannelIndex;
-		channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+		channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::getAdvancedOptionsPageId(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) != PAGE_ID_NONE ? 1 : 0;
     }
 }
@@ -3170,9 +3170,9 @@ void data_channel_firmware_version(DataOperationEnum operation, const WidgetCurs
 void data_channel_rsense_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
 		int slotIndex, subchannelIndex;
-		channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+		channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         auto modulType = channel_dispatcher::getModuleType(slotIndex);
         if (modulType == MODULE_TYPE_DCP405) {
             value = 1;
@@ -3185,9 +3185,9 @@ void data_channel_rsense_installed(DataOperationEnum operation, const WidgetCurs
 void data_channel_rsense_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::isRemoteSensingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 }
@@ -3201,9 +3201,9 @@ void data_channel_rprog_installed(DataOperationEnum operation, const WidgetCurso
 void data_channel_rprog_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::isRemoteProgrammingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 }
@@ -3215,7 +3215,7 @@ void data_is_coupled_or_tracked(DataOperationEnum operation, const WidgetCursor 
         } else {
             for (int i = 0; i < CH_NUM; i++) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
                 if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
                     value = 1;
                     return;
@@ -3229,10 +3229,10 @@ void data_is_coupled_or_tracked(DataOperationEnum operation, const WidgetCursor 
 void data_channel_is_par_ser_coupled_or_tracked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         if (iChannel != -1) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) || (iChannel < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES))) {
                 value = 1;
             } else {
@@ -3249,7 +3249,7 @@ void data_is_tracking_allowed(DataOperationEnum operation, const WidgetCursor &w
         int n = 0;
         for (int i = 0; i < CH_NUM; i++) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
             if (channel_dispatcher::isChannelOk(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
                 ++n;
             }
@@ -3261,9 +3261,9 @@ void data_is_tracking_allowed(DataOperationEnum operation, const WidgetCursor &w
 void data_channel_tracking_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         auto page = (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
         if (page) {
             value = (page->m_trackingEnabled & (1 << iChannel)) ? 1 : 0;
@@ -3279,7 +3279,7 @@ void data_channel_tracking_is_allowed(DataOperationEnum operation, const WidgetC
         auto page = (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
         if (page) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
             value = channel_dispatcher::isTrackingAllowed(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, page->m_couplingType, nullptr) ? 1 : 0;
         } else {
             value = 0;
@@ -3387,7 +3387,7 @@ void data_channel_copy_available(DataOperationEnum operation, const WidgetCursor
 void data_channel_coupling_is_series(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+		int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         value = iChannel < 2 && getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES ? 1 : 0;
     }
 }
@@ -3625,7 +3625,7 @@ void data_channel_board_info_revision(DataOperationEnum operation, const WidgetC
     if (operation == DATA_OPERATION_GET) {
         if (cursor >= 0 && cursor < CH_NUM) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
             value = Value(slotIndex, VALUE_TYPE_SLOT_INFO);
         }
     }
@@ -3874,7 +3874,7 @@ void data_profile_channel_u_set(DataOperationEnum operation, const WidgetCursor 
             profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
             if (profile) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
                 value = MakeValue(channel_dispatcher::getProfileUSet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_VOLT);
             }
         }
@@ -3889,7 +3889,7 @@ void data_profile_channel_i_set(DataOperationEnum operation, const WidgetCursor 
             profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
             if (profile) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
                 value = MakeValue(channel_dispatcher::getProfileISet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_AMPER);
             }
         }
@@ -3904,7 +3904,7 @@ void data_profile_channel_output_state(DataOperationEnum operation, const Widget
             profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
             if (profile) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
                 value = (int)channel_dispatcher::getProfileOutputEnable(slotIndex, (uint8_t *)profile->channels[cursor].parameters);
             }
         }
@@ -4316,7 +4316,7 @@ void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor
 void data_channel_coupling_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         if (iChannel == 1) {
             if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
                 value = 1;
@@ -4558,7 +4558,7 @@ void data_channel_list_voltage(DataOperationEnum operation, const WidgetCursor &
         StepValues *stepValues = getStepValues(value);
 
 		WidgetCursor uEditWidgetCursor = widgetCursor;
-		uEditWidgetCursor.cursor = g_channel->channelIndex;
+		uEditWidgetCursor.cursor = g_channel->powerChannelIndex;
         data_channel_u_edit(operation, uEditWidgetCursor, value);
 
         auto channelParams = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex);
@@ -4771,9 +4771,9 @@ void data_trigger_state(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_trigger_is_initiated(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = (trigger::isInitiated() || trigger::isTriggered()) && channel_dispatcher::getVoltageTriggerMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) != TRIGGER_MODE_FIXED;
     }
 }
@@ -4787,9 +4787,9 @@ void data_trigger_is_manual(DataOperationEnum operation, const WidgetCursor &wid
 void data_channel_has_support_for_current_dual_range(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = channel_dispatcher::hasSupportForCurrentDualRange(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
     }
 }
@@ -4816,9 +4816,9 @@ void data_channel_ranges_auto_ranging(DataOperationEnum operation, const WidgetC
 void data_channel_ranges_currently_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = MakeEnumDefinitionValue(
             (channel_dispatcher::getCurrentRangeSelectionMode(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) == CURRENT_RANGE_SELECTION_USE_BOTH ? 2 : 0) +
                 channel_dispatcher::getCurrentCurrentRange(SlotAndSubchannelIndex{slotIndex, subchannelIndex}),
@@ -5160,7 +5160,7 @@ void data_simulator_load_state(DataOperationEnum operation, const WidgetCursor &
 	if (operation == DATA_OPERATION_GET) {
 		if (cursor >= 0 && cursor < CH_NUM) {
 			int slotIndex, subchannelIndex;
-			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+			channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
 			value = channel_dispatcher::getLoadEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) ? 1 : 0;
 		} else {
 			value = 0;
@@ -5172,7 +5172,7 @@ void data_simulator_load(DataOperationEnum operation, const WidgetCursor &widget
     auto cursor = widgetCursor.cursor;
 	if (operation == DATA_OPERATION_GET) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
         value = MakeValue(channel_dispatcher::getLoad(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_OHM);
 	}
 }
@@ -5182,7 +5182,7 @@ void data_simulator_load_state2(DataOperationEnum operation, const WidgetCursor 
     if (operation == DATA_OPERATION_GET) {
 		if (cursor + 1 < CH_NUM) {
 			int slotIndex, subchannelIndex;
-			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor + 1, slotIndex, subchannelIndex);
+			channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor + 1, slotIndex, subchannelIndex);
 			value = channel_dispatcher::getLoadEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) ? 1 : 0;
 		}
     }
@@ -5192,7 +5192,7 @@ void data_simulator_load2(DataOperationEnum operation, const WidgetCursor &widge
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor + 1, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor + 1, slotIndex, subchannelIndex);
         value = MakeValue(channel_dispatcher::getLoad(SlotAndSubchannelIndex{slotIndex, subchannelIndex}), UNIT_OHM);
     }
 }
@@ -5203,7 +5203,7 @@ void data_channel_active_coupled_led(DataOperationEnum operation, const WidgetCu
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
         if (channel_dispatcher::isOutputEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             if (cursor == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
                 value = 2;
@@ -5248,7 +5248,7 @@ void data_channel_list_countdown(DataOperationEnum operation, const WidgetCursor
         if (cursor >= 0 && cursor < list::g_numChannelsWithVisibleCounters) {
             int iChannel = list::g_channelsWithVisibleCounters[cursor];
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             int32_t remaining;
             uint32_t total;
             if (channel_dispatcher::getCurrentDwellTime(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, remaining, total) && total >= CONF_LIST_COUNDOWN_DISPLAY_THRESHOLD) {
@@ -5683,14 +5683,14 @@ void data_channel_history_values(DataOperationEnum operation, const WidgetCursor
     } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
         value = Value(CHANNEL_HISTORY_SIZE, VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         value = Value(channel_dispatcher::getCurrentHistoryValuePosition(SlotAndSubchannelIndex{slotIndex, subchannelIndex}) - 1, VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_STYLE) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
         DisplayValue displayValues[2];
         channel_dispatcher::getDisplayValues(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, displayValues);
         // if (channel.getMode() == CHANNEL_MODE_UR) {
@@ -6054,9 +6054,9 @@ void data_ramp_and_delay_list(DataOperationEnum operation, const WidgetCursor &w
         value = Value(LIST_PAGE_SIZE, VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_SELECT) {
         value = Value(g_channel, VALUE_TYPE_POINTER);
-        selectChannel(&Channel::get(page->startChannel + cursor));
+        selectChannel(&PowerChannel::get(page->startChannel + cursor));
     } else if (operation == DATA_OPERATION_DESELECT) {
-        selectChannel((Channel * )value.getVoidPointer());
+        selectChannel((PowerChannel * )value.getVoidPointer());
     } else if (operation == DATA_OPERATION_GET) {
         value = Value((void *)SysSettingsRampAndDelayPage::draw, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
@@ -6131,7 +6131,7 @@ void data_channel_voltage_ramp_duration(DataOperationEnum operation, const Widge
 		auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
 		if (page) {
 			int slotIndex, subchannelIndex;
-			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(cursor, slotIndex, subchannelIndex);
+			channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
 			value = MakeValue(channel_dispatcher::getChannelParams(SlotAndSubchannelIndex{slotIndex, subchannelIndex})->U_RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
 		} else {
 			value = MakeValue(channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->U_RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
@@ -7935,8 +7935,8 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
 void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto cursor = widgetCursor.cursor;
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : 0);
-        auto &channel = Channel::get(iChannel);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : 0);
+        auto &channel = PowerChannel::get(iChannel);
 
         int ignoreChannelIndex;
         value =

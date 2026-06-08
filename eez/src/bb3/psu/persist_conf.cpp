@@ -246,7 +246,7 @@ void initChannels() {
     // load channels calibration parameters
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         CalibrationConfiguration calConf = {};
         loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf);
         channel_dispatcher::setCalibrationConfiguration(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf, nullptr);
@@ -497,22 +497,22 @@ void toggleMaxSlotIndex(int slotIndex) {
 
 int getMaxChannelIndex() {
     int maxSlotIndex = getMaxSlotIndex();
-    return channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) ? channel_dispatcher::getChannelIndex(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) + g_devConf.maxSubchannelIndex : -1;
+    return channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) ? channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{(uint8_t)maxSlotIndex}) + g_devConf.maxSubchannelIndex : -1;
 }
 
-void setMaxChannelIndex(int channelIndex) {
+void setMaxChannelIndex(int powerChannelIndex) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(channelIndex, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
     g_devConf.maxSlotIndex = slotIndex + 1;
     g_devConf.maxSubchannelIndex = subchannelIndex;
 }
 
-void toggleMaxChannelIndex(int channelIndex) {
-    if (isMaxView() && channelIndex == getMaxChannelIndex()) {
+void toggleMaxChannelIndex(int powerChannelIndex) {
+    if (isMaxView() && powerChannelIndex == getMaxChannelIndex()) {
         g_devConf.maxSlotIndex = 0;
         g_devConf.maxSubchannelIndex = 0;
     } else {
-        setMaxChannelIndex(channelIndex);
+        setMaxChannelIndex(powerChannelIndex);
     }
 }
 

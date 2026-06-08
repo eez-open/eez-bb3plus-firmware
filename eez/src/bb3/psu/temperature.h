@@ -23,7 +23,7 @@
 namespace eez {
 namespace psu {
 
-struct Channel;
+struct PowerChannel;
 
 /// Temperature measurement and protection.
 namespace temperature {
@@ -39,15 +39,15 @@ void init();
 bool test();
 void tick();
 
-bool isChannelSensorInstalled(Channel *channel);
-bool getChannelSensorState(Channel *channel);
-float getChannelSensorLevel(Channel *channel);
-float getChannelSensorDelay(Channel *channel);
+bool isChannelSensorInstalled(PowerChannel *channel);
+bool getChannelSensorState(PowerChannel *channel);
+float getChannelSensorLevel(PowerChannel *channel);
+float getChannelSensorDelay(PowerChannel *channel);
 
-bool isAnySensorTripped(Channel *channel);
+bool isAnySensorTripped(PowerChannel *channel);
 
-void clearChannelProtection(Channel *channel);
-void disableChannelProtection(Channel *channel);
+void clearChannelProtection(PowerChannel *channel);
+void disableChannelProtection(PowerChannel *channel);
 
 float getMaxChannelTemperature();
 
@@ -62,7 +62,7 @@ public:
 	bool isInstalled();
 	bool isTestOK();
 	void tick(uint32_t tickMs);
-	Channel *getChannel();
+	PowerChannel *getChannel();
 	float measure();
 	void clearProtection();
 	bool isTripped();

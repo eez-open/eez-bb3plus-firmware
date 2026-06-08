@@ -53,7 +53,7 @@ namespace gui {
 WidgetCursor getFocusCursor() {
 	WidgetCursor widgetCursor = g_focusCursor;
 	if (widgetCursor.cursor == -1 && g_channel) {
-		widgetCursor.cursor = g_channel->channelIndex;
+		widgetCursor.cursor = g_channel->powerChannelIndex;
 	}
     return widgetCursor;
 }
@@ -117,7 +117,7 @@ void enter(int tabIndex, bool setFocus) {
         int subchannelIndex = -1;
         if (isChannelData(widgetCursor, g_focusDataId)) {
             if (widgetCursor.cursor >= 0) {
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
             } else {
                 slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
                 subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
@@ -190,7 +190,7 @@ bool setValue(float floatValue) {
 	WidgetCursor widgetCursor = getFocusCursor();
 	if (isChannelData(widgetCursor, g_focusDataId)) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
         floatValue = channel_dispatcher::roundChannelValue(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, getUnit(), floatValue);
     }
 
@@ -221,7 +221,7 @@ void getInfoText(char *infoText, int count) {
 
     if (isChannelData(widgetCursor, g_focusDataId)) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
         if ((widgetCursor.cursor < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
             stringCopy(infoText, count, "Set ");
         } else {
@@ -330,7 +330,7 @@ void getStepValues(StepValues &stepValues) {
 
     ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
     if (page) {
-		widgetCursor.cursor = g_channel->channelIndex;
+		widgetCursor.cursor = g_channel->powerChannelIndex;
         getEncoderStepValues(widgetCursor, page->getDataIdAtCursor(), stepValues);
     } else {
 		widgetCursor = getFocusCursor();
@@ -497,7 +497,7 @@ void switchToNextEncoderMode() {
 		ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
 		WidgetCursor widgetCursor;
 		if (page) {
-			widgetCursor.cursor = g_channel->channelIndex;
+			widgetCursor.cursor = g_channel->powerChannelIndex;
 			setEncoderMode(widgetCursor, page->getDataIdAtCursor(), encoderMode);
 		} else {
 			widgetCursor = getFocusCursor();

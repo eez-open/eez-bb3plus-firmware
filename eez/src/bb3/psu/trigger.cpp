@@ -52,7 +52,7 @@ void setState(State newState) {
         if (newState == STATE_INITIATED) {
             for (int i = 0; i < CH_NUM; ++i) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
                 channel_dispatcher::setChannelOperBits(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, true);
             }
         }
@@ -60,7 +60,7 @@ void setState(State newState) {
         if (g_state == STATE_INITIATED) {
             for (int i = 0; i < CH_NUM; ++i) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
                 channel_dispatcher::setChannelOperBits(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, false);
             }
         }
@@ -205,20 +205,20 @@ void onTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 }
 
 void setTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
-    if (channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
+    int powerChannelIndex = channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex);
+    if (powerChannelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         g_triggerInProgress[0] = false;
         g_triggerInProgress[1] = false;
     } else if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
         for (int i = 0; i < CH_NUM; ++i) {
             int si, ssi;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, si, ssi);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, si, ssi);
             if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
                 g_triggerInProgress[i] = false;
             }
         }
     } else {
-        g_triggerInProgress[channelIndex] = false;
+        g_triggerInProgress[powerChannelIndex] = false;
     }
 
     onTriggerFinished(slotAndSubchannelIndex);
@@ -235,7 +235,7 @@ int checkTrigger() {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
         if (!channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
@@ -334,7 +334,7 @@ int startImmediately() {
     setState(STATE_EXECUTING);
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
         if (channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
             g_triggerInProgress[i] = true;
@@ -359,7 +359,7 @@ void startImmediatelyInPsuThread() {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
         if (!channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
@@ -455,7 +455,7 @@ void abort() {
         bool sync = false;
         for (int i = 0; i < CH_NUM; ++i) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
             SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
             if ((channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED) && channel_dispatcher::isOutputEnabled(slotAndSubchannelIndex)) {
                 channel_dispatcher::outputEnableOnNextSync(slotAndSubchannelIndex, false);

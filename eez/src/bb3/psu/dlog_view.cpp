@@ -624,7 +624,7 @@ void getLabel(Recording& recording, int valueIndex, char *text, int count) {
             dlogValueType = '?';
         }
         
-        snprintf(text, count - 1, "%c%d", dlogValueType, recording.parameters.yAxes[valueIndex].channelIndex + 1);
+        snprintf(text, count - 1, "%c%d", dlogValueType, recording.parameters.yAxes[valueIndex].dlogChannelIndex + 1);
     }
 }
 
@@ -770,7 +770,7 @@ bool compareWithPreviousDlogFile() {
 
     for (int i = 0; i < g_previousDlogFile.parameters.numYAxes; i++) {
         if (
-            g_previousDlogFile.parameters.yAxes[i].channelIndex != g_dlogFile.parameters.yAxes[i].channelIndex ||
+            g_previousDlogFile.parameters.yAxes[i].dlogChannelIndex != g_dlogFile.parameters.yAxes[i].dlogChannelIndex ||
             g_previousDlogFile.parameters.yAxes[i].dataType != g_dlogFile.parameters.yAxes[i].dataType ||
             g_previousDlogFile.parameters.yAxes[i].range.min != g_dlogFile.parameters.yAxes[i].range.min ||
 			g_previousDlogFile.parameters.yAxes[i].range.max != g_dlogFile.parameters.yAxes[i].range.max ||
@@ -1141,17 +1141,17 @@ bool openFile(const char *filePath, int *err) {
 				if (reader.getVersion() == dlog_file::VERSION1) {
 					uint32_t columns = reader.getColumns();
 
-					for (int channelIndex = 0; channelIndex < CH_MAX; ++channelIndex) {
-						if (columns & (1 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 0, true);
+					for (int powerChannelIndex = 0; powerChannelIndex < CH_MAX; ++powerChannelIndex) {
+						if (columns & (1 << (4 * powerChannelIndex))) {
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)powerChannelIndex}, 0, true);
 						}
 
-						if (columns & (2 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 1, true);
+						if (columns & (2 << (4 * powerChannelIndex))) {
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)powerChannelIndex}, 1, true);
 						}
 
-						if (columns & (4 << (4 * channelIndex))) {
-							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)channelIndex}, 2, true);
+						if (columns & (4 << (4 * powerChannelIndex))) {
+							g_dlogFile.parameters.enableDlogItem(SlotAndSubchannelIndex{255, (uint8_t)powerChannelIndex}, 2, true);
 						}
 					}
 
@@ -1171,19 +1171,19 @@ bool openFile(const char *filePath, int *err) {
                                 yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
                                 yAxis.range.min = 0;
                                 yAxis.range.max = 40.0f;
-                                yAxis.channelIndex = dlogItem.subchannelIndex;
+                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
                             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                                 yAxis.unit = UNIT_AMPER;
                                 yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
                                 yAxis.range.min = 0;
                                 yAxis.range.max = 5.0f;
-                                yAxis.channelIndex = dlogItem.subchannelIndex;
+                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
                             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
                                 yAxis.unit = UNIT_WATT;
                                 yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
                                 yAxis.range.min = 0;
                                 yAxis.range.max = 200.0f;
-                                yAxis.channelIndex = dlogItem.subchannelIndex;
+                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
                             }
 							*yAxis.label = 0;
                         }

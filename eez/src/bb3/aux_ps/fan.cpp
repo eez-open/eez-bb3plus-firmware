@@ -397,7 +397,7 @@ void getIMonMax(float &iMonMax, float &iMax) {
     iMonMax = 0;
     iMax = 0;
 	for (int i = 0; i < CH_NUM; ++i) {
-		Channel& channel = Channel::get(i);
+		PowerChannel& channel = PowerChannel::get(i);
         if (channel.isOutputEnabled()) {
             if (channel.i.mon_last > iMonMax) {
                 iMonMax = channel.i.mon_last;

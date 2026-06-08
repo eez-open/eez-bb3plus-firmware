@@ -170,7 +170,7 @@ scpi_result_t scpi_cmd_simulatorVoltageProgramExternal(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -191,7 +191,7 @@ scpi_result_t scpi_cmd_simulatorVoltageProgramExternalQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -215,7 +215,7 @@ scpi_result_t scpi_cmd_simulatorPwrgood(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    simulator::setPwrgood(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), on);
+    simulator::setPwrgood(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex), on);
 
     return SCPI_RES_OK;
 }
@@ -226,7 +226,7 @@ scpi_result_t scpi_cmd_simulatorPwrgoodQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, simulator::getPwrgood(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)));
+    SCPI_ResultBool(context, simulator::getPwrgood(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex)));
 
     return SCPI_RES_OK;
 }
@@ -243,7 +243,7 @@ scpi_result_t scpi_cmd_simulatorRpol(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -253,7 +253,7 @@ scpi_result_t scpi_cmd_simulatorRpol(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    simulator::setRPol(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex), on);
+    simulator::setRPol(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex), on);
 
     return SCPI_RES_OK;
 }
@@ -264,7 +264,7 @@ scpi_result_t scpi_cmd_simulatorRpolQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -274,7 +274,7 @@ scpi_result_t scpi_cmd_simulatorRpolQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, simulator::getRPol(channel_dispatcher::getChannelIndex(slotAndSubchannelIndex)));
+    SCPI_ResultBool(context, simulator::getRPol(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex)));
 
     return SCPI_RES_OK;
 }

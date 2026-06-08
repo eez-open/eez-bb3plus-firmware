@@ -68,8 +68,8 @@ struct DisplayValue {
     float range;
 
     Unit getUnit();
-    float getRange(Channel *channel);
-    float getMaxRange(Channel *channel);
+    float getRange(PowerChannel *channel);
+    float getMaxRange(PowerChannel *channel);
 };
 
 enum TriggerOnListStop {
@@ -226,14 +226,14 @@ static const float RAMP_DURATION_PREC = 0.001f;
 typedef float(*YtDataGetValueFunctionPointer)(uint32_t rowIndex, uint8_t columnIndex, float *max);
 
 struct ChannelHistory {
-    friend struct Channel;
+    friend struct PowerChannel;
 
-    ChannelHistory(Channel& channel_) : channel(channel_) {}
+    ChannelHistory(PowerChannel& channel_) : channel(channel_) {}
 
     void reset();
     void update();
 
-    static YtDataGetValueFunctionPointer getChannelHistoryValueFuncs(int channelIndex);
+    static YtDataGetValueFunctionPointer getChannelHistoryValueFuncs(int powerChannelIndex);
 
 protected:
     bool historyStarted;
@@ -243,9 +243,9 @@ protected:
     uint32_t historyLastTickMs;
 
 private: 
-    Channel& channel;
+    PowerChannel& channel;
 
-    static inline float getChannelHistoryValue(Channel &channel, uint32_t rowIndex, uint8_t columnIndex, float *max);
+    static inline float getChannelHistoryValue(PowerChannel &channel, uint32_t rowIndex, uint8_t columnIndex, float *max);
 
     static float getChannel0HistoryValue(uint32_t rowIndex, uint8_t columnIndex, float *max);
     static float getChannel1HistoryValue(uint32_t rowIndex, uint8_t columnIndex, float *max);
@@ -272,7 +272,7 @@ struct DibChannel {
     virtual void init() = 0;
 };
 
-struct Channel : public DibChannel {
+struct PowerChannel : public DibChannel {
     friend class DigitalAnalogConverter;
     friend struct calibration::Value;
     friend struct ChannelHistory;
@@ -385,7 +385,7 @@ public:
     };
 #endif // EEZ_PLATFORM_SIMULATOR
 
-    static Channel *g_channels[CH_MAX];
+    static PowerChannel *g_channels[CH_MAX];
     /// Slot and subchannel index of each power channel, indexed by (power) channel index.
     /// Subchannel indexes of the power channels in a slot are not necessarily 0, 1, ...
     /// (e.g. DIB generic module takes them from the metadata).
@@ -394,17 +394,17 @@ public:
     /// Get channel instance
     /// \param channel_index Zero based channel index, greater then or equal to 0 and less then
     /// CH_MAX. \returns Reference to channel.
-    static inline Channel &get(int channelIndex) {
-        return *g_channels[channelIndex];
+    static inline PowerChannel &get(int powerChannelIndex) {
+        return *g_channels[powerChannelIndex];
     }
 
-    static inline Channel *getBySlotIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-        for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
+    static inline PowerChannel *getBySlotIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+        for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
             if (
-                g_slotAndSubchannelIndexes[channelIndex].slotIndex == slotAndSubchannelIndex.slotIndex &&
-                g_slotAndSubchannelIndexes[channelIndex].subchannelIndex == slotAndSubchannelIndex.subchannelIndex
+                g_slotAndSubchannelIndexes[powerChannelIndex].slotIndex == slotAndSubchannelIndex.slotIndex &&
+                g_slotAndSubchannelIndexes[powerChannelIndex].subchannelIndex == slotAndSubchannelIndex.subchannelIndex
             ) {
-                return g_channels[channelIndex];
+                return g_channels[powerChannelIndex];
             }
         }
         return nullptr;
@@ -416,8 +416,8 @@ public:
     /// Restore previously saved OE state for all the channels.
     static void restoreOE();
 
-    /// Channel index. Starts from 0. This is only for power channel index.
-    uint8_t channelIndex;
+    /// Starts from 0.
+    uint8_t powerChannelIndex;
 
     ChannelParams params;
 
@@ -448,7 +448,7 @@ public:
     Simulator simulator;
 #endif // EEZ_PLATFORM_SIMULATOR
 
-    Channel(uint8_t slotIndex, uint8_t channelIndex, uint8_t subchannelIndex);
+    PowerChannel(uint8_t slotIndex, uint8_t powerChannelIndex, uint8_t subchannelIndex);
 
     void init() override {}
 

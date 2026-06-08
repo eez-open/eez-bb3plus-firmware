@@ -258,7 +258,7 @@ public:
     bool property(const char *name, float &value);
     bool property(const char *name, char *str, unsigned int strLength);
 
-    bool listProperty(const char *name, int channelIndex, List *lists);
+    bool listProperty(const char *name, int powerChannelIndex, List *lists);
 
     void skipPropertyValue();
 
@@ -289,8 +289,8 @@ private:
         return true; \
     }
 
-#define READ_LIST_PROPERTY(name, channelIndex, lists) \
-    if (ctx.listProperty(name, channelIndex, lists)) { \
+#define READ_LIST_PROPERTY(name, powerChannelIndex, lists) \
+    if (ctx.listProperty(name, powerChannelIndex, lists)) { \
         return true; \
     }
 

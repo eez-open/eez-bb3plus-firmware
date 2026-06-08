@@ -156,7 +156,7 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitude(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -202,7 +202,7 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -234,7 +234,7 @@ scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitude(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -284,7 +284,7 @@ scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(scpi_t *context) {
     }
 
     if (channel_dispatcher::isPowerChannel(slotAndSubchannelIndex)) {
-        if (!checkPowerChannel(context, channel_dispatcher::getChannelIndex(slotAndSubchannelIndex))) {
+        if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex))) {
             return SCPI_RES_ERR;
         }
     }
@@ -647,7 +647,7 @@ scpi_result_t scpi_cmd_sourceVoltageSenseSource(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -667,7 +667,7 @@ scpi_result_t scpi_cmd_sourceVoltageSenseSourceQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -683,7 +683,7 @@ scpi_result_t scpi_cmd_sourceVoltageProgramSource(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }
@@ -714,7 +714,7 @@ scpi_result_t scpi_cmd_sourceVoltageProgramSourceQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::getChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
         return SCPI_RES_ERR;
     }

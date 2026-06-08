@@ -57,7 +57,7 @@ enum ChannelProtectionDefaultState {
 
 struct DibChannelMetadata {
     uint16_t type;
-    uint8_t channelIndex;
+    uint8_t subchannelIndex;
     uint8_t reserved;
 };
 

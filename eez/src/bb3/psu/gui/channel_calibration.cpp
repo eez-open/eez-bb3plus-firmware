@@ -941,10 +941,10 @@ void data_channel_calibration_status(DataOperationEnum operation, const WidgetCu
 void data_channel_calibration_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         if (iChannel != -1) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             value = channel_dispatcher::isCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
         } else {
             value = channel_dispatcher::isVoltageCalibrationEnabled(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}) ||
@@ -958,10 +958,10 @@ void data_channel_calibration_date(DataOperationEnum operation, const WidgetCurs
     if (operation == DATA_OPERATION_GET) {
         uint32_t calibrationDate;
 
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         if (iChannel != -1) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             channel_dispatcher::getCalibrationDate(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, calibrationDate, nullptr);
         } else {
             channel_dispatcher::getCalibrationDate(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}, calibrationDate, nullptr);
@@ -976,10 +976,10 @@ void data_channel_calibration_remark(DataOperationEnum operation, const WidgetCu
     if (operation == DATA_OPERATION_GET) {
         const char *calibrationRemark = nullptr;
 
-        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->channelIndex : -1);
+        int iChannel = cursor >= 0 ? cursor : (g_channel ? g_channel->powerChannelIndex : -1);
         if (iChannel != -1) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
             channel_dispatcher::getCalibrationRemark(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, calibrationRemark, nullptr);
         } else {
             channel_dispatcher::getCalibrationRemark(SlotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex}, calibrationRemark, nullptr);

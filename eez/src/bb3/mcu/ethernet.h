@@ -72,7 +72,7 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length);
 
 void disconnectClients();
 
-void pushEvent(int16_t eventId, int8_t channelIndex);
+void pushEvent(int16_t eventId, int8_t powerChannelIndex);
 
 void ntpStateTransition(int transition);
 

@@ -31,7 +31,7 @@
 namespace eez {
 
 namespace psu {
-    struct Channel;
+    struct PowerChannel;
     namespace profile {
         class WriteContext;
         class ReadContext;
@@ -222,7 +222,7 @@ struct Module {
     virtual void setTestResult(TestResult testResult);
 
     virtual void boot();
-    virtual psu::Channel *createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex);
+    virtual psu::PowerChannel *createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex);
     virtual void initChannels();
     virtual void tick();
     virtual void writeUnsavedData();
@@ -241,9 +241,9 @@ struct Module {
     virtual void onLowPriorityThreadMessage(uint8_t type, uint32_t param);
     virtual void onHighPriorityThreadMessage(uint8_t type, uint32_t param);
 
-    virtual void resetPowerChannelProfileToDefaults(int channelIndex, uint8_t *buffer);
-    virtual void getPowerChannelProfileParameters(int channelIndex, uint8_t *buffer);
-    virtual void setPowerChannelProfileParameters(int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
+    virtual void resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer);
+    virtual void getPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer);
+    virtual void setPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
     virtual bool writePowerChannelProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer);
     virtual bool readPowerChannelProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer);
     virtual bool getProfileOutputEnable(uint8_t *buffer);
@@ -517,9 +517,9 @@ struct Module {
     virtual void calibrationEnable(int subchannelIndex, bool enable) {}
     virtual void remoteSensingEnable(int subchannelIndex, bool enable) {}
 
-    virtual bool isTripped(int subchannelIndex, int &channelIndex) { return false; }
-    virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) { return false; }
-    virtual bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &channelIndex) { return false; }
+    virtual bool isTripped(int subchannelIndex, int &powerChannelIndex) { return false; }
+    virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) { return false; }
+    virtual bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) { return false; }
     virtual void clearProtection(int subchannelIndex) {}
     virtual void clearOvpProtection(int subchannelIndex) {}
     virtual void clearOcpProtection(int subchannelIndex) {}
@@ -567,7 +567,7 @@ struct Module {
     // Channel::Value, ChannelMode, MaxCurrentLimitCause, DisplayValue) are
     // passed as void*/int here for the same header-dependency reason noted above.
 
-    virtual int getChannelIndex(int subchannelIndex) { return -1; }
+    virtual int getPowerChannelIndex(int subchannelIndex) { return -1; }
     virtual const void *getChannelParams(int subchannelIndex) { return nullptr; }
     virtual float getUMonAdc(int subchannelIndex) { return 0; }
     virtual float getIMonAdc(int subchannelIndex) { return 0; }

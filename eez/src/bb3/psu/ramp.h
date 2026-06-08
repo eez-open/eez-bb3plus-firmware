@@ -32,7 +32,7 @@ void abort();
 
 extern int g_numChannelsWithVisibleCounters;
 extern int g_channelsWithVisibleCounters[CH_MAX];
-void getCountdownTime(int channelIndex, uint32_t &remaining, uint32_t &total);
+void getCountdownTime(int powerChannelIndex, uint32_t &remaining, uint32_t &total);
 
 }
 }

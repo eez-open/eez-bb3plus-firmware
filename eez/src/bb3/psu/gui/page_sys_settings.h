@@ -376,7 +376,7 @@ public:
 
     int getNumTrackingChannels();
     
-    void toggleChannelTracking(int channelIndex);
+    void toggleChannelTracking(int powerChannelIndex);
     void untrackAll();
 
     uint16_t m_trackingEnabled;
@@ -412,22 +412,22 @@ public:
     void set();
     
     bool rampState[CH_MAX];
-    void toggleRampState(int channelIndex);
+    void toggleRampState(int powerChannelIndex);
 
     float triggerVoltage[CH_MAX];
-    void setTriggerVoltage(int channelIndex, float value);
+    void setTriggerVoltage(int powerChannelIndex, float value);
 
     float triggerCurrent[CH_MAX];
-    void setTriggerCurrent(int channelIndex, float value);
+    void setTriggerCurrent(int powerChannelIndex, float value);
 
     float voltageRampDuration[CH_MAX];
-    void setVoltageRampDuration(int channelIndex, float value);
+    void setVoltageRampDuration(int powerChannelIndex, float value);
 
     float currentRampDuration[CH_MAX];
-    void setCurrentRampDuration(int channelIndex, float value);
+    void setCurrentRampDuration(int powerChannelIndex, float value);
 
     float outputDelayDuration[CH_MAX];
-    void setOutputDelayDuration(int channelIndex, float value);
+    void setOutputDelayDuration(int powerChannelIndex, float value);
 
     int version;
 
@@ -444,7 +444,7 @@ private:
     float currentRampDurationOrig[CH_MAX];
     float outputDelayDurationOrig[CH_MAX];
 
-    void drawRamp(const WidgetCursor &widgetCursor, int channelIndex, bool drawVoltageRamps, float T, float limit, int yOffset = 0);
+    void drawRamp(const WidgetCursor &widgetCursor, int powerChannelIndex, bool drawVoltageRamps, float T, float limit, int yOffset = 0);
 };
 
 } // namespace gui

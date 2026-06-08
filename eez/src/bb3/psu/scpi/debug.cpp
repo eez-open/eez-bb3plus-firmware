@@ -255,7 +255,7 @@ scpi_result_t scpi_cmd_debugOntimeQ(scpi_t *context) {
         Channel &channel = Channel::get(i);
 
         auto n = strlen(buffer);
-        snprintf(buffer + n, sizeof(buffer) - n, "CH%d active: %d\n", channel.channelIndex + 1, int(ontime::g_mcuCounter.isActive() ? 1 : 0));
+        snprintf(buffer + n, sizeof(buffer) - n, "CH%d active: %d\n", channel.powerChannelIndex + 1, int(ontime::g_mcuCounter.isActive() ? 1 : 0));
     }
 
     SCPI_ResultCharacters(context, buffer, strlen(buffer));

@@ -345,7 +345,7 @@ public:
 
 	int m_savedSlotIndex;
 	int m_savedSubchannelIndex;
-	Channel *m_savedChannel;
+	PowerChannel *m_savedChannel;
 
 	void pageAlloc() {
 		m_savedSlotIndex = hmi::g_selectedSlotIndex;
@@ -1712,7 +1712,7 @@ bool isActive() {
 
 int checkLimits(int iChannel) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(iChannel, slotIndex, subchannelIndex);
+    channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
     SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
     int absoluteResourceIndexU = AllResources::getAbsoluteResourceIndex(slotAndSubchannelIndex, 0);
@@ -1811,19 +1811,19 @@ void reloadWaveformParameters() {
 				channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR
 			)
 		) {
-			int channelIndex = channel_dispatcher::getChannelIndex(slotAndSubchannelIndex);
+			int powerChannelIndex = channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex);
 
-			if (channelIndex == 1 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES)) {
+			if (powerChannelIndex == 1 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES)) {
 				continue;
 			}
 
 			if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
 				if (trackingChannel != -1) {
-					if (trackingChannel != channelIndex) {
+					if (trackingChannel != powerChannelIndex) {
 						continue;
 					}
 				} else {
-					trackingChannel = channelIndex;
+					trackingChannel = powerChannelIndex;
 				}
 			}
 
@@ -1833,46 +1833,46 @@ void reloadWaveformParameters() {
 			// onboard MCU: BB3+ just hands off the parameters (done every tick
 			// in the module's own driver, see e.g. DcpChannel::updateFunctionGeneratorOutput)
 			// instead of computing a phase/value here for tick() to apply.
-			bool hwWaveform = Channel::get(channelIndex).hasHardwareOutputWaveform();
+			bool hwWaveform = PowerChannel::get(powerChannelIndex).hasHardwareOutputWaveform();
 
 #if defined(EEZ_PLATFORM_STM32)
 			__disable_irq();
 #endif
 			if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
 				if (!hwWaveform) {
-					g_waveFormFuncU[channelIndex] = getWaveformFunction(waveformParameters);
+					g_waveFormFuncU[powerChannelIndex] = getWaveformFunction(waveformParameters);
 
 					if (waveformParameters.waveform == WAVEFORM_DC) {
-						g_phiU[channelIndex] = 0.0f;
-						g_dphiU[channelIndex] = 1.0f;
-						g_amplitudeU[channelIndex] = 0.0f;
-						g_offsetU[channelIndex] = waveformParameters.amplitude;
-						g_isDcSetU[channelIndex] = false;
+						g_phiU[powerChannelIndex] = 0.0f;
+						g_dphiU[powerChannelIndex] = 1.0f;
+						g_amplitudeU[powerChannelIndex] = 0.0f;
+						g_offsetU[powerChannelIndex] = waveformParameters.amplitude;
+						g_isDcSetU[powerChannelIndex] = false;
 					} else {
-						g_dutyCycleU[channelIndex] = g_dutyCycle;
-						g_phiU[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-						g_dphiU[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-						g_amplitudeU[channelIndex] = waveformParameters.amplitude;
-						g_offsetU[channelIndex] = waveformParameters.offset;
-						g_freqU[channelIndex] = waveformParameters.frequency;
+						g_dutyCycleU[powerChannelIndex] = g_dutyCycle;
+						g_phiU[powerChannelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+						g_dphiU[powerChannelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+						g_amplitudeU[powerChannelIndex] = waveformParameters.amplitude;
+						g_offsetU[powerChannelIndex] = waveformParameters.offset;
+						g_freqU[powerChannelIndex] = waveformParameters.frequency;
 					}
 				}
 			} else {
 				if (!hwWaveform) {
-					g_waveFormFuncI[channelIndex] = getWaveformFunction(waveformParameters);
+					g_waveFormFuncI[powerChannelIndex] = getWaveformFunction(waveformParameters);
 
 					if (waveformParameters.waveform == WAVEFORM_DC) {
-						g_phiI[channelIndex] = 0.0f;
-						g_dphiI[channelIndex] = 1.0f;
-						g_amplitudeI[channelIndex] = 0.0f;
-						g_offsetI[channelIndex] = waveformParameters.amplitude;
-						g_isDcSetI[channelIndex] = false;
+						g_phiI[powerChannelIndex] = 0.0f;
+						g_dphiI[powerChannelIndex] = 1.0f;
+						g_amplitudeI[powerChannelIndex] = 0.0f;
+						g_offsetI[powerChannelIndex] = waveformParameters.amplitude;
+						g_isDcSetI[powerChannelIndex] = false;
 					} else {
-						g_dutyCycleI[channelIndex] = g_dutyCycle;
-						g_phiI[channelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
-						g_dphiI[channelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
-						g_amplitudeI[channelIndex] = waveformParameters.amplitude;
-						g_offsetI[channelIndex] = waveformParameters.offset;
+						g_dutyCycleI[powerChannelIndex] = g_dutyCycle;
+						g_phiI[powerChannelIndex] = 2.0 * M_PI * waveformParameters.phaseShift / 360.0f;
+						g_dphiI[powerChannelIndex] = 2.0 * M_PI * waveformParameters.frequency * PERIOD;
+						g_amplitudeI[powerChannelIndex] = waveformParameters.amplitude;
+						g_offsetI[powerChannelIndex] = waveformParameters.offset;
 					}
 				}
 
@@ -1880,7 +1880,7 @@ void reloadWaveformParameters() {
 					if (channel_dispatcher::getCurrentRangeSelectionMode(slotAndSubchannelIndex) == CURRENT_RANGE_SELECTION_USE_BOTH) {
 						float max = getMax(waveformParameters);
 
-						g_savedCurrentLimit[channelIndex] = channel_dispatcher::getCurrentLimit(slotAndSubchannelIndex);
+						g_savedCurrentLimit[powerChannelIndex] = channel_dispatcher::getCurrentLimit(slotAndSubchannelIndex);
 
 						if (max > 0.05f) {
 							channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
@@ -1888,7 +1888,7 @@ void reloadWaveformParameters() {
 							channel_dispatcher::setCurrentRangeSelectionMode(slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
 						}
 
-						g_currentRangeModified[channelIndex] = true;
+						g_currentRangeModified[powerChannelIndex] = true;
 					}
 				}
 			}
@@ -1926,7 +1926,7 @@ void tick() {
 		int i = g_funcGenChannelIndex;
 		g_funcGenChannelIndex = (g_funcGenChannelIndex + 1) % CH_NUM;
 		int slotIndex, subchannelIndex;
-		channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+		channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
 		SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
 		if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
@@ -1939,7 +1939,7 @@ void tick() {
 			}
 		}
 
-		if (Channel::get(i).hasHardwareOutputWaveform()) {
+		if (PowerChannel::get(i).hasHardwareOutputWaveform()) {
 			// The module's own driver pulls getWaveformParameters() and hands
 			// them off to its onboard MCU every tick; nothing to compute here.
 			continue;
@@ -2019,7 +2019,7 @@ void abort() {
 		g_active = false;
 		for (int i = 0; i < CH_NUM; i++) {
 			int slotIndex, subchannelIndex;
-			channel_dispatcher::getSlotAndSubchannelIndexFromChannelIndex(i, slotIndex, subchannelIndex);
+			channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
 			SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
 
 			if (g_currentRangeModified[i]) {

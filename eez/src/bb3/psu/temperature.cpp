@@ -80,7 +80,7 @@ void tick() {
                     temperature::TempSensorTemperature &sensorTemperature = temperature::sensors[i];
                     if (sensorTemperature.temperature > maxChannelTemperature) {
                         maxChannelTemperature = sensorTemperature.temperature;
-                        maxChannelTemperatureIndex = sensor.getChannel()->channelIndex;
+                        maxChannelTemperatureIndex = sensor.getChannel()->powerChannelIndex;
                     }
                 }
             }
@@ -109,23 +109,23 @@ void tick() {
     }
 }
 
-bool isChannelSensorInstalled(Channel *channel) {
-    return sensors[temp_sensor::CH1 + channel->channelIndex].isInstalled();
+bool isChannelSensorInstalled(PowerChannel *channel) {
+    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].isInstalled();
 }
 
-bool getChannelSensorState(Channel *channel) {
-    return sensors[temp_sensor::CH1 + channel->channelIndex].prot_conf.state;
+bool getChannelSensorState(PowerChannel *channel) {
+    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.state;
 }
 
-float getChannelSensorLevel(Channel *channel) {
-    return sensors[temp_sensor::CH1 + channel->channelIndex].prot_conf.level;
+float getChannelSensorLevel(PowerChannel *channel) {
+    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.level;
 }
 
-float getChannelSensorDelay(Channel *channel) {
-    return sensors[temp_sensor::CH1 + channel->channelIndex].prot_conf.delay;
+float getChannelSensorDelay(PowerChannel *channel) {
+    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.delay;
 }
 
-bool isAnySensorTripped(Channel *channel) {
+bool isAnySensorTripped(PowerChannel *channel) {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
         if (sensors[i].isTripped()) {
             return true;
@@ -135,7 +135,7 @@ bool isAnySensorTripped(Channel *channel) {
     return false;
 }
 
-void clearChannelProtection(Channel *channel) {
+void clearChannelProtection(PowerChannel *channel) {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
         if (sensors[i].getChannel() == channel) {
             sensors[i].clearProtection();
@@ -143,7 +143,7 @@ void clearChannelProtection(Channel *channel) {
     }
 }
 
-void disableChannelProtection(Channel *channel) {
+void disableChannelProtection(PowerChannel *channel) {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
         if (sensors[i].getChannel() == channel) {
             sensors[i].prot_conf.state = 0;
@@ -182,7 +182,7 @@ void TempSensorTemperature::tick(uint32_t tickMs) {
     }
 }
 
-Channel *TempSensorTemperature::getChannel() {
+PowerChannel *TempSensorTemperature::getChannel() {
     return temp_sensor::sensors[sensorIndex].isInstalled() ? temp_sensor::sensors[sensorIndex].getChannel() : nullptr;
 }
 
@@ -212,7 +212,7 @@ bool TempSensorTemperature::isTripped() {
 }
 
 void TempSensorTemperature::set_otp_reg(bool on) {
-    Channel *channel = temp_sensor::sensors[sensorIndex].getChannel();
+    PowerChannel *channel = temp_sensor::sensors[sensorIndex].getChannel();
     if (channel) {
         channel->setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on);
     } else {
@@ -244,20 +244,20 @@ void TempSensorTemperature::protection_check(uint32_t tickMs) {
 }
 
 void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
-    Channel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
+    PowerChannel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
     if (channel) {
-        if (channel->channelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+        if (channel->powerChannelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
             for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
                 TempSensorTemperature &sensor = sensors[i];
-                Channel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
-                if (channel && (channel->channelIndex == 0 || channel->channelIndex == 1)) {
+                PowerChannel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
+                if (channel && (channel->powerChannelIndex == 0 || channel->powerChannelIndex == 1)) {
                     sensor.protection_enter();
                 }
             }
         } else if (channel->flags.trackingEnabled) {
             for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
                 TempSensorTemperature &sensor = sensors[i];
-                Channel *trackingChannel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
+                PowerChannel *trackingChannel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
                 if (trackingChannel && trackingChannel->flags.trackingEnabled) {
                     sensor.protection_enter();
                 }
@@ -275,11 +275,11 @@ void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
 void TempSensorTemperature::protection_enter() {
     otp_tripped = true;
 
-    Channel *channel = temp_sensor::sensors[sensorIndex].getChannel();
+    PowerChannel *channel = temp_sensor::sensors[sensorIndex].getChannel();
     if (channel) {
         channel_dispatcher::outputEnable(channel->slotAndSubchannelIndex, false, nullptr);
 
-        event_queue::pushChannelEvent(event_queue::EVENT_ERROR_CH_OTP_TRIPPED, channel->channelIndex);
+        event_queue::pushChannelEvent(event_queue::EVENT_ERROR_CH_OTP_TRIPPED, channel->powerChannelIndex);
     } else {
         channel_dispatcher::disableOutputForAllChannels();
 

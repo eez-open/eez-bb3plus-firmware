@@ -98,7 +98,7 @@ struct Sync {
     static const uint16_t DAC_MAX = (1L << DAC_RES) - 1;
 
     uint8_t slotIndex;
-    uint8_t channelIndex;
+    uint8_t powerChannelIndex;
 
     bool m_is_on;
 

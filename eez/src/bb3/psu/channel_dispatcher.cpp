@@ -59,7 +59,7 @@ bool isCouplingTypeAllowed(CouplingType couplingType, int *err) {
         int n = 0;
 
         for (int i = 0; i < CH_NUM; i++) {
-            Channel &channel = Channel::get(i);
+            PowerChannel &channel = PowerChannel::get(i);
             if (channel.isOk() && channel.slotAndSubchannelIndex.subchannelIndex == 0) {
                 n++;
             }
@@ -72,7 +72,7 @@ bool isCouplingTypeAllowed(CouplingType couplingType, int *err) {
             return false;
         }
     } else {
-        if (CH_NUM < 2 || Channel::get(0).slotAndSubchannelIndex.slotIndex != 0 || Channel::get(1).slotAndSubchannelIndex.slotIndex != 1) {
+        if (CH_NUM < 2 || PowerChannel::get(0).slotAndSubchannelIndex.slotIndex != 0 || PowerChannel::get(1).slotAndSubchannelIndex.slotIndex != 1) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
             }
@@ -80,10 +80,10 @@ bool isCouplingTypeAllowed(CouplingType couplingType, int *err) {
         }
 
         if (
-            !Channel::get(0).isOk() || 
-            !(Channel::get(0).params.features & CH_FEATURE_COUPLING) || 
-            !Channel::get(1).isOk() ||
-            !(Channel::get(1).params.features & CH_FEATURE_COUPLING)
+            !PowerChannel::get(0).isOk() || 
+            !(PowerChannel::get(0).params.features & CH_FEATURE_COUPLING) || 
+            !PowerChannel::get(1).isOk() ||
+            !(PowerChannel::get(1).params.features & CH_FEATURE_COUPLING)
         ) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_ERROR;
@@ -122,8 +122,8 @@ bool setCouplingType(CouplingType couplingType, int *err) {
 }
 
 bool additionalCheckForCouplingType(CouplingType couplingType, int *err) {
-    Channel &ch1 = Channel::get(0);
-    Channel &ch2 = Channel::get(1);
+    PowerChannel &ch1 = PowerChannel::get(0);
+    PowerChannel &ch2 = PowerChannel::get(1);
 
 #if defined(EEZ_PLATFORM_STM32)
     if (!ch1.isVoltageCalibrationExists() || !ch1.isCurrentCalibrationExists(0) || !ch1.isCurrentCalibrationExists(1)) {
@@ -154,7 +154,7 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
 
     if (couplingType == COUPLING_TYPE_PARALLEL || couplingType == COUPLING_TYPE_SERIES) {
         for (int i = 0; i < 2; ++i) {
-            Channel &channel = Channel::get(i);
+            PowerChannel &channel = PowerChannel::get(i);
 
             channel.remoteSensingEnable(false);
             channel.remoteProgrammingEnable(false);
@@ -167,34 +167,34 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
             list::resetChannelList(channel);
 
             channel.setVoltage(getUMin(channel.slotAndSubchannelIndex));
-            channel.setVoltageLimit(MIN(Channel::get(0).getVoltageLimit(), Channel::get(1).getVoltageLimit()));
+            channel.setVoltageLimit(MIN(PowerChannel::get(0).getVoltageLimit(), PowerChannel::get(1).getVoltageLimit()));
 
             channel.setCurrent(getIMin(channel.slotAndSubchannelIndex));
-            channel.setCurrentLimit(MIN(Channel::get(0).getCurrentLimit(), Channel::get(1).getCurrentLimit()));
+            channel.setCurrentLimit(MIN(PowerChannel::get(0).getCurrentLimit(), PowerChannel::get(1).getCurrentLimit()));
 
             channel.u.triggerLevel = getUMin(channel.slotAndSubchannelIndex);
             channel.i.triggerLevel = getIMin(channel.slotAndSubchannelIndex);
 
-            channel.prot_conf.flags.u_state = Channel::get(0).prot_conf.flags.u_state || Channel::get(1).prot_conf.flags.u_state ? 1 : 0;
+            channel.prot_conf.flags.u_state = PowerChannel::get(0).prot_conf.flags.u_state || PowerChannel::get(1).prot_conf.flags.u_state ? 1 : 0;
             if (channel.params.features & CH_FEATURE_HW_OVP) {
-                channel.prot_conf.flags.u_type = Channel::get(0).prot_conf.flags.u_type || Channel::get(1).prot_conf.flags.u_type ? 1 : 0;
+                channel.prot_conf.flags.u_type = PowerChannel::get(0).prot_conf.flags.u_type || PowerChannel::get(1).prot_conf.flags.u_type ? 1 : 0;
             }
-            channel.prot_conf.u_level = MIN(Channel::get(0).prot_conf.u_level, Channel::get(1).prot_conf.u_level);
-            channel.prot_conf.u_delay = MIN(Channel::get(0).prot_conf.u_delay, Channel::get(1).prot_conf.u_delay);
+            channel.prot_conf.u_level = MIN(PowerChannel::get(0).prot_conf.u_level, PowerChannel::get(1).prot_conf.u_level);
+            channel.prot_conf.u_delay = MIN(PowerChannel::get(0).prot_conf.u_delay, PowerChannel::get(1).prot_conf.u_delay);
 
-            channel.prot_conf.flags.i_state = Channel::get(0).prot_conf.flags.i_state || Channel::get(1).prot_conf.flags.i_state ? 1 : 0;
-            channel.prot_conf.i_delay = MIN(Channel::get(0).prot_conf.i_delay, Channel::get(1).prot_conf.i_delay);
+            channel.prot_conf.flags.i_state = PowerChannel::get(0).prot_conf.flags.i_state || PowerChannel::get(1).prot_conf.flags.i_state ? 1 : 0;
+            channel.prot_conf.i_delay = MIN(PowerChannel::get(0).prot_conf.i_delay, PowerChannel::get(1).prot_conf.i_delay);
 
-            channel.prot_conf.flags.p_state = Channel::get(0).prot_conf.flags.p_state || Channel::get(1).prot_conf.flags.p_state ? 1 : 0;
-            channel.prot_conf.p_level = MIN(Channel::get(0).prot_conf.p_level, Channel::get(1).prot_conf.p_level);
-            channel.prot_conf.p_delay = MIN(Channel::get(0).prot_conf.p_delay, Channel::get(1).prot_conf.p_delay);
+            channel.prot_conf.flags.p_state = PowerChannel::get(0).prot_conf.flags.p_state || PowerChannel::get(1).prot_conf.flags.p_state ? 1 : 0;
+            channel.prot_conf.p_level = MIN(PowerChannel::get(0).prot_conf.p_level, PowerChannel::get(1).prot_conf.p_level);
+            channel.prot_conf.p_delay = MIN(PowerChannel::get(0).prot_conf.p_delay, PowerChannel::get(1).prot_conf.p_delay);
 
-            temperature::sensors[temp_sensor::CH1 + channel.channelIndex].prot_conf.state = temperature::sensors[temp_sensor::CH1].prot_conf.state || temperature::sensors[temp_sensor::CH2].prot_conf.state ? 1 : 0;
-            temperature::sensors[temp_sensor::CH1 + channel.channelIndex].prot_conf.level = MIN(temperature::sensors[temp_sensor::CH1].prot_conf.level, temperature::sensors[temp_sensor::CH2].prot_conf.level);
-            temperature::sensors[temp_sensor::CH1 + channel.channelIndex].prot_conf.delay = MIN(temperature::sensors[temp_sensor::CH1].prot_conf.delay, temperature::sensors[temp_sensor::CH2].prot_conf.delay);
+            temperature::sensors[temp_sensor::CH1 + channel.powerChannelIndex].prot_conf.state = temperature::sensors[temp_sensor::CH1].prot_conf.state || temperature::sensors[temp_sensor::CH2].prot_conf.state ? 1 : 0;
+            temperature::sensors[temp_sensor::CH1 + channel.powerChannelIndex].prot_conf.level = MIN(temperature::sensors[temp_sensor::CH1].prot_conf.level, temperature::sensors[temp_sensor::CH2].prot_conf.level);
+            temperature::sensors[temp_sensor::CH1 + channel.powerChannelIndex].prot_conf.delay = MIN(temperature::sensors[temp_sensor::CH1].prot_conf.delay, temperature::sensors[temp_sensor::CH2].prot_conf.delay);
 
             if (i == 1) {
-                Channel &channel1 = Channel::get(0);
+                PowerChannel &channel1 = PowerChannel::get(0);
                 channel.displayValues[0] = channel1.displayValues[0];
 				channel.displayValues[1] = channel1.displayValues[1];
                 channel.ytViewRate = channel1.ytViewRate;
@@ -210,21 +210,21 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
             channel.resetHistory();
         }
 
-        if (persist_conf::isMaxView() && persist_conf::getMaxSlotIndex() == Channel::get(1).slotAndSubchannelIndex.slotIndex) {
-            persist_conf::setMaxSlotIndex(Channel::get(0).slotAndSubchannelIndex.slotIndex);
+        if (persist_conf::isMaxView() && persist_conf::getMaxSlotIndex() == PowerChannel::get(1).slotAndSubchannelIndex.slotIndex) {
+            persist_conf::setMaxSlotIndex(PowerChannel::get(0).slotAndSubchannelIndex.slotIndex);
         }
 
         // disable tracking if only 1 channel left in tracking mode
         int numTrackingChannels = 0;
         for (int i = 0; i < CH_NUM; i++) {
-            Channel &channel = Channel::get(i);
+            PowerChannel &channel = PowerChannel::get(i);
             if (channel.flags.trackingEnabled) {
                 numTrackingChannels++;
             }
         }
         if (numTrackingChannels == 1) {
             for (int i = 0; i < CH_NUM; i++) {
-                Channel &channel = Channel::get(i);
+                PowerChannel &channel = PowerChannel::get(i);
                 if (channel.flags.trackingEnabled) {
                     channel.flags.trackingEnabled = false;
                     break;
@@ -240,7 +240,7 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
     } else {
         if (g_couplingType == COUPLING_TYPE_PARALLEL || g_couplingType == COUPLING_TYPE_SERIES) {
             for (int i = 0; i < 2; ++i) {
-                Channel &channel = Channel::get(i);
+                PowerChannel &channel = PowerChannel::get(i);
                 channel.reset(false /* do not reset label and color */);
             }
 
@@ -279,7 +279,7 @@ void setTrackingChannels(uint16_t trackingEnabled) {
     } else {
         bool resetTrackingChannels = false;
         for (int i = 0; i < CH_NUM; i++) {
-            Channel &trackingChannel = Channel::get(i);
+            PowerChannel &trackingChannel = PowerChannel::get(i);
             unsigned wasEnabled = trackingChannel.flags.trackingEnabled;
             trackingChannel.flags.trackingEnabled = (trackingEnabled & (1 << i)) ? 1 : 0;
             if (!wasEnabled && trackingChannel.flags.trackingEnabled) {
@@ -318,7 +318,7 @@ void setTrackingChannels(uint16_t trackingEnabled) {
             float t_delay = FLT_MAX;
 
             for (int i = 0; i < CH_NUM; i++) {
-                Channel &trackingChannel = Channel::get(i);
+                PowerChannel &trackingChannel = PowerChannel::get(i);
                 if (trackingChannel.flags.trackingEnabled) {
                     uMin = MAX(uMin, getUMin(trackingChannel.slotAndSubchannelIndex));
                     iMin = MAX(iMin, getIMin(trackingChannel.slotAndSubchannelIndex));
@@ -360,7 +360,7 @@ void setTrackingChannels(uint16_t trackingEnabled) {
             disableOutputForAllTrackingChannels();
 
             for (int i = 0; i < CH_NUM; i++) {
-                Channel &trackingChannel = Channel::get(i);
+                PowerChannel &trackingChannel = PowerChannel::get(i);
                 if (trackingChannel.flags.trackingEnabled) {
                     trackingChannel.remoteSensingEnable(false);
                     trackingChannel.remoteProgrammingEnable(false);
@@ -417,7 +417,7 @@ CouplingType getType() {
 float getTrackingValuePrecision(Unit unit, float value) {
     float precision = 0;
     for (int i = 0; i < CH_NUM; ++i) {
-        Channel &trackingChannel = Channel::get(i);
+        PowerChannel &trackingChannel = PowerChannel::get(i);
         if (trackingChannel.flags.trackingEnabled) {
             precision = MAX(precision, trackingChannel.getValuePrecision(unit, value));
         }
@@ -439,11 +439,11 @@ void syncOutputEnable() {
     if (!isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_SYNC_OUTPUT_ENABLE);
     } else {
-        Channel::syncOutputEnable();
+        PowerChannel::syncOutputEnable();
     }
 }
 
-bool testOutputEnable(Channel &channel, bool enable, bool &callTriggerAbort, int *err) {
+bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err) {
     if (enable != channel.isOutputEnabled()) {
         bool triggerModeEnabled = getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || getCurrentTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED;
 
@@ -459,18 +459,18 @@ bool testOutputEnable(Channel &channel, bool enable, bool &callTriggerAbort, int
                 callTriggerAbort = true;
             }
         } else {
-            int channelIndex;
+            int powerChannelIndex;
 
-            if (isTripped(channel.slotAndSubchannelIndex, channelIndex)) {
+            if (isTripped(channel.slotAndSubchannelIndex, powerChannelIndex)) {
                 if (err) {
                     *err = SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
                 }
                 return false;
             }
 
-            if (!persist_conf::devConf.outputProtectionMeasureDisabled && isErrorInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, channelIndex)) {
+            if (!persist_conf::devConf.outputProtectionMeasureDisabled && isErrorInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, powerChannelIndex)) {
                 if (err) {
-                    *err = SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + channelIndex;
+                    *err = SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + powerChannelIndex;
                 }
                 return false;
             }
@@ -495,7 +495,7 @@ bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
     bool callTriggerAbort = false;
 
     for (int i = 0; i < numChannels; i++) {
-        if (!testOutputEnable(Channel::get(channels[i]), enable, callTriggerAbort, err)) {
+        if (!testOutputEnable(PowerChannel::get(channels[i]), enable, callTriggerAbort, err)) {
             return false;
         }
     }
@@ -504,7 +504,7 @@ bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
         trigger::abort();
     } else {
         for (int i = 0; i < numChannels; i++) {
-            Channel &channel = Channel::get(channels[i]);
+            PowerChannel &channel = PowerChannel::get(channels[i]);
             outputEnableOnNextSync(channel.slotAndSubchannelIndex, enable);
         }
         syncOutputEnable();
@@ -515,7 +515,7 @@ bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
 
 void disableOutputForAllChannels() {
     for (int i = 0; i < CH_NUM; i++) {
-        Channel &channel = Channel::get(i);
+        PowerChannel &channel = PowerChannel::get(i);
         if (channel.isOutputEnabled()) {
             outputEnableOnNextSync(channel.slotAndSubchannelIndex, false);
         }
@@ -526,7 +526,7 @@ void disableOutputForAllChannels() {
 
 void disableOutputForAllTrackingChannels() {
     for (int i = 0; i < CH_NUM; i++) {
-        Channel &channel = Channel::get(i);
+        PowerChannel &channel = PowerChannel::get(i);
         if (channel.flags.trackingEnabled && channel.isOutputEnabled()) {
             outputEnableOnNextSync(channel.slotAndSubchannelIndex, false);
         }
@@ -539,9 +539,9 @@ void clearOtpProtection(int sensor) {
     if ((sensor == temp_sensor::CH1 || sensor == temp_sensor::CH2) && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL)) {
         temperature::sensors[temp_sensor::CH1].clearProtection();
         temperature::sensors[temp_sensor::CH2].clearProtection();
-    } else if (sensor >= temp_sensor::CH1 && Channel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
+    } else if (sensor >= temp_sensor::CH1 && PowerChannel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
+            PowerChannel &trackingChannel = PowerChannel::get(i);
             if (trackingChannel.flags.trackingEnabled) {
                 temperature::sensors[temp_sensor::CH1 + i].clearProtection();
             }
@@ -555,9 +555,9 @@ void setOtpState(int sensor, int state) {
     if ((sensor == temp_sensor::CH1 || sensor == temp_sensor::CH2) && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL)) {
         temperature::sensors[temp_sensor::CH1].prot_conf.state = state ? true : false;
         temperature::sensors[temp_sensor::CH2].prot_conf.state = state ? true : false;
-    } else if (sensor >= temp_sensor::CH1 && Channel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
+    } else if (sensor >= temp_sensor::CH1 && PowerChannel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
+            PowerChannel &trackingChannel = PowerChannel::get(i);
             if (trackingChannel.flags.trackingEnabled) {
                 temperature::sensors[temp_sensor::CH1 + i].prot_conf.state = state ? true : false;
             }
@@ -573,9 +573,9 @@ void setOtpLevel(int sensor, float level) {
     if ((sensor == temp_sensor::CH1 || sensor == temp_sensor::CH2) && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL)) {
         temperature::sensors[temp_sensor::CH1].prot_conf.level = level;
         temperature::sensors[temp_sensor::CH2].prot_conf.level = level;
-    } else if (sensor >= temp_sensor::CH1 && Channel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
+    } else if (sensor >= temp_sensor::CH1 && PowerChannel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
+            PowerChannel &trackingChannel = PowerChannel::get(i);
             if (trackingChannel.flags.trackingEnabled) {
                 temperature::sensors[temp_sensor::CH1 + i].prot_conf.level = level;
             }
@@ -591,9 +591,9 @@ void setOtpDelay(int sensor, float delay) {
     if ((sensor == temp_sensor::CH1 || sensor == temp_sensor::CH2) && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL)) {
         temperature::sensors[temp_sensor::CH1].prot_conf.delay = delay;
         temperature::sensors[temp_sensor::CH2].prot_conf.delay = delay;
-    } else if (sensor >= temp_sensor::CH1 && Channel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
+    } else if (sensor >= temp_sensor::CH1 && PowerChannel::get(sensor - temp_sensor::CH1).flags.trackingEnabled) {
         for (int i = 0; i < CH_NUM; ++i) {
-            Channel &trackingChannel = Channel::get(i);
+            PowerChannel &trackingChannel = PowerChannel::get(i);
             if (trackingChannel.flags.trackingEnabled) {
                 temperature::sensors[temp_sensor::CH1 + i].prot_conf.delay = delay;
             }
@@ -604,68 +604,68 @@ void setOtpDelay(int sensor, float delay) {
 }
 
 float *getDwellList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getDwellList(*Channel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+    return list::getDwellList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
 }
 
 float *getVoltageList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getVoltageList(*Channel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+    return list::getVoltageList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
 }
 
 float *getCurrentList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getCurrentList(*Channel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+    return list::getCurrentList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
 }
 
 uint16_t getListCount(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::getListCount(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::getListCount(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool isListEmpty(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::isListEmpty(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::isListEmpty(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool areListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areListLengthsEquivalent(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::areListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool areVoltageAndDwellListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areVoltageAndDwellListLengthsEquivalent(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::areVoltageAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool areCurrentAndDwellListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areCurrentAndDwellListLengthsEquivalent(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::areCurrentAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool areVoltageAndCurrentListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areVoltageAndCurrentListLengthsEquivalent(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::areVoltageAndCurrentListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 void resetChannelList(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    list::resetChannelList(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    list::resetChannelList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 void executionStartList(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    list::executionStart(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    list::executionStart(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 int maxListsSize(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::maxListsSize(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::maxListsSize(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool setListValue(SlotAndSubchannelIndex slotAndSubchannelIndex, int16_t it, int *err) {
-    return list::setListValue(*Channel::getBySlotIndex(slotAndSubchannelIndex), it, err);
+    return list::setListValue(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), it, err);
 }
 
 bool isListActive(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::isActive(*Channel::getBySlotIndex(slotAndSubchannelIndex));
+    return list::isActive(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
 }
 
 bool getCurrentDwellTime(SlotAndSubchannelIndex slotAndSubchannelIndex, int32_t &remaining, uint32_t &total) {
-    return list::getCurrentDwellTime(*Channel::getBySlotIndex(slotAndSubchannelIndex), remaining, total);
+    return list::getCurrentDwellTime(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), remaining, total);
 }
 
 const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
-    Channel &srcChannel = Channel::get(srcChannelIndex);
-    Channel &dstChannel = Channel::get(dstChannelIndex);
+    PowerChannel &srcChannel = PowerChannel::get(srcChannelIndex);
+    PowerChannel &dstChannel = PowerChannel::get(dstChannelIndex);
 
     float voltageLimit;
     if (srcChannel.u.limit < channel_dispatcher::getUMaxLimit(dstChannel.slotAndSubchannelIndex)) {
@@ -705,7 +705,7 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
         (dstChannel.params.features & CH_FEATURE_RPROG) &&
         (
             dstChannel.flags.trackingEnabled || 
-            (dstChannel.channelIndex < 2 && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL))
+            (dstChannel.powerChannelIndex < 2 && (g_couplingType == COUPLING_TYPE_SERIES || g_couplingType == COUPLING_TYPE_PARALLEL))
         )
     ) {
         return "Can not enable remote programming.";
@@ -803,14 +803,14 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
 // Direct read/write accessors for power channel state, see comment in header.
 ////////////////////////////////////////////////////////////////////////////////
 bool isPowerChannel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return Channel::getBySlotIndex(slotAndSubchannelIndex) != nullptr;
+    return PowerChannel::getBySlotIndex(slotAndSubchannelIndex) != nullptr;
 }
 
-bool getSlotAndSubchannelIndexFromChannelIndex(int channelIndex, int &slotIndex, int &subchannelIndex) {
-    if (channelIndex < 0 || channelIndex >= CH_NUM) {
+bool getSlotAndSubchannelIndexFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex) {
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         return false;
     }
-    Channel &channel = Channel::get(channelIndex);
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
     slotIndex = channel.slotAndSubchannelIndex.slotIndex;
     subchannelIndex = channel.slotAndSubchannelIndex.subchannelIndex;
     return true;
@@ -930,18 +930,18 @@ float getUProtectionLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 }
 
 static float g_setVoltageValues[CH_MAX];
-void setVoltageInPsuThread(int channelIndex) {
-    Channel &channel = Channel::get(channelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageValues[channelIndex]);
+void setVoltageInPsuThread(int powerChannelIndex) {
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageValues[powerChannelIndex]);
 }
 
 void setVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float voltage) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        g_setVoltageValues[channel->channelIndex] = voltage;
-        sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE, channel->channelIndex);
+        g_setVoltageValues[channel->powerChannelIndex] = voltage;
+        sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE, channel->powerChannelIndex);
         return;
     }
     g_slots[slotIndex]->setVoltageEx(subchannelIndex, voltage);
@@ -954,18 +954,18 @@ void setVoltageStep(SlotAndSubchannelIndex slotAndSubchannelIndex, float voltage
 }
 
 static float g_setVoltageLimitValues[CH_MAX];
-void setVoltageLimitInPsuThread(int channelIndex) {
-    Channel &channel = Channel::get(channelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageLimitValues[channelIndex]);
+void setVoltageLimitInPsuThread(int powerChannelIndex) {
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageLimitValues[powerChannelIndex]);
 }
 
 void setVoltageLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        g_setVoltageLimitValues[channel->channelIndex] = limit;
-        sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE_LIMIT, channel->channelIndex);
+        g_setVoltageLimitValues[channel->powerChannelIndex] = limit;
+        sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE_LIMIT, channel->powerChannelIndex);
         return;
     }
     g_slots[slotIndex]->setVoltageLimit(subchannelIndex, limit);
@@ -1056,18 +1056,18 @@ float getIMax(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 }
 
 static float g_setCurrentValues[CH_MAX];
-void setCurrentInPsuThread(int channelIndex) {
-    Channel &channel = Channel::get(channelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentValues[channelIndex]);
+void setCurrentInPsuThread(int powerChannelIndex) {
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentValues[powerChannelIndex]);
 }
 
 void setCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float current) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        g_setCurrentValues[channel->channelIndex] = current;
-        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT, channel->channelIndex);
+        g_setCurrentValues[channel->powerChannelIndex] = current;
+        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT, channel->powerChannelIndex);
         return;
     }
     g_slots[slotIndex]->setCurrentEx(subchannelIndex, current);
@@ -1080,18 +1080,18 @@ void setCurrentStep(SlotAndSubchannelIndex slotAndSubchannelIndex, float current
 }
 
 static float g_setCurrentLimitValues[CH_MAX];
-void setCurrentLimitInPsuThread(int channelIndex) {
-    Channel &channel = Channel::get(channelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentLimitValues[channelIndex]);
+void setCurrentLimitInPsuThread(int powerChannelIndex) {
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentLimitValues[powerChannelIndex]);
 }
 
 void setCurrentLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        g_setCurrentLimitValues[channel->channelIndex] = limit;
-        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_LIMIT, channel->channelIndex);
+        g_setCurrentLimitValues[channel->powerChannelIndex] = limit;
+        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_LIMIT, channel->powerChannelIndex);
         return;
     }
     g_slots[slotIndex]->setCurrentLimit(subchannelIndex, limit);
@@ -1220,9 +1220,9 @@ void outputEnableOnNextSync(SlotAndSubchannelIndex slotAndSubchannelIndex, bool 
 void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        sendMessageToPsu(PSU_MESSAGE_CALIBRATION_ENABLE, (channel->channelIndex << 8) | (enable ? 1 : 0));
+        sendMessageToPsu(PSU_MESSAGE_CALIBRATION_ENABLE, (channel->powerChannelIndex << 8) | (enable ? 1 : 0));
         return;
     }
     g_slots[slotIndex]->calibrationEnable(subchannelIndex, enable);
@@ -1231,9 +1231,9 @@ void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabl
 void remoteSensingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        sendMessageToPsu(PSU_MESSAGE_REMOTE_SENSING_EANBLE, (channel->channelIndex << 8) | (enable ? 1 : 0));
+        sendMessageToPsu(PSU_MESSAGE_REMOTE_SENSING_EANBLE, (channel->powerChannelIndex << 8) | (enable ? 1 : 0));
         return;
     }
     g_slots[slotIndex]->remoteSensingEnable(subchannelIndex, enable);
@@ -1245,22 +1245,22 @@ void remoteProgrammingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool
     g_slots[slotIndex]->remoteProgrammingEnable(subchannelIndex, enable);
 }
 
-bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex) {
+bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->isTripped(subchannelIndex, channelIndex);
+    return g_slots[slotIndex]->isTripped(subchannelIndex, powerChannelIndex);
 }
 
-bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex) {
+bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->isSignificantInputVoltageDetectedWhenChannellIsOff(subchannelIndex, channelIndex);
+    return g_slots[slotIndex]->isSignificantInputVoltageDetectedWhenChannellIsOff(subchannelIndex, powerChannelIndex);
 }
 
-bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &channelIndex) {
+bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->isErrorInputVoltageDetectedWhenChannellIsOff(subchannelIndex, channelIndex);
+    return g_slots[slotIndex]->isErrorInputVoltageDetectedWhenChannellIsOff(subchannelIndex, powerChannelIndex);
 }
 
 void clearProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
@@ -1434,9 +1434,9 @@ void setListCount(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t value)
 void setCurrentRangeSelectionMode(SlotAndSubchannelIndex slotAndSubchannelIndex, CurrentRangeSelectionMode mode) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel && !isPsuThread()) {
-        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_RANGE_SELECTION_MODE, (channel->channelIndex << 8) | mode);
+        sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_RANGE_SELECTION_MODE, (channel->powerChannelIndex << 8) | mode);
         return;
     }
     g_slots[slotIndex]->setCurrentRangeSelectionMode(subchannelIndex, mode);
@@ -1460,10 +1460,10 @@ bool setSourcePwmState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabl
 	return g_slots[slotIndex]->setSourcePwmState(subchannelIndex, enabled, err);
 }
 
-int getChannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+int getPowerChannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return g_slots[slotIndex]->getChannelIndex(subchannelIndex);
+    return g_slots[slotIndex]->getPowerChannelIndex(subchannelIndex);
 }
 
 const ChannelParams *getChannelParams(SlotAndSubchannelIndex slotAndSubchannelIndex) {
@@ -1604,16 +1604,16 @@ MaxCurrentLimitCause getMaxCurrentLimitCause(SlotAndSubchannelIndex slotAndSubch
     return (MaxCurrentLimitCause)g_slots[slotIndex]->getMaxCurrentLimitCause(subchannelIndex);
 }
 
-const Channel::Value *getUValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+const PowerChannel::Value *getUValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return (const Channel::Value *)g_slots[slotIndex]->getUValue(subchannelIndex);
+    return (const PowerChannel::Value *)g_slots[slotIndex]->getUValue(subchannelIndex);
 }
 
-const Channel::Value *getIValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+const PowerChannel::Value *getIValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    return (const Channel::Value *)g_slots[slotIndex]->getIValue(subchannelIndex);
+    return (const PowerChannel::Value *)g_slots[slotIndex]->getIValue(subchannelIndex);
 }
 
 float getCurrentLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
@@ -2001,7 +2001,7 @@ bool setCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float value, int 
 void getCurrentStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues, bool calibrationMode) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         channel->getCurrentStepValues(stepValues, calibrationMode);
     } else {
@@ -2012,7 +2012,7 @@ void getCurrentStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepVal
 void setCurrentEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, EncoderMode encoderMode) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         channel->setCurrentEncoderMode(encoderMode);
     } else {
@@ -2023,7 +2023,7 @@ void setCurrentEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, Encode
 float getCurrentResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         return channel->getCurrentResolution(NAN);
     } else {
@@ -2046,7 +2046,7 @@ float getCurrentMaxValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
 bool getMeasuredVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         value = getUMonLast(slotAndSubchannelIndex);
         return true;
@@ -2058,7 +2058,7 @@ bool getMeasuredVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float &va
 bool getMeasuredCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         value = getIMonLast(slotAndSubchannelIndex);
         return true;
@@ -2171,7 +2171,7 @@ bool setVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float value, int 
 void getVoltageStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues, bool calibrationMode) {  // MIO168 and SMX46
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         channel->getVoltageStepValues(stepValues, calibrationMode);
     } else {
@@ -2182,7 +2182,7 @@ void getVoltageStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepVal
 void setVoltageEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, EncoderMode encoderMode) {  // MIO168 and SMX46
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         channel->setVoltageEncoderMode(encoderMode);
     } else {
@@ -2193,7 +2193,7 @@ void setVoltageEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, Encode
 float getVoltageResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // MIO168 and SMX46
     int slotIndex = slotAndSubchannelIndex.slotIndex;
     int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    Channel *channel = Channel::getBySlotIndex(slotAndSubchannelIndex);
+    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
     if (channel) {
         return channel->getVoltageResolution();
     } else {
@@ -2824,16 +2824,16 @@ float getProfileISet(int slotIndex, uint8_t *buffer) {
     return g_slots[slotIndex]->getProfileISet(buffer);
 }
 
-void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->resetPowerChannelProfileToDefaults(channelIndex, buffer);
+void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->resetPowerChannelProfileToDefaults(powerChannelIndex, buffer);
 }
 
-void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->getPowerChannelProfileParameters(channelIndex, buffer);
+void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->getPowerChannelProfileParameters(powerChannelIndex, buffer);
 }
 
-void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int channelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->setPowerChannelProfileParameters(channelIndex, buffer, mismatch, recallOptions, numTrackingChannels);
+void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
+    g_slots[slotAndSubchannelIndex.slotIndex]->setPowerChannelProfileParameters(powerChannelIndex, buffer, mismatch, recallOptions, numTrackingChannels);
 }
 
 bool testAutoRecallValuesMatch(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t *bufferRecall, uint8_t *bufferDefault) {

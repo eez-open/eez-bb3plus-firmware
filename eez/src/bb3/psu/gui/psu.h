@@ -36,15 +36,15 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param);
 } // namespace gui
 
 namespace psu {
-struct Channel;
+struct PowerChannel;
 namespace gui {
 
 void channelToggleOutput();
 void triggerManually();
 
-void selectChannel(Channel *channel);
+void selectChannel(PowerChannel *channel);
 void selectChannelByCursor();
-extern Channel *g_channel;
+extern PowerChannel *g_channel;
 extern int g_channelIndex;
 
 extern WidgetCursor g_focusCursor;

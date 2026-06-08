@@ -340,9 +340,9 @@ struct Response {
 	};
 };
 
-inline double getAinConversionFactor(uint8_t afeVersion, uint8_t channelIndex, uint8_t mode, uint8_t range) {
+inline double getAinConversionFactor(uint8_t afeVersion, uint8_t ainChannelIndex, uint8_t mode, uint8_t range) {
     if (afeVersion == 1) {
-        if (channelIndex < 2) {
+        if (ainChannelIndex < 2) {
             if (mode == MEASURE_MODE_VOLTAGE) {
                 if (range == 0) {
                     return 2.4; // +/- 2.4 V
@@ -373,7 +373,7 @@ inline double getAinConversionFactor(uint8_t afeVersion, uint8_t channelIndex, u
             }
         }
     }  else if (afeVersion == 2) {
-        if (channelIndex == 0 || channelIndex == 1) {
+        if (ainChannelIndex == 0 || ainChannelIndex == 1) {
             if (range == 0) {
                 return -3.0 * 2.4 / 2.24; // +/- 3 V (3 V is 2.24 V)
             }
@@ -385,17 +385,17 @@ inline double getAinConversionFactor(uint8_t afeVersion, uint8_t channelIndex, u
             return 2.4 / 2.11; // +/- 2 A (2.11 ohm, PGA is 1)
         }
     } else if (afeVersion == 3) {
-        if (channelIndex == 0) {
+        if (ainChannelIndex == 0) {
             if (range == 0) {
                 return 50.0 * 2.4 / 1.8; // +/- 50 V (50 V is 1.8 V)
             }
             return 450.0 * 2.4 / 1.86; // +/- 450 V (450 V is 1.86 V)
-        } else if (channelIndex == 1) {
+        } else if (ainChannelIndex == 1) {
             if (range == 0) {
                 return 2.4 / 1.886; // +/- 1 A (1A is 1.886 V, PGA is 1)
             }
             return 10.0 * 2.4 / 0.82 / 2; // +/- 10 A (10 A is 0.82 V, PGA is 2)
-        } else if (channelIndex == 2) {
+        } else if (ainChannelIndex == 2) {
             if (range == 0) {
                 return 2.4; // +/- 2.4 V
             }
