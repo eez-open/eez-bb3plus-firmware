@@ -77,9 +77,8 @@ void Module::boot() {
     using namespace psu;
 
     if (numPowerChannels > 0) {
-        Channel::g_slotIndexToChannelIndex[slotIndex] = CH_NUM;
-
         for (int subchannelIndex = 0; subchannelIndex < numPowerChannels; subchannelIndex++) {
+            Channel::g_slotAndSubchannelIndexes[CH_NUM] = SlotAndSubchannelIndex{slotIndex, subchannelIndex};
             Channel::g_channels[CH_NUM] = createPowerChannel(slotIndex, CH_NUM, subchannelIndex);
             Channel::g_channels[CH_NUM]->initParams(moduleRevision);
             CH_NUM++;

@@ -261,14 +261,8 @@ struct PowerChannel : public Channel {
 	void init() override {
 	}
 
-	// Module test result is shared by all power channels of the module, so the
-	// module does the test (for all power channels) and power down handling
-	// when invoked for the first power channel.
-	void onPowerDown() override;
-	bool test() override;
-
 	// Per channel part of the module test, returns false on failure.
-	bool testChannel() {
+	bool test() override {
         flags.powerOk = 1;
 
         doRemoteSensingEnable(false);
@@ -838,11 +832,8 @@ struct UnknownChannel : public DibChannel {
 struct GenericModule : public Module {
     friend Module *createModule(uint16_t moduleType);
 
-    // All the channels, power channels first (Module::boot creates power
-    // channels with subchannel indexes from 0 to numPowerChannels - 1).
     // TODO: free this once we add support to dynamically create/destroy modules
     DibChannel **channels;
-    const DibChannelMetadata **channelsMetadata;
     unsigned numChannels;
 
 public:
@@ -865,11 +856,10 @@ public:
         assets = nullptr;
 
         channels = nullptr;
-        channelsMetadata = nullptr;
         numChannels = 0;
     }
 
-    void init() {
+    void boot() override {
 #if defined(EEZ_PLATFORM_SIMULATOR)
         bridge = &g_dibBridgeLocal;
 #endif
@@ -894,79 +884,83 @@ public:
             moduleName = (const char *)metadata->moduleName;
             moduleBrand = (const char *)metadata->moduleBrand;
 
-            for (uint32_t i = 0; i < metadata->channels.count; i++) {
+            numChannels = metadata->channels.count;
+
+            channels = (DibChannel **)alloc(numChannels * sizeof(DibChannel *), 0x12acde1f);
+
+            for (uint32_t i = 0; i < numChannels; i++) {
                 DibChannelMetadata *channelMetadata = metadata->channels[i];
                 printChannelMetadata(channelMetadata);
 
+                int subchannelIndex = channelMetadata->channelIndex;
+
+                DibChannel *channel;
+
                 if (channelMetadata->type == DIB_CHANNEL_TYPE_POWER) {
                     numPowerChannels++;
+
+                    void *buffer = malloc(sizeof(PowerChannel));
+                    memset(buffer, 0, sizeof(PowerChannel));
+                    PowerChannel *powerChannel = new (buffer) PowerChannel(slotIndex, CH_NUM, subchannelIndex, (const PowerChannelMetadata *)channelMetadata);
+
+                    Channel::g_slotAndSubchannelIndexes[CH_NUM] = SlotAndSubchannelIndex{slotIndex, subchannelIndex};
+                    Channel::g_channels[CH_NUM] = powerChannel;
+                    powerChannel->initParams(moduleRevision);
+                    CH_NUM++;
+
+                    channel = powerChannel;
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
+                    channel = new DigitalInputChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT) {
+                    channel = new DigitalOutputChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
+                    channel = new AnalogInputChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
+                    channel = new AnalogOutputChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE) {
+                    channel = new PWMSourceChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_RELAY) {
+                    channel = new RelayChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE) {
+                    channel = new RouteChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE) {
+                    channel = new TemperatureChannel(slotIndex, subchannelIndex);
+                } else if (channelMetadata->type == DIB_CHANNEL_TYPE_USER) {
+                    channel = new UserChannel(slotIndex, subchannelIndex);
+                } else {
+                    channel = new UnknownChannel(slotIndex, subchannelIndex);
                 }
-            }
 
-            numChannels = numPowerChannels + numOtherChannels;
-
-            if (numChannels > 0) {
-                channels = (DibChannel **)alloc(numChannels * sizeof(DibChannel *), 0x12acde1f);
-                channelsMetadata = (const DibChannelMetadata **)alloc(numChannels * sizeof(DibChannelMetadata *), 0x12acde20);
-
-                // Power channels first, then all the other channels. Channel objects are
-                // created in boot(), when slotIndex is known.
-                unsigned subchannelIndex = 0;
-                for (int pass = 0; pass < 2; pass++) {
-                    for (uint32_t i = 0; i < metadata->channels.count; i++) {
-                        DibChannelMetadata *channelMetadata = metadata->channels[i];
-                        if ((channelMetadata->type == DIB_CHANNEL_TYPE_POWER) == (pass == 0)) {
-                            channels[subchannelIndex] = nullptr;
-                            channelsMetadata[subchannelIndex] = channelMetadata;
-                            subchannelIndex++;
-                        }
-                    }
-                }
+                channels[i] = channel;
             }
 
             eez::flow::start(assets);
         }
     }
 
-    void boot() override {
-        // creates power channels, see createPowerChannel
-        Module::boot();
-
-        for (unsigned subchannelIndex = numPowerChannels; subchannelIndex < numChannels; subchannelIndex++) {
-            channels[subchannelIndex] = createOtherChannel(channelsMetadata[subchannelIndex], slotIndex, subchannelIndex);
+    DibChannel *findChannel(int subchannelIndex) {
+        for (unsigned i = 0; i < numChannels; i++) {
+            if (channels[i]->slotAndSubchannelIndex.subchannelIndex == subchannelIndex) {
+                return channels[i];
+            }
         }
-    }
-
-	Channel *createPowerChannel(int slotIndex, int channelIndex, int subchannelIndex) override {
-        auto metadata = (const PowerChannelMetadata *)channelsMetadata[subchannelIndex];
-		void *buffer = malloc(sizeof(PowerChannel));
-		memset(buffer, 0, sizeof(PowerChannel));
-		Channel *channel = new (buffer) PowerChannel(slotIndex, channelIndex, subchannelIndex, metadata);
-        channels[subchannelIndex] = channel;
-        return channel;
-	}
-
-    static DibChannel *createOtherChannel(const DibChannelMetadata *channelMetadata, uint8_t slotIndex, uint8_t subchannelIndex) {
-        switch (channelMetadata->type) {
-        case DIB_CHANNEL_TYPE_DIGITAL_INPUT: return new DigitalInputChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_DIGITAL_OUTPUT: return new DigitalOutputChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_ANALOG_INPUT: return new AnalogInputChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_ANALOG_OUTPUT: return new AnalogOutputChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_PWM_SOURCE: return new PWMSourceChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_RELAY: return new RelayChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_ROUTE: return new RouteChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_TEMPERATURE: return new TemperatureChannel(slotIndex, subchannelIndex);
-        case DIB_CHANNEL_TYPE_USER: return new UserChannel(slotIndex, subchannelIndex);
-        default: return new UnknownChannel(slotIndex, subchannelIndex);
-        }
-    }
-
-    PowerChannel &getPowerChannel(int subchannelIndex) {
-        return *(PowerChannel *)channels[subchannelIndex];
+        return nullptr;
     }
 
     bool isPowerChannel(int subchannelIndex) {
-        return subchannelIndex >= 0 && subchannelIndex < numPowerChannels;
+        DibChannel *channelInfo = findChannel(subchannelIndex);
+        return channelInfo && channelInfo->channelType == DIB_CHANNEL_TYPE_POWER;
+    }
+
+    bool isValidSubchannelIndex(int subchannelIndex) override {
+        return findChannel(subchannelIndex) != nullptr;
+    }
+
+    int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) override {
+        if (relativeChannelIndex >= 0 && relativeChannelIndex < (int)numChannels) {
+            return channels[relativeChannelIndex]->slotAndSubchannelIndex.subchannelIndex;
+        }
+        return relativeChannelIndex;
     }
 
     bool hasOnlyPowerChannels() {
@@ -980,29 +974,9 @@ public:
         if (numPowerChannels > 0) {
             setTestResult(TEST_NONE);
         }
-        for (unsigned subchannelIndex = 0; subchannelIndex < numChannels; subchannelIndex++) {
-            if (channels[subchannelIndex]) {
-		        channels[subchannelIndex]->init();
-            }
+        for (unsigned i = 0; i < numChannels; i++) {
+            channels[i]->init();
         }
-    }
-
-    // Called from the first power channel test.
-    void testPowerChannels() {
-        if (!enabled) {
-            return;
-        }
-
-        setTestResult(TEST_NONE);
-
-        bool ok = true;
-        for (int subchannelIndex = 0; subchannelIndex < numPowerChannels; subchannelIndex++) {
-            if (!getPowerChannel(subchannelIndex).testChannel()) {
-                ok = false;
-            }
-        }
-
-        setTestResult(ok ? TEST_OK : TEST_FAILED);
     }
 
     void tick() override {
@@ -1588,44 +1562,22 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void PowerChannel::onPowerDown() {
-	Channel::onPowerDown();
-	if (slotAndSubchannelIndex.subchannelIndex == 0) {
-		channel_dispatcher::onPowerDown(slotAndSubchannelIndex.slotIndex);
-	}
-}
-
-bool PowerChannel::test() {
-	if (slotAndSubchannelIndex.subchannelIndex == 0) {
-		((GenericModule *)g_slots[slotAndSubchannelIndex.slotIndex])->testPowerChannels();
-	}
-	return isOk();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 void GenericModule::setEnabled(bool value) {
-    if (numPowerChannels == 0) {
-        Module::setEnabled(value);
-        return;
-    }
-
     if (enabled != value) {
-        int channelIndex = Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex})->channelIndex;
-
         if (enabled) {
-            for (int i = channelIndex; i < channelIndex + numPowerChannels; i++) {
-                Channel &channel = Channel::get(i);
+            for (unsigned i = 0; i < numChannels; i++) {
+                if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
+                    PowerChannel &channel = *(PowerChannel *)channels[i];
+                    if (channel.isOk()) {
+                        if (channel.channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
+                            channel_dispatcher::setCouplingType(channel_dispatcher::COUPLING_TYPE_NONE, nullptr);
+                        }
 
-                if (channel.isOk()) {
-                    if (channel.channelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
-                        channel_dispatcher::setCouplingType(channel_dispatcher::COUPLING_TYPE_NONE, nullptr);
+                        channel.setVoltage(channel.params.U_MIN);
+                        channel.setCurrent(channel.params.I_MIN);
+                        channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, false, nullptr);
+                        channel.onPowerDown();
                     }
-
-                    channel.setVoltage(channel.params.U_MIN);
-                    channel.setCurrent(channel.params.I_MIN);
-                    channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, false, nullptr);
-                    channel.onPowerDown();
                 }
             }
         }
@@ -1635,14 +1587,16 @@ void GenericModule::setEnabled(bool value) {
         if (enabled) {
             initChannels();
 
-            for (int i = channelIndex; i < channelIndex + numPowerChannels; i++) {
-                Channel &channel = Channel::get(i);
-                channel.test();
+            for (unsigned i = 0; i < numChannels; i++) {
+                if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
+                    PowerChannel &channel = *(PowerChannel *)channels[i];
+                    channel.test();
 
-                if (channel.isOk()) {
-                    channel.setVoltage(channel.params.U_MIN);
-                    channel.setCurrent(channel.params.I_MIN);
-                    channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, false, nullptr);
+                    if (channel.isOk()) {
+                        channel.setVoltage(channel.params.U_MIN);
+                        channel.setCurrent(channel.params.I_MIN);
+                        channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, false, nullptr);
+                    }
                 }
             }
         }
@@ -4186,7 +4140,6 @@ void GenericModule::dumpDebugVariables(int subchannelIndex, void *context) {
 Module *createModule(uint16_t moduleType) {
     GenericModule *module = new GenericModule();
     module->moduleType = moduleType;
-    module->init();
     return module;
 }
 

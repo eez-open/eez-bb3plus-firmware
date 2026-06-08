@@ -386,18 +386,28 @@ public:
 #endif // EEZ_PLATFORM_SIMULATOR
 
     static Channel *g_channels[CH_MAX];
-    static int8_t g_slotIndexToChannelIndex[NUM_SLOTS];
+    /// Slot and subchannel index of each power channel, indexed by (power) channel index.
+    /// Subchannel indexes of the power channels in a slot are not necessarily 0, 1, ...
+    /// (e.g. DIB generic module takes them from the metadata).
+    static SlotAndSubchannelIndex g_slotAndSubchannelIndexes[CH_MAX];
 
     /// Get channel instance
     /// \param channel_index Zero based channel index, greater then or equal to 0 and less then
     /// CH_MAX. \returns Reference to channel.
     static inline Channel &get(int channelIndex) {
         return *g_channels[channelIndex];
-    } 
+    }
 
     static inline Channel *getBySlotIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-        int channelIndex = g_slotIndexToChannelIndex[slotAndSubchannelIndex.slotIndex];
-        return channelIndex != -1 ? g_channels[channelIndex + slotAndSubchannelIndex.subchannelIndex] : nullptr;
+        for (int channelIndex = 0; channelIndex < CH_NUM; channelIndex++) {
+            if (
+                g_slotAndSubchannelIndexes[channelIndex].slotIndex == slotAndSubchannelIndex.slotIndex &&
+                g_slotAndSubchannelIndexes[channelIndex].subchannelIndex == slotAndSubchannelIndex.subchannelIndex
+            ) {
+                return g_channels[channelIndex];
+            }
+        }
+        return nullptr;
     }
 
     /// Save and disable OE for all the channels.

@@ -6203,6 +6203,30 @@
             "specificValue": 6
           }
         ]
+      },
+      {
+        "objID": "31cc8443-2cad-408d-d484-1e4ae4e1b5a6",
+        "name": "ChannelOffStatus",
+        "members": [
+          {
+            "objID": "f074078e-2155-4d1d-ce23-024d0d958539",
+            "name": "Normal",
+            "automaticValue": false,
+            "specificValue": 0
+          },
+          {
+            "objID": "4262d958-3ee6-46bc-e8b6-55d12256f8f1",
+            "name": "WithVoltage",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "5f6c2de0-04eb-44d6-9851-2283c43b648a",
+            "name": "WithErrorVoltage",
+            "automaticValue": false,
+            "specificValue": 2
+          }
+        ]
       }
     ]
   },

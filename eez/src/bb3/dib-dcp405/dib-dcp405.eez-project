@@ -64,32 +64,7 @@
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
     "globalVariables": [],
     "structures": [],
-    "enums": [
-      {
-        "objID": "430a426c-ca76-4d76-f4da-9475befb9be2",
-        "name": "ChannelOffStatus",
-        "members": [
-          {
-            "objID": "0cc398c0-a0da-4378-f521-eddde2e31bba",
-            "name": "Normal",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "45ffd7d8-6b86-4b8c-bca8-f20a822eb6c8",
-            "name": "WithVoltage",
-            "automaticValue": false,
-            "specificValue": 1
-          },
-          {
-            "objID": "5229f185-4bb8-4219-d58b-d40fe9dd09d4",
-            "name": "WithErrorVoltage",
-            "automaticValue": false,
-            "specificValue": 2
-          }
-        ]
-      }
-    ]
+    "enums": []
   },
   "actions": [],
   "userPages": [],

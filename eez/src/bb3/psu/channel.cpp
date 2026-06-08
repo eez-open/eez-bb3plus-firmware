@@ -214,7 +214,7 @@ void Channel::Value::addMonDacValue(float value, float prec) {
 
 int CH_NUM = 0;
 Channel *Channel::g_channels[CH_MAX];
-int8_t Channel::g_slotIndexToChannelIndex[NUM_SLOTS] = { -1, -1, -1 };
+SlotAndSubchannelIndex Channel::g_slotAndSubchannelIndexes[CH_MAX];
 
 int g_errorChannelIndex = -1;
 
