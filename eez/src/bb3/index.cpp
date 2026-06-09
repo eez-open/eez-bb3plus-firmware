@@ -78,7 +78,7 @@ void Module::boot() {
 
     if (numPowerChannels > 0) {
         for (int subchannelIndex = 0; subchannelIndex < numPowerChannels; subchannelIndex++) {
-            PowerChannel::g_slotAndSubchannelIndexes[CH_NUM] = SlotAndSubchannelIndex{slotIndex, subchannelIndex};
+            PowerChannel::g_channelAddress[CH_NUM] = ChannelAddress{slotIndex, subchannelIndex};
             PowerChannel::g_channels[CH_NUM] = createPowerChannel(slotIndex, CH_NUM, subchannelIndex);
             PowerChannel::g_channels[CH_NUM]->initParams(moduleRevision);
             CH_NUM++;

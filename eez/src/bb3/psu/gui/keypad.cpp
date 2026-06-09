@@ -67,7 +67,7 @@ bool NumericKeypad::getText(char *text, size_t count) {
 
 bool NumericKeypad::isMicroAmperAllowed() {
 	if (m_options.slotIndex != -1 && m_options.subchannelIndex != -1) {
-		return psu::channel_dispatcher::isMicroAmperAllowedChannel(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex});
+		return psu::channel_dispatcher::isMicroAmperAllowedChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex});
 	}
 
 	WidgetCursor widgetCursor;
@@ -77,7 +77,7 @@ bool NumericKeypad::isMicroAmperAllowed() {
 
 bool NumericKeypad::isAmperAllowed() {
 	if (m_options.slotIndex != -1 && m_options.subchannelIndex != -1) {
-		return psu::channel_dispatcher::isAmperAllowedChannel(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex});
+		return psu::channel_dispatcher::isAmperAllowedChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex});
 	}
 
 	WidgetCursor widgetCursor;
@@ -106,8 +106,8 @@ void NumericKeypad::onEncoderClicked() {
 }
 
 float NumericKeypad::getPrecision() {
-	if (psu::channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex})) {
-		return psu::channel_dispatcher::getValuePrecision(SlotAndSubchannelIndex{m_options.slotIndex, m_options.subchannelIndex}, m_startValue.getUnit(), m_startValue.getFloat());
+	if (psu::channel_dispatcher::isPowerChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex})) {
+		return psu::channel_dispatcher::getValuePrecision(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex}, m_startValue.getUnit(), m_startValue.getFloat());
 	}
 	return m_options.encoderPrecision;
 }
@@ -209,7 +209,7 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 #if defined(EEZ_PLATFORM_SIMULATOR)	
 		else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SIMULATOR_DISCONNECT_LOAD) {
 			g_frontPanelAppContext.popPage();
-			psu::channel_dispatcher::setLoadEnabled(g_channel->slotAndSubchannelIndex, false);
+			psu::channel_dispatcher::setLoadEnabled(g_powerChannel->channelAddress, false);
 		} 
 #endif
 	}

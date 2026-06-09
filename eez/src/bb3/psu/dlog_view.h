@@ -92,25 +92,25 @@ struct Parameters : public dlog_file::Parameters {
     DlogItem dlogItems[MAX_NUM_OF_Y_AXES];
     int numDlogItems = 0;
 
-    bool isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
-    bool isDlogItemAvailable(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType);
+    bool isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex);
+    bool isDlogItemAvailable(ChannelAddress channelAddress, DlogResourceType resourceType);
 
-    eez_err_t enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, bool enable);
-    eez_err_t enableDlogItem(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType, bool enable);
-    bool isDlogItemEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
-    bool isDlogItemEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType);
+    eez_err_t enableDlogItem(ChannelAddress channelAddress, int resourceIndex, bool enable);
+    eez_err_t enableDlogItem(ChannelAddress channelAddress, DlogResourceType resourceType, bool enable);
+    bool isDlogItemEnabled(ChannelAddress channelAddress, int resourceIndex);
+    bool isDlogItemEnabled(ChannelAddress channelAddress, DlogResourceType resourceType);
 
     trigger::Source triggerSource = trigger::SOURCE_IMMEDIATE;
 
-	static float getResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+	static float getResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex);
 
 	// returns the number of items that are disabled
 	// because period is below min. period
 	unsigned setPeriod(float value);
 
 private:
-    bool findDlogItemIndex(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, int &dlogItemIndex);
-    bool findDlogItemIndex(SlotAndSubchannelIndex slotAndSubchannelIndex, DlogResourceType resourceType, int &dlogItemIndex);
+    bool findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex);
+    bool findDlogItemIndex(ChannelAddress channelAddress, DlogResourceType resourceType, int &dlogItemIndex);
 };
 
 struct DlogValueParams {

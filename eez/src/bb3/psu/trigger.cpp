@@ -52,16 +52,16 @@ void setState(State newState) {
         if (newState == STATE_INITIATED) {
             for (int i = 0; i < CH_NUM; ++i) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-                channel_dispatcher::setChannelOperBits(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, true);
+                channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+                channel_dispatcher::setChannelOperBits(ChannelAddress{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, true);
             }
         }
 
         if (g_state == STATE_INITIATED) {
             for (int i = 0; i < CH_NUM; ++i) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-                channel_dispatcher::setChannelOperBits(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, false);
+                channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+                channel_dispatcher::setChannelOperBits(ChannelAddress{slotIndex, subchannelIndex}, OPER_ISUM_TRIG, false);
             }
         }
 
@@ -174,46 +174,46 @@ void triggerFinished() {
     }
 }
 
-void onTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_LIST) {
+void onTriggerFinished(ChannelAddress channelAddress) {
+    if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_LIST) {
         int err;
 
-        switch (channel_dispatcher::getTriggerOnListStop(slotAndSubchannelIndex)) {
+        switch (channel_dispatcher::getTriggerOnListStop(channelAddress)) {
         case TRIGGER_ON_LIST_STOP_OUTPUT_OFF:
-            channel_dispatcher::setVoltage(slotAndSubchannelIndex, 0);
-            channel_dispatcher::setCurrent(slotAndSubchannelIndex, 0);
-            channel_dispatcher::outputEnable(slotAndSubchannelIndex, false, nullptr);
+            channel_dispatcher::setVoltage(channelAddress, 0);
+            channel_dispatcher::setCurrent(channelAddress, 0);
+            channel_dispatcher::outputEnable(channelAddress, false, nullptr);
             break;
         case TRIGGER_ON_LIST_STOP_SET_TO_FIRST_STEP:
-            if (!channel_dispatcher::setListValue(slotAndSubchannelIndex, 0, &err)) {
+            if (!channel_dispatcher::setListValue(channelAddress, 0, &err)) {
                 generateError(err);
             }
             break;
         case TRIGGER_ON_LIST_STOP_SET_TO_LAST_STEP:
-            if (!channel_dispatcher::setListValue(slotAndSubchannelIndex, channel_dispatcher::maxListsSize(slotAndSubchannelIndex) - 1, &err)) {
+            if (!channel_dispatcher::setListValue(channelAddress, channel_dispatcher::maxListsSize(channelAddress) - 1, &err)) {
                 generateError(err);
             }
             break;
         case TRIGGER_ON_LIST_STOP_STANDBY:
-            channel_dispatcher::setVoltage(slotAndSubchannelIndex, 0);
-            channel_dispatcher::setCurrent(slotAndSubchannelIndex, 0);
-            channel_dispatcher::outputEnable(slotAndSubchannelIndex, false, nullptr);
+            channel_dispatcher::setVoltage(channelAddress, 0);
+            channel_dispatcher::setCurrent(channelAddress, 0);
+            channel_dispatcher::outputEnable(channelAddress, false, nullptr);
             changePowerState(false);
             break;
         }
     }
 }
 
-void setTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int powerChannelIndex = channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex);
+void setTriggerFinished(ChannelAddress channelAddress) {
+    int powerChannelIndex = channel_dispatcher::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex < 2 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL)) {
         g_triggerInProgress[0] = false;
         g_triggerInProgress[1] = false;
-    } else if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
+    } else if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
         for (int i = 0; i < CH_NUM; ++i) {
             int si, ssi;
-            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, si, ssi);
-            if (channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{si, ssi})) {
+            channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, si, ssi);
+            if (channel_dispatcher::isTrackingEnabled(ChannelAddress{si, ssi})) {
                 g_triggerInProgress[i] = false;
             }
         }
@@ -221,7 +221,7 @@ void setTriggerFinished(SlotAndSubchannelIndex slotAndSubchannelIndex) {
         g_triggerInProgress[powerChannelIndex] = false;
     }
 
-    onTriggerFinished(slotAndSubchannelIndex);
+    onTriggerFinished(channelAddress);
 
     if (isTriggerFinishedOnAllChannels() && !function_generator::isActive()) {
         triggerFinished();
@@ -235,48 +235,48 @@ int checkTrigger() {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+        ChannelAddress channelAddress{slotIndex, subchannelIndex};
 
-        if (!channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
+        if (!channel_dispatcher::isChannelOk(channelAddress)) {
             continue;
         }
 
-        if (channel_dispatcher::isTripped(slotAndSubchannelIndex, g_errorChannelIndex)) {
+        if (channel_dispatcher::isTripped(channelAddress, g_errorPowerChannelIndex)) {
             return SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
 
-        if (!persist_conf::devConf.outputProtectionMeasureDisabled && channel_dispatcher::isErrorInputVoltageDetectedWhenChannellIsOff(slotAndSubchannelIndex, g_errorChannelIndex)) {
-            return SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + g_errorChannelIndex;
+        if (!persist_conf::devConf.outputProtectionMeasureDisabled && channel_dispatcher::isErrorInputVoltageDetectedWhenChannellIsOff(channelAddress, g_errorPowerChannelIndex)) {
+            return SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + g_errorPowerChannelIndex;
         }
 
         if (i == 1 && (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL || channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES)) {
             continue;
         }
 
-        if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
             if (trackingChannelsChecked) {
                 continue;
             }
             trackingChannelsChecked = true;
         }
 
-        if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) != channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::getVoltageTriggerMode(channelAddress) != channel_dispatcher::getCurrentTriggerMode(channelAddress)) {
             return SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
         }
 
-        if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED) {
-            if (channel_dispatcher::isRemoteProgrammingEnabled(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::getVoltageTriggerMode(channelAddress) != TRIGGER_MODE_FIXED) {
+            if (channel_dispatcher::isRemoteProgrammingEnabled(channelAddress)) {
                 return SCPI_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED;
             }
 
-            if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_LIST) {
-                if (channel_dispatcher::isListEmpty(slotAndSubchannelIndex)) {
-                    g_errorChannelIndex = i;
+            if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_LIST) {
+                if (channel_dispatcher::isListEmpty(channelAddress)) {
+                    g_errorPowerChannelIndex = i;
                     return SCPI_ERROR_LIST_IS_EMPTY;
                 }
 
-                if (!channel_dispatcher::areListLengthsEquivalent(slotAndSubchannelIndex)) {
+                if (!channel_dispatcher::areListLengthsEquivalent(channelAddress)) {
                     return SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
                 }
 
@@ -284,26 +284,26 @@ int checkTrigger() {
                 if (err) {
                     return err;
                 }
-            } else if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_STEP) {
-                float uTriggerLevel = channel_dispatcher::getUValue(slotAndSubchannelIndex)->triggerLevel;
-                float iTriggerLevel = channel_dispatcher::getIValue(slotAndSubchannelIndex)->triggerLevel;
+            } else if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_STEP) {
+                float uTriggerLevel = channel_dispatcher::getUValue(channelAddress)->triggerLevel;
+                float iTriggerLevel = channel_dispatcher::getIValue(channelAddress)->triggerLevel;
 
-                if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, uTriggerLevel)) {
-                    g_errorChannelIndex = i;
+                if (channel_dispatcher::isVoltageLimitExceeded(channelAddress, uTriggerLevel)) {
+                    g_errorPowerChannelIndex = i;
                     return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
                 }
 
-                if (channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, iTriggerLevel)) {
-                    g_errorChannelIndex = i;
+                if (channel_dispatcher::isCurrentLimitExceeded(channelAddress, iTriggerLevel)) {
+                    g_errorPowerChannelIndex = i;
                     return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
                 }
 
                 int err;
-                if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, uTriggerLevel, iTriggerLevel, &err)) {
-                    g_errorChannelIndex = i;
+                if (channel_dispatcher::isPowerLimitExceeded(channelAddress, uTriggerLevel, iTriggerLevel, &err)) {
+                    g_errorPowerChannelIndex = i;
                     return err;
                 }
-            } else if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+            } else if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_FUNCTION_GENERATOR) {
                 int err = function_generator::checkLimits(i);
                 if (err) {
                     return err;
@@ -334,9 +334,9 @@ int startImmediately() {
     setState(STATE_EXECUTING);
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
-        if (channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+        ChannelAddress channelAddress{slotIndex, subchannelIndex};
+        if (channel_dispatcher::isChannelOk(channelAddress)) {
             g_triggerInProgress[i] = true;
         }
     }
@@ -359,10 +359,10 @@ void startImmediatelyInPsuThread() {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+        ChannelAddress channelAddress{slotIndex, subchannelIndex};
 
-        if (!channel_dispatcher::isChannelOk(slotAndSubchannelIndex)) {
+        if (!channel_dispatcher::isChannelOk(channelAddress)) {
             continue;
         }
 
@@ -370,26 +370,26 @@ void startImmediatelyInPsuThread() {
             continue;
         }
 
-        if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
+        if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
             if (trackingChannelsStarted) {
                 continue;
             }
             trackingChannelsStarted = true;
         }
 
-        if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_LIST) {
-            channel_dispatcher::executionStartList(slotAndSubchannelIndex);
+        if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_LIST) {
+            channel_dispatcher::executionStartList(channelAddress);
 
             if (list::isActive()) {
-                channel_dispatcher::outputEnableOnNextSync(slotAndSubchannelIndex, channel_dispatcher::getTriggerOutputState(slotAndSubchannelIndex));
+                channel_dispatcher::outputEnableOnNextSync(channelAddress, channel_dispatcher::getTriggerOutputState(channelAddress));
             }
-        } else if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_STEP) {
-            ramp::executionStart(slotAndSubchannelIndex);
-            channel_dispatcher::outputEnableOnNextSync(slotAndSubchannelIndex, channel_dispatcher::getTriggerOutputState(slotAndSubchannelIndex));
-        } else if (channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
-            channel_dispatcher::outputEnableOnNextSync(slotAndSubchannelIndex, channel_dispatcher::getTriggerOutputState(slotAndSubchannelIndex));
+        } else if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_STEP) {
+            ramp::executionStart(channelAddress);
+            channel_dispatcher::outputEnableOnNextSync(channelAddress, channel_dispatcher::getTriggerOutputState(channelAddress));
+        } else if (channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+            channel_dispatcher::outputEnableOnNextSync(channelAddress, channel_dispatcher::getTriggerOutputState(channelAddress));
         } else {
-            setTriggerFinished(slotAndSubchannelIndex);
+            setTriggerFinished(channelAddress);
         }
     }
 
@@ -455,10 +455,10 @@ void abort() {
         bool sync = false;
         for (int i = 0; i < CH_NUM; ++i) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-            SlotAndSubchannelIndex slotAndSubchannelIndex{slotIndex, subchannelIndex};
-            if ((channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) != TRIGGER_MODE_FIXED) && channel_dispatcher::isOutputEnabled(slotAndSubchannelIndex)) {
-                channel_dispatcher::outputEnableOnNextSync(slotAndSubchannelIndex, false);
+            channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+            ChannelAddress channelAddress{slotIndex, subchannelIndex};
+            if ((channel_dispatcher::getVoltageTriggerMode(channelAddress) != TRIGGER_MODE_FIXED || channel_dispatcher::getCurrentTriggerMode(channelAddress) != TRIGGER_MODE_FIXED) && channel_dispatcher::isOutputEnabled(channelAddress)) {
+                channel_dispatcher::outputEnableOnNextSync(channelAddress, false);
                 sync = true;
             }
         }

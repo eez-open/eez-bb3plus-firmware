@@ -78,7 +78,7 @@ mp_obj_t modeez_getU(mp_obj_t channelIndexObj) {
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel.slotAndSubchannelIndex));
+    return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel.channelAddress));
 }
 
 mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
@@ -88,26 +88,26 @@ mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
     }
 
-    if (channel_dispatcher::isRemoteProgrammingEnabled(channel.slotAndSubchannelIndex)) {
+    if (channel_dispatcher::isRemoteProgrammingEnabled(channel.channelAddress)) {
         mp_raise_ValueError("Remote programming enabled");
     }
 
     float voltage = (float)mp_obj_get_float(value);
 
-    if (voltage > channel_dispatcher::getULimit(channel.slotAndSubchannelIndex)) {
+    if (voltage > channel_dispatcher::getULimit(channel.channelAddress)) {
         mp_raise_ValueError("Voltage limit exceeded");
     }
 
     int err;
-    if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, voltage, channel_dispatcher::getISet(channel.slotAndSubchannelIndex), &err)) {
+    if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, voltage, channel_dispatcher::getISet(channel.channelAddress), &err)) {
         mp_raise_ValueError(SCPI_ErrorTranslate(err));
     }
 
-    channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, voltage);
+    channel_dispatcher::setVoltage(channel.channelAddress, voltage);
 
     return mp_const_none;
 }
@@ -119,7 +119,7 @@ mp_obj_t modeez_getI(mp_obj_t channelIndexObj) {
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel.slotAndSubchannelIndex));
+    return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel.channelAddress));
 }
 
 mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
@@ -129,22 +129,22 @@ mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
     }
 
     float current = (float)mp_obj_get_float(value);
 
-    if (current > channel_dispatcher::getILimit(channel.slotAndSubchannelIndex)) {
+    if (current > channel_dispatcher::getILimit(channel.channelAddress)) {
         mp_raise_ValueError("Current limit exceeded");
     }
 
     int err;
-    if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, channel_dispatcher::getUSet(channel.slotAndSubchannelIndex), current, &err)) {
+    if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, channel_dispatcher::getUSet(channel.channelAddress), current, &err)) {
         mp_raise_ValueError(SCPI_ErrorTranslate(err));
     }
 
-    channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, current);
+    channel_dispatcher::setCurrent(channel.channelAddress, current);
 
     return mp_const_none;
 }
@@ -156,7 +156,7 @@ mp_obj_t modeez_getOutputMode(mp_obj_t channelIndexObj) {
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-    const char *modeStr = channel_dispatcher::getModeStr(channel.slotAndSubchannelIndex);
+    const char *modeStr = channel_dispatcher::getModeStr(channel.channelAddress);
 
     return mp_obj_new_str(modeStr, strlen(modeStr));
 }

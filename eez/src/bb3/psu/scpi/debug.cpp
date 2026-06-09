@@ -347,8 +347,8 @@ scpi_result_t scpi_cmd_debugIoexp(scpi_t *context) {
 
 scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
 #if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getSelectedPowerChannel(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
@@ -366,12 +366,12 @@ scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (direction != channel_dispatcher::getIoExpBitDirection(slotAndSubchannelIndex, bit)) {
+    if (direction != channel_dispatcher::getIoExpBitDirection(channelAddress, bit)) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
 
-    bool state = channel_dispatcher::testIoExpBit(slotAndSubchannelIndex, bit);
+    bool state = channel_dispatcher::testIoExpBit(channelAddress, bit);
 
     SCPI_ResultBool(context, state);
 

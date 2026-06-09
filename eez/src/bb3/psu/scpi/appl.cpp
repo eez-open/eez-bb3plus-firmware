@@ -38,13 +38,13 @@ static scpi_choice_def_t current_or_voltage_choice[] = {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_apply(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, TRUE)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, TRUE)) {
         return SCPI_RES_ERR;
     }
 
     float voltage;
-    if (!get_voltage_param(context, voltage, slotAndSubchannelIndex, 0)) {
+    if (!get_voltage_param(context, voltage, channelAddress, 0)) {
         return SCPI_RES_ERR;
     }
 
@@ -58,42 +58,42 @@ scpi_result_t scpi_cmd_apply(scpi_t *context) {
         }
         // no CURRent parameter
     } else {
-        if (!get_current_from_param(context, param, current, slotAndSubchannelIndex, 0)) {
+        if (!get_current_from_param(context, param, current, channelAddress, 0)) {
             return SCPI_RES_ERR;
         }
         call_set_current = true;
     }
 
-    if (channel_dispatcher::isVoltageLimitExceeded(slotAndSubchannelIndex, voltage)) {
+    if (channel_dispatcher::isVoltageLimitExceeded(channelAddress, voltage)) {
         SCPI_ErrorPush(context, SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED);
         return SCPI_RES_ERR;
     }
 
-    if (call_set_current && channel_dispatcher::isCurrentLimitExceeded(slotAndSubchannelIndex, current)) {
+    if (call_set_current && channel_dispatcher::isCurrentLimitExceeded(channelAddress, current)) {
         SCPI_ErrorPush(context, SCPI_ERROR_CURRENT_LIMIT_EXCEEDED);
         return SCPI_RES_ERR;
     }
 
     int err;
-    if (channel_dispatcher::isPowerLimitExceeded(slotAndSubchannelIndex, voltage, (call_set_current ? current : channel_dispatcher::getISet(slotAndSubchannelIndex)), &err)) {
+    if (channel_dispatcher::isPowerLimitExceeded(channelAddress, voltage, (call_set_current ? current : channel_dispatcher::getISet(channelAddress)), &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
 
     // set voltage
-    channel_dispatcher::setVoltage(slotAndSubchannelIndex, voltage);
+    channel_dispatcher::setVoltage(channelAddress, voltage);
 
     // set current
     if (call_set_current) {
-        channel_dispatcher::setCurrent(slotAndSubchannelIndex, current);
+        channel_dispatcher::setCurrent(channelAddress, current);
     }
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_applyQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, TRUE)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, TRUE)) {
         return SCPI_RES_ERR;
     }
 
@@ -106,22 +106,22 @@ scpi_result_t scpi_cmd_applyQ(scpi_t *context) {
         }
 
         // return both current and voltage
-        snprintf(buffer, sizeof(buffer), "CH%d:", channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex) + 1);
-        stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMax(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d:", channel_dispatcher::getPowerChannelIndex(channelAddress) + 1);
+        stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMax(channelAddress));
         stringAppendString(buffer, sizeof(buffer), "/");
-        stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMax(slotAndSubchannelIndex));
+        stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMax(channelAddress));
         stringAppendString(buffer, sizeof(buffer), ", ");
 
-        stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getUSet(slotAndSubchannelIndex));
+        stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getUSet(channelAddress));
         stringAppendString(buffer, sizeof(buffer), ", ");
-        stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getISet(slotAndSubchannelIndex));
+        stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getISet(channelAddress));
     } else {
         if (current_or_voltage == 0) {
             // return only current
-            stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getISet(slotAndSubchannelIndex));
+            stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getISet(channelAddress));
         } else {
             // return only voltage
-            stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getUSet(slotAndSubchannelIndex));
+            stringAppendFloat(buffer, sizeof(buffer), channel_dispatcher::getUSet(channelAddress));
         }
     }
 

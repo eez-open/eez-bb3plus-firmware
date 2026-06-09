@@ -260,13 +260,13 @@ struct DibChannel {
     // Slot and subchannel index. Slot index starts from 0. Subchannel index is used in case
     // when module has multiple channels, and starts from 0.
     dib_generic::DibChannelType channelType;
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    ChannelAddress channelAddress;
 
     DibChannel(dib_generic::DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
     {
-        slotAndSubchannelIndex.slotIndex = slotIndex;
-        slotAndSubchannelIndex.subchannelIndex = subchannelIndex;
+        channelAddress.slotIndex = slotIndex;
+        channelAddress.subchannelIndex = subchannelIndex;
     }
 
     virtual void init() = 0;
@@ -389,7 +389,7 @@ public:
     /// Slot and subchannel index of each power channel, indexed by (power) channel index.
     /// Subchannel indexes of the power channels in a slot are not necessarily 0, 1, ...
     /// (e.g. DIB generic module takes them from the metadata).
-    static SlotAndSubchannelIndex g_slotAndSubchannelIndexes[CH_MAX];
+    static ChannelAddress g_channelAddress[CH_MAX];
 
     /// Get channel instance
     /// \param channel_index Zero based channel index, greater then or equal to 0 and less then
@@ -398,11 +398,11 @@ public:
         return *g_channels[powerChannelIndex];
     }
 
-    static inline PowerChannel *getBySlotIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
+    static inline PowerChannel *getBySlotIndex(ChannelAddress channelAddress) {
         for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
             if (
-                g_slotAndSubchannelIndexes[powerChannelIndex].slotIndex == slotAndSubchannelIndex.slotIndex &&
-                g_slotAndSubchannelIndexes[powerChannelIndex].subchannelIndex == slotAndSubchannelIndex.subchannelIndex
+                g_channelAddress[powerChannelIndex].slotIndex == channelAddress.slotIndex &&
+                g_channelAddress[powerChannelIndex].subchannelIndex == channelAddress.subchannelIndex
             ) {
                 return g_channels[powerChannelIndex];
             }
@@ -763,7 +763,7 @@ private:
 #define OUTPUT_ENABLE_TASK_DP            (1 << 4)
 #define OUTPUT_ENABLE_TASK_FINALIZE      (1 << 5)
 
-extern int g_errorChannelIndex;
+extern int g_errorPowerChannelIndex;
 
 } // namespace psu
 } // namespace eez

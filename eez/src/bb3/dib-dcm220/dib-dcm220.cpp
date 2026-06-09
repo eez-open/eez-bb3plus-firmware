@@ -323,7 +323,7 @@ struct DcmChannel : public PowerChannel {
     
 	bool isPowerLimitExceeded(float u, float i, int *err) override {
 		float power = u * i;
-		if (power > channel_dispatcher::getPowerLimit(this->slotAndSubchannelIndex)) {
+		if (power > channel_dispatcher::getPowerLimit(this->channelAddress)) {
 			if (err) {
 				*err = SCPI_ERROR_POWER_LIMIT_EXCEEDED;
 			}
@@ -331,11 +331,11 @@ struct DcmChannel : public PowerChannel {
 		}
 
         float powerOtherChannel;
-        auto &otherChannel = PowerChannel::get(powerChannelIndex + (slotAndSubchannelIndex.subchannelIndex == 0 ? 1 : -1));
+        auto &otherChannel = PowerChannel::get(powerChannelIndex + (channelAddress.subchannelIndex == 0 ? 1 : -1));
         if (flags.trackingEnabled && otherChannel.flags.trackingEnabled) {
             powerOtherChannel = power;
         } else {
-            powerOtherChannel = channel_dispatcher::getUSet(otherChannel.slotAndSubchannelIndex) * channel_dispatcher::getISet(otherChannel.slotAndSubchannelIndex);
+            powerOtherChannel = channel_dispatcher::getUSet(otherChannel.channelAddress) * channel_dispatcher::getISet(otherChannel.channelAddress);
         }
         if (power + powerOtherChannel > PTOT) {
             if (err) {
@@ -461,7 +461,7 @@ public:
         }
 
         for (int subchannelIndex = 0; subchannelIndex < 2; subchannelIndex++) {
-            auto &channel = *PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
+            auto &channel = *PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, (uint8_t)subchannelIndex});
             channel.flags.powerOk = pwrGood ? 1 : 0;
         }
 
@@ -470,7 +470,7 @@ public:
 		if (getTestResult() == TEST_OK) {
             // test temp. sensors
             for (int subchannelIndex = 0; testResult == TEST_OK && subchannelIndex < 2; subchannelIndex++) {
-                auto &channel = *PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
+                auto &channel = *PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, (uint8_t)subchannelIndex});
                 if (!temp_sensor::sensors[temp_sensor::CH1 + channel.powerChannelIndex].test()) {
 					setTestResult(TEST_FAILED);
                 }
@@ -524,8 +524,8 @@ public:
     }
 
     void tick(uint8_t slotIndex) {
-        DcmChannel &channel1 = (DcmChannel &)*Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
-        DcmChannel &channel2 = (DcmChannel &)*Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 1});
+        DcmChannel &channel1 = (DcmChannel &)*Channel::getBySlotIndex(ChannelAddress{slotIndex, 0});
+        DcmChannel &channel2 = (DcmChannel &)*Channel::getBySlotIndex(ChannelAddress{slotIndex, 1});
 
         output[0] = 0x80 | (channel1.outputEnable ? REG0_OE1_MASK : 0) | (channel2.outputEnable ? REG0_OE2_MASK : 0);
 
@@ -543,7 +543,7 @@ public:
             uint16_t *inputSetValues = (uint16_t *)(input + 2);
 
             for (int subchannelIndex = 0; subchannelIndex < 2; subchannelIndex++) {
-                auto &channel = *(DcmChannel *)Channel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex});
+                auto &channel = *(DcmChannel *)Channel::getBySlotIndex(ChannelAddress{slotIndex, (uint8_t)subchannelIndex});
                 int offset = subchannelIndex * 2;
 
                 channel.ccMode = (input[0] & (subchannelIndex == 0 ? REG0_CC1_MASK : REG0_CC2_MASK)) != 0;
@@ -607,22 +607,22 @@ public:
 
 void DcmChannel::onPowerDown() {
     PowerChannel::onPowerDown();
-    if (slotAndSubchannelIndex.subchannelIndex == 0) {
-        channel_dispatcher::onPowerDown(slotAndSubchannelIndex.slotIndex);
+    if (channelAddress.subchannelIndex == 0) {
+        channel_dispatcher::onPowerDown(channelAddress.slotIndex);
     }
 }
 
 bool DcmChannel::test() {
-    if (slotAndSubchannelIndex.subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->test();
+    if (channelAddress.subchannelIndex == 0) {
+        ((DcmModule *)g_slots[channelAddress.slotIndex])->test();
     }
     return isOk();
 }
 
 void DcmChannel::tickSpecific() {
 #if defined(EEZ_PLATFORM_STM32)
-    if (slotAndSubchannelIndex.subchannelIndex == 0) {
-        ((DcmModule *)g_slots[slotAndSubchannelIndex.slotIndex])->tick(slotAndSubchannelIndex.slotIndex);
+    if (channelAddress.subchannelIndex == 0) {
+        ((DcmModule *)g_slots[channelAddress.slotIndex])->tick(channelAddress.slotIndex);
     }
 #endif
 
@@ -690,7 +690,7 @@ void data_dib_dcm220_slot_2ch_ch1_index(DataOperationEnum operation, const Widge
 
 void data_dib_dcm220_slot_2ch_ch2_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && PowerChannel::get(cursor).slotAndSubchannelIndex.subchannelIndex == 1 ? cursor - 1 : cursor + 1;
+    int ch2Index = persist_conf::isMaxView() && cursor == persist_conf::getMaxChannelIndex() && PowerChannel::get(cursor).channelAddress.subchannelIndex == 1 ? cursor - 1 : cursor + 1;
     if (ch2Index >= 0 && ch2Index < CH_NUM && PowerChannel::g_channels[ch2Index]) {
         data_channel_index(PowerChannel::get(ch2Index), operation, widgetCursor, value);
     }

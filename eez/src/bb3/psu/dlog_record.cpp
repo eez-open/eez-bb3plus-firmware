@@ -339,19 +339,19 @@ static void log() {
             auto &dlogItem = g_activeRecording.parameters.dlogItems[i];
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 g_writer.flushBits();
-                g_writer.writeFloat(channel_dispatcher::getUMonLast(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}));
+                g_writer.writeFloat(channel_dispatcher::getUMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 g_writer.flushBits();
-                g_writer.writeFloat(channel_dispatcher::getIMonLast(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}));
+                g_writer.writeFloat(channel_dispatcher::getIMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P)  {
                 g_writer.flushBits();
                 g_writer.writeFloat(
-                    channel_dispatcher::getUMonLast(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) *
-                    channel_dispatcher::getIMonLast(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex})
+                    channel_dispatcher::getUMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) *
+                    channel_dispatcher::getIMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})
                 );
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 uint8_t data;
-                channel_dispatcher::getDigitalInputData(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, data, nullptr);
+                channel_dispatcher::getDigitalInputData(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, data, nullptr);
                 if (data & (1 << (dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0))) {
                     g_writer.writeBit(1);
                 } else {
@@ -406,7 +406,7 @@ static int doStartImmediately() {
 
     for (int8_t dlogItemIndex = 0; dlogItemIndex < g_activeRecording.parameters.numDlogItems; ++dlogItemIndex) {
         auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
     }
 
     if (!g_traceInitiated) {
@@ -419,25 +419,25 @@ static int doStartImmediately() {
             auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
             auto &yAxis = g_activeRecording.parameters.yAxes[dlogItemIndex];
 
-            yAxis.dataType = channel_dispatcher::getDlogResourceDataType(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
-            yAxis.transformOffset = channel_dispatcher::getDlogResourceTransformOffset(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
-			yAxis.transformScale = channel_dispatcher::getDlogResourceTransformScale(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+            yAxis.dataType = channel_dispatcher::getDlogResourceDataType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+            yAxis.transformOffset = channel_dispatcher::getDlogResourceTransformOffset(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+			yAxis.transformScale = channel_dispatcher::getDlogResourceTransformScale(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
 
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 yAxis.unit = UNIT_VOLT;
-                yAxis.range.min = channel_dispatcher::getUMin(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getUMax(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.range.min = channel_dispatcher::getUMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = channel_dispatcher::getUMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 yAxis.unit = UNIT_AMPER;
-                yAxis.range.min = channel_dispatcher::getIMin(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getIMaxLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.range.min = channel_dispatcher::getIMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = channel_dispatcher::getIMaxLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
                 yAxis.unit = UNIT_WATT;
-                yAxis.range.min = channel_dispatcher::getPowerMinLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getPowerMaxLimit(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.min = channel_dispatcher::getPowerMinLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = channel_dispatcher::getPowerMaxLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 yAxis.unit = UNIT_NONE;
                 yAxis.range.min = 0;
@@ -445,7 +445,7 @@ static int doStartImmediately() {
                 yAxis.dlogChannelIndex = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
             }
 
-            stringCopy(yAxis.label, sizeof(yAxis.label), channel_dispatcher::getDlogResourceLabel(SlotAndSubchannelIndex{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex));
+            stringCopy(yAxis.label, sizeof(yAxis.label), channel_dispatcher::getDlogResourceLabel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex));
         }
 
         g_activeRecording.parameters.numYAxes = g_activeRecording.parameters.numDlogItems;
@@ -473,8 +473,8 @@ static int doStartImmediately() {
 	for (uint8_t powerChannelIndex = 0; powerChannelIndex < dlog_file::MAX_NUM_OF_CHANNELS; powerChannelIndex++) {
         if (powerChannelIndex < CH_NUM) {
 		    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channel.channelAddress.slotIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.channelAddress.slotIndex);
         } else {
 			g_recordingParameters.channels[powerChannelIndex].moduleType = 0;
 			g_recordingParameters.channels[powerChannelIndex].moduleRevision = 0;
@@ -814,7 +814,7 @@ void toggleStart() {
 			int err = trigger::startImmediately();
 			if (err != SCPI_RES_OK && err != SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE) {
 				dlog_record::g_recordingParameters.filePath[0] = 0;
-				eez::psu::gui::psuErrorMessage(g_errorChannelIndex, MakeScpiErrorValue(err));
+				eez::psu::gui::psuErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
 				return;
 			}
 		}

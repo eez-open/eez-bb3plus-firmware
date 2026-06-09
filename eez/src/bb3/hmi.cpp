@@ -35,7 +35,7 @@ int g_selectedSubchannelIndex;
 
 void selectSlot(int slotIndex) {
     g_selectedSlotIndex = slotIndex;
-    if (!channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex})) {
+    if (!channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)slotIndex})) {
         selectChannel(nullptr);
     }
 }

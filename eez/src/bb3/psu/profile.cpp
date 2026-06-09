@@ -174,7 +174,7 @@ bool recallFromLocation(int location, int recallOptions, bool showProgress, int 
                         recallProfile->channels[i].parametersAreValid && defaultProfile->channels[i].parametersAreValid &&
                         recallProfile->channels[i].moduleType == defaultProfile->channels[i].moduleType &&
                         channel_dispatcher::testAutoRecallValuesMatch(
-                            channel.slotAndSubchannelIndex,
+                            channel.channelAddress,
                             (uint8_t *)recallProfile->channels[i].parameters,
                             (uint8_t *)defaultProfile->channels[i].parameters
                         )
@@ -499,7 +499,7 @@ static void resetProfileToDefaults(Parameters &profile) {
 
     for (int i = 0; i < CH_NUM; ++i) {
         PowerChannel &channel = PowerChannel::get(i);
-        channel_dispatcher::resetPowerChannelProfileToDefaults(channel.slotAndSubchannelIndex, channel.slotAndSubchannelIndex.subchannelIndex, (uint8_t *)profile.channels[i].parameters);
+        channel_dispatcher::resetPowerChannelProfileToDefaults(channel.channelAddress, channel.channelAddress.subchannelIndex, (uint8_t *)profile.channels[i].parameters);
     }
 
     for (int i = 0; i < NUM_SLOTS; i++) {
@@ -629,7 +629,7 @@ static bool repositionChannelsInProfileToMatchCurrentChannelConfiguration(Parame
         PowerChannel &channel = PowerChannel::get(i);
         if (
             profile.channels[i].parametersAreValid &&
-            profile.channels[i].moduleType == channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex)
+            profile.channels[i].moduleType == channel_dispatcher::getModuleType(channel.channelAddress.slotIndex)
         ) {
             profileChannelAlreadyUsed[i] = true;
             channelsMap[i] = i;
@@ -645,7 +645,7 @@ static bool repositionChannelsInProfileToMatchCurrentChannelConfiguration(Parame
                 if (
                     !profileChannelAlreadyUsed[j] &&
                     profile.channels[j].parametersAreValid &&
-                    profile.channels[j].moduleType == channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex)
+                    profile.channels[j].moduleType == channel_dispatcher::getModuleType(channel.channelAddress.slotIndex)
                 ) {
                     profileChannelAlreadyUsed[j] = true;
                     channelsMap[i] = j;
@@ -732,12 +732,12 @@ static void saveState(Parameters &profile, List *lists) {
     for (int i = 0; i < CH_NUM; ++i) {
         PowerChannel &channel = PowerChannel::get(i);
 
-        profile.channels[i].moduleType = channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex);
-        profile.channels[i].moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
+        profile.channels[i].moduleType = channel_dispatcher::getModuleType(channel.channelAddress.slotIndex);
+        profile.channels[i].moduleRevision = channel_dispatcher::getModuleRevision(channel.channelAddress.slotIndex);
         
         profile.channels[i].parametersAreValid = 1;
         
-        channel_dispatcher::getPowerChannelProfileParameters(channel.slotAndSubchannelIndex, i, (uint8_t *)profile.channels[i].parameters);
+        channel_dispatcher::getPowerChannelProfileParameters(channel.channelAddress, i, (uint8_t *)profile.channels[i].parameters);
 
         if (lists) {
             auto &list = lists[i];
@@ -854,12 +854,12 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
         PowerChannel &channel = PowerChannel::get(i);
 
         if (profile.channels[i].parametersAreValid) {
-            channel_dispatcher::setPowerChannelProfileParameters(channel.slotAndSubchannelIndex, i, (uint8_t *)profile.channels[i].parameters, mismatch, recallOptions, numTrackingChannels);
+            channel_dispatcher::setPowerChannelProfileParameters(channel.channelAddress, i, (uint8_t *)profile.channels[i].parameters, mismatch, recallOptions, numTrackingChannels);
 
             auto &list = lists[i];
-            channel_dispatcher::setDwellList(channel.slotAndSubchannelIndex, list.dwellList, list.dwellListLength);
-            channel_dispatcher::setVoltageList(channel.slotAndSubchannelIndex, list.voltageList, list.voltageListLength);
-            channel_dispatcher::setCurrentList(channel.slotAndSubchannelIndex, list.currentList, list.currentListLength);
+            channel_dispatcher::setDwellList(channel.channelAddress, list.dwellList, list.dwellListLength);
+            channel_dispatcher::setVoltageList(channel.channelAddress, list.voltageList, list.voltageListLength);
+            channel_dispatcher::setCurrentList(channel.channelAddress, list.currentList, list.currentListLength);
         }
     }
 
@@ -1050,7 +1050,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("moduleType", channel.moduleType);
             WRITE_PROPERTY("moduleRevision", channel.moduleRevision);
 
-            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).slotAndSubchannelIndex.slotIndex;
+            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).channelAddress.slotIndex;
             if (!channel_dispatcher::writePowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
                 return false;
             }
@@ -1464,7 +1464,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
             READ_PROPERTY("moduleType", channel.moduleType);
             READ_PROPERTY("moduleRevision", channel.moduleRevision);
 
-            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).slotAndSubchannelIndex.slotIndex;
+            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).channelAddress.slotIndex;
             if (channel_dispatcher::readPowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
                 return true;
             }

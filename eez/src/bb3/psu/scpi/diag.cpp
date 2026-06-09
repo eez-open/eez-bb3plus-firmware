@@ -111,39 +111,39 @@ void printCalibrationParameters(scpi_t *context, Unit unit, uint8_t currentRange
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_diagnosticInformationAdcQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
     char buffer[64] = { 0 };
 
     stringCopy(buffer, sizeof(buffer), "U_SET=");
-    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonDacLast(slotAndSubchannelIndex));
+    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonDacLast(channelAddress));
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "U_MON=");
-    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonAdc(slotAndSubchannelIndex));
+    stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUMonAdc(channelAddress));
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "I_SET=");
-    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIValue(slotAndSubchannelIndex)->mon_dac_last);
+    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIValue(channelAddress)->mon_dac_last);
     SCPI_ResultText(context, buffer);
 
     stringCopy(buffer, sizeof(buffer), "I_MON=");
-    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMonAdc(slotAndSubchannelIndex));
+    stringAppendCurrent(buffer, sizeof(buffer), channel_dispatcher::getIMonAdc(channelAddress));
     SCPI_ResultText(context, buffer);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    if (calibration::isChannelCalibrating(slotAndSubchannelIndex)) {
+    if (calibration::isChannelCalibrating(channelAddress)) {
         if (calibration::g_editor.isRemarkSet()) {
             char buffer[128] = { 0 };
             snprintf(buffer, sizeof(buffer), "remark=%s", calibration::g_editor.getRemark());
@@ -156,7 +156,7 @@ scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
 
         CalibrationConfiguration calConf;
         int err;
-        if (!channel_dispatcher::getCalibrationConfiguration(slotAndSubchannelIndex, calConf, &err)) {
+        if (!channel_dispatcher::getCalibrationConfiguration(channelAddress, calConf, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -167,15 +167,15 @@ scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(scpi_t *context) {
         snprintf(buffer, sizeof(buffer), "remark=%04d-%02d-%02d %s", year, month, day, calConf.calibrationRemark);
         SCPI_ResultText(context, buffer);
 
-        bool isPower = channel_dispatcher::isPowerChannel(slotAndSubchannelIndex);
-        bool voltageCalExists = channel_dispatcher::isVoltageCalibrationExists(slotAndSubchannelIndex);
+        bool isPower = channel_dispatcher::isPowerChannel(channelAddress);
+        bool voltageCalExists = channel_dispatcher::isVoltageCalibrationExists(channelAddress);
 
-        if (isPower && channel_dispatcher::hasSupportForCurrentDualRange(slotAndSubchannelIndex)) {
+        if (isPower && channel_dispatcher::hasSupportForCurrentDualRange(channelAddress)) {
             printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
-            printCalibrationParameters(context, UNIT_AMPER, 0, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0), calConf.i[0]);
-            printCalibrationParameters(context, UNIT_AMPER, 1, channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 1), calConf.i[1]);
+            printCalibrationParameters(context, UNIT_AMPER, 0, channel_dispatcher::isCurrentCalibrationExists(channelAddress, 0), calConf.i[0]);
+            printCalibrationParameters(context, UNIT_AMPER, 1, channel_dispatcher::isCurrentCalibrationExists(channelAddress, 1), calConf.i[1]);
         } else {
-            bool currentCalExists = isPower ? channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex, 0) : channel_dispatcher::isCurrentCalibrationExists(slotAndSubchannelIndex);
+            bool currentCalExists = isPower ? channel_dispatcher::isCurrentCalibrationExists(channelAddress, 0) : channel_dispatcher::isCurrentCalibrationExists(channelAddress);
             printCalibrationParameters(context, UNIT_VOLT, -1, voltageCalExists, calConf.u);
             printCalibrationParameters(context, UNIT_AMPER, -1, currentCalExists, calConf.i[0]);
         }
@@ -189,46 +189,46 @@ scpi_result_t scpi_cmd_diagnosticInformationProtectionQ(scpi_t *context) {
 
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        SlotAndSubchannelIndex slotAndSubchannelIndex{ (uint8_t)slotIndex, (uint8_t)subchannelIndex };
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+        ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)subchannelIndex };
 
         int chi = i + 1;
 
         // voltage
-        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", chi, (int)channel_dispatcher::isOvpTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_tripped=%d", chi, (int)channel_dispatcher::isOvpTripped(channelAddress));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", chi, channel_dispatcher::getOvpState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_state=%d", chi, channel_dispatcher::getOvpState(channelAddress));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", chi, channel_dispatcher::getOvpType(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d u_type=%d", chi, channel_dispatcher::getOvpType(channelAddress));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d u_delay=", chi);
-        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOvpDelay(slotAndSubchannelIndex));
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOvpDelay(channelAddress));
         SCPI_ResultText(context, buffer);
 
         snprintf(buffer, sizeof(buffer), "CH%d u_level=", chi);
-        stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUProtectionLevel(slotAndSubchannelIndex));
+        stringAppendVoltage(buffer, sizeof(buffer), channel_dispatcher::getUProtectionLevel(channelAddress));
         SCPI_ResultText(context, buffer);
 
         // current
-        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", chi, (int)channel_dispatcher::isOcpTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d i_tripped=%d", chi, (int)channel_dispatcher::isOcpTripped(channelAddress));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", chi, channel_dispatcher::getOcpState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d i_state=%d", chi, channel_dispatcher::getOcpState(channelAddress));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d i_delay=", chi);
-        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOcpDelay(slotAndSubchannelIndex));
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOcpDelay(channelAddress));
         SCPI_ResultText(context, buffer);
 
         // power
-        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", chi, (int)channel_dispatcher::isOppTripped(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d p_tripped=%d", chi, (int)channel_dispatcher::isOppTripped(channelAddress));
         SCPI_ResultText(context, buffer);
-        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", chi, channel_dispatcher::getOppState(slotAndSubchannelIndex));
+        snprintf(buffer, sizeof(buffer), "CH%d p_state=%d", chi, channel_dispatcher::getOppState(channelAddress));
         SCPI_ResultText(context, buffer);
         snprintf(buffer, sizeof(buffer), "CH%d p_delay=", chi);
-        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOppDelay(slotAndSubchannelIndex));
+        stringAppendDuration(buffer, sizeof(buffer), channel_dispatcher::getOppDelay(channelAddress));
         SCPI_ResultText(context, buffer);
 
         snprintf(buffer, sizeof(buffer), "CH%d p_level=", chi);
-        stringAppendPower(buffer, sizeof(buffer), channel_dispatcher::getOppLevel(slotAndSubchannelIndex));
+        stringAppendPower(buffer, sizeof(buffer), channel_dispatcher::getOppLevel(channelAddress));
         SCPI_ResultText(context, buffer);
     }
 

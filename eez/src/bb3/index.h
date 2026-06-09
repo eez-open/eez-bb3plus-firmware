@@ -77,14 +77,11 @@ enum MeasureMode {
 
 static const int MAX_NUM_CH_IN_CH_LIST = 32;
 
-struct SlotAndSubchannelIndex {
+struct ChannelAddress {
     uint8_t slotIndex;
     uint8_t subchannelIndex;
 
-    // Constructor (rather than plain aggregate members) so that constructing from plain
-    // `int` locals - e.g. SlotAndSubchannelIndex{slotIndex, subchannelIndex} - doesn't trip
-    // MSVC's narrowing-conversion error (C2397) in brace-init, which GCC only warns about.
-    SlotAndSubchannelIndex(int slotIndex_ = 0, int subchannelIndex_ = 0)
+    ChannelAddress(int slotIndex_ = 0, int subchannelIndex_ = 0)
         : slotIndex((uint8_t)slotIndex_), subchannelIndex((uint8_t)subchannelIndex_)
     {
     }
@@ -92,7 +89,7 @@ struct SlotAndSubchannelIndex {
 
 struct ChannelList {
     int numChannels;
-    SlotAndSubchannelIndex channels[MAX_NUM_CH_IN_CH_LIST];
+    ChannelAddress channels[MAX_NUM_CH_IN_CH_LIST];
 };
 
 enum CalibrationValueType {

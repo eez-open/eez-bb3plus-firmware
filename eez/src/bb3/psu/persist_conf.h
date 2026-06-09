@@ -352,18 +352,18 @@ bool saveSerialNo(int slotIndex);
 void loadModuleConf(int slotIndex);
 bool saveModuleConf(int slotIndex);
 
-bool isChannelCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex);
-void saveCalibrationEnabledFlag(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabled);
+bool isChannelCalibrationEnabled(ChannelAddress channelAddress);
+void saveCalibrationEnabledFlag(ChannelAddress channelAddress, bool enabled);
 
 uint8_t getAfeVersion(int slotIndex);
 void setAfeVersion(int slotIndex, uint8_t afeVersion);
 
-bool loadChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, BlockHeader *calConf, uint32_t calConfSize, int version);
-void loadChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationConfiguration &calConf);
+bool loadChannelCalibrationConfiguration(ChannelAddress channelAddress, BlockHeader *calConf, uint32_t calConfSize, int version);
+void loadChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf);
 
-bool saveChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, const BlockHeader *calConf, uint32_t calConfSize, int version);
-bool saveChannelCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationConfiguration &calConf);
-bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex);
+bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, const BlockHeader *calConf, uint32_t calConfSize, int version);
+bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf);
+bool saveChannelCalibration(ChannelAddress channelAddress);
 
 uint32_t readCounter(int slotIndex, int counterIndex);
 bool writeCounter(int slotIndex, int counterIndex, uint32_t counter);

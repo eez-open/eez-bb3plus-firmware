@@ -538,34 +538,34 @@ scpi_result_t scpi_cmd_systemChannelCountQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationCurrentQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getIMax(slotAndSubchannelIndex));
+    SCPI_ResultFloat(context, channel_dispatcher::getIMax(channelAddress));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationPowerQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->PTOT);
+    SCPI_ResultFloat(context, channel_dispatcher::getChannelParams(channelAddress)->PTOT);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    uint16_t features = channel_dispatcher::getChannelParams(slotAndSubchannelIndex)->features;
+    uint16_t features = channel_dispatcher::getChannelParams(channelAddress)->features;
 
     if (features & CH_FEATURE_VOLT) {
         SCPI_ResultText(context, "Volt");
@@ -607,56 +607,56 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationVoltageQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getUMax(slotAndSubchannelIndex));
+    SCPI_ResultFloat(context, channel_dispatcher::getUMax(channelAddress));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationOntimeTotalQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[slotAndSubchannelIndex.slotIndex].getTotalTime());
+    outputOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getTotalTime());
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationOntimeLastQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[slotAndSubchannelIndex.slotIndex].getLastTime());
+    outputOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getLastTime());
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelModelQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, channel_dispatcher::getModuleName(slotAndSubchannelIndex.slotIndex));
+    SCPI_ResultText(context, channel_dispatcher::getModuleName(channelAddress.slotIndex));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemChannelVersionQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    auto moduleRevision = channel_dispatcher::getModuleRevision(slotAndSubchannelIndex.slotIndex);
+    auto moduleRevision = channel_dispatcher::getModuleRevision(channelAddress.slotIndex);
     char text[50];
     snprintf(text, sizeof(text), "R%dB%d", (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     SCPI_ResultText(context, text);
@@ -665,12 +665,12 @@ scpi_result_t scpi_cmd_systemChannelVersionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelSlotQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex, false, true)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultInt(context, slotAndSubchannelIndex.slotIndex + 1);
+    SCPI_ResultInt(context, channelAddress.slotIndex + 1);
 
     return SCPI_RES_OK;
 }
@@ -2204,18 +2204,18 @@ scpi_result_t scpi_cmd_systemSlotColorQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelLabelMaxLength(slotAndSubchannelIndex))) {
+    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelLabelMaxLength(channelAddress))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = channel_dispatcher::setChannelLabel(slotAndSubchannelIndex, label, labelLength);
+    auto err = channel_dispatcher::setChannelLabel(channelAddress, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2254,8 +2254,8 @@ scpi_result_t scpi_cmd_systemChannelLabelQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
@@ -2264,7 +2264,7 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = channel_dispatcher::setChannelColor(slotAndSubchannelIndex, color);
+    auto err = channel_dispatcher::setChannelColor(channelAddress, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2278,13 +2278,13 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelColorQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
     uint8_t color;
-    auto err = channel_dispatcher::getChannelColor(slotAndSubchannelIndex, color);
+    auto err = channel_dispatcher::getChannelColor(channelAddress, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2296,8 +2296,8 @@ scpi_result_t scpi_cmd_systemChannelColorQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
@@ -2312,11 +2312,11 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelPinLabelMaxLength(slotAndSubchannelIndex, pin))) {
+    if (!getLabelFromParam(context, label, labelLength, channel_dispatcher::getChannelPinLabelMaxLength(channelAddress, pin))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = channel_dispatcher::setChannelPinLabel(slotAndSubchannelIndex, pin, label, labelLength);
+    auto err = channel_dispatcher::setChannelPinLabel(channelAddress, pin, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2330,8 +2330,8 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
@@ -2345,7 +2345,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
 	}
 
     const char *label;
-    auto err = channel_dispatcher::getChannelPinLabel(slotAndSubchannelIndex, pin, label);
+    auto err = channel_dispatcher::getChannelPinLabel(channelAddress, pin, label);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2354,7 +2354,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
     if (*label) {
         SCPI_ResultText(context, label);
     } else {
-        SCPI_ResultText(context, channel_dispatcher::getDefaultChannelPinLabel(slotAndSubchannelIndex, pin));
+        SCPI_ResultText(context, channel_dispatcher::getDefaultChannelPinLabel(channelAddress, pin));
     }
 
     return SCPI_RES_OK;

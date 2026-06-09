@@ -1358,11 +1358,11 @@ void data_dib_mux14d_p1_relay_label(DataOperationEnum operation, const WidgetCur
         int slotIndex = cursor / NUM_RELAYS;
         int subchannelIndex = 11 + cursor % NUM_RELAYS - 1;
         if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-            const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+            const char *label = LabelsAndColorsPage::getChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
             if (*label) {
                 value = label;
             } else {
-                value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+                value = channel_dispatcher::getDefaultChannelLabel(ChannelAddress{slotIndex, subchannelIndex});
             }
         } else {
             value = ((Mux14DModule *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);
@@ -1390,7 +1390,7 @@ void action_dib_mux14d_change_p1_relay_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / NUM_RELAYS;
     int subchannelIndex = 11 + cursor % NUM_RELAYS - 1;
-    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+    LabelsAndColorsPage::editChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void data_dib_mux14d_p1_relay_cycles(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1440,11 +1440,11 @@ void data_dib_mux14d_p2_relay_label(DataOperationEnum operation, const WidgetCur
 		int slotIndex = cursor / NUM_RELAYS;
 		int subchannelIndex = 21 + cursor % NUM_RELAYS - 1;
 		if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-			const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+			const char *label = LabelsAndColorsPage::getChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 			if (*label) {
 				value = label;
 			} else {
-				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+				value = channel_dispatcher::getDefaultChannelLabel(ChannelAddress{slotIndex, subchannelIndex});
 			}
 		} else {
 			value = ((Mux14DModule *)g_slots[slotIndex])->getRelayLabelOrDefault(subchannelIndex);
@@ -1472,7 +1472,7 @@ void action_dib_mux14d_change_p2_relay_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / NUM_RELAYS;
     int subchannelIndex = 21 + cursor % NUM_RELAYS - 1;
-    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+    LabelsAndColorsPage::editChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void data_dib_mux14d_p2_relay_cycles(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

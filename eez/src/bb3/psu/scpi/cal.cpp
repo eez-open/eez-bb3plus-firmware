@@ -66,7 +66,7 @@ static scpi_result_t calibration_level(scpi_t *context, calibration::Value &cali
             return SCPI_RES_ERR;
         }
 
-        if (!get_voltage_param(context, dacValue, calibration::g_editor.slotAndSubchannelIndex, 0)) {
+        if (!get_voltage_param(context, dacValue, calibration::g_editor.channelAddress, 0)) {
             return SCPI_RES_ERR;
         }
     } else {
@@ -75,7 +75,7 @@ static scpi_result_t calibration_level(scpi_t *context, calibration::Value &cali
             return SCPI_RES_ERR;
         }
 
-        if (!get_current_param(context, dacValue, calibration::g_editor.slotAndSubchannelIndex, 0)) {
+        if (!get_current_param(context, dacValue, calibration::g_editor.channelAddress, 0)) {
             return SCPI_RES_ERR;
         }
     }
@@ -195,13 +195,13 @@ scpi_result_t scpi_cmd_calibrationClear(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex *slotAndSubchannelIndex = getSelectedChannel(context);
-    if (!slotAndSubchannelIndex) {
+    ChannelAddress *channelAddress = getSelectedChannel(context);
+    if (!channelAddress) {
         return SCPI_RES_ERR;
     }
 
     int err;
-    if (!calibration::clear(*slotAndSubchannelIndex, &err)) {
+    if (!calibration::clear(*channelAddress, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -229,25 +229,25 @@ scpi_result_t scpi_cmd_calibrationMode(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex *slotAndSubchannelIndex = getSelectedChannel(context);
-    if (!slotAndSubchannelIndex) {
+    ChannelAddress *channelAddress = getSelectedChannel(context);
+    if (!channelAddress) {
         SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
-        if (channel_dispatcher::getPowerChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+    if (channel_dispatcher::isPowerChannel(*channelAddress)) {
+        if (channel_dispatcher::getPowerChannelIndex(*channelAddress) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
             return SCPI_RES_ERR;
         }
 
-        if (channel_dispatcher::isTrackingEnabled(*slotAndSubchannelIndex)) {
+        if (channel_dispatcher::isTrackingEnabled(*channelAddress)) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE);
             return SCPI_RES_ERR;
         }
 
         if (enable) {
-            if (!channel_dispatcher::isOutputEnabled(*slotAndSubchannelIndex)) {
+            if (!channel_dispatcher::isOutputEnabled(*channelAddress)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
                 return SCPI_RES_ERR;
             }
@@ -255,7 +255,7 @@ scpi_result_t scpi_cmd_calibrationMode(scpi_t *context) {
     }
 
     if (enable) {
-        calibration::g_editor.start(*slotAndSubchannelIndex);
+        calibration::g_editor.start(*channelAddress);
     } else {
         calibration::g_editor.stop();
     }
@@ -352,12 +352,12 @@ scpi_result_t scpi_cmd_calibrationRemarkQ(scpi_t *context) {
     if (calibration::g_editor.isEnabled()) {
         remark = calibration::g_editor.getRemark();
     } else {
-        SlotAndSubchannelIndex slotAndSubchannelIndex;
-        if (!getSelectedPowerChannel(context, slotAndSubchannelIndex)) {
+        ChannelAddress channelAddress;
+        if (!getSelectedPowerChannel(context, channelAddress)) {
             return SCPI_RES_ERR;
         }
         int err;
-        if (!channel_dispatcher::getCalibrationRemark(slotAndSubchannelIndex, remark, &err)) {
+        if (!channel_dispatcher::getCalibrationRemark(channelAddress, remark, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -389,32 +389,32 @@ scpi_result_t scpi_cmd_calibrationState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex *slotAndSubchannelIndex = getSelectedChannel(context);
-    if (!slotAndSubchannelIndex) {
+    ChannelAddress *channelAddress = getSelectedChannel(context);
+    if (!channelAddress) {
         SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
         return SCPI_RES_ERR;
     }
 
-    bool isPower = channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex);
+    bool isPower = channel_dispatcher::isPowerChannel(*channelAddress);
     if (isPower) {
-        if (channel_dispatcher::getPowerChannelIndex(*slotAndSubchannelIndex) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
+        if (channel_dispatcher::getPowerChannelIndex(*channelAddress) < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED);
             return SCPI_RES_ERR;
         }
 
-        if (channel_dispatcher::isTrackingEnabled(*slotAndSubchannelIndex)) {
+        if (channel_dispatcher::isTrackingEnabled(*channelAddress)) {
             SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE);
             return SCPI_RES_ERR;
         }
 
-        if (!channel_dispatcher::isCalibrationExists(*slotAndSubchannelIndex)) {
+        if (!channel_dispatcher::isCalibrationExists(*channelAddress)) {
             SCPI_ErrorPush(context, SCPI_ERROR_CAL_PARAMS_MISSING);
             return SCPI_RES_ERR;
         }
     } else {
         if (!(
-            channel_dispatcher::isVoltageCalibrationExists(*slotAndSubchannelIndex) ||
-            channel_dispatcher::isCurrentCalibrationExists(*slotAndSubchannelIndex)
+            channel_dispatcher::isVoltageCalibrationExists(*channelAddress) ||
+            channel_dispatcher::isCurrentCalibrationExists(*channelAddress)
         )) {
             SCPI_ErrorPush(context, SCPI_ERROR_CAL_PARAMS_MISSING);
             return SCPI_RES_ERR;
@@ -427,41 +427,41 @@ scpi_result_t scpi_cmd_calibrationState(scpi_t *context) {
     }
 
     if (isPower) {
-        if (calibrationEnabled == channel_dispatcher::isCalibrationEnabled(*slotAndSubchannelIndex)) {
+        if (calibrationEnabled == channel_dispatcher::isCalibrationEnabled(*channelAddress)) {
             SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
             return SCPI_RES_ERR;
         }
 
-        channel_dispatcher::calibrationEnable(*slotAndSubchannelIndex, calibrationEnabled);
+        channel_dispatcher::calibrationEnable(*channelAddress, calibrationEnabled);
     } else {
-        auto enabled = channel_dispatcher::isCurrentCalibrationEnabled(*slotAndSubchannelIndex) ||
-            channel_dispatcher::isVoltageCalibrationEnabled(*slotAndSubchannelIndex);
+        auto enabled = channel_dispatcher::isCurrentCalibrationEnabled(*channelAddress) ||
+            channel_dispatcher::isVoltageCalibrationEnabled(*channelAddress);
 
         if (calibrationEnabled == enabled) {
             SCPI_ErrorPush(context, SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
             return SCPI_RES_ERR;
         }
 
-        channel_dispatcher::enableVoltageCalibration(*slotAndSubchannelIndex, calibrationEnabled);
-        channel_dispatcher::enableCurrentCalibration(*slotAndSubchannelIndex, calibrationEnabled);
+        channel_dispatcher::enableVoltageCalibration(*channelAddress, calibrationEnabled);
+        channel_dispatcher::enableCurrentCalibration(*channelAddress, calibrationEnabled);
     }
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_calibrationStateQ(scpi_t *context) {
-    SlotAndSubchannelIndex *slotAndSubchannelIndex = getSelectedChannel(context);
-    if (!slotAndSubchannelIndex) {
+    ChannelAddress *channelAddress = getSelectedChannel(context);
+    if (!channelAddress) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::isPowerChannel(*slotAndSubchannelIndex)) {
-        SCPI_ResultBool(context, channel_dispatcher::isCalibrationEnabled(*slotAndSubchannelIndex));
+    if (channel_dispatcher::isPowerChannel(*channelAddress)) {
+        SCPI_ResultBool(context, channel_dispatcher::isCalibrationEnabled(*channelAddress));
     } else {
         SCPI_ResultBool(context, 
-            channel_dispatcher::isCurrentCalibrationEnabled(*slotAndSubchannelIndex) ||
-            channel_dispatcher::isVoltageCalibrationEnabled(*slotAndSubchannelIndex));
+            channel_dispatcher::isCurrentCalibrationEnabled(*channelAddress) ||
+            channel_dispatcher::isVoltageCalibrationEnabled(*channelAddress));
     }
 
     return SCPI_RES_OK;

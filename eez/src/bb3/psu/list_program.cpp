@@ -184,7 +184,7 @@ int checkLimits(int iChannel) {
         float voltage = g_channelsLists[iChannel].voltageList[j % voltageListLength];
 
         if (j < voltageListLength) {
-            float roundedValue = channel_dispatcher::roundChannelValue(channel.slotAndSubchannelIndex, UNIT_VOLT, voltage);
+            float roundedValue = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_VOLT, voltage);
             float diff = fabsf(roundedValue - voltage);
             if (diff > 5E-6f) {
                 return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
@@ -195,7 +195,7 @@ int checkLimits(int iChannel) {
         float current = g_channelsLists[iChannel].currentList[j % currentListLength];
 
         if (j < currentListLength) {
-            float roundedValue = channel_dispatcher::roundChannelValue(channel.slotAndSubchannelIndex, UNIT_AMPER, current);
+            float roundedValue = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_AMPER, current);
             float diff = fabsf(roundedValue - current);
             if (diff > 5E-6f) {
                 return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
@@ -205,18 +205,18 @@ int checkLimits(int iChannel) {
 
         
         if (channel.isVoltageLimitExceeded(voltage)) {
-            g_errorChannelIndex = channel.powerChannelIndex;
+            g_errorPowerChannelIndex = channel.powerChannelIndex;
             return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         }
 
         if (channel.isCurrentLimitExceeded(current)) {
-            g_errorChannelIndex = channel.powerChannelIndex;
+            g_errorPowerChannelIndex = channel.powerChannelIndex;
             return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
         }
 
         int err;
         if (channel.isPowerLimitExceeded(voltage, current, &err)) {
-            g_errorChannelIndex = channel.powerChannelIndex;
+            g_errorPowerChannelIndex = channel.powerChannelIndex;
             return err;
         }
     }
@@ -376,9 +376,9 @@ bool loadList(int iChannel, const char *filePath, int *err) {
     
     if (loadList(filePath, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, false, err)) {
         PowerChannel &channel = PowerChannel::get(iChannel);
-        channel_dispatcher::setDwellList(channel.slotAndSubchannelIndex, dwellList, dwellListLength);
-        channel_dispatcher::setVoltageList(channel.slotAndSubchannelIndex, voltageList, voltageListLength);
-        channel_dispatcher::setCurrentList(channel.slotAndSubchannelIndex, currentList, currentListLength);
+        channel_dispatcher::setDwellList(channel.channelAddress, dwellList, dwellListLength);
+        channel_dispatcher::setVoltageList(channel.channelAddress, voltageList, voltageListLength);
+        channel_dispatcher::setCurrentList(channel.channelAddress, currentList, currentListLength);
         return true;
     }
 
@@ -520,8 +520,8 @@ void setActive(bool active, bool forceUpdate = false) {
             for (int i = 0; i < CH_NUM; i++) {
                 if (g_currentRangeModified[i]) {
                 	PowerChannel &channel = PowerChannel::get(i);
-                    channel_dispatcher::setCurrentRangeSelectionMode(channel.slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_USE_BOTH);
-                    channel_dispatcher::setCurrentLimit(channel.slotAndSubchannelIndex, g_savedCurrentLimit[i]);
+                    channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_USE_BOTH);
+                    channel_dispatcher::setCurrentLimit(channel.channelAddress, g_savedCurrentLimit[i]);
                 }
             }
         }
@@ -539,10 +539,10 @@ void executionStart(PowerChannel &channel) {
     g_execution[channel.powerChannelIndex].it = -1;
     g_execution[channel.powerChannelIndex].counter = g_channelsLists[channel.powerChannelIndex].count;
 
-    channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 0);
+    channel_dispatcher::setVoltage(channel.channelAddress, 0);
 
     g_currentRangeModified[channel.powerChannelIndex] = false;
-    if (channel_dispatcher::getModuleType(channel.slotAndSubchannelIndex.slotIndex) == MODULE_TYPE_DCP405) {
+    if (channel_dispatcher::getModuleType(channel.channelAddress.slotIndex) == MODULE_TYPE_DCP405) {
         if (channel.getCurrentRangeSelectionMode() == CURRENT_RANGE_SELECTION_USE_BOTH) {
             float max = 0.0f;
             
@@ -557,16 +557,16 @@ void executionStart(PowerChannel &channel) {
             g_savedCurrentLimit[channel.powerChannelIndex] = channel.getCurrentLimit();
 
             if (max > 0.05f) {
-                channel_dispatcher::setCurrentRangeSelectionMode(channel.slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
+                channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
             } else {
-                channel_dispatcher::setCurrentRangeSelectionMode(channel.slotAndSubchannelIndex, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
+                channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
             }
             
             g_currentRangeModified[channel.powerChannelIndex] = true;
         }
     }
 
-    channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 0);
+    channel_dispatcher::setCurrent(channel.channelAddress, 0);
 
     setActive(true, true);
 }
@@ -590,31 +590,31 @@ int maxListsSize(PowerChannel &channel) {
 }
 
 bool setListValue(PowerChannel &channel, int16_t it, int *err) {
-    float voltage = channel_dispatcher::roundChannelValue(channel.slotAndSubchannelIndex, UNIT_VOLT, g_channelsLists[channel.powerChannelIndex].voltageList[it % g_channelsLists[channel.powerChannelIndex].voltageListLength]);
+    float voltage = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_VOLT, g_channelsLists[channel.powerChannelIndex].voltageList[it % g_channelsLists[channel.powerChannelIndex].voltageListLength]);
     if (channel.isVoltageLimitExceeded(voltage)) {
-        g_errorChannelIndex = channel.powerChannelIndex;
+        g_errorPowerChannelIndex = channel.powerChannelIndex;
         *err = SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         return false;
     }
 
-    float current = channel_dispatcher::roundChannelValue(channel.slotAndSubchannelIndex, UNIT_AMPER, g_channelsLists[channel.powerChannelIndex].currentList[it % g_channelsLists[channel.powerChannelIndex].currentListLength]);
+    float current = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_AMPER, g_channelsLists[channel.powerChannelIndex].currentList[it % g_channelsLists[channel.powerChannelIndex].currentListLength]);
     if (channel.isCurrentLimitExceeded(current)) {
-        g_errorChannelIndex = channel.powerChannelIndex;
+        g_errorPowerChannelIndex = channel.powerChannelIndex;
         *err = SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
         return false;
     }
 
     if (channel.isPowerLimitExceeded(voltage, current, err)) {
-        g_errorChannelIndex = channel.powerChannelIndex;
+        g_errorPowerChannelIndex = channel.powerChannelIndex;
         return false;
     }
 
-    if (channel_dispatcher::getUSet(channel.slotAndSubchannelIndex) != voltage) {
-        channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, voltage);
+    if (channel_dispatcher::getUSet(channel.channelAddress) != voltage) {
+        channel_dispatcher::setVoltage(channel.channelAddress, voltage);
     }
 
-    if (channel_dispatcher::getISet(channel.slotAndSubchannelIndex) != current) {
-        channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, current);
+    if (channel_dispatcher::getISet(channel.channelAddress) != current) {
+        channel_dispatcher::setCurrent(channel.channelAddress, current);
     }
 
     return true;
@@ -627,7 +627,7 @@ void tick() {
         PowerChannel &channel = PowerChannel::get(i);
         if (g_execution[i].counter >= 0) {
             int powerChannelIndex;
-            if (channel_dispatcher::isTripped(channel.slotAndSubchannelIndex, powerChannelIndex)) {
+            if (channel_dispatcher::isTripped(channel.channelAddress, powerChannelIndex)) {
                 setActive(false);
                 trigger::abort();
                 return;
@@ -664,7 +664,7 @@ void tick() {
                         if (g_execution[i].counter > 0) {
                             if (--g_execution[i].counter == 0) {
                                 g_execution[i].counter = -1;
-                                trigger::setTriggerFinished(channel.slotAndSubchannelIndex);
+                                trigger::setTriggerFinished(channel.channelAddress);
                                 return;
                             }
                         }

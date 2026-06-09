@@ -75,8 +75,8 @@ void ChannelHistory::update() {
         uint32_t ytViewRateMs = (int)round(channel.ytViewRate * 1000L);
         while (millis() - historyLastTickMs >= ytViewRateMs) {
             uint32_t historyIndex = historyPosition % CHANNEL_HISTORY_SIZE;
-            uHistory[historyIndex] = channel_dispatcher::getUMonLast(channel.slotAndSubchannelIndex);
-            iHistory[historyIndex] = channel_dispatcher::getIMonLast(channel.slotAndSubchannelIndex);
+            uHistory[historyIndex] = channel_dispatcher::getUMonLast(channel.channelAddress);
+            iHistory[historyIndex] = channel_dispatcher::getIMonLast(channel.channelAddress);
             historyPosition++;
             historyLastTickMs += ytViewRateMs;
         }
@@ -214,9 +214,9 @@ void PowerChannel::Value::addMonDacValue(float value, float prec) {
 
 int CH_NUM = 0;
 PowerChannel *PowerChannel::g_channels[CH_MAX];
-SlotAndSubchannelIndex PowerChannel::g_slotAndSubchannelIndexes[CH_MAX];
+ChannelAddress PowerChannel::g_channelAddress[CH_MAX];
 
-int g_errorChannelIndex = -1;
+int g_errorPowerChannelIndex = -1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -231,7 +231,7 @@ void PowerChannel::saveAndDisableOE() {
                 PowerChannel& channel = PowerChannel::get(i);
                 if (channel.isOutputEnabled()) {
                     g_oeSavedState |= (1 << (i + 1));
-                    channel_dispatcher::outputEnableOnNextSync(channel.slotAndSubchannelIndex, false);
+                    channel_dispatcher::outputEnableOnNextSync(channel.channelAddress, false);
                 }
             }
             channel_dispatcher::syncOutputEnable();
@@ -248,7 +248,7 @@ void PowerChannel::restoreOE() {
             for (int i = 0; i < CH_NUM; i++)  {
                 if ((g_oeSavedState & (1 << (i + 1))) != 0) {
                     PowerChannel &c = PowerChannel::get(i);
-                    channel_dispatcher::outputEnableOnNextSync(c.slotAndSubchannelIndex, true);
+                    channel_dispatcher::outputEnableOnNextSync(c.channelAddress, true);
                 }
             }
             channel_dispatcher::syncOutputEnable();
@@ -347,7 +347,7 @@ float PowerChannel::getITrip() {
 	// To avoid this potential problem in case when OCP is enabled we can use 0.1% lower trip level then I_SET or difference
 	// of e.g. min 0.5 mA on high range and min 5 uA on low range.
 	
-	float i_set = channel_dispatcher::getISet(this->slotAndSubchannelIndex);
+	float i_set = channel_dispatcher::getISet(this->channelAddress);
     float i_trip_diff = (100.0f - params.OCP_TRIP_LEVEL_PERCENT) / 100.0f * i_set;
     if (flags.currentCurrentRange == CURRENT_RANGE_HIGH) {
         if (i_trip_diff < params.OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE) {
@@ -368,22 +368,22 @@ void PowerChannel::protectionEnter(ProtectionValue &cpv, bool hwOvp) {
             DebugTrace("HW OVP detected\n");
         } else {
             if (flags.rprogEnabled) {
-                DebugTrace("OVP condition: %f (U_MON_DAC) > %f (OVP level)\n", channel_dispatcher::getUMonDacLast(this->slotAndSubchannelIndex), getSwOvpProtectionLevel());
+                DebugTrace("OVP condition: %f (U_MON_DAC) > %f (OVP level)\n", channel_dispatcher::getUMonDacLast(this->channelAddress), getSwOvpProtectionLevel());
             } else {
-                DebugTrace("OVP condition: %f (U_MON) > %f (OVP level)\n", channel_dispatcher::getUMonLast(this->slotAndSubchannelIndex), getSwOvpProtectionLevel());
+                DebugTrace("OVP condition: %f (U_MON) > %f (OVP level)\n", channel_dispatcher::getUMonLast(this->channelAddress), getSwOvpProtectionLevel());
             }
         }
     } else if (IS_OCP_VALUE(this, cpv)) {
-        DebugTrace("OCP condition: %f (I_MON) > %f (I_TRIP)\n", channel_dispatcher::getIMonLast(this->slotAndSubchannelIndex), getITrip());
+        DebugTrace("OCP condition: %f (I_MON) > %f (I_TRIP)\n", channel_dispatcher::getIMonLast(this->channelAddress), getITrip());
     } else if (IS_OPP_VALUE(this, cpv)) {
-        DebugTrace("OPP condition: %f (U_MON) * %f (I_MON) > %f (OPP level)\n", channel_dispatcher::getUMonLast(this->slotAndSubchannelIndex), channel_dispatcher::getIMonLast(this->slotAndSubchannelIndex), channel_dispatcher::getPowerProtectionLevel(this->slotAndSubchannelIndex));
+        DebugTrace("OPP condition: %f (U_MON) * %f (I_MON) > %f (OPP level)\n", channel_dispatcher::getUMonLast(this->channelAddress), channel_dispatcher::getIMonLast(this->channelAddress), channel_dispatcher::getPowerProtectionLevel(this->channelAddress));
     }
 
     if (getVoltageTriggerMode() != TRIGGER_MODE_FIXED) {
         trigger::abort();
     }
 
-    channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
+    channel_dispatcher::outputEnable(this->channelAddress, false, nullptr);
 
     cpv.flags.tripped = 1;
 
@@ -393,7 +393,7 @@ void PowerChannel::protectionEnter(ProtectionValue &cpv, bool hwOvp) {
     int16_t eventId;
 
     if (IS_OVP_VALUE(this, cpv)) {
-        if (flags.rprogEnabled && channel_dispatcher::getUProtectionLevel(this->slotAndSubchannelIndex) == channel_dispatcher::getUMax(this->slotAndSubchannelIndex)) {
+        if (flags.rprogEnabled && channel_dispatcher::getUProtectionLevel(this->channelAddress) == channel_dispatcher::getUMax(this->channelAddress)) {
             g_rprogAlarm = true;
         }
         doRemoteProgrammingEnable(false);
@@ -413,14 +413,14 @@ void PowerChannel::protectionEnter(ProtectionValue &cpv, bool hwOvp) {
 float PowerChannel::getSwOvpProtectionLevel() {
     if (prot_conf.flags.u_type && !flags.rprogEnabled) {
     	const float CONF_MIN_SW_OVP_PROTECTION_LEVEL = 0.35f; // 350 mV
-        return MAX(channel_dispatcher::getUSet(this->slotAndSubchannelIndex) * 1.03f, CONF_MIN_SW_OVP_PROTECTION_LEVEL); // 3%
+        return MAX(channel_dispatcher::getUSet(this->channelAddress) * 1.03f, CONF_MIN_SW_OVP_PROTECTION_LEVEL); // 3%
     }
-    return channel_dispatcher::getUProtectionLevel(this->slotAndSubchannelIndex);
+    return channel_dispatcher::getUProtectionLevel(this->channelAddress);
 }
 
 bool PowerChannel::checkSwOvpCondition() {
     float uProtectionLevel = getSwOvpProtectionLevel();
-    return channel_dispatcher::getUMonLast(this->slotAndSubchannelIndex) > uProtectionLevel || (flags.rprogEnabled && channel_dispatcher::getUMonDacLast(this->slotAndSubchannelIndex) > uProtectionLevel);
+    return channel_dispatcher::getUMonLast(this->channelAddress) > uProtectionLevel || (flags.rprogEnabled && channel_dispatcher::getUMonDacLast(this->channelAddress) > uProtectionLevel);
 }
 
 void PowerChannel::protectionCheck(ProtectionValue &cpv) {
@@ -435,12 +435,12 @@ void PowerChannel::protectionCheck(ProtectionValue &cpv) {
         delay -= PROT_DELAY_CORRECTION;
     } else if (IS_OCP_VALUE(this, cpv)) {
         state = prot_conf.flags.i_state;
-        condition = channel_dispatcher::getIMonLast(this->slotAndSubchannelIndex) >= getITrip();
+        condition = channel_dispatcher::getIMonLast(this->channelAddress) >= getITrip();
         delay = prot_conf.i_delay;
         delay -= PROT_DELAY_CORRECTION;
     } else {
         state = prot_conf.flags.p_state;
-        condition = channel_dispatcher::getUMonLast(this->slotAndSubchannelIndex) * channel_dispatcher::getIMonLast(this->slotAndSubchannelIndex) > channel_dispatcher::getPowerProtectionLevel(this->slotAndSubchannelIndex);
+        condition = channel_dispatcher::getUMonLast(this->channelAddress) * channel_dispatcher::getIMonLast(this->channelAddress) > channel_dispatcher::getPowerProtectionLevel(this->channelAddress);
         delay = prot_conf.p_delay;
     }
 
@@ -600,7 +600,7 @@ void PowerChannel::clearProtectionConf() {
 }
 
 TestResult PowerChannel::getTestResult() {
-    return channel_dispatcher::getTestResult(slotAndSubchannelIndex.slotIndex);
+    return channel_dispatcher::getTestResult(channelAddress.slotIndex);
 }
 
 bool PowerChannel::isTestFailed() {
@@ -612,7 +612,7 @@ bool PowerChannel::isTestOk() {
 }
 
 bool PowerChannel::isOk() {
-    return (channel_dispatcher::isModuleEnabled(slotAndSubchannelIndex.slotIndex) && g_powerIsUp && flags.powerOk && channel_dispatcher::getTestResult(slotAndSubchannelIndex.slotIndex) == TEST_OK && !bp3c::flash_slave::g_bootloaderMode) ||
+    return (channel_dispatcher::isModuleEnabled(channelAddress.slotIndex) && g_powerIsUp && flags.powerOk && channel_dispatcher::getTestResult(channelAddress.slotIndex) == TEST_OK && !bp3c::flash_slave::g_bootloaderMode) ||
     	(bp3c::flash_slave::g_bootloaderMode && bp3c::flash_slave::g_ate && powerChannelIndex == 0);
 }
 
@@ -634,7 +634,7 @@ void PowerChannel::tick() {
         }
 
         if (rpol && isOutputEnabled()) {
-            channel_dispatcher::outputEnable(this->slotAndSubchannelIndex, false, nullptr);
+            channel_dispatcher::outputEnable(this->channelAddress, false, nullptr);
             event_queue::pushChannelEvent(event_queue::EVENT_ERROR_CH_REMOTE_SENSE_REVERSE_POLARITY_DETECTED, powerChannelIndex);
             onProtectionTripped();
         }
@@ -804,7 +804,7 @@ void PowerChannel::updateAllChannels() {
     for (int i = 0; i < CH_NUM; ++i) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.isOk()) {
-            channel.doCalibrationEnable(persist_conf::isChannelCalibrationEnabled(channel.slotAndSubchannelIndex) && channel.isCalibrationExists());
+            channel.doCalibrationEnable(persist_conf::isChannelCalibrationEnabled(channel.channelAddress) && channel.isCalibrationExists());
             channel.setVoltage(channel.u.set);
             channel.setCurrent(channel.i.set);
         }
@@ -816,8 +816,8 @@ void PowerChannel::updateAllChannels() {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.isOk()) {
             bool triggerModeEnabled = channel.flags.outputEnabled &&
-                (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED ||
-                channel_dispatcher::getCurrentTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED) && !channel.isRemoteProgrammingEnabled();
+                (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED ||
+                channel_dispatcher::getCurrentTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED) && !channel.isRemoteProgrammingEnabled();
             
             if (triggerModeEnabled && trigger::g_triggerSource == trigger::SOURCE_IMMEDIATE) {
                 initiateTrigger = true;
@@ -982,16 +982,16 @@ void PowerChannel::syncOutputEnable() {
 
 void PowerChannel::onInhibitedChanged(bool inhibited) {
     int err = 0;
-    int errChannelIndex = -1;
+    int errPowerChannelIndex = -1;
 
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
         PowerChannel &channel = PowerChannel::get(powerChannelIndex);
         if (channel.isOutputEnabled()) {
-            int errorInputVoltageChannelIndex;
-            if (!inhibited && !persist_conf::devConf.outputProtectionMeasureDisabled && channel_dispatcher::isErrorInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, errorInputVoltageChannelIndex)) {
+            int errorInputVoltagePowerChannelIndex;
+            if (!inhibited && !persist_conf::devConf.outputProtectionMeasureDisabled && channel_dispatcher::isErrorInputVoltageDetectedWhenChannellIsOff(channel.channelAddress, errorInputVoltagePowerChannelIndex)) {
                 if (err == 0) {
-                    err = SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + errorInputVoltageChannelIndex;
-                    errChannelIndex = errorInputVoltageChannelIndex;
+                    err = SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + errorInputVoltagePowerChannelIndex;
+                    errPowerChannelIndex = errorInputVoltagePowerChannelIndex;
                 }
 
                 channel.flags.outputEnabled = false;
@@ -1004,7 +1004,7 @@ void PowerChannel::onInhibitedChanged(bool inhibited) {
     executeOutputEnable(inhibited);
 
     if (err != 0) {
-        gui::psuErrorMessage(errChannelIndex, MakeScpiErrorValue(err));
+        gui::psuErrorMessage(errPowerChannelIndex, MakeScpiErrorValue(err));
     }
 }
 
@@ -1032,24 +1032,24 @@ void PowerChannel::doRemoteProgrammingEnable(bool enable) {
     flags.rprogEnabled = enable;
 
     if (enable) {
-		auto limit = channel_dispatcher::getUMaxOvpLimit(this->slotAndSubchannelIndex);
-    	channel_dispatcher::setVoltageLimit(this->slotAndSubchannelIndex, limit);
-    	channel_dispatcher::setVoltage(this->slotAndSubchannelIndex, limit);
-    	channel_dispatcher::setOvpLevel(this->slotAndSubchannelIndex, channel_dispatcher::getUMaxOvpLevel(this->slotAndSubchannelIndex));
-    	channel_dispatcher::setOvpState(this->slotAndSubchannelIndex, 1);
+		auto limit = channel_dispatcher::getUMaxOvpLimit(this->channelAddress);
+    	channel_dispatcher::setVoltageLimit(this->channelAddress, limit);
+    	channel_dispatcher::setVoltage(this->channelAddress, limit);
+    	channel_dispatcher::setOvpLevel(this->channelAddress, channel_dispatcher::getUMaxOvpLevel(this->channelAddress));
+    	channel_dispatcher::setOvpState(this->channelAddress, 1);
 
-        channel_dispatcher::setPowerLimit(this->slotAndSubchannelIndex, channel_dispatcher::getPowerMaxLimit(this->slotAndSubchannelIndex));
+        channel_dispatcher::setPowerLimit(this->channelAddress, channel_dispatcher::getPowerMaxLimit(this->channelAddress));
     } else {
-    	if (channel_dispatcher::getULimit(this->slotAndSubchannelIndex) > channel_dispatcher::getUMaxOvpLimit(this->slotAndSubchannelIndex)) {
-    		channel_dispatcher::setVoltageLimit(this->slotAndSubchannelIndex, channel_dispatcher::getUMaxOvpLimit(this->slotAndSubchannelIndex));
+    	if (channel_dispatcher::getULimit(this->channelAddress) > channel_dispatcher::getUMaxOvpLimit(this->channelAddress)) {
+    		channel_dispatcher::setVoltageLimit(this->channelAddress, channel_dispatcher::getUMaxOvpLimit(this->channelAddress));
     	}
 
-    	if (channel_dispatcher::getUProtectionLevel(this->slotAndSubchannelIndex) > channel_dispatcher::getUMaxOvpLevel(this->slotAndSubchannelIndex)) {
-    		channel_dispatcher::setOvpLevel(this->slotAndSubchannelIndex, channel_dispatcher::getUMaxOvpLevel(this->slotAndSubchannelIndex));
+    	if (channel_dispatcher::getUProtectionLevel(this->channelAddress) > channel_dispatcher::getUMaxOvpLevel(this->channelAddress)) {
+    		channel_dispatcher::setOvpLevel(this->channelAddress, channel_dispatcher::getUMaxOvpLevel(this->channelAddress));
     	}
 
-    	if (channel_dispatcher::getPowerLimit(this->slotAndSubchannelIndex) > channel_dispatcher::getPowerMaxLimit(this->slotAndSubchannelIndex)) {
-    		channel_dispatcher::setPowerLimit(this->slotAndSubchannelIndex, channel_dispatcher::getPowerMaxLimit(this->slotAndSubchannelIndex));
+    	if (channel_dispatcher::getPowerLimit(this->channelAddress) > channel_dispatcher::getPowerMaxLimit(this->channelAddress)) {
+    		channel_dispatcher::setPowerLimit(this->channelAddress, channel_dispatcher::getPowerMaxLimit(this->channelAddress));
     	}
     }
 
@@ -1074,7 +1074,7 @@ void PowerChannel::calibrationEnable(bool enabled) {
     if (enabled != isCalibrationEnabled()) {
         doCalibrationEnable(enabled);
         event_queue::pushChannelEvent((enabled ? event_queue::EVENT_INFO_CH_CALIBRATION_ENABLED : event_queue::EVENT_WARNING_CH_CALIBRATION_DISABLED), powerChannelIndex);
-        persist_conf::saveCalibrationEnabledFlag(slotAndSubchannelIndex, enabled);
+        persist_conf::saveCalibrationEnabledFlag(channelAddress, enabled);
     }
 }
 
@@ -1120,7 +1120,7 @@ void PowerChannel::remoteProgrammingEnable(bool enable) {
             }
             doRemoteProgrammingEnable(enable);
 			if (!enable) {
-				channel_dispatcher::setVoltage(this->slotAndSubchannelIndex, u.min);
+				channel_dispatcher::setVoltage(this->channelAddress, u.min);
 			}
             event_queue::pushChannelEvent((enable ? event_queue::EVENT_INFO_CH_REMOTE_PROG_ENABLED : event_queue::EVENT_INFO_CH_REMOTE_PROG_DISABLED), powerChannelIndex);
         }
@@ -1369,7 +1369,7 @@ void PowerChannel::limitMaxCurrent(MaxCurrentLimitCause cause) {
 
         if (isMaxCurrentLimited()) {
             if (i.limit > ERR_MAX_CURRENT) {
-                channel_dispatcher::setCurrentLimit(this->slotAndSubchannelIndex, ERR_MAX_CURRENT);
+                channel_dispatcher::setCurrentLimit(this->channelAddress, ERR_MAX_CURRENT);
             }
         }
     }
@@ -1398,27 +1398,27 @@ void PowerChannel::setPowerLimit(float limit) {
 }
 
 bool PowerChannel::isVoltageWithinRange(float u) {
-    u = channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_VOLT, u);
-    float min = channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_VOLT, channel_dispatcher::getUMin(this->slotAndSubchannelIndex));
-    float max = channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_VOLT, channel_dispatcher::getUMax(this->slotAndSubchannelIndex));
+    u = channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_VOLT, u);
+    float min = channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_VOLT, channel_dispatcher::getUMin(this->channelAddress));
+    float max = channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_VOLT, channel_dispatcher::getUMax(this->channelAddress));
     return u >= min && u <= max;
 }
 
 bool PowerChannel::isVoltageLimitExceeded(float u) {
-    return channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_VOLT, u) >
-        channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_VOLT, channel_dispatcher::getULimit(this->slotAndSubchannelIndex));
+    return channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_VOLT, u) >
+        channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_VOLT, channel_dispatcher::getULimit(this->channelAddress));
 }
 
 bool PowerChannel::isCurrentWithinRange(float i) {
-    i = channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_AMPER, i);
-    float min =channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_AMPER, channel_dispatcher::getIMin(this->slotAndSubchannelIndex));
-    float max =channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_AMPER, channel_dispatcher::getIMax(this->slotAndSubchannelIndex));
+    i = channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_AMPER, i);
+    float min =channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_AMPER, channel_dispatcher::getIMin(this->channelAddress));
+    float max =channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_AMPER, channel_dispatcher::getIMax(this->channelAddress));
     return i >= min && i <= max;
 }
 
 bool PowerChannel::isCurrentLimitExceeded(float i) {
-    return channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_AMPER, i) >
-        channel_dispatcher::roundChannelValue(this->slotAndSubchannelIndex, UNIT_AMPER, channel_dispatcher::getILimit(this->slotAndSubchannelIndex));
+    return channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_AMPER, i) >
+        channel_dispatcher::roundChannelValue(this->channelAddress, UNIT_AMPER, channel_dispatcher::getILimit(this->channelAddress));
 }
 
 
@@ -1427,7 +1427,7 @@ TriggerMode PowerChannel::getVoltageTriggerMode() {
 }
 
 void PowerChannel::setVoltageTriggerMode(TriggerMode mode) {
-	function_generator::onTriggerModeChanged(slotAndSubchannelIndex, 0, mode, nullptr);
+	function_generator::onTriggerModeChanged(channelAddress, 0, mode, nullptr);
     flags.voltageTriggerMode = mode;
 }
 
@@ -1436,7 +1436,7 @@ TriggerMode PowerChannel::getCurrentTriggerMode() {
 }
 
 void PowerChannel::setCurrentTriggerMode(TriggerMode mode) {
-	function_generator::onTriggerModeChanged(slotAndSubchannelIndex, 1, mode, nullptr);
+	function_generator::onTriggerModeChanged(channelAddress, 1, mode, nullptr);
     flags.currentTriggerMode = mode;
 }
 
@@ -1570,7 +1570,7 @@ const char *PowerChannel::getLabel() {
 
 const char *PowerChannel::getDefaultLabel() {
     static char g_defaultLabel[PowerChannel::CHANNEL_LABEL_MAX_LENGTH + 1];
-    snprintf(g_defaultLabel, PowerChannel::CHANNEL_LABEL_MAX_LENGTH + 1, "%s #%d", channel_dispatcher::getModuleName(slotAndSubchannelIndex.slotIndex), (int)(powerChannelIndex + 1));
+    snprintf(g_defaultLabel, PowerChannel::CHANNEL_LABEL_MAX_LENGTH + 1, "%s #%d", channel_dispatcher::getModuleName(channelAddress.slotIndex), (int)(powerChannelIndex + 1));
     g_defaultLabel[PowerChannel::CHANNEL_LABEL_MAX_LENGTH] = 0;
     return g_defaultLabel;
 }
@@ -1595,32 +1595,32 @@ Unit DisplayValue::getUnit() {
 float DisplayValue::getRange(PowerChannel *channel) {
     if (scale == DISPLAY_VALUE_SCALE_MAXIMUM) {
         if (type == DISPLAY_VALUE_VOLTAGE) {
-            return channel_dispatcher::getUMaxLimit(channel->slotAndSubchannelIndex);
+            return channel_dispatcher::getUMaxLimit(channel->channelAddress);
         }
         if (type == DISPLAY_VALUE_CURRENT) {
-            return channel_dispatcher::getIMaxLimit(channel->slotAndSubchannelIndex);
+            return channel_dispatcher::getIMaxLimit(channel->channelAddress);
         }
-        return channel_dispatcher::getPowerMaxLimit(channel->slotAndSubchannelIndex);
+        return channel_dispatcher::getPowerMaxLimit(channel->channelAddress);
     }
     
     if (scale == DISPLAY_VALUE_SCALE_LIMIT || (scale == DISPLAY_VALUE_SCALE_AUTO && channel->getVoltageTriggerMode() != TRIGGER_MODE_FIXED)) {
         if (type == DISPLAY_VALUE_VOLTAGE) {
-            return channel_dispatcher::getULimit(channel->slotAndSubchannelIndex);
+            return channel_dispatcher::getULimit(channel->channelAddress);
         }
         if (type == DISPLAY_VALUE_CURRENT) {
-            return channel_dispatcher::getILimit(channel->slotAndSubchannelIndex);
+            return channel_dispatcher::getILimit(channel->channelAddress);
         }
-        return channel_dispatcher::getPowerLimit(channel->slotAndSubchannelIndex);
+        return channel_dispatcher::getPowerLimit(channel->channelAddress);
     }
     
     if (scale == DISPLAY_VALUE_SCALE_AUTO) {
         if (type == DISPLAY_VALUE_VOLTAGE) {
-            return channel_dispatcher::getUSet(channel->slotAndSubchannelIndex) * 1.1f;
+            return channel_dispatcher::getUSet(channel->channelAddress) * 1.1f;
         }
         if (type == DISPLAY_VALUE_CURRENT) {
-            return channel_dispatcher::getISet(channel->slotAndSubchannelIndex) * 1.1f;
+            return channel_dispatcher::getISet(channel->channelAddress) * 1.1f;
         }
-        return channel_dispatcher::getUSet(channel->slotAndSubchannelIndex) * channel_dispatcher::getISet(channel->slotAndSubchannelIndex) * 1.1f;
+        return channel_dispatcher::getUSet(channel->channelAddress) * channel_dispatcher::getISet(channel->channelAddress) * 1.1f;
     }
     
     return range;
@@ -1628,12 +1628,12 @@ float DisplayValue::getRange(PowerChannel *channel) {
 
 float DisplayValue::getMaxRange(PowerChannel *channel) {
     if (type == DISPLAY_VALUE_VOLTAGE) {
-        return channel_dispatcher::getUMaxLimit(channel->slotAndSubchannelIndex);
+        return channel_dispatcher::getUMaxLimit(channel->channelAddress);
     }
     if (type == DISPLAY_VALUE_CURRENT) {
-        return channel_dispatcher::getIMaxLimit(channel->slotAndSubchannelIndex);
+        return channel_dispatcher::getIMaxLimit(channel->channelAddress);
     }
-    return channel_dispatcher::getPowerMaxLimit(channel->slotAndSubchannelIndex);
+    return channel_dispatcher::getPowerMaxLimit(channel->channelAddress);
 }
 
 } // namespace psu

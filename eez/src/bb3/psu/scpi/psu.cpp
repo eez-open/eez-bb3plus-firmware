@@ -64,7 +64,7 @@ void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *
     if (CH_NUM > 0) {
         auto &channel = PowerChannel::get(0);
         scpi_psu_context.selectedChannels.numChannels = 1;
-        scpi_psu_context.selectedChannels.channels[0] = channel.slotAndSubchannelIndex;
+        scpi_psu_context.selectedChannels.channels[0] = channel.channelAddress;
     } else {
         scpi_psu_context.selectedChannels.numChannels = 0;
     }

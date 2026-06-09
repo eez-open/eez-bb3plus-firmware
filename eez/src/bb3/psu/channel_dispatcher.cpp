@@ -60,7 +60,7 @@ bool isCouplingTypeAllowed(CouplingType couplingType, int *err) {
 
         for (int i = 0; i < CH_NUM; i++) {
             PowerChannel &channel = PowerChannel::get(i);
-            if (channel.isOk() && channel.slotAndSubchannelIndex.subchannelIndex == 0) {
+            if (channel.isOk() && channel.channelAddress.subchannelIndex == 0) {
                 n++;
             }
         }
@@ -72,7 +72,7 @@ bool isCouplingTypeAllowed(CouplingType couplingType, int *err) {
             return false;
         }
     } else {
-        if (CH_NUM < 2 || PowerChannel::get(0).slotAndSubchannelIndex.slotIndex != 0 || PowerChannel::get(1).slotAndSubchannelIndex.slotIndex != 1) {
+        if (CH_NUM < 2 || PowerChannel::get(0).channelAddress.slotIndex != 0 || PowerChannel::get(1).channelAddress.slotIndex != 1) {
             if (err) {
                 *err = SCPI_ERROR_HARDWARE_MISSING;
             }
@@ -166,14 +166,14 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
 
             list::resetChannelList(channel);
 
-            channel.setVoltage(getUMin(channel.slotAndSubchannelIndex));
+            channel.setVoltage(getUMin(channel.channelAddress));
             channel.setVoltageLimit(MIN(PowerChannel::get(0).getVoltageLimit(), PowerChannel::get(1).getVoltageLimit()));
 
-            channel.setCurrent(getIMin(channel.slotAndSubchannelIndex));
+            channel.setCurrent(getIMin(channel.channelAddress));
             channel.setCurrentLimit(MIN(PowerChannel::get(0).getCurrentLimit(), PowerChannel::get(1).getCurrentLimit()));
 
-            channel.u.triggerLevel = getUMin(channel.slotAndSubchannelIndex);
-            channel.i.triggerLevel = getIMin(channel.slotAndSubchannelIndex);
+            channel.u.triggerLevel = getUMin(channel.channelAddress);
+            channel.i.triggerLevel = getIMin(channel.channelAddress);
 
             channel.prot_conf.flags.u_state = PowerChannel::get(0).prot_conf.flags.u_state || PowerChannel::get(1).prot_conf.flags.u_state ? 1 : 0;
             if (channel.params.features & CH_FEATURE_HW_OVP) {
@@ -210,8 +210,8 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
             channel.resetHistory();
         }
 
-        if (persist_conf::isMaxView() && persist_conf::getMaxSlotIndex() == PowerChannel::get(1).slotAndSubchannelIndex.slotIndex) {
-            persist_conf::setMaxSlotIndex(PowerChannel::get(0).slotAndSubchannelIndex.slotIndex);
+        if (persist_conf::isMaxView() && persist_conf::getMaxSlotIndex() == PowerChannel::get(1).channelAddress.slotIndex) {
+            persist_conf::setMaxSlotIndex(PowerChannel::get(0).channelAddress.slotIndex);
         }
 
         // disable tracking if only 1 channel left in tracking mode
@@ -320,8 +320,8 @@ void setTrackingChannels(uint16_t trackingEnabled) {
             for (int i = 0; i < CH_NUM; i++) {
                 PowerChannel &trackingChannel = PowerChannel::get(i);
                 if (trackingChannel.flags.trackingEnabled) {
-                    uMin = MAX(uMin, getUMin(trackingChannel.slotAndSubchannelIndex));
-                    iMin = MAX(iMin, getIMin(trackingChannel.slotAndSubchannelIndex));
+                    uMin = MAX(uMin, getUMin(trackingChannel.channelAddress));
+                    iMin = MAX(iMin, getIMin(trackingChannel.channelAddress));
                     
                     voltageLimit = MIN(voltageLimit, trackingChannel.getVoltageLimit());
                     currentLimit = MIN(currentLimit, trackingChannel.getCurrentLimit());
@@ -372,11 +372,11 @@ void setTrackingChannels(uint16_t trackingEnabled) {
 
                     list::resetChannelList(trackingChannel);
 
-                    trackingChannel.setVoltage(MAX(uMin, getUMin(trackingChannel.slotAndSubchannelIndex)));
-                    trackingChannel.setVoltageLimit(MAX(voltageLimit, getUMin(trackingChannel.slotAndSubchannelIndex)));
+                    trackingChannel.setVoltage(MAX(uMin, getUMin(trackingChannel.channelAddress)));
+                    trackingChannel.setVoltageLimit(MAX(voltageLimit, getUMin(trackingChannel.channelAddress)));
 
-                    trackingChannel.setCurrent(MAX(iMin, getIMin(trackingChannel.slotAndSubchannelIndex)));
-                    trackingChannel.setCurrentLimit(MAX(currentLimit, getIMin(trackingChannel.slotAndSubchannelIndex)));
+                    trackingChannel.setCurrent(MAX(iMin, getIMin(trackingChannel.channelAddress)));
+                    trackingChannel.setCurrentLimit(MAX(currentLimit, getIMin(trackingChannel.channelAddress)));
 
                     trackingChannel.u.triggerLevel = uDef;
                     trackingChannel.i.triggerLevel = iDef;
@@ -429,9 +429,9 @@ float roundTrackingValuePrecision(Unit unit, float value) {
     return roundPrec(value, getTrackingValuePrecision(unit, value));
 }
 
-float getPowerMinLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getPowerMinLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerMinLimit(subchannelIndex);
 }
 
@@ -445,7 +445,7 @@ void syncOutputEnable() {
 
 bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err) {
     if (enable != channel.isOutputEnabled()) {
-        bool triggerModeEnabled = getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED || getCurrentTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED;
+        bool triggerModeEnabled = getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED || getCurrentTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED;
 
         if (channel.isOutputEnabled()) {
             if (calibration::isChannelCalibrating(channel)) {
@@ -461,14 +461,14 @@ bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort
         } else {
             int powerChannelIndex;
 
-            if (isTripped(channel.slotAndSubchannelIndex, powerChannelIndex)) {
+            if (isTripped(channel.channelAddress, powerChannelIndex)) {
                 if (err) {
                     *err = SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
                 }
                 return false;
             }
 
-            if (!persist_conf::devConf.outputProtectionMeasureDisabled && isErrorInputVoltageDetectedWhenChannellIsOff(channel.slotAndSubchannelIndex, powerChannelIndex)) {
+            if (!persist_conf::devConf.outputProtectionMeasureDisabled && isErrorInputVoltageDetectedWhenChannellIsOff(channel.channelAddress, powerChannelIndex)) {
                 if (err) {
                     *err = SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + powerChannelIndex;
                 }
@@ -505,7 +505,7 @@ bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
     } else {
         for (int i = 0; i < numChannels; i++) {
             PowerChannel &channel = PowerChannel::get(channels[i]);
-            outputEnableOnNextSync(channel.slotAndSubchannelIndex, enable);
+            outputEnableOnNextSync(channel.channelAddress, enable);
         }
         syncOutputEnable();
     }
@@ -517,7 +517,7 @@ void disableOutputForAllChannels() {
     for (int i = 0; i < CH_NUM; i++) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.isOutputEnabled()) {
-            outputEnableOnNextSync(channel.slotAndSubchannelIndex, false);
+            outputEnableOnNextSync(channel.channelAddress, false);
         }
     }
 
@@ -528,7 +528,7 @@ void disableOutputForAllTrackingChannels() {
     for (int i = 0; i < CH_NUM; i++) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.flags.trackingEnabled && channel.isOutputEnabled()) {
-            outputEnableOnNextSync(channel.slotAndSubchannelIndex, false);
+            outputEnableOnNextSync(channel.channelAddress, false);
         }
     }
 
@@ -603,64 +603,64 @@ void setOtpDelay(int sensor, float delay) {
     }
 }
 
-float *getDwellList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getDwellList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+float *getDwellList(ChannelAddress channelAddress, uint16_t *listLength) {
+    return list::getDwellList(*PowerChannel::getBySlotIndex(channelAddress), listLength);
 }
 
-float *getVoltageList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getVoltageList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+float *getVoltageList(ChannelAddress channelAddress, uint16_t *listLength) {
+    return list::getVoltageList(*PowerChannel::getBySlotIndex(channelAddress), listLength);
 }
 
-float *getCurrentList(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t *listLength) {
-    return list::getCurrentList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), listLength);
+float *getCurrentList(ChannelAddress channelAddress, uint16_t *listLength) {
+    return list::getCurrentList(*PowerChannel::getBySlotIndex(channelAddress), listLength);
 }
 
-uint16_t getListCount(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::getListCount(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+uint16_t getListCount(ChannelAddress channelAddress) {
+    return list::getListCount(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool isListEmpty(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::isListEmpty(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool isListEmpty(ChannelAddress channelAddress) {
+    return list::isListEmpty(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool areListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool areListLengthsEquivalent(ChannelAddress channelAddress) {
+    return list::areListLengthsEquivalent(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool areVoltageAndDwellListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areVoltageAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool areVoltageAndDwellListLengthsEquivalent(ChannelAddress channelAddress) {
+    return list::areVoltageAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool areCurrentAndDwellListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areCurrentAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool areCurrentAndDwellListLengthsEquivalent(ChannelAddress channelAddress) {
+    return list::areCurrentAndDwellListLengthsEquivalent(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool areVoltageAndCurrentListLengthsEquivalent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::areVoltageAndCurrentListLengthsEquivalent(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool areVoltageAndCurrentListLengthsEquivalent(ChannelAddress channelAddress) {
+    return list::areVoltageAndCurrentListLengthsEquivalent(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-void resetChannelList(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    list::resetChannelList(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+void resetChannelList(ChannelAddress channelAddress) {
+    list::resetChannelList(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-void executionStartList(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    list::executionStart(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+void executionStartList(ChannelAddress channelAddress) {
+    list::executionStart(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-int maxListsSize(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::maxListsSize(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+int maxListsSize(ChannelAddress channelAddress) {
+    return list::maxListsSize(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool setListValue(SlotAndSubchannelIndex slotAndSubchannelIndex, int16_t it, int *err) {
-    return list::setListValue(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), it, err);
+bool setListValue(ChannelAddress channelAddress, int16_t it, int *err) {
+    return list::setListValue(*PowerChannel::getBySlotIndex(channelAddress), it, err);
 }
 
-bool isListActive(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return list::isActive(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex));
+bool isListActive(ChannelAddress channelAddress) {
+    return list::isActive(*PowerChannel::getBySlotIndex(channelAddress));
 }
 
-bool getCurrentDwellTime(SlotAndSubchannelIndex slotAndSubchannelIndex, int32_t &remaining, uint32_t &total) {
-    return list::getCurrentDwellTime(*PowerChannel::getBySlotIndex(slotAndSubchannelIndex), remaining, total);
+bool getCurrentDwellTime(ChannelAddress channelAddress, int32_t &remaining, uint32_t &total) {
+    return list::getCurrentDwellTime(*PowerChannel::getBySlotIndex(channelAddress), remaining, total);
 }
 
 const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
@@ -668,24 +668,24 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
     PowerChannel &dstChannel = PowerChannel::get(dstChannelIndex);
 
     float voltageLimit;
-    if (srcChannel.u.limit < channel_dispatcher::getUMaxLimit(dstChannel.slotAndSubchannelIndex)) {
+    if (srcChannel.u.limit < channel_dispatcher::getUMaxLimit(dstChannel.channelAddress)) {
         voltageLimit = srcChannel.u.limit;
     } else {
-        voltageLimit = channel_dispatcher::getUMaxLimit(dstChannel.slotAndSubchannelIndex);
+        voltageLimit = channel_dispatcher::getUMaxLimit(dstChannel.channelAddress);
     }
 
     float currentLimit;
-    if (srcChannel.i.limit < channel_dispatcher::getIMaxLimit(dstChannel.slotAndSubchannelIndex)) {
+    if (srcChannel.i.limit < channel_dispatcher::getIMaxLimit(dstChannel.channelAddress)) {
         currentLimit = srcChannel.i.limit;
     } else {
-        currentLimit = channel_dispatcher::getIMaxLimit(dstChannel.slotAndSubchannelIndex);
+        currentLimit = channel_dispatcher::getIMaxLimit(dstChannel.channelAddress);
     }
 
     float powerLimit;
-    if (srcChannel.p_limit < channel_dispatcher::getPowerMaxLimit(dstChannel.slotAndSubchannelIndex)) {
+    if (srcChannel.p_limit < channel_dispatcher::getPowerMaxLimit(dstChannel.channelAddress)) {
         powerLimit = srcChannel.p_limit;
     } else {
-        powerLimit = channel_dispatcher::getPowerMaxLimit(dstChannel.slotAndSubchannelIndex);
+        powerLimit = channel_dispatcher::getPowerMaxLimit(dstChannel.channelAddress);
     }
 
     if (srcChannel.getUSet() > voltageLimit) {
@@ -718,7 +718,7 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
     float *voltageList = list::getVoltageList(srcChannel, &voltageListLength);
 
     for (int i = 0; i < voltageListLength; i++) {
-        if (voltageList[i] > channel_dispatcher::getUMaxLimit(dstChannel.slotAndSubchannelIndex)) {
+        if (voltageList[i] > channel_dispatcher::getUMaxLimit(dstChannel.channelAddress)) {
             return "Voltage list value overflow.";
         }
     }
@@ -727,7 +727,7 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
     float *currentList = list::getCurrentList(srcChannel, &currentListLength);
 
     for (int i = 0; i < currentListLength; i++) {
-        if (currentList[i] > channel_dispatcher::getIMaxLimit(dstChannel.slotAndSubchannelIndex)) {
+        if (currentList[i] > channel_dispatcher::getIMaxLimit(dstChannel.channelAddress)) {
             return "Current list value overflow.";
         }
     }
@@ -737,63 +737,63 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
         return nullptr;
     }
 
-    channel_dispatcher::outputEnable(dstChannel.slotAndSubchannelIndex, false, nullptr);
+    channel_dispatcher::outputEnable(dstChannel.channelAddress, false, nullptr);
 
-    channel_dispatcher::setVoltage(dstChannel.slotAndSubchannelIndex, srcChannel.getUSet());
-    channel_dispatcher::setVoltageStep(dstChannel.slotAndSubchannelIndex, srcChannel.u.step);
-    channel_dispatcher::setVoltageLimit(dstChannel.slotAndSubchannelIndex, voltageLimit);
+    channel_dispatcher::setVoltage(dstChannel.channelAddress, srcChannel.getUSet());
+    channel_dispatcher::setVoltageStep(dstChannel.channelAddress, srcChannel.u.step);
+    channel_dispatcher::setVoltageLimit(dstChannel.channelAddress, voltageLimit);
 
-    channel_dispatcher::setCurrent(dstChannel.slotAndSubchannelIndex, srcChannel.getISet());
-    channel_dispatcher::setCurrentStep(dstChannel.slotAndSubchannelIndex, srcChannel.i.step);
-    channel_dispatcher::setCurrentLimit(dstChannel.slotAndSubchannelIndex, currentLimit);
+    channel_dispatcher::setCurrent(dstChannel.channelAddress, srcChannel.getISet());
+    channel_dispatcher::setCurrentStep(dstChannel.channelAddress, srcChannel.i.step);
+    channel_dispatcher::setCurrentLimit(dstChannel.channelAddress, currentLimit);
 
-    channel_dispatcher::setPowerLimit(dstChannel.slotAndSubchannelIndex, powerLimit);
+    channel_dispatcher::setPowerLimit(dstChannel.channelAddress, powerLimit);
 
-    channel_dispatcher::setOvpParameters(dstChannel.slotAndSubchannelIndex, srcChannel.prot_conf.flags.u_state, srcChannel.prot_conf.flags.u_type, srcChannel.prot_conf.u_level, srcChannel.prot_conf.u_delay);
-    channel_dispatcher::setOcpParameters(dstChannel.slotAndSubchannelIndex, srcChannel.prot_conf.flags.i_state, srcChannel.prot_conf.i_delay);
-    channel_dispatcher::setOppParameters(dstChannel.slotAndSubchannelIndex, srcChannel.prot_conf.flags.p_state, srcChannel.prot_conf.p_level, srcChannel.prot_conf.p_delay);
+    channel_dispatcher::setOvpParameters(dstChannel.channelAddress, srcChannel.prot_conf.flags.u_state, srcChannel.prot_conf.flags.u_type, srcChannel.prot_conf.u_level, srcChannel.prot_conf.u_delay);
+    channel_dispatcher::setOcpParameters(dstChannel.channelAddress, srcChannel.prot_conf.flags.i_state, srcChannel.prot_conf.i_delay);
+    channel_dispatcher::setOppParameters(dstChannel.channelAddress, srcChannel.prot_conf.flags.p_state, srcChannel.prot_conf.p_level, srcChannel.prot_conf.p_delay);
 
 #ifdef EEZ_PLATFORM_SIMULATOR
-    channel_dispatcher::setLoadEnabled(dstChannel.slotAndSubchannelIndex, srcChannel.simulator.load_enabled);
-    channel_dispatcher::setLoad(dstChannel.slotAndSubchannelIndex, srcChannel.simulator.load);
+    channel_dispatcher::setLoadEnabled(dstChannel.channelAddress, srcChannel.simulator.load_enabled);
+    channel_dispatcher::setLoad(dstChannel.channelAddress, srcChannel.simulator.load);
 #endif
 
-    channel_dispatcher::remoteSensingEnable(dstChannel.slotAndSubchannelIndex, srcChannel.flags.senseEnabled);
+    channel_dispatcher::remoteSensingEnable(dstChannel.channelAddress, srcChannel.flags.senseEnabled);
 
     if (dstChannel.params.features & CH_FEATURE_RPROG) {
         dstChannel.flags.rprogEnabled = srcChannel.flags.rprogEnabled;
     }
 
-    channel_dispatcher::setDisplayViewSettings(dstChannel.slotAndSubchannelIndex, srcChannel.displayValues, srcChannel.ytViewRate);
+    channel_dispatcher::setDisplayViewSettings(dstChannel.channelAddress, srcChannel.displayValues, srcChannel.ytViewRate);
 
-    channel_dispatcher::setVoltageTriggerMode(dstChannel.slotAndSubchannelIndex, (TriggerMode)srcChannel.flags.voltageTriggerMode);
-    channel_dispatcher::setCurrentTriggerMode(dstChannel.slotAndSubchannelIndex, (TriggerMode)srcChannel.flags.currentTriggerMode);
-    channel_dispatcher::setTriggerOutputState(dstChannel.slotAndSubchannelIndex, srcChannel.flags.triggerOutputState);
-    channel_dispatcher::setTriggerOnListStop(dstChannel.slotAndSubchannelIndex, (TriggerOnListStop)srcChannel.flags.triggerOnListStop);
+    channel_dispatcher::setVoltageTriggerMode(dstChannel.channelAddress, (TriggerMode)srcChannel.flags.voltageTriggerMode);
+    channel_dispatcher::setCurrentTriggerMode(dstChannel.channelAddress, (TriggerMode)srcChannel.flags.currentTriggerMode);
+    channel_dispatcher::setTriggerOutputState(dstChannel.channelAddress, srcChannel.flags.triggerOutputState);
+    channel_dispatcher::setTriggerOnListStop(dstChannel.channelAddress, (TriggerOnListStop)srcChannel.flags.triggerOnListStop);
 
-    channel_dispatcher::setTriggerVoltage(dstChannel.slotAndSubchannelIndex, srcChannel.u.triggerLevel);
-    channel_dispatcher::setTriggerCurrent(dstChannel.slotAndSubchannelIndex, srcChannel.i.triggerLevel);
+    channel_dispatcher::setTriggerVoltage(dstChannel.channelAddress, srcChannel.u.triggerLevel);
+    channel_dispatcher::setTriggerCurrent(dstChannel.channelAddress, srcChannel.i.triggerLevel);
 
-    channel_dispatcher::setVoltageRampDuration(dstChannel.slotAndSubchannelIndex, srcChannel.u.rampDuration);
-    channel_dispatcher::setCurrentRampDuration(dstChannel.slotAndSubchannelIndex, srcChannel.i.rampDuration);
+    channel_dispatcher::setVoltageRampDuration(dstChannel.channelAddress, srcChannel.u.rampDuration);
+    channel_dispatcher::setCurrentRampDuration(dstChannel.channelAddress, srcChannel.i.rampDuration);
 
-    channel_dispatcher::setOutputDelayDuration(dstChannel.slotAndSubchannelIndex, srcChannel.outputDelayDuration);
+    channel_dispatcher::setOutputDelayDuration(dstChannel.channelAddress, srcChannel.outputDelayDuration);
 
-    channel_dispatcher::setListCount(dstChannel.slotAndSubchannelIndex, list::getListCount(srcChannel));
+    channel_dispatcher::setListCount(dstChannel.channelAddress, list::getListCount(srcChannel));
 
-    channel_dispatcher::setCurrentRangeSelectionMode(dstChannel.slotAndSubchannelIndex, (CurrentRangeSelectionMode)srcChannel.flags.currentRangeSelectionMode);
-    channel_dispatcher::enableAutoSelectCurrentRange(dstChannel.slotAndSubchannelIndex, srcChannel.flags.autoSelectCurrentRange);
+    channel_dispatcher::setCurrentRangeSelectionMode(dstChannel.channelAddress, (CurrentRangeSelectionMode)srcChannel.flags.currentRangeSelectionMode);
+    channel_dispatcher::enableAutoSelectCurrentRange(dstChannel.channelAddress, srcChannel.flags.autoSelectCurrentRange);
 
-    channel_dispatcher::setDwellList(dstChannel.slotAndSubchannelIndex, dwellList, dwellListLength);
-    channel_dispatcher::setVoltageList(dstChannel.slotAndSubchannelIndex, voltageList, voltageListLength);
-    channel_dispatcher::setCurrentList(dstChannel.slotAndSubchannelIndex, currentList, currentListLength);
+    channel_dispatcher::setDwellList(dstChannel.channelAddress, dwellList, dwellListLength);
+    channel_dispatcher::setVoltageList(dstChannel.channelAddress, voltageList, voltageListLength);
+    channel_dispatcher::setCurrentList(dstChannel.channelAddress, currentList, currentListLength);
 
     if (srcChannel.flags.voltageTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-        function_generator::copyTo(srcChannel.slotAndSubchannelIndex.slotIndex, srcChannel.slotAndSubchannelIndex.subchannelIndex, dstChannel.slotAndSubchannelIndex.slotIndex, dstChannel.slotAndSubchannelIndex.subchannelIndex, 0);
+        function_generator::copyTo(srcChannel.channelAddress.slotIndex, srcChannel.channelAddress.subchannelIndex, dstChannel.channelAddress.slotIndex, dstChannel.channelAddress.subchannelIndex, 0);
     }
 
     if (srcChannel.flags.currentTriggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-        function_generator::copyTo(srcChannel.slotAndSubchannelIndex.slotIndex, srcChannel.slotAndSubchannelIndex.subchannelIndex, dstChannel.slotAndSubchannelIndex.slotIndex, dstChannel.slotAndSubchannelIndex.subchannelIndex, 1);
+        function_generator::copyTo(srcChannel.channelAddress.slotIndex, srcChannel.channelAddress.subchannelIndex, dstChannel.channelAddress.slotIndex, dstChannel.channelAddress.subchannelIndex, 1);
     }
 
     return nullptr;
@@ -802,17 +802,17 @@ const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex) {
 ////////////////////////////////////////////////////////////////////////////////
 // Direct read/write accessors for power channel state, see comment in header.
 ////////////////////////////////////////////////////////////////////////////////
-bool isPowerChannel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return PowerChannel::getBySlotIndex(slotAndSubchannelIndex) != nullptr;
+bool isPowerChannel(ChannelAddress channelAddress) {
+    return PowerChannel::getBySlotIndex(channelAddress) != nullptr;
 }
 
-bool getSlotAndSubchannelIndexFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex) {
+bool getChannelAddressFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex) {
     if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         return false;
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    slotIndex = channel.slotAndSubchannelIndex.slotIndex;
-    subchannelIndex = channel.slotAndSubchannelIndex.subchannelIndex;
+    slotIndex = channel.channelAddress.slotIndex;
+    subchannelIndex = channel.channelAddress.subchannelIndex;
     return true;
 }
 
@@ -821,124 +821,124 @@ bool getSlotAndSubchannelIndexFromPowerChannelIndex(int powerChannelIndex, int &
 // Implemented in the power modules (DCM220, DCM224, DCP405) but not in any other module.
 ////////////////////////////////////////////////////////////////////////////////
 
-bool isTrackingAllowed(SlotAndSubchannelIndex slotAndSubchannelIndex, CouplingType couplingType, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isTrackingAllowed(ChannelAddress channelAddress, CouplingType couplingType, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isTrackingAllowed(subchannelIndex, couplingType, err);
 }
 
-float getValuePrecision(SlotAndSubchannelIndex slotAndSubchannelIndex, Unit unit, float value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getValuePrecision(ChannelAddress channelAddress, Unit unit, float value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getValuePrecision(subchannelIndex, unit, value);
 }
 
-float roundChannelValue(SlotAndSubchannelIndex slotAndSubchannelIndex, Unit unit, float value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float roundChannelValue(ChannelAddress channelAddress, Unit unit, float value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->roundChannelValue(subchannelIndex, unit, value);
 }
 
-float getUSet(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUSet(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUSet(subchannelIndex);
 }
 
-float getUMon(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMon(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMon(subchannelIndex);
 }
 
-float getUMonLast(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMonLast(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMonLast(subchannelIndex);
 }
 
-float getUMonDac(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMonDac(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMonDac(subchannelIndex);
 }
 
-float getUMonDacLast(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMonDacLast(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMonDacLast(subchannelIndex);
 }
 
-float getUMonAdc(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMonAdc(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMonAdc(subchannelIndex);
 }
 
-float getIMonAdc(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMonAdc(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMonAdc(subchannelIndex);
 }
 
-float getULimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getULimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getULimit(subchannelIndex);
 }
 
-float getUMaxLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMaxLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMaxLimit(subchannelIndex);
 }
 
-float getUMin(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMin(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMin(subchannelIndex);
 }
 
-float getUDef(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUDef(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUDef(subchannelIndex);
 }
 
-float getUMax(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMax(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMax(subchannelIndex);
 }
 
-float getUMaxOvpLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMaxOvpLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMaxOvpLimit(subchannelIndex);
 }
 
-float getUMaxOvpLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUMaxOvpLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUMaxOvpLevel(subchannelIndex);
 }
 
-float getUProtectionLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getUProtectionLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getUProtectionLevel(subchannelIndex);
 }
 
 static float g_setVoltageValues[CH_MAX];
 void setVoltageInPsuThread(int powerChannelIndex) {
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageValues[powerChannelIndex]);
+    g_slots[channel.channelAddress.slotIndex]->setVoltageEx(channel.channelAddress.subchannelIndex, g_setVoltageValues[powerChannelIndex]);
 }
 
-void setVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float voltage) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setVoltage(ChannelAddress channelAddress, float voltage) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         g_setVoltageValues[channel->powerChannelIndex] = voltage;
         sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE, channel->powerChannelIndex);
@@ -947,22 +947,22 @@ void setVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float voltage) {
     g_slots[slotIndex]->setVoltageEx(subchannelIndex, voltage);
 }
 
-void setVoltageStep(SlotAndSubchannelIndex slotAndSubchannelIndex, float voltageStep) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltageStep(ChannelAddress channelAddress, float voltageStep) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltageStep(subchannelIndex, voltageStep);
 }
 
 static float g_setVoltageLimitValues[CH_MAX];
 void setVoltageLimitInPsuThread(int powerChannelIndex) {
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setVoltageLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setVoltageLimitValues[powerChannelIndex]);
+    g_slots[channel.channelAddress.slotIndex]->setVoltageLimit(channel.channelAddress.subchannelIndex, g_setVoltageLimitValues[powerChannelIndex]);
 }
 
-void setVoltageLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setVoltageLimit(ChannelAddress channelAddress, float limit) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         g_setVoltageLimitValues[channel->powerChannelIndex] = limit;
         sendMessageToPsu(PSU_MESSAGE_SET_VOLTAGE_LIMIT, channel->powerChannelIndex);
@@ -971,100 +971,100 @@ void setVoltageLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit)
     g_slots[slotIndex]->setVoltageLimit(subchannelIndex, limit);
 }
 
-void setOvpParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int state, int type, float level, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOvpParameters(ChannelAddress channelAddress, int state, int type, float level, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOvpParameters(subchannelIndex, state, type, level, delay);
 }
 
-void setOvpState(SlotAndSubchannelIndex slotAndSubchannelIndex, int state) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOvpState(ChannelAddress channelAddress, int state) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOvpState(subchannelIndex, state);
 }
 
-void setOvpType(SlotAndSubchannelIndex slotAndSubchannelIndex, int type) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOvpType(ChannelAddress channelAddress, int type) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOvpType(subchannelIndex, type);
 }
 
-void setOvpLevel(SlotAndSubchannelIndex slotAndSubchannelIndex, float level) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOvpLevel(ChannelAddress channelAddress, float level) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOvpLevel(subchannelIndex, level);
 }
 
-void setOvpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOvpDelay(ChannelAddress channelAddress, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOvpDelay(subchannelIndex, delay);
 }
 
-float getISet(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getISet(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getISet(subchannelIndex);
 }
 
-float getIMon(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMon(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMon(subchannelIndex);
 }
 
-float getIMonLast(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMonLast(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMonLast(subchannelIndex);
 }
 
-float getIMonDac(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMonDac(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMonDac(subchannelIndex);
 }
 
-float getILimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getILimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getILimit(subchannelIndex);
 }
 
-float getIMaxLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMaxLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMaxLimit(subchannelIndex);
 }
 
-float getIMin(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMin(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMin(subchannelIndex);
 }
 
-float getIDef(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIDef(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIDef(subchannelIndex);
 }
 
-float getIMax(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getIMax(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getIMax(subchannelIndex);
 }
 
 static float g_setCurrentValues[CH_MAX];
 void setCurrentInPsuThread(int powerChannelIndex) {
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentEx(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentValues[powerChannelIndex]);
+    g_slots[channel.channelAddress.slotIndex]->setCurrentEx(channel.channelAddress.subchannelIndex, g_setCurrentValues[powerChannelIndex]);
 }
 
-void setCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float current) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setCurrent(ChannelAddress channelAddress, float current) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         g_setCurrentValues[channel->powerChannelIndex] = current;
         sendMessageToPsu(PSU_MESSAGE_SET_CURRENT, channel->powerChannelIndex);
@@ -1073,22 +1073,22 @@ void setCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float current) {
     g_slots[slotIndex]->setCurrentEx(subchannelIndex, current);
 }
 
-void setCurrentStep(SlotAndSubchannelIndex slotAndSubchannelIndex, float currentStep) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentStep(ChannelAddress channelAddress, float currentStep) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentStep(subchannelIndex, currentStep);
 }
 
 static float g_setCurrentLimitValues[CH_MAX];
 void setCurrentLimitInPsuThread(int powerChannelIndex) {
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_slots[channel.slotAndSubchannelIndex.slotIndex]->setCurrentLimit(channel.slotAndSubchannelIndex.subchannelIndex, g_setCurrentLimitValues[powerChannelIndex]);
+    g_slots[channel.channelAddress.slotIndex]->setCurrentLimit(channel.channelAddress.subchannelIndex, g_setCurrentLimitValues[powerChannelIndex]);
 }
 
-void setCurrentLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setCurrentLimit(ChannelAddress channelAddress, float limit) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         g_setCurrentLimitValues[channel->powerChannelIndex] = limit;
         sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_LIMIT, channel->powerChannelIndex);
@@ -1097,130 +1097,130 @@ void setCurrentLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit)
     g_slots[slotIndex]->setCurrentLimit(subchannelIndex, limit);
 }
 
-void setOcpParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int state, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOcpParameters(ChannelAddress channelAddress, int state, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOcpParameters(subchannelIndex, state, delay);
 }
 
-void setOcpState(SlotAndSubchannelIndex slotAndSubchannelIndex, int state) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOcpState(ChannelAddress channelAddress, int state) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOcpState(subchannelIndex, state);
 }
 
-void setOcpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOcpDelay(ChannelAddress channelAddress, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOcpDelay(subchannelIndex, delay);
 }
 
-float getPowerLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getPowerLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerLimit(subchannelIndex);
 }
 
-float getPowerMaxLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getPowerMaxLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerMaxLimit(subchannelIndex);
 }
 
-float getPowerDefaultLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getPowerDefaultLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerDefaultLimit(subchannelIndex);
 }
 
-float getPowerProtectionLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getPowerProtectionLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerProtectionLevel(subchannelIndex);
 }
 
-void setPowerLimit(SlotAndSubchannelIndex slotAndSubchannelIndex, float limit) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setPowerLimit(ChannelAddress channelAddress, float limit) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setPowerLimit(subchannelIndex, limit);
 }
 
-float getOppLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOppLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppLevel(subchannelIndex);
 }
 
-float getOppMinLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOppMinLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppMinLevel(subchannelIndex);
 }
 
-float getOppMaxLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOppMaxLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppMaxLevel(subchannelIndex);
 }
 
-float getOppDefaultLevel(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOppDefaultLevel(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppDefaultLevel(subchannelIndex);
 }
 
-void setOppParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int state, float level, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOppParameters(ChannelAddress channelAddress, int state, float level, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOppParameters(subchannelIndex, state, level, delay);
 }
 
-void setOppState(SlotAndSubchannelIndex slotAndSubchannelIndex, int state) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOppState(ChannelAddress channelAddress, int state) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOppState(subchannelIndex, state);
 }
 
-void setOppLevel(SlotAndSubchannelIndex slotAndSubchannelIndex, float level) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOppLevel(ChannelAddress channelAddress, float level) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOppLevel(subchannelIndex, level);
 }
 
-void setOppDelay(SlotAndSubchannelIndex slotAndSubchannelIndex, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOppDelay(ChannelAddress channelAddress, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOppDelay(subchannelIndex, delay);
 }
 
-void setVoltageRampDuration(SlotAndSubchannelIndex slotAndSubchannelIndex, float duration) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltageRampDuration(ChannelAddress channelAddress, float duration) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltageRampDuration(subchannelIndex, duration);
 }
 
-void setCurrentRampDuration(SlotAndSubchannelIndex slotAndSubchannelIndex, float duration) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentRampDuration(ChannelAddress channelAddress, float duration) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentRampDuration(subchannelIndex, duration);
 }
 
-void setOutputDelayDuration(SlotAndSubchannelIndex slotAndSubchannelIndex, float duration) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOutputDelayDuration(ChannelAddress channelAddress, float duration) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOutputDelayDuration(subchannelIndex, duration);
 }
 
-void outputEnableOnNextSync(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void outputEnableOnNextSync(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->outputEnableOnNextSync(subchannelIndex, enable);
 }
 
-void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void calibrationEnable(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_CALIBRATION_ENABLE, (channel->powerChannelIndex << 8) | (enable ? 1 : 0));
         return;
@@ -1228,10 +1228,10 @@ void calibrationEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabl
     g_slots[slotIndex]->calibrationEnable(subchannelIndex, enable);
 }
 
-void remoteSensingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void remoteSensingEnable(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_REMOTE_SENSING_EANBLE, (channel->powerChannelIndex << 8) | (enable ? 1 : 0));
         return;
@@ -1239,202 +1239,202 @@ void remoteSensingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool ena
     g_slots[slotIndex]->remoteSensingEnable(subchannelIndex, enable);
 }
 
-void remoteProgrammingEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void remoteProgrammingEnable(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->remoteProgrammingEnable(subchannelIndex, enable);
 }
 
-bool isTripped(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isTripped(ChannelAddress channelAddress, int &powerChannelIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isTripped(subchannelIndex, powerChannelIndex);
 }
 
-bool isSignificantInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isSignificantInputVoltageDetectedWhenChannellIsOff(ChannelAddress channelAddress, int &powerChannelIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isSignificantInputVoltageDetectedWhenChannellIsOff(subchannelIndex, powerChannelIndex);
 }
 
-bool isErrorInputVoltageDetectedWhenChannellIsOff(SlotAndSubchannelIndex slotAndSubchannelIndex, int &powerChannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isErrorInputVoltageDetectedWhenChannellIsOff(ChannelAddress channelAddress, int &powerChannelIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isErrorInputVoltageDetectedWhenChannellIsOff(subchannelIndex, powerChannelIndex);
 }
 
-void clearProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void clearProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->clearProtection(subchannelIndex);
 }
 
-void clearOvpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void clearOvpProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->clearOvpProtection(subchannelIndex);
 }
 
-void clearOcpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void clearOcpProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->clearOcpProtection(subchannelIndex);
 }
 
-void clearOppProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void clearOppProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->clearOppProtection(subchannelIndex);
 }
 
-void clearOtpProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void clearOtpProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->clearOtpProtection(subchannelIndex);
 }
 
-void disableProtection(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void disableProtection(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->disableProtection(subchannelIndex);
 }
 
-bool isOvpTripped(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOvpTripped(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOvpTripped(subchannelIndex);
 }
 
-bool isOcpTripped(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOcpTripped(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOcpTripped(subchannelIndex);
 }
 
-bool isOppTripped(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOppTripped(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOppTripped(subchannelIndex);
 }
 
-bool isOtpTripped(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOtpTripped(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOtpTripped(subchannelIndex);
 }
 
-void setOtpParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int state, float level, float delay) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setOtpParameters(ChannelAddress channelAddress, int state, float level, float delay) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setOtpParameters(subchannelIndex, state, level, delay);
 }
 
-void setDisplayViewSettings(SlotAndSubchannelIndex slotAndSubchannelIndex, DisplayValue *displayValues, float ytViewRate) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setDisplayViewSettings(ChannelAddress channelAddress, DisplayValue *displayValues, float ytViewRate) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setDisplayViewSettings(subchannelIndex, displayValues, ytViewRate);
 }
 
-TriggerMode getVoltageTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+TriggerMode getVoltageTriggerMode(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageTriggerMode(subchannelIndex);
 }
 
-void setVoltageTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, TriggerMode mode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltageTriggerMode(ChannelAddress channelAddress, TriggerMode mode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltageTriggerMode(subchannelIndex, mode);
 }
 
-TriggerMode getCurrentTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+TriggerMode getCurrentTriggerMode(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentTriggerMode(subchannelIndex);
 }
 
-void setCurrentTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, TriggerMode mode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentTriggerMode(ChannelAddress channelAddress, TriggerMode mode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentTriggerMode(subchannelIndex, mode);
 }
 
-bool getTriggerOutputState(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getTriggerOutputState(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getTriggerOutputState(subchannelIndex);
 }
 
-void setTriggerOutputState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setTriggerOutputState(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setTriggerOutputState(subchannelIndex, enable);
 }
 
-TriggerOnListStop getTriggerOnListStop(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+TriggerOnListStop getTriggerOnListStop(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (TriggerOnListStop)g_slots[slotIndex]->getTriggerOnListStop(subchannelIndex);
 }
 
-void setTriggerOnListStop(SlotAndSubchannelIndex slotAndSubchannelIndex, TriggerOnListStop value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setTriggerOnListStop(ChannelAddress channelAddress, TriggerOnListStop value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setTriggerOnListStop(subchannelIndex, value);
 }
 
-float getTriggerVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getTriggerVoltage(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getTriggerVoltage(subchannelIndex);
 }
 
-void setTriggerVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setTriggerVoltage(ChannelAddress channelAddress, float value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setTriggerVoltage(subchannelIndex, value);
 }
 
-float getTriggerCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getTriggerCurrent(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getTriggerCurrent(subchannelIndex);
 }
 
-void setTriggerCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setTriggerCurrent(ChannelAddress channelAddress, float value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setTriggerCurrent(subchannelIndex, value);
 }
 
-void setDwellList(SlotAndSubchannelIndex slotAndSubchannelIndex, float *list, uint16_t listLength) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setDwellList(ChannelAddress channelAddress, float *list, uint16_t listLength) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setDwellList(subchannelIndex, list, listLength);
 }
 
-void setVoltageList(SlotAndSubchannelIndex slotAndSubchannelIndex, float *list, uint16_t listLength) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltageList(ChannelAddress channelAddress, float *list, uint16_t listLength) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltageList(subchannelIndex, list, listLength);
 }
 
-void setCurrentList(SlotAndSubchannelIndex slotAndSubchannelIndex, float *list, uint16_t listLength) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentList(ChannelAddress channelAddress, float *list, uint16_t listLength) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentList(subchannelIndex, list, listLength);
 }
 
-void setListCount(SlotAndSubchannelIndex slotAndSubchannelIndex, uint16_t value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setListCount(ChannelAddress channelAddress, uint16_t value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setListCount(subchannelIndex, value);
 }
 
-void setCurrentRangeSelectionMode(SlotAndSubchannelIndex slotAndSubchannelIndex, CurrentRangeSelectionMode mode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setCurrentRangeSelectionMode(ChannelAddress channelAddress, CurrentRangeSelectionMode mode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel && !isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_SET_CURRENT_RANGE_SELECTION_MODE, (channel->powerChannelIndex << 8) | mode);
         return;
@@ -1442,396 +1442,396 @@ void setCurrentRangeSelectionMode(SlotAndSubchannelIndex slotAndSubchannelIndex,
     g_slots[slotIndex]->setCurrentRangeSelectionMode(subchannelIndex, mode);
 }
 
-void enableAutoSelectCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void enableAutoSelectCurrentRange(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->enableAutoSelectCurrentRange(subchannelIndex, enable);
 }
 
-bool getSourcePwmState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &enabled, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourcePwmState(ChannelAddress channelAddress, bool &enabled, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getSourcePwmState(subchannelIndex, enabled, err);
 }
 
-bool setSourcePwmState(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enabled, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourcePwmState(ChannelAddress channelAddress, bool enabled, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
 	return g_slots[slotIndex]->setSourcePwmState(subchannelIndex, enabled, err);
 }
 
-int getPowerChannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getPowerChannelIndex(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getPowerChannelIndex(subchannelIndex);
 }
 
-const ChannelParams *getChannelParams(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const ChannelParams *getChannelParams(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (const ChannelParams *)g_slots[slotIndex]->getChannelParams(subchannelIndex);
 }
 
-bool isRemoteProgrammingEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isRemoteProgrammingEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isRemoteProgrammingEnabled(subchannelIndex);
 }
 
-bool isRemoteSensingEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isRemoteSensingEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isRemoteSensingEnabled(subchannelIndex);
 }
 
-bool isCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCalibrationEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCalibrationEnabled(subchannelIndex);
 }
 
-bool isCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCalibrationExists(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCalibrationExists(subchannelIndex);
 }
 
-bool isTrackingEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isTrackingEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isTrackingEnabled(subchannelIndex);
 }
 
-bool isTestFailed(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isTestFailed(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isTestFailed(subchannelIndex);
 }
 
-bool isChannelOk(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isChannelOk(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isChannelOk(subchannelIndex);
 }
 
-bool isChannelTripped(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isChannelTripped(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isChannelTripped(subchannelIndex);
 }
 
-bool isPowerOk(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isPowerOk(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isPowerOk(subchannelIndex);
 }
 
-bool hasSupportForCurrentDualRange(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool hasSupportForCurrentDualRange(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->hasSupportForCurrentDualRange(subchannelIndex);
 }
 
-bool isAutoSelectCurrentRangeEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isAutoSelectCurrentRangeEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isAutoSelectCurrentRangeEnabled(subchannelIndex);
 }
 
-CurrentRangeSelectionMode getCurrentRangeSelectionMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+CurrentRangeSelectionMode getCurrentRangeSelectionMode(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (CurrentRangeSelectionMode)g_slots[slotIndex]->getCurrentRangeSelectionMode(subchannelIndex);
 }
 
-uint8_t getCurrentCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+uint8_t getCurrentCurrentRange(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentCurrentRange(subchannelIndex);
 }
 
-float getDualRangeMax(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getDualRangeMax(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDualRangeMax(subchannelIndex);
 }
 
-void setCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t currentRange) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentRange(ChannelAddress channelAddress, uint8_t currentRange) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentRange(subchannelIndex, currentRange);
 }
 
-bool isVoltageWithinRange(SlotAndSubchannelIndex slotAndSubchannelIndex, float u) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isVoltageWithinRange(ChannelAddress channelAddress, float u) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isVoltageWithinRange(subchannelIndex, u);
 }
 
-bool isVoltageLimitExceeded(SlotAndSubchannelIndex slotAndSubchannelIndex, float u) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isVoltageLimitExceeded(ChannelAddress channelAddress, float u) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isVoltageLimitExceeded(subchannelIndex, u);
 }
 
-bool isCurrentWithinRange(SlotAndSubchannelIndex slotAndSubchannelIndex, float i) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCurrentWithinRange(ChannelAddress channelAddress, float i) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCurrentWithinRange(subchannelIndex, i);
 }
 
-bool isCurrentLimitExceeded(SlotAndSubchannelIndex slotAndSubchannelIndex, float i) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCurrentLimitExceeded(ChannelAddress channelAddress, float i) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCurrentLimitExceeded(subchannelIndex, i);
 }
 
-bool isPowerLimitExceeded(SlotAndSubchannelIndex slotAndSubchannelIndex, float u, float i, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isPowerLimitExceeded(ChannelAddress channelAddress, float u, float i, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isPowerLimitExceeded(subchannelIndex, u, i, err);
 }
 
-bool isMaxCurrentLimited(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isMaxCurrentLimited(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isMaxCurrentLimited(subchannelIndex);
 }
 
-MaxCurrentLimitCause getMaxCurrentLimitCause(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+MaxCurrentLimitCause getMaxCurrentLimitCause(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (MaxCurrentLimitCause)g_slots[slotIndex]->getMaxCurrentLimitCause(subchannelIndex);
 }
 
-const PowerChannel::Value *getUValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const PowerChannel::Value *getUValue(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (const PowerChannel::Value *)g_slots[slotIndex]->getUValue(subchannelIndex);
 }
 
-const PowerChannel::Value *getIValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const PowerChannel::Value *getIValue(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (const PowerChannel::Value *)g_slots[slotIndex]->getIValue(subchannelIndex);
 }
 
-float getCurrentLimit(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getCurrentLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentLimit(subchannelIndex);
 }
 
-float getVoltageStep(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getVoltageStep(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageStep(subchannelIndex);
 }
 
-float getCurrentStep(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getCurrentStep(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentStep(subchannelIndex);
 }
 
-void setVoltageStepRaw(SlotAndSubchannelIndex slotAndSubchannelIndex, float step) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltageStepRaw(ChannelAddress channelAddress, float step) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltageStepRaw(subchannelIndex, step);
 }
 
-void setCurrentStepRaw(SlotAndSubchannelIndex slotAndSubchannelIndex, float step) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setCurrentStepRaw(ChannelAddress channelAddress, float step) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setCurrentStepRaw(subchannelIndex, step);
 }
 
-float getVoltageRampDuration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getVoltageRampDuration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageRampDuration(subchannelIndex);
 }
 
-float getCurrentRampDuration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getCurrentRampDuration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentRampDuration(subchannelIndex);
 }
 
-float getOutputDelayDuration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOutputDelayDuration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOutputDelayDuration(subchannelIndex);
 }
 
-ChannelMode getMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+ChannelMode getMode(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return (ChannelMode)g_slots[slotIndex]->getMode(subchannelIndex);
 }
 
-const char *getModeStr(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getModeStr(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getModeStr(subchannelIndex);
 }
 
-int getAdvancedOptionsPageId(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getAdvancedOptionsPageId(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getAdvancedOptionsPageId(subchannelIndex);
 }
 
-int getOvpState(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getOvpState(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOvpState(subchannelIndex);
 }
 
-int getOvpType(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getOvpType(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOvpType(subchannelIndex);
 }
 
-float getOvpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOvpDelay(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOvpDelay(subchannelIndex);
 }
 
-int getOcpState(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getOcpState(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOcpState(subchannelIndex);
 }
 
-float getOcpDelay(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOcpDelay(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOcpDelay(subchannelIndex);
 }
 
-int getOppState(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getOppState(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppState(subchannelIndex);
 }
 
-float getOppDelay(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getOppDelay(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getOppDelay(subchannelIndex);
 }
 
-void getDisplayValues(SlotAndSubchannelIndex slotAndSubchannelIndex, DisplayValue outDisplayValues[2]) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void getDisplayValues(ChannelAddress channelAddress, DisplayValue outDisplayValues[2]) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->getDisplayValues(subchannelIndex, outDisplayValues);
 }
 
-float getDisplayValueRange(SlotAndSubchannelIndex slotAndSubchannelIndex, int displayValueIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getDisplayValueRange(ChannelAddress channelAddress, int displayValueIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDisplayValueRange(subchannelIndex, displayValueIndex);
 }
 
-float getDisplayValueMaxRange(SlotAndSubchannelIndex slotAndSubchannelIndex, int displayValueIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getDisplayValueMaxRange(ChannelAddress channelAddress, int displayValueIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDisplayValueMaxRange(subchannelIndex, displayValueIndex);
 }
 
-float getYtViewRate(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getYtViewRate(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getYtViewRate(subchannelIndex);
 }
 
-uint8_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+uint8_t getChannelColor(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelColor(subchannelIndex);
 }
 
-eez_err_t setChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t color) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setChannelColor(subchannelIndex, color);
 }
 
-void getPowerStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void getPowerStepValues(ChannelAddress channelAddress, StepValues *stepValues) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->getPowerStepValues(subchannelIndex, stepValues);
 }
 
-void setPowerEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, EncoderMode encoderMode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setPowerEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setPowerEncoderMode(subchannelIndex, encoderMode);
 }
 
-void resetChannelHistory(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void resetChannelHistory(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->resetChannelHistory(subchannelIndex);
 }
 
-uint32_t getCurrentHistoryValuePosition(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+uint32_t getCurrentHistoryValuePosition(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentHistoryValuePosition(subchannelIndex);
 }
 
-void setChannelOperBits(SlotAndSubchannelIndex slotAndSubchannelIndex, int bitMask, bool on) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setChannelOperBits(ChannelAddress channelAddress, int bitMask, bool on) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setChannelOperBits(subchannelIndex, bitMask, on);
 }
 
-void setChannelQuesBits(SlotAndSubchannelIndex slotAndSubchannelIndex, int bitMask, bool on) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setChannelQuesBits(ChannelAddress channelAddress, int bitMask, bool on) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setChannelQuesBits(subchannelIndex, bitMask, on);
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR
-bool getLoadEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getLoadEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getLoadEnabled(subchannelIndex);
 }
-void setLoadEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, bool state) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setLoadEnabled(ChannelAddress channelAddress, bool state) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setLoadEnabled(subchannelIndex, state);
 }
-float getLoad(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getLoad(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getLoad(subchannelIndex);
 }
-void setLoad(SlotAndSubchannelIndex slotAndSubchannelIndex, float load) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setLoad(ChannelAddress channelAddress, float load) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setLoad(subchannelIndex, load);
 }
-float getVoltProgExt(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getVoltProgExt(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltProgExt(subchannelIndex);
 }
-void setVoltProgExt(SlotAndSubchannelIndex slotAndSubchannelIndex, float value) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void setVoltProgExt(ChannelAddress channelAddress, float value) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setVoltProgExt(subchannelIndex, value);
 }
 #endif
 
-void dumpDebugVariables(SlotAndSubchannelIndex slotAndSubchannelIndex, scpi_t *context) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void dumpDebugVariables(ChannelAddress channelAddress, scpi_t *context) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->dumpDebugVariables(subchannelIndex, context);
 }
 
@@ -1840,168 +1840,168 @@ void dumpDebugVariables(SlotAndSubchannelIndex slotAndSubchannelIndex, scpi_t *c
 // Implemented only by MIO168.
 ////////////////////////////////////////////////////////////////////////////////
 
-bool getDigitalInputData(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &data, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getDigitalInputData(ChannelAddress channelAddress, uint8_t &data, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDigitalInputData(subchannelIndex, data, err);
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR
-bool setDigitalInputData(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t data, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setDigitalInputData(ChannelAddress channelAddress, uint8_t data, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setDigitalInputData(subchannelIndex, data, err);
 }
 #endif
 
-bool getDigitalInputRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t pin, uint8_t &range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t &range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDigitalInputRange(subchannelIndex, pin, range, err);
 }
 
-bool setDigitalInputRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t pin, uint8_t range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setDigitalInputRange(subchannelIndex, pin, range, err);
 }
 
-bool getDigitalInputSpeed(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t pin, uint8_t &speed, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t &speed, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDigitalInputSpeed(subchannelIndex, pin, speed, err);
 }
 
-bool setDigitalInputSpeed(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t pin, uint8_t speed, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t speed, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setDigitalInputSpeed(subchannelIndex, pin, speed, err);
 }
 
-bool getDigitalOutputData(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &data, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getDigitalOutputData(ChannelAddress channelAddress, uint8_t &data, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDigitalOutputData(subchannelIndex, data, err);
 }
 
-bool setDigitalOutputData(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t data, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setDigitalOutputData(ChannelAddress channelAddress, uint8_t data, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setDigitalOutputData(subchannelIndex, data, err);
 }
 
-bool getSourceMode(SlotAndSubchannelIndex slotAndSubchannelIndex, SourceMode &mode, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getSourceMode(subchannelIndex, mode, err);
 }
 
-bool setSourceMode(SlotAndSubchannelIndex slotAndSubchannelIndex, SourceMode mode, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setSourceMode(subchannelIndex, mode, err);
 }
 
-bool getSourceCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourceCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getSourceCurrentRange(subchannelIndex, range, err);
 }
 
-bool setSourceCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourceCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setSourceCurrentRange(subchannelIndex, range, err);
 }
 
-bool getSourceVoltageRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourceVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getSourceVoltageRange(subchannelIndex, range, err);
 }
 
-bool setSourceVoltageRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourceVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setSourceVoltageRange(subchannelIndex, range, err);
 }
 
-bool getMeasureMode(SlotAndSubchannelIndex slotAndSubchannelIndex, MeasureMode &mode, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getMeasureMode(ChannelAddress channelAddress, MeasureMode &mode, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMeasureMode(subchannelIndex, mode, err);
 }
 
-bool setMeasureMode(SlotAndSubchannelIndex slotAndSubchannelIndex, MeasureMode mode, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setMeasureMode(ChannelAddress channelAddress, MeasureMode mode, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureMode(subchannelIndex, mode, err);
 }
 
-bool getMeasureCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getMeasureCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMeasureCurrentRange(subchannelIndex, range, err);
 }
 
-bool setMeasureCurrentRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setMeasureCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureCurrentRange(subchannelIndex, range, err);
 }
 
-bool getMeasureVoltageRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getMeasureVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMeasureVoltageRange(subchannelIndex, range, err);
 }
 
-bool setMeasureVoltageRange(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t range, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setMeasureVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureVoltageRange(subchannelIndex, range, err);
 }
 
-bool getMeasureNPLC(SlotAndSubchannelIndex slotAndSubchannelIndex, float &nplc, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getMeasureNPLC(ChannelAddress channelAddress, float &nplc, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMeasureNPLC(subchannelIndex, nplc, err);
 }
 
-bool setMeasureNPLC(SlotAndSubchannelIndex slotAndSubchannelIndex, float nplc, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setMeasureNPLC(ChannelAddress channelAddress, float nplc, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureNPLC(subchannelIndex, nplc, err);
 }
 
-bool getMeasureAperture(SlotAndSubchannelIndex slotAndSubchannelIndex, float &aperture, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getMeasureAperture(ChannelAddress channelAddress, float &aperture, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMeasureAperture(subchannelIndex, aperture, err);
 }
 
-bool setMeasureAperture(SlotAndSubchannelIndex slotAndSubchannelIndex, float aperture, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setMeasureAperture(ChannelAddress channelAddress, float aperture, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureAperture(subchannelIndex, aperture, err);
 }
 
-bool getCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getCurrent(ChannelAddress channelAddress, float &value, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrent(subchannelIndex, value, err);
 }
 
-bool setCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float value, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setCurrent(ChannelAddress channelAddress, float value, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setCurrent(subchannelIndex, value, err);
 }
 
-void getCurrentStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues, bool calibrationMode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void getCurrentStepValues(ChannelAddress channelAddress, StepValues *stepValues, bool calibrationMode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         channel->getCurrentStepValues(stepValues, calibrationMode);
     } else {
@@ -2009,10 +2009,10 @@ void getCurrentStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepVal
     }
 }
 
-void setCurrentEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, EncoderMode encoderMode) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setCurrentEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         channel->setCurrentEncoderMode(encoderMode);
     } else {
@@ -2020,10 +2020,10 @@ void setCurrentEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, Encode
     }
 }
 
-float getCurrentResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+float getCurrentResolution(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         return channel->getCurrentResolution(NAN);
     } else {
@@ -2031,36 +2031,36 @@ float getCurrentResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {
     }
 }
 
-float getCurrentMinValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getCurrentMinValue(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentMinValue(subchannelIndex);
 }
 
-float getCurrentMaxValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getCurrentMaxValue(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentMaxValue(subchannelIndex);
 }
 
-bool getMeasuredVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+bool getMeasuredVoltage(ChannelAddress channelAddress, float &value, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
-        value = getUMonLast(slotAndSubchannelIndex);
+        value = getUMonLast(channelAddress);
         return true;
     } else {
         return g_slots[slotIndex]->getMeasuredVoltage(subchannelIndex, value, err);
     }
 }
 
-bool getMeasuredCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+bool getMeasuredCurrent(ChannelAddress channelAddress, float &value, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
-        value = getIMonLast(slotAndSubchannelIndex);
+        value = getIMonLast(channelAddress);
         return true;
     } else {
         return g_slots[slotIndex]->getMeasuredCurrent(subchannelIndex, value, err);
@@ -2087,27 +2087,27 @@ bool getMeasuredCurrent(SlotAndSubchannelIndex slotAndSubchannelIndex, float &va
 // Implemented in multiple modules. The specific modules are noted at the end of each function signature.
 ////////////////////////////////////////////////////////////////////////////////
 
-bool outputEnable(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable, int *err) {  // DCM220, DCM224, DCP405 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool outputEnable(ChannelAddress channelAddress, bool enable, int *err) {  // DCM220, DCM224, DCP405 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->outputEnable(subchannelIndex, enable, err);
 }
 
-int getNumFunctionGeneratorResources(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getNumFunctionGeneratorResources(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getNumFunctionGeneratorResources(subchannelIndex);
 }
 
-bool getTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode &mode, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode &mode, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, mode, err);
 }
 
-bool setTriggerMode(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode mode, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode mode, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, mode, err);
 }
 
@@ -2156,22 +2156,22 @@ bool routeCloseExclusive(ChannelList channelList, int *err) {  // MUX14D and PRE
     return g_slots[slotIndex]->routeCloseExclusive(channelList, err);
 }
 
-bool getVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float &value, int *err) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getVoltage(ChannelAddress channelAddress, float &value, int *err) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltage(subchannelIndex, value, err);
 }
 
-bool setVoltage(SlotAndSubchannelIndex slotAndSubchannelIndex, float value, int *err) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setVoltage(ChannelAddress channelAddress, float value, int *err) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setVoltage(subchannelIndex, value, err);
 }
 
-void getVoltageStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepValues *stepValues, bool calibrationMode) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void getVoltageStepValues(ChannelAddress channelAddress, StepValues *stepValues, bool calibrationMode) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         channel->getVoltageStepValues(stepValues, calibrationMode);
     } else {
@@ -2179,10 +2179,10 @@ void getVoltageStepValues(SlotAndSubchannelIndex slotAndSubchannelIndex, StepVal
     }
 }
 
-void setVoltageEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, EncoderMode encoderMode) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+void setVoltageEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         channel->setVoltageEncoderMode(encoderMode);
     } else {
@@ -2190,10 +2190,10 @@ void setVoltageEncoderMode(SlotAndSubchannelIndex slotAndSubchannelIndex, Encode
     }
 }
 
-float getVoltageResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
-    PowerChannel *channel = PowerChannel::getBySlotIndex(slotAndSubchannelIndex);
+float getVoltageResolution(ChannelAddress channelAddress) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    PowerChannel *channel = PowerChannel::getBySlotIndex(channelAddress);
     if (channel) {
         return channel->getVoltageResolution();
     } else {
@@ -2201,136 +2201,136 @@ float getVoltageResolution(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // 
     }
 }
 
-float getVoltageMinValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getVoltageMinValue(ChannelAddress channelAddress) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageMinValue(subchannelIndex);
 }
 
-float getVoltageMaxValue(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getVoltageMaxValue(ChannelAddress channelAddress) {  // MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageMaxValue(subchannelIndex);
 }
 
-bool getSourcePwmFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, float &frequency, int *err) {  // DCM224 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourcePwmFrequency(ChannelAddress channelAddress, float &frequency, int *err) {  // DCM224 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
 	return g_slots[slotIndex]->getSourcePwmFrequency(subchannelIndex, frequency, err);
 }
 
-bool setSourcePwmFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, float frequency, int *err) {  // DCM224 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourcePwmFrequency(ChannelAddress channelAddress, float frequency, int *err) {  // DCM224 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
 	return g_slots[slotIndex]->setSourcePwmFrequency(subchannelIndex, frequency, err);
 }
 
-bool getSourcePwmDuty(SlotAndSubchannelIndex slotAndSubchannelIndex, float &duty, int *err) {  // DCM224 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getSourcePwmDuty(ChannelAddress channelAddress, float &duty, int *err) {  // DCM224 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
 	return g_slots[slotIndex]->getSourcePwmDuty(subchannelIndex, duty, err);
 }
 
-bool setSourcePwmDuty(SlotAndSubchannelIndex slotAndSubchannelIndex, float duty, int *err) {  // DCM224 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setSourcePwmDuty(ChannelAddress channelAddress, float duty, int *err) {  // DCM224 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
 	return g_slots[slotIndex]->setSourcePwmDuty(subchannelIndex, duty, err);
 }
 
-bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOutputEnabled(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOutputEnabled(subchannelIndex);
 }
 
-bool isOutputEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &enabled, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isOutputEnabled(subchannelIndex, enabled, err);
 }
 
-bool isVoltageCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isVoltageCalibrationExists(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isVoltageCalibrationExists(subchannelIndex);
 }
 
-bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // general existence check (no current range)
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCurrentCalibrationExists(ChannelAddress channelAddress) {  // general existence check (no current range)
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCurrentCalibrationExists(subchannelIndex);
 }
 
-bool isCurrentCalibrationExists(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t currentRange) {  // DCM220, DCM224, DCP405 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCurrentCalibrationExists(ChannelAddress channelAddress, uint8_t currentRange) {  // DCM220, DCM224, DCP405 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCurrentCalibrationExists(subchannelIndex, currentRange);
 }
 
-const char *getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getChannelLabel(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelLabel(subchannelIndex);
 }
 
-const char *getDefaultChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getDefaultChannelLabel(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
 }
 
-const char *getChannelLabelOrDefault(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getChannelLabelOrDefault(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     const char *label = g_slots[slotIndex]->getChannelLabel(subchannelIndex);
     return (label && *label) ? label : g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
 }
 
-eez_err_t setChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *label, int length) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length) {  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setChannelLabel(subchannelIndex, label, length);
 }
 
-bool getCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationConfiguration &calConf, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCalibrationConfiguration(subchannelIndex, calConf, err);
 }
 
-bool setCalibrationConfiguration(SlotAndSubchannelIndex slotAndSubchannelIndex, const CalibrationConfiguration &calConf, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool setCalibrationConfiguration(ChannelAddress channelAddress, const CalibrationConfiguration &calConf, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setCalibrationConfiguration(subchannelIndex, calConf, err);
 }
 
-bool getCalibrationRemark(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *&remark, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getCalibrationRemark(ChannelAddress channelAddress, const char *&remark, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCalibrationRemark(subchannelIndex, remark, err);
 }
 
-bool getCalibrationDate(SlotAndSubchannelIndex slotAndSubchannelIndex, uint32_t &date, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getCalibrationDate(ChannelAddress channelAddress, uint32_t &date, int *err) {  // DCM220, DCM224, DCP405, MIO168 and SMX46
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCalibrationDate(subchannelIndex, date, err);
 }
 
-bool isMicroAmperAllowedChannel(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isMicroAmperAllowedChannel(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isMicroAmperAllowed(subchannelIndex);
 }
 
-bool isAmperAllowedChannel(SlotAndSubchannelIndex slotAndSubchannelIndex) {  // DCM220, DCM224, DCP405 and MIO168
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isAmperAllowedChannel(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405 and MIO168
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isAmperAllowed(subchannelIndex);
 }
 
-bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &isRouteOpen, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isRouteOpen(ChannelAddress channelAddress, bool &isRouteOpen, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isRouteOpen(subchannelIndex, isRouteOpen, err);
 }
 
@@ -2338,27 +2338,27 @@ bool isRouteOpen(SlotAndSubchannelIndex slotAndSubchannelIndex, bool &isRouteOpe
 // Function generator resource info.
 ////////////////////////////////////////////////////////////////////////////////
 
-void getFunctionGeneratorAmplitudeInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void getFunctionGeneratorAmplitudeInfo(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, resourceType, min, max, stepValues);
 }
 
-void getFunctionGeneratorFrequencyInfo(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void getFunctionGeneratorFrequencyInfo(ChannelAddress channelAddress, int resourceIndex, float &min, float &max, StepValues *stepValues) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
 }
 
-const char *getFunctionGeneratorResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getFunctionGeneratorResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
 }
 
-FunctionGeneratorResourceType getFunctionGeneratorResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
 }
 
@@ -2366,105 +2366,105 @@ FunctionGeneratorResourceType getFunctionGeneratorResourceType(SlotAndSubchannel
 // Calibration (per subchannel).
 ////////////////////////////////////////////////////////////////////////////////
 
-bool loadChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool loadChannelCalibration(ChannelAddress channelAddress, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->loadChannelCalibration(subchannelIndex, err);
 }
 
-bool saveChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool saveChannelCalibration(ChannelAddress channelAddress, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->saveChannelCalibration(subchannelIndex, err);
 }
 
-void enableVoltageCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void enableVoltageCalibration(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->enableVoltageCalibration(subchannelIndex, enable);
 }
 
-void enableCurrentCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex, bool enable) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void enableCurrentCalibration(ChannelAddress channelAddress, bool enable) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->enableCurrentCalibration(subchannelIndex, enable);
 }
 
-bool isVoltageCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isVoltageCalibrationEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isVoltageCalibrationEnabled(subchannelIndex);
 }
 
-bool isCurrentCalibrationEnabled(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCurrentCalibrationEnabled(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCurrentCalibrationEnabled(subchannelIndex);
 }
 
-void getDefaultCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex, CalibrationValueType type, unsigned int &numPoints, float *&points) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void getDefaultCalibrationPoints(ChannelAddress channelAddress, CalibrationValueType type, unsigned int &numPoints, float *&points) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->getDefaultCalibrationPoints(subchannelIndex, type, numPoints, points);
 }
 
-bool calibrationReadAdcValue(SlotAndSubchannelIndex slotAndSubchannelIndex, float &adcValue, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool calibrationReadAdcValue(ChannelAddress channelAddress, float &adcValue, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->calibrationReadAdcValue(subchannelIndex, adcValue, err);
 }
 
-bool calibrationMeasure(SlotAndSubchannelIndex slotAndSubchannelIndex, float &measuredValue, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool calibrationMeasure(ChannelAddress channelAddress, float &measuredValue, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->calibrationMeasure(subchannelIndex, measuredValue, err);
 }
 
-CalibrationValueType getCalibrationValueType(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+CalibrationValueType getCalibrationValueType(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCalibrationValueType(subchannelIndex);
 }
 
-bool isCalibrationValueSource(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isCalibrationValueSource(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isCalibrationValueSource(subchannelIndex);
 }
 
-void initChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void initChannelCalibration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->initChannelCalibration(subchannelIndex);
 }
 
-void startChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void startChannelCalibration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->startChannelCalibration(subchannelIndex);
 }
 
-void stopChannelCalibration(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void stopChannelCalibration(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->stopChannelCalibration(subchannelIndex);
 }
 
-unsigned int getMaxCalibrationPoints(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+unsigned int getMaxCalibrationPoints(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getMaxCalibrationPoints(subchannelIndex);
 }
 
-bool isConstantVoltageMode(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isConstantVoltageMode(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isConstantVoltageMode(subchannelIndex);
 }
 
-const char *getCalibrationValueRangeDescription(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getCalibrationValueRangeDescription(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCalibrationValueRangeDescription(subchannelIndex);
 }
 
@@ -2472,51 +2472,51 @@ const char *getCalibrationValueRangeDescription(SlotAndSubchannelIndex slotAndSu
 // Dlog resources (per subchannel) and dlog start/stop (per slot).
 ////////////////////////////////////////////////////////////////////////////////
 
-int getNumDlogResources(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+int getNumDlogResources(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
 }
 
-DlogResourceType getDlogResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+DlogResourceType getDlogResourceType(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex);
 }
 
-dlog_file::DataType getDlogResourceDataType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+dlog_file::DataType getDlogResourceDataType(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceDataType(subchannelIndex, resourceIndex);
 }
 
-double getDlogResourceTransformOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+double getDlogResourceTransformOffset(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceTransformOffset(subchannelIndex, resourceIndex);
 }
 
-double getDlogResourceTransformScale(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+double getDlogResourceTransformScale(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceTransformScale(subchannelIndex, resourceIndex);
 }
 
-const char *getDlogResourceLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getDlogResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceLabel(subchannelIndex, resourceIndex);
 }
 
-float getDlogResourceMinPeriod(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+float getDlogResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDlogResourceMinPeriod(subchannelIndex, resourceIndex);
 }
 
-bool isDlogPeriodAllowed(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float period) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isDlogPeriodAllowed(ChannelAddress channelAddress, int resourceIndex, float period) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isDlogPeriodAllowed(subchannelIndex, resourceIndex, period);
 }
 
@@ -2532,57 +2532,57 @@ void onStopDlog(int slotIndex) {
 // Subchannel addressing/labels (per subchannel).
 ////////////////////////////////////////////////////////////////////////////////
 
-size_t getChannelLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+size_t getChannelLabelMaxLength(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);
 }
 
-bool isValidSubchannelIndex(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool isValidSubchannelIndex(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->isValidSubchannelIndex(subchannelIndex);
 }
 
-eez_err_t getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *&label) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t getChannelLabel(ChannelAddress channelAddress, const char *&label) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelLabel(subchannelIndex, label);
 }
 
-eez_err_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t &color) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelColor(subchannelIndex, color);
 }
 
-bool getRelayCycles(SlotAndSubchannelIndex slotAndSubchannelIndex, uint32_t &relayCycles, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool getRelayCycles(ChannelAddress channelAddress, uint32_t &relayCycles, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getRelayCycles(subchannelIndex, relayCycles, err);
 }
 
-size_t getChannelPinLabelMaxLength(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelPinLabelMaxLength(subchannelIndex, pin);
 }
 
-const char *getDefaultChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+const char *getDefaultChannelPinLabel(ChannelAddress channelAddress, int pin) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getDefaultChannelPinLabel(subchannelIndex, pin);
 }
 
-eez_err_t getChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *&label) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getChannelPinLabel(subchannelIndex, pin, label);
 }
 
-eez_err_t setChannelPinLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, int pin, const char *label, int length) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+eez_err_t setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setChannelPinLabel(subchannelIndex, pin, label, length);
 }
 
@@ -2824,29 +2824,29 @@ float getProfileISet(int slotIndex, uint8_t *buffer) {
     return g_slots[slotIndex]->getProfileISet(buffer);
 }
 
-void resetPowerChannelProfileToDefaults(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->resetPowerChannelProfileToDefaults(powerChannelIndex, buffer);
+void resetPowerChannelProfileToDefaults(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer) {
+    g_slots[channelAddress.slotIndex]->resetPowerChannelProfileToDefaults(powerChannelIndex, buffer);
 }
 
-void getPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->getPowerChannelProfileParameters(powerChannelIndex, buffer);
+void getPowerChannelProfileParameters(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer) {
+    g_slots[channelAddress.slotIndex]->getPowerChannelProfileParameters(powerChannelIndex, buffer);
 }
 
-void setPowerChannelProfileParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
-    g_slots[slotAndSubchannelIndex.slotIndex]->setPowerChannelProfileParameters(powerChannelIndex, buffer, mismatch, recallOptions, numTrackingChannels);
+void setPowerChannelProfileParameters(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
+    g_slots[channelAddress.slotIndex]->setPowerChannelProfileParameters(powerChannelIndex, buffer, mismatch, recallOptions, numTrackingChannels);
 }
 
-bool testAutoRecallValuesMatch(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t *bufferRecall, uint8_t *bufferDefault) {
-    return g_slots[slotAndSubchannelIndex.slotIndex]->testAutoRecallValuesMatch(bufferRecall, bufferDefault);
+bool testAutoRecallValuesMatch(ChannelAddress channelAddress, uint8_t *bufferRecall, uint8_t *bufferDefault) {
+    return g_slots[channelAddress.slotIndex]->testAutoRecallValuesMatch(bufferRecall, bufferDefault);
 }
 
 float getMaxTemperature(int slotIndex) {
     return g_slots[slotIndex]->getMaxTemperature();
 }
 
-bool measureTemperature(SlotAndSubchannelIndex slotAndSubchannelIndex, float &temperature, int *err) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+bool measureTemperature(ChannelAddress channelAddress, float &temperature, int *err) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->measureTemperature(subchannelIndex, temperature, err);
 }
 

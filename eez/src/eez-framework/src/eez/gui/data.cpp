@@ -449,7 +449,7 @@ int getXScroll(const WidgetCursor &widgetCursor) {
     return value.getType() == VALUE_TYPE_INT32 ? value.getInt() : 0;
 }
 
-void getSlotAndSubchannelIndex(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex) {
+void getChannelAddress(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex) {
 	Value value;
 	DATA_OPERATION_FUNCTION(id, DATA_OPERATION_GET_SLOT_AND_SUBCHANNEL_INDEX, widgetCursor, value);
 	if (value.getType() == VALUE_TYPE_UINT32) {

@@ -38,7 +38,7 @@ public:
     bool isCalibrationValueTypeSelectable();
     float getDacValue(CalibrationValueType valueType);
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
+    ChannelAddress channelAddress;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -81,18 +81,18 @@ public:
 
     bool isChannelCalibrating(const PowerChannel& channel) {
         return m_enabled &&
-            slotAndSubchannelIndex.slotIndex == channel.slotAndSubchannelIndex.slotIndex &&
-            slotAndSubchannelIndex.subchannelIndex == channel.slotAndSubchannelIndex.subchannelIndex;
+            channelAddress.slotIndex == channel.channelAddress.slotIndex &&
+            channelAddress.subchannelIndex == channel.channelAddress.subchannelIndex;
     }
 
-    bool isChannelCalibrating(SlotAndSubchannelIndex otherSlotAndSubchannelIndex) {
+    bool isChannelCalibrating(ChannelAddress otherChannelAddress) {
         return m_enabled &&
-            slotAndSubchannelIndex.slotIndex == otherSlotAndSubchannelIndex.slotIndex &&
-            slotAndSubchannelIndex.subchannelIndex == otherSlotAndSubchannelIndex.subchannelIndex;
+            channelAddress.slotIndex == otherChannelAddress.slotIndex &&
+            channelAddress.subchannelIndex == otherChannelAddress.subchannelIndex;
     }
 
     /// Start calibration procedure on the channel.
-    void start(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    void start(ChannelAddress channelAddress);
 
     /// Stop calibration procedure.
     void stop();
@@ -156,7 +156,7 @@ extern CalibrationEditor g_editor;
 
 class CalibrationViewer : public CalibrationBase {
 public:
-    void start(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    void start(ChannelAddress channelAddress);
 };
 
 extern CalibrationViewer g_viewer;
@@ -164,7 +164,7 @@ extern CalibrationViewer g_viewer;
 ////////////////////////////////////////////////////////////////////////////////
 
 /// Clear calibration parameters for given channel.
-bool clear(SlotAndSubchannelIndex slotAndSubchannelIndex, int *err);
+bool clear(ChannelAddress channelAddress, int *err);
 
 void clearCalibrationConf(CalibrationConfiguration *calConf);
 
@@ -176,8 +176,8 @@ inline bool isChannelCalibrating(const PowerChannel& channel) {
     return g_editor.isChannelCalibrating(channel);
 }
 
-inline bool isChannelCalibrating(SlotAndSubchannelIndex slotAndSubchannelIndex) {
-    return g_editor.isChannelCalibrating(slotAndSubchannelIndex);
+inline bool isChannelCalibrating(ChannelAddress channelAddress) {
+    return g_editor.isChannelCalibrating(channelAddress);
 }
 
 } // namespace calibration

@@ -188,12 +188,12 @@ struct DcpChannel : public PowerChannel {
 	}
 
 	void init() override {
-		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_NONE);
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_NONE);
 	}
 
 	void onPowerDown() override {
 		PowerChannel::onPowerDown();
-		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_FAILED);
 	}
 
 	void reset(bool resetLabelAndColor) override {
@@ -207,11 +207,11 @@ struct DcpChannel : public PowerChannel {
 	}
 
 	bool test() override {
-        if (!channel_dispatcher::isModuleEnabled(slotAndSubchannelIndex.slotIndex)) {
+        if (!channel_dispatcher::isModuleEnabled(channelAddress.slotIndex)) {
             return true;
         }
 
-		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_NONE);
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_NONE);
 
         flags.powerOk = 1;
 
@@ -220,11 +220,11 @@ struct DcpChannel : public PowerChannel {
         doRemoteSensingEnable(false);
         doRemoteProgrammingEnable(false);
 
-		channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_OK);
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_OK);
 
 		if (getTestResult() == TEST_OK) {
 			if (!temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].test()) {
-				channel_dispatcher::setTestResult(slotAndSubchannelIndex.slotIndex, TEST_FAILED);
+				channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_FAILED);
 			}
 		}
 
@@ -469,8 +469,8 @@ struct DcpChannel : public PowerChannel {
 		bool outputEnabled = testBit(IO_BIT_OUT_OUTPUT_ENABLE);
 
 		bool uWaveformActive = false;
-		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getVoltageTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
-			auto waveformParameters = function_generator::getWaveformParameters(slotAndSubchannelIndex, 0);
+		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+			auto waveformParameters = function_generator::getWaveformParameters(channelAddress, 0);
 			if (waveformParameters) {
 				sync.setVoltageWaveform(waveformParameters->waveform, waveformParameters->frequency, waveformParameters->phaseShift, waveformParameters->amplitude, waveformParameters->offset, waveformParameters->dutyCycle);
 				uWaveformActive = true;
@@ -485,8 +485,8 @@ struct DcpChannel : public PowerChannel {
 		}
 
 		bool iWaveformActive = false;
-		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getCurrentTriggerMode(slotAndSubchannelIndex) == TRIGGER_MODE_FUNCTION_GENERATOR) {
-			auto waveformParameters = function_generator::getWaveformParameters(slotAndSubchannelIndex, 1);
+		if (outputEnabled && function_generator::isActive() && channel_dispatcher::getCurrentTriggerMode(channelAddress) == TRIGGER_MODE_FUNCTION_GENERATOR) {
+			auto waveformParameters = function_generator::getWaveformParameters(channelAddress, 1);
 			if (waveformParameters) {
 				sync.setCurrentWaveform(waveformParameters->waveform, waveformParameters->frequency, waveformParameters->phaseShift, waveformParameters->amplitude, waveformParameters->offset, waveformParameters->dutyCycle);
 				iWaveformActive = true;
@@ -660,7 +660,7 @@ struct DcpChannel : public PowerChannel {
     }
 
 	bool isPowerLimitExceeded(float u, float i, int *err) override {
-		if (u * i > channel_dispatcher::getPowerLimit(this->slotAndSubchannelIndex)) {
+		if (u * i > channel_dispatcher::getPowerLimit(this->channelAddress)) {
 			if (err) {
 				*err = SCPI_ERROR_POWER_LIMIT_EXCEEDED;
 			}
@@ -705,9 +705,9 @@ struct DcpChannel : public PowerChannel {
 
     bool isErrorInputVoltageDetectedWhenChannellIsOff() override {
         if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-            auto otherChannelIndex = powerChannelIndex == 0 ? 1 : 0;
-            auto &otherChannel = PowerChannel::get(otherChannelIndex);
-            return u.mon + otherChannel.u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
+            auto otherPowerChannelIndex = powerChannelIndex == 0 ? 1 : 0;
+            auto &otherPowerChannel = PowerChannel::get(otherPowerChannelIndex);
+            return u.mon + otherPowerChannel.u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
         }
         return u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
     }    
@@ -747,7 +747,7 @@ public:
 		if (!enabled) {
 			return;
 		}
-		auto channel = (DcpChannel *)PowerChannel::getBySlotIndex(SlotAndSubchannelIndex{slotIndex, 0});
+		auto channel = (DcpChannel *)PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, 0});
 		channel->init();
 	}
 

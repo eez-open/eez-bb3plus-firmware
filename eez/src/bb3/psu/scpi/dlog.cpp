@@ -80,12 +80,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionVoltage(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_U, enable);
+    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_U, enable);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -95,12 +95,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionVoltage(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionVoltageQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_U));
+    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_U));
 
     return SCPI_RES_OK;
 }
@@ -116,12 +116,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionCurrent(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_I, enable);
+    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_I, enable);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -131,12 +131,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionCurrent(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionCurrentQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_I));
+    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_I));
 
     return SCPI_RES_OK;
 }
@@ -152,12 +152,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionPower(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_P, enable);
+    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_P, enable);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -167,12 +167,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionPower(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionPowerQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(slotAndSubchannelIndex, DLOG_RESOURCE_TYPE_P));
+    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_P));
 
     return SCPI_RES_OK;
 }
@@ -198,12 +198,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(slotAndSubchannelIndex, pin, enable);
+    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, pin, enable);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -223,12 +223,12 @@ scpi_result_t scpi_cmd_senseDlogFunctionDigitalInputQ(scpi_t *context) {
 	}
 	pin--;
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(slotAndSubchannelIndex, pin));
+    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, pin));
 
     return SCPI_RES_OK;
 }

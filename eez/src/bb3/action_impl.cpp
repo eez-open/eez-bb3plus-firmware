@@ -197,7 +197,7 @@ void action_show_slot_settings() {
 
 void action_show_ch_settings() {
     selectChannelByCursor();
-    showPage(getSlotSettingsPageId(g_channel->slotAndSubchannelIndex.slotIndex));
+    showPage(getSlotSettingsPageId(g_powerChannel->channelAddress.slotIndex));
 }
 
 void action_show_ch_settings_prot_ocp() {
@@ -235,7 +235,7 @@ void action_show_ch_settings_lists() {
 
 void action_show_ch_settings_adv_options() {
     selectChannelByCursor();
-    pushPage(channel_dispatcher::getAdvancedOptionsPageId(g_channel->slotAndSubchannelIndex));
+    pushPage(channel_dispatcher::getAdvancedOptionsPageId(g_powerChannel->channelAddress));
 }
 
 void action_show_ch_settings_adv_ranges() {
@@ -270,8 +270,8 @@ void action_edit_calibration_password() {
 void onChannelCopyDestinationSelected(uint16_t value) {
     popPage();
 
-    if (g_channel) {
-        const char *err = channel_dispatcher::copyChannelToChannel(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex), value);
+    if (g_powerChannel) {
+        const char *err = channel_dispatcher::copyChannelToChannel(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress), value);
         if (err) {
             char message[100];
             stringCopy(message, sizeof(message), "Copying is not possible!");
@@ -286,8 +286,8 @@ void onChannelCopyDestinationSelected(uint16_t value) {
 
 void channelsEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
-    if (g_channel) {
-        int powerChannelIndex = cursor < channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex) ? cursor : cursor + 1;
+    if (g_powerChannel) {
+        int powerChannelIndex = cursor < channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress) ? cursor : cursor + 1;
 
         if (operation == DATA_OPERATION_GET_VALUE) {
             value = (uint8_t)powerChannelIndex;
@@ -324,41 +324,41 @@ void action_ch_settings_copy() {
 }
 
 void action_ch_settings_calibration_toggle_enable() {
-    if (g_channel) {
-        channel_dispatcher::calibrationEnable(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isCalibrationEnabled(g_channel->slotAndSubchannelIndex));
+    if (g_powerChannel) {
+        channel_dispatcher::calibrationEnable(g_powerChannel->channelAddress, !channel_dispatcher::isCalibrationEnabled(g_powerChannel->channelAddress));
     } else {
-        SlotAndSubchannelIndex slotAndSubchannelIndex{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex};
+        ChannelAddress channelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex};
         bool enable = !(
-            channel_dispatcher::isVoltageCalibrationEnabled(slotAndSubchannelIndex) ||
-            channel_dispatcher::isCurrentCalibrationEnabled(slotAndSubchannelIndex)
+            channel_dispatcher::isVoltageCalibrationEnabled(channelAddress) ||
+            channel_dispatcher::isCurrentCalibrationEnabled(channelAddress)
         );
-        channel_dispatcher::enableVoltageCalibration(slotAndSubchannelIndex, enable);
-        channel_dispatcher::enableCurrentCalibration(slotAndSubchannelIndex, enable);
+        channel_dispatcher::enableVoltageCalibration(channelAddress, enable);
+        channel_dispatcher::enableCurrentCalibration(channelAddress, enable);
     }
 }
 
 void action_ch_settings_prot_clear() {
-    channel_dispatcher::clearProtection(g_channel->slotAndSubchannelIndex);
+    channel_dispatcher::clearProtection(g_powerChannel->channelAddress);
 	g_psuAppContext.infoMessage("Cleared!");
 }
 
 void action_ch_settings_ovp_prot_clear() {
-    channel_dispatcher::clearOvpProtection(g_channel->slotAndSubchannelIndex);
+    channel_dispatcher::clearOvpProtection(g_powerChannel->channelAddress);
 	g_psuAppContext.infoMessage("Cleared!");
 }
 
 void action_ch_settings_ocp_prot_clear() {
-    channel_dispatcher::clearOcpProtection(g_channel->slotAndSubchannelIndex);
+    channel_dispatcher::clearOcpProtection(g_powerChannel->channelAddress);
 	g_psuAppContext.infoMessage("Cleared!");
 }
 
 void action_ch_settings_opp_prot_clear() {
-    channel_dispatcher::clearOppProtection(g_channel->slotAndSubchannelIndex);
+    channel_dispatcher::clearOppProtection(g_powerChannel->channelAddress);
 	g_psuAppContext.infoMessage("Cleared!");
 }
 
 void action_ch_settings_otp_prot_clear() {
-    channel_dispatcher::clearOtpProtection(g_channel->slotAndSubchannelIndex);
+    channel_dispatcher::clearOtpProtection(g_powerChannel->channelAddress);
 	g_psuAppContext.infoMessage("Cleared!");
 }
 
@@ -371,7 +371,7 @@ void action_ch_settings_prot_toggle_type() {
         ((ChSettingsProtectionSetPage *)getActivePage())->toggleType();
     } else {
         selectChannelByCursor();
-        channel_dispatcher::setOvpType(g_channel->slotAndSubchannelIndex, channel_dispatcher::getOvpType(g_channel->slotAndSubchannelIndex) ? 0 : 1);
+        channel_dispatcher::setOvpType(g_powerChannel->channelAddress, channel_dispatcher::getOvpType(g_powerChannel->channelAddress) ? 0 : 1);
     }
 }
 
@@ -513,10 +513,10 @@ void action_toggle_channels_max_view() {
     auto isMaxViewBefore = persist_conf::isMaxView();
     auto maxSlotIndexBefore = isMaxViewBefore ? persist_conf::getMaxSlotIndex() : -1;
 
-    persist_conf::toggleMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex));
+    persist_conf::toggleMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress));
     
     if (!isMaxViewBefore && persist_conf::isMaxView()) {
-        animateFromDefaultViewToMaxView(g_channel->slotAndSubchannelIndex.slotIndex);
+        animateFromDefaultViewToMaxView(g_powerChannel->channelAddress.slotIndex);
     } else {
         animateFromMaxViewToDefaultView(maxSlotIndexBefore);
     }
@@ -626,7 +626,7 @@ void action_toggle_enable_tracking_mode_in_coupling() {
 void action_toggle_channel_tracking() {
     selectChannelByCursor();
     auto page = (SysSettingsTrackingPage *)getActivePage();
-    page->toggleChannelTracking(channel_dispatcher::getPowerChannelIndex(g_channel->slotAndSubchannelIndex));
+    page->toggleChannelTracking(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress));
 }
 
 void action_untrack_all() {
@@ -843,7 +843,7 @@ void action_turn_display_off() {
 
 void onModeSet(uint16_t value) {
 	popPage();
-	channel_dispatcher::setCurrentRangeSelectionMode(g_channel->slotAndSubchannelIndex, (CurrentRangeSelectionMode)value);
+	channel_dispatcher::setCurrentRangeSelectionMode(g_powerChannel->channelAddress, (CurrentRangeSelectionMode)value);
 }
 
 void action_ch_settings_adv_ranges_select_mode() {
@@ -853,7 +853,7 @@ void action_ch_settings_adv_ranges_select_mode() {
 	} else {
 		int powerChannelIndex = getFoundWidgetAtDown().cursor;
 		selectChannel(&PowerChannel::get(powerChannelIndex));
-		pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_channel->slotAndSubchannelIndex), 0, onModeSet);
+		pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_powerChannel->channelAddress), 0, onModeSet);
 	}
 }
 
@@ -906,8 +906,8 @@ void action_ntp_edit_server() {
 
 void onSimulatorLoadSet(float value) {
 	g_frontPanelAppContext.popPage();
-	channel_dispatcher::setLoadEnabled(g_channel->slotAndSubchannelIndex, true);
-	channel_dispatcher::setLoad(g_channel->slotAndSubchannelIndex, value);
+	channel_dispatcher::setLoadEnabled(g_powerChannel->channelAddress, true);
+	channel_dispatcher::setLoad(g_powerChannel->channelAddress, value);
 }
 
 void selectSimulatorLoad() {
@@ -925,7 +925,7 @@ void selectSimulatorLoad() {
 	options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_SIMULATOR_DISCONNECT_LOAD;
 	options.option1ButtonText = "Off";
 
-    startNumericKeypad(&g_frontPanelAppContext, 0, MakeValue(channel_dispatcher::getLoad(g_channel->slotAndSubchannelIndex), UNIT_OHM), options, onSimulatorLoadSet, 0, 0);
+    startNumericKeypad(&g_frontPanelAppContext, 0, MakeValue(channel_dispatcher::getLoad(g_powerChannel->channelAddress), UNIT_OHM), options, onSimulatorLoadSet, 0, 0);
 }
 
 void action_simulator_load() {
@@ -1028,11 +1028,11 @@ void action_user_switch_clicked() {
     case persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE:
         for (int i = 0; i < CH_NUM; ++i) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-            SlotAndSubchannelIndex slotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex};
-            if (channel_dispatcher::isTrackingEnabled(slotAndSubchannelIndex)) {
+            channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
+            ChannelAddress channelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex};
+            if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
                 int err;
-                if (!channel_dispatcher::outputEnable(slotAndSubchannelIndex, !channel_dispatcher::isOutputEnabled(slotAndSubchannelIndex), &err)) {
+                if (!channel_dispatcher::outputEnable(channelAddress, !channel_dispatcher::isOutputEnabled(channelAddress), &err)) {
                     psuErrorMessage(i, MakeScpiErrorValue(err));
                 }
                 return;
@@ -1353,8 +1353,8 @@ void action_show_prev_channel_in_max_view() {
 		}
 	}
 
-	if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
+	if (channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex})) {
+		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
 	} else {
         persist_conf::setMaxSlotIndex(slotIndex);
 	}
@@ -1374,8 +1374,8 @@ void action_show_next_channel_in_max_view() {
     int slotIndex = persist_conf::getMaxSlotIndex();
     int subchannelIndex = persist_conf::getMaxSubchannelIndex();
 
-	if (channel_dispatcher::isPowerChannel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)}));
+	if (channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)})) {
+		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(ChannelAddress{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)}));
 	} else {
 		if (slotIndex == NUM_SLOTS - 1) {
 			persist_conf::setMaxSlotIndex(0);

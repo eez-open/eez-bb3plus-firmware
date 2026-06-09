@@ -32,12 +32,12 @@ namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_outputModeQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, channel_dispatcher::getModeStr(slotAndSubchannelIndex));
+    SCPI_ResultText(context, channel_dispatcher::getModeStr(channelAddress));
 
     return SCPI_RES_OK;
 }
@@ -163,7 +163,7 @@ scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
         // all power channels
         for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
             int slotIndex, subchannelIndex;
-            channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
+            channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
             channelList.channels[powerChannelIndex].slotIndex = slotIndex;
             channelList.channels[powerChannelIndex].subchannelIndex = subchannelIndex;
         }
@@ -259,23 +259,23 @@ scpi_result_t scpi_cmd_outputStateTriggered(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setTriggerOutputState(slotAndSubchannelIndex, enable);
+    channel_dispatcher::setTriggerOutputState(channelAddress, enable);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_outputStateTriggeredQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, channel_dispatcher::getTriggerOutputState(slotAndSubchannelIndex));
+    SCPI_ResultBool(context, channel_dispatcher::getTriggerOutputState(channelAddress));
 
     return SCPI_RES_OK;
 }
@@ -306,23 +306,23 @@ scpi_result_t scpi_cmd_outputDelayDuration(scpi_t *context) {
         duration = (float)param.content.value;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOutputDelayDuration(slotAndSubchannelIndex, duration);
+    channel_dispatcher::setOutputDelayDuration(channelAddress, duration);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_outputDelayDurationQ(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromParam(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    return get_source_value(context, UNIT_SECOND, channel_dispatcher::getOutputDelayDuration(slotAndSubchannelIndex), OUTPUT_DELAY_DURATION_MIN_VALUE, OUTPUT_DELAY_DURATION_MAX_VALUE, OUTPUT_DELAY_DURATION_DEF_VALUE);
+    return get_source_value(context, UNIT_SECOND, channel_dispatcher::getOutputDelayDuration(channelAddress), OUTPUT_DELAY_DURATION_MIN_VALUE, OUTPUT_DELAY_DURATION_MAX_VALUE, OUTPUT_DELAY_DURATION_DEF_VALUE);
 }
 
 } // namespace scpi

@@ -277,7 +277,7 @@ void TempSensorTemperature::protection_enter() {
 
     PowerChannel *channel = temp_sensor::sensors[sensorIndex].getChannel();
     if (channel) {
-        channel_dispatcher::outputEnable(channel->slotAndSubchannelIndex, false, nullptr);
+        channel_dispatcher::outputEnable(channel->channelAddress, false, nullptr);
 
         event_queue::pushChannelEvent(event_queue::EVENT_ERROR_CH_OTP_TRIPPED, channel->powerChannelIndex);
     } else {

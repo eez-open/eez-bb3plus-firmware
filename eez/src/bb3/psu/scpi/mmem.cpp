@@ -547,8 +547,8 @@ scpi_result_t scpi_cmd_mmemoryUnlock(scpi_t *context) {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_mmemoryLoadList(scpi_t *context) {
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromCommandNumber(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
@@ -563,7 +563,7 @@ scpi_result_t scpi_cmd_mmemoryLoadList(scpi_t *context) {
     }
 
     int err;
-    if (!list::loadList(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex), filePath, &err)) {
+    if (!list::loadList(channel_dispatcher::getPowerChannelIndex(channelAddress), filePath, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -577,12 +577,12 @@ scpi_result_t scpi_cmd_mmemoryStoreList(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SlotAndSubchannelIndex slotAndSubchannelIndex;
-    if (!getPowerChannelFromCommandNumber(context, slotAndSubchannelIndex)) {
+    ChannelAddress channelAddress;
+    if (!getPowerChannelFromCommandNumber(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    if (!channel_dispatcher::areListLengthsEquivalent(slotAndSubchannelIndex)) {
+    if (!channel_dispatcher::areListLengthsEquivalent(channelAddress)) {
         SCPI_ErrorPush(context, SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT);
         return SCPI_RES_ERR;
     }
@@ -595,7 +595,7 @@ scpi_result_t scpi_cmd_mmemoryStoreList(scpi_t *context) {
     addExtension(filePath, LIST_EXT);
 
     int err;
-    if (!list::saveList(channel_dispatcher::getPowerChannelIndex(slotAndSubchannelIndex), filePath, &err)) {
+    if (!list::saveList(channel_dispatcher::getPowerChannelIndex(channelAddress), filePath, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

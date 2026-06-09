@@ -57,36 +57,36 @@ namespace gui {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsAdvOptionsPage::toggleSense() {
-    channel_dispatcher::remoteSensingEnable(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isRemoteSensingEnabled(g_channel->slotAndSubchannelIndex));
+    channel_dispatcher::remoteSensingEnable(g_powerChannel->channelAddress, !channel_dispatcher::isRemoteSensingEnabled(g_powerChannel->channelAddress));
 }
 
 void ChSettingsAdvOptionsPage::toggleProgramming() {
-    channel_dispatcher::remoteProgrammingEnable(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isRemoteProgrammingEnabled(g_channel->slotAndSubchannelIndex));
+    channel_dispatcher::remoteProgrammingEnable(g_powerChannel->channelAddress, !channel_dispatcher::isRemoteProgrammingEnabled(g_powerChannel->channelAddress));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsAdvRangesPage::onModeSet(uint16_t value) {
     popPage();
-    channel_dispatcher::setCurrentRangeSelectionMode(g_channel->slotAndSubchannelIndex, (CurrentRangeSelectionMode)value);
+    channel_dispatcher::setCurrentRangeSelectionMode(g_powerChannel->channelAddress, (CurrentRangeSelectionMode)value);
 }
 
 void ChSettingsAdvRangesPage::selectMode() {
-    pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_channel->slotAndSubchannelIndex), 0, onModeSet);
+    pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_powerChannel->channelAddress), 0, onModeSet);
 }
 
 void ChSettingsAdvRangesPage::toggleAutoRanging() {
-    channel_dispatcher::enableAutoSelectCurrentRange(g_channel->slotAndSubchannelIndex, !channel_dispatcher::isAutoSelectCurrentRangeEnabled(g_channel->slotAndSubchannelIndex));
+    channel_dispatcher::enableAutoSelectCurrentRange(g_powerChannel->channelAddress, !channel_dispatcher::isAutoSelectCurrentRangeEnabled(g_powerChannel->channelAddress));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsAdvViewPage::pageAlloc() {
     DisplayValue channelDisplayValues[2];
-    channel_dispatcher::getDisplayValues(g_channel->slotAndSubchannelIndex, channelDisplayValues);
+    channel_dispatcher::getDisplayValues(g_powerChannel->channelAddress, channelDisplayValues);
     origDisplayValues[0] = displayValues[0] = channelDisplayValues[0];
     origDisplayValues[1] = displayValues[1] = channelDisplayValues[1];
-    origYTViewRate = ytViewRate = channel_dispatcher::getYtViewRate(g_channel->slotAndSubchannelIndex);
+    origYTViewRate = ytViewRate = channel_dispatcher::getYtViewRate(g_powerChannel->channelAddress);
 }
 
 void ChSettingsAdvViewPage::edit() {
@@ -116,7 +116,7 @@ void ChSettingsAdvViewPage::edit() {
             options.editValueUnit = displayValues[displayValueIndex].getUnit();
 
             options.min = 0;
-            options.max = displayValues[displayValueIndex].getMaxRange(g_channel);
+            options.max = displayValues[displayValueIndex].getMaxRange(g_powerChannel);
             options.def = options.max;
 
             options.enableDefButton();
@@ -158,7 +158,7 @@ int ChSettingsAdvViewPage::getDirty() {
 
 void ChSettingsAdvViewPage::set() {
     if (getDirty()) {
-        channel_dispatcher::setDisplayViewSettings(g_channel->slotAndSubchannelIndex, displayValues, ytViewRate);
+        channel_dispatcher::setDisplayViewSettings(g_powerChannel->channelAddress, displayValues, ytViewRate);
         g_actionExecFunctions[ACTION_ID_SHOW_CH_SETTINGS]();
     }
 }
@@ -186,10 +186,10 @@ void ChSettingsAdvViewPage::onDisplayValueTypeSet(uint16_t value) {
 		page->displayValues[page->displayValueIndex].scale == DISPLAY_VALUE_SCALE_CUSTOM &&
 		(
 			page->displayValues[page->displayValueIndex].range <= 0 ||
-			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_channel)
+			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel)
 		)
 	) {
-		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_channel);
+		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel);
 	}
 }
 
@@ -206,10 +206,10 @@ void ChSettingsAdvViewPage::onDisplayValueScaleSet(uint16_t value) {
 		page->displayValues[page->displayValueIndex].scale == DISPLAY_VALUE_SCALE_CUSTOM &&
 		(
 			page->displayValues[page->displayValueIndex].range <= 0 ||
-			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_channel)
+			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel)
 			)
 		) {
-		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_channel);
+		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel);
 	}
 }
 
@@ -224,11 +224,11 @@ void ChSettingsAdvViewPage::onDisplayValueRangeSet(float value) {
 		page->displayValues[page->displayValueIndex].scale == DISPLAY_VALUE_SCALE_CUSTOM &&
 		(
 			page->displayValues[page->displayValueIndex].range < 0 ||
-			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_channel)
+			page->displayValues[page->displayValueIndex].range > page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel)
 		)
 	)
     {
-		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_channel);
+		page->displayValues[page->displayValueIndex].range = page->displayValues[page->displayValueIndex].getMaxRange(g_powerChannel);
 	}
 }
 
@@ -280,8 +280,8 @@ void ChSettingsProtectionSetPage::onLimitSet(float value) {
 void ChSettingsProtectionSetPage::editLimit() {
     NumericKeypadOptions options;
 
-	options.slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
-    options.subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
+	options.slotIndex = g_powerChannel->channelAddress.slotIndex;
+    options.subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
 
     options.editValueUnit = limit.getUnit();
 
@@ -306,8 +306,8 @@ void ChSettingsProtectionSetPage::onLevelSet(float value) {
 void ChSettingsProtectionSetPage::editLevel() {
     NumericKeypadOptions options;
 
-	options.slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
-	options.subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
+	options.slotIndex = g_powerChannel->channelAddress.slotIndex;
+	options.subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
 
     options.editValueUnit = level.getUnit();
 
@@ -353,23 +353,23 @@ void ChSettingsProtectionSetPage::editDelay() {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsOvpProtectionPage::pageAlloc() {
-    origState = state = channel_dispatcher::getOvpState(g_channel->slotAndSubchannelIndex) ? 1 : 0;
-    origType = type = channel_dispatcher::getOvpType(g_channel->slotAndSubchannelIndex) ? 1 : 0;
+    origState = state = channel_dispatcher::getOvpState(g_powerChannel->channelAddress) ? 1 : 0;
+    origType = type = channel_dispatcher::getOvpType(g_powerChannel->channelAddress) ? 1 : 0;
 
-    origLimit = limit = MakeValue(channel_dispatcher::getULimit(g_channel->slotAndSubchannelIndex), UNIT_VOLT);
-    minLimit = channel_dispatcher::getUMin(g_channel->slotAndSubchannelIndex);
-    maxLimit = channel_dispatcher::getUMaxOvpLimit(g_channel->slotAndSubchannelIndex);
-    defLimit = channel_dispatcher::getUMax(g_channel->slotAndSubchannelIndex);
+    origLimit = limit = MakeValue(channel_dispatcher::getULimit(g_powerChannel->channelAddress), UNIT_VOLT);
+    minLimit = channel_dispatcher::getUMin(g_powerChannel->channelAddress);
+    maxLimit = channel_dispatcher::getUMaxOvpLimit(g_powerChannel->channelAddress);
+    defLimit = channel_dispatcher::getUMax(g_powerChannel->channelAddress);
 
-    origLevel = level = MakeValue(channel_dispatcher::getUProtectionLevel(g_channel->slotAndSubchannelIndex), UNIT_VOLT);
-    minLevel = channel_dispatcher::getUSet(g_channel->slotAndSubchannelIndex);
-    maxLevel = channel_dispatcher::getUMaxOvpLevel(g_channel->slotAndSubchannelIndex);
-    defLevel = channel_dispatcher::getUMax(g_channel->slotAndSubchannelIndex);
+    origLevel = level = MakeValue(channel_dispatcher::getUProtectionLevel(g_powerChannel->channelAddress), UNIT_VOLT);
+    minLevel = channel_dispatcher::getUSet(g_powerChannel->channelAddress);
+    maxLevel = channel_dispatcher::getUMaxOvpLevel(g_powerChannel->channelAddress);
+    defLevel = channel_dispatcher::getUMax(g_powerChannel->channelAddress);
 
-    origDelay = delay = MakeValue(channel_dispatcher::getOvpDelay(g_channel->slotAndSubchannelIndex), UNIT_SECOND);
-    minDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OVP_MIN_DELAY;
-    maxDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OVP_MAX_DELAY;
-    defaultDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OVP_DEFAULT_DELAY;
+    origDelay = delay = MakeValue(channel_dispatcher::getOvpDelay(g_powerChannel->channelAddress), UNIT_SECOND);
+    minDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OVP_MIN_DELAY;
+    maxDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OVP_MAX_DELAY;
+    defaultDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OVP_DEFAULT_DELAY;
 
     isLevelLimited = false;
 }
@@ -381,14 +381,14 @@ void ChSettingsOvpProtectionPage::onSetParamsOk() {
 void ChSettingsOvpProtectionPage::setParams(bool checkLoad) {
     if (
         checkLoad && 
-        channel_dispatcher::isOutputEnabled(g_channel->slotAndSubchannelIndex) &&
-        limit.getFloat() < channel_dispatcher::getUMon(g_channel->slotAndSubchannelIndex) &&
-        channel_dispatcher::getIMon(g_channel->slotAndSubchannelIndex) >= 0
+        channel_dispatcher::isOutputEnabled(g_powerChannel->channelAddress) &&
+        limit.getFloat() < channel_dispatcher::getUMon(g_powerChannel->channelAddress) &&
+        channel_dispatcher::getIMon(g_powerChannel->channelAddress) >= 0
     ) {
         areYouSureWithMessage("This change will affect current load.", onSetParamsOk);
     } else {
-        channel_dispatcher::setVoltageLimit(g_channel->slotAndSubchannelIndex, limit.getFloat());
-        channel_dispatcher::setOvpParameters(g_channel->slotAndSubchannelIndex, state, type, level.getFloat(), delay.getFloat());
+        channel_dispatcher::setVoltageLimit(g_powerChannel->channelAddress, limit.getFloat());
+        channel_dispatcher::setOvpParameters(g_powerChannel->channelAddress, state, type, level.getFloat(), delay.getFloat());
         onSetFinish(checkLoad);
     }
 }
@@ -396,20 +396,20 @@ void ChSettingsOvpProtectionPage::setParams(bool checkLoad) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsOcpProtectionPage::pageAlloc() {
-    origState = state = channel_dispatcher::getOcpState(g_channel->slotAndSubchannelIndex) ? 1 : 0;
+    origState = state = channel_dispatcher::getOcpState(g_powerChannel->channelAddress) ? 1 : 0;
     origType = type = 0;
 
-    origLimit = limit = MakeValue(channel_dispatcher::getILimit(g_channel->slotAndSubchannelIndex), UNIT_AMPER);
-    minLimit = channel_dispatcher::getIMin(g_channel->slotAndSubchannelIndex);
-    maxLimit = channel_dispatcher::getIMaxLimit(g_channel->slotAndSubchannelIndex);
+    origLimit = limit = MakeValue(channel_dispatcher::getILimit(g_powerChannel->channelAddress), UNIT_AMPER);
+    minLimit = channel_dispatcher::getIMin(g_powerChannel->channelAddress);
+    maxLimit = channel_dispatcher::getIMaxLimit(g_powerChannel->channelAddress);
     defLimit = maxLimit;
 
     origLevel = level = 0;
 
-    origDelay = delay = MakeValue(channel_dispatcher::getOcpDelay(g_channel->slotAndSubchannelIndex), UNIT_SECOND);
-    minDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OCP_MIN_DELAY;
-    maxDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OCP_MAX_DELAY;
-    defaultDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OCP_DEFAULT_DELAY;
+    origDelay = delay = MakeValue(channel_dispatcher::getOcpDelay(g_powerChannel->channelAddress), UNIT_SECOND);
+    minDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OCP_MIN_DELAY;
+    maxDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OCP_MAX_DELAY;
+    defaultDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OCP_DEFAULT_DELAY;
 
     isLevelLimited = false;
 }
@@ -419,12 +419,12 @@ void ChSettingsOcpProtectionPage::onSetParamsOk() {
 }
 
 void ChSettingsOcpProtectionPage::setParams(bool checkLoad) {
-    if (checkLoad && channel_dispatcher::isOutputEnabled(g_channel->slotAndSubchannelIndex) &&
-        limit.getFloat() < channel_dispatcher::getIMon(g_channel->slotAndSubchannelIndex)) {
+    if (checkLoad && channel_dispatcher::isOutputEnabled(g_powerChannel->channelAddress) &&
+        limit.getFloat() < channel_dispatcher::getIMon(g_powerChannel->channelAddress)) {
         areYouSureWithMessage("This change will affect current load.", onSetParamsOk);
     } else {
-        channel_dispatcher::setCurrentLimit(g_channel->slotAndSubchannelIndex, limit.getFloat());
-        channel_dispatcher::setOcpParameters(g_channel->slotAndSubchannelIndex, state, delay.getFloat());
+        channel_dispatcher::setCurrentLimit(g_powerChannel->channelAddress, limit.getFloat());
+        channel_dispatcher::setOcpParameters(g_powerChannel->channelAddress, state, delay.getFloat());
         onSetFinish(checkLoad);
     }
 }
@@ -432,23 +432,23 @@ void ChSettingsOcpProtectionPage::setParams(bool checkLoad) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsOppProtectionPage::pageAlloc() {
-    origState = state = channel_dispatcher::getOppState(g_channel->slotAndSubchannelIndex) ? 1 : 0;
+    origState = state = channel_dispatcher::getOppState(g_powerChannel->channelAddress) ? 1 : 0;
     origType = type = 0;
 
-    origLimit = limit = MakeValue(channel_dispatcher::getPowerLimit(g_channel->slotAndSubchannelIndex), UNIT_WATT);
-    minLimit = channel_dispatcher::getPowerMinLimit(g_channel->slotAndSubchannelIndex);
-    maxLimit = channel_dispatcher::getPowerMaxLimit(g_channel->slotAndSubchannelIndex);
-    defLimit = channel_dispatcher::getPowerDefaultLimit(g_channel->slotAndSubchannelIndex);
+    origLimit = limit = MakeValue(channel_dispatcher::getPowerLimit(g_powerChannel->channelAddress), UNIT_WATT);
+    minLimit = channel_dispatcher::getPowerMinLimit(g_powerChannel->channelAddress);
+    maxLimit = channel_dispatcher::getPowerMaxLimit(g_powerChannel->channelAddress);
+    defLimit = channel_dispatcher::getPowerDefaultLimit(g_powerChannel->channelAddress);
 
-    origLevel = level = MakeValue(channel_dispatcher::getPowerProtectionLevel(g_channel->slotAndSubchannelIndex), UNIT_WATT);
-    minLevel = channel_dispatcher::getOppMinLevel(g_channel->slotAndSubchannelIndex);
-    maxLevel = channel_dispatcher::getOppMaxLevel(g_channel->slotAndSubchannelIndex);
-    defLevel = channel_dispatcher::getOppDefaultLevel(g_channel->slotAndSubchannelIndex);
+    origLevel = level = MakeValue(channel_dispatcher::getPowerProtectionLevel(g_powerChannel->channelAddress), UNIT_WATT);
+    minLevel = channel_dispatcher::getOppMinLevel(g_powerChannel->channelAddress);
+    maxLevel = channel_dispatcher::getOppMaxLevel(g_powerChannel->channelAddress);
+    defLevel = channel_dispatcher::getOppDefaultLevel(g_powerChannel->channelAddress);
 
-    origDelay = delay = MakeValue(channel_dispatcher::getOppDelay(g_channel->slotAndSubchannelIndex), UNIT_SECOND);
-    minDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OPP_MIN_DELAY;
-    maxDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OPP_MAX_DELAY;
-    defaultDelay = channel_dispatcher::getChannelParams(g_channel->slotAndSubchannelIndex)->OPP_DEFAULT_DELAY;
+    origDelay = delay = MakeValue(channel_dispatcher::getOppDelay(g_powerChannel->channelAddress), UNIT_SECOND);
+    minDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OPP_MIN_DELAY;
+    maxDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OPP_MAX_DELAY;
+    defaultDelay = channel_dispatcher::getChannelParams(g_powerChannel->channelAddress)->OPP_DEFAULT_DELAY;
 
     isLevelLimited = true;
 }
@@ -458,23 +458,23 @@ void ChSettingsOppProtectionPage::onSetParamsOk() {
 }
 
 void ChSettingsOppProtectionPage::setParams(bool checkLoad) {
-    if (checkLoad && channel_dispatcher::isOutputEnabled(g_channel->slotAndSubchannelIndex)) {
-        float pMon = channel_dispatcher::getUMon(g_channel->slotAndSubchannelIndex) * channel_dispatcher::getIMon(g_channel->slotAndSubchannelIndex);
-        if (limit.getFloat() < pMon && channel_dispatcher::getIMon(g_channel->slotAndSubchannelIndex) >= 0) {
+    if (checkLoad && channel_dispatcher::isOutputEnabled(g_powerChannel->channelAddress)) {
+        float pMon = channel_dispatcher::getUMon(g_powerChannel->channelAddress) * channel_dispatcher::getIMon(g_powerChannel->channelAddress);
+        if (limit.getFloat() < pMon && channel_dispatcher::getIMon(g_powerChannel->channelAddress) >= 0) {
             areYouSureWithMessage("This change will affect current load.", onSetParamsOk);
             return;
         }
     }
 
-    channel_dispatcher::setPowerLimit(g_channel->slotAndSubchannelIndex, limit.getFloat());
-    channel_dispatcher::setOppParameters(g_channel->slotAndSubchannelIndex, state, level.getFloat(), delay.getFloat());
+    channel_dispatcher::setPowerLimit(g_powerChannel->channelAddress, limit.getFloat());
+    channel_dispatcher::setOppParameters(g_powerChannel->channelAddress, state, level.getFloat(), delay.getFloat());
     onSetFinish(checkLoad);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsOtpProtectionPage::pageAlloc() {
-    origState = state = temperature::getChannelSensorState(g_channel) ? 1 : 0;
+    origState = state = temperature::getChannelSensorState(g_powerChannel) ? 1 : 0;
     origType = type = 0;
 
     origLimit = limit = 0;
@@ -482,12 +482,12 @@ void ChSettingsOtpProtectionPage::pageAlloc() {
     maxLimit = 0;
     defLimit = 0;
 
-    origLevel = level = MakeValue(temperature::getChannelSensorLevel(g_channel), UNIT_CELSIUS);
+    origLevel = level = MakeValue(temperature::getChannelSensorLevel(g_powerChannel), UNIT_CELSIUS);
     minLevel = OTP_AUX_MIN_LEVEL;
     maxLevel = OTP_AUX_MAX_LEVEL;
     defLevel = OTP_AUX_DEFAULT_LEVEL;
 
-    origDelay = delay = MakeValue(temperature::getChannelSensorDelay(g_channel), UNIT_SECOND);
+    origDelay = delay = MakeValue(temperature::getChannelSensorDelay(g_powerChannel), UNIT_SECOND);
     minDelay = OTP_AUX_MIN_DELAY;
     maxDelay = OTP_AUX_MAX_DELAY;
     defaultDelay = OTP_CH_DEFAULT_DELAY;
@@ -496,22 +496,22 @@ void ChSettingsOtpProtectionPage::pageAlloc() {
 }
 
 void ChSettingsOtpProtectionPage::setParams(bool checkLoad) {
-    channel_dispatcher::setOtpParameters(g_channel->slotAndSubchannelIndex, state, level.getFloat(), delay.getFloat());
+    channel_dispatcher::setOtpParameters(g_powerChannel->channelAddress, state, level.getFloat(), delay.getFloat());
     onSetFinish(checkLoad);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void ChSettingsTriggerPage::pageAlloc() {
-    triggerMode = triggerModeOrig = channel_dispatcher::getVoltageTriggerMode(g_channel->slotAndSubchannelIndex);
+    triggerMode = triggerModeOrig = channel_dispatcher::getVoltageTriggerMode(g_powerChannel->channelAddress);
 
-    triggerVoltage = triggerVoltageOrig = channel_dispatcher::getTriggerVoltage(g_channel->slotAndSubchannelIndex);
-    voltageRampDuration = voltageRampDurationOrig = channel_dispatcher::getVoltageRampDuration(g_channel->slotAndSubchannelIndex);
+    triggerVoltage = triggerVoltageOrig = channel_dispatcher::getTriggerVoltage(g_powerChannel->channelAddress);
+    voltageRampDuration = voltageRampDurationOrig = channel_dispatcher::getVoltageRampDuration(g_powerChannel->channelAddress);
 
-    triggerCurrent = triggerCurrentOrig = channel_dispatcher::getTriggerCurrent(g_channel->slotAndSubchannelIndex);
-    currentRampDuration = currentRampDurationOrig = channel_dispatcher::getCurrentRampDuration(g_channel->slotAndSubchannelIndex);
+    triggerCurrent = triggerCurrentOrig = channel_dispatcher::getTriggerCurrent(g_powerChannel->channelAddress);
+    currentRampDuration = currentRampDurationOrig = channel_dispatcher::getCurrentRampDuration(g_powerChannel->channelAddress);
 
-    outputDelayDuration = outputDelayDurationOrig = channel_dispatcher::getOutputDelayDuration(g_channel->slotAndSubchannelIndex);
+    outputDelayDuration = outputDelayDurationOrig = channel_dispatcher::getOutputDelayDuration(g_powerChannel->channelAddress);
 }
 
 void ChSettingsTriggerPage::pageWillAppear() {
@@ -533,15 +533,15 @@ int ChSettingsTriggerPage::getDirty() {
 void ChSettingsTriggerPage::set() {
     trigger::abort();
 
-    channel_dispatcher::setVoltageTriggerMode(g_channel->slotAndSubchannelIndex, triggerMode);
-    channel_dispatcher::setCurrentTriggerMode(g_channel->slotAndSubchannelIndex, triggerMode);
-    channel_dispatcher::setTriggerOutputState(g_channel->slotAndSubchannelIndex, true);
+    channel_dispatcher::setVoltageTriggerMode(g_powerChannel->channelAddress, triggerMode);
+    channel_dispatcher::setCurrentTriggerMode(g_powerChannel->channelAddress, triggerMode);
+    channel_dispatcher::setTriggerOutputState(g_powerChannel->channelAddress, true);
 
-    channel_dispatcher::setTriggerVoltage(g_channel->slotAndSubchannelIndex, triggerVoltage);
-    channel_dispatcher::setVoltageRampDuration(g_channel->slotAndSubchannelIndex, voltageRampDuration);
-    channel_dispatcher::setTriggerCurrent(g_channel->slotAndSubchannelIndex, triggerCurrent);
-    channel_dispatcher::setCurrentRampDuration(g_channel->slotAndSubchannelIndex, currentRampDuration);
-    channel_dispatcher::setOutputDelayDuration(g_channel->slotAndSubchannelIndex, outputDelayDuration);
+    channel_dispatcher::setTriggerVoltage(g_powerChannel->channelAddress, triggerVoltage);
+    channel_dispatcher::setVoltageRampDuration(g_powerChannel->channelAddress, voltageRampDuration);
+    channel_dispatcher::setTriggerCurrent(g_powerChannel->channelAddress, triggerCurrent);
+    channel_dispatcher::setCurrentRampDuration(g_powerChannel->channelAddress, currentRampDuration);
+    channel_dispatcher::setOutputDelayDuration(g_powerChannel->channelAddress, outputDelayDuration);
 
     pageAlloc();    
 }
@@ -563,17 +563,17 @@ void ChSettingsListsPage::pageAlloc() {
     m_listVersion = 0;
     m_iCursor = 0;
 
-    float *dwellList = list::getDwellList(*g_channel, &m_dwellListLength);
+    float *dwellList = list::getDwellList(*g_powerChannel, &m_dwellListLength);
     memcpy(m_dwellList, dwellList, m_dwellListLength * sizeof(float));
 
-    float *voltageList = list::getVoltageList(*g_channel, &m_voltageListLength);
+    float *voltageList = list::getVoltageList(*g_powerChannel, &m_voltageListLength);
     memcpy(m_voltageList, voltageList, m_voltageListLength * sizeof(float));
 
-    float *currentList = list::getCurrentList(*g_channel, &m_currentListLength);
+    float *currentList = list::getCurrentList(*g_powerChannel, &m_currentListLength);
     memcpy(m_currentList, currentList, m_currentListLength * sizeof(float));
 
-    m_listCount = m_listCountOrig = list::getListCount(*g_channel);
-    m_triggerOnListStop = m_triggerOnListStopOrig = channel_dispatcher::getTriggerOnListStop(g_channel->slotAndSubchannelIndex);
+    m_listCount = m_listCountOrig = list::getListCount(*g_powerChannel);
+    m_triggerOnListStop = m_triggerOnListStopOrig = channel_dispatcher::getTriggerOnListStop(g_powerChannel->channelAddress);
 }
 
 void ChSettingsListsPage::previousPage() {
@@ -663,7 +663,7 @@ void ChSettingsListsPage::doValueSet(float value) {
         if (dataId == DATA_ID_CHANNEL_LIST_VOLTAGE) {
             if (iRow == 0 && m_voltageListLength <= 1) {
                 for (int i = 0; i < m_currentListLength; ++i) {
-                    if (value * m_currentList[i] > channel_dispatcher::getPowerMaxLimit(g_channel->slotAndSubchannelIndex)) {
+                    if (value * m_currentList[i] > channel_dispatcher::getPowerMaxLimit(g_powerChannel->channelAddress)) {
 						g_psuAppContext.errorMessage("Power limit exceeded");
                         return;
                     }
@@ -678,7 +678,7 @@ void ChSettingsListsPage::doValueSet(float value) {
         } else {
             if (iRow == 0 && m_currentListLength <= 1) {
                 for (int i = 0; i < m_voltageListLength; ++i) {
-                    if (value * m_voltageList[i] > channel_dispatcher::getPowerMaxLimit(g_channel->slotAndSubchannelIndex)) {
+                    if (value * m_voltageList[i] > channel_dispatcher::getPowerMaxLimit(g_powerChannel->channelAddress)) {
 						g_psuAppContext.errorMessage("Power limit exceeded");
                         return;
                     }
@@ -692,7 +692,7 @@ void ChSettingsListsPage::doValueSet(float value) {
             }
         }
 
-        if (power > channel_dispatcher::getPowerMaxLimit(g_channel->slotAndSubchannelIndex)) {
+        if (power > channel_dispatcher::getPowerMaxLimit(g_powerChannel->channelAddress)) {
 			g_psuAppContext.errorMessage("Power limit exceeded");
             return;
         }
@@ -708,8 +708,8 @@ void ChSettingsListsPage::edit() {
     if (isFocusWidget(getFoundWidgetAtDown())) {
         NumericKeypadOptions options;
 
-		options.slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
-		options.subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
+		options.slotIndex = g_powerChannel->channelAddress.slotIndex;
+		options.subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
 
 		WidgetCursor widgetCursor;
 		widgetCursor.cursor = getCursorIndexWithinPage();
@@ -871,23 +871,23 @@ void ChSettingsListsPage::set() {
         if (list::areListLengthsEquivalent(m_dwellListLength, m_voltageListLength, m_currentListLength) || getMaxListLength() == 0) {
             trigger::abort();
 
-            channel_dispatcher::setDwellList(g_channel->slotAndSubchannelIndex, m_dwellList, m_dwellListLength);
-            channel_dispatcher::setVoltageList(g_channel->slotAndSubchannelIndex, m_voltageList, m_voltageListLength);
-            channel_dispatcher::setCurrentList(g_channel->slotAndSubchannelIndex, m_currentList, m_currentListLength);
+            channel_dispatcher::setDwellList(g_powerChannel->channelAddress, m_dwellList, m_dwellListLength);
+            channel_dispatcher::setVoltageList(g_powerChannel->channelAddress, m_voltageList, m_voltageListLength);
+            channel_dispatcher::setCurrentList(g_powerChannel->channelAddress, m_currentList, m_currentListLength);
 
-            channel_dispatcher::setListCount(g_channel->slotAndSubchannelIndex, m_listCount);
-            channel_dispatcher::setTriggerOnListStop(g_channel->slotAndSubchannelIndex, m_triggerOnListStop);
+            channel_dispatcher::setListCount(g_powerChannel->channelAddress, m_listCount);
+            channel_dispatcher::setTriggerOnListStop(g_powerChannel->channelAddress, m_triggerOnListStop);
 
             popPage();
 
             if (
-                channel_dispatcher::getVoltageTriggerMode(g_channel->slotAndSubchannelIndex) != TRIGGER_MODE_LIST ||
-                channel_dispatcher::getCurrentTriggerMode(g_channel->slotAndSubchannelIndex) != TRIGGER_MODE_LIST
+                channel_dispatcher::getVoltageTriggerMode(g_powerChannel->channelAddress) != TRIGGER_MODE_LIST ||
+                channel_dispatcher::getCurrentTriggerMode(g_powerChannel->channelAddress) != TRIGGER_MODE_LIST
             ) {
                 trigger::abort();
-                channel_dispatcher::setVoltageTriggerMode(g_channel->slotAndSubchannelIndex, TRIGGER_MODE_LIST);
-                channel_dispatcher::setCurrentTriggerMode(g_channel->slotAndSubchannelIndex, TRIGGER_MODE_LIST);
-                channel_dispatcher::setTriggerOutputState(g_channel->slotAndSubchannelIndex, true);
+                channel_dispatcher::setVoltageTriggerMode(g_powerChannel->channelAddress, TRIGGER_MODE_LIST);
+                channel_dispatcher::setCurrentTriggerMode(g_powerChannel->channelAddress, TRIGGER_MODE_LIST);
+                channel_dispatcher::setTriggerOutputState(g_powerChannel->channelAddress, true);
             }
         } else {
 			g_psuAppContext.errorMessage("List lengths are not equivalent!");

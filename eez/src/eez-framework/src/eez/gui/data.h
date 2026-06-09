@@ -211,7 +211,7 @@ void ytDataTouchDrag(const WidgetCursor &widgetCursor, int16_t id, TouchDrag *to
 int getTextCursorPosition(const WidgetCursor &widgetCursor, int16_t id);
 int getXScroll(const WidgetCursor &widgetCursor);
 
-void getSlotAndSubchannelIndex(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex);
+void getChannelAddress(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex);
 
 bool isMicroAmperAllowed(const WidgetCursor &widgetCursor, int16_t id);
 bool isAmperAllowed(const WidgetCursor &widgetCursor, int16_t id);

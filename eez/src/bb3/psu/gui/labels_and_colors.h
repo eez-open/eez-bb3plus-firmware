@@ -40,16 +40,16 @@ public:
     static void setSlotColor(int slotIndex, uint8_t color);
     static bool isSlotColorModified(int slotIndex);
 
-    static void editChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static void editChannelLabel(ChannelAddress channelAddress);
 
-    static const char *getChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex);
-    static const char *getChannelLabelOrDefault(SlotAndSubchannelIndex slotAndSubchannelIndex);
-    static void setChannelLabel(SlotAndSubchannelIndex slotAndSubchannelIndex, const char *label);
-    static bool isChannelLabelModified(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static const char *getChannelLabel(ChannelAddress channelAddress);
+    static const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
+    static void setChannelLabel(ChannelAddress channelAddress, const char *label);
+    static bool isChannelLabelModified(ChannelAddress channelAddress);
     
-    static uint8_t getChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex);
-    static void setChannelColor(SlotAndSubchannelIndex slotAndSubchannelIndex, uint8_t color);
-    static bool isChannelColorModified(SlotAndSubchannelIndex slotAndSubchannelIndex);
+    static uint8_t getChannelColor(ChannelAddress channelAddress);
+    static void setChannelColor(ChannelAddress channelAddress, uint8_t color);
+    static bool isChannelColorModified(ChannelAddress channelAddress);
 
     void pageAlloc();
 

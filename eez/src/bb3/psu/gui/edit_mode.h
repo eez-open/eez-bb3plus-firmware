@@ -57,7 +57,7 @@ void nonInteractiveDiscard();
 
 namespace edit_mode_keypad {
 
-void enter(SlotAndSubchannelIndex slotAndSubchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue);
+void enter(ChannelAddress channelAddress, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue);
 void exit();
 
 extern NumericKeypad *g_keypad;

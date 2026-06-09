@@ -177,9 +177,9 @@ void enterBootloaderMode(int slotIndex) {
 	    psu::channel_dispatcher::initChannels(0);
 		auto &channel = PowerChannel::get(0);
 
-		psu::channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, 40);
-		psu::channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, 3.5);
-        psu::channel_dispatcher::outputEnable(channel.slotAndSubchannelIndex, true, nullptr);
+		psu::channel_dispatcher::setVoltage(channel.channelAddress, 40);
+		psu::channel_dispatcher::setCurrent(channel.channelAddress, 3.5);
+        psu::channel_dispatcher::outputEnable(channel.channelAddress, true, nullptr);
 		
 		osDelay(100);
 	}

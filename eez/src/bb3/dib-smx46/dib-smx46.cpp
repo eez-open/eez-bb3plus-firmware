@@ -254,8 +254,8 @@ public:
 
         loadRelayCylces();
         
-        calibrationEnabled[0] = persist_conf::isChannelCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, 0});
-        calibrationEnabled[1] = persist_conf::isChannelCalibrationEnabled(SlotAndSubchannelIndex{slotIndex, 1});
+        calibrationEnabled[0] = persist_conf::isChannelCalibrationEnabled(ChannelAddress{slotIndex, 0});
+        calibrationEnabled[1] = persist_conf::isChannelCalibrationEnabled(ChannelAddress{slotIndex, 1});
     }
 
     void initChannels() override {
@@ -288,7 +288,7 @@ public:
         if (synchronized) {
 			for (int otherChannelIndex = 0; otherChannelIndex < numOtherChannels; otherChannelIndex++) {
 				int subchannelIndex = numPowerChannels + otherChannelIndex;
-				channel_dispatcher::loadChannelCalibration(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, nullptr);
+				channel_dispatcher::loadChannelCalibration(ChannelAddress{slotIndex, subchannelIndex}, nullptr);
 			}
         }
     }
@@ -359,7 +359,7 @@ public:
 			for (int i = 0; i < 2; i++) {
 				params.aoutValue[i] = calibrationEnabled[i] && isVoltageCalibrationExists(i) ? calibration::remapValue(aoutValue[i], calConf[i].u) : aoutValue[i];
 
-                auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{slotIndex, (uint8_t)i}, 0);
+                auto waveformParameters = function_generator::getWaveformParameters(ChannelAddress{slotIndex, (uint8_t)i}, 0);
                 if (!powerDown && waveformParameters && aoutTriggerMode[i] == TRIGGER_MODE_FUNCTION_GENERATOR && function_generator::isActive()) {
                     params.aoutWaveformParameters[i].waveform = waveformParameters->waveform;
                     params.aoutWaveformParameters[i].frequency = waveformParameters->frequency;
@@ -1202,13 +1202,13 @@ public:
     void enableVoltageCalibration(int subchannelIndex, bool enabled) override {
         if (subchannelIndex < 2) {
             calibrationEnabled[subchannelIndex] = enabled;
-            persist_conf::saveCalibrationEnabledFlag(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, enabled);
+            persist_conf::saveCalibrationEnabledFlag(ChannelAddress{slotIndex, (uint8_t)subchannelIndex}, enabled);
         }
     }
 
     bool loadChannelCalibration(int subchannelIndex, int *err) override {
         if (subchannelIndex == 0 || subchannelIndex == 1) {
-            persist_conf::loadChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, calConf[subchannelIndex]);
+            persist_conf::loadChannelCalibrationConfiguration(ChannelAddress{slotIndex, (uint8_t)subchannelIndex}, calConf[subchannelIndex]);
             return true;
         }
         
@@ -1217,7 +1217,7 @@ public:
 
     bool saveChannelCalibration(int subchannelIndex, int *err) override {
         if (subchannelIndex == 0 || subchannelIndex == 1) {
-            return persist_conf::saveChannelCalibrationConfiguration(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, calConf[subchannelIndex]);
+            return persist_conf::saveChannelCalibrationConfiguration(ChannelAddress{slotIndex, (uint8_t)subchannelIndex}, calConf[subchannelIndex]);
         }
       
         if (err) {
@@ -1365,7 +1365,7 @@ public:
 
     bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) override {
         if (subchannelIndex == 0 || subchannelIndex == 1) {
-            if (!function_generator::onTriggerModeChanged(SlotAndSubchannelIndex{slotIndex, (uint8_t)subchannelIndex}, resourceIndex, triggerMode, err)) {
+            if (!function_generator::onTriggerModeChanged(ChannelAddress{slotIndex, (uint8_t)subchannelIndex}, resourceIndex, triggerMode, err)) {
                 return false;
             }
             aoutTriggerMode[subchannelIndex] = triggerMode;
@@ -1678,18 +1678,18 @@ void data_dib_smx46_aout_label(DataOperationEnum operation, const WidgetCursor &
 		}
 
 		if (isPageOnStack(PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS)) {
-			const char *label = LabelsAndColorsPage::getChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+			const char *label = LabelsAndColorsPage::getChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 			if (*label) {
 				value = label;
 			} else {
-				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+				value = channel_dispatcher::getDefaultChannelLabel(ChannelAddress{slotIndex, subchannelIndex});
 			}
 		} else {
-			const char *label = channel_dispatcher::getChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+			const char *label = channel_dispatcher::getChannelLabel(ChannelAddress{slotIndex, subchannelIndex});
 			if (*label) {
 				value = label;
 			} else {
-				value = channel_dispatcher::getDefaultChannelLabel(SlotAndSubchannelIndex{slotIndex, subchannelIndex});
+				value = channel_dispatcher::getDefaultChannelLabel(ChannelAddress{slotIndex, subchannelIndex});
 			}
 		}
     }
@@ -1748,7 +1748,7 @@ void data_dib_smx46_aout_function_label(DataOperationEnum operation, const Widge
 			}
 		}
 
-        auto waveformParameters = function_generator::getWaveformParameters(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, 0);
+        auto waveformParameters = function_generator::getWaveformParameters(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, 0);
 		
 		value = function_generator::g_waveformShortLabel[waveformParameters ? waveformParameters->waveform : function_generator::WAVEFORM_NONE];
 	}
@@ -1763,7 +1763,7 @@ void action_dib_smx46_aout_show_configuration() {
 void action_dib_smx46_aout_show_calibration() {
 	hmi::g_selectedSlotIndex = g_aoutConfigurationPage.g_slotIndex;
 	hmi::g_selectedSubchannelIndex = g_aoutConfigurationPage.g_subchannelIndex;
-	calibration::g_viewer.start(SlotAndSubchannelIndex{(uint8_t)hmi::g_selectedSlotIndex, (uint8_t)hmi::g_selectedSubchannelIndex});
+	calibration::g_viewer.start(ChannelAddress{(uint8_t)hmi::g_selectedSlotIndex, (uint8_t)hmi::g_selectedSubchannelIndex});
 	pushPage(PAGE_ID_CH_SETTINGS_CALIBRATION);
 }
 
@@ -1771,7 +1771,7 @@ static void onSetTriggerMode(uint16_t value) {
 	popPage();
 
 	int err;
-	if (!channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, (TriggerMode)value, &err)) {
+	if (!channel_dispatcher::setTriggerMode(ChannelAddress{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, (TriggerMode)value, &err)) {
 		g_psuAppContext.errorMessage("Too many function generator resources");
 	}
 }
@@ -1788,11 +1788,11 @@ void action_dib_smx46_aout_select_trigger_mode() {
 }
 
 void action_dib_smx46_aout_show_function() {
-	channel_dispatcher::setTriggerMode(SlotAndSubchannelIndex{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
+	channel_dispatcher::setTriggerMode(ChannelAddress{g_aoutConfigurationPage.g_slotIndex, g_aoutConfigurationPage.g_subchannelIndex}, 0, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
 
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	function_generator::selectWaveformParametersForChannel(SlotAndSubchannelIndex{(uint8_t)g_aoutConfigurationPage.g_slotIndex, (uint8_t)g_aoutConfigurationPage.g_subchannelIndex}, 0);
+	function_generator::selectWaveformParametersForChannel(ChannelAddress{(uint8_t)g_aoutConfigurationPage.g_slotIndex, (uint8_t)g_aoutConfigurationPage.g_subchannelIndex}, 0);
 }
 
 void data_dib_smx46_relay_on(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1947,7 +1947,7 @@ void action_dib_smx46_change_subchannel_label() {
     int cursor = getFoundWidgetAtDown().cursor;
     int slotIndex = cursor / 2;
     int subchannelIndex = cursor % 2;
-    LabelsAndColorsPage::editChannelLabel(SlotAndSubchannelIndex{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
+    LabelsAndColorsPage::editChannelLabel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex});
 }
 
 void action_dib_smx46_show_info() {

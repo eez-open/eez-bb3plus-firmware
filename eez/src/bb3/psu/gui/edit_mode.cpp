@@ -52,8 +52,8 @@ namespace gui {
 
 WidgetCursor getFocusCursor() {
 	WidgetCursor widgetCursor = g_focusCursor;
-	if (widgetCursor.cursor == -1 && g_channel) {
-		widgetCursor.cursor = g_channel->powerChannelIndex;
+	if (widgetCursor.cursor == -1 && g_powerChannel) {
+		widgetCursor.cursor = g_powerChannel->powerChannelIndex;
 	}
     return widgetCursor;
 }
@@ -117,15 +117,15 @@ void enter(int tabIndex, bool setFocus) {
         int subchannelIndex = -1;
         if (isChannelData(widgetCursor, g_focusDataId)) {
             if (widgetCursor.cursor >= 0) {
-                channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+                channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
             } else {
-                slotIndex = g_channel->slotAndSubchannelIndex.slotIndex;
-                subchannelIndex = g_channel->slotAndSubchannelIndex.subchannelIndex;
+                slotIndex = g_powerChannel->channelAddress.slotIndex;
+                subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
             }
 		} else {
-			getSlotAndSubchannelIndex(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
+			getChannelAddress(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
 		}
-        edit_mode_keypad::enter(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
+        edit_mode_keypad::enter(ChannelAddress{slotIndex, subchannelIndex}, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
     } else {
         edit_mode_keypad::exit();
     }
@@ -190,8 +190,8 @@ bool setValue(float floatValue) {
 	WidgetCursor widgetCursor = getFocusCursor();
 	if (isChannelData(widgetCursor, g_focusDataId)) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
-        floatValue = channel_dispatcher::roundChannelValue(SlotAndSubchannelIndex{slotIndex, subchannelIndex}, getUnit(), floatValue);
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        floatValue = channel_dispatcher::roundChannelValue(ChannelAddress{slotIndex, subchannelIndex}, getUnit(), floatValue);
     }
 
     Value value = MakeValue(floatValue, getUnit());
@@ -221,8 +221,8 @@ void getInfoText(char *infoText, int count) {
 
     if (isChannelData(widgetCursor, g_focusDataId)) {
         int slotIndex, subchannelIndex;
-        channel_dispatcher::getSlotAndSubchannelIndexFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
-        if ((widgetCursor.cursor < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel_dispatcher::isTrackingEnabled(SlotAndSubchannelIndex{slotIndex, subchannelIndex})) {
+        channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
+        if ((widgetCursor.cursor < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
             stringCopy(infoText, count, "Set ");
         } else {
             snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
@@ -264,9 +264,9 @@ void onKeypadOk(float value) {
     }
 }
 
-void enter(SlotAndSubchannelIndex slotAndSubchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
-    int slotIndex = slotAndSubchannelIndex.slotIndex;
-    int subchannelIndex = slotAndSubchannelIndex.subchannelIndex;
+void enter(ChannelAddress channelAddress, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
     g_keypad = &g_theKeypad;
 
     NumericKeypadOptions options;
@@ -330,7 +330,7 @@ void getStepValues(StepValues &stepValues) {
 
     ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
     if (page) {
-		widgetCursor.cursor = g_channel->powerChannelIndex;
+		widgetCursor.cursor = g_powerChannel->powerChannelIndex;
         getEncoderStepValues(widgetCursor, page->getDataIdAtCursor(), stepValues);
     } else {
 		widgetCursor = getFocusCursor();
@@ -497,7 +497,7 @@ void switchToNextEncoderMode() {
 		ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
 		WidgetCursor widgetCursor;
 		if (page) {
-			widgetCursor.cursor = g_channel->powerChannelIndex;
+			widgetCursor.cursor = g_powerChannel->powerChannelIndex;
 			setEncoderMode(widgetCursor, page->getDataIdAtCursor(), encoderMode);
 		} else {
 			widgetCursor = getFocusCursor();

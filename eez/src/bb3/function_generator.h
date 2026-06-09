@@ -53,7 +53,7 @@ struct WaveformParameters {
 	float dutyCycle;
 };
 
-WaveformParameters *getWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+WaveformParameters *getWaveformParameters(ChannelAddress channelAddress, int resourceIndex);
 
 void resetProfileParameters(psu::profile::Parameters &profileParams);
 void getProfileParameters(psu::profile::Parameters &profileParams);
@@ -61,38 +61,38 @@ void setProfileParameters(const psu::profile::Parameters &profileParams);
 bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams);
 bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Parameters &profileParams);
 
-bool addChannelWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, int *err = nullptr);
+bool addChannelWaveformParameters(ChannelAddress channelAddress, int resourceIndex, int *err = nullptr);
 
-void removeChannelWaveformParameters(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+void removeChannelWaveformParameters(ChannelAddress channelAddress, int resourceIndex);
 void removeAllChannels();
 void removePowerChannels();
 
-bool onTriggerModeChanged(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err);
+bool onTriggerModeChanged(ChannelAddress channelAddress, int resourceIndex, TriggerMode triggerMode, int *err);
 
-void selectWaveformParametersForChannel(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex);
+void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resourceIndex);
 
 int getNumChannelsInFunctionGeneratorTriggerMode();
 
-bool getWaveform(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, Waveform &waveform, int *err);
-bool setWaveform(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, Waveform waveform, int *err);
+bool getWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform &waveform, int *err);
+bool setWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform waveform, int *err);
 
-bool getFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &frequency, int *err);
-bool setFrequency(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float frequency, int *err);
+bool getFrequency(ChannelAddress channelAddress, int resourceIndex, float &frequency, int *err);
+bool setFrequency(ChannelAddress channelAddress, int resourceIndex, float frequency, int *err);
 
-bool getPhaseShift(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &phaseShift, int *err);
-bool setPhaseShift(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float phaseShift, int *err);
+bool getPhaseShift(ChannelAddress channelAddress, int resourceIndex, float &phaseShift, int *err);
+bool setPhaseShift(ChannelAddress channelAddress, int resourceIndex, float phaseShift, int *err);
 
-bool getAmplitude(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &amplitude, int *err);
-bool setAmplitude(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float amplitude, int *err);
+bool getAmplitude(ChannelAddress channelAddress, int resourceIndex, float &amplitude, int *err);
+bool setAmplitude(ChannelAddress channelAddress, int resourceIndex, float amplitude, int *err);
 
-bool getOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &offset, int *err);
-bool setOffset(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float offset, int *err);
+bool getOffset(ChannelAddress channelAddress, int resourceIndex, float &offset, int *err);
+bool setOffset(ChannelAddress channelAddress, int resourceIndex, float offset, int *err);
 
-bool getDutyCycle(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float &dutyCycle, int *err);
-bool setDutyCycle(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, float dutyCycle, int *err);
+bool getDutyCycle(ChannelAddress channelAddress, int resourceIndex, float &dutyCycle, int *err);
+bool setDutyCycle(ChannelAddress channelAddress, int resourceIndex, float dutyCycle, int *err);
 
-bool getResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err);
-bool setResourceType(SlotAndSubchannelIndex slotAndSubchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err);
+bool getResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err);
+bool setResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err);
 
 void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstSubchannelIndex, int resourceIndex);
 

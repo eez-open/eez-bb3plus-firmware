@@ -249,15 +249,15 @@ void onIncomingPublish(const char *topic, const char *payload) {
             if (strcmp(p, "oe") == 0) {
                 int oe = strtol(payload, &endptr, 10);
                 if (endptr > payload) {
-                    uint8_t channelIndexU8 = channel_dispatcher::getPowerChannelIndex(channel.slotAndSubchannelIndex);
+                    uint8_t channelIndexU8 = channel_dispatcher::getPowerChannelIndex(channel.channelAddress);
                     channel_dispatcher::outputEnable(1, &channelIndexU8, oe != 0, nullptr);
                 }
             } else if (strcmp(p, "u") == 0) {
-                if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+                if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
                     return;
                 }
 
-                if (channel_dispatcher::isRemoteProgrammingEnabled(channel.slotAndSubchannelIndex)) {
+                if (channel_dispatcher::isRemoteProgrammingEnabled(channel.channelAddress)) {
                     return;
                 }
 
@@ -271,21 +271,21 @@ void onIncomingPublish(const char *topic, const char *payload) {
                     return;
                 }
 
-                if (voltage < channel_dispatcher::getUMin(channel.slotAndSubchannelIndex)) {
+                if (voltage < channel_dispatcher::getUMin(channel.channelAddress)) {
                     return;
                 }
 
-                if (voltage > channel_dispatcher::getULimit(channel.slotAndSubchannelIndex)) {
+                if (voltage > channel_dispatcher::getULimit(channel.channelAddress)) {
                     return;
                 }
 
-                if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, voltage, channel_dispatcher::getISet(channel.slotAndSubchannelIndex), nullptr)) {
+                if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, voltage, channel_dispatcher::getISet(channel.channelAddress), nullptr)) {
                     return;
                 }
 
-                channel_dispatcher::setVoltage(channel.slotAndSubchannelIndex, voltage);
+                channel_dispatcher::setVoltage(channel.channelAddress, voltage);
             } else if (strcmp(p, "i") == 0) {
-                if (channel_dispatcher::getVoltageTriggerMode(channel.slotAndSubchannelIndex) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+                if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
                     return;
                 }
 
@@ -299,19 +299,19 @@ void onIncomingPublish(const char *topic, const char *payload) {
                     return;
                 }
 
-                if (current < channel_dispatcher::getIMin(channel.slotAndSubchannelIndex)) {
+                if (current < channel_dispatcher::getIMin(channel.channelAddress)) {
                     return;
                 }
 
-                if (current > channel_dispatcher::getILimit(channel.slotAndSubchannelIndex)) {
+                if (current > channel_dispatcher::getILimit(channel.channelAddress)) {
                     return;
                 }
 
-                if (channel_dispatcher::isPowerLimitExceeded(channel.slotAndSubchannelIndex, channel_dispatcher::getUSet(channel.slotAndSubchannelIndex), current, nullptr)) {
+                if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, channel_dispatcher::getUSet(channel.channelAddress), current, nullptr)) {
                     return;
                 }
 
-                channel_dispatcher::setCurrent(channel.slotAndSubchannelIndex, current);
+                channel_dispatcher::setCurrent(channel.channelAddress, current);
             }
         }
     }
@@ -719,13 +719,13 @@ void tick() {
             uint8_t powerChannelIndex = g_lastChannelIndex;
             PowerChannel &channel = PowerChannel::get(powerChannelIndex);
 
-            int oe = channel_dispatcher::isOutputEnabled(channel.slotAndSubchannelIndex) ? 1 : 0;
+            int oe = channel_dispatcher::isOutputEnabled(channel.channelAddress) ? 1 : 0;
 
             if (g_lastValueIndex == 0) {
                 if (!g_channelStates[powerChannelIndex].modelPublished) {
                     char moduleInfo[50];
-                    auto moduleRevision = channel_dispatcher::getModuleRevision(channel.slotAndSubchannelIndex.slotIndex);
-                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", channel_dispatcher::getModuleName(channel.slotAndSubchannelIndex.slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
+                    auto moduleRevision = channel_dispatcher::getModuleRevision(channel.channelAddress.slotIndex);
+                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", channel_dispatcher::getModuleName(channel.channelAddress.slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
                     if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_MODEL, moduleInfo, true)) {
                         g_channelStates[powerChannelIndex].modelPublished = true;
                     }
@@ -739,21 +739,21 @@ void tick() {
             } else {
                 if (g_lastValueIndex == 1) {
                     if (oe && (tickCount - g_channelStates[powerChannelIndex].uMonTick) >= period) {
-                        float uMon = channel_dispatcher::getUMonLast(channel.slotAndSubchannelIndex);
+                        float uMon = channel_dispatcher::getUMonLast(channel.channelAddress);
                         if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_MON, uMon, true)) {
                             g_channelStates[powerChannelIndex].uMonTick = tickCount;
                         }
                     }
                 } else if (g_lastValueIndex == 2) {
                     if (oe && (tickCount - g_channelStates[powerChannelIndex].iMonTick) >= period) {
-                        float iMon = channel_dispatcher::getIMonLast(channel.slotAndSubchannelIndex);
+                        float iMon = channel_dispatcher::getIMonLast(channel.channelAddress);
                         if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_MON, iMon, true)) {
                             g_channelStates[powerChannelIndex].iMonTick = tickCount;
                         }
                     }
                 } else if (g_lastValueIndex == 3) {
                     if ((tickCount - g_channelStates[powerChannelIndex].uSetTick) >= period) {
-                        float uSet = channel_dispatcher::getUSet(channel.slotAndSubchannelIndex);
+                        float uSet = channel_dispatcher::getUSet(channel.channelAddress);
                         if (isNaN(g_channelStates[powerChannelIndex].uSet) || uSet != g_channelStates[powerChannelIndex].uSet) {
                             if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_SET, uSet, true)) {
                                 g_channelStates[powerChannelIndex].uSet = uSet;
@@ -763,7 +763,7 @@ void tick() {
                     }
                 } else if (g_lastValueIndex == 4) {
                     if ((tickCount - g_channelStates[powerChannelIndex].iSetTick) >= period) {
-                        float iSet = channel_dispatcher::getISet(channel.slotAndSubchannelIndex);
+                        float iSet = channel_dispatcher::getISet(channel.channelAddress);
                         if (isNaN(g_channelStates[powerChannelIndex].iSet) || iSet != g_channelStates[powerChannelIndex].iSet) {
                             if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_SET, iSet, true)) {
                                 g_channelStates[powerChannelIndex].iSet = iSet;
@@ -790,7 +790,7 @@ void tick() {
                     }
                 } else if (g_lastValueIndex == 6) {
                     // publish total on-time counter
-                    uint32_t totalOnTime = ontime::g_moduleCounters[channel.slotAndSubchannelIndex.slotIndex].getTotalTime();
+                    uint32_t totalOnTime = ontime::g_moduleCounters[channel.channelAddress.slotIndex].getTotalTime();
                     if (totalOnTime != g_channelStates[powerChannelIndex].totalOnTime) {
                         if (publishOnTimeCounter(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_TOTAL_ONTIME, totalOnTime, true)) {
                             g_channelStates[powerChannelIndex].totalOnTime = totalOnTime;
@@ -801,7 +801,7 @@ void tick() {
                     }
                 } else if (g_lastValueIndex == 7) {
                     // publish last on-time counter
-                    uint32_t lastOnTime = ontime::g_moduleCounters[channel.slotAndSubchannelIndex.slotIndex].getLastTime();
+                    uint32_t lastOnTime = ontime::g_moduleCounters[channel.channelAddress.slotIndex].getLastTime();
                     if (lastOnTime != g_channelStates[powerChannelIndex].lastOnTime) {
                         if (publishOnTimeCounter(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_LAST_ONTIME, lastOnTime, true)) {
                             g_channelStates[powerChannelIndex].lastOnTime = lastOnTime;
