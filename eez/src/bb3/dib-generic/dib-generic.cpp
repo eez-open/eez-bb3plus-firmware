@@ -263,12 +263,26 @@ struct GenericPowerChannel : public PowerChannel {
 
 	// Per channel part of the module test, returns false on failure.
 	bool test() override {
+        if (!channel_dispatcher::isModuleEnabled(channelAddress.slotIndex)) {
+            return true;
+        }
+
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_NONE);
+
         flags.powerOk = 1;
 
         doRemoteSensingEnable(false);
         doRemoteProgrammingEnable(false);
 
-		return temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].test();
+		channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_OK);
+
+		if (getTestResult() == TEST_OK) {
+			if (!temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].test()) {
+				channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_FAILED);
+			}
+		}
+
+        return temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].test();
 	}
 
 	void tickSpecific() override {
@@ -888,9 +902,10 @@ public:
 
             for (uint32_t i = 0; i < numChannels; i++) {
                 DibChannelMetadata *channelMetadata = metadata->channels[i];
-                printChannelMetadata(channelMetadata);
 
-                int subchannelIndex = channelMetadata->subchannelIndex;
+                int subchannelIndex = i;
+                
+                printChannelMetadata(channelMetadata, subchannelIndex);
 
                 DibChannel *channel;
 
@@ -1344,8 +1359,8 @@ private:
     void *bridgeContext;
     Assets *assets;
 
-    static void printChannelMetadata(DibChannelMetadata *channelMetadata) {
-        printf("Channel @n%02d\n", (int)channelMetadata->subchannelIndex);
+    static void printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
+        printf("Channel @n%02d\n", subchannelIndex + 1);
 
         if (channelMetadata->type == DIB_CHANNEL_TYPE_POWER) {
             printf("\tType: POWER\n");
