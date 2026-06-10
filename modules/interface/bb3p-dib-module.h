@@ -19,7 +19,7 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_POWER_FLAGS_INPUT 3 /* u8, bitfield POWER_FLAG_INPUT_... */
 #define BB3P_FIELD_TAG_POWER_U_OUTPUT 4 /* struct OutputValue */
 #define BB3P_FIELD_TAG_POWER_I_OUTPUT 5 /* struct OutputValue */
-#define BB3P_FIELD_TAG_POWER_U_MON_ 6 /* uint32_t */
+#define BB3P_FIELD_TAG_POWER_U_MON 6 /* uint32_t */
 #define BB3P_FIELD_TAG_POWER_I_MON 7 /* uint32_t */
 #define BB3P_FIELD_TAG_POWER_U_MON_DAC 8 /* uint32_t */
 #define BB3P_FIELD_TAG_POWER_I_MON_DAC 9 /* uint32_t */

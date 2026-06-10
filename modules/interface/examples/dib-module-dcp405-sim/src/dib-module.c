@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
+#include <math.h>
 
 #include <scpi/scpi.h>
 
@@ -15,6 +16,50 @@
 #include "cmsis_os2.h"
 
 #include "../../../bb3p-dib-module.h"
+
+/*
+Simulated DCP405 power channel.
+*/
+
+// field header: uint16_t tag followed by uint32_t length
+#define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+
+// DCP405 has only one power channel
+#define CHANNEL_INDEX 0
+
+// Must match module metadata (U_MAX, I_MAX) and DAC range used by BB3+.
+#define U_MAX 40.0f
+#define I_MAX 5.0f
+#define I_MAX_LOW_RANGE (I_MAX / 100.0f)
+#define DAC_MAX 65535
+
+// Monitored values are sent as 24-bit ADC values: 0 .. MON_MAX maps to
+// 0 .. U_MAX (voltage) and 0 .. I_MAX (current, in both current ranges).
+#define MON_MAX ((1 << 23) - 1)
+
+// Resistive load connected to the output, set to 0 for no load (open circuit).
+#define LOAD_OHM 10.0f
+
+#define PI_F 3.14159265358979323846f
+
+typedef struct {
+    BB3P_OutputValue output_value;
+
+    // time (ms) when output_value was received
+    uint32_t start_time;
+
+    // DAC value when output_value was received, ramp starts from it
+    float start_dac;
+
+    // last evaluated DAC value
+    float dac;
+} output_t;
+
+typedef struct {
+    uint8_t flags_output; // BB3P_POWER_FLAG_OUTPUT_...
+    output_t u;
+    output_t i;
+} power_channel_t;
 
 typedef struct {
     scpi_t *scpi_context;
@@ -38,6 +83,8 @@ typedef struct {
     int frame_length;
     int frame_pos;
     int frame_open; // owned by the module thread
+
+    power_channel_t power_channel; // owned by the module thread
 } module_context_t;
 
 void addData(module_context_t *module_context, const char* data, size_t len) {
@@ -161,20 +208,234 @@ static int send_assets(module_context_t *module_context) {
     return 1;
 }
 
+/*
+Power channel simulation.
+*/
+
+// Waveform functions, same as in BB3+ function generator, t is in [0, 2 * PI).
+static float waveform_function(uint32_t waveform, float duty_cycle, float t) {
+    switch (waveform) {
+    case BB3P_WAVEFORM_SINE:
+        return sinf(t);
+    case BB3P_WAVEFORM_HALF_RECTIFIED:
+        return t < PI_F ? 2.0f * sinf(t) : 0.0f;
+    case BB3P_WAVEFORM_FULL_RECTIFIED:
+        return 2.0f * sinf(t / 2.0f);
+    case BB3P_WAVEFORM_TRIANGLE:
+        if (t < PI_F / 2.0f) {
+            return t / (PI_F / 2.0f);
+        } else if (t < 3.0f * PI_F / 2.0f) {
+            return 1.0f - (t - PI_F / 2.0f) / (PI_F / 2.0f);
+        } else {
+            return -1.0f + (t - 3.0f * PI_F / 2.0f) / (PI_F / 2.0f);
+        }
+    case BB3P_WAVEFORM_SQUARE:
+        return t < PI_F ? 1.0f : -1.0f;
+    case BB3P_WAVEFORM_PULSE:
+        return t < duty_cycle * 2.0f * PI_F / 100.0f ? 1.0f : -1.0f;
+    case BB3P_WAVEFORM_SAWTOOTH:
+        return -1.0f + t / PI_F;
+    default:
+        // BB3P_WAVEFORM_DC (level is in offset), BB3P_WAVEFORM_ARBITRARY (not supported)
+        return 0.0f;
+    }
+}
+
+// Returns DAC value of the output at the given time.
+static float evaluate_output(const output_t *output, uint32_t now) {
+    const BB3P_OutputValue *value = &output->output_value;
+    float t = (now - output->start_time) / 1000.0f;
+
+    float dac;
+
+    if (value->mode == BB3P_OUTPUT_VALUE_MODE_RAMP) {
+        float target = (float)value->ramp.value_dac;
+        if (t < value->ramp.delay) {
+            dac = output->start_dac;
+        } else if (value->ramp.duration <= 0 || t >= value->ramp.delay + value->ramp.duration) {
+            dac = target;
+        } else {
+            dac = output->start_dac + (target - output->start_dac) * (t - value->ramp.delay) / value->ramp.duration;
+        }
+    } else if (value->mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM) {
+        // phase in periods, computed in double to keep precision over time
+        double periods = (double)value->waveform.frequency * t + value->waveform.phaseShift / 360.0;
+        periods -= floor(periods);
+        float phi = (float)(periods * 2.0 * 3.14159265358979323846);
+        float f = waveform_function(value->waveform.waveform, value->waveform.dutyCycle, phi);
+        dac = (float)value->waveform.offset_dac + (float)value->waveform.amplitude_dac * f / 2.0f;
+    } else {
+        dac = (float)value->fixed.value_dac;
+    }
+
+    if (dac < 0) {
+        dac = 0;
+    } else if (dac > DAC_MAX) {
+        dac = DAC_MAX;
+    }
+
+    return dac;
+}
+
+static void set_output_value(output_t *output, const BB3P_OutputValue *value, uint32_t now) {
+    output->start_dac = output->dac;
+    output->start_time = now;
+    output->output_value = *value;
+}
+
+static void on_power_channel_field(power_channel_t *channel, uint16_t tag, const uint8_t *value, uint32_t value_length, uint32_t now) {
+    if (tag == BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && value_length == sizeof(uint8_t)) {
+        channel->flags_output = value[0];
+    } else if (tag == BB3P_FIELD_TAG_POWER_U_OUTPUT && value_length == sizeof(BB3P_OutputValue)) {
+        BB3P_OutputValue output_value;
+        memcpy(&output_value, value, sizeof(output_value));
+        set_output_value(&channel->u, &output_value, now);
+    } else if (tag == BB3P_FIELD_TAG_POWER_I_OUTPUT && value_length == sizeof(BB3P_OutputValue)) {
+        BB3P_OutputValue output_value;
+        memcpy(&output_value, value, sizeof(output_value));
+        set_output_value(&channel->i, &output_value, now);
+    }
+}
+
+static uint32_t to_mon(float value, float full_scale) {
+    float mon = value * MON_MAX / full_scale;
+    if (mon < 0) {
+        return 0;
+    }
+    if (mon > MON_MAX) {
+        return MON_MAX;
+    }
+    return (uint32_t)(mon + 0.5f);
+}
+
+/*
+Fields exchange.
+*/
+
+// Handles fields (tag, length, data) received in the current frame.
+// Returns 1 if BB3+ requested assets.
+static int on_frame_received(module_context_t *module_context, uint32_t now) {
+    const uint8_t *frame = module_context->frame_in;
+    uint32_t frame_length = (uint32_t)module_context->frame_length;
+    int assets_requested = 0;
+
+    uint32_t pos = 0;
+    while (pos + FIELD_HEADER_SIZE <= frame_length) {
+        uint16_t tag;
+        uint32_t length;
+        memcpy(&tag, frame + pos, sizeof(tag));
+        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
+
+        if (tag == BB3P_FIELD_TAG_NONE) {
+            break;
+        }
+
+        pos += FIELD_HEADER_SIZE;
+
+        if (length > frame_length - pos) {
+            break;
+        }
+
+        if (tag == BB3P_FIELD_TAG_ASSETS) {
+            assets_requested = 1;
+        } else if (tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_MON_DAC) {
+            // channel index (u8) is before the field value
+            if (length >= sizeof(uint8_t) && frame[pos] == CHANNEL_INDEX) {
+                on_power_channel_field(&module_context->power_channel, tag,
+                    frame + pos + sizeof(uint8_t), length - sizeof(uint8_t), now);
+            }
+        }
+
+        pos += length;
+    }
+
+    return assets_requested;
+}
+
+// Puts channel field (tag, length, channel index, value) in the current frame,
+// the field is dropped if it doesn't fit.
+static void put_channel_field(module_context_t *module_context, uint16_t tag, const void *value, uint32_t value_length) {
+    uint32_t length = sizeof(uint8_t) + value_length;
+    if (module_context->frame_pos + FIELD_HEADER_SIZE + length > (uint32_t)module_context->frame_length) {
+        return;
+    }
+
+    uint8_t channel_index = CHANNEL_INDEX;
+
+    uint8_t *p = module_context->frame_out + module_context->frame_pos;
+    memcpy(p, &tag, sizeof(tag));
+    p += sizeof(tag);
+    memcpy(p, &length, sizeof(length));
+    p += sizeof(length);
+    memcpy(p, &channel_index, sizeof(channel_index));
+    p += sizeof(channel_index);
+    memcpy(p, value, value_length);
+
+    module_context->frame_pos += (int)(FIELD_HEADER_SIZE + length);
+}
+
+// Updates simulated outputs and puts power channel state into the current frame.
+static void send_power_channel_state(module_context_t *module_context, uint32_t now) {
+    power_channel_t *channel = &module_context->power_channel;
+
+    channel->u.dac = evaluate_output(&channel->u, now);
+    channel->i.dac = evaluate_output(&channel->i, now);
+
+    float i_max = (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_CURR_RANGE) ? I_MAX_LOW_RANGE : I_MAX;
+    float u_set = channel->u.dac * U_MAX / DAC_MAX;
+    float i_set = channel->i.dac * i_max / DAC_MAX;
+
+    float u_mon = 0;
+    float i_mon = 0;
+    // RSENSE_ERR is active low: set means no reverse polarity error
+    uint8_t flags_input = BB3P_POWER_FLAG_INPUT_PWRGOOD | BB3P_POWER_FLAG_INPUT_RSENSE_ERR;
+
+    if (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_OE) {
+        if (LOAD_OHM > 0 && u_set / LOAD_OHM > i_set) {
+            // load wants more current than the limit
+            i_mon = i_set;
+            u_mon = i_set * LOAD_OHM;
+            flags_input |= BB3P_POWER_FLAG_INPUT_CC_ACTIVE;
+        } else {
+            u_mon = u_set;
+            i_mon = LOAD_OHM > 0 ? u_set / LOAD_OHM : 0;
+            flags_input |= BB3P_POWER_FLAG_INPUT_CV_ACTIVE;
+        }
+    }
+
+    uint32_t u_mon_adc = to_mon(u_mon, U_MAX);
+    uint32_t i_mon_adc = to_mon(i_mon, I_MAX);
+    uint32_t u_mon_dac_adc = to_mon(u_set, U_MAX);
+    uint32_t i_mon_dac_adc = to_mon(i_set, I_MAX);
+
+    put_channel_field(module_context, BB3P_FIELD_TAG_POWER_FLAGS_INPUT, &flags_input, sizeof(flags_input));
+    put_channel_field(module_context, BB3P_FIELD_TAG_POWER_U_MON, &u_mon_adc, sizeof(u_mon_adc));
+    put_channel_field(module_context, BB3P_FIELD_TAG_POWER_I_MON, &i_mon_adc, sizeof(i_mon_adc));
+    put_channel_field(module_context, BB3P_FIELD_TAG_POWER_U_MON_DAC, &u_mon_dac_adc, sizeof(u_mon_dac_adc));
+    put_channel_field(module_context, BB3P_FIELD_TAG_POWER_I_MON_DAC, &i_mon_dac_adc, sizeof(i_mon_dac_adc));
+}
+
 static void module_thread(void *argument) {
     module_context_t *module_context = (module_context_t *)argument;
 
-    // Service transmit() calls with empty frames until the module is destroyed.
-    // When BB3+ requests assets (empty assets field in the received frame) the
-    // assets are sent starting in the following frame.
+    // Every frame received from BB3+ is answered with the current power
+    // channel state. When BB3+ requests assets (empty assets field in the
+    // received frame) the answer is empty and the assets are sent starting in
+    // the following frame.
     // TODO: integrate SCPI
     // SCPI_Input(module_context->scpi_context, (const char *)module_context->frame_in, module_context->frame_length);
     while (wait_frame(module_context)) {
-        uint16_t tag;
-        memcpy(&tag, module_context->frame_in, sizeof(tag));
+        uint32_t now = osKernelGetTickCount();
+
+        int assets_requested = on_frame_received(module_context, now);
+
+        if (!assets_requested) {
+            send_power_channel_state(module_context, now);
+        }
+
         complete_frame(module_context);
 
-        if (tag == BB3P_FIELD_TAG_ASSETS && !send_assets(module_context)) {
+        if (assets_requested && !send_assets(module_context)) {
             return;
         }
     }
