@@ -4,5 +4,10 @@
     },
     "github.copilot.enable": {
         "*": false
-    }
+    },
+    "cmake.sourceDirectory": [
+        "${workspaceFolder}/eez/src/simulator",
+        "${workspaceFolder}/eez/src/cm5-raspii"
+    ],
+    "cmake.useCMakePresets": "always"
 }

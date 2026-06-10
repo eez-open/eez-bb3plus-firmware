@@ -5,6 +5,15 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "type": "cppvsdbg",
+            "request": "launch",
+            "name": "Simulator (Windows): bb3-plus",
+            "program": "${workspaceFolder}/eez/src/simulator/build/win32/Debug/bb3-plus.exe",
+            "cwd": "${workspaceFolder}/eez/src/simulator/build/win32",
+            "stopAtEntry": false,
+            "console": "integratedTerminal"
+        },
+        {
             "type": "cppdbg",
             "request": "launch",
             "name": "CM5 Raspberry Pi: bb3-plus (X11 Forwarding)",

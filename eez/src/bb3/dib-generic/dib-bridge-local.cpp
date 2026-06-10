@@ -216,7 +216,7 @@ void enumDynamicDibModules() {
     addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-dcp405-sim\\build\\win32\\Debug\\dib-module-dcp405-sim.dll");
 #elif __linux__
     addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-custom1/build/linux/dib-module-custom1.so");
-    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-dcp405/build/linux/dib-module-dcp405-sim.so");
+    addDynamicDibModule("../../../../../bb3-plus-dib-interface/examples/dib-module-dcp405-sim/build/linux/dib-module-dcp405-sim.so");
 #endif
 }
 

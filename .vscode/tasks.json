@@ -1,0 +1,84 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build bb3-plus",
+            "type": "shell",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "windows": {
+                "command": "cmake --preset win32 && cmake --build --preset win32-debug",
+                "options": {
+                    "cwd": "${workspaceFolder}/eez/src/simulator",
+                    "shell": {
+                        "executable": "cmd.exe",
+                        "args": ["/d", "/c"]
+                    }
+                },
+                "problemMatcher": "$msCompile"
+            },
+            "linux": {
+                "command": "cmake --preset linux && cmake --build --preset linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/eez/src/cm5-raspii"
+                },
+                "problemMatcher": "$gcc"
+            }
+        },
+        {
+            "label": "Build dib-module-custom1",
+            "type": "shell",
+            "group": "build",
+            "windows": {
+                "command": "cmake -S . -B build/win32 -A Win32 && cmake --build build/win32 --config Debug",
+                "options": {
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1",
+                    "shell": {
+                        "executable": "cmd.exe",
+                        "args": ["/d", "/c"]
+                    }
+                },
+                "problemMatcher": "$msCompile"
+            },
+            "linux": {
+                "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1"
+                },
+                "problemMatcher": "$gcc"
+            }
+        },
+        {
+            "label": "Build dib-module-dcp405-sim",
+            "type": "shell",
+            "group": "build",
+            "windows": {
+                "command": "cmake -S . -B build/win32 -A Win32 && cmake --build build/win32 --config Debug",
+                "options": {
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-dcp405-sim",
+                    "shell": {
+                        "executable": "cmd.exe",
+                        "args": ["/d", "/c"]
+                    }
+                },
+                "problemMatcher": "$msCompile"
+            },
+            "linux": {
+                "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-dcp405-sim"
+                },
+                "problemMatcher": "$gcc"
+            }
+        },
+        {
+            "label": "Build DIB modules",
+            "group": "build",
+            "dependsOn": ["Build dib-module-custom1", "Build dib-module-dcp405-sim"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        }
+    ]
+}
