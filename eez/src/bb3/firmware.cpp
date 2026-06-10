@@ -170,19 +170,15 @@ void boot() {
         uint16_t moduleType = prolog[0];
         uint16_t moduleRevision = prolog[1];
         bool firmwareInstalled = prolog[2] == 0xA5A5;
-#elif EEZ_PLATFORM_CM5_RASPI
-        uint16_t moduleType = 0;
-        uint16_t moduleRevision = 0;
-        bool firmwareInstalled = false;
-        if (slotIndex == 0) {
-            moduleType = MODULE_TYPE_GENERIC;
-            moduleRevision = 0;
-            firmwareInstalled = true;
-        }
 #else
         uint16_t moduleType = 0;
         uint16_t moduleRevision = 0;
         bool firmwareInstalled = false;
+        if (slotIndex == 0) {
+            moduleType = MODULE_TYPE_DCP405;
+            moduleRevision = 0x0303;
+            firmwareInstalled = true;
+        }
 #endif
         
         g_slots[slotIndex] = createModule(moduleType);

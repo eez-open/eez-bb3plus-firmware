@@ -25,6 +25,12 @@
 #include <thread>
 #endif
 
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+#include <atomic>
+#include <mutex>
+#include <thread>
+#endif
+
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
 #include <usbd_msc_bot.h>
 #endif
@@ -145,7 +151,20 @@ void startHighPriorityThread() {
 void highPriorityThreadOneIter();
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-bool g_isForcedPsuThreadMessageHandling = false;
+// Set only in the thread which handles PSU messages inside sendMessageToPsu,
+// so only that thread is treated as PSU thread.
+thread_local bool g_isForcedPsuThreadMessageHandling = false;
+
+// sendMessageToPsu handles the message in the calling thread, this makes sure
+// that PSU thread work (message handling and psu::tick) is never done in two
+// threads at the same time. Recursive because sendMessageToPsu can be called
+// while already handling a PSU message.
+static std::recursive_mutex g_psuThreadMutex;
+
+// Number of threads waiting in sendMessageToPsu. PSU thread doesn't start the
+// next iteration while there are any, otherwise, because it loops without
+// sleeping, it could keep getting the mutex before them.
+static std::atomic<int> g_psuThreadMutexWaiters(0);
 #endif
 
 void highPriorityThreadMainLoop(void *) {
@@ -159,6 +178,10 @@ void highPriorityThreadMainLoop(void *) {
     // auto nextTick = std::chrono::steady_clock::now();
 
     while (1) {
+        while (g_psuThreadMutexWaiters.load() > 0) {
+            std::this_thread::yield();
+        }
+
         highPriorityThreadOneIter();
 
         // nextTick += period;
@@ -179,6 +202,10 @@ void highPriorityThreadMainLoop(void *) {
 void highPriorityThreadOneIter() {
 #if defined(EEZ_PLATFORM_STM32)
     static uint32_t g_lastTickCountMs;
+#endif
+
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+    std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
 #endif
 
     highPriorityMessageQueueObject obj;
@@ -231,9 +258,14 @@ void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messagePar
 
 #if defined(EEZ_PLATFORM_SIMULATOR) | defined(EEZ_PLATFORM_CM5_RASPI)
     // In simulator, force handling of PSU/High priority thread messages immediately - in STM32 this will be done automatically by the FreeRTOS.
+    ++g_psuThreadMutexWaiters;
+    std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
+    --g_psuThreadMutexWaiters;
+
+    bool wasForcedPsuThreadMessageHandling = g_isForcedPsuThreadMessageHandling;
     g_isForcedPsuThreadMessageHandling = true;
     highPriorityThreadOneIter();
-    g_isForcedPsuThreadMessageHandling = false;
+    g_isForcedPsuThreadMessageHandling = wasForcedPsuThreadMessageHandling;
 #endif
 }
 

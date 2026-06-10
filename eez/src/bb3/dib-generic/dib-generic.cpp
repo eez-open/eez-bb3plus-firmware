@@ -63,6 +63,8 @@
 #include <unistd.h>
 #endif
 
+int dibSyncCnt;
+
 // defined in dib-dcp405/sync.cpp, shown on the debug page
 extern uint32_t g_debug_dib1_adc_sps_rate;
 extern uint32_t g_debug_dib1_spi_transfer_rate;
@@ -131,7 +133,7 @@ struct PowerChannelSync {
         uint8_t outputFlags = outputEnable ? m_outputFlags | BB3P_POWER_FLAG_OUTPUT_OE : m_outputFlags & ~BB3P_POWER_FLAG_OUTPUT_OE;
         if (outputFlags != m_outputFlags) {
             m_outputFlags = outputFlags;
-            printf("out %d\n", (int)m_outputFlags);
+            printf("%d: out %d\n", dibSyncCnt, (int)m_outputFlags);
             sendField(BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT, &m_outputFlags, sizeof(m_outputFlags));
         }
     }
@@ -140,10 +142,11 @@ struct PowerChannelSync {
     bool isVoltageWaveformActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
     void setVoltage(float volt) {
         uint32_t voltDac = (uint32_t)eez::remap(volt, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
+    	setOutputEnable(channel.isOutputEnabled());
         setDacVoltage(voltDac);
     }
     void setDacVoltage(uint32_t volt_dac) {
-        printf("volt %d\n", (int)volt_dac);
+        printf("%d: volt %d\n", dibSyncCnt, (int)volt_dac);
         setFixedOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, volt_dac);
     }
     void setVoltageRamp(float delay, float duration, float triggerLevel) {
@@ -173,6 +176,8 @@ struct PowerChannelSync {
         setDacCurrent(currDac);
     }
     void setDacCurrent(uint32_t curr_dac) {
+        printf("%d: curr %d\n", dibSyncCnt, (int)curr_dac);
+        setOutputEnable(channel.isOutputEnabled());
         setFixedOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, curr_dac);
     }
     void setCurrentRamp(float delay, float duration, float triggerLevel) {
@@ -415,8 +420,6 @@ struct GenericPowerChannel : public PowerChannel {
 	}
 
 	void tickSpecific() override {
-    	sync.setOutputEnable(isOutputEnabled());
-
 		updateFunctionGeneratorOutput();
 
 		if (!sync.m_PWRGOOD) {
@@ -1557,6 +1560,13 @@ private:
     void exchangeFrame() {
         if (!txFrame) {
             return;
+        }
+
+        for (uint32_t i = 0; i < numChannels; i++) {
+            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
+                GenericPowerChannel *powerChannel = (GenericPowerChannel *)channels[i];
+    	        powerChannel->sync.setOutputEnable(powerChannel->isOutputEnabled());
+            }
         }
 
         bool ok = transmit(txFrame, rxFrame);
@@ -4510,7 +4520,7 @@ static void writeDibSync(bool value) {
         return;
     }
 
-    printf("sync %d\n", (int)value);    
+    printf("%d: sync %d\n", dibSyncCnt, (int)value);    
 
     struct gpio_v2_line_values values = {};
     values.mask = 1;
@@ -4549,8 +4559,10 @@ void resetDibSync() {
     HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(false);
-    printf("-------------\n");
+    printf("%d: -------------\n", dibSyncCnt);
 #endif
+
+    dibSyncCnt++;
 }
 
 
