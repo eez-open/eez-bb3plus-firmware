@@ -133,7 +133,10 @@ static int openIrqLine(const char *chipPath, unsigned offset, const char *consum
     struct gpio_v2_line_request request = {};
     request.offsets[0] = offset;
     request.num_lines = 1;
-    request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING | GPIO_V2_LINE_FLAG_EDGE_FALLING;
+    // Only rising edge: when both edges are requested the kernel determines the
+    // edge type by reading the line level in its threaded handler, so a short
+    // IRQ high pulse from the module would be reported as two falling edges.
+    request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING;
     snprintf(request.consumer, sizeof(request.consumer), "%s", consumer);
 
     if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
@@ -246,6 +249,10 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
 
         uint64_t now = monotonicMilliseconds();
         if (now >= deadline) {
+            // The rising edge could have been missed (module IRQ is low and it
+            // waits for the next transfer), don't wait for it again, otherwise
+            // this would never recover.
+            context->waitForIrqHigh = false;
             errno = ETIMEDOUT;
             return false;
         }
