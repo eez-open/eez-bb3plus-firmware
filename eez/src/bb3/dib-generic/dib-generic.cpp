@@ -1010,7 +1010,7 @@ public:
 #if defined(EEZ_PLATFORM_SIMULATOR)
         DibBridge *bridges[] = { &g_dibBridgeLocal };
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-        DibBridge *bridges[] = { &g_dibBridgeLocal, &g_dibBridgeSPI };
+        DibBridge *bridges[] = { &g_dibBridgeSPI, &g_dibBridgeLocal };
 #else
         DibBridge *bridges[] = { &g_dibBridgeSPI };
 #endif

@@ -29,16 +29,16 @@ using namespace eez;
 using namespace eez::psu;
 
 void Sync::setVoltage(float value) {
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_u_set = (uint32_t)eez::remap(value, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+    m_u_set = (uint32_t)eez::remap(value, powerChannel.params.U_MIN, (float)DAC_MIN, powerChannel.params.U_MAX, (float)DAC_MAX);
     m_txData.u_out.mode = OUTPUT_VALUE_MODE_FIXED;
     m_txData.u_out.fixed.value_dac = m_u_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    g_uSet[channel.powerChannelIndex] = value;
+    g_uSet[powerChannel.powerChannelIndex] = value;
 #endif
 }
 
@@ -50,22 +50,22 @@ void Sync::setDacVoltage(uint16_t value) {
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_uSet[channel.powerChannelIndex] = eez::remap(value, (float)DAC_MIN, channel.params.U_MIN, (float)DAC_MAX, channel.params.U_MAX);
+    PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
+    g_uSet[powerChannel.powerChannelIndex] = eez::remap(value, (float)DAC_MIN, powerChannel.params.U_MIN, (float)DAC_MAX, powerChannel.params.U_MAX);
 #endif
 }
 
 void Sync::setCurrent(float value) {
-	PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+	PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-    m_i_set = (uint32_t)eez::remap(value, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+    m_i_set = (uint32_t)eez::remap(value, powerChannel.params.I_MIN, (float)DAC_MIN, powerChannel.getDualRangeMax(), (float)DAC_MAX);
     m_txData.i_out.mode = OUTPUT_VALUE_MODE_FIXED;
     m_txData.i_out.fixed.value_dac = m_i_set;
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    g_iSet[channel.powerChannelIndex] = value;
+    g_iSet[powerChannel.powerChannelIndex] = value;
 #endif
 }
 
@@ -77,36 +77,36 @@ void Sync::setDacCurrent(uint16_t value) {
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-    g_iSet[channel.powerChannelIndex] = eez::remap(value, (float)DAC_MIN, channel.params.I_MIN, (float)DAC_MAX, channel.getDualRangeMax());
+    PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
+    g_iSet[powerChannel.powerChannelIndex] = eez::remap(value, (float)DAC_MIN, powerChannel.params.I_MIN, (float)DAC_MAX, powerChannel.getDualRangeMax());
 #endif
 }
 
 void Sync::setVoltageRamp(float delay, float duration, float triggerLevel) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	Channel &channel = Channel::get(powerChannelIndex);
+	PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 	m_txData.u_out.mode = OUTPUT_VALUE_MODE_RAMP;
 	m_txData.u_out.ramp.delay = delay;
 	m_txData.u_out.ramp.duration = duration;
-	m_txData.u_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+	m_txData.u_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, powerChannel.params.U_MIN, (float)DAC_MIN, powerChannel.params.U_MAX, (float)DAC_MAX);
 #endif
 }
 
 void Sync::setCurrentRamp(float delay, float duration, float triggerLevel) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	Channel &channel = Channel::get(powerChannelIndex);
+	PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 	m_txData.i_out.mode = OUTPUT_VALUE_MODE_RAMP;
 	m_txData.i_out.ramp.delay = delay;
 	m_txData.i_out.ramp.duration = duration;
-	m_txData.i_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+	m_txData.i_out.ramp.value_dac = (uint32_t)eez::remap(triggerLevel, powerChannel.params.I_MIN, (float)DAC_MIN, powerChannel.getDualRangeMax(), (float)DAC_MAX);
 #endif
 }
 
 void Sync::setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	Channel &channel = Channel::get(powerChannelIndex);
+	PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 	// DCP405+ (like the BB3+ software function generator) evaluates every
 	// waveform as offset_dac + amplitude_dac * f(phi) / 2. DC has f(phi) == 0,
@@ -121,15 +121,15 @@ void Sync::setVoltageWaveform(eez::function_generator::Waveform waveform, float 
 	m_txData.u_out.waveform.waveform = waveform;
 	m_txData.u_out.waveform.frequency = frequency;
 	m_txData.u_out.waveform.phaseShift = phaseShift;
-	m_txData.u_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (channel.params.U_MAX - channel.params.U_MIN));
-	m_txData.u_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, channel.params.U_MIN, (float)DAC_MIN, channel.params.U_MAX, (float)DAC_MAX);
+	m_txData.u_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (powerChannel.params.U_MAX - powerChannel.params.U_MIN));
+	m_txData.u_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, powerChannel.params.U_MIN, (float)DAC_MIN, powerChannel.params.U_MAX, (float)DAC_MAX);
 	m_txData.u_out.waveform.dutyCycle = dutyCycle;
 #endif
 }
 
 void Sync::setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
-	Channel &channel = Channel::get(powerChannelIndex);
+	PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
 
 	// See the comment in setVoltageWaveform: DC's absolute level travels as
 	// the offset (with amplitude 0), matching how the formula is evaluated.
@@ -141,8 +141,8 @@ void Sync::setCurrentWaveform(eez::function_generator::Waveform waveform, float 
 	m_txData.i_out.waveform.waveform = waveform;
 	m_txData.i_out.waveform.frequency = frequency;
 	m_txData.i_out.waveform.phaseShift = phaseShift;
-	m_txData.i_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (channel.getDualRangeMax() - channel.params.I_MIN));
-	m_txData.i_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, channel.params.I_MIN, (float)DAC_MIN, channel.getDualRangeMax(), (float)DAC_MAX);
+	m_txData.i_out.waveform.amplitude_dac = (uint32_t)(effectiveAmplitude * ((float)DAC_MAX - (float)DAC_MIN) / (powerChannel.getDualRangeMax() - powerChannel.params.I_MIN));
+	m_txData.i_out.waveform.offset_dac = (uint32_t)eez::remap(effectiveOffset, powerChannel.params.I_MIN, (float)DAC_MIN, powerChannel.getDualRangeMax(), (float)DAC_MAX);
 	m_txData.i_out.waveform.dutyCycle = dutyCycle;
 #endif
 }
@@ -428,17 +428,17 @@ void updateValues(uint8_t powerChannelIndex) {
         }
     }
 
-    auto &channel = PowerChannel::get(powerChannelIndex);
+    auto &powerChannel = PowerChannel::get(powerChannelIndex);
 
-    if (channel.simulator.getLoadEnabled()) {
+    if (powerChannel.simulator.getLoadEnabled()) {
         float u_set_v;
         if (series) {
-            u_set_v = channel.isRemoteProgrammingEnabled()
-                ? remap(channel0.simulator.voltProgExt + channel1.simulator.voltProgExt, 0, 0, 2.5, channel.u.max)
+            u_set_v = powerChannel.isRemoteProgrammingEnabled()
+                ? remap(channel0.simulator.voltProgExt + channel1.simulator.voltProgExt, 0, 0, 2.5, powerChannel.u.max)
                 : g_uSet[0] + g_uSet[1];
         } else {
-            u_set_v = channel.isRemoteProgrammingEnabled()
-                ? remap(channel.simulator.voltProgExt, 0, 0, 2.5, channel.u.max)
+            u_set_v = powerChannel.isRemoteProgrammingEnabled()
+                ? remap(powerChannel.simulator.voltProgExt, 0, 0, 2.5, powerChannel.u.max)
                 : g_uSet[powerChannelIndex];
         }
 
@@ -449,11 +449,11 @@ void updateValues(uint8_t powerChannelIndex) {
             i_set_a = g_iSet[powerChannelIndex];
         }
 
-        float u_mon_v = i_set_a * channel.simulator.load;
+        float u_mon_v = i_set_a * powerChannel.simulator.load;
         float i_mon_a = i_set_a;
         if (u_mon_v > u_set_v) {
             u_mon_v = u_set_v;
-            i_mon_a = u_set_v / channel.simulator.load;
+            i_mon_a = u_set_v / powerChannel.simulator.load;
 
             simulator::setCV(powerChannelIndex, true);
             simulator::setCC(powerChannelIndex, false);
@@ -478,7 +478,7 @@ void updateValues(uint8_t powerChannelIndex) {
 
         return;
     } else {
-        if (channel.isOutputEnabled()) {
+        if (powerChannel.isOutputEnabled()) {
             if (series) {
                 g_uMon[0] = g_uSet[0];
                 g_uMon[1] = g_uSet[1];
@@ -594,7 +594,7 @@ void Sync::tick() {
 	// setCurrentRamp (RAMP) and setVoltageWaveform/setCurrentWaveform (WAVEFORM),
 	// so there's nothing to fill in here.
 
-	//memcpy(&m_txData.cal_conf, &eez::psu::Channel::get(0).cal_conf, sizeof(m_txData.cal_conf));
+	//memcpy(&m_txData.cal_conf, &eez::psu::PowerChannel::get(0).cal_conf, sizeof(m_txData.cal_conf));
 
 	if (!transferPacket()) {
 		m_forceOeTransfer = m_forceOeTransfer || oeTransfer;
@@ -625,7 +625,7 @@ void Sync::tick() {
 	// 		reinterpret_cast<const uint8_t *>(&m_rxData.cal_conf) + sizeof(uint32_t),
 	// 		sizeof(m_rxData.cal_conf) - sizeof(uint32_t));
 	// 	if (checksum == m_rxData.cal_conf.header.checksum) {
-	// 		memcpy(&eez::psu::Channel::get(0).cal_conf, &m_rxData.cal_conf, sizeof(m_rxData.cal_conf));
+	// 		memcpy(&eez::psu::PowerChannel::get(0).cal_conf, &m_rxData.cal_conf, sizeof(m_rxData.cal_conf));
 	// 		m_calConfLoaded = true;
 	// 	}
 	// }
@@ -656,8 +656,8 @@ void Sync::tick() {
             //     uint32_t crc = crc32(((const uint8_t *)&m_rxData.cal_conf) + sizeof(uint32_t), sizeof(m_rxData.cal_conf) - sizeof(uint32_t));
 
             //     if (crc == m_rxData.cal_conf.header.checksum) {
-            //         auto &channel = eez::psu::Channel::get(0);
-            //         memcpy(&channel.cal_conf, &m_rxData.cal_conf, sizeof(m_rxData.cal_conf));
+            //         auto &powerChannel = eez::psu::PowerChannel::get(0);
+            //         memcpy(&powerChannel.cal_conf, &m_rxData.cal_conf, sizeof(m_rxData.cal_conf));
             //     }
             // }
 
@@ -682,8 +682,8 @@ void Sync::tick() {
             m_txData.u_dac = m_u_set;
             m_txData.i_dac = m_i_set;
 
-            // auto &channel = eez::psu::Channel::get(0);
-            // memcpy(&m_txData.cal_conf, &channel.cal_conf, sizeof(m_txData.cal_conf));
+            // auto &powerChannel = eez::psu::PowerChannel::get(0);
+            // memcpy(&m_txData.cal_conf, &powerChannel.cal_conf, sizeof(m_txData.cal_conf));
 
             g_spiDoneDIB1 = 0;
             HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_RESET); // select DIB1
@@ -702,8 +702,8 @@ void Sync::tick() {
 
 	m_CV_ACTIVE = simulator::getCV(powerChannelIndex);
 	m_CC_ACTIVE = simulator::getCC(powerChannelIndex);
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-	m_PWRGOOD = simulator::getPwrgood(channel.powerChannelIndex);
+    PowerChannel &powerChannel = PowerChannel::get(powerChannelIndex);
+	m_PWRGOOD = simulator::getPwrgood(powerChannel.powerChannelIndex);
 	m_RPOL = simulator::getRPol(powerChannelIndex);
 #endif
 }
