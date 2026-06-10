@@ -93,7 +93,7 @@ enum {
 
 #define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
 #define SIGNIFICANT_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.1f
-#define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.6f
+#define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 40.0f
 
 struct PowerChannelSync {
     // BB3P_POWER_FLAG_INPUT_PWRGOOD
@@ -131,6 +131,7 @@ struct PowerChannelSync {
         uint8_t outputFlags = outputEnable ? m_outputFlags | BB3P_POWER_FLAG_OUTPUT_OE : m_outputFlags & ~BB3P_POWER_FLAG_OUTPUT_OE;
         if (outputFlags != m_outputFlags) {
             m_outputFlags = outputFlags;
+            printf("out %d\n", (int)m_outputFlags);
             sendField(BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT, &m_outputFlags, sizeof(m_outputFlags));
         }
     }
@@ -142,6 +143,7 @@ struct PowerChannelSync {
         setDacVoltage(voltDac);
     }
     void setDacVoltage(uint32_t volt_dac) {
+        printf("volt %d\n", (int)volt_dac);
         setFixedOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, volt_dac);
     }
     void setVoltageRamp(float delay, float duration, float triggerLevel) {
@@ -1149,6 +1151,14 @@ public:
         // exchange a frame every tick, even without queued fields, so the
         // module can send its fields
         exchangeFrame();
+    }
+
+    // Sends queued fields now, if there are any, instead of waiting for the
+    // next tick.
+    void flushFrame() {
+        if (txFramePos > 0) {
+            exchangeFrame();
+        }
     }
 
     // Queues channel field (tag, length, channel index, value) for sending to
@@ -4500,6 +4510,8 @@ static void writeDibSync(bool value) {
         return;
     }
 
+    printf("sync %d\n", (int)value);    
+
     struct gpio_v2_line_values values = {};
     values.mask = 1;
     values.bits = value ? 1 : 0;
@@ -4525,10 +4537,19 @@ void setDibSync() {
 }
 
 void resetDibSync() {
+    // fields queued before SYNC reset must reach the modules while SYNC is still set
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = g_slots[slotIndex];
+        if (module && module->moduleType >= MODULE_TYPE_GENERIC) {
+            ((GenericModule *)module)->flushFrame();
+        }
+    }
+
 #if defined(EEZ_PLATFORM_STM32)
     HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(false);
+    printf("-------------\n");
 #endif
 }
 

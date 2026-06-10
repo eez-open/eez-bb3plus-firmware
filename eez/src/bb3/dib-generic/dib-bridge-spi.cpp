@@ -27,6 +27,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern uint32_t g_debugDIB1Tick;
+extern uint32_t g_debugDIB1WaitForIrq;
+extern uint32_t g_debugDIB1SpiSuccess;
+extern uint32_t g_debugDIB1SpiError;
+
 // SPI transfer is one frame followed by CRC8 of the frame. Before each
 // transfer BB3+ waits for the module to be ready (IRQ line low). The module
 // raises IRQ while it is processing the received frame.
@@ -34,7 +39,7 @@
 #define FRAME_SIZE 1024
 #define TRANSFER_SIZE (FRAME_SIZE + 1)
 
-// how long to wait for the module to become ready for the next transfer
+// how long to wait for the m to become ready for the next transfer
 #define IRQ_TIMEOUT_MS 100U
 
 static uint8_t crc8(const uint8_t *data, size_t size) {
@@ -247,6 +252,10 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
             return true;
         }
 
+        if (context->slotIndex == 0) {
+            ++g_debugDIB1WaitForIrq;
+        }
+
         uint64_t now = monotonicMilliseconds();
         if (now >= deadline) {
             // The rising edge could have been missed (module IRQ is low and it
@@ -267,6 +276,9 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
 }
 
 static void reportError(DibBridgeSpiContext *context, const char *operation, bool closeTransport) {
+    if (context->slotIndex == 0) {
+        ++g_debugDIB1SpiError;
+    }
     ++context->consecutiveErrors;
     if (context->consecutiveErrors == 1 || context->consecutiveErrors % 100 == 0) {
         fprintf(stderr, "DIB%d: %s failed (%u consecutive): %s\n",
@@ -304,6 +316,10 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
 
 static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (context->slotIndex == 0) {
+        ++g_debugDIB1Tick;
+    }
 
     if (data_length <= 0 || data_length > FRAME_SIZE) {
         errno = EINVAL;
@@ -359,6 +375,9 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
 
     memcpy(out_data, context->rxBuffer, data_length);
 
+    if (context->slotIndex == 0) {
+        ++g_debugDIB1SpiSuccess;
+    }
     context->consecutiveErrors = 0;
     return 0;
 }
@@ -388,14 +407,19 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
 static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
 
+    ++g_debugDIB1Tick;
+
     if (data_length <= 0 || data_length > FRAME_SIZE) {
+        ++g_debugDIB1SpiError;
         return -1;
     }
 
     // wait for the module to be ready
     uint32_t start = HAL_GetTick();
     while (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
+        ++g_debugDIB1WaitForIrq;
         if (HAL_GetTick() - start >= IRQ_TIMEOUT_MS) {
+            ++g_debugDIB1SpiError;
             return -1;
         }
     }
@@ -410,15 +434,19 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
     HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
 
     if (status != HAL_OK) {
+        ++g_debugDIB1SpiError;
         HAL_SPI_Abort(&hspi2);
         return -1;
     }
 
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
+        ++g_debugDIB1SpiError;
         return -1;
     }
 
     memcpy(out_data, context->rxBuffer, data_length);
+
+    ++g_debugDIB1SpiSuccess;
     return 0;
 }
 
