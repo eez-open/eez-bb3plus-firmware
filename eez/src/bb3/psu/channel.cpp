@@ -51,6 +51,8 @@
 #include <bb3/bp3c/io_exp.h>
 #include <bb3/bp3c/flash_slave.h>
 
+#include <bb3/dib-generic/dib-generic.h>
+
 namespace eez {
 
 using namespace scpi;
@@ -884,9 +886,7 @@ void PowerChannel::executeOutputEnable(bool inhibited) {
 
     if (anyToEnable || anyToDisable) {
         // SYNC set
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-        HAL_GPIO_WritePin(OE_SYNC_GPIO_Port, OE_SYNC_Pin, GPIO_PIN_SET);
-#endif
+        dib_generic::setDibSync();
 
         // AFTER sync
         if (anyToEnable) {
@@ -945,9 +945,7 @@ void PowerChannel::executeOutputEnable(bool inhibited) {
         }
 
         // SYNC reset
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-        HAL_GPIO_WritePin(OE_SYNC_GPIO_Port, OE_SYNC_Pin, GPIO_PIN_RESET);
-#endif
+        dib_generic::resetDibSync();
     }
 }
 

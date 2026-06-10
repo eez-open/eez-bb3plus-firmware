@@ -50,7 +50,18 @@
 #include "dib-generic.h"
 #include "dib-bridge.h"
 #include "dib-bridge-local.h"
+#include "dib-bridge-spi.h"
 #include "dib-metadata.h"
+
+#if defined(EEZ_PLATFORM_STM32)
+#include <main.h>
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/gpio.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+#endif
 
 namespace eez {
 
@@ -58,8 +69,10 @@ using namespace psu;
 
 namespace dib_generic {
 
-static const int FRAME_SIZE = 256;
 static const uint32_t MAX_ASSETS_SIZE = 16 * 1024 * 1024;
+
+// field header: uint16_t tag followed by uint32_t length
+static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -79,63 +92,140 @@ enum {
 #define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.6f
 
 struct PowerChannelSync {
-    int slotIndex;
-    int powerChannelIndex;
-
-    bool m_is_on;
+    // BB3P_POWER_FLAG_INPUT_PWRGOOD
     bool m_PWRGOOD;
+    // BB3P_POWER_FLAG_INPUT_RSENSE_ERR
     bool m_RPOL;
+    // BB3P_POWER_FLAG_INPUT_CC_ACTIVE
     bool m_CC_ACTIVE;
+    // BB3P_POWER_FLAG_INPUT_CV_ACTIVE
     bool m_CV_ACTIVE;
     
-    uint32_t m_u_mon_dac;
-    uint32_t m_i_mon_dac;
-    uint32_t m_u_set_dac;
-    uint32_t m_i_set_dac;
+    uint32_t m_uMon;
+    uint32_t m_iMon;
+    uint32_t m_uMonDac;
+    uint32_t m_iMonDac;
 
     uint32_t m_uLastValue;
     uint32_t m_iLastValue;
 
-    void init() {
-        m_PWRGOOD = true;
+    PowerChannelSync(PowerChannel &powerChannel) : channel(powerChannel) {
     }
-    void tick() {}
 
-    bool isVoltageRampActive() { return false; }
-    void setVoltage(float volt) { (void)volt; }
-    void setDacVoltage(uint32_t volt_dac) { (void)volt_dac; }
+    void init() {
+        m_outputFlags = 0;
+        m_PWRGOOD = true;
+
+        // same as the module state after reset, so nothing needs to be sent
+        memset(&m_uOutputValue, 0, sizeof(m_uOutputValue));
+        m_uOutputValue.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+        memset(&m_iOutputValue, 0, sizeof(m_iOutputValue));
+        m_iOutputValue.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    }
+
+    void setOutputEnable(bool outputEnable) {
+        uint8_t outputFlags = outputEnable ? m_outputFlags | BB3P_POWER_FLAG_OUTPUT_OE : m_outputFlags & ~BB3P_POWER_FLAG_OUTPUT_OE;
+        if (outputFlags != m_outputFlags) {
+            m_outputFlags = outputFlags;
+            sendField(BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT, &m_outputFlags, sizeof(m_outputFlags));
+        }
+    }
+
+    bool isVoltageRampActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP; }
+    bool isVoltageWaveformActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
+    void setVoltage(float volt) {
+        uint32_t voltDac = (uint32_t)eez::remap(volt, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
+        setDacVoltage(voltDac);
+    }
+    void setDacVoltage(uint32_t volt_dac) {
+        setFixedOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, volt_dac);
+    }
     void setVoltageRamp(float delay, float duration, float triggerLevel) {
-        (void)delay;
-        (void)duration;
-        (void)triggerLevel;
+        uint32_t voltDac = (uint32_t)(uint32_t)eez::remap(triggerLevel, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
+        setRampOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, delay, duration, voltDac);
     }
     void setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
-        (void)waveform;
-        (void)frequency;
-        (void)phaseShift;
-        (void)amplitude;
-        (void)offset;
-        (void)dutyCycle;
-    }
-    bool isVoltageWaveformActive() { return false; };
+        // DCP405+ (like the BB3+ software function generator) evaluates every
+        // waveform as offset_dac + amplitude_dac * f(phi) / 2. DC has f(phi) == 0,
+        // so its absolute level (passed in "amplitude", see WaveformParameters/
+        // initWaveformParameters) has to travel as the offset with amplitude 0,
+        // otherwise it would evaluate to 0 instead of the requested level.
+        bool isDc = waveform == eez::function_generator::WAVEFORM_DC;
+        float effectiveAmplitude = isDc ? 0.0f : amplitude;
+        float effectiveOffset = isDc ? amplitude : offset;
 
-    bool isCurrentRampActive() { return false; }
-    void setCurrent(float curr) { (void)curr; }
-    void setDacCurrent(uint32_t curr_dac) { (void)curr_dac; }
+        uint32_t amplitudeDac = (uint32_t)(effectiveAmplitude * ((float)channel.params.DAC_MAX - (float)channel.params.DAC_MIN) / (channel.params.U_MAX - channel.params.U_MIN));
+        uint32_t offsetDac = (uint32_t)eez::remap(effectiveOffset, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
+
+        setWaveformOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, waveform, frequency, phaseShift, amplitudeDac, offsetDac, dutyCycle);
+    }
+
+    bool isCurrentRampActive() { return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP; }
+    bool isCurrentWaveformActive() { return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
+    void setCurrent(float curr) {
+        uint32_t currDac = (uint32_t)eez::remap(curr, channel.params.I_MIN, (float)channel.params.DAC_MIN, channel.getDualRangeMax(), (float)channel.params.DAC_MAX);
+        setDacCurrent(currDac);
+    }
+    void setDacCurrent(uint32_t curr_dac) {
+        setFixedOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, curr_dac);
+    }
     void setCurrentRamp(float delay, float duration, float triggerLevel) {
-        (void)delay;
-        (void)duration;
-        (void)triggerLevel;
+        uint32_t currDac = (uint32_t)eez::remap(triggerLevel, channel.params.I_MIN, (float)channel.params.DAC_MIN, channel.getDualRangeMax(), (float)channel.params.DAC_MAX);
+        setRampOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, delay, duration, currDac);
     }
     void setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
-        (void)waveform;
-        (void)frequency;
-        (void)phaseShift;
-        (void)amplitude;
-        (void)offset;
-        (void)dutyCycle;
+        // See the comment in setVoltageWaveform: DC's absolute level travels as
+        // the offset (with amplitude 0), matching how the formula is evaluated.
+        bool isDc = waveform == eez::function_generator::WAVEFORM_DC;
+        float effectiveAmplitude = isDc ? 0.0f : amplitude;
+        float effectiveOffset = isDc ? amplitude : offset;
+
+        uint32_t amplitudeDac = (uint32_t)(effectiveAmplitude * ((float)channel.params.DAC_MAX - (float)channel.params.DAC_MIN) / (channel.getDualRangeMax() - channel.params.I_MIN));
+        uint32_t offsetDac = (uint32_t)eez::remap(effectiveOffset, channel.params.I_MIN, (float)channel.params.DAC_MIN, channel.getDualRangeMax(), (float)channel.params.DAC_MAX);
+
+        setWaveformOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, waveform, frequency, phaseShift, amplitudeDac, offsetDac, dutyCycle);
     }
-    bool isCurrentWaveformActive() { return false; };
+
+private:
+    PowerChannel &channel;
+
+    uint8_t m_outputFlags;
+    BB3P_OutputValue m_uOutputValue;
+    BB3P_OutputValue m_iOutputValue;
+
+    void setFixedOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, uint32_t value_dac) {
+        if (outputValue.mode != BB3P_OUTPUT_VALUE_MODE_FIXED || outputValue.fixed.value_dac != value_dac) {
+            memset(&outputValue, 0, sizeof(outputValue));
+            outputValue.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+            outputValue.fixed.value_dac = value_dac;
+            sendField(tag, &outputValue, sizeof(outputValue));
+        }
+    }
+
+    void setRampOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, float delay, float duration, uint32_t value_dac) {
+        memset(&outputValue, 0, sizeof(outputValue));
+        outputValue.mode = BB3P_OUTPUT_VALUE_MODE_RAMP;
+        outputValue.ramp.delay = delay;
+        outputValue.ramp.duration = duration;
+        outputValue.ramp.value_dac = value_dac;
+        sendField(tag, &outputValue, sizeof(outputValue));
+    }
+
+    void setWaveformOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, eez::function_generator::Waveform waveform, float frequency, float phaseShift, uint32_t amplitude_dac, uint32_t offset_dac, float dutyCycle) {
+        // BB3P_WAVEFORM_... values are the same as function_generator::Waveform
+        memset(&outputValue, 0, sizeof(outputValue));
+        outputValue.mode = BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
+        outputValue.waveform.waveform = (uint32_t)waveform;
+        outputValue.waveform.frequency = frequency;
+        outputValue.waveform.phaseShift = phaseShift;
+        outputValue.waveform.amplitude_dac = amplitude_dac;
+        outputValue.waveform.offset_dac = offset_dac;
+        outputValue.waveform.dutyCycle = dutyCycle;
+        sendField(tag, &outputValue, sizeof(outputValue));
+    }
+
+    // Defined after GenericModule.
+    void sendField(uint16_t tag, const void *value, uint32_t valueLength);
 };
 
 struct GenericModule;
@@ -165,15 +255,45 @@ struct GenericPowerChannel : public PowerChannel {
     void changeBit(int io_bit, bool set) { gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit)); }
 
     GenericPowerChannel(uint8_t slotIndex, uint8_t powerChannelIndex, uint8_t subchannelIndex, const PowerChannelMetadata *metadata_)
-        : PowerChannel(slotIndex, powerChannelIndex, subchannelIndex), metadata(metadata_)
+        : PowerChannel(slotIndex, powerChannelIndex, subchannelIndex), metadata(metadata_), sync(*this)
     {
-		sync.slotIndex = slotIndex;
-		sync.powerChannelIndex = powerChannelIndex;
 		sync.init();
 
 		channelHistory = new ChannelHistory(*this);
 	}
-	
+
+    // value points to the field value, after the channel index
+    void onFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+        if (tag == BB3P_FIELD_TAG_POWER_FLAGS_INPUT) {
+            uint8_t flagsInput;
+            if (!readFieldValue(value, valueLength, flagsInput)) {
+                return;
+            }
+            sync.m_CV_ACTIVE = (flagsInput & BB3P_POWER_FLAG_INPUT_CV_ACTIVE) != 0U;
+            sync.m_CC_ACTIVE = (flagsInput & BB3P_POWER_FLAG_INPUT_CC_ACTIVE) != 0U;
+			sync.m_PWRGOOD = (flagsInput & BB3P_POWER_FLAG_INPUT_PWRGOOD) != 0U;
+			sync.m_RPOL = (flagsInput & BB3P_POWER_FLAG_INPUT_RSENSE_ERR) == 0U;
+        } else if (tag == BB3P_FIELD_TAG_POWER_U_MON) {
+            readFieldValue(value, valueLength, sync.m_uMon);
+        } else if (tag == BB3P_FIELD_TAG_POWER_I_MON) {
+            readFieldValue(value, valueLength, sync.m_iMon);
+        } else if (tag == BB3P_FIELD_TAG_POWER_U_MON_DAC) {
+            readFieldValue(value, valueLength, sync.m_uMonDac);
+        } else if (tag == BB3P_FIELD_TAG_POWER_I_MON_DAC) {
+            readFieldValue(value, valueLength, sync.m_iMonDac);
+        }
+    }
+
+    template <typename T>
+    bool readFieldValue(const uint8_t *value, uint32_t valueLength, T &result) {
+        if (valueLength != sizeof(T)) {
+            printf("CH%d invalid DIB module field length: %u\n", powerChannelIndex + 1, (unsigned)valueLength);
+            return false;
+        }
+        memcpy(&result, value, sizeof(T));
+        return true;
+    }
+
 	void getParams(uint16_t moduleRevision) override {
 		params.features = metadata->FEATURES;
 
@@ -248,6 +368,9 @@ struct GenericPowerChannel : public PowerChannel {
 		params.OCP_TRIP_LEVEL_PERCENT = metadata->OCP_TRIP_LEVEL_PERCENT;
 		params.OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE = metadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE;
 		params.OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE = metadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE;
+
+        params.DAC_MIN = 0;
+        params.DAC_MAX = 65535;
 	}
 
 	static unsigned int copyCalPoints(const ListOfFundamentalType<float> &list, float *points) {
@@ -286,11 +409,9 @@ struct GenericPowerChannel : public PowerChannel {
 	}
 
 	void tickSpecific() override {
-    	sync.m_is_on = isOutputEnabled();
+    	sync.setOutputEnable(isOutputEnabled());
 
 		updateFunctionGeneratorOutput();
-
-		sync.tick();
 
 		if (!sync.m_PWRGOOD) {
 			DebugTrace("Ch%d PWRGOOD bit changed to 0, gpio=%d\n", powerChannelIndex + 1, (int)gpio);
@@ -299,16 +420,16 @@ struct GenericPowerChannel : public PowerChannel {
 			return;
 		}
 
-		float uLastMon = remap(sync.m_u_mon_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		float uLastMon = remap(sync.m_uMon, 0, 0, (1 << 23) - 1, 40.0f);
 		onAdcData(ADC_DATA_TYPE_U_MON, uLastMon);
 
-		float iLastMon = remap(sync.m_i_mon_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		float iLastMon = remap(sync.m_iMon, 0, 0, (1 << 23) - 1, 5.0f);
 		onAdcData(ADC_DATA_TYPE_I_MON, iLastMon);
 
-		m_uLastMonDac = remap(sync.m_u_set_dac, 0, 0, (1 << 23) - 1, 40.0f);
+		m_uLastMonDac = remap(sync.m_uMonDac, 0, 0, (1 << 23) - 1, 40.0f);
 		onAdcData(ADC_DATA_TYPE_U_MON_DAC, m_uLastMonDac);
 		
-		m_iLastMonDac = remap(sync.m_i_set_dac, 0, 0, (1 << 23) - 1, 5.0f);
+		m_iLastMonDac = remap(sync.m_iMonDac, 0, 0, (1 << 23) - 1, 5.0f);
 		onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
 
         if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
@@ -844,6 +965,17 @@ struct UnknownChannel : public DibChannel {
 struct GenericModule : public Module {
     friend Module *createModule(uint16_t moduleType);
 
+    DibBridge *bridge = nullptr;
+    void *bridgeContext = nullptr;
+    bool transmitFailed = false;
+
+    Assets *assets;
+
+    // Fields sent to the module are collected in txFrame and sent in tick().
+    uint8_t *txFrame = nullptr;
+    uint8_t *rxFrame = nullptr;
+    int txFramePos = 0;
+
     // TODO: free this once we add support to dynamically create/destroy modules
     DibChannel **channels;
     unsigned numChannels;
@@ -863,8 +995,6 @@ public:
 
         testResult = TEST_OK;
 
-        bridge = nullptr;
-        bridgeContext = nullptr;
         assets = nullptr;
 
         channels = nullptr;
@@ -872,14 +1002,33 @@ public:
     }
 
     void boot() override {
+        // use the first bridge through which the module is available
 #if defined(EEZ_PLATFORM_SIMULATOR)
-        bridge = &g_dibBridgeLocal;
+        DibBridge *bridges[] = { &g_dibBridgeLocal };
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+        DibBridge *bridges[] = { &g_dibBridgeLocal, &g_dibBridgeSPI };
+#else
+        DibBridge *bridges[] = { &g_dibBridgeSPI };
 #endif
+        for (unsigned i = 0; i < sizeof(bridges) / sizeof(bridges[0]); i++) {
+            bridgeContext = bridges[i]->init(slotIndex, moduleType);
+            if (bridgeContext) {
+                bridge = bridges[i];
+                break;
+            }
+        }
 
         if (bridge) {
-            bridgeContext = bridge->init(moduleType);
-            if (bridgeContext) {
-                assets = readAssets(bridge, bridgeContext);
+            txFrame = (uint8_t *)calloc(bridge->FRAME_SIZE, 1);
+            rxFrame = (uint8_t *)malloc(bridge->FRAME_SIZE);
+            if (!txFrame || !rxFrame) {
+                printf("Memory allocation failed in DIB module for frame buffers\n");
+                ::free(txFrame);
+                ::free(rxFrame);
+                txFrame = nullptr;
+                rxFrame = nullptr;
+            } else {
+                assets = readAssets();
             }
         }
 
@@ -993,6 +1142,40 @@ public:
     }
 
     void tick() override {
+        // exchange a frame every tick, even without queued fields, so the
+        // module can send its fields
+        exchangeFrame();
+    }
+
+    // Queues channel field (tag, length, channel index, value) for sending to
+    // the module. Length covers channel index and value.
+    void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength) {
+        if (!txFrame) {
+            return;
+        }
+
+        uint32_t length = sizeof(uint8_t) + valueLength;
+        if (FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
+            printf("DIB module field %d too large\n", (int)tag);
+            return;
+        }
+
+        if (txFramePos + FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
+            exchangeFrame();
+        }
+
+        uint8_t channelIndex = (uint8_t)subchannelIndex;
+
+        uint8_t *p = txFrame + txFramePos;
+        memcpy(p, &tag, sizeof(tag));
+        p += sizeof(tag);
+        memcpy(p, &length, sizeof(length));
+        p += sizeof(length);
+        memcpy(p, &channelIndex, sizeof(channelIndex));
+        p += sizeof(channelIndex);
+        memcpy(p, value, valueLength);
+
+        txFramePos += FIELD_HEADER_SIZE + length;
     }
 
     void onSpiIrq() override {
@@ -1355,9 +1538,146 @@ public:
     void dumpDebugVariables(int subchannelIndex, void *context) override;
 
 private:
-    DibBridge *bridge;
-    void *bridgeContext;
-    Assets *assets;
+    // Sends queued fields, unused rest of the frame is zero filled
+    // (BB3P_FIELD_TAG_NONE), and handles fields received from the module.
+    void exchangeFrame() {
+        if (!txFrame) {
+            return;
+        }
+
+        bool ok = transmit(txFrame, rxFrame);
+
+        memset(txFrame, 0, bridge->FRAME_SIZE);
+        txFramePos = 0;
+
+        if (ok) {
+            onFrameReceived();
+        }
+    }
+
+    // Received frame contains fields (tag, length, data) until
+    // BB3P_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
+    // frame.
+    void onFrameReceived() {
+        uint32_t pos = 0;
+        while (pos + FIELD_HEADER_SIZE <= (uint32_t)bridge->FRAME_SIZE) {
+            uint16_t tag;
+            uint32_t length;
+            memcpy(&tag, rxFrame + pos, sizeof(tag));
+            memcpy(&length, rxFrame + pos + sizeof(tag), sizeof(length));
+
+            if (tag == BB3P_FIELD_TAG_NONE) {
+                break;
+            }
+
+            pos += FIELD_HEADER_SIZE;
+
+            if (length > bridge->FRAME_SIZE - pos) {
+                printf("Invalid DIB module field %d length: %u\n", (int)tag, (unsigned)length);
+                break;
+            }
+
+            if (isPowerChannelFieldTag(tag)) {
+                // channel index (u8) is before the field value
+                if (length >= sizeof(uint8_t)) {
+                    uint8_t channelIndex = rxFrame[pos];
+                    DibChannel *channel = findChannel(channelIndex);
+                    if (channel && channel->channelType == DIB_CHANNEL_TYPE_POWER) {
+                        static_cast<GenericPowerChannel *>(channel)->onFieldReceived(
+                            tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
+                    }
+                }
+            }
+
+            pos += length;
+        }
+    }
+
+    static bool isPowerChannelFieldTag(uint16_t tag) {
+        return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_MON_DAC;
+    }
+
+    bool transmit(uint8_t *txFrame, uint8_t *rxFrame) {
+        if (bridge->transmit(bridgeContext, txFrame, rxFrame, bridge->FRAME_SIZE) != 0) {
+            // transmit is called every tick, report only the first of consecutive failures
+            if (!transmitFailed) {
+                printf("DIB module transmit failed\n");
+                transmitFailed = true;
+            }
+            return false;
+        }
+        transmitFailed = false;
+        return true;
+    }
+
+    // Assets are requested by sending an empty assets field (tag with zero
+    // length) in the first frame. The module responds, starting in one of the
+    // following frames, with the assets field (tag, length, data) which can span
+    // multiple frames. Empty frames (BB3P_FIELD_TAG_NONE) before the response
+    // are skipped. Unused rest of the last frame is zero filled.
+    Assets *readAssets() {
+        static const int MAX_RESPONSE_WAIT_FRAMES = 100;
+
+        Assets *assets = nullptr;
+
+        uint8_t *assetsData = nullptr;
+
+        uint16_t requestTag = BB3P_FIELD_TAG_ASSETS;
+        memcpy(txFrame, &requestTag, sizeof(requestTag));
+        bool ok = transmit(txFrame, rxFrame);
+
+        // all the following frames sent to the module are empty
+        memset(txFrame, 0, bridge->FRAME_SIZE);
+
+        uint16_t tag = BB3P_FIELD_TAG_NONE;
+        uint32_t length = 0;
+        for (int i = 0; ok && tag == BB3P_FIELD_TAG_NONE && i < MAX_RESPONSE_WAIT_FRAMES; i++) {
+            ok = transmit(txFrame, rxFrame);
+            if (ok) {
+                memcpy(&tag, rxFrame, sizeof(tag));
+                memcpy(&length, rxFrame + sizeof(tag), sizeof(length));
+            }
+        }
+
+        if (!ok) {
+            // already reported
+        } else if (tag != BB3P_FIELD_TAG_ASSETS) {
+            printf("Missing assets field in DIB module\n");
+        } else if (length == 0 || length > MAX_ASSETS_SIZE) {
+            printf("Invalid assets field length in DIB module: %u\n", (unsigned)length);
+        } else if (!(assetsData = (uint8_t *)malloc(length))) {
+            printf("Memory allocation failed in DIB module for assets\n");
+        } else {
+            uint32_t assetsPos = 0;
+            uint32_t framePos = FIELD_HEADER_SIZE;
+            while (true) {
+                uint32_t n = length - assetsPos;
+                if (n > bridge->FRAME_SIZE - framePos) {
+                    n = bridge->FRAME_SIZE - framePos;
+                }
+                memcpy(assetsData + assetsPos, rxFrame + framePos, n);
+                assetsPos += n;
+
+                if (assetsPos == length) {
+                    assets = loadExternalAssets(assetsData, length, nullptr);
+                    if (!assets) {
+                        printf("Failed to load assets from DIB module\n");
+                    }
+                    break;
+                }
+
+                if (!transmit(txFrame, rxFrame)) {
+                    break;
+                }
+                framePos = 0;
+            }
+        }
+
+        // use global free, eez::free belongs to the eez allocator
+        ::free(assetsData);
+
+        return assets;
+    }
 
     static void printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
         printf("Channel @n%02d\n", subchannelIndex + 1);
@@ -1507,71 +1827,14 @@ private:
         }
         printf("\n");
     }
-
-    // The module starts by sending the assets field (tag, length, data) which can
-    // span multiple frames. Unused rest of the last frame is zero filled.
-    static Assets *readAssets(DibBridge *bridge, void *bridgeContext) {
-        // field header: uint16_t tag followed by uint32_t length
-        static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
-
-        Assets *assets = nullptr;
-
-        uint8_t *txFrame = (uint8_t *)calloc(FRAME_SIZE, 1);
-        uint8_t *rxFrame = (uint8_t *)malloc(FRAME_SIZE);
-        uint8_t *assetsData = nullptr;
-
-        if (!txFrame || !rxFrame) {
-            printf("Memory allocation failed in DIB module for frame buffers\n");
-        } else if (bridge->transmit(bridgeContext, txFrame, rxFrame, FRAME_SIZE) != 0) {
-            printf("DIB module transmit failed\n");
-        } else {
-            uint16_t tag;
-            uint32_t length;
-            memcpy(&tag, rxFrame, sizeof(tag));
-            memcpy(&length, rxFrame + sizeof(tag), sizeof(length));
-
-            if (tag != BB3P_FIELD_TAG_ASSETS) {
-                printf("Missing assets field in DIB module\n");
-            } else if (length == 0 || length > MAX_ASSETS_SIZE) {
-                printf("Invalid assets field length in DIB module: %u\n", (unsigned)length);
-            } else if (!(assetsData = (uint8_t *)malloc(length))) {
-                printf("Memory allocation failed in DIB module for assets\n");
-            } else {
-                uint32_t assetsPos = 0;
-                uint32_t framePos = FIELD_HEADER_SIZE;
-                while (true) {
-                    uint32_t n = length - assetsPos;
-                    if (n > FRAME_SIZE - framePos) {
-                        n = FRAME_SIZE - framePos;
-                    }
-                    memcpy(assetsData + assetsPos, rxFrame + framePos, n);
-                    assetsPos += n;
-
-                    if (assetsPos == length) {
-                        assets = loadExternalAssets(assetsData, length, nullptr);
-                        if (!assets) {
-                            printf("Failed to load assets from DIB module\n");
-                        }
-                        break;
-                    }
-
-                    if (bridge->transmit(bridgeContext, txFrame, rxFrame, FRAME_SIZE) != 0) {
-                        printf("DIB module transmit failed\n");
-                        break;
-                    }
-                    framePos = 0;
-                }
-            }
-        }
-
-        // use global free, eez::free belongs to the eez allocator
-        ::free(assetsData);
-        ::free(rxFrame);
-        ::free(txFrame);
-
-        return assets;
-    }
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+void PowerChannelSync::sendField(uint16_t tag, const void *value, uint32_t valueLength) {
+    GenericModule *module = (GenericModule *)g_slots[channel.channelAddress.slotIndex];
+    module->sendChannelField(channel.channelAddress.subchannelIndex, tag, value, valueLength);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -4155,6 +4418,99 @@ Module *createModule(uint16_t moduleType) {
     module->moduleType = moduleType;
     return module;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// DIB SYNC line is shared by all DIB modules (both dib-dcp405 and dib-generic).
+// It is set while channels outputs are enabled/disabled, see
+// PowerChannel::executeOutputEnable.
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+
+#define DIB_SYNC_GPIO_CHIP "/dev/gpiochip0"
+#define DIB_SYNC_GPIO_OFFSET 27U
+
+static int g_dibSyncFd = -1;
+static bool g_dibSyncErrorReported = false;
+
+static void reportDibSyncError(const char *operation) {
+    // report only the first of consecutive errors
+    if (!g_dibSyncErrorReported) {
+        fprintf(stderr, "DIB SYNC: %s %s:%u failed: %s\n", operation, DIB_SYNC_GPIO_CHIP, DIB_SYNC_GPIO_OFFSET, strerror(errno));
+        g_dibSyncErrorReported = true;
+    }
+}
+
+// Requests DIB SYNC line as output, initially low.
+static bool openDibSync() {
+    if (g_dibSyncFd >= 0) {
+        return true;
+    }
+
+    int chipFd = open(DIB_SYNC_GPIO_CHIP, O_RDONLY | O_CLOEXEC);
+    if (chipFd < 0) {
+        reportDibSyncError("open");
+        return false;
+    }
+
+    struct gpio_v2_line_request request = {};
+    request.offsets[0] = DIB_SYNC_GPIO_OFFSET;
+    request.num_lines = 1;
+    request.config.flags = GPIO_V2_LINE_FLAG_OUTPUT;
+    request.config.num_attrs = 1;
+    request.config.attrs[0].attr.id = GPIO_V2_LINE_ATTR_ID_OUTPUT_VALUES;
+    request.config.attrs[0].attr.values = 0;
+    request.config.attrs[0].mask = 1;
+    snprintf(request.consumer, sizeof(request.consumer), "%s", "bb3-plus-dib-sync");
+
+    if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
+        reportDibSyncError("request");
+        close(chipFd);
+        return false;
+    }
+    close(chipFd);
+
+    g_dibSyncFd = request.fd;
+    return true;
+}
+
+static void writeDibSync(bool value) {
+    if (!openDibSync()) {
+        return;
+    }
+
+    struct gpio_v2_line_values values = {};
+    values.mask = 1;
+    values.bits = value ? 1 : 0;
+    if (ioctl(g_dibSyncFd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values) < 0) {
+        reportDibSyncError("write");
+        // request the line again on the next write
+        close(g_dibSyncFd);
+        g_dibSyncFd = -1;
+        return;
+    }
+
+    g_dibSyncErrorReported = false;
+}
+
+#endif
+
+void setDibSync() {
+#if defined(EEZ_PLATFORM_STM32)
+    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+    writeDibSync(true);
+#endif
+}
+
+void resetDibSync() {
+#if defined(EEZ_PLATFORM_STM32)
+    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+    writeDibSync(false);
+#endif
+}
+
 
 } // namespace dib_generic
 } // namespace eez

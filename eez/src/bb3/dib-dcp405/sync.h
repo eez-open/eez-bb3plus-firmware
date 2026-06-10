@@ -154,11 +154,9 @@ private:
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     int m_spiFd;
     int m_irqFd;
-    int m_syncFd;
     uint64_t m_nextOpenAttemptMs;
     unsigned m_consecutiveErrors;
     bool m_waitForIrqHigh;
-    bool m_syncPending;
     bool m_forceOeTransfer;
 
     int openSpi(const char *device);
@@ -167,13 +165,8 @@ private:
     bool openDevices();
     int readIrq();
     int consumeIrqRisingEdge();
-    bool pulseSync();
     bool transferPacket();
     void reportError(const char *operation, bool closeTransport);
-#endif
-
-#if defined(EEZ_PLATFORM_STM32)
-    int m_sync;
 #endif
 };
 

@@ -197,9 +197,8 @@ static const struct {
 	const char *SPI_DEVICE;
 	const char *GPIO_CHIP;
 	unsigned IRQ_OFFSET;
-	unsigned SYNC_OFFSET;
 } DIB1_RESOURCES[] = {
-	{ "/dev/spidev5.0", "/dev/gpiochip0", 19U, 27U }
+	{ "/dev/spidev5.0", "/dev/gpiochip0", 19U }
 };
 
 #define SPI_SPEED_HZ (16000000U)
@@ -284,13 +283,6 @@ int Sync::openGpioLine(const char *chipPath, unsigned offset, uint64_t flags, co
 }
 
 void Sync::closeDevices() {
-	if (m_syncFd >= 0) {
-		struct gpio_v2_line_values values = {};
-		values.mask = 1;
-		ioctl(m_syncFd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values);
-		close(m_syncFd);
-		m_syncFd = -1;
-	}
 	if (m_irqFd >= 0) {
 		close(m_irqFd);
 		m_irqFd = -1;
@@ -307,7 +299,6 @@ bool Sync::openDevices() {
 	const char *spiDevice = DIB1_RESOURCES[slotIndex].SPI_DEVICE;
 	const char *gpioChip = DIB1_RESOURCES[slotIndex].GPIO_CHIP;
 	unsigned irqOffset = DIB1_RESOURCES[slotIndex].IRQ_OFFSET;
-	unsigned syncOffset = DIB1_RESOURCES[slotIndex].SYNC_OFFSET;
 
 	m_spiFd = openSpi(spiDevice);
 	if (m_spiFd < 0) {
@@ -321,15 +312,9 @@ bool Sync::openDevices() {
 		closeDevices();
 		return false;
 	}
-	m_syncFd = openGpioLine(gpioChip, syncOffset, GPIO_V2_LINE_FLAG_OUTPUT, "bb3-plus-dcp405-sync");
-	if (m_syncFd < 0) {
-		fprintf(stderr, "DCP405+: cannot request sync %s:%u: %s\n", gpioChip, syncOffset, strerror(errno));
-		closeDevices();
-		return false;
-	}
 
-	fprintf(stderr, "DCP405+: using %s at %.4f MHz, IRQ %s:%u, sync %s:%u\n",
-		spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset, gpioChip, syncOffset);
+	fprintf(stderr, "DCP405+: using %s at %.4f MHz, IRQ %s:%u\n",
+		spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset);
 	m_consecutiveErrors = 0;
 	return true;
 }
@@ -361,20 +346,6 @@ int Sync::consumeIrqRisingEdge() {
 		errno = EIO;
 		return -1;
 	}
-}
-
-bool Sync::pulseSync() {
-	struct gpio_v2_line_values values = {};
-	values.mask = 1;
-	values.bits = 1;
-	if (ioctl(m_syncFd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values) < 0) {
-		return false;
-	}
-
-	const struct timespec duration = { 0, 1000000L };
-	nanosleep(&duration, nullptr);
-	values.bits = 0;
-	return ioctl(m_syncFd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values) >= 0;
 }
 
 bool Sync::transferPacket() {
@@ -556,17 +527,11 @@ void Sync::init() {
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     m_spiFd = -1;
     m_irqFd = -1;
-    m_syncFd = -1;
 
-	m_syncPending = false;
 	m_forceOeTransfer = true;
 	if (!openDevices()) {
 		m_nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
 	}
-#endif
-
-#if defined(EEZ_PLATFORM_STM32)
-	m_sync = 0;
 #endif
 }
 
@@ -574,7 +539,7 @@ void Sync::tick() {
 #if defined(EEZ_PLATFORM_CM5_RASPI) 
 	++g_debugDIB1Tick;
 
-	if (m_spiFd < 0 || m_irqFd < 0 || m_syncFd < 0) {
+	if (m_spiFd < 0 || m_irqFd < 0) {
 		uint64_t now = monotonicMilliseconds();
 		if (now < m_nextOpenAttemptMs) {
 			return;
@@ -612,14 +577,6 @@ void Sync::tick() {
 		return;
 	}
 
-	if (m_syncPending) {
-		if (!pulseSync()) {
-			reportError("sync pulse", true);
-			return;
-		}
-		m_syncPending = false;
-	}
-
 	bool oeTransfer = m_forceOeTransfer || ((m_txData.flags & DCP_FLAG_OE) != 0U) != m_is_on;
 	if (oeTransfer) {
 		if (m_is_on) {
@@ -645,7 +602,6 @@ void Sync::tick() {
 		return;
 	}
 	if (oeTransfer) {
-		m_syncPending = true;
 		m_forceOeTransfer = false;
 	}
 	m_waitForIrqHigh = true;
@@ -715,20 +671,12 @@ void Sync::tick() {
 
         // Is slave ready?
         if (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) == GPIO_PIN_RESET) {
-            if (m_sync == 0) {
-                if (m_txData.OE != m_is_on) {
-                    if (m_is_on) {
-                        m_txData.flags |= DCP_FLAG_OE;
-                    } else {
-                        m_txData.flags &= ~DCP_FLAG_OE;
-                    }
-                    m_sync = 1;
+            if (m_txData.OE != m_is_on) {
+                if (m_is_on) {
+                    m_txData.flags |= DCP_FLAG_OE;
+                } else {
+                    m_txData.flags &= ~DCP_FLAG_OE;
                 }
-            } else if (m_sync == 1) {
-                HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
-                HAL_Delay(1);
-                HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
-                m_sync = 0;
             }
 
             m_txData.u_dac = m_u_set;

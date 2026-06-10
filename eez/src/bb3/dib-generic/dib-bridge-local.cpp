@@ -248,7 +248,9 @@ struct DibBridgeLocalContext {
     void *moduleContext;
 };
 
-static void *dib_bridge_local_init(uint16_t moduleType) {
+static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
+    (void)slotIndex;
+
     loadDynamicDibModuleLibraries();
 
     BB3P_DIBModuleLibrary *dibModuleLibrary = nullptr;
@@ -281,6 +283,7 @@ static int dib_bridge_local_transmit(void *context_, uint8_t *in_data, uint8_t *
 }
 
 DibBridge g_dibBridgeLocal = {
+    256,
     dib_bridge_local_init,
     dib_bridge_local_transmit
 };

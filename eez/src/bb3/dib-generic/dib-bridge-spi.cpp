@@ -19,17 +19,408 @@
 
 #include "dib-bridge-spi.h"
 
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// SPI transfer is one frame followed by CRC8 of the frame. Before each
+// transfer BB3+ waits for the module to be ready (IRQ line low). The module
+// raises IRQ while it is processing the received frame.
+
+#define FRAME_SIZE 1024
+#define TRANSFER_SIZE (FRAME_SIZE + 1)
+
+// how long to wait for the module to become ready for the next transfer
+#define IRQ_TIMEOUT_MS 100U
+
+static uint8_t crc8(const uint8_t *data, size_t size) {
+    uint8_t crc = 0;
+    for (size_t index = 0; index < size; ++index) {
+        crc ^= data[index];
+        for (unsigned bit = 0; bit < 8; ++bit) {
+            crc = (crc & 0x80U) != 0U ? (uint8_t)((crc << 1U) ^ 0x07U) : (uint8_t)(crc << 1U);
+        }
+    }
+    return crc;
+}
+
+#endif
+
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
-static void *dib_bridge_spi_init(uint16_t moduleType) {
-    return nullptr;
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/gpio.h>
+#include <linux/spi/spidev.h>
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <time.h>
+#include <unistd.h>
+
+static const struct {
+    const char *SPI_DEVICE;
+    const char *GPIO_CHIP;
+    unsigned IRQ_OFFSET;
+} DIB_RESOURCES[] = {
+    { "/dev/spidev5.0", "/dev/gpiochip0", 19U }
+};
+
+static const unsigned NUM_DIB_RESOURCES = sizeof(DIB_RESOURCES) / sizeof(DIB_RESOURCES[0]);
+
+#define SPI_SPEED_HZ (16000000U)
+#define RETRY_INTERVAL_MS 1000U
+
+struct DibBridgeSpiContext {
+    uint8_t slotIndex;
+
+    int spiFd;
+    int irqFd;
+
+    // set after each transfer, module has to raise IRQ before it is ready again
+    bool waitForIrqHigh;
+
+    unsigned consecutiveErrors;
+    uint64_t nextOpenAttemptMs;
+
+    uint8_t txBuffer[TRANSFER_SIZE];
+    uint8_t rxBuffer[TRANSFER_SIZE];
+};
+
+static uint64_t monotonicMilliseconds() {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
 }
 
-static int dib_bridge_spi_transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
-    return -1;
+static int openSpi(const char *device) {
+    int fd = open(device, O_RDWR | O_CLOEXEC);
+    if (fd < 0) {
+        return -1;
+    }
+
+    uint32_t mode = SPI_MODE_0;
+    uint8_t bitsPerWord = 8;
+    uint32_t speedHz = SPI_SPEED_HZ;
+    if (ioctl(fd, SPI_IOC_WR_MODE32, &mode) < 0 ||
+        ioctl(fd, SPI_IOC_WR_BITS_PER_WORD, &bitsPerWord) < 0 ||
+        ioctl(fd, SPI_IOC_WR_MAX_SPEED_HZ, &speedHz) < 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
 }
+
+// Requests IRQ input line with edge events (non blocking reads).
+static int openIrqLine(const char *chipPath, unsigned offset, const char *consumer) {
+    int chipFd = open(chipPath, O_RDONLY | O_CLOEXEC);
+    if (chipFd < 0) {
+        return -1;
+    }
+
+    struct gpiochip_info chipInfo = {};
+    if (ioctl(chipFd, GPIO_GET_CHIPINFO_IOCTL, &chipInfo) < 0 || offset >= chipInfo.lines) {
+        if (offset >= chipInfo.lines) {
+            errno = EINVAL;
+        }
+        close(chipFd);
+        return -1;
+    }
+
+    struct gpio_v2_line_request request = {};
+    request.offsets[0] = offset;
+    request.num_lines = 1;
+    request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING | GPIO_V2_LINE_FLAG_EDGE_FALLING;
+    snprintf(request.consumer, sizeof(request.consumer), "%s", consumer);
+
+    if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
+        close(chipFd);
+        return -1;
+    }
+    close(chipFd);
+
+    int fdFlags = fcntl(request.fd, F_GETFL);
+    if (fdFlags < 0 || fcntl(request.fd, F_SETFL, fdFlags | O_NONBLOCK) < 0) {
+        close(request.fd);
+        return -1;
+    }
+
+    return request.fd;
+}
+
+static void closeDevices(DibBridgeSpiContext *context) {
+    if (context->irqFd >= 0) {
+        close(context->irqFd);
+        context->irqFd = -1;
+    }
+    if (context->spiFd >= 0) {
+        close(context->spiFd);
+        context->spiFd = -1;
+    }
+    context->waitForIrqHigh = false;
+}
+
+static bool openDevices(DibBridgeSpiContext *context) {
+    const char *spiDevice = DIB_RESOURCES[context->slotIndex].SPI_DEVICE;
+    const char *gpioChip = DIB_RESOURCES[context->slotIndex].GPIO_CHIP;
+    unsigned irqOffset = DIB_RESOURCES[context->slotIndex].IRQ_OFFSET;
+
+    context->spiFd = openSpi(spiDevice);
+    if (context->spiFd < 0) {
+        fprintf(stderr, "DIB%d: cannot open %s: %s\n", context->slotIndex + 1, spiDevice, strerror(errno));
+        return false;
+    }
+
+    context->irqFd = openIrqLine(gpioChip, irqOffset, "bb3-plus-dib-irq");
+    if (context->irqFd < 0) {
+        fprintf(stderr, "DIB%d: cannot request IRQ %s:%u: %s\n", context->slotIndex + 1, gpioChip, irqOffset, strerror(errno));
+        closeDevices(context);
+        return false;
+    }
+
+    fprintf(stderr, "DIB%d: using %s at %.4f MHz, IRQ %s:%u\n",
+        context->slotIndex + 1, spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset);
+
+    context->consecutiveErrors = 0;
+    return true;
+}
+
+static int readIrq(DibBridgeSpiContext *context) {
+    struct gpio_v2_line_values values = {};
+    values.mask = 1;
+    if (ioctl(context->irqFd, GPIO_V2_LINE_GET_VALUES_IOCTL, &values) < 0) {
+        return -1;
+    }
+    return (values.bits & 1U) != 0U;
+}
+
+// Reads all pending IRQ edge events. Returns 1 if there was a rising edge,
+// 0 if not and -1 on error.
+static int consumeIrqRisingEdge(DibBridgeSpiContext *context) {
+    bool sawRisingEdge = false;
+    for (;;) {
+        struct gpio_v2_line_event event;
+        ssize_t size = read(context->irqFd, &event, sizeof(event));
+        if (size == (ssize_t)sizeof(event)) {
+            sawRisingEdge = sawRisingEdge || event.id == GPIO_V2_LINE_EVENT_RISING_EDGE;
+            continue;
+        }
+        if (size < 0 && errno == EINTR) {
+            continue;
+        }
+        if (size < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return sawRisingEdge ? 1 : 0;
+        }
+        errno = EIO;
+        return -1;
+    }
+}
+
+// Waits until the module is ready for the next transfer, i.e. IRQ is low and,
+// after previous transfer, it was raised in the meantime. Returns false on
+// error or timeout (errno is ETIMEDOUT).
+static bool waitForModuleReady(DibBridgeSpiContext *context) {
+    uint64_t deadline = monotonicMilliseconds() + IRQ_TIMEOUT_MS;
+
+    for (;;) {
+        int risingEdge = consumeIrqRisingEdge(context);
+        if (risingEdge < 0) {
+            return false;
+        }
+
+        int irq = readIrq(context);
+        if (irq < 0) {
+            return false;
+        }
+
+        if (context->waitForIrqHigh && (irq != 0 || risingEdge != 0)) {
+            context->waitForIrqHigh = false;
+        }
+
+        if (!context->waitForIrqHigh && irq == 0) {
+            return true;
+        }
+
+        uint64_t now = monotonicMilliseconds();
+        if (now >= deadline) {
+            errno = ETIMEDOUT;
+            return false;
+        }
+
+        struct pollfd pollFd = {};
+        pollFd.fd = context->irqFd;
+        pollFd.events = POLLIN;
+        if (poll(&pollFd, 1, (int)(deadline - now)) < 0 && errno != EINTR) {
+            return false;
+        }
+    }
+}
+
+static void reportError(DibBridgeSpiContext *context, const char *operation, bool closeTransport) {
+    ++context->consecutiveErrors;
+    if (context->consecutiveErrors == 1 || context->consecutiveErrors % 100 == 0) {
+        fprintf(stderr, "DIB%d: %s failed (%u consecutive): %s\n",
+            context->slotIndex + 1, operation, context->consecutiveErrors, strerror(errno));
+    }
+    if (closeTransport) {
+        closeDevices(context);
+        context->nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
+    }
+}
+
+static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
+    (void)moduleType;
+
+    if (slotIndex >= NUM_DIB_RESOURCES) {
+        return nullptr;
+    }
+
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)calloc(1, sizeof(DibBridgeSpiContext));
+    if (!context) {
+        return nullptr;
+    }
+
+    context->slotIndex = slotIndex;
+    context->spiFd = -1;
+    context->irqFd = -1;
+
+    if (!openDevices(context)) {
+        free(context);
+        return nullptr;
+    }
+
+    return context;
+}
+
+static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (data_length <= 0 || data_length > FRAME_SIZE) {
+        errno = EINVAL;
+        reportError(context, "SPI transfer", false);
+        return -1;
+    }
+
+    if (context->spiFd < 0 || context->irqFd < 0) {
+        uint64_t now = monotonicMilliseconds();
+        if (now < context->nextOpenAttemptMs) {
+            return -1;
+        }
+        context->nextOpenAttemptMs = now + RETRY_INTERVAL_MS;
+        if (!openDevices(context)) {
+            return -1;
+        }
+    }
+
+    if (!waitForModuleReady(context)) {
+        // on timeout keep the devices open, module is just not responding
+        reportError(context, "IRQ wait", errno != ETIMEDOUT);
+        return -1;
+    }
+
+    // frame shorter than FRAME_SIZE is zero filled
+    memset(context->txBuffer, 0, FRAME_SIZE);
+    memcpy(context->txBuffer, in_data, data_length);
+    context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
+
+    struct spi_ioc_transfer transfer = {};
+    transfer.tx_buf = reinterpret_cast<uintptr_t>(context->txBuffer);
+    transfer.rx_buf = reinterpret_cast<uintptr_t>(context->rxBuffer);
+    transfer.len = TRANSFER_SIZE;
+    transfer.speed_hz = SPI_SPEED_HZ;
+    transfer.bits_per_word = 8;
+
+    int result = ioctl(context->spiFd, SPI_IOC_MESSAGE(1), &transfer);
+    if (result < 0 || (size_t)result != TRANSFER_SIZE) {
+        if (result >= 0) {
+            errno = EIO;
+        }
+        reportError(context, "SPI transfer", true);
+        return -1;
+    }
+
+    context->waitForIrqHigh = true;
+
+    if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
+        errno = EBADMSG;
+        reportError(context, "SPI transfer", false);
+        return -1;
+    }
+
+    memcpy(out_data, context->rxBuffer, data_length);
+
+    context->consecutiveErrors = 0;
+    return 0;
+}
+
+#elif defined(EEZ_PLATFORM_STM32)
+
+#include <main.h>
+#include <spi.h>
+
+// Only DIB1 is supported.
+
+struct DibBridgeSpiContext {
+    uint8_t txBuffer[TRANSFER_SIZE];
+    uint8_t rxBuffer[TRANSFER_SIZE];
+};
+
+static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
+    (void)moduleType;
+
+    if (slotIndex != 0) {
+        return nullptr;
+    }
+
+    return calloc(1, sizeof(DibBridgeSpiContext));
+}
+
+static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (data_length <= 0 || data_length > FRAME_SIZE) {
+        return -1;
+    }
+
+    // wait for the module to be ready
+    uint32_t start = HAL_GetTick();
+    while (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
+        if (HAL_GetTick() - start >= IRQ_TIMEOUT_MS) {
+            return -1;
+        }
+    }
+
+    // frame shorter than FRAME_SIZE is zero filled
+    memset(context->txBuffer, 0, FRAME_SIZE);
+    memcpy(context->txBuffer, in_data, data_length);
+    context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
+
+    HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_RESET); // select DIB1
+    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi2, context->txBuffer, context->rxBuffer, TRANSFER_SIZE, IRQ_TIMEOUT_MS);
+    HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
+
+    if (status != HAL_OK) {
+        HAL_SPI_Abort(&hspi2);
+        return -1;
+    }
+
+    if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
+        return -1;
+    }
+
+    memcpy(out_data, context->rxBuffer, data_length);
+    return 0;
+}
+
+#endif
+
+#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 DibBridge g_dibBridgeSPI = {
+    FRAME_SIZE,
     dib_bridge_spi_init,
     dib_bridge_spi_transmit
 };

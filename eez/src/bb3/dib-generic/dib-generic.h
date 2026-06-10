@@ -25,6 +25,9 @@ namespace dib_generic {
 
 Module *createModule(uint16_t moduleType);
 
+void setDibSync();
+void resetDibSync();
+
 } // namespace dib_generic
 } // namespace eez
 

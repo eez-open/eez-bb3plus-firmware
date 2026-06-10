@@ -192,6 +192,9 @@ struct ChannelParams {
     float OCP_TRIP_LEVEL_PERCENT;
     float OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE;
     float OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE;
+
+    uint32_t DAC_MIN;
+    uint32_t DAC_MAX;
 };
 
 /// Runtime protection binary flags (alarmed, tripped)

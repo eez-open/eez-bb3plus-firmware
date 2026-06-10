@@ -9,7 +9,7 @@
                 "isDefault": true
             },
             "windows": {
-                "command": "cmake --preset win32 && cmake --build --preset win32-debug",
+                "command": "cmake.exe --preset win32 && cmake.exe --build --preset win32-debug",
                 "options": {
                     "cwd": "${workspaceFolder}/eez/src/simulator",
                     "shell": {
@@ -32,7 +32,7 @@
             "type": "shell",
             "group": "build",
             "windows": {
-                "command": "cmake -S . -B build/win32 -A Win32 && cmake --build build/win32 --config Debug",
+                "command": "cmake.exe -S . -B build/win32 -A Win32 && cmake.exe --build build/win32 --config Debug",
                 "options": {
                     "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1",
                     "shell": {
@@ -55,7 +55,7 @@
             "type": "shell",
             "group": "build",
             "windows": {
-                "command": "cmake -S . -B build/win32 -A Win32 && cmake --build build/win32 --config Debug",
+                "command": "cmake.exe -S . -B build/win32 -A Win32 && cmake.exe --build build/win32 --config Debug",
                 "options": {
                     "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-dcp405-sim",
                     "shell": {

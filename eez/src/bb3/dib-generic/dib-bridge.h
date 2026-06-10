@@ -17,9 +17,13 @@
 
 #pragma once
 
+#include <stdint.h>
+
 typedef struct {
+    uint32_t FRAME_SIZE;
+
     // Returns bridge context or nullptr if module is not available.
-    void *(*init)(uint16_t moduleType);
+    void *(*init)(uint8_t slotIndex, uint16_t moduleType);
 
     // Exchanges one frame of data_length bytes with the module: in_data is sent
     // to the module and out_data is filled with the module's response.
