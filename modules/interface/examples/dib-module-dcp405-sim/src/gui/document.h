@@ -5,4 +5,4 @@ enum PagesEnum {
     PAGE_ID_SETTINGS = 3
 };
 
-extern const uint8_t assets[322];
+extern const uint8_t assets[320];
