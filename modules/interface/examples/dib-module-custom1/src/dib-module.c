@@ -231,7 +231,7 @@ static void destroy_module_context(void *module_context_) {
 
 // Lends the given buffers to the module thread for one frame and waits until
 // the thread has filled out_data.
-static int transmit(module_context_t *module_context_, uint8_t* in_data, uint8_t* out_data, int data_length) {
+static int transmit(void *module_context_, uint8_t* in_data, uint8_t* out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
 
     module_context->frame_in = in_data;
