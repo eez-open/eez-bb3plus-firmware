@@ -19,10 +19,17 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_POWER_FLAGS_INPUT 3 /* u8, bitfield POWER_FLAG_INPUT_... */
 #define BB3P_FIELD_TAG_POWER_U_OUTPUT 4 /* struct OutputValue */
 #define BB3P_FIELD_TAG_POWER_I_OUTPUT 5 /* struct OutputValue */
-#define BB3P_FIELD_TAG_POWER_U_MON 6 /* uint32_t */
-#define BB3P_FIELD_TAG_POWER_I_MON 7 /* uint32_t */
-#define BB3P_FIELD_TAG_POWER_U_MON_DAC 8 /* uint32_t */
-#define BB3P_FIELD_TAG_POWER_I_MON_DAC 9 /* uint32_t */
+#define BB3P_FIELD_TAG_POWER_U_MON 6 /* int32_t, signed ADC value */
+#define BB3P_FIELD_TAG_POWER_I_MON 7 /* int32_t, signed ADC value */
+#define BB3P_FIELD_TAG_POWER_U_MON_DAC 8 /* int32_t, signed ADC value */
+#define BB3P_FIELD_TAG_POWER_I_MON_DAC 9 /* int32_t, signed ADC value */
+
+/*
+    Diagnostic fields, sent by the module.
+    These are module fields, i.e. channel index is not sent.
+*/
+#define BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE 10 /* uint32_t, measured ADC samples per second */
+#define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 11 /* uint32_t, measured SPI transfers per second */
 
 /*
 Custom flags starts from here.
@@ -37,7 +44,7 @@ Power channel specific section.
 #define BB3P_POWER_FLAG_OUTPUT_CURR_RANGE (1U << 1)
 #define BB3P_POWER_FLAG_OUTPUT_OVP_EN     (1U << 2)
 
-#define BB3P_POWER_FLAG_INPUT_RSENSE_ERR  (1U << 0)
+#define BB3P_POWER_FLAG_INPUT_RSENSE_ERR  (1U << 0) /* active high: set means remote sense reverse polarity error */
 #define BB3P_POWER_FLAG_INPUT_PWRGOOD     (1U << 1)
 #define BB3P_POWER_FLAG_INPUT_CC_ACTIVE   (1U << 2)
 #define BB3P_POWER_FLAG_INPUT_CV_ACTIVE   (1U << 3)

@@ -297,15 +297,15 @@ static void on_power_channel_field(power_channel_t *channel, uint16_t tag, const
     }
 }
 
-static uint32_t to_mon(float value, float full_scale) {
+static int32_t to_mon(float value, float full_scale) {
     float mon = value * MON_MAX / full_scale;
-    if (mon < 0) {
-        return 0;
+    if (mon < -MON_MAX - 1) {
+        return -MON_MAX - 1;
     }
     if (mon > MON_MAX) {
         return MON_MAX;
     }
-    return (uint32_t)(mon + 0.5f);
+    return (int32_t)lroundf(mon);
 }
 
 /*
@@ -387,8 +387,8 @@ static void send_power_channel_state(module_context_t *module_context, uint32_t 
 
     float u_mon = 0;
     float i_mon = 0;
-    // RSENSE_ERR is active low: set means no reverse polarity error
-    uint8_t flags_input = BB3P_POWER_FLAG_INPUT_PWRGOOD | BB3P_POWER_FLAG_INPUT_RSENSE_ERR;
+    // RSENSE_ERR is not set: no reverse polarity error
+    uint8_t flags_input = BB3P_POWER_FLAG_INPUT_PWRGOOD;
 
     if (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_OE) {
         if (LOAD_OHM > 0 && u_set / LOAD_OHM > i_set) {
@@ -403,10 +403,10 @@ static void send_power_channel_state(module_context_t *module_context, uint32_t 
         }
     }
 
-    uint32_t u_mon_adc = to_mon(u_mon, U_MAX);
-    uint32_t i_mon_adc = to_mon(i_mon, I_MAX);
-    uint32_t u_mon_dac_adc = to_mon(u_set, U_MAX);
-    uint32_t i_mon_dac_adc = to_mon(i_set, I_MAX);
+    int32_t u_mon_adc = to_mon(u_mon, U_MAX);
+    int32_t i_mon_adc = to_mon(i_mon, I_MAX);
+    int32_t u_mon_dac_adc = to_mon(u_set, U_MAX);
+    int32_t i_mon_dac_adc = to_mon(i_set, I_MAX);
 
     put_channel_field(module_context, BB3P_FIELD_TAG_POWER_FLAGS_INPUT, &flags_input, sizeof(flags_input));
     put_channel_field(module_context, BB3P_FIELD_TAG_POWER_U_MON, &u_mon_adc, sizeof(u_mon_adc));
