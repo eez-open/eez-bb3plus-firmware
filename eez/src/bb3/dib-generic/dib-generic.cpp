@@ -63,6 +63,10 @@
 #include <unistd.h>
 #endif
 
+// defined in dib-dcp405/sync.cpp, shown on the debug page
+extern uint32_t g_debug_dib1_adc_sps_rate;
+extern uint32_t g_debug_dib1_spi_transfer_rate;
+
 namespace eez {
 
 using namespace psu;
@@ -101,10 +105,10 @@ struct PowerChannelSync {
     // BB3P_POWER_FLAG_INPUT_CV_ACTIVE
     bool m_CV_ACTIVE;
     
-    uint32_t m_uMon;
-    uint32_t m_iMon;
-    uint32_t m_uMonDac;
-    uint32_t m_iMonDac;
+    int32_t m_uMon;
+    int32_t m_iMon;
+    int32_t m_uMonDac;
+    int32_t m_iMonDac;
 
     uint32_t m_uLastValue;
     uint32_t m_iLastValue;
@@ -272,7 +276,7 @@ struct GenericPowerChannel : public PowerChannel {
             sync.m_CV_ACTIVE = (flagsInput & BB3P_POWER_FLAG_INPUT_CV_ACTIVE) != 0U;
             sync.m_CC_ACTIVE = (flagsInput & BB3P_POWER_FLAG_INPUT_CC_ACTIVE) != 0U;
 			sync.m_PWRGOOD = (flagsInput & BB3P_POWER_FLAG_INPUT_PWRGOOD) != 0U;
-			sync.m_RPOL = (flagsInput & BB3P_POWER_FLAG_INPUT_RSENSE_ERR) == 0U;
+			sync.m_RPOL = (flagsInput & BB3P_POWER_FLAG_INPUT_RSENSE_ERR) != 0U;
         } else if (tag == BB3P_FIELD_TAG_POWER_U_MON) {
             readFieldValue(value, valueLength, sync.m_uMon);
         } else if (tag == BB3P_FIELD_TAG_POWER_I_MON) {
@@ -1587,9 +1591,26 @@ private:
                             tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                     }
                 }
+            } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE) {
+                onDiagFieldReceived(tag, rxFrame + pos, length);
             }
 
             pos += length;
+        }
+    }
+
+    // Diagnostic values are shown on the same debug page as for DCP405 (see
+    // dib-dcp405/sync.cpp), which exists only for DIB1.
+    void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+        uint32_t diagValue;
+        if (slotIndex != 0 || valueLength != sizeof(diagValue)) {
+            return;
+        }
+        memcpy(&diagValue, value, sizeof(diagValue));
+        if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
+            g_debug_dib1_adc_sps_rate = diagValue;
+        } else {
+            g_debug_dib1_spi_transfer_rate = diagValue;
         }
     }
 
