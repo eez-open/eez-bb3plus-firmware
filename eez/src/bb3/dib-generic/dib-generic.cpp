@@ -4539,10 +4539,12 @@ static void writeDibSync(bool value) {
 #endif
 
 void setDibSync() {
+#if 0
 #if defined(EEZ_PLATFORM_STM32)
     HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(true);
+#endif
 #endif
 }
 
@@ -4555,9 +4557,14 @@ void resetDibSync() {
         }
     }
 
+    // send pulse
 #if defined(EEZ_PLATFORM_STM32)
+    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
+    osDelay(1);
     HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
+    writeDibSync(true);
+    osDelay(1);
     writeDibSync(false);
     printf("%d: -------------\n", dibSyncCnt);
 #endif
