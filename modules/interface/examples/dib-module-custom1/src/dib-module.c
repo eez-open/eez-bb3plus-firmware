@@ -147,24 +147,36 @@ static int send_data(module_context_t *module_context, const void *data, size_t 
     return 1;
 }
 
-static void module_thread(void *argument) {
-    module_context_t *module_context = (module_context_t *)argument;
-
+// Sends the assets field (tag, length, data) and completes the last frame.
+// Returns 0 if the module is being destroyed.
+static int send_assets(module_context_t *module_context) {
     uint16_t tag = BB3P_FIELD_TAG_ASSETS;
     uint32_t assets_length = sizeof(assets);
     if (!send_data(module_context, &tag, sizeof(tag)) ||
         !send_data(module_context, &assets_length, sizeof(assets_length)) ||
         !send_data(module_context, assets, sizeof(assets))) {
-        return;
+        return 0;
     }
     if (module_context->frame_open) complete_frame(module_context);
+    return 1;
+}
 
-    // Assets are sent. Keep servicing transmit() calls with empty frames until
-    // the module is destroyed.
+static void module_thread(void *argument) {
+    module_context_t *module_context = (module_context_t *)argument;
+
+    // Service transmit() calls with empty frames until the module is destroyed.
+    // When BB3+ requests assets (empty assets field in the received frame) the
+    // assets are sent starting in the following frame.
     // TODO: integrate SCPI
     // SCPI_Input(module_context->scpi_context, (const char *)module_context->frame_in, module_context->frame_length);
     while (wait_frame(module_context)) {
+        uint16_t tag;
+        memcpy(&tag, module_context->frame_in, sizeof(tag));
         complete_frame(module_context);
+
+        if (tag == BB3P_FIELD_TAG_ASSETS && !send_assets(module_context)) {
+            return;
+        }
     }
 }
 

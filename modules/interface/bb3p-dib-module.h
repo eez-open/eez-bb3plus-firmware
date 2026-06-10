@@ -11,7 +11,10 @@ All predefined BB3+ field tags.
 
 #define BB3P_FIELD_TAG_ASSETS   1 /* blob */
 
-/* Power channel fields. */
+/*
+    Power channel fields.
+    When sending channel fields, channel index (u8) is sent after field tag and before field value.
+*/
 #define BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT 2 /* u8, bitfield POWER_FLAG_OUTPUT_... */
 #define BB3P_FIELD_TAG_POWER_FLAGS_INPUT 3 /* u8, bitfield POWER_FLAG_INPUT_... */
 #define BB3P_FIELD_TAG_POWER_U_OUTPUT 4 /* struct OutputValue */
