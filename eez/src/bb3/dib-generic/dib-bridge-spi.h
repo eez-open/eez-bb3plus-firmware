@@ -20,3 +20,11 @@
 #include "dib-bridge.h"
 
 extern DibBridge g_dibBridgeSPI;
+
+extern uint32_t g_debugDIB1Tick;
+extern uint32_t g_debugDIB1WaitForIrq;
+extern uint32_t g_debugDIB1SpiSuccess;
+extern uint32_t g_debugDIB1SpiError;
+
+extern uint32_t g_debug_dib1_adc_sps_rate;
+extern uint32_t g_debug_dib1_spi_transfer_rate;

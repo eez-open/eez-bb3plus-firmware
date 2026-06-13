@@ -9,16 +9,11 @@
 #include <bb3/psu/channel_dispatcher.h>
 
 #include <bb3/dib-dcp405/dib-dcp405.h>
+
+#include <bb3/dib-generic/dib-bridge-spi.h>
+
 #include "sync.h"
 
-//
-uint32_t g_debugDIB1Tick;
-uint32_t g_debugDIB1WaitForIrq;
-uint32_t g_debugDIB1SpiSuccess;
-uint32_t g_debugDIB1SpiError;
-
-uint32_t g_debug_dib1_adc_sps_rate;
-uint32_t g_debug_dib1_spi_transfer_rate;
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 extern float g_uSet[CH_MAX];

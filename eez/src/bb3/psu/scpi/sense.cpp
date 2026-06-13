@@ -98,9 +98,9 @@ scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
             if (!SCPI_ParamToFloat(context, &parameter, &value)) {
                 return SCPI_RES_ERR;
             }
-            if (value == 0.05f) {
+            if (value == channel_dispatcher::getLowRangeMaxCurrent(channelAddress)) {
                 mode = CURRENT_RANGE_SELECTION_ALWAYS_LOW;
-            } else if (value == 5.0f) {
+            } else if (value == channel_dispatcher::getHighRangeMaxCurrent(channelAddress)) {
                 mode = CURRENT_RANGE_SELECTION_ALWAYS_HIGH;
             } else {
                 SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -162,9 +162,9 @@ scpi_result_t scpi_cmd_senseCurrentDcRangeQ(scpi_t *context) {
         CurrentRangeSelectionMode mode = channel_dispatcher::getCurrentRangeSelectionMode(channelAddress);
 
         if (mode == CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
-            SCPI_ResultFloat(context, 0.05f);
+            SCPI_ResultFloat(context, channel_dispatcher::getLowRangeMaxCurrent(channelAddress));
         } else if (mode == CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
-            SCPI_ResultFloat(context, 5);
+            SCPI_ResultFloat(context, channel_dispatcher::getHighRangeMaxCurrent(channelAddress));
         } else {
             SCPI_ResultText(context, "BEST");
         }

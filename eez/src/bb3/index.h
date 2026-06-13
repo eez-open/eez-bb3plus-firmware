@@ -581,6 +581,8 @@ struct Module {
     virtual bool isChannelTripped(int subchannelIndex) { return false; }
     virtual bool isPowerOk(int subchannelIndex) { return false; }
     virtual bool hasSupportForCurrentDualRange(int subchannelIndex) { return false; }
+    virtual float getLowRangeMaxCurrent(int subchannelIndex) { return 0; }
+    virtual float getHighRangeMaxCurrent(int subchannelIndex) { return 0; }
     virtual bool isAutoSelectCurrentRangeEnabled(int subchannelIndex) { return false; }
     virtual int getCurrentRangeSelectionMode(int subchannelIndex) { return 0; }
     virtual uint8_t getCurrentCurrentRange(int subchannelIndex) { return 0; }

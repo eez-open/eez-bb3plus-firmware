@@ -76,7 +76,6 @@ set(header_files)
 ################################################################################
 # EEZ Framework files
 file(GLOB_RECURSE src_eez
-    ./main.cpp
     ../bb3/*.cpp
     ../bb3/*.c
     ../eez-framework/src/eez/*.cpp

@@ -81,6 +81,8 @@ struct PowerChannelMetadata : public DibChannelMetadata {
     float I_DEF_STEP;
     float I_MAX_STEP;
 
+    float I_LOW_RANGE_MAX;
+
     ListOfFundamentalType<float> U_CAL_POINTS;
     float U_CAL_I_SET;
 

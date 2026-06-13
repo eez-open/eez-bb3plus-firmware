@@ -149,7 +149,7 @@ extern "C" volatile uint32_t g_eth_dbg_phy_reg_read_err_count;
 #include <bb3/sysmcu.h>
 
 #include <bb3/platform/stm32/CM5-H7.h>
-#include <bb3/dib-dcp405/sync.h>
+#include <bb3/dib-generic/dib-bridge-spi.h>
 
 using namespace eez::psu;
 using namespace eez::psu::gui;

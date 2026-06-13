@@ -1532,6 +1532,18 @@ bool hasSupportForCurrentDualRange(ChannelAddress channelAddress) {
     return g_slots[slotIndex]->hasSupportForCurrentDualRange(subchannelIndex);
 }
 
+float getLowRangeMaxCurrent(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    return g_slots[slotIndex]->getLowRangeMaxCurrent(subchannelIndex);
+}
+
+float getHighRangeMaxCurrent(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    return g_slots[slotIndex]->getHighRangeMaxCurrent(subchannelIndex);
+}
+
 bool isAutoSelectCurrentRangeEnabled(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;

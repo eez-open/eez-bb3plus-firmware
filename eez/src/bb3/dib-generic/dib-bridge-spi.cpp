@@ -19,6 +19,14 @@
 
 #include "dib-bridge-spi.h"
 
+uint32_t g_debugDIB1Tick;
+uint32_t g_debugDIB1WaitForIrq;
+uint32_t g_debugDIB1SpiSuccess;
+uint32_t g_debugDIB1SpiError;
+
+uint32_t g_debug_dib1_adc_sps_rate;
+uint32_t g_debug_dib1_spi_transfer_rate;
+
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 #include <stddef.h>
@@ -26,11 +34,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-extern uint32_t g_debugDIB1Tick;
-extern uint32_t g_debugDIB1WaitForIrq;
-extern uint32_t g_debugDIB1SpiSuccess;
-extern uint32_t g_debugDIB1SpiError;
 
 // SPI transfer is one frame followed by CRC8 of the frame. Before each
 // transfer BB3+ waits for the module to be ready (IRQ line low). The module

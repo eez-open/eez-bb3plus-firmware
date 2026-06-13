@@ -177,12 +177,3 @@ private:
 #define IOEXP_DIAG_CONF_1          (1U << 4)
 #define IOEXP_DIAG_CONF_2          (1U << 5)
 #define IOEXP_DIAG_INTERRUPT_MASK  (1U << 6)
-
-//
-extern uint32_t g_debugDIB1Tick;
-extern uint32_t g_debugDIB1WaitForIrq;
-extern uint32_t g_debugDIB1SpiSuccess;
-extern uint32_t g_debugDIB1SpiError;
-
-extern uint32_t g_debug_dib1_adc_sps_rate;
-extern uint32_t g_debug_dib1_spi_transfer_rate;

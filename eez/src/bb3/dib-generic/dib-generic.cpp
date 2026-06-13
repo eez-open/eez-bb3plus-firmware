@@ -65,10 +65,6 @@
 
 int dibSyncCnt;
 
-// defined in dib-dcp405/sync.cpp, shown on the debug page
-extern uint32_t g_debug_dib1_adc_sps_rate;
-extern uint32_t g_debug_dib1_spi_transfer_rate;
-
 namespace eez {
 
 using namespace psu;
@@ -205,7 +201,10 @@ private:
     BB3P_OutputValue m_iOutputValue;
 
     void setFixedOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, uint32_t value_dac) {
-        if (outputValue.mode != BB3P_OUTPUT_VALUE_MODE_FIXED || outputValue.fixed.value_dac != value_dac) {
+        if (
+            outputValue.mode != BB3P_OUTPUT_VALUE_MODE_FIXED ||
+            outputValue.fixed.value_dac != value_dac
+        ) {
             memset(&outputValue, 0, sizeof(outputValue));
             outputValue.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
             outputValue.fixed.value_dac = value_dac;
@@ -214,25 +213,41 @@ private:
     }
 
     void setRampOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, float delay, float duration, uint32_t value_dac) {
-        memset(&outputValue, 0, sizeof(outputValue));
-        outputValue.mode = BB3P_OUTPUT_VALUE_MODE_RAMP;
-        outputValue.ramp.delay = delay;
-        outputValue.ramp.duration = duration;
-        outputValue.ramp.value_dac = value_dac;
-        sendField(tag, &outputValue, sizeof(outputValue));
+        if (
+            outputValue.mode != BB3P_OUTPUT_VALUE_MODE_RAMP || 
+            outputValue.ramp.delay != delay ||
+            outputValue.ramp.duration != duration ||
+            outputValue.ramp.value_dac != value_dac
+        ) {
+            memset(&outputValue, 0, sizeof(outputValue));
+            outputValue.mode = BB3P_OUTPUT_VALUE_MODE_RAMP;
+            outputValue.ramp.delay = delay;
+            outputValue.ramp.duration = duration;
+            outputValue.ramp.value_dac = value_dac;
+            sendField(tag, &outputValue, sizeof(outputValue));
+        }
     }
 
     void setWaveformOutputValue(uint16_t tag, BB3P_OutputValue &outputValue, eez::function_generator::Waveform waveform, float frequency, float phaseShift, uint32_t amplitude_dac, uint32_t offset_dac, float dutyCycle) {
-        // BB3P_WAVEFORM_... values are the same as function_generator::Waveform
-        memset(&outputValue, 0, sizeof(outputValue));
-        outputValue.mode = BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
-        outputValue.waveform.waveform = (uint32_t)waveform;
-        outputValue.waveform.frequency = frequency;
-        outputValue.waveform.phaseShift = phaseShift;
-        outputValue.waveform.amplitude_dac = amplitude_dac;
-        outputValue.waveform.offset_dac = offset_dac;
-        outputValue.waveform.dutyCycle = dutyCycle;
-        sendField(tag, &outputValue, sizeof(outputValue));
+        if (
+            outputValue.mode != BB3P_OUTPUT_VALUE_MODE_WAVEFORM ||
+            outputValue.waveform.frequency != frequency ||
+            outputValue.waveform.phaseShift != phaseShift ||
+            outputValue.waveform.amplitude_dac != amplitude_dac ||
+            outputValue.waveform.offset_dac != offset_dac ||
+            outputValue.waveform.dutyCycle != dutyCycle
+        ) {
+            // BB3P_WAVEFORM_... values are the same as function_generator::Waveform
+            memset(&outputValue, 0, sizeof(outputValue));
+            outputValue.mode = BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
+            outputValue.waveform.waveform = (uint32_t)waveform;
+            outputValue.waveform.frequency = frequency;
+            outputValue.waveform.phaseShift = phaseShift;
+            outputValue.waveform.amplitude_dac = amplitude_dac;
+            outputValue.waveform.offset_dac = offset_dac;
+            outputValue.waveform.dutyCycle = dutyCycle;
+            sendField(tag, &outputValue, sizeof(outputValue));
+        }
     }
 
     // Defined after GenericModule.
@@ -325,6 +340,8 @@ struct GenericPowerChannel : public PowerChannel {
 		params.I_MIN_STEP = metadata->I_MIN_STEP;
 		params.I_DEF_STEP = metadata->I_DEF_STEP;
 		params.I_MAX_STEP = metadata->I_MAX_STEP;
+
+        params.I_LOW_RANGE_MAX = metadata->I_LOW_RANGE_MAX;
 
 		params.U_CAL_NUM_POINTS = copyCalPoints(metadata->U_CAL_POINTS, U_CAL_POINTS);
 		params.U_CAL_POINTS = U_CAL_POINTS;
@@ -429,16 +446,16 @@ struct GenericPowerChannel : public PowerChannel {
 			return;
 		}
 
-		float uLastMon = remap(sync.m_uMon, 0, 0, (1 << 23) - 1, 40.0f);
+		float uLastMon = remap(sync.m_uMon, 0, params.U_MIN, (1 << 23) - 1, params.U_MAX);
 		onAdcData(ADC_DATA_TYPE_U_MON, uLastMon);
 
-		float iLastMon = remap(sync.m_iMon, 0, 0, (1 << 23) - 1, 5.0f);
+		float iLastMon = remap(sync.m_iMon, 0, params.I_MIN, (1 << 23) - 1, params.I_MAX);
 		onAdcData(ADC_DATA_TYPE_I_MON, iLastMon);
 
-		m_uLastMonDac = remap(sync.m_uMonDac, 0, 0, (1 << 23) - 1, 40.0f);
+		m_uLastMonDac = remap(sync.m_uMonDac, 0, params.U_MIN, (1 << 23) - 1, params.U_MAX);
 		onAdcData(ADC_DATA_TYPE_U_MON_DAC, m_uLastMonDac);
 		
-		m_iLastMonDac = remap(sync.m_iMonDac, 0, 0, (1 << 23) - 1, 5.0f);
+		m_iLastMonDac = remap(sync.m_iMonDac, 0, params.I_MIN, (1 << 23) - 1, params.I_MAX);
 		onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
 
         if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
@@ -611,11 +628,7 @@ struct GenericPowerChannel : public PowerChannel {
 	}
 
 	bool hasHardwareOutputWaveform() override {
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 		return true;
-#else
-		return false;
-#endif
 	}
 
 	// Called every tick from tickSpecific(). While the function generator is
@@ -792,7 +805,7 @@ struct GenericPowerChannel : public PowerChannel {
 
 		stepValues->encoderSettings.accelerationEnabled = true;
 		if (!highRange && flags.currentCurrentRange == 1) {
-			stepValues->encoderSettings.range = 0.05f;
+			stepValues->encoderSettings.range = params.I_LOW_RANGE_MAX;
 			stepValues->encoderSettings.step = params.I_LOW_RESOLUTION;
 		} else {
 			stepValues->encoderSettings.range = params.I_MAX;
@@ -1551,7 +1564,7 @@ private:
             }
         }
 
-        static uint32_t max_txFrameSize = 0;
+        static int max_txFrameSize = 0;
         if (txFramePos > max_txFrameSize) {
             max_txFrameSize = txFramePos;
             printf("Max tx frame pos = %d\n", (int)max_txFrameSize);
@@ -1755,6 +1768,8 @@ private:
             printf("\tI_MIN_STEP: %f\n", powerChannelMetadata->I_MIN_STEP);
             printf("\tI_DEF_STEP: %f\n", powerChannelMetadata->I_DEF_STEP);
             printf("\tI_MAX_STEP: %f\n", powerChannelMetadata->I_MAX_STEP);
+
+            printf("\tI_LOW_RANGE_MAX: %f\n", powerChannelMetadata->I_LOW_RANGE_MAX);
 
             printFloatList("U_CAL_POINTS", powerChannelMetadata->U_CAL_POINTS);
             printf("\tU_CAL_I_SET: %f\n", powerChannelMetadata->U_CAL_I_SET);

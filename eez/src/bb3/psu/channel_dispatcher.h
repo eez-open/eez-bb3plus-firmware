@@ -194,6 +194,8 @@ bool isChannelOk(ChannelAddress channelAddress);
 bool isChannelTripped(ChannelAddress channelAddress);
 bool isPowerOk(ChannelAddress channelAddress);
 bool hasSupportForCurrentDualRange(ChannelAddress channelAddress);
+float getLowRangeMaxCurrent(ChannelAddress channelAddress);
+float getHighRangeMaxCurrent(ChannelAddress channelAddress);
 bool isAutoSelectCurrentRangeEnabled(ChannelAddress channelAddress);
 CurrentRangeSelectionMode getCurrentRangeSelectionMode(ChannelAddress channelAddress);
 uint8_t getCurrentCurrentRange(ChannelAddress channelAddress);

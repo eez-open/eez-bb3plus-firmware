@@ -126,7 +126,9 @@ struct DcpChannel : public PowerChannel {
 		
 		params.I_MIN_STEP = 0.01f;
 		params.I_DEF_STEP = 0.01f;
-		params.I_MAX_STEP = 1.0f; 
+		params.I_MAX_STEP = 1.0f;
+		
+		params.I_LOW_RANGE_MAX = 0.05f;
 		
 		I_CAL_POINTS[0] = 0.05f;
 		I_CAL_POINTS[1] = 4.8f;
@@ -602,7 +604,7 @@ struct DcpChannel : public PowerChannel {
 
 		stepValues->encoderSettings.accelerationEnabled = true;
 		if (!highRange && flags.currentCurrentRange == 1) {
-			stepValues->encoderSettings.range = 0.05f;
+			stepValues->encoderSettings.range = params.I_LOW_RANGE_MAX;
 			stepValues->encoderSettings.step = params.I_LOW_RESOLUTION;
 		} else {
 			stepValues->encoderSettings.range = params.I_MAX;

@@ -173,7 +173,7 @@ void highPriorityThreadMainLoop(void *) {
 #else
     g_highPriorityTaskHandle = osThreadGetId();
 
-#if defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI) || defined(EEZ_PLATFORM_SIMULATOR)
     // const auto period = std::chrono::microseconds(500);
     // auto nextTick = std::chrono::steady_clock::now();
 

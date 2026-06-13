@@ -100,6 +100,7 @@ std::atomic_bool g_shutdown;
 void boot() {
     eez::bb3::initMemory();
 
+#if !defined(EEZ_PLATFORM_SIMULATOR)
     firmware_init();
 
     while (true) {
@@ -108,6 +109,7 @@ void boot() {
             break;
         }
     }
+#endif
 
     eez::flow::init();
 

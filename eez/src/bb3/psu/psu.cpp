@@ -72,8 +72,6 @@
 #include <bb3/mcu/battery.h>
 #include <eez/core/eeprom.h>
 
-#include <bb3/dib-dcp405/dib-dcp405.h>
-
 #include <bb3/bp3c/io_exp.h>
 #include <bb3/bp3c/eeprom.h>
 #include <bb3/bp3c/flash_slave.h>
@@ -2474,6 +2472,14 @@ bool PsuModule::hasSupportForCurrentDualRange(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->hasSupportForCurrentDualRange();
 }
 
+float PsuModule::getLowRangeMaxCurrent(int subchannelIndex) {
+    return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getLowRangeMaxCurrent();
+}
+
+float PsuModule::getHighRangeMaxCurrent(int subchannelIndex) {
+    return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getHighRangeMaxCurrent();
+}
+
 bool PsuModule::isAutoSelectCurrentRangeEnabled(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->isAutoSelectCurrentRangeEnabled();
 }
@@ -3232,7 +3238,9 @@ void tick4() {
 }
 
 void tick() {
+#if !defined(EEZ_PLATFORM_SIMULATOR)
     firmware_tick();
+#endif
 
     tick0();
     tick1();

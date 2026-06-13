@@ -249,6 +249,8 @@ public:
     bool isChannelTripped(int subchannelIndex) override;
     bool isPowerOk(int subchannelIndex) override;
     bool hasSupportForCurrentDualRange(int subchannelIndex) override;
+    float getLowRangeMaxCurrent(int subchannelIndex) override;
+    float getHighRangeMaxCurrent(int subchannelIndex) override;
     bool isAutoSelectCurrentRangeEnabled(int subchannelIndex) override;
     int getCurrentRangeSelectionMode(int subchannelIndex) override;
     uint8_t getCurrentCurrentRange(int subchannelIndex) override;

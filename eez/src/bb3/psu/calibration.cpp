@@ -294,7 +294,7 @@ void CalibrationBase::getMaxValue(CalibrationValueType valueType, float &value, 
         return;
     }
 
-    value = 0.05f;
+    value = channel_dispatcher::getLowRangeMaxCurrent(channelAddress);
     unit = UNIT_AMPER;
 }
 

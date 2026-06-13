@@ -135,6 +135,8 @@ struct ChannelParams {
     float I_MIN_STEP;
     float I_DEF_STEP;
     float I_MAX_STEP; 
+
+    float I_LOW_RANGE_MAX;
     
     unsigned int I_CAL_NUM_POINTS;
     float *I_CAL_POINTS;
@@ -614,6 +616,8 @@ public:
     void setTriggerOnListStop(TriggerOnListStop value);
 
     bool hasSupportForCurrentDualRange() const;
+    float getLowRangeMaxCurrent() const { return params.I_LOW_RANGE_MAX; }
+    float getHighRangeMaxCurrent() const { return params.I_MAX; }
     void setCurrentRangeSelectionMode(CurrentRangeSelectionMode mode);
     CurrentRangeSelectionMode getCurrentRangeSelectionMode() {
         return (CurrentRangeSelectionMode)flags.currentRangeSelectionMode;
