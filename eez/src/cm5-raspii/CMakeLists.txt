@@ -105,6 +105,8 @@ list (APPEND src_files ${src_eez} ${src_micropython})
 list (APPEND src_files
     ./layer_shell_display.cpp
     ./sysmcu.cpp
+    ./i2c.cpp
+    ./ioexp.cpp
     ${LAYER_SHELL_PROTOCOL_SOURCE}
     ${XDG_SHELL_PROTOCOL_SOURCE}
 )

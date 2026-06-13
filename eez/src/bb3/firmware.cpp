@@ -101,6 +101,7 @@ void boot() {
     eez::bb3::initMemory();
 
     firmware_init();
+
     while (true) {
         firmware_tick();
         if (g_persistConfReady) {

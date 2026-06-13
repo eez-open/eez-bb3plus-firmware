@@ -23,19 +23,23 @@ namespace mcu {
 
 class Button {
 public:
-    Button(bool *buttonState, bool detectLongPress);
+    Button();
 
-    bool isClicked();
-    bool isLongPress();
+    void tick(bool buttonPressed);
+
     bool isPressed();
+    bool isClicked();
+    bool isLongPressed();
 
 private:
-    bool *m_buttonState;
+    bool m_previousButtonState;
+    uint32_t m_buttonPressedAtTick;
 
-    bool m_detectLongPress;
-    uint32_t m_buttonPinStateChangedTick;
-    bool m_btnIsDown;
     bool m_longPressDetected;
+
+    bool m_pressedEvent;
+    bool m_clickedEvent;
+    bool m_longPressedEvent;
 };
 
 } // namespace mcu

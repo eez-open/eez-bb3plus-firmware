@@ -624,11 +624,11 @@ void sysmcu_tick() {
     // Read inputs from TCA9554A IO Expander
     uint8_t io_inputs;
     if (tca9554a_read_inputs(&io_inputs) == 0) {
-        g_user_sw1 = (io_inputs >> 0) & 1 ? false : true;
-        g_user_sw2 = (io_inputs >> 1) & 1 ? false : true;
-        g_user_sw3 = (io_inputs >> 2) & 1 ? false : true;
-        g_user_sw4 = (io_inputs >> 3) & 1 ? false : true;
-        g_touch_irq = (io_inputs >> 5) & 1 ? true : false;
+        g_user_sw1 = (io_inputs & (1U << 0)) == 0;
+        g_user_sw2 = (io_inputs & (1U << 1)) == 0;
+        g_user_sw3 = (io_inputs & (1U << 2)) == 0;
+        g_user_sw4 = (io_inputs & (1U << 3)) == 0;
+        g_touch_irq = (io_inputs & (1U << 5)) != 0;
     }
 
     spi_tick();
@@ -808,23 +808,12 @@ int test_sysmcu_prog() {
     return g_testSysmcuProgResult;
 }
 
-#else
-
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-void cm5_sysmcu_init();
-void cm5_sysmcu_tick();
-#endif
+#elif defined(EEZ_PLATFORM_SIMULATOR)
 
 void sysmcu_init() {
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-    cm5_sysmcu_init();
-#endif
 }
 
 void sysmcu_tick() {
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-    cm5_sysmcu_tick();
-#endif
     g_persistConfReady = true;
 }
 

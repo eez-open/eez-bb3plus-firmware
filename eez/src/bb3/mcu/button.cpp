@@ -22,50 +22,68 @@
 #include <bb3/system.h>
 
 #define CONF_DEBOUNCE_THRESHOLD_TIME 10 // 10 ms
-#define CONF_GUI_LONG_TOUCH_TIMEOUT 1000 // 1 sec
+#define CONF_GUI_LONG_TOUCH_TIMEOUT 5000 // 1 sec
 
 namespace eez {
 namespace mcu {
 
-Button::Button(bool *buttonState, bool detectLongPress) 
-    : m_buttonState(buttonState)
-    , m_detectLongPress(detectLongPress)
-    , m_buttonPinStateChangedTick(0)
-    , m_btnIsDown(false)
+Button::Button() 
+    : m_previousButtonState(false)
+    , m_buttonPressedAtTick(0)
 	, m_longPressDetected(false)
+    , m_pressedEvent(false)
+    , m_clickedEvent(false)
+    , m_longPressedEvent(false)
 {
 }
 
-bool Button::isClicked() {
-    if (*m_buttonState) {
-        if (!m_btnIsDown) {
-            m_buttonPinStateChangedTick = millis();
-            m_btnIsDown = true;
-            m_longPressDetected = false;
-            return m_detectLongPress ? false : true;
+void Button::tick(bool buttonState) {
+    if (buttonState) {
+        if (m_previousButtonState) {
+            // detect LONG PRESS
+            if (!m_longPressDetected) {
+                int32_t diff = millis() - m_buttonPressedAtTick;
+                if (diff > CONF_GUI_LONG_TOUCH_TIMEOUT) {
+                    m_longPressDetected = true;
+                    m_longPressedEvent = true;
+                }
+            }
+        } else {
+            // button state changed from RELEASED to PRESSED
+            m_buttonPressedAtTick = millis();
+            m_pressedEvent = true;
+            m_clickedEvent = false;
         }
     } else {
-        if (m_btnIsDown) {
-            m_btnIsDown = false;
-            return m_detectLongPress && !m_longPressDetected ? true : false;
+        if (m_previousButtonState) {
+            // button state changed from PRESSED to RELEASED
+            m_pressedEvent = false;
+            m_clickedEvent = !m_longPressDetected;
+            m_longPressedEvent = false;
+
+            m_longPressDetected = false;
         }
     }
-    return false;
-}
 
-bool Button::isLongPress() {
-    if (*m_buttonState && m_btnIsDown && !m_longPressDetected) {
-		int32_t diff = millis() - m_buttonPinStateChangedTick;
-		if (diff > CONF_GUI_LONG_TOUCH_TIMEOUT) {
-			m_longPressDetected = true;
-			return true;
-		}
-	}
-    return false;
+    m_previousButtonState = buttonState;
 }
 
 bool Button::isPressed() {
-    return m_btnIsDown;
+    bool event = m_pressedEvent;
+    m_pressedEvent = false;
+    return event;
+}
+
+bool Button::isClicked() {
+    bool event = m_clickedEvent;
+    m_clickedEvent = false;
+    return event;
+}
+
+bool Button::isLongPressed() {
+    bool event = m_longPressedEvent;
+    m_longPressedEvent = false;
+    return event;
 }
 
 } // namespace mcu

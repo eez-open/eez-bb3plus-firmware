@@ -110,10 +110,10 @@ PowerChannel *g_powerChannel = nullptr;
 int g_powerChannelIndex = -1;
 static WidgetCursor g_toggleOutputWidgetCursor;
 
-static mcu::Button g_userSwitch1(&g_user_sw1, true);
-static mcu::Button g_userSwitch2(&g_user_sw2, true);
-static mcu::Button g_userSwitch3(&g_user_sw3, true);
-static mcu::Button g_userSwitch4(&g_user_sw4, true);
+static mcu::Button g_userSwitch1;
+static mcu::Button g_userSwitch2;
+static mcu::Button g_userSwitch3;
+static mcu::Button g_userSwitch4;
 
 Value g_progress;
 
@@ -206,22 +206,35 @@ void PsuAppContext::stateManagment() {
         }
     }
 
+    // handle User Switch 1 from LCD board
+    g_userSwitch1.tick(g_user_sw1);
     if (g_userSwitch1.isPressed() && mcu::encoder::isButtonPressed()) {
         scripting::stopScript();
     }
-
-    if (g_userSwitch1.isLongPress()) {
+    if (g_userSwitch1.isLongPressed()) {
         action_select_user_switch_action();
-    } else if (g_userSwitch1.isClicked()) {
+    }
+    if (g_userSwitch1.isClicked()) {
         action_user_switch_clicked();
     }
 
-    (void)g_userSwitch2;
+    // handle User Switch 2 from LCD board
+    g_userSwitch2.tick(g_user_sw2);
+    if (g_userSwitch2.isLongPressed()) {
+        action_select_user_switch_action();
+    }
+    if (g_userSwitch2.isClicked()) {
+        action_user_switch_clicked();
+    }
 
+    // handle User Switch 3 from LCD board
+    g_userSwitch3.tick(g_user_sw3);
     if (g_userSwitch3.isClicked()) {
         pushPage(PAGE_ID_DEBUG_INFO);
     }
 
+    // handle User Switch 4 from LCD board
+    g_userSwitch4.tick(g_user_sw4);
     if (g_userSwitch4.isClicked()) {
         goBack();
     }

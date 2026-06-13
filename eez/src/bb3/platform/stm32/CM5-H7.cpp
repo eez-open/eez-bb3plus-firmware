@@ -168,27 +168,16 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-
-
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-
-#endif // EEZ_PLATFORM_STM32
 
 extern "C" void firmware_init(void)
 {
-#ifdef EEZ_PLATFORM_STM32
     rgb_to_hdmi_init();
-#endif
 
     sysmcu_init();
 
-#if !defined(EEZ_PLATFORM_SIMULATOR)
     touch_init();
-#endif
 
-#if defined(EEZ_PLATFORM_STM32)
     // Change baud rate prescaler (SPI2 600 Mhz):
     //  128:  4.6875  MBit/s
     //  64:  9.375   MBit/s -> works reliably when DCP405+ firmware is compiled with the -O2
@@ -197,14 +186,11 @@ extern "C" void firmware_init(void)
     //  8:   75      MBit/s
     //  4:   150     MBit/s
     MODIFY_REG(hspi2.Instance->CFG1, SPI_CFG1_MBR_Msk, SPI_BAUDRATEPRESCALER_32);
-#endif
 }
 
 extern "C" void firmware_tick(void)
 {
-#ifdef EEZ_PLATFORM_STM32
     HAL_GPIO_WritePin(LED_nACT_GPIO_Port, LED_nACT_Pin, HAL_GetTick() % 500 < 250 ? GPIO_PIN_SET : GPIO_PIN_RESET);
-#endif
 
     //HAL_GPIO_WritePin(USB_FS_SEL_GPIO_Port, USB_FS_SEL_Pin, GPIO_PIN_SET);
 
@@ -214,3 +200,5 @@ extern "C" void firmware_tick(void)
 extern "C" int gettimeofday(struct timeval *tv, struct timezone *_tz) {
 	return 0;
 }
+
+#endif // EEZ_PLATFORM_STM32
