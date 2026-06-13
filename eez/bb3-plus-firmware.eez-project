@@ -2887,7 +2887,7 @@
         "objID": "650d6353-97c1-9199-336d-328b3c2470f1",
         "name": "slots",
         "description": "[{}, {}, {}]",
-        "type": "array:any",
+        "type": "array:struct:Slot",
         "defaultValue": "null",
         "native": true
       },
@@ -3754,7 +3754,60 @@
         "native": true
       }
     ],
-    "structures": [],
+    "structures": [
+      {
+        "objID": "df8e617c-c7b2-46fa-fd86-a118d8649ab5",
+        "name": "Slot",
+        "fields": []
+      },
+      {
+        "objID": "2d5e9cb6-9612-4ca1-d864-84694e001d63",
+        "name": "Channel",
+        "fields": [
+          {
+            "objID": "f98bbd1b-a63b-458d-ada4-277c2c587fe8",
+            "name": "channelType",
+            "type": "enum:ChannelType"
+          }
+        ]
+      },
+      {
+        "objID": "24229ba5-7d16-4b1c-b824-45683aefa05d",
+        "name": "PowerChannel",
+        "fields": [
+          {
+            "objID": "20a49017-a178-4e91-8605-c3915e37e7d0",
+            "name": "channelType",
+            "type": "enum:ChannelType"
+          },
+          {
+            "objID": "c9665302-2fbc-46bd-af97-b20b39ad2acc",
+            "name": "outputState",
+            "type": "enum:Channel_output_state"
+          },
+          {
+            "objID": "258def37-7662-44a0-d215-616a9afeac64",
+            "name": "uSet",
+            "type": "float"
+          },
+          {
+            "objID": "3d7e133c-cfe4-49ce-a614-b42cd9379397",
+            "name": "iSet",
+            "type": "float"
+          },
+          {
+            "objID": "01ff2c43-8ef6-4722-87c2-73ac936ec979",
+            "name": "uMon",
+            "type": "float"
+          },
+          {
+            "objID": "2e94a8c6-d950-41bc-89f5-8d225aacf22f",
+            "name": "iMon",
+            "type": "float"
+          }
+        ]
+      }
+    ],
     "enums": [
       {
         "objID": "efd4fad5-8049-1629-4a70-3639bff85a05",
@@ -6225,6 +6278,62 @@
             "name": "WithErrorVoltage",
             "automaticValue": false,
             "specificValue": 2
+          }
+        ]
+      },
+      {
+        "objID": "426ab9b9-201e-42bf-9141-0e7075a77d5a",
+        "name": "ChannelType",
+        "members": [
+          {
+            "objID": "346b1adb-a2fe-47ff-c093-fc7757ea5437",
+            "name": "Power",
+            "automaticValue": true
+          },
+          {
+            "objID": "845a8207-780c-44c1-ad71-94d5d615274f",
+            "name": "DigitalInput",
+            "automaticValue": true
+          },
+          {
+            "objID": "02a47181-519c-4cf5-c4cf-7c92caa7fce5",
+            "name": "DigitalOutput",
+            "automaticValue": true
+          },
+          {
+            "objID": "89201472-ea1c-4108-d438-7ae303d78bbf",
+            "name": "AnalogInput",
+            "automaticValue": true
+          },
+          {
+            "objID": "b7a2dffe-6657-4e0b-8103-109dcd433801",
+            "name": "AnalogOutput",
+            "automaticValue": true
+          },
+          {
+            "objID": "886d9b12-6067-4338-ccff-4aed10d502ea",
+            "name": "PWMSource",
+            "automaticValue": true
+          },
+          {
+            "objID": "608f2c0d-1aaa-4ab1-dbba-78ea47298e11",
+            "name": "Relay",
+            "automaticValue": true
+          },
+          {
+            "objID": "34b2b463-3e13-4715-bff3-37828c9f1ee0",
+            "name": "Route",
+            "automaticValue": true
+          },
+          {
+            "objID": "cee0ca81-0da5-4be2-ef2a-01fad65b05b3",
+            "name": "Temperature",
+            "automaticValue": true
+          },
+          {
+            "objID": "8a9ff006-28ed-4394-b183-6f1011c3cab9",
+            "name": "Custom",
+            "automaticValue": true
           }
         ]
       }
