@@ -1569,6 +1569,12 @@ private:
             }
         }
 
+        static uint32_t max_txFrameSize = 0;
+        if (txFramePos > max_txFrameSize) {
+            max_txFrameSize = txFramePos;
+            printf("Max tx frame pos = %d\n", (int)max_txFrameSize);
+        }
+
         bool ok = transmit(txFrame, rxFrame);
 
         memset(txFrame, 0, bridge->FRAME_SIZE);
@@ -1617,6 +1623,12 @@ private:
 
             pos += length;
         }
+
+        static uint32_t max_rxFrameSize = 0;
+        if (pos > max_rxFrameSize) {
+            max_rxFrameSize = pos;
+            printf("Max rx frame pos = %d\n", (int)max_rxFrameSize);
+        }        
     }
 
     // Diagnostic values are shown on the same debug page as for DCP405 (see

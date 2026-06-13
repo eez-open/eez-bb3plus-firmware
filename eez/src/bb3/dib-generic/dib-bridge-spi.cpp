@@ -42,13 +42,28 @@ extern uint32_t g_debugDIB1SpiError;
 // how long to wait for the m to become ready for the next transfer
 #define IRQ_TIMEOUT_MS 100U
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+static constexpr std::array<uint8_t, 256> makeCrc8Table() {
+    std::array<uint8_t, 256> table{};
+    for (unsigned i = 0; i < 256; ++i) {
+        uint8_t crc = (uint8_t)i;
+        for (unsigned bit = 0; bit < 8; ++bit) {
+            crc = (crc & 0x80U) ? (uint8_t)((crc << 1U) ^ 0x07U) : (uint8_t)(crc << 1U);
+        }
+        table[i] = crc;
+    }
+    return table;
+}
+
+static constexpr auto CRC8_TABLE = makeCrc8Table();
+
 static uint8_t crc8(const uint8_t *data, size_t size) {
     uint8_t crc = 0;
-    for (size_t index = 0; index < size; ++index) {
-        crc ^= data[index];
-        for (unsigned bit = 0; bit < 8; ++bit) {
-            crc = (crc & 0x80U) != 0U ? (uint8_t)((crc << 1U) ^ 0x07U) : (uint8_t)(crc << 1U);
-        }
+    while (size--) {
+        crc = CRC8_TABLE[crc ^ *data++];
     }
     return crc;
 }
@@ -138,10 +153,7 @@ static int openIrqLine(const char *chipPath, unsigned offset, const char *consum
     struct gpio_v2_line_request request = {};
     request.offsets[0] = offset;
     request.num_lines = 1;
-    // Only rising edge: when both edges are requested the kernel determines the
-    // edge type by reading the line level in its threaded handler, so a short
-    // IRQ high pulse from the module would be reported as two falling edges.
-    request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING;
+    request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING | GPIO_V2_LINE_FLAG_EDGE_FALLING;
     snprintf(request.consumer, sizeof(request.consumer), "%s", consumer);
 
     if (ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
@@ -205,22 +217,22 @@ static int readIrq(DibBridgeSpiContext *context) {
     return (values.bits & 1U) != 0U;
 }
 
-// Reads all pending IRQ edge events. Returns 1 if there was a rising edge,
-// 0 if not and -1 on error.
-static int consumeIrqRisingEdge(DibBridgeSpiContext *context) {
-    bool sawRisingEdge = false;
+// Reads all pending IRQ edge events. Returns 1 if there was any edge, 0 if not
+// and -1 on error.
+static int consumeIrqEdges(DibBridgeSpiContext *context) {
+    bool sawEdge = false;
     for (;;) {
-        struct gpio_v2_line_event event;
-        ssize_t size = read(context->irqFd, &event, sizeof(event));
-        if (size == (ssize_t)sizeof(event)) {
-            sawRisingEdge = sawRisingEdge || event.id == GPIO_V2_LINE_EVENT_RISING_EDGE;
+        struct gpio_v2_line_event events[16];
+        ssize_t size = read(context->irqFd, events, sizeof(events));
+        if (size >= (ssize_t)sizeof(events[0])) {
+            sawEdge = true;
             continue;
         }
         if (size < 0 && errno == EINTR) {
             continue;
         }
         if (size < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            return sawRisingEdge ? 1 : 0;
+            return sawEdge ? 1 : 0;
         }
         errno = EIO;
         return -1;
@@ -234,8 +246,8 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
     uint64_t deadline = monotonicMilliseconds() + IRQ_TIMEOUT_MS;
 
     for (;;) {
-        int risingEdge = consumeIrqRisingEdge(context);
-        if (risingEdge < 0) {
+        int edge = consumeIrqEdges(context);
+        if (edge < 0) {
             return false;
         }
 
@@ -244,11 +256,19 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
             return false;
         }
 
-        if (context->waitForIrqHigh && (irq != 0 || risingEdge != 0)) {
+        // IRQ was low after previous transfer, so any edge since then means
+        // the module raised it
+        if (context->waitForIrqHigh && (irq != 0 || edge != 0)) {
             context->waitForIrqHigh = false;
         }
 
         if (!context->waitForIrqHigh && irq == 0) {
+            // drop falling edge that could arrive between consumeIrqEdges and
+            // readIrq, otherwise it would be taken as a module response to the
+            // next transfer
+            if (consumeIrqEdges(context) < 0) {
+                return false;
+            }
             return true;
         }
 
