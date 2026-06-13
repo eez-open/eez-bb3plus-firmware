@@ -332,7 +332,7 @@ void gsl1680_touch_tick() {
     }
 }
 
-extern "C" void eez_stm32_touch_measure_callback(int *x, int *y, int *pressed) {
+extern "C" void eez_custom_touch_measure_callback(int *x, int *y, int *pressed) {
     if (g_touch_initialized) {
         gsl1680_touch_tick();
         add_touch_point();

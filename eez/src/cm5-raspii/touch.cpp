@@ -217,7 +217,9 @@ void gsl1680_touch_tick() {
     }
 }
 
-extern "C" void eez_stm32_touch_measure_callback(int *x, int *y, int *pressed) {
+extern void tickIoExpander();
+
+extern "C" void eez_custom_touch_measure_callback(int *x, int *y, int *pressed) {
     if (g_touch_initialized) {
         gsl1680_touch_tick();
         add_touch_point();
@@ -225,6 +227,9 @@ extern "C" void eez_stm32_touch_measure_callback(int *x, int *y, int *pressed) {
     *x = g_last_touch_x;
     *y = g_last_touch_y;
     *pressed = g_last_touch_pressed;
+
+	tickIoExpander();
+
 }
 
 static void StartAuxTask(void *) {

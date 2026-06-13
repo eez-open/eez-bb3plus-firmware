@@ -43,7 +43,7 @@ void read(bool &isPressed, int &x, int &y) {
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     int touchX = 0, touchY = 0, touchPressed = 0;
-    eez_stm32_touch_measure_callback(&touchX, &touchY, &touchPressed);
+    eez_custom_touch_measure_callback(&touchX, &touchY, &touchPressed);
     if (touchPressed) {
         isPressed = true;
         x = touchX;

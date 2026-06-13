@@ -170,7 +170,7 @@ static void tickPersistConf(uint64_t now) {
 	g_lastPersistConfValid = true;
 }
 
-static uint64_t monotonicMilliseconds() {
+uint64_t monotonicMilliseconds() {
 	struct timespec now;
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
@@ -224,7 +224,9 @@ static bool openIoExpander() {
 	return true;
 }
 
-static void tickIoExpander(uint64_t now) {
+void tickIoExpander() {
+	uint64_t now = monotonicMilliseconds();
+
 	if (g_i2cFd < 0) {
 		if (now < g_nextI2cOpenAttemptMs) {
 			return;
@@ -404,7 +406,6 @@ void cm5_sysmcu_init() {
 void cm5_sysmcu_tick() {
 	uint64_t now = monotonicMilliseconds();
 	tickPersistConf(now);
-	tickIoExpander(now);
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
 		if (now < g_nextOpenAttemptMs) {
