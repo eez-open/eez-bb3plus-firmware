@@ -387,8 +387,10 @@ static void send_power_channel_state(module_context_t *module_context, uint32_t 
 
     float u_mon = 0;
     float i_mon = 0;
-    // RSENSE_ERR is not set: no reverse polarity error
-    uint8_t flags_input = BB3P_POWER_FLAG_INPUT_PWRGOOD;
+
+    uint8_t flags_input = 0;
+
+    flags_input |= BB3P_POWER_FLAG_INPUT_PWRGOOD;
 
     if (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_OE) {
         if (LOAD_OHM > 0 && u_set / LOAD_OHM > i_set) {

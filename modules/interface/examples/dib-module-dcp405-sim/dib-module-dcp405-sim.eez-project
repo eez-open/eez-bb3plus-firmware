@@ -100,7 +100,6 @@
       {
         "objID": "5daba4b4-da8f-447c-be45-71cd2aa1b138",
         "type": "Power",
-        "channelIndex": 1,
         "CH_FEATURE_VOLT": true,
         "CH_FEATURE_CURRENT": true,
         "CH_FEATURE_POWER": true,
@@ -123,6 +122,7 @@
         "I_MIN_STEP": 0.01,
         "I_DEF_STEP": 0.01,
         "I_MAX_STEP": 1,
+        "I_LOW_RANGE_MAX": 0.05,
         "U_CAL_POINTS": "0.3,38.0",
         "U_CAL_I_SET": 0.1,
         "I_CAL_POINTS": "0.05,4.8",
