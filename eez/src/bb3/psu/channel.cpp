@@ -59,6 +59,14 @@ using namespace scpi;
 
 namespace psu {
 
+
+
+////////////////////////////////////////////////////////////////////////////////
+// CHANNEL HISTORY
+////////////////////////////////////////////////////////////////////////////////
+
+
+
 void ChannelHistory::reset() {
     for (int i = 0; i < CHANNEL_HISTORY_SIZE; ++i) {
         uHistory[i] = 0;
@@ -146,7 +154,13 @@ YtDataGetValueFunctionPointer ChannelHistory::getChannelHistoryValueFuncs(int po
     }
 }
 
+
+
 ////////////////////////////////////////////////////////////////////////////////
+// POWER CHANNEL VALUE
+////////////////////////////////////////////////////////////////////////////////
+
+
 
 void PowerChannel::Value::init(float set_, float step_, float limit_) {
     set = set_;
@@ -212,7 +226,13 @@ void PowerChannel::Value::addMonDacValue(float value, float prec) {
     }
 }
 
+
+
 ////////////////////////////////////////////////////////////////////////////////
+// POWER CHANNEL
+////////////////////////////////////////////////////////////////////////////////
+
+
 
 int CH_NUM = 0;
 PowerChannel *PowerChannel::g_channels[CH_MAX];
@@ -258,36 +278,6 @@ void PowerChannel::restoreOE() {
         }
     }
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-
-void PowerChannel::Simulator::setLoadEnabled(bool value) {
-    load_enabled = value;
-}
-
-bool PowerChannel::Simulator::getLoadEnabled() {
-    return load_enabled;
-}
-
-void PowerChannel::Simulator::setLoad(float value) {
-    load = value;
-}
-
-float PowerChannel::Simulator::getLoad() {
-    return load;
-}
-
-void PowerChannel::Simulator::setVoltProgExt(float value) {
-    voltProgExt = value;
-}
-
-float PowerChannel::Simulator::getVoltProgExt() {
-    return voltProgExt;
-}
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -847,105 +837,39 @@ void PowerChannel::updateAllChannels() {
     }
 }
 
-void PowerChannel::executeOutputEnable(bool enable, uint16_t tasks) {
-    setOutputEnable(enable, tasks);
+void PowerChannel::executeOutputEnable(bool enable) {
+    setOutputEnable(enable);
 
-    if (tasks & OUTPUT_ENABLE_TASK_FINALIZE) {
-        setOperBits(OPER_ISUM_OE_OFF, !enable);
+    setOperBits(OPER_ISUM_OE_OFF, !enable);
 
-        if (!enable) {
-            setCvMode(false);
-            setCcMode(false);
+    if (!enable) {
+        setCvMode(false);
+        setCcMode(false);
 
-            if (calibration::isChannelCalibrating(*this)) {
-                calibration::g_editor.stop();
-            }
+        if (calibration::isChannelCalibrating(*this)) {
+            calibration::g_editor.stop();
         }
     }
 }
 
-void PowerChannel::executeOutputEnable(bool inhibited) {
-    bool anyToEnable = false;
-    bool anyToDisable = false;
+void PowerChannel::executeOutputEnableForAllPowerChannels(bool inhibited) {
+    bool sendDibSync = false;
 
-    // before SYNC
     for (int i = 0; i < CH_NUM; i++) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.flags.doOutputEnableOnNextSync) {
             if (channel.flags.outputEnabled && !inhibited) {
-                anyToEnable = true;
-                // OE for enabled
-                channel.executeOutputEnable(true, OUTPUT_ENABLE_TASK_OE);
-            } else { // } else if ((channel.flags.outputEnabled && inhibited) || (!channel.flags.outputEnabled && !inhibited)) {
-                anyToDisable = true;
-                // OVP, DAC, and OE for disabled
-                channel.executeOutputEnable(false, OUTPUT_ENABLE_TASK_OVP | OUTPUT_ENABLE_TASK_DAC | OUTPUT_ENABLE_TASK_OE);
+                sendDibSync = true;
+                channel.executeOutputEnable(true);
+            } else {
+                sendDibSync = true;
+                channel.executeOutputEnable(false);
             }
         }
     }
 
-    if (anyToEnable || anyToDisable) {
-        // SYNC set
-        dib_generic::setDibSync();
-
-        // AFTER sync
-        if (anyToEnable) {
-            delayMicroseconds(3000);
-
-            // DAC and current range for enabled
-            for (int i = 0; i < CH_NUM; i++) {
-                PowerChannel &channel = PowerChannel::get(i);
-                if (channel.flags.doOutputEnableOnNextSync) {
-                    if (channel.flags.outputEnabled && !inhibited) {
-                        channel.executeOutputEnable(true, OUTPUT_ENABLE_TASK_DAC | OUTPUT_ENABLE_TASK_CURRENT_RANGE);
-                    }
-                }
-            }
-
-            delayMicroseconds(500);
-        }
-
-        for (int i = 0; i < CH_NUM; i++) {
-            PowerChannel &channel = PowerChannel::get(i);
-            if (channel.flags.doOutputEnableOnNextSync) {
-                if (channel.flags.outputEnabled && !inhibited) {
-                    // DP for enabled
-                    channel.executeOutputEnable(true, OUTPUT_ENABLE_TASK_DP);
-                } else if ((channel.flags.outputEnabled && inhibited) || (!channel.flags.outputEnabled && !inhibited)) {
-                    // current range and DP for disabled
-                    channel.executeOutputEnable(false, OUTPUT_ENABLE_TASK_CURRENT_RANGE | OUTPUT_ENABLE_TASK_DP);
-                }
-            }
-        }
-
-        if (anyToEnable) {
-            for (int i = 0; i < CH_NUM; i++) {
-                PowerChannel &channel = PowerChannel::get(i);
-                if (channel.flags.doOutputEnableOnNextSync) {
-                    if (channel.flags.outputEnabled && !inhibited) {
-                        // OVP for enabled
-                        channel.executeOutputEnable(true, OUTPUT_ENABLE_TASK_OVP);
-                    }
-                }
-            }
-        }
-
-        // FINALIZE
-        for (int i = 0; i < CH_NUM; i++) {
-            PowerChannel &channel = PowerChannel::get(i);
-            if (channel.flags.doOutputEnableOnNextSync) {
-                if (channel.flags.outputEnabled && !inhibited) {
-                    channel.executeOutputEnable(true, OUTPUT_ENABLE_TASK_FINALIZE);
-                } else if ((channel.flags.outputEnabled && inhibited) || (!channel.flags.outputEnabled && !inhibited)) {
-                    channel.executeOutputEnable(false, OUTPUT_ENABLE_TASK_FINALIZE);
-                }
-
-                channel.flags.doOutputEnableOnNextSync = 0;
-            }
-        }
-
-        // SYNC reset
-        dib_generic::resetDibSync();
+    if (sendDibSync) {
+        dib_generic::sendDibSync();
     }
 }
 
@@ -969,7 +893,7 @@ void PowerChannel::syncOutputEnable() {
     }
 
     if (!io_pins::isInhibited()) {
-        executeOutputEnable(false);
+        executeOutputEnableForAllPowerChannels(false);
     } else {
         for (int i = 0; i < CH_NUM; i++) {
             PowerChannel &channel = PowerChannel::get(i);
@@ -999,7 +923,7 @@ void PowerChannel::onInhibitedChanged(bool inhibited) {
         }
     }
 
-    executeOutputEnable(inhibited);
+    executeOutputEnableForAllPowerChannels(inhibited);
 
     if (err != 0) {
         gui::psuErrorMessage(errPowerChannelIndex, MakeScpiErrorValue(err));
@@ -1583,6 +1507,42 @@ bool PowerChannel::isErrorInputVoltageDetectedWhenChannellIsOff() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#ifdef EEZ_PLATFORM_SIMULATOR
+
+void PowerChannel::Simulator::setLoadEnabled(bool value) {
+    load_enabled = value;
+}
+
+bool PowerChannel::Simulator::getLoadEnabled() {
+    return load_enabled;
+}
+
+void PowerChannel::Simulator::setLoad(float value) {
+    load = value;
+}
+
+float PowerChannel::Simulator::getLoad() {
+    return load;
+}
+
+void PowerChannel::Simulator::setVoltProgExt(float value) {
+    voltProgExt = value;
+}
+
+float PowerChannel::Simulator::getVoltProgExt() {
+    return voltProgExt;
+}
+
+#endif
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+// DISPLAY VALUE
+////////////////////////////////////////////////////////////////////////////////
+
+
+
 Unit DisplayValue::getUnit() {
     return
         type == DISPLAY_VALUE_VOLTAGE ? UNIT_VOLT :
@@ -1633,6 +1593,9 @@ float DisplayValue::getMaxRange(PowerChannel *channel) {
     }
     return channel_dispatcher::getPowerMaxLimit(channel->channelAddress);
 }
+
+
+
 
 } // namespace psu
 } // namespace eez

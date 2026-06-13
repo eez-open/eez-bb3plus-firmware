@@ -212,7 +212,7 @@ struct DcmChannel : public PowerChannel {
 		return !isInCcMode();
 	}
 
-	void setOutputEnable(bool enable, uint16_t tasks) override {
+	void setOutputEnable(bool enable) override {
 		outputEnable = enable;
         u.resetMonValues();
         i.resetMonValues();

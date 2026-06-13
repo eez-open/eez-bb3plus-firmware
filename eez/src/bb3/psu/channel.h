@@ -667,7 +667,7 @@ public:
     virtual bool isInCcMode() = 0;
     virtual bool isInCvMode() = 0;
 
-    virtual void setOutputEnable(bool enable, uint16_t tasks) = 0;
+    virtual void setOutputEnable(bool enable) = 0;
 
     virtual void setDacVoltage(uint16_t value) = 0;
     virtual void setDacVoltageFloat(float value) = 0;
@@ -752,19 +752,12 @@ private:
     void setCcMode(bool cc_mode);
     void setCvMode(bool cv_mode);
 
-    void executeOutputEnable(bool enable, uint16_t tasks);
-    static void executeOutputEnable(bool inhibited);
+    void executeOutputEnable(bool enable);
+    static void executeOutputEnableForAllPowerChannels(bool inhibited);
 
     uint32_t autoRangeCheckLastTickCountMs;
     void doAutoSelectCurrentRange();
 };
-
-#define OUTPUT_ENABLE_TASK_OE            (1 << 0)
-#define OUTPUT_ENABLE_TASK_DAC           (1 << 1)
-#define OUTPUT_ENABLE_TASK_CURRENT_RANGE (1 << 2)
-#define OUTPUT_ENABLE_TASK_OVP           (1 << 3)
-#define OUTPUT_ENABLE_TASK_DP            (1 << 4)
-#define OUTPUT_ENABLE_TASK_FINALIZE      (1 << 5)
 
 extern int g_errorPowerChannelIndex;
 

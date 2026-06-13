@@ -476,96 +476,78 @@ struct GenericPowerChannel : public PowerChannel {
 		return sync.m_CV_ACTIVE;
 	}
 
-	void setOutputEnable(bool enable, uint16_t tasks) override {
+	void setOutputEnable(bool enable) override {
 		if (enable) {
 			// OE
-			if (tasks & OUTPUT_ENABLE_TASK_OE) {
-				changeBit(IO_BIT_OUT_OVP_ENABLE, false);
-				changeBit(IO_BIT_OUT_OUTPUT_ENABLE, true);
-			}
+            changeBit(IO_BIT_OUT_OVP_ENABLE, false);
+            changeBit(IO_BIT_OUT_OUTPUT_ENABLE, true);
 			
 			// DAC
-			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				// ramp::executionStart() (psu/ramp.cpp) runs earlier in this same
-				// trigger-start call and, for a hardware ramp, already put this
-				// resource's OutputValue into RAMP mode via sync.setVoltageRamp()/
-				// setCurrentRamp(). Don't stomp that with a FIXED command at the
-				// (already-armed) set point here - DCP405+ would never see the
-				// ramp at all, just jump straight to the target value.
-				if (!sync.isVoltageRampActive()) {
-					sync.setVoltage(uSet);
-				}
-				if (!sync.isCurrentRampActive()) {
-					sync.setCurrent(iSet);
-				}
-			}
-
-			// Current range
-			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
-				doSetCurrentRange();
-			}
-			
-			// OVP
-			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
-				changeBit(IO_BIT_OUT_OVP_ENABLE, true);
-			}
-		} else {
-			// OVP
-			if (tasks & OUTPUT_ENABLE_TASK_OVP) {
-				if (isHwOvpEnabled()) {
-					// OVP has to be disabled before OE deactivation
-					changeBit(IO_BIT_OUT_OVP_ENABLE, false);
-				}
-			}
-
-			// DAC
-			if (tasks & OUTPUT_ENABLE_TASK_DAC) {
-				sync.setDacVoltage(0);
-
-                sync.setCurrent(getCalibratedCurrent(CURRENT_WHEN_CHANNEL_IS_OFF)); // set 1.0 mA to prevent both CC and CV leds on when channel is off
+            //   ramp::executionStart() (psu/ramp.cpp) runs earlier in this same
+            //   trigger-start call and, for a hardware ramp, already put this
+            //   resource's OutputValue into RAMP mode via sync.setVoltageRamp()/
+            //   setCurrentRamp(). Don't stomp that with a FIXED command at the
+            //   (already-armed) set point here - DCP405+ would never see the
+            //   ramp at all, just jump straight to the target value.
+            if (!sync.isVoltageRampActive()) {
+                sync.setVoltage(uSet);
+            }
+            if (!sync.isCurrentRampActive()) {
+                sync.setCurrent(iSet);
             }
 
-			// OE
-			if (tasks & OUTPUT_ENABLE_TASK_OE) {
-				changeBit(IO_BIT_OUT_OUTPUT_ENABLE, false);
+			// Current range
+            doSetCurrentRange();
+			
+			// OVP
+            changeBit(IO_BIT_OUT_OVP_ENABLE, true);
+		} else {
+			// OVP
+            if (isHwOvpEnabled()) {
+                // OVP has to be disabled before OE deactivation
+                changeBit(IO_BIT_OUT_OVP_ENABLE, false);
+            }
 
-				u.resetMonValues();
-				i.resetMonValues();
-			}
+			// DAC
+            sync.setDacVoltage(0);
+
+            sync.setCurrent(getCalibratedCurrent(CURRENT_WHEN_CHANNEL_IS_OFF)); // set 1.0 mA to prevent both CC and CV leds on when channel is off
+
+			// OE
+            changeBit(IO_BIT_OUT_OUTPUT_ENABLE, false);
+
+            u.resetMonValues();
+            i.resetMonValues();
 
 			// Current range
-			if (tasks & OUTPUT_ENABLE_TASK_CURRENT_RANGE) {
-				doSetCurrentRange();
-			}
+            doSetCurrentRange();
 		}
 
-		if (tasks & OUTPUT_ENABLE_TASK_FINALIZE) {
-			if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
-			} else if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
-			} else if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_COMMON_GND) {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
-			} else {
-				changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, enable);
-				changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
-			}
+        if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
+        } else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
+        } else if (powerChannelIndex == 0 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
+        } else if (powerChannelIndex == 1 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
+        } else if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
+        } else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_COMMON_GND) {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, false);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, enable);
+        } else {
+            changeBit(IO_BIT_OUT_OE_UNCOUPLED_LED, enable);
+            changeBit(IO_BIT_OUT_OE_COUPLED_LED, false);
+        }
 
-			restoreVoltageToValueBeforeBalancing(*this);
-			restoreCurrentToValueBeforeBalancing(*this);
-		}
+        restoreVoltageToValueBeforeBalancing(*this);
+        restoreCurrentToValueBeforeBalancing(*this);
 	}
 
     void setRemoteSense(bool enable) override {
@@ -4550,17 +4532,7 @@ static void writeDibSync(bool value) {
 
 #endif
 
-void setDibSync() {
-#if 0
-#if defined(EEZ_PLATFORM_STM32)
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
-#elif defined(EEZ_PLATFORM_CM5_RASPI)
-    writeDibSync(true);
-#endif
-#endif
-}
-
-void resetDibSync() {
+void sendDibSync() {
     // fields queued before SYNC reset must reach the modules while SYNC is still set
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = g_slots[slotIndex];
