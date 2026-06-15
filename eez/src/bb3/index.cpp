@@ -102,15 +102,6 @@ void Module::writeUnsavedData() {
 void Module::onPowerDown() {
 }
 
-void Module::resync() {
-}
-
-void Module::onSpiIrq() {
-}
-
-void Module::onSpiDmaTransferCompleted(int status) {
-}
-
 gui::Page *Module::getPageFromId(int pageId) {
     return nullptr;
 }
@@ -963,7 +954,6 @@ public:
         spiCrcCalculationEnable = false;
         numPowerChannels = 0;
         numOtherChannels = 0;
-        isResyncSupported = false;
     }
 };
 

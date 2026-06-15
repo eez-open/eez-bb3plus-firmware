@@ -448,9 +448,6 @@ void boot(int slotIndex);
 void tick(int slotIndex);
 void writeUnsavedData(int slotIndex);
 void onPowerDown(int slotIndex);
-void resync(int slotIndex);
-void onSpiIrq(int slotIndex);
-void onSpiDmaTransferCompleted(int slotIndex, int status);
 void initChannels(int slotIndex);
 void resetConfiguration(int slotIndex);
 void onLowPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
@@ -503,7 +500,6 @@ int getSubchannelIndexFromRelativeChannelIndex(int slotIndex, int relativeChanne
 const char *getPinoutFile(int slotIndex);
 void copyTo(int slotIndex, int destSlotIndex);
 bool isCopyToAvailable(int slotIndex);
-bool isResyncSupported(int slotIndex);
 
 bool writePowerChannelProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer);
 bool readPowerChannelProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer);

@@ -196,7 +196,6 @@ struct Module {
     bool spiCrcCalculationEnable;
     uint8_t numPowerChannels;
     uint8_t numOtherChannels;
-    bool isResyncSupported;
 
     uint8_t slotIndex;
     bool enabled;
@@ -224,10 +223,6 @@ struct Module {
     virtual void tick();
     virtual void writeUnsavedData();
     virtual void onPowerDown();
-    virtual void resync();
-
-    virtual void onSpiIrq();
-    virtual void onSpiDmaTransferCompleted(int status);
 
     virtual gui::Page *getPageFromId(int pageId);
     virtual void animatePageAppearance(int previousPageId, int activePageId);

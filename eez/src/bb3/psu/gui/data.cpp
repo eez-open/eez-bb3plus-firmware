@@ -6331,9 +6331,6 @@ void data_selected_mass_storage_device(DataOperationEnum operation, const Widget
 }
 
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::isResyncSupported(hmi::g_selectedSlotIndex);
-    }
 }
 
 void data_ac_mains(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

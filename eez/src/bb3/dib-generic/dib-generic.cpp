@@ -1017,7 +1017,6 @@ public:
 
         numPowerChannels = 0;
         numOtherChannels = 0;
-        isResyncSupported = false;
 
         testResult = TEST_OK;
 
@@ -1259,19 +1258,10 @@ public:
         txFramePos += FIELD_HEADER_SIZE + length;
     }
 
-    void onSpiIrq() override {
-    }
-
-    void onSpiDmaTransferCompleted(int status) override {
-    }
-
     void onPowerDown() override {
         if (numPowerChannels > 0) {
             setTestResult(TEST_FAILED);
         }
-    }
-
-    void resync() override {
     }
 
     void writeUnsavedData() override {
@@ -4753,16 +4743,12 @@ static GenericModule *getGenericModule(int slotIndex) {
 void sendDibSync(bool *sendDibSyncToSlots) {
     // Fields queued before SYNC pulse must be processed by the modules before
     // the pulse. Modules in sendDibSyncToSlots get DIB_SYNC after the queued
-    // fields and must acknowledge it, the others just get the queued fields.
+    // fields and must acknowledge it.
     uint32_t seq = (uint32_t)dibSyncCnt;
     for (int i = 0; i < NUM_SLOTS; i++) {
         GenericModule *module = getGenericModule(i);
-        if (module) {
-            if (sendDibSyncToSlots[i]) {
-                module->sendDibSyncField(seq);
-            } else {
-                module->flushFrame();
-            }
+        if (module && sendDibSyncToSlots[i]) {
+            module->sendDibSyncField(seq);
         }
     }
 

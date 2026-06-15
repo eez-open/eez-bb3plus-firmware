@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <bb3/index.h>
+
 namespace eez {
 namespace bp3c {
 namespace io_exp {

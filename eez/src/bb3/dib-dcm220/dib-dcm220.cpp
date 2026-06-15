@@ -26,7 +26,6 @@
 #if defined(EEZ_PLATFORM_STM32)
 #include <main.h>
 #include <crc.h>
-#include <bb3/platform/stm32/spi.h>
 #include <memory.h>
 #include <stdlib.h>
 #endif
@@ -393,7 +392,6 @@ public:
 #endif
         numPowerChannels = 2;
         numOtherChannels = 0;
-        isResyncSupported = false;
 
     	memset(output, 0, sizeof(output));
     	memset(input, 0, sizeof(input));

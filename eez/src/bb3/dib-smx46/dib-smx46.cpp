@@ -23,11 +23,6 @@
 #include <stdlib.h>
 #include <math.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <spi.h>
-#include <bb3/platform/stm32/spi.h>
-#endif
-
 #include "eez/core/debug.h"
 #include "eez/core/util.h"
 
@@ -159,10 +154,6 @@ public:
     uint32_t input[(sizeof(Request) + 3) / 4 + 1];
     uint32_t output[(sizeof(Request) + 3) / 4];
 
-    bool spiReady = false;
-    bool spiDmaTransferCompleted = false;
-    int spiDmaTransferStatus;
-
     uint32_t lastTransferTime = 0;
 	SetParams lastTransferredParams;
 	RelayParams lastTransferredRelayParams;
@@ -241,7 +232,6 @@ public:
 #endif
         numPowerChannels = 0;
         numOtherChannels = 2 + 1 + NUM_ROWS * NUM_COLUMNS;
-        isResyncSupported = true;
 
         resetConfiguration();
 
@@ -267,17 +257,6 @@ public:
 			executeCommand(&getInfo_command);
 
             while (state != STATE_IDLE) {
-#ifdef EEZ_BB3_PLUS_PORTING
-                WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-#endif
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-                if (HAL_GPIO_ReadPin(spi::IRQ_GPIO_Port[slotIndex], spi::IRQ_Pin[slotIndex]) == GPIO_PIN_RESET) {
-                    osDelay(1);
-                    if (HAL_GPIO_ReadPin(spi::IRQ_GPIO_Port[slotIndex], spi::IRQ_Pin[slotIndex]) == GPIO_PIN_RESET) {
-                        spiReady = true;
-                    }
-                }
-#endif
                 tick();
                 osDelay(1);
             }
@@ -415,8 +394,6 @@ public:
 		if (currentCommand->fillRequest) {
 			(this->*currentCommand->fillRequest)(request);
 		}
-        spiReady = false;
-        spiDmaTransferCompleted = false;
         auto status = bp3c::comm::transferDMA(slotIndex, (uint8_t *)output, (uint8_t *)input, sizeof(Request));
         return status == bp3c::comm::TRANSFER_STATUS_OK;
     }
@@ -424,8 +401,6 @@ public:
     bool getCommandResult() {
         Request &request = *(Request *)output;
         request.command = COMMAND_NONE;
-        spiReady = false;
-        spiDmaTransferCompleted = false;
         auto status = bp3c::comm::transferDMA(slotIndex, (uint8_t *)output, (uint8_t *)input, sizeof(Request));
         return status == bp3c::comm::TRANSFER_STATUS_OK;
     }
@@ -560,34 +535,13 @@ public:
                     state == STATE_WAIT_SLAVE_READY_BEFORE_REQUEST ||
                     state == STATE_WAIT_SLAVE_READY_BEFORE_RESPONSE
                 ) {
-                    #if defined(EEZ_PLATFORM_STM32)
-                	if (spiReady) {
-                		stateTransition(EVENT_SLAVE_READY);
-                	}
-                    #endif
-
-                    #if defined(EEZ_PLATFORM_SIMULATOR)
                     stateTransition(EVENT_SLAVE_READY);
-                    #endif
                 } 
                 
                 if (
                     state == STATE_WAIT_DMA_TRANSFER_COMPLETED_FOR_REQUEST ||
                     state == STATE_WAIT_DMA_TRANSFER_COMPLETED_FOR_RESPONSE
                 ) {
-                
-                    #if defined(EEZ_PLATFORM_STM32)
-                    if (spiDmaTransferCompleted) {
-                        if (spiDmaTransferStatus == bp3c::comm::TRANSFER_STATUS_OK) {
-                            stateTransition(EVENT_DMA_TRANSFER_COMPLETED);
-                        } else {
-                            reportDmaTransferFailed(spiDmaTransferStatus);
-                            stateTransition(EVENT_DMA_TRANSFER_FAILED);
-                        }
-                    }
-                    #endif                
-
-                    #if defined(EEZ_PLATFORM_SIMULATOR)
                     auto response = (Response *)input;
 
                     response->command = 0x8000 | currentCommand->command;
@@ -602,7 +556,6 @@ public:
                     }
 
                     stateTransition(EVENT_DMA_TRANSFER_COMPLETED);
-                    #endif
                 } 
                 
                 uint32_t tickCountMs = millis();
@@ -636,27 +589,6 @@ public:
         }
     }
 
-    void onSpiIrq() override {
-        spiReady = true;
-		// if (g_isBooted) {
-		// 	stateTransition(EVENT_SLAVE_READY);
-		// }
-    }
-
-    void onSpiDmaTransferCompleted(int status) override {
-        //  if (g_isBooted) {
-        //      if (status == bp3c::comm::TRANSFER_STATUS_OK) {
-        //          stateTransition(EVENT_DMA_TRANSFER_COMPLETED);
-        //      } else {
-        //          reportDmaTransferFailed(status);
-        //          stateTransition(EVENT_DMA_TRANSFER_FAILED);
-        //      }
-        //  } else {
-             spiDmaTransferCompleted = true;
-             spiDmaTransferStatus = status;
-        //  }
-    }
-
     void onPowerDown() override {
         powerDown = true;
         if (bp3c::flash_slave::g_bootloaderMode) {
@@ -664,12 +596,6 @@ public:
             setTestResult(TEST_FAILED);
         } else {
             executeCommand(&setParams_command);
-        }
-    }
-
-    void resync() override {
-        if (!synchronized) {
-            executeCommand(&getInfo_command);
         }
     }
 

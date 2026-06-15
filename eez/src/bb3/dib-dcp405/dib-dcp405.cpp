@@ -704,7 +704,6 @@ public:
 		spiCrcCalculationEnable = false;
 		numPowerChannels = 1;
 		numOtherChannels = 0;
-		isResyncSupported = false;
 
 		firmareBasedModule = false;
 	}

@@ -1294,7 +1294,6 @@ void action_edit_ntp_refresh_frequency() {
 }
 
 void action_module_resync() {
-    sendMessageToPsu(PSU_MESSAGE_MODULE_RESYNC, hmi::g_selectedSlotIndex);
 }
 
 void action_select_ac_mains() {

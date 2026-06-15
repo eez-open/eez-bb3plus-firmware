@@ -23,7 +23,6 @@
 #include <bb3/drivers/tc77.h>
 
 #include <main.h>
-#include <bb3/platform/stm32/spi.h>
 
 #include <bb3/psu/psu.h>
 
@@ -45,9 +44,9 @@ float readTemperature(uint8_t slotIndex) {
         DebugTrace("wrong thread 1\n");
     }
 
-    spi::select(slotIndex, spi::CHIP_TEMP_SENSOR);
-    spi::transfer2(slotIndex, output, result);
-    spi::deselect(slotIndex);
+    //spi::select(slotIndex, spi::CHIP_TEMP_SENSOR);
+    //spi::transfer2(slotIndex, output, result);
+    //spi::deselect(slotIndex);
 
     uint16_t adc = (((uint16_t)result[0]) << 8) | result[1];
 

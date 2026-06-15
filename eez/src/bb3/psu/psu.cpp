@@ -2704,17 +2704,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         reset();
     } else if (type == PSU_MESSAGE_TEST) {
         test();
-    } 
-#if defined(EEZ_PLATFORM_STM32)
-    else if (type == PSU_MESSAGE_SPI_IRQ) {
-        channel_dispatcher::onSpiIrq(param);
-    } else if (type == PSU_MESSAGE_SPI_DMA_TRANSFER_COMPLETED) {
-        int slotIndex = param & 0xff;
-        int status = param >> 8;
-        channel_dispatcher::onSpiDmaTransferCompleted(slotIndex, status);
-    }
-#endif
-    else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
+    }  else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
         trigger::startImmediatelyInPsuThread();
     } else if (type == PSU_MESSAGE_TRIGGER_ABORT) {
         trigger::abort();
@@ -2765,8 +2755,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         channel.remoteProgrammingEnable(param & 0xFF);
     } else if (type == PSU_MESSAGE_SAVE_SERIAL_NO) {
         persist_conf::saveSerialNo(param);
-    } else if (type == PSU_MESSAGE_MODULE_RESYNC) {
-        channel_dispatcher::resync(param);
     } else if (type == PSU_MESSAGE_COPY_CHANNEL_TO_CHANNEL) {
         channel_dispatcher::copyChannelToChannel(param >> 8, param & 0xFF);
     } else if (type == PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST) {

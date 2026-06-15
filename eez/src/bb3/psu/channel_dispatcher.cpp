@@ -2710,18 +2710,6 @@ void onPowerDown(int slotIndex) {
     g_slots[slotIndex]->onPowerDown();
 }
 
-void resync(int slotIndex) {
-    g_slots[slotIndex]->resync();
-}
-
-void onSpiIrq(int slotIndex) {
-    g_slots[slotIndex]->onSpiIrq();
-}
-
-void onSpiDmaTransferCompleted(int slotIndex, int status) {
-    g_slots[slotIndex]->onSpiDmaTransferCompleted(status);
-}
-
 void initChannels(int slotIndex) {
     g_slots[slotIndex]->initChannels();
 }
@@ -2932,10 +2920,6 @@ void copyTo(int slotIndex, int destSlotIndex) {
 
 bool isCopyToAvailable(int slotIndex) {
     return g_slots[slotIndex]->isCopyToAvailable();
-}
-
-bool isResyncSupported(int slotIndex) {
-    return g_slots[slotIndex]->isResyncSupported;
 }
 
 bool writePowerChannelProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer) {

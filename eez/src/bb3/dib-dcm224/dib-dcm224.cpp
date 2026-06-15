@@ -26,7 +26,6 @@
 #if defined(EEZ_PLATFORM_STM32)
 #include <main.h>
 #include <crc.h>
-#include <bb3/platform/stm32/spi.h>
 #include <memory.h>
 #include <stdlib.h>
 #endif
@@ -482,8 +481,6 @@ public:
 #endif
         numPowerChannels = 2;
         numOtherChannels = 0;
-        isResyncSupported = false;
-
 
     	memset(output, 0, sizeof(output));
     	memset(input, 0, sizeof(input));
@@ -594,20 +591,7 @@ public:
     TransferResult transfer() {
         TransferResult result;
         
-        if (HAL_GPIO_ReadPin(spi::IRQ_GPIO_Port[slotIndex], spi::IRQ_Pin[slotIndex]) == GPIO_PIN_RESET) {
-            auto status = bp3c::comm::transfer(slotIndex, output, input, BUFFER_SIZE);
-            if (status == bp3c::comm::TRANSFER_STATUS_OK) {
-                lastTransferTickCount = millis();
-                numConsecutiveTransferErrors = 0;
-                result = TRANSFER_OK;
-            } else {
-                // DebugTrace("Slot %d SPI transfer error %d\n", slotIndex + 1, status);
-                result = TRANSFER_ERROR;
-                numConsecutiveTransferErrors++;
-            }
-        } else {
-            result = TRANSFER_NOT_READY;
-        }
+        result = TRANSFER_NOT_READY;
 
         if (result != TRANSFER_OK) {
             int32_t diff = millis() - lastTransferTickCount;
