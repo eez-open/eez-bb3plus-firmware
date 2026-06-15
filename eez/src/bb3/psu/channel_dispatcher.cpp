@@ -2642,18 +2642,6 @@ const char *getModuleBrand(int slotIndex) {
     return g_slots[slotIndex]->moduleBrand;
 }
 
-FlashMethod getFlashMethod(int slotIndex) {
-    return g_slots[slotIndex]->flashMethod;
-}
-
-bool isSpiCrcCalculationEnabled(int slotIndex) {
-    return g_slots[slotIndex]->spiCrcCalculationEnable;
-}
-
-uint32_t getSpiBaudRatePrescaler(int slotIndex) {
-    return g_slots[slotIndex]->spiBaudRatePrescaler;
-}
-
 uint8_t getNumPowerChannels(int slotIndex) {
     return g_slots[slotIndex]->numPowerChannels;
 }

@@ -431,9 +431,6 @@ bool getSwitchMatrixColumnLabel(int slotIndex, int columnIndex, char *label, siz
 uint16_t getModuleType(int slotIndex);
 const char *getModuleName(int slotIndex);
 const char *getModuleBrand(int slotIndex);
-FlashMethod getFlashMethod(int slotIndex);
-bool isSpiCrcCalculationEnabled(int slotIndex);
-uint32_t getSpiBaudRatePrescaler(int slotIndex);
 uint8_t getNumPowerChannels(int slotIndex);
 uint8_t getNumOtherChannels(int slotIndex);
 bool isFirmwareInstalled(int slotIndex);

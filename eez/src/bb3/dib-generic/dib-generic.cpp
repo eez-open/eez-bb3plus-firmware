@@ -1011,9 +1011,6 @@ public:
         moduleType = MODULE_TYPE_GENERIC;
         moduleName = "Generic";
         moduleBrand = "Envox";
-        flashMethod = FLASH_METHOD_NONE;
-        spiBaudRatePrescaler = 0;
-        spiCrcCalculationEnable = false;
 
         numPowerChannels = 0;
         numOtherChannels = 0;

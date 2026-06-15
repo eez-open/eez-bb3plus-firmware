@@ -204,14 +204,6 @@ public:
         moduleType = MODULE_TYPE_MUX14D;
         moduleName = "MUX14D";
         moduleBrand = "Envox";
-        flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
-#if defined(EEZ_PLATFORM_STM32)        
-        spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
-        spiCrcCalculationEnable = true;
-#else
-        spiBaudRatePrescaler = 0;
-        spiCrcCalculationEnable = false;
-#endif
         numPowerChannels = 0;
         numOtherChannels = 3 + 2 *NUM_RELAYS;
 

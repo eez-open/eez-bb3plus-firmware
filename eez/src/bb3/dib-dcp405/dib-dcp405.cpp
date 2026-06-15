@@ -699,9 +699,6 @@ public:
 		moduleType = MODULE_TYPE_DCP405;
 		moduleName = "DCP405";
 		moduleBrand = "Envox";
-		flashMethod = FLASH_METHOD_NONE;
-		spiBaudRatePrescaler = 0;
-		spiCrcCalculationEnable = false;
 		numPowerChannels = 1;
 		numOtherChannels = 0;
 

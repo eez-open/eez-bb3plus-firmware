@@ -222,14 +222,6 @@ public:
         moduleType = MODULE_TYPE_SMX46;
         moduleName = "SMX46";
         moduleBrand = "Envox";
-        flashMethod = FLASH_METHOD_STM32_BOOTLOADER_UART;
-#if defined(EEZ_PLATFORM_STM32)        
-        spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
-        spiCrcCalculationEnable = true;
-#else
-        spiBaudRatePrescaler = 0;
-        spiCrcCalculationEnable = false;
-#endif
         numPowerChannels = 0;
         numOtherChannels = 2 + 1 + NUM_ROWS * NUM_COLUMNS;
 

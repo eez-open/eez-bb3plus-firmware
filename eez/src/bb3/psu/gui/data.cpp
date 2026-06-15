@@ -6252,7 +6252,7 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
     if (operation == DATA_OPERATION_GET) {
         int slotIndex = hmi::g_selectedSlotIndex;
         if (channel_dispatcher::isModuleEnabled(slotIndex)) {
-            if (channel_dispatcher::getFlashMethod(slotIndex) == FLASH_METHOD_NONE || channel_dispatcher::isFirmwareInstalled(slotIndex)) {
+            if (channel_dispatcher::isFirmwareInstalled(slotIndex)) {
                 if (bp3c::flash_slave::g_bootloaderMode) {
                     value = "";
                 } else {

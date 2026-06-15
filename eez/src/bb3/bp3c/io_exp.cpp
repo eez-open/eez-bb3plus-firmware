@@ -28,7 +28,7 @@ namespace io_exp {
 TestResult g_testResult;
 
 void init() {}
-bool test() {}
+bool test() { return true; }
 
 void switchChannelCoupling(int channelCoupling) {}
 void hardResetModules() {}

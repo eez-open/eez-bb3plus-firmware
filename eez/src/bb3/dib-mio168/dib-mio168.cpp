@@ -2238,14 +2238,6 @@ public:
         moduleType = MODULE_TYPE_MIO168;
         moduleName = "MIO168";
         moduleBrand = "Envox";
-        flashMethod = FLASH_METHOD_STM32_BOOTLOADER_SPI;
-#if defined(EEZ_PLATFORM_STM32)        
-        spiBaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
-        spiCrcCalculationEnable = true;
-#else
-        spiBaudRatePrescaler = 0;
-        spiCrcCalculationEnable = false;
-#endif
         numPowerChannels = 0;
         numOtherChannels = 12;
 

@@ -59,12 +59,6 @@ enum SlotViewType {
     SLOT_VIEW_TYPE_MAX
 };
 
-enum FlashMethod {
-    FLASH_METHOD_NONE,
-    FLASH_METHOD_STM32_BOOTLOADER_UART,
-    FLASH_METHOD_STM32_BOOTLOADER_SPI
-};
-
 enum SourceMode {
     SOURCE_MODE_CURRENT,
     SOURCE_MODE_VOLTAGE
@@ -191,9 +185,6 @@ struct Module {
     uint16_t moduleType;
     const char *moduleName;
     const char *moduleBrand;
-    FlashMethod flashMethod;
-    uint32_t spiBaudRatePrescaler;
-    bool spiCrcCalculationEnable;
     uint8_t numPowerChannels;
     uint8_t numOtherChannels;
 
