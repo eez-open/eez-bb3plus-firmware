@@ -44,6 +44,7 @@ All predefined BB3+ field tags.
 */
 #define BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE 10000 /* uint32_t, measured ADC samples per second */
 #define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 /* uint32_t, measured SPI transfers per second */
+#define BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED 10002 /* uint32_t, total number of ADC samples skipped (not sent in POWER_ADC_VALUES) because the module fell too far behind, wraps around */
 
 /*
 Custom flags starts from here.
