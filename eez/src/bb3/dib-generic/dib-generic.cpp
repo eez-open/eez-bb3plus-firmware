@@ -1032,8 +1032,6 @@ public:
 #if defined(EEZ_PLATFORM_SIMULATOR)
         DibBridge *bridges[] = { &g_dibBridgeLocal };
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-        // USB is first: its comm port is present only if the module is
-        // connected, while SPI device is always present
         DibBridge *bridges[] = { &g_dibBridgeUSB, &g_dibBridgeSPI, &g_dibBridgeLocal };
 #else
         DibBridge *bridges[] = { &g_dibBridgeSPI };
@@ -1717,7 +1715,7 @@ private:
                         dibSyncAckReceived = true;
                     }
                 }
-            } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
+            } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED) {
                 onDiagFieldReceived(tag, rxFrame + pos, length);
             }
 
@@ -1742,7 +1740,11 @@ private:
             return;
         }
         memcpy(&diagValue, value, sizeof(diagValue));
-        g_debug_dib1_adc_sps_rate = diagValue;
+        if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
+            g_debug_dib1_adc_sps_rate = diagValue;
+        } else {
+            g_debug_dib1_adc_samples_skipped = diagValue;
+        }
     }
 
     // Value is the number of pairs N (uint16_t) followed by N pairs of U_MON

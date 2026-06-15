@@ -7755,8 +7755,8 @@ void data_test_nema_gfx_canvas(DataOperationEnum operation, const WidgetCursor &
 }
 
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static char debug_info_str_1[512];
-    static char debug_info_str_2[512];
+    static char debug_info_str_1[2048];
+    static char debug_info_str_2[2048];
     static char *debug_info_str;
 
     if (debug_info_str == debug_info_str_2) {
@@ -7774,7 +7774,11 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
     static uint32_t rate_debugDIB1Tick;
     static uint32_t last_debugDIB1WaitForIrq;
     static uint32_t rate_debugDIB1WaitForIrq;
+    static uint32_t first_debug_dib1_adc_samples_skipped;
+    static uint32_t last_debug_dib1_adc_samples_skipped;
+    static uint32_t rate_debug_dib1_adc_samples_skipped;
 
+    static bool first_time = true;
     static uint32_t last_tick;
     uint32_t tick = millis();
     if (tick - last_tick >= 1000) {
@@ -7791,11 +7795,20 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
 
         rate_debugDIB1WaitForIrq = g_debugDIB1WaitForIrq - last_debugDIB1WaitForIrq;
         last_debugDIB1WaitForIrq = g_debugDIB1WaitForIrq;
+
+        if (first_time) {
+            first_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped;
+        }
+        // module sends total number of skipped samples, which wraps around
+        rate_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped - last_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped;
+        last_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped;
+
+        first_time = false;
     }
 
 #if 1
-    snprintf(debug_info_str, 512, 
-        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\n\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u\ndib1_tick = %u per sec, wait_irq = %u per sec\nADC SPS = %u, ADC SPS rx = %u, DIB1 rx KB/sec = %u\n\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
+    snprintf(debug_info_str, sizeof(debug_info_str_1), 
+        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\n\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u\ndib1_tick = %u per sec, wait_irq = %u per sec\nADC SPS = %u, ADC SPS rx = %u, DIB1 rx KB/sec = %u\nADC samples skipped = %u per sec (%u)\n\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
         g_last_touch_x, g_last_touch_y, g_last_touch_pressed,
         g_user_sw1 ? "USER_SW1" : "",
         g_user_sw2 ? "USER_SW2" : "",
@@ -7814,6 +7827,8 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
         (unsigned int)g_debug_dib1_adc_sps_rate,
         (unsigned int)g_debug_dib1_adc_sps_rx_rate,
         (unsigned int)g_debug_dib1_transfer_rate,
+        (unsigned int)rate_debug_dib1_adc_samples_skipped,
+        (unsigned int)(g_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped),
         (unsigned int)g_touch_cnt_rate,
         (unsigned int)g_maxGuiStateSize,
 
@@ -7927,7 +7942,7 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
     );
 
 #else
-    snprintf(debug_info_str, 512, "%u per sec", (unsigned int)rate_debugDIB1SpiSuccess);
+    snprintf(debug_info_str, sizeof(debug_info_str_1), "%u per sec", (unsigned int)rate_debugDIB1SpiSuccess);
 #endif
 
     value = debug_info_str;

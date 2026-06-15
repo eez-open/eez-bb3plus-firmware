@@ -29,3 +29,4 @@ extern uint32_t g_debugDIB1SpiError;
 extern uint32_t g_debug_dib1_adc_sps_rate;
 extern uint32_t g_debug_dib1_transfer_rate;
 extern uint32_t g_debug_dib1_adc_sps_rx_rate;
+extern uint32_t g_debug_dib1_adc_samples_skipped;
