@@ -284,8 +284,11 @@ static int dib_bridge_local_transmit(void *context_, uint8_t *in_data, uint8_t *
 
 DibBridge g_dibBridgeLocal = {
     256,
+    false,
     dib_bridge_local_init,
-    dib_bridge_local_transmit
+    dib_bridge_local_transmit,
+    nullptr,
+    nullptr
 };
 
 #endif

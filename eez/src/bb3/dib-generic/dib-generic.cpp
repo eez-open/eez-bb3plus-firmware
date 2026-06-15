@@ -51,6 +51,7 @@
 #include "dib-bridge.h"
 #include "dib-bridge-local.h"
 #include "dib-bridge-spi.h"
+#include "dib-bridge-usb.h"
 #include "dib-metadata.h"
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -72,6 +73,13 @@ using namespace psu;
 namespace dib_generic {
 
 static const uint32_t MAX_ASSETS_SIZE = 16 * 1024 * 1024;
+
+// how long to wait for the assets field after it was requested
+static const uint32_t ASSETS_RESPONSE_TIMEOUT_MS = 1000;
+
+// how long to wait for each following assets frame from the variable frame
+// size bridge
+static const uint32_t ASSETS_FRAME_TIMEOUT_MS = 1000;
 
 // field header: uint16_t tag followed by uint32_t length
 static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
@@ -973,6 +981,10 @@ struct GenericModule : public Module {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
+    // received data rate, shown on the debug page as g_debug_dib1_spi_transfer_rate
+    uint32_t rxRateBytes = 0;
+    uint32_t rxRateStartTime = 0;
+
     Assets *assets;
 
     // Fields sent to the module are collected in txFrame and sent in tick().
@@ -1010,7 +1022,9 @@ public:
 #if defined(EEZ_PLATFORM_SIMULATOR)
         DibBridge *bridges[] = { &g_dibBridgeLocal };
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-        DibBridge *bridges[] = { &g_dibBridgeSPI, &g_dibBridgeLocal };
+        // USB is first: its comm port is present only if the module is
+        // connected, while SPI device is always present
+        DibBridge *bridges[] = { &g_dibBridgeUSB, &g_dibBridgeSPI, &g_dibBridgeLocal };
 #else
         DibBridge *bridges[] = { &g_dibBridgeSPI };
 #endif
@@ -1147,8 +1161,11 @@ public:
 
     void tick() override {
         // exchange a frame every tick, even without queued fields, so the
-        // module can send its fields
+        // module can send its fields (with variable frame size bridge only
+        // received frames are handled if there are no queued fields)
         exchangeFrame();
+
+        updateRxRate();
     }
 
     // Sends queued fields now, if there are any, instead of waiting for the
@@ -1550,8 +1567,14 @@ public:
     void dumpDebugVariables(int subchannelIndex, void *context) override;
 
 private:
-    // Sends queued fields, unused rest of the frame is zero filled
-    // (BB3P_FIELD_TAG_NONE), and handles fields received from the module.
+    // Sends queued fields and handles fields received from the module.
+    //
+    // Fixed frame size bridge: frame is sent even if there are no queued
+    // fields, unused rest of the frame is zero filled (BB3P_FIELD_TAG_NONE),
+    // and one frame is received.
+    //
+    // Variable frame size bridge: frame is sent only if there are queued
+    // fields and all the frames received so far are handled.
     void exchangeFrame() {
         if (!txFrame) {
             return;
@@ -1570,22 +1593,42 @@ private:
             printf("Max tx frame pos = %d\n", (int)max_txFrameSize);
         }
 
+        if (bridge->VARIABLE_FRAME_SIZE) {
+            if (txFramePos > 0) {
+                reportTransmitResult(bridge->send(bridgeContext, txFrame, txFramePos) == 0);
+            }
+
+            memset(txFrame, 0, bridge->FRAME_SIZE);
+            txFramePos = 0;
+
+            int rxFrameLength;
+            while ((rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0)) > 0) {
+                onFrameReceived(rxFrameLength);
+            }
+            if (rxFrameLength < 0) {
+                reportTransmitResult(false);
+            }
+            return;
+        }
+
         bool ok = transmit(txFrame, rxFrame);
 
         memset(txFrame, 0, bridge->FRAME_SIZE);
         txFramePos = 0;
 
         if (ok) {
-            onFrameReceived();
+            onFrameReceived(bridge->FRAME_SIZE);
         }
     }
 
     // Received frame contains fields (tag, length, data) until
     // BB3P_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
     // frame.
-    void onFrameReceived() {
+    void onFrameReceived(uint32_t frameLength) {
+        rxRateBytes += frameLength;
+
         uint32_t pos = 0;
-        while (pos + FIELD_HEADER_SIZE <= (uint32_t)bridge->FRAME_SIZE) {
+        while (pos + FIELD_HEADER_SIZE <= frameLength) {
             uint16_t tag;
             uint32_t length;
             memcpy(&tag, rxFrame + pos, sizeof(tag));
@@ -1597,7 +1640,7 @@ private:
 
             pos += FIELD_HEADER_SIZE;
 
-            if (length > bridge->FRAME_SIZE - pos) {
+            if (length > frameLength - pos) {
                 printf("Invalid DIB module field %d length: %u\n", (int)tag, (unsigned)length);
                 break;
             }
@@ -1612,7 +1655,7 @@ private:
                             tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                     }
                 }
-            } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE) {
+            } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
                 onDiagFieldReceived(tag, rxFrame + pos, length);
             }
 
@@ -1628,17 +1671,30 @@ private:
 
     // Diagnostic values are shown on the same debug page as for DCP405 (see
     // dib-dcp405/sync.cpp), which exists only for DIB1.
+    // BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
+    // g_debug_dib1_spi_transfer_rate shows received data rate instead (see
+    // updateRxRate).
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
         uint32_t diagValue;
         if (slotIndex != 0 || valueLength != sizeof(diagValue)) {
             return;
         }
         memcpy(&diagValue, value, sizeof(diagValue));
-        if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
-            g_debug_dib1_adc_sps_rate = diagValue;
-        } else {
-            g_debug_dib1_spi_transfer_rate = diagValue;
+        g_debug_dib1_adc_sps_rate = diagValue;
+    }
+
+    // Once per second stores the rate of data (frame bytes) received from the
+    // module in KB/s.
+    void updateRxRate() {
+        uint32_t elapsed = millis() - rxRateStartTime;
+        if (elapsed < 1000) {
+            return;
         }
+        if (slotIndex == 0) {
+            g_debug_dib1_transfer_rate = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
+        }
+        rxRateBytes = 0;
+        rxRateStartTime += elapsed;
     }
 
     static bool isPowerChannelFieldTag(uint16_t tag) {
@@ -1646,7 +1702,11 @@ private:
     }
 
     bool transmit(uint8_t *txFrame, uint8_t *rxFrame) {
-        if (bridge->transmit(bridgeContext, txFrame, rxFrame, bridge->FRAME_SIZE) != 0) {
+        return reportTransmitResult(bridge->transmit(bridgeContext, txFrame, rxFrame, bridge->FRAME_SIZE) == 0);
+    }
+
+    bool reportTransmitResult(bool ok) {
+        if (!ok) {
             // transmit is called every tick, report only the first of consecutive failures
             if (!transmitFailed) {
                 printf("DIB module transmit failed\n");
@@ -1658,38 +1718,81 @@ private:
         return true;
     }
 
+    // Receives the next frame into rxFrame while reading the assets. With
+    // fixed frame size bridge an empty frame is sent to get it. Returns
+    // received frame length, 0 if there is no frame received within timeoutMs
+    // (variable frame size bridge only) or -1 on error.
+    int receiveAssetsFrame(uint32_t timeoutMs) {
+        if (bridge->VARIABLE_FRAME_SIZE) {
+            int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
+            return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
+        }
+        return transmit(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
+    }
+
     // Assets are requested by sending an empty assets field (tag with zero
     // length) in the first frame. The module responds, starting in one of the
     // following frames, with the assets field (tag, length, data) which can span
-    // multiple frames. Empty frames (BB3P_FIELD_TAG_NONE) before the response
-    // are skipped. Unused rest of the last frame is zero filled.
+    // multiple frames. Until the assets field is received, all the other fields
+    // are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. Assets field data
+    // continues from the start of each following frame. Unused rest of the last
+    // frame is zero filled. With variable frame size bridge the request frame
+    // contains only the assets field and the frames with the response can be
+    // of any size.
     Assets *readAssets() {
-        static const int MAX_RESPONSE_WAIT_FRAMES = 100;
-
         Assets *assets = nullptr;
 
         uint8_t *assetsData = nullptr;
 
         uint16_t requestTag = BB3P_FIELD_TAG_ASSETS;
         memcpy(txFrame, &requestTag, sizeof(requestTag));
-        bool ok = transmit(txFrame, rxFrame);
+        bool ok;
+        if (bridge->VARIABLE_FRAME_SIZE) {
+            ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, FIELD_HEADER_SIZE) == 0);
+        } else {
+            ok = transmit(txFrame, rxFrame);
+        }
 
         // all the following frames sent to the module are empty
         memset(txFrame, 0, bridge->FRAME_SIZE);
 
-        uint16_t tag = BB3P_FIELD_TAG_NONE;
+        bool found = false;
         uint32_t length = 0;
-        for (int i = 0; ok && tag == BB3P_FIELD_TAG_NONE && i < MAX_RESPONSE_WAIT_FRAMES; i++) {
-            ok = transmit(txFrame, rxFrame);
-            if (ok) {
-                memcpy(&tag, rxFrame, sizeof(tag));
-                memcpy(&length, rxFrame + sizeof(tag), sizeof(length));
+        uint32_t framePos = 0;
+        int rxFrameLength = 0;
+        uint32_t requestTime = millis();
+        while (ok && !found) {
+            uint32_t elapsed = millis() - requestTime;
+            if (elapsed >= ASSETS_RESPONSE_TIMEOUT_MS) {
+                break;
+            }
+
+            rxFrameLength = receiveAssetsFrame(ASSETS_RESPONSE_TIMEOUT_MS - elapsed);
+            ok = rxFrameLength >= 0;
+
+            // look for the assets field, skip all the other fields
+            framePos = 0;
+            while (ok && framePos + FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+                uint16_t tag;
+                memcpy(&tag, rxFrame + framePos, sizeof(tag));
+                memcpy(&length, rxFrame + framePos + sizeof(tag), sizeof(length));
+                framePos += FIELD_HEADER_SIZE;
+
+                if (tag == BB3P_FIELD_TAG_ASSETS) {
+                    found = true;
+                    break;
+                }
+
+                if (tag == BB3P_FIELD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
+                    break;
+                }
+                framePos += length;
             }
         }
 
         if (!ok) {
             // already reported
-        } else if (tag != BB3P_FIELD_TAG_ASSETS) {
+        } else if (!found) {
             printf("Missing assets field in DIB module\n");
         } else if (length == 0 || length > MAX_ASSETS_SIZE) {
             printf("Invalid assets field length in DIB module: %u\n", (unsigned)length);
@@ -1697,11 +1800,10 @@ private:
             printf("Memory allocation failed in DIB module for assets\n");
         } else {
             uint32_t assetsPos = 0;
-            uint32_t framePos = FIELD_HEADER_SIZE;
             while (true) {
                 uint32_t n = length - assetsPos;
-                if (n > bridge->FRAME_SIZE - framePos) {
-                    n = bridge->FRAME_SIZE - framePos;
+                if (n > (uint32_t)rxFrameLength - framePos) {
+                    n = (uint32_t)rxFrameLength - framePos;
                 }
                 memcpy(assetsData + assetsPos, rxFrame + framePos, n);
                 assetsPos += n;
@@ -1714,7 +1816,11 @@ private:
                     break;
                 }
 
-                if (!transmit(txFrame, rxFrame)) {
+                rxFrameLength = receiveAssetsFrame(ASSETS_FRAME_TIMEOUT_MS);
+                if (rxFrameLength <= 0) {
+                    if (rxFrameLength == 0) {
+                        printf("DIB module assets frame timeout\n");
+                    }
                     break;
                 }
                 framePos = 0;

@@ -613,7 +613,7 @@ void Sync::tick() {
 	m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 	
 	g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
-	g_debug_dib1_spi_transfer_rate = m_rxData.spi_transfer_rate;
+	g_debug_dib1_transfer_rate = m_rxData.spi_transfer_rate;
 
 	// if (!m_calConfLoaded) {
 	// 	uint32_t checksum = eez::crc32(
@@ -643,7 +643,7 @@ void Sync::tick() {
 			m_RPOL = (m_rxData.flags & DCP_FLAG_RSENSE_ERR) == 0U;
 
             g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
-            g_debug_dib1_spi_transfer_rate = m_rxData.spi_transfer_rate;
+            g_debug_dib1_transfer_rate = m_rxData.spi_transfer_rate;
 
             // if (!m_calConfLoaded) {
             //     m_calConfLoaded = true;

@@ -25,7 +25,7 @@ uint32_t g_debugDIB1SpiSuccess;
 uint32_t g_debugDIB1SpiError;
 
 uint32_t g_debug_dib1_adc_sps_rate;
-uint32_t g_debug_dib1_spi_transfer_rate;
+uint32_t g_debug_dib1_transfer_rate;
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
@@ -479,8 +479,11 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
 
 DibBridge g_dibBridgeSPI = {
     FRAME_SIZE,
+    false,
     dib_bridge_spi_init,
-    dib_bridge_spi_transmit
+    dib_bridge_spi_transmit,
+    nullptr,
+    nullptr
 };
 
 #endif
