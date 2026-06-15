@@ -855,21 +855,26 @@ void PowerChannel::executeOutputEnable(bool enable) {
 void PowerChannel::executeOutputEnableForAllPowerChannels(bool inhibited) {
     bool sendDibSync = false;
 
+    bool sendDibSyncToSlots[NUM_SLOTS];
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        sendDibSyncToSlots[i] = false;
+    }
+
     for (int i = 0; i < CH_NUM; i++) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.flags.doOutputEnableOnNextSync) {
             if (channel.flags.outputEnabled && !inhibited) {
-                sendDibSync = true;
                 channel.executeOutputEnable(true);
             } else {
-                sendDibSync = true;
                 channel.executeOutputEnable(false);
             }
+            sendDibSyncToSlots[channel.channelAddress.slotIndex] = true;
+            sendDibSync = true;
         }
     }
 
     if (sendDibSync) {
-        dib_generic::sendDibSync();
+        dib_generic::sendDibSync(sendDibSyncToSlots);
     }
 }
 

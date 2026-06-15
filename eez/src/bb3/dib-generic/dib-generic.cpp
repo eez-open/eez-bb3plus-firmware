@@ -84,6 +84,9 @@ static const uint32_t ASSETS_FRAME_TIMEOUT_MS = 1000;
 // field header: uint16_t tag followed by uint32_t length
 static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
 
+// how long to wait for DIB_SYNC_ACK from all the modules before DIB SYNC pulse
+static const uint32_t DIB_SYNC_ACK_TIMEOUT_MS = 100;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 enum {
@@ -981,6 +984,11 @@ struct GenericModule : public Module {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
+    // sequence number of the last DIB_SYNC sent to the module and if
+    // DIB_SYNC_ACK is received for it
+    uint32_t dibSyncSeq = 0;
+    bool dibSyncAckReceived = true;
+
     // Received data rate and received U_MON and I_MON pairs rate, shown on the
     // debug page as g_debug_dib1_transfer_rate and g_debug_dib1_adc_sps_rx_rate
     uint32_t rxRateBytes = 0;
@@ -1178,14 +1186,59 @@ public:
         }
     }
 
-    // Queues channel field (tag, length, channel index, value) for sending to
-    // the module. Length covers channel index and value.
-    void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength) {
+    // Sends DIB_SYNC, together with all the queued fields, and from now on
+    // isDibSyncAckReceived() is false until the module acknowledges it.
+    void sendDibSyncField(uint32_t seq) {
+        if (!txFrame) {
+            return;
+        }
+        dibSyncSeq = seq;
+        dibSyncAckReceived = false;
+        // DIB_SYNC must be the last field, exchangeFrame would queue these after it
+        queueOutputEnableFields();
+        queueField(BB3P_FIELD_TAG_DIB_SYNC, nullptr, &seq, sizeof(seq));
+        exchangeFrame();
+    }
+
+    bool isDibSyncAckReceived() {
+        return dibSyncAckReceived;
+    }
+
+    // Handles frames received from the module while waiting for DIB_SYNC_ACK.
+    // Fixed frame size bridge has to send a (empty) frame to receive one.
+    void receiveFrames(uint32_t timeoutMs) {
         if (!txFrame) {
             return;
         }
 
-        uint32_t length = sizeof(uint8_t) + valueLength;
+        if (!bridge->VARIABLE_FRAME_SIZE) {
+            exchangeFrame();
+            return;
+        }
+
+        int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
+        while (rxFrameLength > 0) {
+            onFrameReceived(rxFrameLength);
+            rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0);
+        }
+        reportTransmitResult(rxFrameLength == 0);
+    }
+
+    // Queues channel field (tag, length, channel index, value) for sending to
+    // the module. Length covers channel index and value.
+    void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength) {
+        uint8_t channelIndex = (uint8_t)subchannelIndex;
+        queueField(tag, &channelIndex, value, valueLength);
+    }
+
+    // Queues field (tag, length, channel index if not nullptr, value) for
+    // sending to the module.
+    void queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength) {
+        if (!txFrame) {
+            return;
+        }
+
+        uint32_t length = (channelIndex ? sizeof(uint8_t) : 0) + valueLength;
         if (FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
             printf("DIB module field %d too large\n", (int)tag);
             return;
@@ -1195,15 +1248,14 @@ public:
             exchangeFrame();
         }
 
-        uint8_t channelIndex = (uint8_t)subchannelIndex;
-
         uint8_t *p = txFrame + txFramePos;
         memcpy(p, &tag, sizeof(tag));
         p += sizeof(tag);
         memcpy(p, &length, sizeof(length));
         p += sizeof(length);
-        memcpy(p, &channelIndex, sizeof(channelIndex));
-        p += sizeof(channelIndex);
+        if (channelIndex) {
+            *p++ = *channelIndex;
+        }
         memcpy(p, value, valueLength);
 
         txFramePos += FIELD_HEADER_SIZE + length;
@@ -1584,12 +1636,7 @@ private:
             return;
         }
 
-        for (uint32_t i = 0; i < numChannels; i++) {
-            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-                GenericPowerChannel *powerChannel = (GenericPowerChannel *)channels[i];
-    	        powerChannel->sync.setOutputEnable(powerChannel->isOutputEnabled());
-            }
-        }
+        queueOutputEnableFields();
 
         static int max_txFrameSize = 0;
         if (txFramePos > max_txFrameSize) {
@@ -1662,6 +1709,14 @@ private:
                             tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                     }
                 }
+            } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_ACK) {
+                uint32_t seq;
+                if (length == sizeof(seq)) {
+                    memcpy(&seq, rxFrame + pos, sizeof(seq));
+                    if (seq == dibSyncSeq) {
+                        dibSyncAckReceived = true;
+                    }
+                }
             } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
                 onDiagFieldReceived(tag, rxFrame + pos, length);
             }
@@ -1728,6 +1783,16 @@ private:
 
     bool transmit(uint8_t *txFrame, uint8_t *rxFrame) {
         return reportTransmitResult(bridge->transmit(bridgeContext, txFrame, rxFrame, bridge->FRAME_SIZE) == 0);
+    }
+
+    // Queues output enable flags of the power channels that changed.
+    void queueOutputEnableFields() {
+        for (uint32_t i = 0; i < numChannels; i++) {
+            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
+                GenericPowerChannel *powerChannel = (GenericPowerChannel *)channels[i];
+                powerChannel->sync.setOutputEnable(powerChannel->isOutputEnabled());
+            }
+        }
     }
 
     bool reportTransmitResult(bool ok) {
@@ -4678,12 +4743,55 @@ static void writeDibSync(bool value) {
 
 #endif
 
-void sendDibSync() {
-    // fields queued before SYNC reset must reach the modules while SYNC is still set
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        Module *module = g_slots[slotIndex];
-        if (module && module->moduleType >= MODULE_TYPE_GENERIC) {
-            ((GenericModule *)module)->flushFrame();
+static GenericModule *getGenericModule(int slotIndex) {
+    Module *module = g_slots[slotIndex];
+    return module && module->moduleType >= MODULE_TYPE_GENERIC ? (GenericModule *)module : nullptr;
+}
+
+void sendDibSync(bool *sendDibSyncToSlots) {
+    // Fields queued before SYNC pulse must be processed by the modules before
+    // the pulse. Modules in sendDibSyncToSlots get DIB_SYNC after the queued
+    // fields and must acknowledge it, the others just get the queued fields.
+    uint32_t seq = (uint32_t)dibSyncCnt;
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        GenericModule *module = getGenericModule(i);
+        if (module) {
+            if (sendDibSyncToSlots[i]) {
+                module->sendDibSyncField(seq);
+            } else {
+                module->flushFrame();
+            }
+        }
+    }
+
+    uint32_t startTime = millis();
+    for (;;) {
+        bool allAcked = true;
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            GenericModule *module = getGenericModule(i);
+            if (module && sendDibSyncToSlots[i] && !module->isDibSyncAckReceived()) {
+                allAcked = false;
+            }
+        }
+        if (allAcked) {
+            break;
+        }
+
+        if (millis() - startTime >= DIB_SYNC_ACK_TIMEOUT_MS) {
+            for (int i = 0; i < NUM_SLOTS; i++) {
+                GenericModule *module = getGenericModule(i);
+                if (module && sendDibSyncToSlots[i] && !module->isDibSyncAckReceived()) {
+                    printf("DIB%d: DIB_SYNC_ACK %u timeout\n", i + 1, (unsigned)seq);
+                }
+            }
+            break;
+        }
+
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            GenericModule *module = getGenericModule(i);
+            if (module && sendDibSyncToSlots[i] && !module->isDibSyncAckReceived()) {
+                module->receiveFrames(1);
+            }
         }
     }
 
