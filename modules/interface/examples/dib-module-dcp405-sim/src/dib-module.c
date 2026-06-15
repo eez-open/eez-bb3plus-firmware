@@ -313,8 +313,9 @@ Fields exchange.
 */
 
 // Handles fields (tag, length, data) received in the current frame.
-// Returns 1 if BB3+ requested assets.
-static int on_frame_received(module_context_t *module_context, uint32_t now) {
+// Returns 1 if BB3+ requested assets. If DIB_SYNC is received, *dib_sync is
+// set to 1 and *dib_sync_seq to its sequence number.
+static int on_frame_received(module_context_t *module_context, uint32_t now, int *dib_sync, uint32_t *dib_sync_seq) {
     const uint8_t *frame = module_context->frame_in;
     uint32_t frame_length = (uint32_t)module_context->frame_length;
     int assets_requested = 0;
@@ -338,6 +339,9 @@ static int on_frame_received(module_context_t *module_context, uint32_t now) {
 
         if (tag == BB3P_FIELD_TAG_ASSETS) {
             assets_requested = 1;
+        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC && length == sizeof(uint32_t)) {
+            *dib_sync = 1;
+            memcpy(dib_sync_seq, frame + pos, sizeof(uint32_t));
         } else if (tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_MON_DAC) {
             // channel index (u8) is before the field value
             if (length >= sizeof(uint8_t) && frame[pos] == CHANNEL_INDEX) {
@@ -370,6 +374,25 @@ static void put_channel_field(module_context_t *module_context, uint16_t tag, co
     memcpy(p, &channel_index, sizeof(channel_index));
     p += sizeof(channel_index);
     memcpy(p, value, value_length);
+
+    module_context->frame_pos += (int)(FIELD_HEADER_SIZE + length);
+}
+
+// Puts DIB_SYNC_ACK (module field, i.e. without channel index) in the current
+// frame, the field is dropped if it doesn't fit.
+static void put_dib_sync_ack(module_context_t *module_context, uint32_t seq) {
+    uint16_t tag = BB3P_FIELD_TAG_DIB_SYNC_ACK;
+    uint32_t length = sizeof(seq);
+    if (module_context->frame_pos + FIELD_HEADER_SIZE + length > (uint32_t)module_context->frame_length) {
+        return;
+    }
+
+    uint8_t *p = module_context->frame_out + module_context->frame_pos;
+    memcpy(p, &tag, sizeof(tag));
+    p += sizeof(tag);
+    memcpy(p, &length, sizeof(length));
+    p += sizeof(length);
+    memcpy(p, &seq, sizeof(seq));
 
     module_context->frame_pos += (int)(FIELD_HEADER_SIZE + length);
 }
@@ -423,16 +446,23 @@ static void module_thread(void *argument) {
     // Every frame received from BB3+ is answered with the current power
     // channel state. When BB3+ requests assets (empty assets field in the
     // received frame) the answer is empty and the assets are sent starting in
-    // the following frame.
+    // the following frame. DIB_SYNC is acknowledged in the answer to the frame
+    // it was received in, all the fields before it are already handled then.
     // TODO: integrate SCPI
     // SCPI_Input(module_context->scpi_context, (const char *)module_context->frame_in, module_context->frame_length);
     while (wait_frame(module_context)) {
         uint32_t now = osKernelGetTickCount();
 
-        int assets_requested = on_frame_received(module_context, now);
+        int dib_sync = 0;
+        uint32_t dib_sync_seq = 0;
+        int assets_requested = on_frame_received(module_context, now, &dib_sync, &dib_sync_seq);
 
         if (!assets_requested) {
             send_power_channel_state(module_context, now);
+        }
+
+        if (dib_sync) {
+            put_dib_sync_ack(module_context, dib_sync_seq);
         }
 
         complete_frame(module_context);

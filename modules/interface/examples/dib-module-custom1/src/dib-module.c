@@ -16,6 +16,9 @@
 
 #include "../../../bb3p-dib-module.h"
 
+// field header: uint16_t tag followed by uint32_t length
+#define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+
 typedef struct {
     scpi_t *scpi_context;
     char *scpi_input_buffer;
@@ -161,17 +164,63 @@ static int send_assets(module_context_t *module_context) {
     return 1;
 }
 
+// Looks for DIB_SYNC in the received frame. Returns 1, and its sequence number
+// in *seq, if found.
+static int find_dib_sync(module_context_t *module_context, uint32_t *seq) {
+    const uint8_t *frame = module_context->frame_in;
+    uint32_t frame_length = (uint32_t)module_context->frame_length;
+
+    uint32_t pos = 0;
+    while (pos + FIELD_HEADER_SIZE <= frame_length) {
+        uint16_t tag;
+        uint32_t length;
+        memcpy(&tag, frame + pos, sizeof(tag));
+        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
+
+        if (tag == BB3P_FIELD_TAG_NONE) {
+            break;
+        }
+
+        pos += FIELD_HEADER_SIZE;
+
+        if (length > frame_length - pos) {
+            break;
+        }
+
+        if (tag == BB3P_FIELD_TAG_DIB_SYNC && length == sizeof(*seq)) {
+            memcpy(seq, frame + pos, sizeof(*seq));
+            return 1;
+        }
+
+        pos += length;
+    }
+
+    return 0;
+}
+
 static void module_thread(void *argument) {
     module_context_t *module_context = (module_context_t *)argument;
 
     // Service transmit() calls with empty frames until the module is destroyed.
     // When BB3+ requests assets (empty assets field in the received frame) the
-    // assets are sent starting in the following frame.
+    // assets are sent starting in the following frame. DIB_SYNC is
+    // acknowledged in the answer to the frame it was received in.
     // TODO: integrate SCPI
     // SCPI_Input(module_context->scpi_context, (const char *)module_context->frame_in, module_context->frame_length);
     while (wait_frame(module_context)) {
         uint16_t tag;
         memcpy(&tag, module_context->frame_in, sizeof(tag));
+
+        uint32_t seq;
+        if (find_dib_sync(module_context, &seq)) {
+            uint16_t ack_tag = BB3P_FIELD_TAG_DIB_SYNC_ACK;
+            uint32_t ack_length = sizeof(seq);
+            // frame is open and empty here, so this doesn't complete it
+            send_data(module_context, &ack_tag, sizeof(ack_tag));
+            send_data(module_context, &ack_length, sizeof(ack_length));
+            send_data(module_context, &seq, sizeof(seq));
+        }
+
         complete_frame(module_context);
 
         if (tag == BB3P_FIELD_TAG_ASSETS && !send_assets(module_context)) {
