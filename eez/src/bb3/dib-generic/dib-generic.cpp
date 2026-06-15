@@ -981,8 +981,10 @@ struct GenericModule : public Module {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
-    // received data rate, shown on the debug page as g_debug_dib1_spi_transfer_rate
+    // Received data rate and received U_MON and I_MON pairs rate, shown on the
+    // debug page as g_debug_dib1_transfer_rate and g_debug_dib1_adc_sps_rx_rate
     uint32_t rxRateBytes = 0;
+    uint32_t rxRateAdcValuePairs = 0;
     uint32_t rxRateStartTime = 0;
 
     Assets *assets;
@@ -1165,7 +1167,7 @@ public:
         // received frames are handled if there are no queued fields)
         exchangeFrame();
 
-        updateRxRate();
+        updateRxRates();
     }
 
     // Sends queued fields now, if there are any, instead of waiting for the
@@ -1283,12 +1285,14 @@ public:
     }
 
     int getSlotSettingsPageId() override {
-        int pageId = getExternalAssetsPageId(assets, 2);
-        if (pageId != EEZ_PAGE_ID_NONE) {
-            return pageId;
-        }
-        if (hasOnlyPowerChannels()) {
-            return eez::gui::PAGE_ID_CH_SETTINGS;
+        if (assets) {
+            int pageId = getExternalAssetsPageId(assets, 2);
+            if (pageId != EEZ_PAGE_ID_NONE) {
+                return pageId;
+            }
+            if (hasOnlyPowerChannels()) {
+                return eez::gui::PAGE_ID_CH_SETTINGS;
+            }
         }
         return EEZ_PAGE_ID_NONE;
     }
@@ -1651,6 +1655,9 @@ private:
                     uint8_t channelIndex = rxFrame[pos];
                     DibChannel *channel = findChannel(channelIndex);
                     if (channel && channel->channelType == DIB_CHANNEL_TYPE_POWER) {
+                        if (tag == BB3P_FIELD_TAG_POWER_ADC_VALUES) {
+                            onAdcValuesReceived(rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
+                        }
                         static_cast<GenericPowerChannel *>(channel)->onFieldReceived(
                             tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                     }
@@ -1672,8 +1679,8 @@ private:
     // Diagnostic values are shown on the same debug page as for DCP405 (see
     // dib-dcp405/sync.cpp), which exists only for DIB1.
     // BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
-    // g_debug_dib1_spi_transfer_rate shows received data rate instead (see
-    // updateRxRate).
+    // g_debug_dib1_transfer_rate shows received data rate instead (see
+    // updateRxRates).
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
         uint32_t diagValue;
         if (slotIndex != 0 || valueLength != sizeof(diagValue)) {
@@ -1683,22 +1690,40 @@ private:
         g_debug_dib1_adc_sps_rate = diagValue;
     }
 
+    // Value is the number of pairs N (uint16_t) followed by N pairs of U_MON
+    // and I_MON (int32_t each).
+    void onAdcValuesReceived(const uint8_t *value, uint32_t valueLength) {
+        uint16_t numPairs;
+        if (valueLength < sizeof(numPairs)) {
+            printf("Invalid DIB module ADC values field length: %u\n", (unsigned)valueLength);
+            return;
+        }
+        memcpy(&numPairs, value, sizeof(numPairs));
+        // if (valueLength != sizeof(numPairs) + numPairs * 2 * sizeof(int32_t)) {
+        //     printf("Invalid DIB module ADC values field length: %u\n", (unsigned)valueLength);
+        //     return;
+        // }
+        rxRateAdcValuePairs += numPairs;
+    }
+
     // Once per second stores the rate of data (frame bytes) received from the
-    // module in KB/s.
-    void updateRxRate() {
+    // module in KB/s and the rate of received U_MON and I_MON pairs per second.
+    void updateRxRates() {
         uint32_t elapsed = millis() - rxRateStartTime;
         if (elapsed < 1000) {
             return;
         }
         if (slotIndex == 0) {
             g_debug_dib1_transfer_rate = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
+            g_debug_dib1_adc_sps_rx_rate = (uint32_t)((uint64_t)rxRateAdcValuePairs * 1000 / elapsed);
         }
         rxRateBytes = 0;
+        rxRateAdcValuePairs = 0;
         rxRateStartTime += elapsed;
     }
 
     static bool isPowerChannelFieldTag(uint16_t tag) {
-        return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_MON_DAC;
+        return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_ADC_VALUES;
     }
 
     bool transmit(uint8_t *txFrame, uint8_t *rxFrame) {

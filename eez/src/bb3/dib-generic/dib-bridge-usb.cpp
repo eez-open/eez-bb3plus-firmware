@@ -45,7 +45,7 @@
 // Both sides send a frame only when they have something to send. Receiver
 // resynchronizes by searching for the next SOF after invalid frame.
 
-#define FRAME_SIZE (16 * 1024)
+#define FRAME_SIZE (4 * 1024)
 
 #define SOF_0 0xEEU
 #define SOF_1 0xB3U

@@ -25,6 +25,7 @@ uint32_t g_debugDIB1SpiSuccess;
 uint32_t g_debugDIB1SpiError;
 
 uint32_t g_debug_dib1_adc_sps_rate;
+uint32_t g_debug_dib1_adc_sps_rx_rate;
 uint32_t g_debug_dib1_transfer_rate;
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
