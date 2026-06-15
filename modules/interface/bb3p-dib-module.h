@@ -23,13 +23,14 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_POWER_I_MON 7 /* int32_t, signed ADC value */
 #define BB3P_FIELD_TAG_POWER_U_MON_DAC 8 /* int32_t, signed ADC value */
 #define BB3P_FIELD_TAG_POWER_I_MON_DAC 9 /* int32_t, signed ADC value */
+#define BB3P_FIELD_TAG_POWER_ADC_VALUES 10 /* signed ADC values: <uint16_t: number of U_mon and I_mon values N><U_mon1><I_mon1><U_mon2><I_mon2>...<U_monN><I_monN>, each U_mon, I_mon value is int32_t*/
 
 /*
     Diagnostic fields, sent by the module.
     These are module fields, i.e. channel index is not sent.
 */
-#define BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE 10 /* uint32_t, measured ADC samples per second */
-#define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 11 /* uint32_t, measured SPI transfers per second */
+#define BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE 10000 /* uint32_t, measured ADC samples per second */
+#define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 /* uint32_t, measured SPI transfers per second */
 
 /*
 Custom flags starts from here.
