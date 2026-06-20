@@ -689,6 +689,9 @@ struct DcpChannel : public PowerChannel {
         }
         return u.mon > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF;
     }    
+
+    void queueFields() override {
+    }
 };
 
 struct DcpModule : public PsuModule {

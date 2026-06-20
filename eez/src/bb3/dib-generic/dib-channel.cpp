@@ -33,6 +33,10 @@ using namespace psu;
 
 namespace dib_generic {
 
+#define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
+#define SIGNIFICANT_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.1f
+#define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 40.0f
+
 enum {
     IO_BIT_OUT_OUTPUT_ENABLE,
     IO_BIT_OUT_REMOTE_SENSE,
@@ -43,11 +47,6 @@ enum {
     IO_BIT_OUT_OE_UNCOUPLED_LED,
     IO_BIT_OUT_OE_COUPLED_LED
 };
-
-#define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
-#define SIGNIFICANT_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 0.1f
-#define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 40.0f
-
 ////////////////////////////////////////////////////////////////////////////////
 
 PowerChannelSync::PowerChannelSync(GenericPowerChannel &powerChannel) : channel(powerChannel) {
@@ -64,8 +63,7 @@ void PowerChannelSync::init() {
     m_iOutputValue.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
 }
 
-void PowerChannelSync::setOutputEnable(bool outputEnable) {
-    uint8_t outputFlags = outputEnable ? m_outputFlags | BB3P_POWER_FLAG_OUTPUT_OE : m_outputFlags & ~BB3P_POWER_FLAG_OUTPUT_OE;
+void PowerChannelSync::setOutputFlags(uint8_t outputFlags) {
     if (outputFlags != m_outputFlags) {
         m_outputFlags = outputFlags;
         printf("%d: out %d\n", dibSyncCnt, (int)m_outputFlags);
@@ -77,7 +75,6 @@ bool PowerChannelSync::isVoltageRampActive() { return m_uOutputValue.mode == BB3
 bool PowerChannelSync::isVoltageWaveformActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
 void PowerChannelSync::setVoltage(float volt) {
     uint32_t voltDac = (uint32_t)eez::remap(volt, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
-    setOutputEnable(channel.isOutputEnabled());
     setDacVoltage(voltDac);
 }
 void PowerChannelSync::setDacVoltage(uint32_t volt_dac) {
@@ -112,7 +109,6 @@ void PowerChannelSync::setCurrent(float curr) {
 }
 void PowerChannelSync::setDacCurrent(uint32_t curr_dac) {
     printf("%d: curr %d\n", dibSyncCnt, (int)curr_dac);
-    setOutputEnable(channel.isOutputEnabled());
     setFixedOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, curr_dac);
 }
 void PowerChannelSync::setCurrentRamp(float delay, float duration, float triggerLevel) {
@@ -196,6 +192,38 @@ GenericPowerChannel::GenericPowerChannel(uint8_t slotIndex, uint8_t powerChannel
     sync.init();
 
     channelHistory = new ChannelHistory(*this);
+}
+
+void GenericPowerChannel::queueFields() {
+    uint8_t outputFlags = 0;
+    
+    if (testBit(IO_BIT_OUT_OUTPUT_ENABLE)) {
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_OE;
+    } else {
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_OE;
+    }
+
+    if (testBit(IO_BIT_OUT_CURRENT_RANGE_50MA)) {
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_CURR_RANGE;
+    } else {
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_CURR_RANGE;
+    }
+
+    if (testBit(IO_BIT_OUT_OVP_ENABLE)) {
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_OVP_EN;
+    } else {
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_OVP_EN;
+    }
+
+    if (testBit(IO_BIT_OUT_REMOTE_SENSE)) {
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_RSENSE;
+    } else {
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_RSENSE;
+    }
+    
+    // TODO
+
+    sync.setOutputFlags(outputFlags);
 }
 
 // value points to the field value, after the channel index

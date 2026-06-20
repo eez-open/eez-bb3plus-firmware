@@ -55,7 +55,8 @@ struct PowerChannelSync {
     PowerChannelSync(GenericPowerChannel &powerChannel);
 
     void init();
-    void setOutputEnable(bool outputEnable);
+
+    void setOutputFlags(uint8_t outputFlags);
 
     bool isVoltageRampActive();
     bool isVoltageWaveformActive();
@@ -109,6 +110,8 @@ struct GenericPowerChannel : public PowerChannel {
     void changeBit(int io_bit, bool set) { gpio = set ? (gpio | (1 << io_bit)) : (gpio & ~(1 << io_bit)); }
 
     GenericPowerChannel(uint8_t slotIndex, uint8_t powerChannelIndex, uint8_t subchannelIndex, const PowerChannelMetadata *metadata_);
+
+    void queueFields() override;
 
     // value points to the field value, after the channel index
     void onFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
@@ -172,6 +175,7 @@ struct DigitalInputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_INPUT, slotIndex, subchannelIndex) {}
     
     void init() override {}
+    void queueFields() override {}
 };
 
 struct DigitalOutputChannel : public DibChannel {
@@ -179,6 +183,7 @@ struct DigitalOutputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_OUTPUT, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct AnalogInputChannel : public DibChannel {
@@ -186,6 +191,7 @@ struct AnalogInputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_ANALOG_INPUT, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct AnalogOutputChannel : public DibChannel {
@@ -193,6 +199,7 @@ struct AnalogOutputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_ANALOG_OUTPUT, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct PWMSourceChannel : public DibChannel {
@@ -200,6 +207,7 @@ struct PWMSourceChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_PWM_SOURCE, slotIndex, subchannelIndex) {}
     
     void init() override {}
+    void queueFields() override {}
 };
 
 struct RelayChannel : public DibChannel {
@@ -207,6 +215,7 @@ struct RelayChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_RELAY, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct RouteChannel : public DibChannel {
@@ -214,6 +223,7 @@ struct RouteChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_ROUTE, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct TemperatureChannel : public DibChannel {
@@ -221,6 +231,7 @@ struct TemperatureChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_TEMPERATURE, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct UserChannel : public DibChannel {
@@ -228,6 +239,7 @@ struct UserChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_USER, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 struct UnknownChannel : public DibChannel {
@@ -235,6 +247,7 @@ struct UnknownChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_USER, slotIndex, subchannelIndex) {}
 
     void init() override {}
+    void queueFields() override {}
 };
 
 } // namespace dib_generic

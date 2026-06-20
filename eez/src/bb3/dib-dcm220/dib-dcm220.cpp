@@ -369,6 +369,9 @@ struct DcmChannel : public PowerChannel {
 		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", powerChannelIndex + 1, (int)iMonAdc);
 		SCPI_ResultText(context, buffer);
     }
+
+    void queueFields() override {
+    }
 };
 
 struct DcmModule : public PsuModule {

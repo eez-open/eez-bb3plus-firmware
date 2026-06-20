@@ -453,6 +453,9 @@ struct DcmChannel : public PowerChannel {
 		snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", powerChannelIndex + 1, (int)iMonAdc);
 		SCPI_ResultText(context, buffer);
 	}
+
+    void queueFields() override {
+    }
 };
 
 static const float DEFAULT_COUNTERPHASE_FREQUENCY = 500000.0f;

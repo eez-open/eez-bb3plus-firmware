@@ -288,6 +288,7 @@ struct DibChannel {
     }
 
     virtual void init() = 0;
+    virtual void queueFields() = 0;
 };
 
 struct PowerChannel : public DibChannel {

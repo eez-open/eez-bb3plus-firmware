@@ -18,11 +18,13 @@
 
 #include <eez/conf-internal.h>
 
+#include <stdio.h>
+
 #include <bb3/mcu/button.h>
 #include <bb3/system.h>
 
 #define CONF_DEBOUNCE_THRESHOLD_TIME 10 // 10 ms
-#define CONF_GUI_LONG_TOUCH_TIMEOUT 5000 // 1 sec
+#define CONF_GUI_LONG_TOUCH_TIMEOUT 1000 // 1 sec
 
 namespace eez {
 namespace mcu {

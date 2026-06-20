@@ -343,12 +343,9 @@ void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int r
 }
 
 // Queues output enable flags of the power channels that changed.
-void GenericModule::queueOutputEnableFields() {
+void GenericModule::queueFields() {
     for (uint32_t i = 0; i < numChannels; i++) {
-        if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-            GenericPowerChannel *powerChannel = (GenericPowerChannel *)channels[i];
-            powerChannel->sync.setOutputEnable(powerChannel->isOutputEnabled());
-        }
+        channels[i]->queueFields();
     }
 }
 

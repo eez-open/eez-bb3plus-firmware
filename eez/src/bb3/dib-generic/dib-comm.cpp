@@ -138,7 +138,7 @@ void DibComm::sendDibSyncField(uint32_t seq) {
     dibSyncSeq = seq;
     dibSyncAckReceived = false;
     // DIB_SYNC must be the last field, exchangeFrame would queue these after it
-    module->queueOutputEnableFields();
+    module->queueFields();
     queueField(BB3P_FIELD_TAG_DIB_SYNC, nullptr, &seq, sizeof(seq));
     exchangeFrame();
 }
@@ -180,7 +180,7 @@ void DibComm::exchangeFrame() {
         return;
     }
 
-    module->queueOutputEnableFields();
+    module->queueFields();
 
     static int max_txFrameSize = 0;
     if (txFramePos > max_txFrameSize) {

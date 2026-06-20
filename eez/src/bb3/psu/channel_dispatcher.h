@@ -45,12 +45,15 @@ void setTrackingChannels(uint16_t trackingEnabled);
 // Internal helpers, also used by psu::PsuModule power channel dispatch implementations.
 float getTrackingValuePrecision(Unit unit, float value);
 float roundTrackingValuePrecision(Unit unit, float value);
+
 bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err);
-float getPowerMinLimit(ChannelAddress channelAddress);
 void syncOutputEnable();
 bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err);
 void disableOutputForAllChannels();
 void disableOutputForAllTrackingChannels();
+
+float getPowerMinLimit(ChannelAddress channelAddress);
+
 void clearOtpProtection(int sensor);
 void setOtpState(int sensor, int state);
 void setOtpLevel(int sensor, float level);

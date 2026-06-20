@@ -429,20 +429,6 @@ float roundTrackingValuePrecision(Unit unit, float value) {
     return roundPrec(value, getTrackingValuePrecision(unit, value));
 }
 
-float getPowerMinLimit(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getPowerMinLimit(subchannelIndex);
-}
-
-void syncOutputEnable() {
-    if (!isPsuThread()) {
-        sendMessageToPsu(PSU_MESSAGE_SYNC_OUTPUT_ENABLE);
-    } else {
-        PowerChannel::syncOutputEnable();
-    }
-}
-
 bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err) {
     if (enable != channel.isOutputEnabled()) {
         bool triggerModeEnabled = getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED || getCurrentTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED;
@@ -491,6 +477,14 @@ bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort
     return true;
 }
 
+void syncOutputEnable() {
+    if (!isPsuThread()) {
+        sendMessageToPsu(PSU_MESSAGE_SYNC_OUTPUT_ENABLE);
+    } else {
+        PowerChannel::syncOutputEnable();
+    }
+}
+
 bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
     bool callTriggerAbort = false;
 
@@ -533,6 +527,12 @@ void disableOutputForAllTrackingChannels() {
     }
 
     syncOutputEnable();
+}
+
+float getPowerMinLimit(ChannelAddress channelAddress) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+    return g_slots[slotIndex]->getPowerMinLimit(subchannelIndex);
 }
 
 void clearOtpProtection(int sensor) {

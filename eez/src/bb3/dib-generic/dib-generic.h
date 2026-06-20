@@ -306,8 +306,7 @@ public:
 
     void dumpDebugVariables(int subchannelIndex, void *context) override;
 
-    // Queues output enable flags of the power channels that changed.
-    void queueOutputEnableFields();
+    void queueFields();
 
     static void printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
 
