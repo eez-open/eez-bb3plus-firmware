@@ -282,7 +282,7 @@ void PowerChannel::restoreOE() {
 ////////////////////////////////////////////////////////////////////////////////
 
 PowerChannel::PowerChannel(uint8_t slotIndex, uint8_t powerChannelIndex_, uint8_t subchannelIndex)
-    : DibChannel(dib_generic::DIB_CHANNEL_TYPE_POWER, slotIndex, subchannelIndex)
+    : DibChannel(DIB_CHANNEL_TYPE_POWER, slotIndex, subchannelIndex)
 {
     powerChannelIndex = powerChannelIndex_;
     *label = 0;

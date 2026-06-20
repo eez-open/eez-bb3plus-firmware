@@ -21,7 +21,6 @@
 #include <math.h>
 
 #include <eez/core/util.h>
-#include <bb3/dib-generic/dib-metadata.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temp_sensor.h>
 
@@ -260,14 +259,28 @@ private:
     static float getChannel5HistoryValue(uint32_t rowIndex, uint8_t columnIndex, float *max);
 };
 
+enum DibChannelType {
+    DIB_CHANNEL_TYPE_POWER = 0,
+    DIB_CHANNEL_TYPE_DIGITAL_INPUT = 1,
+    DIB_CHANNEL_TYPE_DIGITAL_OUTPUT = 2,
+    DIB_CHANNEL_TYPE_ANALOG_INPUT = 3,
+    DIB_CHANNEL_TYPE_ANALOG_OUTPUT = 4,
+    DIB_CHANNEL_TYPE_PWM_SOURCE = 5,
+    DIB_CHANNEL_TYPE_RELAY = 6,
+    DIB_CHANNEL_TYPE_ROUTE = 7,
+    DIB_CHANNEL_TYPE_TEMPERATURE = 8,
+    DIB_CHANNEL_TYPE_USER = 1000,
+};
+
+
 /// PSU channel.
 struct DibChannel {
     // Slot and subchannel index. Slot index starts from 0. Subchannel index is used in case
     // when module has multiple channels, and starts from 0.
-    dib_generic::DibChannelType channelType;
+    DibChannelType channelType;
     ChannelAddress channelAddress;
 
-    DibChannel(dib_generic::DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
+    DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
     {
         channelAddress.slotIndex = slotIndex;

@@ -29,6 +29,8 @@
 #endif
 #endif
 
+#include <eez/conf-internal.h>
+
 #include <bb3/index.h>
 
 #include <bb3/dib-dcp405/dib-dcp405.h>
@@ -39,13 +41,13 @@
 #include <bb3/dib-smx46/dib-smx46.h>
 #include <bb3/dib-mux14d/dib-mux14d.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-
 #include <bb3/gui/document.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/persist_conf.h>
+
+#include <bb3/dib-generic/dib-generic.h>
 
 #include <scpi/scpi.h>
 
