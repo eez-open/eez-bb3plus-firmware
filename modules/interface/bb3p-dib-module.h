@@ -56,8 +56,9 @@ Power channel specific section.
 */
 
 #define BB3P_POWER_FLAG_OUTPUT_OE         (1U << 0)
-#define BB3P_POWER_FLAG_OUTPUT_CURR_RANGE (1U << 1)
+#define BB3P_POWER_FLAG_OUTPUT_CURR_RANGE (1U << 1)  // 0: HI, 1: LOW
 #define BB3P_POWER_FLAG_OUTPUT_OVP_EN     (1U << 2)
+#define BB3P_POWER_FLAG_OUTPUT_RSENSE     (1U << 3)
 
 #define BB3P_POWER_FLAG_INPUT_RSENSE_ERR  (1U << 0) /* active high: set means remote sense reverse polarity error */
 #define BB3P_POWER_FLAG_INPUT_PWRGOOD     (1U << 1)
