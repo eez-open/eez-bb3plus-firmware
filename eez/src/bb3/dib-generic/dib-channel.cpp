@@ -38,12 +38,12 @@ namespace dib_generic {
 #define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 40.0f
 
 enum {
-    IO_BIT_OUT_OUTPUT_ENABLE,
-    IO_BIT_OUT_REMOTE_SENSE,
-    IO_BIT_OUT_REMOTE_PROGRAMMING,
-    IO_BIT_OUT_CURRENT_RANGE_50MA,
-    IO_BIT_OUT_CURRENT_RANGE_5A,
-    IO_BIT_OUT_OVP_ENABLE,
+    IO_BIT_OUT_OUTPUT_ENABLE, // implemented
+    IO_BIT_OUT_REMOTE_SENSE, // implemented
+    IO_BIT_OUT_REMOTE_PROGRAMMING, // implemented
+    IO_BIT_OUT_CURRENT_RANGE_50MA, // implemented
+    IO_BIT_OUT_CURRENT_RANGE_5A, // implemented
+    IO_BIT_OUT_OVP_ENABLE, // implemented
     IO_BIT_OUT_OE_UNCOUPLED_LED,
     IO_BIT_OUT_OE_COUPLED_LED
 };
@@ -204,9 +204,9 @@ void GenericPowerChannel::queueFields() {
     }
 
     if (testBit(IO_BIT_OUT_CURRENT_RANGE_50MA)) {
-        outputFlags |= BB3P_POWER_FLAG_OUTPUT_CURR_RANGE;
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_CURRENT_RANGE;
     } else {
-        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_CURR_RANGE;
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_CURRENT_RANGE;
     }
 
     if (testBit(IO_BIT_OUT_OVP_ENABLE)) {
@@ -216,11 +216,17 @@ void GenericPowerChannel::queueFields() {
     }
 
     if (testBit(IO_BIT_OUT_REMOTE_SENSE)) {
-        outputFlags |= BB3P_POWER_FLAG_OUTPUT_RSENSE;
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_REMOTE_SENSE;
     } else {
-        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_RSENSE;
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_REMOTE_SENSE;
     }
     
+    if (testBit(IO_BIT_OUT_REMOTE_PROGRAMMING)) {
+        outputFlags |= BB3P_POWER_FLAG_OUTPUT_REMOTE_PROGRAMMING;
+    } else {
+        outputFlags &= ~BB3P_POWER_FLAG_OUTPUT_REMOTE_PROGRAMMING;
+    }
+
     // TODO
 
     sync.setOutputFlags(outputFlags);
