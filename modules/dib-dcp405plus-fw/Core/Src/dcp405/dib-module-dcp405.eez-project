@@ -1,0 +1,289 @@
+{
+  "objID": "6666cd76-f969-5646-9e7b-e39d750cc7d9",
+  "settings": {
+    "objID": "e007d988-9fba-797d-72e9-efc33ca6d05c",
+    "general": {
+      "objID": "fd434352-2277-c4a8-e87e-e96cfcbf2305",
+      "projectVersion": "v3",
+      "projectType": "firmware",
+      "masterProject": "..\\..\\..\\..\\eez-bb3plus-cm5-firmware\\eez\\bb3-plus-firmware.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayWidth": 480,
+      "displayHeight": 272,
+      "displayBorderRadius": 0,
+      "colorBpp": "16",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "commandsProtocol": "SCPI",
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "build": {
+      "objID": "72794a43-a0fc-13c2-7eb5-67dd952141a4",
+      "configurations": [
+        {
+          "objID": "d6db62b3-646f-680e-91e4-9d27cb07462d",
+          "name": "default"
+        }
+      ],
+      "files": [
+        {
+          "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
+          "fileName": "assets.h",
+          "template": "#include <inttypes.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+        },
+        {
+          "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
+          "fileName": "assets.c",
+          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+        }
+      ],
+      "destinationFolder": ".",
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
+    "globalVariables": [
+      {
+        "objID": "e2aa7548-4c06-4b2f-8351-ca949e4b6b18",
+        "name": "module",
+        "type": "struct:$Module",
+        "defaultValue": "null",
+        "persistent": false,
+        "native": false
+      }
+    ],
+    "structures": [
+      {
+        "objID": "5f5f201c-63cd-43d4-c87e-c764dd7b9687",
+        "name": "Module",
+        "fields": []
+      }
+    ],
+    "enums": []
+  },
+  "actions": [],
+  "userPages": [
+    {
+      "objID": "df671c29-f1da-4012-80e8-b01df08b1fc5",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "id": 3,
+      "name": "settings",
+      "description": "Clear, disable and define channel's protection parameters",
+      "style": "default",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "isUsedAsUserWidget": false,
+      "dataContextOverrides": "{\n    \"slot_title_settings\": \"SMX46 #3:\"\n}",
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "dibModuleMetadata": {
+    "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
+    "moduleName": "DCP405 Sim",
+    "moduleBrand": "Envox",
+    "moduleType": "999A",
+    "moduleRevision": "0001",
+    "firmwareVersion": "0001",
+    "channels": [
+      {
+        "objID": "5daba4b4-da8f-447c-be45-71cd2aa1b138",
+        "type": "Power",
+        "CH_FEATURE_VOLT": true,
+        "CH_FEATURE_CURRENT": true,
+        "CH_FEATURE_POWER": true,
+        "CH_FEATURE_OE": true,
+        "CH_FEATURE_RPROG": true,
+        "CH_FEATURE_RPOL": true,
+        "CH_FEATURE_CURRENT_DUAL_RANGE": true,
+        "CH_FEATURE_HW_OVP": true,
+        "CH_FEATURE_COUPLING": true,
+        "U_MIN": 0,
+        "U_DEF": 0,
+        "U_MAX": 40,
+        "U_MIN_STEP": 0.01,
+        "U_DEF_STEP": 0.1,
+        "U_MAX_STEP": 5,
+        "I_MIN": 0,
+        "I_DEF": 0,
+        "I_MAX": 5,
+        "I_MON_MIN": -5,
+        "I_MIN_STEP": 0.01,
+        "I_DEF_STEP": 0.01,
+        "I_MAX_STEP": 1,
+        "I_LOW_RANGE_MAX": 0.05,
+        "U_CAL_POINTS": "0.3,38.0",
+        "U_CAL_I_SET": 0.1,
+        "I_CAL_POINTS": "0.05,4.8",
+        "I_CAL_U_SET": 30,
+        "I_LOW_RANGE_CAL_POINTS": "0.0005,0.048",
+        "I_LOW_RANGE_CAL_U_SET": 30,
+        "OVP_DEFAULT_STATE": true,
+        "OVP_MIN_DELAY": 0,
+        "OVP_DEFAULT_DELAY": 0.02,
+        "OVP_MAX_DELAY": 10,
+        "OCP_DEFAULT_STATE": false,
+        "OCP_MIN_DELAY": 0,
+        "OCP_DEFAULT_DELAY": 0.02,
+        "OCP_MAX_DELAY": 10,
+        "OPP_MIN_DELAY": 1,
+        "OPP_DEFAULT_DELAY": 10,
+        "OPP_MAX_DELAY": 300,
+        "OPP_MIN_LEVEL": 0,
+        "OPP_DEFAULT_LEVEL": 155,
+        "PTOT": 155,
+        "U_RESOLUTION": 0.005,
+        "U_RESOLUTION_DURING_CALIBRATION": 0.0001,
+        "I_RESOLUTION": 0.0005,
+        "I_RESOLUTION_DURING_CALIBRATION": 0.00001,
+        "I_LOW_RESOLUTION": 0.000005,
+        "I_LOW_RESOLUTION_DURING_CALIBRATION": 1e-7,
+        "P_RESOLUTION": 0.001,
+        "VOLTAGE_GND_OFFSET": 0.8267,
+        "CURRENT_GND_OFFSET": 0.1042,
+        "CALIBRATION_DATA_TOLERANCE_PERCENT": 15,
+        "CALIBRATION_MID_TOLERANCE_PERCENT": 1,
+        "MON_REFRESH_RATE_MS": 250,
+        "U_RAMP_DURATION_MIN_VALUE": 0.002,
+        "OCP_TRIP_LEVEL_PERCENT": 99.9,
+        "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE": 0.0005,
+        "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE": 0.000005
+      }
+    ]
+  },
+  "bitmaps": [],
+  "colors": [
+    {
+      "objID": "a4771d1c-1385-aa2a-51c3-422528b3a556",
+      "name": "background"
+    },
+    {
+      "objID": "35893de2-9ed1-3de9-f2ac-785807351a6c",
+      "name": "text"
+    },
+    {
+      "objID": "b7cea4e2-7b78-5459-21d6-ff7734fe9e94",
+      "name": "text_inactive"
+    },
+    {
+      "objID": "0a0636ab-7489-1cfb-8c54-784b2ed42d94",
+      "name": "dark_text"
+    },
+    {
+      "objID": "05234ece-86d1-04fb-3009-b724ffbd9a1b",
+      "name": "border"
+    },
+    {
+      "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
+      "id": 1,
+      "name": "backdrop"
+    },
+    {
+      "objID": "db4b6da8-21e6-b7bd-95cd-2b61dcbc9e9d",
+      "name": "active_background"
+    },
+    {
+      "objID": "a37e158b-0380-1bf9-b572-f354f374c198",
+      "name": "button_text"
+    },
+    {
+      "objID": "5e24822a-e190-e8b9-e7f1-ea39987b80c5",
+      "name": "button_background"
+    },
+    {
+      "objID": "657d42f2-508a-7090-11b3-693f576d96b6",
+      "name": "button_active_background"
+    },
+    {
+      "objID": "8fe0ea1b-eb68-6a91-a6c4-f4427571b564",
+      "name": "button_border"
+    },
+    {
+      "objID": "4648650f-15ca-df51-1b6e-57cd4a95c54f",
+      "name": "button_disabled_text"
+    },
+    {
+      "objID": "de66d0d9-e90e-73f4-06ed-29f197c750df",
+      "name": "button_disabled_background"
+    },
+    {
+      "objID": "339bd2cf-9a53-e360-3101-39f575c9ed30",
+      "name": "button_disabled_border"
+    },
+    {
+      "objID": "6dad7c6c-eb09-0f5d-ac1b-65b889f303bb",
+      "name": "error"
+    },
+    {
+      "objID": "fd1d3927-8215-fff3-e85c-e67b16910e20",
+      "name": "switch_widget_color"
+    },
+    {
+      "objID": "0733aeec-61d9-7f52-b7ed-af735aeb9c7f",
+      "name": "switch_widget_background_on"
+    },
+    {
+      "objID": "fee3a4bd-067a-2cb7-b906-97647e6f43c7",
+      "name": "switch_widget_background_off"
+    },
+    {
+      "objID": "7405fd2a-591b-3706-0b86-273fe8bde2d3",
+      "name": "switch_widget_border"
+    },
+    {
+      "objID": "ae2638c7-0dd8-aa2b-92c8-5225a7dc9b82",
+      "name": "slider_widget_color"
+    },
+    {
+      "objID": "263fed03-56a3-c3ec-96e2-27df4d83738e",
+      "name": "slider_widget_background"
+    },
+    {
+      "objID": "af79967b-6c54-88f2-85d2-9a51e24290c0",
+      "name": "drop_down_list_color"
+    },
+    {
+      "objID": "ca74695b-dbe9-7420-549a-3e65ff05b8fb",
+      "name": "drop_down_list_color_disabled"
+    },
+    {
+      "objID": "86bc879e-8caa-be4a-e81d-047e83482499",
+      "name": "drop_down_list_background"
+    },
+    {
+      "objID": "8c3cc8a6-dd01-66e8-4246-df58ca7ad3f3",
+      "name": "drop_down_list_border"
+    },
+    {
+      "objID": "ec09e8d8-3a03-dbc0-a0c7-81dcc2fbabbf",
+      "name": "drop_down_list_active_background"
+    }
+  ],
+  "themes": []
+}
