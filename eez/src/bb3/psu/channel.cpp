@@ -1420,7 +1420,7 @@ void PowerChannel::enableAutoSelectCurrentRange(bool enable) {
 }
 
 float PowerChannel::getDualRangeMax() {
-    return flags.currentCurrentRange == CURRENT_RANGE_LOW ? (params.I_MAX / 100) : params.I_MAX;
+    return flags.currentCurrentRange == CURRENT_RANGE_LOW ? params.I_LOW_RANGE_MAX : params.I_MAX;
 }
 
 void PowerChannel::setCurrentRange(uint8_t currentCurrentRange) {

@@ -71,20 +71,29 @@ void PowerChannelSync::setOutputFlags(uint8_t outputFlags) {
     }
 }
 
-bool PowerChannelSync::isVoltageRampActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP; }
-bool PowerChannelSync::isVoltageWaveformActive() { return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
+bool PowerChannelSync::isVoltageRampActive() { 
+    return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP; 
+}
+
+bool PowerChannelSync::isVoltageWaveformActive() { 
+    return m_uOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; 
+};
+
 void PowerChannelSync::setVoltage(float volt) {
     uint32_t voltDac = (uint32_t)eez::remap(volt, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
     setDacVoltage(voltDac);
 }
+
 void PowerChannelSync::setDacVoltage(uint32_t volt_dac) {
     printf("%d: volt %d\n", dibSyncCnt, (int)volt_dac);
     setFixedOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, volt_dac);
 }
+
 void PowerChannelSync::setVoltageRamp(float delay, float duration, float triggerLevel) {
     uint32_t voltDac = (uint32_t)(uint32_t)eez::remap(triggerLevel, channel.params.U_MIN, (float)channel.params.DAC_MIN, channel.params.U_MAX, (float)channel.params.DAC_MAX);
     setRampOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, delay, duration, voltDac);
 }
+
 void PowerChannelSync::setVoltageWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
     // DCP405+ (like the BB3+ software function generator) evaluates every
     // waveform as offset_dac + amplitude_dac * f(phi) / 2. DC has f(phi) == 0,
@@ -101,20 +110,29 @@ void PowerChannelSync::setVoltageWaveform(eez::function_generator::Waveform wave
     setWaveformOutputValue(BB3P_FIELD_TAG_POWER_U_OUTPUT, m_uOutputValue, waveform, frequency, phaseShift, amplitudeDac, offsetDac, dutyCycle);
 }
 
-bool PowerChannelSync::isCurrentRampActive() { return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP; }
-bool PowerChannelSync::isCurrentWaveformActive() { return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM; };
+bool PowerChannelSync::isCurrentRampActive() {
+    return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_RAMP;
+}
+
+bool PowerChannelSync::isCurrentWaveformActive() {
+    return m_iOutputValue.mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
+};
+
 void PowerChannelSync::setCurrent(float curr) {
     uint32_t currDac = (uint32_t)eez::remap(curr, channel.params.I_MIN, (float)channel.params.DAC_MIN, channel.getDualRangeMax(), (float)channel.params.DAC_MAX);
     setDacCurrent(currDac);
 }
+
 void PowerChannelSync::setDacCurrent(uint32_t curr_dac) {
     printf("%d: curr %d\n", dibSyncCnt, (int)curr_dac);
     setFixedOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, curr_dac);
 }
+
 void PowerChannelSync::setCurrentRamp(float delay, float duration, float triggerLevel) {
     uint32_t currDac = (uint32_t)eez::remap(triggerLevel, channel.params.I_MIN, (float)channel.params.DAC_MIN, channel.getDualRangeMax(), (float)channel.params.DAC_MAX);
     setRampOutputValue(BB3P_FIELD_TAG_POWER_I_OUTPUT, m_iOutputValue, delay, duration, currDac);
 }
+
 void PowerChannelSync::setCurrentWaveform(eez::function_generator::Waveform waveform, float frequency, float phaseShift, float amplitude, float offset, float dutyCycle) {
     // See the comment in setVoltageWaveform: DC's absolute level travels as
     // the offset (with amplitude 0), matching how the formula is evaluated.
