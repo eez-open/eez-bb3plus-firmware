@@ -501,6 +501,8 @@ void assignValue(FlowState *flowState, int componentIndex, Value &dstValue, cons
 #else
 		setVar(dstValue.getInt(), srcValue);
 #endif
+	}  else if (dstValue.getType() == VALUE_TYPE_DIB_FIELD) {
+		flow::setDibFieldHook(dstValue.getUInt32(), srcValue);
 	} else {
 		Value *pDstValue;
         uint32_t dstValueType = VALUE_TYPE_UNDEFINED;

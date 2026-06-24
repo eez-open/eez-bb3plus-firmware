@@ -323,7 +323,7 @@ struct Value {
     }
 
     bool isIndirectValueType() const {
-        return type == VALUE_TYPE_VALUE_PTR || type == VALUE_TYPE_NATIVE_VARIABLE || type == VALUE_TYPE_ARRAY_ELEMENT_VALUE || type == VALUE_TYPE_JSON_MEMBER_VALUE || type == VALUE_TYPE_PROPERTY_REF;
+        return type == VALUE_TYPE_VALUE_PTR || type == VALUE_TYPE_NATIVE_VARIABLE || type == VALUE_TYPE_DIB_FIELD || type == VALUE_TYPE_ARRAY_ELEMENT_VALUE || type == VALUE_TYPE_JSON_MEMBER_VALUE || type == VALUE_TYPE_PROPERTY_REF;
     }
 
     Value getValue() const;
@@ -678,6 +678,10 @@ namespace flow {
 }
 #endif
 
+namespace flow {
+    extern Value (*getDibFieldHook)(uint32_t dibFieldId);
+}
+
 inline Value Value::getValue() const {
     if (type == VALUE_TYPE_VALUE_PTR) {
         return pValueValue->getValue();
@@ -689,6 +693,10 @@ inline Value Value::getValue() const {
 #else
         return getVar(int32Value);
 #endif
+    }
+    if (type == VALUE_TYPE_DIB_FIELD) {
+        using namespace flow;
+        return getDibFieldHook(uint32Value);
     }
     if (type == VALUE_TYPE_ARRAY_ELEMENT_VALUE) {
         auto arrayElementValue = (ArrayElementValue *)refValue;

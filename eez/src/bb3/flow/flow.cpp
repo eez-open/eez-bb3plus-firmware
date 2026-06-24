@@ -23,6 +23,12 @@
 #include <eez/flow/flow.h>
 
 namespace eez {
+
+namespace dib_generic {
+extern Value getDibField(uint32_t dibFieldId);
+extern void setDibField(uint32_t dibFieldId, const Value &sourceValue);
+}
+
 namespace flow {
 
 void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay);
@@ -51,6 +57,9 @@ void init() {
     writeDebuggerBufferHook = writeDebuggerBuffer;
     finishToDebuggerMessageHook = finishToDebuggerMessage;
     onDebuggerInputAvailableHook = onDebuggerInputAvailable;
+
+    getDibFieldHook = dib_generic::getDibField;
+    setDibFieldHook = dib_generic::setDibField;
 }
 
 } // namespace flow

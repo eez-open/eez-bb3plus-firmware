@@ -267,6 +267,8 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             }
         } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
+        } else if (tag >= BB3P_CUSTOM_FIELD_TAG_START) {
+            module->onCustomFieldReceived(tag, rxFrame + pos, length);
         }
 
         pos += length;

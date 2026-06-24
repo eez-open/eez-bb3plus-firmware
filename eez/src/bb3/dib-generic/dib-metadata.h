@@ -126,6 +126,21 @@ struct PWMSourceChannelMetadata : public DibChannelMetadata {
     float MAX_FREQUENCY;
 };
 
+enum {
+    DIB_FIELD_DIRECTION_INPUT,
+    DIB_FIELD_DIRECTION_OUTPUT,
+    DIB_FIELD_DIRECTION_INPUT_OUTPUT
+};
+
+struct DibCustomFieldsMetadata {
+    uint8_t valueType;
+    uint8_t direction;
+    uint16_t reserved;
+    uint32_t offset;
+    uint32_t size;
+    AssetsPtr<const char> name;
+};
+
 struct Metadata {
     uint16_t version;
     uint16_t moduleType;
@@ -134,6 +149,7 @@ struct Metadata {
     AssetsPtr<const char> moduleName;
     AssetsPtr<const char> moduleBrand;
     ListOfAssetsPtr<DibChannelMetadata> channels;
+    ListOfAssetsPtr<DibCustomFieldsMetadata> customFields;
 };
 
 } // namespace dib_generic

@@ -42,6 +42,9 @@ struct GenericModule : public Module {
     psu::DibChannel **channels;
     unsigned numChannels;
 
+    uint8_t *customFields;
+    unsigned customFieldsSize;
+
 public:
     GenericModule();
 
@@ -307,6 +310,9 @@ public:
     void dumpDebugVariables(int subchannelIndex, void *context) override;
 
     void queueFields();
+    Value getDibField(int fieldIndex);
+    void setDibField(int fieldIndex, const Value &sourceValue);
+    void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
 
     static void printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
 
@@ -320,6 +326,8 @@ public:
     static void printFloatList(const char *name, const ListOfFundamentalType<float> &list);
 };
 
+Value getDibField(uint32_t dibFieldId);
+void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 
 } // namespace dib_generic
 } // namespace eez

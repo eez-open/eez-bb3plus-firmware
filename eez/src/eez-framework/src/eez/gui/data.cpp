@@ -25,6 +25,7 @@
 #include <eez/core/util.h>
 
 #include <eez/gui/gui.h>
+#include <eez/flow/flow.h>
 
 namespace eez {
 namespace gui {

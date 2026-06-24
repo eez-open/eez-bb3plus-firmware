@@ -88,6 +88,8 @@ GenericModule::GenericModule() {
 
     channels = nullptr;
     numChannels = 0;
+
+    customFieldsSize = 0;
 }
 
 void GenericModule::boot() {
@@ -117,6 +119,27 @@ void GenericModule::boot() {
         printf("Firmware version: %04x\n", (int)metadata->firmwareVersion);
         printf("Module name: %s\n", (const char *)metadata->moduleName);
         printf("Module brand: %s\n", (const char *)metadata->moduleBrand);
+
+        customFieldsSize = 0;
+        printf("Custom fields: %d\n", (int)metadata->customFields.count);
+        for (uint32_t i = 0; i < metadata->customFields.count; i++) {
+            DibCustomFieldsMetadata *customField = metadata->customFields[i];
+            const char *direction =
+                customField->direction == DIB_FIELD_DIRECTION_INPUT ? "INPUT" :
+                customField->direction == DIB_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
+                customField->direction == DIB_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
+                "UNKNOWN";
+            printf("\t%s: value_type=%d, direction=%s, offset=%u, size=%u\n",
+                (const char *)customField->name,
+                (int)customField->valueType,
+                direction,
+                (unsigned)customField->offset,
+                (unsigned)customField->size);
+
+            customFieldsSize += customField->size;
+        }
+
+        customFields = (uint8_t *)alloc(customFieldsSize, 0x2ab157c8);
 
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
@@ -171,6 +194,8 @@ void GenericModule::boot() {
 
             channels[i] = channel;
         }
+
+        assets->reserved = slotIndex;
 
         eez::flow::start(assets);
     }
@@ -347,6 +372,90 @@ void GenericModule::queueFields() {
     for (uint32_t i = 0; i < numChannels; i++) {
         channels[i]->queueFields();
     }
+}
+
+Value GenericModule::getDibField(int fieldIndex) {
+    if (!assets) {
+        printf("GenericModule::getDibField: slot %d has no assets\n", (int)slotIndex);
+        return Value();
+    }
+
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
+        printf("GenericModule::getDibField: slot %d, invalid field index %d (num custom fields: %d)\n",
+            (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
+        return Value();
+    }
+
+    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+
+    if (customField->valueType == VALUE_TYPE_FLOAT) {
+        float value;
+        memcpy(&value, customFields + customField->offset, sizeof(float));
+        return Value(value, VALUE_TYPE_FLOAT);
+    }
+
+    printf("GenericModule::getDibField: slot %d, field %d (%s), unsupported value type %d\n",
+        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
+    return Value();
+}
+
+void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
+    if (!assets) {
+        printf("GenericModule::setDibField: slot %d has no assets\n", (int)slotIndex);
+        return;
+    }
+
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
+        printf("GenericModule::setDibField: slot %d, invalid field index %d (num custom fields: %d)\n",
+            (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
+        return;
+    }
+
+    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+
+    if (customField->valueType == VALUE_TYPE_FLOAT) {
+        float value = sourceValue.toFloat();
+        memcpy(customFields + customField->offset, &value, sizeof(float));
+
+        comm.queueField(BB3P_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, customFields + customField->offset, customField->size);
+        return;
+    }
+
+    printf("GenericModule::setDibField: slot %d, field %d (%s), unsupported value type %d\n",
+        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
+}
+
+void GenericModule::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
+    if (!assets) {
+        printf("GenericModule::onCustomFieldReceived: slot %d has no assets\n", (int)slotIndex);
+        return;
+    }
+
+    int fieldIndex = tag - BB3P_CUSTOM_FIELD_TAG_START;
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
+        printf("GenericModule::onCustomFieldReceived: slot %d, invalid tag %d, field index %d (num custom fields: %d)\n",
+            (int)slotIndex, (int)tag, fieldIndex, (int)metadata->customFields.count);
+        return;
+    }
+
+    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+
+    if (customField->size != value_length) {
+        printf("GenericModule::onCustomFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
+            (int)slotIndex, fieldIndex, (const char *)customField->name, (unsigned)value_length, (unsigned)customField->size);
+        return;
+    }
+
+    if (customField->valueType == VALUE_TYPE_FLOAT) {
+        memcpy(customFields + customField->offset, value, value_length);
+        return;
+    }
+
+    printf("GenericModule::onCustomFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
+        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
 }
 
 void GenericModule::printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
@@ -3217,6 +3326,19 @@ void sendDibSync(bool *sendDibSyncToSlots) {
     dibSyncCnt++;
 }
 
+Value getDibField(uint32_t dibFieldId) {
+    uint16_t slotIndex = dibFieldId >> 16;
+    GenericModule *module = (GenericModule *)g_slots[slotIndex];
+    uint16_t fieldIndex = dibFieldId & 0xFFFF;
+    return module->getDibField(fieldIndex);
+}
+
+void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
+    uint16_t slotIndex = dibFieldId >> 16;
+    GenericModule *module = (GenericModule *)g_slots[slotIndex];
+    uint16_t fieldIndex = dibFieldId & 0xFFFF;
+    module->setDibField(fieldIndex, sourceValue);
+}
 
 } // namespace dib_generic
 } // namespace eez
