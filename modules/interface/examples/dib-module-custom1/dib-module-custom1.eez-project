@@ -34,13 +34,13 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "src/gui/document.h",
-          "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "fileName": "src/assets.h",
+          "template": "#include <stdint.h>\n\n#include \"../../../bb3p-dib-module.h\"\n\n//${eez-studio DIB_MODULE_FIELD_TAGS}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "src/gui/document.c",
-          "template": "#include \"document.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+          "fileName": "src/assets.c",
+          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         }
       ],
       "destinationFolder": ".",
@@ -59,8 +59,44 @@
   },
   "variables": {
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
-    "globalVariables": [],
-    "structures": [],
+    "globalVariables": [
+      {
+        "objID": "8eaaa8e1-e4be-4742-e34b-028559fb78a3",
+        "name": "var1",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": true,
+        "native": false,
+        "dibField": "input"
+      },
+      {
+        "objID": "e1558c66-a6e9-49fc-8211-f72e068d1080",
+        "name": "var2",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "dibField": "output"
+      }
+    ],
+    "structures": [
+      {
+        "objID": "57757c03-b55f-4565-d4e7-b875b4a3a0a1",
+        "name": "Module",
+        "fields": [
+          {
+            "objID": "8e7620ed-b802-41e0-afe5-361564f69ea7",
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "objID": "e855d8f2-dc5e-4a1e-d747-6a7fca231413",
+            "name": "brand",
+            "type": "string"
+          }
+        ]
+      }
+    ],
     "enums": []
   },
   "actions": [],
@@ -241,7 +277,7 @@
               "type": "Text",
               "left": 0,
               "top": 0,
-              "width": 172,
+              "width": 164,
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
@@ -447,6 +483,55 @@
           "scpi": "volt = VOLT?",
           "timeout": "1000",
           "delay": "0"
+        },
+        {
+          "objID": "7c758791-fb20-4d4e-e0ed-168cf9b25ddd",
+          "type": "TextWidget",
+          "left": 0,
+          "top": 247,
+          "width": 256,
+          "height": 45,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "var2",
+          "style": {
+            "objID": "b584d69f-b5fa-4845-89c4-e875b06c4401",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "7ad2b0f3-91dd-4c7d-96e8-28cfe1e9ad91",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
+        },
+        {
+          "objID": "964b330f-7f4a-4538-9314-5db035956239",
+          "type": "InputEmbeddedWidget",
+          "left": 0,
+          "top": 194,
+          "width": 256,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "var1",
+          "style": {
+            "objID": "1397442e-1851-4fcb-b155-373690652aa7",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "0",
+          "max": "100",
+          "precision": "0.1",
+          "unit": "\"V\""
         }
       ],
       "connectionLines": [
@@ -534,7 +619,27 @@
     "moduleType": "9999",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "channels": []
+    "channels": [],
+    "moduleDataItems": [
+      {
+        "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
+        "name": "voltage",
+        "type": "float",
+        "direction": "input"
+      },
+      {
+        "objID": "3013241a-a5b7-4fbb-8f39-d424c0e58144",
+        "name": "resistance",
+        "type": "float",
+        "direction": "output"
+      },
+      {
+        "objID": "88cfef02-a6cd-4aa8-fb01-9120e3d22f2b",
+        "name": "current",
+        "type": "float",
+        "direction": "input"
+      }
+    ]
   },
   "bitmaps": [],
   "colors": [

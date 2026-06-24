@@ -34,13 +34,13 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "src/gui/document.h",
-          "template": "#include <stdint.h>\n\n//${eez-studio GUI_PAGES_ENUM}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "fileName": "src/assets.h",
+          "template": "#include <stdint.h>\n\n#include \"../../../bb3p-dib-module.h\"\n\n//${eez-studio DIB_MODULE_FIELD_TAGS}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "src/gui/document.c",
-          "template": "#include \"document.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+          "fileName": "src/assets.c",
+          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         }
       ],
       "destinationFolder": ".",
@@ -160,7 +160,8 @@
         "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE": 0.0005,
         "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE": 0.000005
       }
-    ]
+    ],
+    "moduleDataItems": []
   },
   "bitmaps": [],
   "colors": [

@@ -6,7 +6,7 @@
 
 #include "scpi-def.h"
 
-#include "gui/document.h"
+#include "assets.h"
 
 static scpi_result_t DMM_MeasureVoltageDcQ(scpi_t * context) {
     scpi_number_t param1, param2;

@@ -12,7 +12,7 @@
 
 #include "scpi-def.h"
 
-#include "gui/document.h"
+#include "assets.h"
 #include "cmsis_os2.h"
 
 #include "../../../bb3p-dib-module.h"
@@ -312,9 +312,6 @@ static int32_t to_mon(float value, float full_scale) {
 Fields exchange.
 */
 
-// Handles fields (tag, length, data) received in the current frame.
-// Returns 1 if BB3+ requested assets. If DIB_SYNC is received, *dib_sync is
-// set to 1 and *dib_sync_seq to its sequence number.
 static int on_frame_received(module_context_t *module_context, uint32_t now, int *dib_sync, uint32_t *dib_sync_seq) {
     const uint8_t *frame = module_context->frame_in;
     uint32_t frame_length = (uint32_t)module_context->frame_length;
@@ -378,8 +375,6 @@ static void put_channel_field(module_context_t *module_context, uint16_t tag, co
     module_context->frame_pos += (int)(FIELD_HEADER_SIZE + length);
 }
 
-// Puts DIB_SYNC_ACK (module field, i.e. without channel index) in the current
-// frame, the field is dropped if it doesn't fit.
 static void put_dib_sync_ack(module_context_t *module_context, uint32_t seq) {
     uint16_t tag = BB3P_FIELD_TAG_DIB_SYNC_ACK;
     uint32_t length = sizeof(seq);
@@ -404,7 +399,7 @@ static void send_power_channel_state(module_context_t *module_context, uint32_t 
     channel->u.dac = evaluate_output(&channel->u, now);
     channel->i.dac = evaluate_output(&channel->i, now);
 
-    float i_max = (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_CURR_RANGE) ? I_MAX_LOW_RANGE : I_MAX;
+    float i_max = (channel->flags_output & BB3P_POWER_FLAG_OUTPUT_CURRENT_RANGE) ? I_MAX_LOW_RANGE : I_MAX;
     float u_set = channel->u.dac * U_MAX / DAC_MAX;
     float i_set = channel->i.dac * i_max / DAC_MAX;
 
@@ -443,13 +438,6 @@ static void send_power_channel_state(module_context_t *module_context, uint32_t 
 static void module_thread(void *argument) {
     module_context_t *module_context = (module_context_t *)argument;
 
-    // Every frame received from BB3+ is answered with the current power
-    // channel state. When BB3+ requests assets (empty assets field in the
-    // received frame) the answer is empty and the assets are sent starting in
-    // the following frame. DIB_SYNC is acknowledged in the answer to the frame
-    // it was received in, all the fields before it are already handled then.
-    // TODO: integrate SCPI
-    // SCPI_Input(module_context->scpi_context, (const char *)module_context->frame_in, module_context->frame_length);
     while (wait_frame(module_context)) {
         uint32_t now = osKernelGetTickCount();
 
