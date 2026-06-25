@@ -1770,6 +1770,16 @@ void data_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
+void data_channel_refresh_rate(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    PowerChannel *powerChannel = cursor >= 0 ? &PowerChannel::get(cursor) : (g_powerChannel ? g_powerChannel : 0);
+    if (powerChannel) {
+        value = powerChannel->params.MON_REFRESH_RATE_MS;
+    } else {
+        value = 0;
+    }
+}
+
 void data_channel_u_mon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     int iChannel = cursor >= 0 ? cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
@@ -1801,8 +1811,6 @@ void data_channel_u_mon(DataOperationEnum operation, const WidgetCursor &widgetC
         }
     } else if (operation == DATA_OPERATION_IS_BLINKING) {
         value = io_pins::isInhibited() ? 1 : 0;
-    } else if (operation == DATA_OPERATION_GET_TEXT_REFRESH_RATE) {
-        value = Value(channel_dispatcher::getChannelParams(ChannelAddress{slotIndex, subchannelIndex})->MON_REFRESH_RATE_MS, VALUE_TYPE_UINT32);
     }
 }
 
@@ -2278,6 +2286,38 @@ void data_channel_display_value1_limit(DataOperationEnum operation, const Widget
     }
 }
 
+void data_channel_display_value1_min(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    PowerChannel *powerChannel = cursor >= 0 ? &PowerChannel::get(cursor) : (g_powerChannel ? g_powerChannel : 0);
+    if (powerChannel) {
+        DisplayValue displayValues[2];
+        channel_dispatcher::getDisplayValues(powerChannel->channelAddress, displayValues);
+        if (displayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
+            value = MakeValue(channel_dispatcher::getUMin(powerChannel->channelAddress), UNIT_VOLT);
+        } else if (displayValues[0].type == DISPLAY_VALUE_CURRENT) {
+            value = MakeValue(channel_dispatcher::getIMin(powerChannel->channelAddress), UNIT_AMPER);
+        } else if (displayValues[0].type == DISPLAY_VALUE_POWER) {
+            value = MakeValue(0, UNIT_WATT);
+        }
+    }
+}
+
+void data_channel_display_value1_max(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    PowerChannel *powerChannel = cursor >= 0 ? &PowerChannel::get(cursor) : (g_powerChannel ? g_powerChannel : 0);
+    if (powerChannel) {
+        DisplayValue displayValues[2];
+        channel_dispatcher::getDisplayValues(powerChannel->channelAddress, displayValues);
+        if (displayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
+            value = MakeValue(channel_dispatcher::getUMax(powerChannel->channelAddress), UNIT_VOLT);
+        } else if (displayValues[0].type == DISPLAY_VALUE_CURRENT) {
+            value = MakeValue(channel_dispatcher::getIMax(powerChannel->channelAddress), UNIT_AMPER);
+        } else if (displayValues[0].type == DISPLAY_VALUE_POWER) {
+            value = MakeValue(channel_dispatcher::getPowerMaxLimit(powerChannel->channelAddress), UNIT_WATT);
+        }
+    }
+}
+
 void data_channel_display_value2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     int iChannel = cursor >= 0 ? cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
@@ -2338,6 +2378,37 @@ void data_channel_display_value2_limit(DataOperationEnum operation, const Widget
     }
 }
 
+void data_channel_display_value2_min(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    PowerChannel *powerChannel = cursor >= 0 ? &PowerChannel::get(cursor) : (g_powerChannel ? g_powerChannel : 0);
+    if (powerChannel) {
+        DisplayValue displayValues[2];
+        channel_dispatcher::getDisplayValues(powerChannel->channelAddress, displayValues);
+        if (displayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
+            value = MakeValue(channel_dispatcher::getUMin(powerChannel->channelAddress), UNIT_VOLT);
+        } else if (displayValues[1].type == DISPLAY_VALUE_CURRENT) {
+            value = MakeValue(channel_dispatcher::getIMin(powerChannel->channelAddress), UNIT_AMPER);
+        } else if (displayValues[1].type == DISPLAY_VALUE_POWER) {
+            value = MakeValue(0, UNIT_WATT);
+        }
+    }
+}
+
+void data_channel_display_value2_max(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    PowerChannel *powerChannel = cursor >= 0 ? &PowerChannel::get(cursor) : (g_powerChannel ? g_powerChannel : 0);
+    if (powerChannel) {
+        DisplayValue displayValues[2];
+        channel_dispatcher::getDisplayValues(powerChannel->channelAddress, displayValues);
+        if (displayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
+            value = MakeValue(channel_dispatcher::getUMax(powerChannel->channelAddress), UNIT_VOLT);
+        } else if (displayValues[1].type == DISPLAY_VALUE_CURRENT) {
+            value = MakeValue(channel_dispatcher::getIMax(powerChannel->channelAddress), UNIT_AMPER);
+        } else if (displayValues[1].type == DISPLAY_VALUE_POWER) {
+            value = MakeValue(channel_dispatcher::getPowerMaxLimit(powerChannel->channelAddress), UNIT_WATT);
+        }
+    }
+}
 void data_channel_display_value3(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     int iChannel = cursor >= 0 ? cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);

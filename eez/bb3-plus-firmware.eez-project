@@ -3752,6 +3752,46 @@
         "defaultValue": "0",
         "persistent": false,
         "native": true
+      },
+      {
+        "objID": "aebf96bb-bc2a-4eba-8e88-875f4742bff0",
+        "name": "channel_refresh_rate",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "7f915d59-04fa-4f4d-b9f0-c9ad2a18b49f",
+        "name": "channel_display_value1_min",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "3cc95e29-61f2-4714-ca1e-d0070ac365c4",
+        "name": "channel_display_value1_max",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "ac791e35-6969-4067-c9b8-201a6a56dd7d",
+        "name": "channel_display_value2_min",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "5a255666-75c9-48e9-df53-a93f2e0edb10",
+        "name": "channel_display_value2_max",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true
       }
     ],
     "structures": [
@@ -24145,7 +24185,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 0,
-                              "refreshRate": ""
+                              "refreshRate": "channel_refresh_rate"
                             }
                           ]
                         }
@@ -26261,7 +26301,7 @@
                             "childStyles": []
                           },
                           "displayOption": 0,
-                          "refreshRate": ""
+                          "refreshRate": "channel_refresh_rate"
                         }
                       ]
                     }
@@ -27584,7 +27624,7 @@
                             "childStyles": []
                           },
                           "displayOption": 0,
-                          "refreshRate": ""
+                          "refreshRate": "channel_refresh_rate"
                         }
                       ]
                     }
@@ -80259,7 +80299,7 @@
                     "childStyles": []
                   },
                   "displayOption": 1,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 },
                 {
                   "objID": "9805d275-4e87-416a-f119-476494f9fbb2",
@@ -80287,7 +80327,7 @@
                     "childStyles": []
                   },
                   "displayOption": 4,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 },
                 {
                   "objID": "39a09ee8-463d-419a-fd78-9e6157c5c4c9",
@@ -80314,7 +80354,7 @@
                     "childStyles": []
                   },
                   "displayOption": 3,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -80363,7 +80403,7 @@
                     "childStyles": []
                   },
                   "displayOption": 1,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 },
                 {
                   "objID": "00111657-814a-4b66-ef09-7ba2bb5cf52b",
@@ -80391,7 +80431,7 @@
                     "childStyles": []
                   },
                   "displayOption": 4,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 },
                 {
                   "objID": "7550f8ce-6537-4dc7-8ae5-931fe7fcb8bd",
@@ -80418,7 +80458,7 @@
                     "childStyles": []
                   },
                   "displayOption": 3,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -80452,7 +80492,7 @@
             "childStyles": []
           },
           "displayOption": 0,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "346498d2-92ad-420a-b112-e9d0afee0196",
@@ -80667,9 +80707,9 @@
                 "conditionalStyles": [],
                 "childStyles": []
               },
-              "min": "0",
-              "max": "100",
-              "refreshRate": "250"
+              "min": "channel_display_value1_min",
+              "max": "channel_display_value1_max",
+              "refreshRate": "channel_refresh_rate"
             },
             {
               "objID": "a052b76d-d7e6-4fa0-e886-1b796756ff84",
@@ -80711,9 +80751,9 @@
                 "conditionalStyles": [],
                 "childStyles": []
               },
-              "min": "0",
-              "max": "100",
-              "refreshRate": "250"
+              "min": "channel_display_value2_min",
+              "max": "channel_display_value2_max",
+              "refreshRate": "channel_refresh_rate"
             }
           ],
           "layout": "static"
@@ -80744,7 +80784,7 @@
             "childStyles": []
           },
           "displayOption": 0,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "466460bc-e6d2-4b96-a92b-6715f6e23375",
@@ -81188,7 +81228,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -81265,7 +81305,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -81857,9 +81897,9 @@
                 "conditionalStyles": [],
                 "childStyles": []
               },
-              "min": "0",
-              "max": "100",
-              "refreshRate": "250"
+              "min": "channel_display_value1_min",
+              "max": "channel_display_value1_max",
+              "refreshRate": "channel_refresh_rate"
             },
             {
               "objID": "d29cf5c2-5768-4578-b9c5-8b4a518a5156",
@@ -81901,9 +81941,9 @@
                 "conditionalStyles": [],
                 "childStyles": []
               },
-              "min": "0",
-              "max": "100",
-              "refreshRate": "250"
+              "min": "channel_display_value2_min",
+              "max": "channel_display_value2_max",
+              "refreshRate": "channel_refresh_rate"
             }
           ],
           "layout": "static"
@@ -82089,7 +82129,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 },
                 {
                   "objID": "56e3c1d1-4dc6-4fc8-f7b0-b6f4e8eeb251",
@@ -82116,7 +82156,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -82403,7 +82443,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -82480,7 +82520,7 @@
                     "childStyles": []
                   },
                   "displayOption": 0,
-                  "refreshRate": "0"
+                  "refreshRate": "channel_refresh_rate"
                 }
               ],
               "layout": "static"
@@ -83322,7 +83362,7 @@
                         "childStyles": []
                       },
                       "displayOption": 0,
-                      "refreshRate": "0"
+                      "refreshRate": "channel_refresh_rate"
                     }
                   ],
                   "layout": "static"
@@ -83399,7 +83439,7 @@
                         "childStyles": []
                       },
                       "displayOption": 0,
-                      "refreshRate": "0"
+                      "refreshRate": "channel_refresh_rate"
                     }
                   ],
                   "layout": "static"
@@ -83515,7 +83555,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 1,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "483cc6fb-a579-4d6e-9bd3-baf02c6fc937",
@@ -83543,7 +83583,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 4,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "6b93a29e-2b9f-49f3-94a6-32171e956a14",
@@ -83571,7 +83611,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 3,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             }
                           ],
                           "layout": "static"
@@ -83621,7 +83661,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 1,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "290166f8-8577-4dd5-c4d3-bff50ff47702",
@@ -83649,7 +83689,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 4,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "0d2c7b8d-e3f1-4f12-9874-4fe4e4d83149",
@@ -83676,7 +83716,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 3,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             }
                           ],
                           "layout": "static"
@@ -83726,7 +83766,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 1,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "82ed91ed-234b-4d4b-9f33-565565fff304",
@@ -83754,7 +83794,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 4,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             },
                             {
                               "objID": "24b229b1-b586-4311-b357-a44a462860e7",
@@ -83782,7 +83822,7 @@
                                 "childStyles": []
                               },
                               "displayOption": 3,
-                              "refreshRate": "0"
+                              "refreshRate": "channel_refresh_rate"
                             }
                           ],
                           "layout": "static"
@@ -83939,9 +83979,9 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
-                          "min": "0",
-                          "max": "100",
-                          "refreshRate": "250"
+                          "min": "channel_display_value1_min",
+                          "max": "channel_display_value1_max",
+                          "refreshRate": "channel_refresh_rate"
                         },
                         {
                           "objID": "5d9f70d0-e539-4bb8-b8bb-44d83d49a969",
@@ -84011,9 +84051,9 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
-                          "min": "0",
-                          "max": "100",
-                          "refreshRate": "250"
+                          "min": "channel_display_value2_min",
+                          "max": "channel_display_value2_max",
+                          "refreshRate": "channel_refresh_rate"
                         },
                         {
                           "objID": "3c6f11aa-fd6c-487d-d2ad-f8d9ce5820f9",
@@ -85952,7 +85992,7 @@
             "childStyles": []
           },
           "displayOption": 1,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "8e70ee5e-a226-4268-fa53-c99ba5d2af9d",
@@ -85982,7 +86022,7 @@
             "childStyles": []
           },
           "displayOption": 4,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "abe558f3-0346-4256-eacf-df9acc19fc0a",
@@ -86011,7 +86051,7 @@
             "childStyles": []
           },
           "displayOption": 3,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         }
       ],
       "connectionLines": [],
@@ -86056,7 +86096,7 @@
             "childStyles": []
           },
           "displayOption": 1,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "8103903c-7140-4110-e5dd-4a0e202f743f",
@@ -86085,7 +86125,7 @@
             "childStyles": []
           },
           "displayOption": 4,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         },
         {
           "objID": "9cba9254-e6ac-4518-f2f8-6a143bc9e7e7",
@@ -86113,7 +86153,7 @@
             "childStyles": []
           },
           "displayOption": 3,
-          "refreshRate": "0"
+          "refreshRate": "channel_refresh_rate"
         }
       ],
       "connectionLines": [],
