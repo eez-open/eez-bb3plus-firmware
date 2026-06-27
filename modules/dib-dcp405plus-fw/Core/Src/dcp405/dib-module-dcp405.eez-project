@@ -10,8 +10,8 @@
       "extensions": [],
       "imports": [],
       "flowSupport": true,
-      "displayWidth": 480,
-      "displayHeight": 272,
+      "displayWidth": 800,
+      "displayHeight": 480,
       "displayBorderRadius": 0,
       "colorBpp": "16",
       "bitmapColorFormat": "RGB",
@@ -35,7 +35,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "assets.h",
-          "template": "#include <inttypes.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio DIB_MODULE_FIELD_TAGS}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -59,23 +59,8 @@
   },
   "variables": {
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
-    "globalVariables": [
-      {
-        "objID": "e2aa7548-4c06-4b2f-8351-ca949e4b6b18",
-        "name": "module",
-        "type": "struct:$Module",
-        "defaultValue": "null",
-        "persistent": false,
-        "native": false
-      }
-    ],
-    "structures": [
-      {
-        "objID": "5f5f201c-63cd-43d4-c87e-c764dd7b9687",
-        "name": "Module",
-        "fields": []
-      }
-    ],
+    "globalVariables": [],
+    "structures": [],
     "enums": []
   },
   "actions": [],
@@ -175,7 +160,8 @@
         "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE": 0.0005,
         "OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE": 0.000005
       }
-    ]
+    ],
+    "moduleDataItems": []
   },
   "bitmaps": [],
   "colors": [
