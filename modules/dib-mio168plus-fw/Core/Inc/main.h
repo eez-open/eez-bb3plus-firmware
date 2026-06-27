@@ -65,6 +65,8 @@ void Error_Handler(void);
 #define DIB_IRQ_GPIO_Port GPIOF
 #define DIB_MOSI_Pin GPIO_PIN_1
 #define DIB_MOSI_GPIO_Port GPIOC
+#define TEST1_Pin GPIO_PIN_2
+#define TEST1_GPIO_Port GPIOA
 #define DIB_MISO_Pin GPIO_PIN_14
 #define DIB_MISO_GPIO_Port GPIOB
 #define PWM1_Pin GPIO_PIN_12

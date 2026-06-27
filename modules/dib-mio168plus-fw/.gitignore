@@ -1,2 +1,4 @@
 .settings
 Debug
+.eez-project-build
+*.eez-project-ui-state
