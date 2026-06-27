@@ -91,7 +91,11 @@ static const struct {
     const char *GPIO_CHIP;
     unsigned IRQ_OFFSET;
 } DIB_RESOURCES[] = {
-    { "/dev/spidev5.0", "/dev/gpiochip0", 19U }
+    { "/dev/spidev5.0", "/dev/gpiochip0", 19U }, // DIB1
+    { "/dev/spidev4.0", "/dev/gpiochip0", 20U }, // DIB2
+    { "/dev/spidev5.1", "/dev/gpiochip0", 21U }, // DIB3
+    { "/dev/spidev3.1", "/dev/gpiochip0", 22U }, // DIB4
+    { "/dev/spidev4.1", "/dev/gpiochip0", 23U }, // DIB5
 };
 
 static const unsigned NUM_DIB_RESOURCES = sizeof(DIB_RESOURCES) / sizeof(DIB_RESOURCES[0]);

@@ -93,21 +93,19 @@ GenericModule::GenericModule() {
 }
 
 void GenericModule::boot() {
-    // use the first bridge through which the module is available
+    DibBridge *bridge;
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    DibBridge *bridges[] = { &g_dibBridgeLocal };
+    bridge = &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    DibBridge *bridges[] = { &g_dibBridgeUSB, &g_dibBridgeSPI, &g_dibBridgeLocal };
+    if (slotIndex == 0) bridge = &g_dibBridgeUSB;
+    else bridge = &g_dibBridgeSPI;
 #else
-    DibBridge *bridges[] = { &g_dibBridgeSPI };
+    bridge = &g_dibBridgeSPI;
 #endif
-    for (unsigned i = 0; i < sizeof(bridges) / sizeof(bridges[0]); i++) {
-        void *bridgeContext = bridges[i]->init(slotIndex, moduleType);
-        if (bridgeContext) {
-            comm.init(this, bridges[i], bridgeContext);
-            assets = comm.readAssets();
-            break;
-        }
+    void *bridgeContext = bridge->init(slotIndex, moduleType);
+    if (bridgeContext) {
+        comm.init(this, bridge, bridgeContext);
+        assets = comm.readAssets();
     }
 
     if (assets) {

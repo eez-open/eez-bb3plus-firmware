@@ -181,6 +181,10 @@ void boot() {
             moduleType = MODULE_TYPE_GENERIC;
             moduleRevision = 0;
             firmwareInstalled = true;
+        } else if (slotIndex == 2) {
+            moduleType = MODULE_TYPE_GENERIC;
+            moduleRevision = 0;
+            firmwareInstalled = true;
         }
 #else
         uint16_t moduleType = 0;
