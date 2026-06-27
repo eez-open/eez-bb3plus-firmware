@@ -182,10 +182,6 @@ void tle75008_write(uint8_t outputs) {
     tle75008_outputs = outputs;
 }
 
-void tle75008_toggle_output(uint8_t pin_mask) {
-    tle75008_write(tle75008_outputs ^ pin_mask);
-}
-
 void tle75008_reset(void) {
     // TLE75008ESD 16-bit SPI frame: write HWCR register (ADDR0=0011, ADDR1=00)
     // Byte0: 0x8C = write(10) + ADDR0(0011) + ADDR1(00)
@@ -466,13 +462,21 @@ void usbc_conn_det_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
-// DIB1 RESET
+// DIB RESET
 void dib_reset(void) {
-	HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_SET);
-	HAL_Delay(5);
+    HAL_GPIO_WritePin(DIB_SD_SYSMCU_GPIO_Port, DIB_SD_SYSMCU_Pin, GPIO_PIN_SET);
+    HAL_Delay(50);
 	HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_RESET);
-	HAL_Delay(5);
+	HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_RESET);
+	HAL_Delay(50);
 	HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_SET);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -650,17 +654,21 @@ int main(void)
 
   // TLE75008ESD: test SPI communication, signal failure with 2 extra beeps
   if (!tle75008_test_comm()) {
-	  beep(2);
+	  beep(4);
   }
 
+  HAL_Delay(100);
+  
 #if 1
   // Soft start sequence for power relays
   tle75008_write(TLE75008_PWR_SSTART);
   HAL_Delay(700);
   tle75008_write(TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT);
   HAL_Delay(100);
-  tle75008_write(TLE75008_PWR_DIRECT);
+  tle75008_write(TLE75008_PWR_DIRECT | TLE75008_OUT7);
 #endif
+
+  uint32_t soft_start_time = HAL_GetTick();
 
   HAL_GPIO_WritePin(HUB_VBUS_EN_GPIO_Port, HUB_VBUS_EN_Pin, GPIO_PIN_SET);
 
@@ -676,9 +684,6 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
   uint32_t max = __HAL_TIM_GET_AUTORELOAD(&htim1);
   __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 80 * max / 100);
-
-  // DIB1 RESET
-  dib_reset();
 
   // I2C
 #if 0
@@ -722,7 +727,7 @@ int main(void)
 
   // FAN
 #if 1
-  emc2301_set_fan_speed_percent(20);
+  emc2301_set_fan_speed_percent(10);
 #endif
 
   spi_init();
@@ -737,7 +742,8 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  beep(2);
+
+  bool dib_reset_called = false;
 
   while (1)
   {
@@ -745,7 +751,13 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  static uint32_t power_sw_start;
+    if (!dib_reset_called && HAL_GetTick() - soft_start_time >= 500) {
+      dib_reset();
+      beep(2);
+      dib_reset_called = true;
+    }
+
+    static uint32_t power_sw_start;
 
 	  if (!HAL_GPIO_ReadPin(POWER_SW_GPIO_Port, POWER_SW_Pin)) {
 		  if (power_sw_start != 0 && (HAL_GetTick() - power_sw_start) >= 1000) {
@@ -782,37 +794,6 @@ int main(void)
       }
     }
 	#endif
-
-  #if 1
-    static uint8_t last_state;
-    //uint8_t new_state = HAL_GetTick() % 1000 < 500 ? 0 : TLE75008_OUT7;
-    //uint8_t new_state = TLE75008_OUT7;
-    uint8_t new_state = TLE75008_PWR_DIRECT;
-	  if (new_state != last_state) {
-		  tle75008_write(new_state);
-		  last_state = new_state;
-	  }
-  #else
-	  // TLE75008ESD: LED (OUT7) blink every 1s, relay (OUT6) toggle every 3s (max 3 times)
-	  {
-		  static uint32_t last_led_tick = 0;
-		  static uint32_t last_relay_tick = 0;
-		  static uint8_t relay_count = 0;
-
-		  uint32_t now = HAL_GetTick();
-
-		  if (now - last_led_tick >= 3) {
-			  last_led_tick = now;
-			  tle75008_toggle_output(TLE75008_OUT7);
-		  }
-
-		  if (relay_count < 3 && now - last_relay_tick >= 1000) {
-			  last_relay_tick = now;
-			  relay_count++;
-			  tle75008_toggle_output(TLE75008_OUT6);
-		  }
-	  }
-  #endif
 
     HAL_GPIO_WritePin(TEST_LED_GPIO_Port, TEST_LED_Pin, HAL_GetTick() % 700 < 350 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
@@ -1289,7 +1270,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, REAR_USB_TOP_EN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
+  HAL_GPIO_WritePin(GPIOB, REAR_USB_TOP_EN_Pin|RELAY_CS_Pin/*|CM5_BOOT0_Pin*/|DIB2_CSB_Pin
                           |DIB3_CSB_Pin|DIB_SD_SYSMCU_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
@@ -1340,7 +1321,7 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pins : REAR_USB_TOP_EN_Pin SOFT_PWR_Pin RELAY_CS_Pin CM5_BOOT0_Pin
                            DIB2_CSB_Pin DIB3_CSB_Pin DIB_SD_SYSMCU_Pin DIB1_BOOT0_Pin
                            DIB2_BOOT0_Pin */
-  GPIO_InitStruct.Pin = REAR_USB_TOP_EN_Pin|SOFT_PWR_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin
+  GPIO_InitStruct.Pin = REAR_USB_TOP_EN_Pin|SOFT_PWR_Pin|RELAY_CS_Pin/*|CM5_BOOT0_Pin*/
                           |DIB2_CSB_Pin|DIB3_CSB_Pin|DIB_SD_SYSMCU_Pin|DIB1_BOOT0_Pin
                           |DIB2_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
