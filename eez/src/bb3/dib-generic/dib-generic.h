@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <mutex>
+
 #include <bb3/index.h>
 #include <bb3/psu/channel.h>
 
@@ -44,6 +46,13 @@ struct GenericModule : public Module {
 
     uint8_t *customFields;
     unsigned customFieldsSize;
+
+    // setDibField can be called from the GUI thread, so it only stores the
+    // value and marks the field dirty. Dirty fields are queued for sending
+    // in queueFields(), from the PSU thread. customFieldsMutex protects
+    // customFields and customFieldsDirty.
+    bool *customFieldsDirty;
+    std::mutex customFieldsMutex;
 
 public:
     GenericModule();

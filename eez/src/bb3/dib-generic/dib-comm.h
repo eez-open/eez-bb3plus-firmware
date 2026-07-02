@@ -31,6 +31,13 @@ struct DibComm {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
+    // After MAX_CONSECUTIVE_TRANSMIT_ERRORS failed transmits (or send/receive
+    // with variable frame size bridge) in a row the slot is declared in error
+    // and there is no more communication with the module.
+    static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 3;
+    unsigned consecutiveTransmitErrors = 0;
+    bool slotInError = false;
+
     // sequence number of the last DIB_SYNC sent to the module and if
     // DIB_SYNC_ACK is received for it
     uint32_t dibSyncSeq = 0;

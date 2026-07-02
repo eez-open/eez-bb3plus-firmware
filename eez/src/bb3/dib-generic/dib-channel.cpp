@@ -380,6 +380,13 @@ bool GenericPowerChannel::test() {
         return true;
     }
 
+    // slot declared in error because of communication failures
+    GenericModule *module = (GenericModule *)g_slots[channelAddress.slotIndex];
+    if (module->comm.slotInError) {
+        channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_FAILED);
+        return false;
+    }
+
     channel_dispatcher::setTestResult(channelAddress.slotIndex, TEST_NONE);
 
     flags.powerOk = 1;

@@ -22,6 +22,7 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/assets.h>
+#include <bb3/psu/event_queue.h>
 
 #include <bb3p-dib-module.h>
 
@@ -99,9 +100,17 @@ bool DibComm::reportTransmitResult(bool ok) {
             printf("DIB module transmit failed\n");
             transmitFailed = true;
         }
+        if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
+            printf("DIB module in slot %d declared in error after %u consecutive transmit failures\n",
+                module->slotIndex + 1, consecutiveTransmitErrors);
+            slotInError = true;
+            psu::event_queue::pushEvent(psu::event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
+            module->setTestResult(TEST_FAILED);
+        }
         return false;
     }
     transmitFailed = false;
+    consecutiveTransmitErrors = 0;
     return true;
 }
 
@@ -150,7 +159,7 @@ bool DibComm::isDibSyncAckReceived() {
 // Handles frames received from the module while waiting for DIB_SYNC_ACK.
 // Fixed frame size bridge has to send a (empty) frame to receive one.
 void DibComm::receiveFrames(uint32_t timeoutMs) {
-    if (!txFrame) {
+    if (!txFrame || slotInError) {
         return;
     }
 
@@ -176,7 +185,7 @@ void DibComm::receiveFrames(uint32_t timeoutMs) {
 // Variable frame size bridge: frame is sent only if there are queued
 // fields and all the frames received so far are handled.
 void DibComm::exchangeFrame() {
-    if (!txFrame) {
+    if (!txFrame || slotInError) {
         return;
     }
 
@@ -189,8 +198,10 @@ void DibComm::exchangeFrame() {
     }
 
     if (bridge->VARIABLE_FRAME_SIZE) {
+        // send and receive count as one attempt
+        bool ok = true;
         if (txFramePos > 0) {
-            reportTransmitResult(bridge->send(bridgeContext, txFrame, txFramePos) == 0);
+            ok = bridge->send(bridgeContext, txFrame, txFramePos) == 0;
         }
 
         memset(txFrame, 0, bridge->FRAME_SIZE);
@@ -201,8 +212,9 @@ void DibComm::exchangeFrame() {
             onFrameReceived(rxFrameLength);
         }
         if (rxFrameLength < 0) {
-            reportTransmitResult(false);
+            ok = false;
         }
+        reportTransmitResult(ok);
         return;
     }
 

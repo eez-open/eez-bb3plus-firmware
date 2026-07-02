@@ -177,15 +177,12 @@ void boot() {
         uint16_t moduleType = 0;
         uint16_t moduleRevision = 0;
         bool firmwareInstalled = false;
-        if (slotIndex == 0) {
+
+        //if (slotIndex == 0) {
             moduleType = MODULE_TYPE_GENERIC;
             moduleRevision = 0;
             firmwareInstalled = true;
-        } else if (slotIndex == 2) {
-            moduleType = MODULE_TYPE_GENERIC;
-            moduleRevision = 0;
-            firmwareInstalled = true;
-        }
+        //}
 #else
         uint16_t moduleType = 0;
         uint16_t moduleRevision = 0;
@@ -208,39 +205,12 @@ void boot() {
         psu::channel_dispatcher::boot(slotIndex);
     }
 
-    if (numInstalledModules == 1) {
-        g_isCol2Mode = true;
-
-        if (psu::channel_dispatcher::getModuleType(0) == MODULE_TYPE_NONE) {
-            int i;
-            for (i = 1; i < NUM_SLOTS; i++) {
-                if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
-                    g_slotIndexes[0] = i - 1;
-                    g_slotIndexes[1] = i;
-                    break;
-                }
-            }
-
-            int k = 0;
-            for (int j = 0; j < i - 1; j++) {
-                g_slotIndexes[k++] = j;
-            }
-            for (int j = i + 1; j < NUM_SLOTS; j++) {
-                g_slotIndexes[k++] = j;
-            }
-        }
-    } else if (numInstalledModules == 2)  {
-        g_isCol2Mode = true;
-
-        int j = 0;
-        for (int i = 0; i < NUM_SLOTS; i++) {
-            if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
-                g_slotIndexes[j++] = i;
-            } else {
-                g_slotIndexes[2] = i;
-            }
-        }
-    }
+    g_isCol2Mode = false;
+    g_slotIndexes[0] = 0;
+    g_slotIndexes[1] = 1;
+    g_slotIndexes[2] = 2;
+    g_slotIndexes[3] = 3;
+    g_slotIndexes[4] = 4;
 
     psu::persist_conf::initChannels();
 

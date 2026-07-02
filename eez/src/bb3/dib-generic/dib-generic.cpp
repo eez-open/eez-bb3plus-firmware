@@ -90,6 +90,8 @@ GenericModule::GenericModule() {
     numChannels = 0;
 
     customFieldsSize = 0;
+    customFields = nullptr;
+    customFieldsDirty = nullptr;
 }
 
 void GenericModule::boot() {
@@ -97,14 +99,15 @@ void GenericModule::boot() {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridge = &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    if (slotIndex == 0) bridge = &g_dibBridgeUSB;
-    else bridge = &g_dibBridgeSPI;
+    //if (slotIndex == 0) bridge = &g_dibBridgeUSB;
+    //else 
+    bridge = &g_dibBridgeSPI;
 #else
     bridge = &g_dibBridgeSPI;
 #endif
     void *bridgeContext = bridge->init(slotIndex, moduleType);
+    comm.init(this, bridge, bridgeContext);
     if (bridgeContext) {
-        comm.init(this, bridge, bridgeContext);
         assets = comm.readAssets();
     }
 
@@ -138,6 +141,10 @@ void GenericModule::boot() {
         }
 
         customFields = (uint8_t *)alloc(customFieldsSize, 0x2ab157c8);
+        customFieldsDirty = (bool *)alloc(metadata->customFields.count * sizeof(bool), 0x5d3e81a4);
+        if (customFieldsDirty) {
+            memset(customFieldsDirty, 0, metadata->customFields.count * sizeof(bool));
+        }
 
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
@@ -244,9 +251,10 @@ void GenericModule::tick() {
     // exchange a frame every tick, even without queued fields, so the
     // module can send its fields (with variable frame size bridge only
     // received frames are handled if there are no queued fields)
-    comm.exchangeFrame();
-
-    comm.updateRxRates();
+    if (comm.bridgeContext) {
+        comm.exchangeFrame();
+        comm.updateRxRates();
+    }
 }
 
 // Queues channel field (tag, length, channel index, value) for sending to
@@ -365,10 +373,34 @@ void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int r
     }
 }
 
-// Queues output enable flags of the power channels that changed.
+// Queues output enable flags of the power channels that changed and the
+// custom fields set by setDibField.
 void GenericModule::queueFields() {
     for (uint32_t i = 0; i < numChannels; i++) {
         channels[i]->queueFields();
+    }
+
+    if (!assets || !customFields || !customFieldsDirty) {
+        return;
+    }
+
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
+        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+
+        // copy the value under the lock and queue it outside of it, because
+        // queueField can call exchangeFrame which calls queueFields again
+        uint8_t value[sizeof(int32_t) > sizeof(float) ? sizeof(int32_t) : sizeof(float)];
+        {
+            std::lock_guard<std::mutex> lock(customFieldsMutex);
+            if (!customFieldsDirty[fieldIndex] || customField->size > sizeof(value)) {
+                continue;
+            }
+            customFieldsDirty[fieldIndex] = false;
+            memcpy(value, customFields + customField->offset, customField->size);
+        }
+
+        comm.queueField(BB3P_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, value, customField->size);
     }
 }
 
@@ -387,8 +419,14 @@ Value GenericModule::getDibField(int fieldIndex) {
 
     DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
 
-    if (customField->valueType == VALUE_TYPE_FLOAT) {
+    if (customField->valueType == VALUE_TYPE_INT32) {
+        int32_t value;
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        memcpy(&value, customFields + customField->offset, sizeof(int32_t));
+        return Value(value, VALUE_TYPE_INT32);
+    } else if (customField->valueType == VALUE_TYPE_FLOAT) {
         float value;
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
         memcpy(&value, customFields + customField->offset, sizeof(float));
         return Value(value, VALUE_TYPE_FLOAT);
     }
@@ -413,11 +451,17 @@ void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
 
     DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
 
-    if (customField->valueType == VALUE_TYPE_FLOAT) {
+    if (customField->valueType == VALUE_TYPE_INT32) {
+        int32_t value = sourceValue.toInt32();
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        memcpy(customFields + customField->offset, &value, sizeof(int32_t));
+        customFieldsDirty[fieldIndex] = true;
+        return;
+    } else if (customField->valueType == VALUE_TYPE_FLOAT) {
         float value = sourceValue.toFloat();
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
         memcpy(customFields + customField->offset, &value, sizeof(float));
-
-        comm.queueField(BB3P_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, customFields + customField->offset, customField->size);
+        customFieldsDirty[fieldIndex] = true;
         return;
     }
 
@@ -447,8 +491,12 @@ void GenericModule::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t
         return;
     }
 
-    if (customField->valueType == VALUE_TYPE_FLOAT) {
-        memcpy(customFields + customField->offset, value, value_length);
+    if (customField->valueType == VALUE_TYPE_INT32 || customField->valueType == VALUE_TYPE_FLOAT) {
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        // value set by setDibField and not yet sent wins over the received one
+        if (!customFieldsDirty[fieldIndex]) {
+            memcpy(customFields + customField->offset, value, value_length);
+        }
         return;
     }
 
