@@ -24,7 +24,8 @@
 #include "touch.h"
 
 #define SYSMCU_TAG 0xA2EF1780U
-#define PERSIST_CONF_SIZE (512U - 8U)
+#define SYSMCU_FRAME_SIZE 528U
+#define PERSIST_CONF_SIZE (512U - 16U)
 #define PERSIST_CONF_FILE_PATH "/config.txt"
 #define PERSIST_CONF_FILE_HEADER "EEZ-BB3-PERSIST-CONF 1\n"
 #define DEFAULT_SPI_DEVICE "/dev/spidev3.0"
@@ -33,11 +34,34 @@
 #define SPI_SPEED_HZ 4687500U
 #define RETRY_INTERVAL_MS 1000U
 
+#define SYMCU_ACTION_DIB1_RESET_HIGH  (1 << 1)
+#define SYMCU_ACTION_DIB1_RESET_LOW   (1 << 2)
+#define SYMCU_ACTION_DIB1_BOOT0_HIGH  (1 << 3)
+#define SYMCU_ACTION_DIB1_BOOT0_LOW   (1 << 4)
+#define SYMCU_ACTION_DIB2_RESET_HIGH  (1 << 5)
+#define SYMCU_ACTION_DIB2_RESET_LOW   (1 << 6)
+#define SYMCU_ACTION_DIB2_BOOT0_HIGH  (1 << 7)
+#define SYMCU_ACTION_DIB2_BOOT0_LOW   (1 << 8)
+#define SYMCU_ACTION_DIB3_RESET_HIGH  (1 << 9)
+#define SYMCU_ACTION_DIB3_RESET_LOW   (1 << 10)
+#define SYMCU_ACTION_DIB3_BOOT0_HIGH  (1 << 11)
+#define SYMCU_ACTION_DIB3_BOOT0_LOW   (1 << 12)
+#define SYMCU_ACTION_DIB4_RESET_HIGH  (1 << 13)
+#define SYMCU_ACTION_DIB4_RESET_LOW   (1 << 14)
+#define SYMCU_ACTION_DIB4_BOOT0_HIGH  (1 << 15)
+#define SYMCU_ACTION_DIB4_BOOT0_LOW   (1 << 16)
+#define SYMCU_ACTION_DIB5_RESET_HIGH  (1 << 17)
+#define SYMCU_ACTION_DIB5_RESET_LOW   (1 << 18)
+#define SYMCU_ACTION_DIB5_BOOT0_HIGH  (1 << 19)
+#define SYMCU_ACTION_DIB5_BOOT0_LOW   (1 << 20)
+
 typedef struct {
 	uint32_t tag;
 	int32_t encoder_value_delta;
 	uint32_t encoder_sw;
+	uint32_t action;
 	uint8_t persist_conf[PERSIST_CONF_SIZE];
+	uint8_t reserved[SYSMCU_FRAME_SIZE - 16U - PERSIST_CONF_SIZE];
 } SysmcuData;
 
 enum {
@@ -45,8 +69,8 @@ enum {
 	SPI_TRANSFER_SIZE = sizeof(SysmcuData) + 1
 };
 
-static_assert(sizeof(SysmcuData) == 516, "SYSMCU packet layout changed");
-static_assert(offsetof(SysmcuData, persist_conf) == 12, "Unexpected SYSMCU packet layout");
+static_assert(sizeof(SysmcuData) == SYSMCU_FRAME_SIZE, "SYSMCU packet layout changed");
+static_assert(offsetof(SysmcuData, persist_conf) == 16, "Unexpected SYSMCU packet layout");
 
 static int g_spiFd = -1;
 static int g_irqFd = -1;

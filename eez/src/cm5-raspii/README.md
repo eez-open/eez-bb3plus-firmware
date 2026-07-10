@@ -88,6 +88,138 @@ profile {
 
 This will open BB3+ application on TFT LCD.
 
+### Exclusive use of the TFT LCD (HDMI-A-2)
+
+The TFT LCD (`HDMI-A-2`) must be used only by the BB3+ application. The
+external monitor on `HDMI-A-1` remains a normal Labwc desktop (panel, mouse,
+other programs). USB keyboards are not restricted. SSH must stay enabled as the
+recovery path.
+
+Add the following to `.config/labwc/rc.xml` (inside `<openbox_config>`, before
+the `bb3-plus` window rule):
+
+```
+<windowRules>
+  <!-- every other window opens on the external monitor; the bb3-plus rule below overrides it -->
+  <windowRule identifier="*">
+    <action name="MoveToOutput" output="HDMI-A-1"/>
+  </windowRule>
+  <windowRule identifier="bb3-plus" serverDecoration="no">
+    <action name="Fullscreen"/>
+    <action name="MoveToOutput" output="HDMI-A-2"/>
+  </windowRule>
+</windowRules>
+```
+
+- Touch needs no Labwc configuration: it is not handled by the kernel or Labwc
+  but in user space by the `bb3-plus` application itself.
+- The `*` rule makes new windows open on `HDMI-A-1`.
+
+Reload the configuration with `pkill -HUP -x labwc` (from SSH, `labwc
+--reconfigure` fails with "LABWC_PID not set").
+
+#### Panel only on the external monitor
+
+Labwc cannot keep its panel off one output: with only `HDMI-A-2` present, the
+panel (`wf-panel-pi`) moves onto the TFT LCD. So the panel is started and
+stopped by `kanshi` according to the connected displays. The mouse cursor is
+allowed on the TFT LCD (it can be useful), so the two displays are placed side by
+side with no gap.
+
+1) Create `~/.config/labwc/autostart`. It replaces `/etc/xdg/labwc/autostart`,
+so it is a copy of it without the `wf-panel-pi` line:
+
+```
+/usr/bin/lwrespawn /usr/bin/pcmanfm-pi &
+/usr/bin/kanshi &
+/usr/bin/lxsession-xdg-autostart
+```
+
+2) Create `~/.config/kanshi/panel.sh` and make it executable (`chmod +x`):
+
+```sh
+#!/bin/sh
+# Usage: panel.sh start|stop. Called from kanshi profiles.
+case "$1" in
+start)
+  pgrep -x wf-panel-pi >/dev/null || setsid /usr/bin/lwrespawn /usr/bin/wf-panel-pi >/dev/null 2>&1 &
+  ;;
+stop)
+  pkill -f '[l]wrespawn /usr/bin/wf-panel-pi'
+  pkill -x wf-panel-pi
+  ;;
+esac
+```
+
+The `[l]` makes `pkill -f` not match its own command line. A script is used
+because inline `exec pkill ...; pkill ...` in the kanshi config did not stop the
+panel on unplug.
+
+3) Edit `.config/kanshi/config` (this replaces the TFT LCD profiles above):
+
+```
+profile {
+    output HDMI-A-2 enable scale 1.000000 mode 800x480@59.354 position 1920,0 transform normal
+    output HDMI-A-1 enable scale 1.000000 mode 1920x1080@60.000 position 0,0 transform normal
+    exec /home/envox/.config/kanshi/panel.sh start
+}
+
+profile {
+    output HDMI-A-2 enable scale 1.000000 mode 800x480@59.354 position 0,0 transform normal
+    exec /home/envox/.config/kanshi/panel.sh stop
+}
+```
+
+When the external monitor is unplugged the panel may flash on the TFT LCD for a
+moment before `kanshi` stops it.
+
+4) In `.config/wf-panel-pi/wf-panel-pi.ini` add `monitor=HDMI-A-1` under
+`[panel]`. This only selects the output when both displays are connected; it
+does not stop the panel from using `HDMI-A-2` when that is the only output.
+
+Do not test hotplugging with `wlr-randr --off`: on the reference unit this left
+`HDMI-A-1` stuck disabled until the monitor was physically replugged.
+
+#### Blank blue desktop on the TFT LCD
+
+When BB3+ is not running, the TFT LCD shows a plain solid blue screen: no icons,
+no panel. The panel (`wf-panel-pi`) already appears only on `HDMI-A-1`. Replace
+`.config/pcmanfm/default/desktop-items-HDMI-A-2.conf` with:
+
+```
+[*]
+desktop_bg=#1D60EC
+desktop_shadow=#1D60EC
+desktop_fg=#E8E8E8
+desktop_font=Nunito Sans Light 12
+wallpaper=/usr/share/rpd-wallpaper/sunrise.jpg
+wallpaper_mode=color
+show_home=0
+show_documents=0
+show_trash=0
+show_mounts=0
+folder=/home/envox/.config/bb3-empty-desktop
+```
+
+and create the empty folder: `mkdir -p ~/.config/bb3-empty-desktop`. Restart the
+desktop with `pkill -x pcmanfm` (the real process name is `pcmanfm`, not
+`pcmanfm-pi`; `lwrespawn` starts it again).
+
+Status: verified by screenshot on the reference unit with an external monitor
+connected. BB3+ is fullscreen on `HDMI-A-2` and the external monitor shows the
+normal desktop with panel. Touch on the TFT LCD was confirmed working. Unplugging and
+replugging the external monitor was also verified: the panel never appears on
+the TFT LCD and returns to the external monitor when it is reconnected. A cold
+boot without the external monitor was also verified: nothing from Labwc appears
+on the TFT LCD, the panel appears on the external monitor when it is connected
+later, and its Shutdown Options (shutdown, reboot, logout, lock) work.
+
+Note: when testing, never restart `kanshi` or `wf-panel-pi` by hand from an SSH
+shell. They inherit that shell's environment (no `LABWC_PID`, `DISPLAY`,
+`DESKTOP_SESSION`, `XDG_MENU_PREFIX`, `XDG_CURRENT_DESKTOP`), and the panel then
+misses the shutdown entry or its logout/reboot/shutdown buttons do nothing. Start
+them from a process Labwc launched, or reboot.
+
 2) Configure BB3+ to start automatically.
 
 Make sure the application has been built and the executable exists at:
@@ -169,6 +301,21 @@ Reboot and verify that BB3+ starts automatically and opens fullscreen on
 systemctl --user disable --now bb3-plus.service
 sudo loginctl disable-linger envox
 ```
+
+## Boot and shutdown splash
+
+Plymouth draws the boot, reboot and shutdown splash (`quiet splash` is already in
+`cmdline.txt`). The default Raspberry OS theme is `pix`. Switch to the `glow`
+theme (the `-R` rebuilds the initramfs, this takes a while):
+
+```bash
+sudo plymouth-set-default-theme -R glow
+```
+
+Check with `plymouth-set-default-theme`. Other installed themes are in
+`/usr/share/plymouth/themes/`. Status: theme switched on the reference unit; how
+it looks on the TFT LCD (800x480), with an external monitor attached, and on
+shutdown has not been checked yet.
 
 ## Miscellaneous
 

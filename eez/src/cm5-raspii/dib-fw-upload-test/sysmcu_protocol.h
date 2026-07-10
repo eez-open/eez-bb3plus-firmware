@@ -1,0 +1,130 @@
+/*
+ * SPI protocol between the master (CM5 / H7) and SYSMCU (SPI slave).
+ *
+ * Every transfer is exactly SYSMCU_FRAME_SIZE bytes followed by one CRC8 byte
+ * (poly 0x07, init 0x00, checked by the SPI1 hardware CRC unit). The master
+ * may start a transfer only while SYSMCU_IRQ is low (slave armed).
+ *
+ * The slave prepares its TX frame before the master clocks the transfer, so
+ * the reply to frame N is received by the master during frame N+1.
+ *
+ * Frame types (by tag):
+ *
+ *   SYSMCU_TAG          regular data frame (SYSMCU_Data), both directions.
+ *   SYSMCU_FW_TAG       firmware update command, master -> slave (SYSMCU_FwData).
+ *   SYSMCU_FW_REPLY_TAG reply to the previous firmware command, slave -> master
+ *                       (SYSMCU_FwReply). Uses a different tag than the command,
+ *                       so a master that echoes received frames back can never
+ *                       issue a firmware command by accident.
+ *
+ * Firmware update sequence (image = application .bin, max FW_APP_MAX_SIZE):
+ *
+ *   1. BEGIN  param = image size. Invalidates any previously staged image.
+ *   2. DATA   offset = byte offset in image (multiple of 8),
+ *             param  = payload length (1..512, multiple of 8 except for the
+ *             last chunk). Chunks can be resent; an identical chunk is accepted
+ *             again, a different one for already written flash is an error.
+ *   3. END    param = CRC32 (zlib) of the whole image. On success the staged
+ *             image is marked valid.
+ *   4. APPLY  SYSMCU resets ~100 ms later; the bootloader installs the image.
+ *
+ *   STATUS    no-op, used to clock out the reply to the last command.
+ *
+ * A reply echoes cmd and offset of the command it answers. Flash erase takes
+ * up to ~40 ms per 2 KB page, during which SYSMCU_IRQ stays high.
+ */
+
+#ifndef SYSMCU_PROTOCOL_H
+#define SYSMCU_PROTOCOL_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include <assert.h>
+
+#define SYSMCU_FRAME_SIZE   528
+
+#define SYSMCU_TAG          0xA2EF1780
+#define SYSMCU_FW_TAG       0xA2EF1781
+#define SYSMCU_FW_REPLY_TAG 0xA2EF1782
+
+#define SYMCU_ACTION_DIB1_RESET_HIGH  (1 << 1)
+#define SYMCU_ACTION_DIB1_RESET_LOW   (1 << 2)
+#define SYMCU_ACTION_DIB1_BOOT0_HIGH  (1 << 3)
+#define SYMCU_ACTION_DIB1_BOOT0_LOW   (1 << 4)
+#define SYMCU_ACTION_DIB2_RESET_HIGH  (1 << 5)
+#define SYMCU_ACTION_DIB2_RESET_LOW   (1 << 6)
+#define SYMCU_ACTION_DIB2_BOOT0_HIGH  (1 << 7)
+#define SYMCU_ACTION_DIB2_BOOT0_LOW   (1 << 8)
+#define SYMCU_ACTION_DIB3_RESET_HIGH  (1 << 9)
+#define SYMCU_ACTION_DIB3_RESET_LOW   (1 << 10)
+#define SYMCU_ACTION_DIB3_BOOT0_HIGH  (1 << 11)
+#define SYMCU_ACTION_DIB3_BOOT0_LOW   (1 << 12)
+#define SYMCU_ACTION_DIB4_RESET_HIGH  (1 << 13)
+#define SYMCU_ACTION_DIB4_RESET_LOW   (1 << 14)
+#define SYMCU_ACTION_DIB4_BOOT0_HIGH  (1 << 15)
+#define SYMCU_ACTION_DIB4_BOOT0_LOW   (1 << 16)
+#define SYMCU_ACTION_DIB5_RESET_HIGH  (1 << 17)
+#define SYMCU_ACTION_DIB5_RESET_LOW   (1 << 18)
+#define SYMCU_ACTION_DIB5_BOOT0_HIGH  (1 << 19)
+#define SYMCU_ACTION_DIB5_BOOT0_LOW   (1 << 20)
+
+#define SYSMCU_PERSIST_CONF_SIZE (512 - 16)
+
+typedef struct {
+	uint32_t tag; // SYSMCU_TAG
+
+	// output
+	int32_t encoder_value_delta;
+	uint32_t encoder_sw;
+
+	uint32_t action;
+
+	// input & output
+	uint8_t persist_conf[SYSMCU_PERSIST_CONF_SIZE];
+
+	uint8_t reserved[SYSMCU_FRAME_SIZE - 16 - SYSMCU_PERSIST_CONF_SIZE];
+} SYSMCU_Data;
+
+#define SYSMCU_FW_CMD_STATUS 0
+#define SYSMCU_FW_CMD_BEGIN  1
+#define SYSMCU_FW_CMD_DATA   2
+#define SYSMCU_FW_CMD_END    3
+#define SYSMCU_FW_CMD_APPLY  4
+
+#define SYSMCU_FW_PAYLOAD_SIZE 512
+
+typedef struct {
+	uint32_t tag;    // SYSMCU_FW_TAG
+	uint32_t cmd;    // SYSMCU_FW_CMD_*
+	uint32_t offset; // DATA: byte offset in image
+	uint32_t param;  // BEGIN: image size, DATA: payload length, END: image CRC32
+	uint8_t data[SYSMCU_FW_PAYLOAD_SIZE];
+} SYSMCU_FwData;
+
+#define SYSMCU_FW_STATUS_OK        0
+#define SYSMCU_FW_STATUS_ERR_CMD   1 // unknown command
+#define SYSMCU_FW_STATUS_ERR_STATE 2 // command not valid in current state (e.g. DATA before BEGIN)
+#define SYSMCU_FW_STATUS_ERR_PARAM 3 // bad size, offset or length
+#define SYSMCU_FW_STATUS_ERR_FLASH 4 // flash erase/program failed or chunk conflicts with written data
+#define SYSMCU_FW_STATUS_ERR_CRC   5 // image CRC32 mismatch
+
+typedef struct {
+	uint32_t tag;    // SYSMCU_FW_REPLY_TAG
+	uint32_t cmd;    // echo of the answered command
+	uint32_t offset; // echo of the answered command's offset
+	uint32_t status; // SYSMCU_FW_STATUS_*
+} SYSMCU_FwReply;
+
+typedef union {
+	SYSMCU_Data data;
+	SYSMCU_FwData fw;
+	SYSMCU_FwReply fw_reply;
+	uint8_t raw[SYSMCU_FRAME_SIZE];
+} SYSMCU_Frame;
+
+static_assert(sizeof(SYSMCU_Data) == SYSMCU_FRAME_SIZE, "SYSMCU packet layout changed");
+static_assert(offsetof(SYSMCU_Data, persist_conf) == 16, "Unexpected SYSMCU packet layout");
+static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
+static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
+
+#endif /* SYSMCU_PROTOCOL_H */

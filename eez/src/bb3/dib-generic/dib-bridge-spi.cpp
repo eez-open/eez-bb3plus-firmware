@@ -112,6 +112,10 @@ struct DibBridgeSpiContext {
     // set after each transfer, module has to raise IRQ before it is ready again
     bool waitForIrqHigh;
 
+    // set when the module didn't raise IRQ after the previous transfer, until
+    // the next transfer
+    bool irqTimedOut;
+
     unsigned consecutiveErrors;
     uint64_t nextOpenAttemptMs;
 
@@ -190,6 +194,7 @@ static void closeDevices(DibBridgeSpiContext *context) {
         context->spiFd = -1;
     }
     context->waitForIrqHigh = false;
+    context->irqTimedOut = false;
 }
 
 static bool openDevices(DibBridgeSpiContext *context) {
@@ -214,6 +219,15 @@ static bool openDevices(DibBridgeSpiContext *context) {
         context->slotIndex + 1, spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset);
 
     context->consecutiveErrors = 0;
+    return true;
+}
+
+static bool isAllZeros(const uint8_t *data, size_t size) {
+    while (size--) {
+        if (*data++ != 0) {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -290,7 +304,10 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
             // The rising edge could have been missed (module IRQ is low and it
             // waits for the next transfer), don't wait for it again, otherwise
             // this would never recover.
-            context->waitForIrqHigh = false;
+            if (context->waitForIrqHigh) {
+                context->waitForIrqHigh = false;
+                context->irqTimedOut = true;
+            }
             errno = ETIMEDOUT;
             return false;
         }
@@ -395,6 +412,18 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
     }
 
     context->waitForIrqHigh = true;
+
+    // Without a module IRQ line stays low and MISO reads all zeros, which is
+    // a frame with a valid CRC. So after IRQ timeout an all-zero frame is
+    // taken as no response, otherwise IRQ timeout and successful transfer
+    // would alternate.
+    bool irqTimedOut = context->irqTimedOut;
+    context->irqTimedOut = false;
+    if (irqTimedOut && isAllZeros(context->rxBuffer, TRANSFER_SIZE)) {
+        errno = ENODEV;
+        reportError(context, "SPI transfer", false);
+        return -1;
+    }
 
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
         errno = EBADMSG;
