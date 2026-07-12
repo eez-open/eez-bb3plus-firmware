@@ -165,8 +165,9 @@ typedef struct {
 
     // SPI comm with the master
     int spiDone;
-    uint8_t spi_tx_frame[FRAME_SIZE];
-    uint8_t spi_rx_frame[FRAME_SIZE];
+    // Ping-pong buffers let spi_tick() start DMA before handling the last frame.
+    uint8_t spi_tx_frame[2][FRAME_SIZE];
+    uint8_t spi_rx_frame[2][FRAME_SIZE];
 
     dcp405_link_t spi_link;
     dcp405_link_t usb_link;
