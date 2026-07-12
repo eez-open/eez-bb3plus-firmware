@@ -1,15 +1,9 @@
-// Note: SCPI support is not yet integrated. We will do that later.
-
 #include <stdint.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
-
-#include <scpi/scpi.h>
-
-#include "scpi-def.h"
 
 #include "cmsis_os2.h"
 
@@ -21,10 +15,6 @@
 #define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
 typedef struct {
-    scpi_t *scpi_context;
-    char *scpi_input_buffer;
-    scpi_error_t *scpi_error_queue_data;
-
     char *total_data;
     size_t total_data_len;
 
@@ -55,60 +45,6 @@ void addData(module_context_t *module_context, const char* data, size_t len) {
     }
     memcpy(module_context->total_data + module_context->total_data_len, data, len);
     module_context->total_data_len += len;
-}
-
-/*
-*/
-
-size_t SCPI_Write(scpi_t * context, const char * data, size_t len) {
-    module_context_t *module_context = (module_context_t *)context->user_context;
-
-    addData(module_context, data, len);
-
-    return len;
-}
-
-scpi_result_t SCPI_Flush(scpi_t * context) {
-    (void) context;
-    return SCPI_RES_OK;
-}
-
-int SCPI_Error(scpi_t * context, int_fast16_t err) {
-    module_context_t *module_context = (module_context_t *)context->user_context;
-
-    char data[1024];
-    snprintf(data, sizeof(data), "**ERROR: %d, \"%s\"\r\n", (int)err, SCPI_ErrorTranslate(err));
-    data[1023] = 0;
-
-    addData(module_context, data, strlen(data));
-
-    return 0;
-}
-
-scpi_result_t SCPI_Control(scpi_t * context, scpi_ctrl_name_t ctrl, scpi_reg_val_t val) {
-    module_context_t *module_context = (module_context_t *)context->user_context;
-
-    char data[1024];
-    if (SCPI_CTRL_SRQ == ctrl) {
-        snprintf(data, sizeof(data), "**SRQ: 0x%X (%d)\r\n", val, val);
-    } else {
-        snprintf(data, sizeof(data), "**CTRL %02x: 0x%X (%d)\r\n", ctrl, val, val);
-    }
-    data[1023] = 0;
-
-    addData(module_context, data, strlen(data));
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t SCPI_Reset(scpi_t * context) {
-    (void) context;
-    return SCPI_RES_OK;
-}
-
-scpi_result_t SCPI_SystemCommTcpipControlQ(scpi_t * context) {
-    (void) context;
-    return SCPI_RES_ERR;
 }
 
 /*
@@ -270,22 +206,6 @@ static void module_thread(void *argument) {
 static void *create_module_context() {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
 
-    module_context->scpi_context = (scpi_t *)malloc(sizeof(scpi_t));
-    module_context->scpi_context->user_context = module_context;
-
-    module_context->scpi_input_buffer = (char *)malloc(SCPI_INPUT_BUFFER_LENGTH * sizeof(char));
-    module_context->scpi_error_queue_data = (scpi_error_t *)malloc(SCPI_ERROR_QUEUE_SIZE * sizeof(scpi_error_t));
-
-    SCPI_Init(
-        module_context->scpi_context,
-        scpi_commands,
-        &scpi_interface,
-        scpi_units_def,
-        SCPI_IDN1, SCPI_IDN2, SCPI_IDN3, SCPI_IDN4,
-        module_context->scpi_input_buffer, SCPI_INPUT_BUFFER_LENGTH,
-        module_context->scpi_error_queue_data, SCPI_ERROR_QUEUE_SIZE
-    );
-
     module_context->total_data = NULL;
     module_context->total_data_len = 0;
 
@@ -310,9 +230,6 @@ static void destroy_module_context(void *module_context_) {
     osSemaphoreDelete(module_context->frame_done);
     osSemaphoreDelete(module_context->frame_ready);
 
-    free(module_context->scpi_error_queue_data);
-    free(module_context->scpi_input_buffer);
-    free(module_context->scpi_context);
     free(module_context);
 }
 

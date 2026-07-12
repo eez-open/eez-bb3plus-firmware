@@ -4,24 +4,6 @@ set (PROJECT_NAME "dib-module-dcp405-sim")
 
 project(${PROJECT_NAME})
 
-# libscpi
-set (LIB_SCPI "../../libs/scpi-parser/libscpi")
-include_directories(${LIB_SCPI}/inc)
-add_definitions(-DHAVE_STRTOLL=1)
-file(GLOB_RECURSE libscpi_files
-    ${LIB_SCPI}/inc/*.h
-    ${LIB_SCPI}/src/*.c
-    ${LIB_SCPI}/src/*.h
-)
-
-# libscpi is a third-party library, silence its MSVC warnings
-if(MSVC)
-    set_source_files_properties(${libscpi_files} PROPERTIES
-        COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS
-        COMPILE_FLAGS "/wd4244 /wd4146"
-    )
-endif()
-
 # this project source files
 file(GLOB_RECURSE src_files
     src/*.c
@@ -29,8 +11,6 @@ file(GLOB_RECURSE src_files
 )
 
 add_library(${PROJECT_NAME} SHARED 
-    ${libscpi_files}
-
     ${src_files}
 )
 
