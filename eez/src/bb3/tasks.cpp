@@ -27,6 +27,8 @@
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <thread>
 #endif
@@ -165,6 +167,31 @@ static std::recursive_mutex g_psuThreadMutex;
 // next iteration while there are any, otherwise, because it loops without
 // sleeping, it could keep getting the mutex before them.
 static std::atomic<int> g_psuThreadMutexWaiters(0);
+
+// PSU thread waits at most PSU_THREAD_PERIOD between iterations, less if it
+// is woken up with wakeUpPsuThread. Without it PSU thread would use whole CPU
+// core, because nothing in psu::tick is blocking.
+static const auto PSU_THREAD_PERIOD = std::chrono::microseconds(500);
+static std::mutex g_psuThreadWakeUpMutex;
+static std::condition_variable g_psuThreadWakeUpCondition;
+static bool g_psuThreadWakeUp = false;
+
+static void waitForPsuThreadWakeUp() {
+    std::unique_lock<std::mutex> lock(g_psuThreadWakeUpMutex);
+    g_psuThreadWakeUpCondition.wait_for(lock, PSU_THREAD_PERIOD, [] { return g_psuThreadWakeUp; });
+    g_psuThreadWakeUp = false;
+}
+
+void wakeUpPsuThread() {
+    {
+        std::lock_guard<std::mutex> lock(g_psuThreadWakeUpMutex);
+        g_psuThreadWakeUp = true;
+    }
+    g_psuThreadWakeUpCondition.notify_one();
+}
+#else
+void wakeUpPsuThread() {
+}
 #endif
 
 void highPriorityThreadMainLoop(void *) {
@@ -174,9 +201,6 @@ void highPriorityThreadMainLoop(void *) {
     g_highPriorityTaskHandle = osThreadGetId();
 
 #if defined(EEZ_PLATFORM_CM5_RASPI) || defined(EEZ_PLATFORM_SIMULATOR)
-    // const auto period = std::chrono::microseconds(500);
-    // auto nextTick = std::chrono::steady_clock::now();
-
     while (1) {
         while (g_psuThreadMutexWaiters.load() > 0) {
             std::this_thread::yield();
@@ -184,12 +208,7 @@ void highPriorityThreadMainLoop(void *) {
 
         highPriorityThreadOneIter();
 
-        // nextTick += period;
-        // auto now = std::chrono::steady_clock::now();
-        // while (nextTick <= now) {
-        //     nextTick += period;
-        // }
-        // std::this_thread::sleep_until(nextTick);
+        waitForPsuThreadWakeUp();
     }
 #else
     while (1) {

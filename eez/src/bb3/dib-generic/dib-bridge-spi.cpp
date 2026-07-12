@@ -85,6 +85,7 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 #include <linux/gpio.h>
 #include <linux/spi/spidev.h>
 #include <poll.h>
+#include <pthread.h>
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
@@ -93,6 +94,8 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+
+#include <bb3/tasks.h>
 
 // Each slot has its own worker thread which does the blocking part of the
 // exchange (waiting for the module IRQ and SPI transfer), so slots are not
@@ -438,6 +441,11 @@ static int transferFrame(DibBridgeSpiContext *context) {
 }
 
 static void workerThread(DibBridgeSpiContext *context) {
+    // shown by profilers, debuggers and top -H
+    char name[16];
+    snprintf(name, sizeof(name), "dib%d-spi", context->slotIndex + 1);
+    pthread_setname_np(pthread_self(), name);
+
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(context->workerMutex);
@@ -450,6 +458,9 @@ static void workerThread(DibBridgeSpiContext *context) {
 
         // release: rxBuffer is written before the caller sees the done state
         context->transmitState.store(result == 0 ? TRANSMIT_DONE_OK : TRANSMIT_DONE_ERROR, std::memory_order_release);
+
+        // PSU thread handles the received frame and starts the next exchange
+        eez::wakeUpPsuThread();
     }
 }
 

@@ -193,5 +193,6 @@ static void StartAuxTask(void *) {
 }
 
 void touch_init() {
-    osThreadNew(StartAuxTask, NULL, NULL);
+    static const osThreadAttr_t attributes = { "touch" };
+    osThreadNew(StartAuxTask, NULL, &attributes);
 }

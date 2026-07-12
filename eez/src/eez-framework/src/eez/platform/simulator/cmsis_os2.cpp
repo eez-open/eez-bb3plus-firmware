@@ -27,6 +27,10 @@
 #ifndef __EMSCRIPTEN__
 #include <thread>
 #include <vector>
+
+#if defined(__linux__)
+#include <pthread.h>
+#endif
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -49,6 +53,14 @@ osThreadId_t osThreadNew(osThreadFunc_t func, void *, const osThreadAttr_t *attr
     return thread;
 #else
     auto t = new std::thread(func, nullptr);
+#if defined(__linux__)
+    // shown by profilers, debuggers and top -H, max 15 characters
+    if (attr && attr->name) {
+        char name[16];
+        snprintf(name, sizeof(name), "%s", attr->name);
+        pthread_setname_np(t->native_handle(), name);
+    }
+#endif
     return t->get_id();
 #endif
 }

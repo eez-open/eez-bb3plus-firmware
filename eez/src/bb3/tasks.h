@@ -139,6 +139,10 @@ void initHighPriorityMessageQueue();
 void startHighPriorityThread();
 
 bool isPsuThread();
+// Wakes up PSU thread if it is waiting for the next iteration, so it handles
+// the event (e.g. finished DIB module exchange) right away. Can be called from
+// any thread.
+void wakeUpPsuThread();
 void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
 
 void initLowPriorityMessageQueue();

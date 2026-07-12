@@ -470,6 +470,10 @@ void toggleChannelsViewMode() {
 }
 
 bool isMaxView() {
+    int slotIndex = getMaxSlotIndex();
+    if (slotIndex == -1 || g_slots[slotIndex]->getSlotView(SLOT_VIEW_TYPE_MAX, slotIndex, -1) == PAGE_ID_SLOT_NOT_INSTALLED) {
+        return false;
+    }
     return getMaxSlotIndex() >= 0;
 }
 
