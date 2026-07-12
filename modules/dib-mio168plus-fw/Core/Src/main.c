@@ -130,6 +130,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
 #endif
 
+  HAL_Delay(10);
+
   HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_SET);
 
   mio168_init();

@@ -52,6 +52,14 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
                 memcpy(&link->dib_sync_seq, frame + pos, sizeof(uint32_t));
                 link->dib_sync_ack_pending = true;
             }
+        } else if (
+            tag >= BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE &&
+            tag <= BB3P_CUSTOM_FIELD_TAG_AIN4_RANGE &&
+            length == sizeof(int32_t)
+        ) {
+            int32_t value;
+            memcpy(&value, frame + pos, sizeof(int32_t));
+            adc_set_range(tag - BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE, value);
         }
 
         pos += length;
@@ -120,6 +128,16 @@ static void put_state(frame_writer_t *writer, mio168_link_t *link) {
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN2, &ain2_value, sizeof(ain2_value));
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN3, &ain3_value, sizeof(ain3_value));
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN4, &ain4_value, sizeof(ain4_value));
+
+    for (int i = 0; i < 4; i++) {
+    	int32_t range = adc_get_range(i);
+    	put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE + i, &range, sizeof(range));
+    }
+
+    uint8_t din;
+    read_din(&din);
+    int32_t din_value = din;
+    put_field(writer, BB3P_CUSTOM_FIELD_TAG_DIN, &din_value, sizeof(din_value));
 }
 
 uint32_t build_frame(mio168_link_t *link, uint8_t *frame, uint32_t frame_size) {
@@ -179,9 +197,25 @@ void mio168_init(void) {
         Error_Handler();
     }
 
+    delay_init();
+    cs_set_code(CS_CODE_NONE);
+
     adc_init();
 
+    bool dout_ok = dout_ioexp_init();
+    bool din_ok = din_ioexp_init();
+
+    bool ok = dout_ok && din_ok;
+    if (!ok) {
+    	HAL_Delay(1);
+    }
+
     spi_init();
+
+    adc_set_range(0, 0);
+    adc_set_range(1, 0);
+    adc_set_range(2, 0);
+    adc_set_range(3, 0);
 }
 
 void mio168_tick(void) {
@@ -194,4 +228,7 @@ void mio168_tick(void) {
     spi_tick();
 
     usb_tick();
+
+    // blink DOUT
+    write_dout(HAL_GetTick() % 1000 < 500 ? 0xFF : 0x00);
 }

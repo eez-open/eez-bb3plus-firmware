@@ -101,7 +101,24 @@ void usb_tick(void);
 uint32_t usb_get_transfer_count(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// adc.c
+// cs.c
+
+// Chip selects of the SPI3 and SPI4 devices are decoded from CS_A2..A0 by one
+// decoder shared by both buses. Device codes: 000 - AFE3 relay driver (SPI4),
+// 001 - ADC (SPI3), 101 - DOUT TLE75008 (SPI4), 110 - DIN IOEXP (SPI4),
+// 111 - AFE3 IOEXP (SPI4).
+
+// CS_A2..A0 code when nothing is selected, must be a code no device uses
+#define CS_CODE_NONE 0b100
+
+void cs_set_code(uint8_t code);
+
+// Busy wait delay (DWT cycle counter), delay_init() must be called first.
+void delay_init(void);
+void delay_us(uint32_t us);
+
+////////////////////////////////////////////////////////////////////////////////
+// afe3/adc.c
 
 extern float ain1_value;
 extern float ain2_value;
@@ -114,5 +131,37 @@ bool adc_init(void);
 // Reads the last conversion result into ain1_value .. ain4_value if a new one
 // is ready.
 void adc_tick(void);
+// Sets the range of the channel (0 .. 3), see the table at the top of
+// afe3/adc.c. Returns false if the channel or range is invalid or the AFE
+// outputs couldn't be set.
+bool adc_set_range(uint8_t channel, uint8_t range);
+// Returns the range of the channel, 0xFF if not set.
+uint8_t adc_get_range(uint8_t channel);
+
+// ain1_value .. ain4_value are moving averages of the last N ADC values, N is
+// set per channel (1 - no averaging)
+#define ADC_MOVING_AVERAGE_MAX_SIZE 64
+#define ADC_MOVING_AVERAGE_DEFAULT_SIZE 16
+// Sets the moving average window size (1 .. ADC_MOVING_AVERAGE_MAX_SIZE) of
+// the channel (0 .. 3), returns false if invalid. Average is restarted.
+bool adc_set_average_size(uint8_t channel, uint32_t size);
+
+////////////////////////////////////////////////////////////////////////////////
+// din.c - digital inputs, IO Expander PCAL9714 on SPI4
+
+// Configures port 0 as inputs, returns false if the IOEXP doesn't respond.
+bool din_ioexp_init(void);
+// Reads all eight inputs (bit 0 - DIN1), returns false on SPI error.
+bool read_din(uint8_t *state);
+
+////////////////////////////////////////////////////////////////////////////////
+// dout.c - digital outputs, High-Side Switch TLE75008 on SPI4
+
+// Resets the TLE75008 (all outputs off), returns false if it doesn't
+// respond.
+bool dout_ioexp_init(void);
+// Sets all eight outputs (bit 0 - DOUT1), returns false on SPI error.
+bool write_dout(uint8_t state);
+uint8_t get_dout(void);
 
 #endif // MIO168_H
