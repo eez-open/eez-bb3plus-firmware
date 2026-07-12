@@ -85,12 +85,18 @@ void adc_init(void) {
 static void adc_store_sample(void) {
     const ADS131_Frame *frame = &adc_ring[adc_write_seq % ADC_RING_SIZE];
     uint8_t *sample = adc_sample_ring[adc_write_seq % ADC_SAMPLE_RING_SIZE];
-    for (int i = 0; i < 2; i++) {
-        uint32_t value = (uint32_t)frame->ch[i];
-        *sample++ = (uint8_t)value;
-        *sample++ = (uint8_t)(value >> 8);
-        *sample++ = (uint8_t)(value >> 16);
-    }
+
+    uint8_t *value;
+
+    value = (uint8_t *)(frame->ch + 0);
+    *sample++ = value[0];
+    *sample++ = value[1];
+    *sample++ = value[2];
+
+    value = (uint8_t *)(frame->ch + 1);
+    *sample++ = value[0];
+    *sample++ = value[1];
+    *sample++ = value[2];
 
     // sample must be stored before adc_write_seq is bumped
     __DMB();
@@ -193,6 +199,10 @@ uint32_t adc_get_write_seq(void) {
 
 void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == ADC_IRQ_Pin) {
+        //HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_SET);
+
         adc_capture_start();
+
+        //HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_RESET);
     }
 }

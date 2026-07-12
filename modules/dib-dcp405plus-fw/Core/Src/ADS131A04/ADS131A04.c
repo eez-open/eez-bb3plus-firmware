@@ -3,18 +3,18 @@
 
 /* ------------------------------------------------------------------ helpers */
 
-static void cs_low(ADS131_Handle *h)
+static inline void cs_low(ADS131_Handle *h)
 {
     HAL_GPIO_WritePin(h->cs_port, h->cs_pin, GPIO_PIN_RESET);
 }
 
-static void cs_high(ADS131_Handle *h)
+static inline void cs_high(ADS131_Handle *h)
 {
     HAL_GPIO_WritePin(h->cs_port, h->cs_pin, GPIO_PIN_SET);
 }
 
 /* Sign-extend a 24-bit value to 32 bits */
-static int32_t sign_extend_24(uint32_t val)
+static inline int32_t sign_extend_24(uint32_t val)
 {
     if (val & 0x800000)
         return (int32_t)(val | 0xFF000000);
@@ -357,19 +357,28 @@ void ADS131_ParseFrame(const ADS131_Handle *h, const uint8_t *rx, ADS131_Frame *
     /* Parse status (upper 16 bits of word 0) */
     f->status = ((uint16_t)rx[0] << 8) | rx[1];
 
-    /* Parse the h->num_channels channel words (words 1..num_channels); any
-     * remaining channel slots (2ch mode) aren't present in rx, so zero them. */
-    for (int i = 0; i < ADS_NUM_CH; i++) {
-        if (i < h->num_channels) {
-            const uint8_t *w = &rx[ADS_WORD_BYTES * (i + 1)];
-            uint32_t raw = ((uint32_t)w[0] << 16) |
-                           ((uint32_t)w[1] <<  8) |
-                            (uint32_t)w[2];
-            f->ch[i] = sign_extend_24(raw);
-        } else {
-            f->ch[i] = 0;
-        }
+    const uint8_t *w;
+    uint32_t raw;
+
+    w = &rx[ADS_WORD_BYTES * (0 + 1)];
+    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
+    f->ch[0] = sign_extend_24(raw);
+
+    w = &rx[ADS_WORD_BYTES * (1 + 1)];
+    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
+    f->ch[1] = sign_extend_24(raw);
+
+    if (h->num_channels == 2) {
+        return;
     }
+
+    w = &rx[ADS_WORD_BYTES * (2 + 1)];
+    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
+    f->ch[2] = sign_extend_24(raw);
+
+    w = &rx[ADS_WORD_BYTES * (3 + 1)];
+    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
+    f->ch[3] = sign_extend_24(raw);
 }
 
 HAL_StatusTypeDef ADS131_StartFrame(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf)
