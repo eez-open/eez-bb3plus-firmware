@@ -243,9 +243,18 @@ void loadDynamicDibModuleLibraries() {
     }
 }
 
+#define FRAME_SIZE 256
+
+// Module library transmit is synchronous, so the exchange is done in
+// transmit_start and transmit_poll only returns its result.
 struct DibBridgeLocalContext {
     BB3P_DIBModuleLibrary *dibModuleLibrary;
     void *moduleContext;
+
+    bool transmitStarted;
+    int transmitResult;
+    uint8_t txBuffer[FRAME_SIZE];
+    uint8_t rxBuffer[FRAME_SIZE];
 };
 
 static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
@@ -271,22 +280,43 @@ static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
         return nullptr;
     }
 
-    DibBridgeLocalContext *context = new DibBridgeLocalContext;
+    DibBridgeLocalContext *context = new DibBridgeLocalContext();
     context->dibModuleLibrary = dibModuleLibrary;
     context->moduleContext = moduleContext;
     return context;
 }
 
-static int dib_bridge_local_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int dib_bridge_local_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
     DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
-    return context->dibModuleLibrary->transmit(context->moduleContext, in_data, out_data, data_length);
+    if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
+        return -1;
+    }
+    // module library takes non const in_data
+    memcpy(context->txBuffer, in_data, data_length);
+    context->transmitResult = context->dibModuleLibrary->transmit(context->moduleContext, context->txBuffer, context->rxBuffer, data_length);
+    context->transmitStarted = true;
+    return 0;
+}
+
+static int dib_bridge_local_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
+    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
+    if (!context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
+        return -1;
+    }
+    context->transmitStarted = false;
+    if (context->transmitResult != 0) {
+        return -1;
+    }
+    memcpy(out_data, context->rxBuffer, data_length);
+    return 1;
 }
 
 DibBridge g_dibBridgeLocal = {
-    256,
+    FRAME_SIZE,
     false,
     dib_bridge_local_init,
-    dib_bridge_local_transmit,
+    dib_bridge_local_transmit_start,
+    dib_bridge_local_transmit_poll,
     nullptr,
     nullptr
 };

@@ -89,6 +89,16 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 #include <time.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
+// Each slot has its own worker thread which does the blocking part of the
+// exchange (waiting for the module IRQ and SPI transfer), so slots are not
+// waiting for each other. Slots on the same SPI bus (DIB1 and DIB3, DIB2 and
+// DIB5) are serialized by the kernel only for the duration of SPI transfer.
+
 static const struct {
     const char *SPI_DEVICE;
     const char *GPIO_CHIP;
@@ -106,8 +116,24 @@ static const unsigned NUM_DIB_RESOURCES = sizeof(DIB_RESOURCES) / sizeof(DIB_RES
 #define SPI_SPEED_HZ (16000000U)
 #define RETRY_INTERVAL_MS 1000U
 
+enum TransmitState {
+    // no exchange in progress, txBuffer and rxBuffer are owned by the caller
+    TRANSMIT_IDLE,
+    // exchange requested, txBuffer and rxBuffer are owned by the worker
+    TRANSMIT_REQUESTED,
+    // exchange finished, rxBuffer is owned by the caller
+    TRANSMIT_DONE_OK,
+    TRANSMIT_DONE_ERROR
+};
+
 struct DibBridgeSpiContext {
     uint8_t slotIndex;
+
+    std::atomic<int> transmitState;
+    std::mutex workerMutex;
+    std::condition_variable workerCondition;
+
+    // fields below are used by the worker thread only
 
     int spiFd;
     int irqFd;
@@ -125,6 +151,7 @@ struct DibBridgeSpiContext {
     // set after CRC error, next transfer is not started before this time
     uint64_t crcErrorDelayUntilMs;
 
+    // frame followed by CRC8
     uint8_t txBuffer[TRANSFER_SIZE];
     uint8_t rxBuffer[TRANSFER_SIZE];
 };
@@ -338,40 +365,10 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
     }
 }
 
-static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
-    (void)moduleType;
-
-    if (slotIndex >= NUM_DIB_RESOURCES) {
-        return nullptr;
-    }
-
-    DibBridgeSpiContext *context = (DibBridgeSpiContext *)calloc(1, sizeof(DibBridgeSpiContext));
-    if (!context) {
-        return nullptr;
-    }
-
-    context->slotIndex = slotIndex;
-    context->spiFd = -1;
-    context->irqFd = -1;
-
-    if (!openDevices(context)) {
-        free(context);
-        return nullptr;
-    }
-
-    return context;
-}
-
-static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
-    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
-
+// Exchanges txBuffer, prepared by transmit_start, with the module into
+// rxBuffer. Called from the worker thread. Returns 0 on success.
+static int transferFrame(DibBridgeSpiContext *context) {
     ++g_debugDIBTick[context->slotIndex];
-
-    if (data_length <= 0 || data_length > FRAME_SIZE) {
-        errno = EINVAL;
-        reportError(context, "SPI transfer", false);
-        return -1;
-    }
 
     if (context->crcErrorDelayUntilMs) {
         uint64_t now = monotonicMilliseconds();
@@ -397,11 +394,6 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
         reportError(context, "IRQ wait", errno != ETIMEDOUT);
         return -1;
     }
-
-    // frame shorter than FRAME_SIZE is zero filled
-    memset(context->txBuffer, 0, FRAME_SIZE);
-    memcpy(context->txBuffer, in_data, data_length);
-    context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
 
     struct spi_ioc_transfer transfer = {};
     transfer.tx_buf = reinterpret_cast<uintptr_t>(context->txBuffer);
@@ -440,11 +432,101 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
         return -1;
     }
 
-    memcpy(out_data, context->rxBuffer, data_length);
-
     ++g_debugDIBSpiSuccess[context->slotIndex];
     context->consecutiveErrors = 0;
     return 0;
+}
+
+static void workerThread(DibBridgeSpiContext *context) {
+    for (;;) {
+        {
+            std::unique_lock<std::mutex> lock(context->workerMutex);
+            context->workerCondition.wait(lock, [context] {
+                return context->transmitState.load(std::memory_order_acquire) == TRANSMIT_REQUESTED;
+            });
+        }
+
+        int result = transferFrame(context);
+
+        // release: rxBuffer is written before the caller sees the done state
+        context->transmitState.store(result == 0 ? TRANSMIT_DONE_OK : TRANSMIT_DONE_ERROR, std::memory_order_release);
+    }
+}
+
+static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
+    (void)moduleType;
+
+    if (slotIndex >= NUM_DIB_RESOURCES) {
+        return nullptr;
+    }
+
+    DibBridgeSpiContext *context = new DibBridgeSpiContext();
+
+    context->slotIndex = slotIndex;
+    context->transmitState = TRANSMIT_IDLE;
+    context->spiFd = -1;
+    context->irqFd = -1;
+
+    if (!openDevices(context)) {
+        delete context;
+        return nullptr;
+    }
+
+    // context is never freed, so the thread runs until the program exits
+    std::thread(workerThread, context).detach();
+
+    return context;
+}
+
+static int dib_bridge_spi_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (data_length <= 0 || data_length > FRAME_SIZE) {
+        return -1;
+    }
+
+    if (context->transmitState.load(std::memory_order_acquire) != TRANSMIT_IDLE) {
+        // previous exchange is not finished or its result was not taken
+        return -1;
+    }
+
+    // frame shorter than FRAME_SIZE is zero filled
+    memset(context->txBuffer, 0, FRAME_SIZE);
+    memcpy(context->txBuffer, in_data, data_length);
+    context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
+
+    {
+        std::lock_guard<std::mutex> lock(context->workerMutex);
+        context->transmitState.store(TRANSMIT_REQUESTED, std::memory_order_release);
+    }
+    context->workerCondition.notify_one();
+
+    return 0;
+}
+
+static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (data_length <= 0 || data_length > FRAME_SIZE) {
+        return -1;
+    }
+
+    int state = context->transmitState.load(std::memory_order_acquire);
+    if (state == TRANSMIT_REQUESTED) {
+        return 0;
+    }
+    if (state == TRANSMIT_IDLE) {
+        // not started
+        return -1;
+    }
+
+    if (state == TRANSMIT_DONE_OK) {
+        memcpy(out_data, context->rxBuffer, data_length);
+    }
+
+    context->transmitState.store(TRANSMIT_IDLE, std::memory_order_release);
+
+    return state == TRANSMIT_DONE_OK ? 1 : -1;
 }
 
 #elif defined(EEZ_PLATFORM_STM32)
@@ -452,9 +534,14 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
 #include <main.h>
 #include <spi.h>
 
-// Only DIB1 is supported.
+// Exchange is started with transmit_start and done in transmit_poll, when
+// the module is ready (IRQ is low). SPI transfer itself is blocking.
 
 struct DibBridgeSpiContext {
+    bool transmitStarted;
+    uint32_t transmitStartTick;
+
+    // frame followed by CRC8
     uint8_t txBuffer[TRANSFER_SIZE];
     uint8_t rxBuffer[TRANSFER_SIZE];
 };
@@ -469,30 +556,47 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
     return calloc(1, sizeof(DibBridgeSpiContext));
 }
 
-static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int dib_bridge_spi_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
     DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
 
-    ++g_debugDIBTick[0];
-
-    if (data_length <= 0 || data_length > FRAME_SIZE) {
+    if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
         ++g_debugDIBSpiError[0];
         return -1;
-    }
-
-    // wait for the module to be ready
-    uint32_t start = HAL_GetTick();
-    while (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
-        ++g_debugDIBWaitForIrq[0];
-        if (HAL_GetTick() - start >= IRQ_TIMEOUT_MS) {
-            ++g_debugDIBSpiError[0];
-            return -1;
-        }
     }
 
     // frame shorter than FRAME_SIZE is zero filled
     memset(context->txBuffer, 0, FRAME_SIZE);
     memcpy(context->txBuffer, in_data, data_length);
     context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
+
+    context->transmitStarted = true;
+    context->transmitStartTick = HAL_GetTick();
+
+    return 0;
+}
+
+static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    if (!context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
+        ++g_debugDIBSpiError[0];
+        return -1;
+    }
+
+    // wait for the module to be ready
+    if (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
+        ++g_debugDIBWaitForIrq[0];
+        if (HAL_GetTick() - context->transmitStartTick >= IRQ_TIMEOUT_MS) {
+            context->transmitStarted = false;
+            ++g_debugDIBSpiError[0];
+            return -1;
+        }
+        return 0;
+    }
+
+    context->transmitStarted = false;
+
+    ++g_debugDIBTick[0];
 
     HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_RESET); // select DIB1
     HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi2, context->txBuffer, context->rxBuffer, TRANSFER_SIZE, IRQ_TIMEOUT_MS);
@@ -512,7 +616,7 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
     memcpy(out_data, context->rxBuffer, data_length);
 
     ++g_debugDIBSpiSuccess[0];
-    return 0;
+    return 1;
 }
 
 #endif
@@ -523,7 +627,8 @@ DibBridge g_dibBridgeSPI = {
     FRAME_SIZE,
     false,
     dib_bridge_spi_init,
-    dib_bridge_spi_transmit,
+    dib_bridge_spi_transmit_start,
+    dib_bridge_spi_transmit_poll,
     nullptr,
     nullptr
 };

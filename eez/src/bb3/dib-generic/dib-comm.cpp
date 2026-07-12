@@ -19,6 +19,10 @@
 #include <stdio.h>
 #include <memory.h>
 
+#if !defined(EEZ_PLATFORM_STM32)
+#include <thread>
+#endif
+
 #include <eez/conf-internal.h>
 
 #include <bb3/assets.h>
@@ -56,15 +60,27 @@ void DibComm::init(GenericModule *module_, DibBridge *bridge_, void *bridgeConte
     bridge = bridge_;
     bridgeContext = bridgeContext_;
 
+    bool allocated = true;
+
     txFrame = (uint8_t *)calloc(bridge->FRAME_SIZE, 1);
     rxFrame = (uint8_t *)malloc(bridge->FRAME_SIZE);
-    if (!txFrame || !rxFrame) {
+    allocated = txFrame && rxFrame;
+
+    for (int i = 0; i < TX_QUEUE_SIZE; i++) {
+        txQueue[i] = (uint8_t *)calloc(bridge->FRAME_SIZE, 1);
+        allocated = allocated && txQueue[i];
+    }
+
+    if (!allocated) {
         printf("Memory allocation failed in DIB module for frame buffers\n");
         ::free(txFrame);
         ::free(rxFrame);
         txFrame = nullptr;
         rxFrame = nullptr;
-    } else {
+        for (int i = 0; i < TX_QUEUE_SIZE; i++) {
+            ::free(txQueue[i]);
+            txQueue[i] = nullptr;
+        }
     }
 }
 
@@ -82,7 +98,7 @@ void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *
     }
 
     if (txFramePos + FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
-        exchangeFrame();
+        closeFrame();
     }
 
     uint8_t *p = txFrame + txFramePos;
@@ -96,6 +112,42 @@ void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *
     memcpy(p, value, valueLength);
 
     txFramePos += FIELD_HEADER_SIZE + length;
+}
+
+// Moves txFrame, if it has any fields, to txQueue, so no more fields are
+// added to it. If txQueue is full, waits for the frames in it to be sent.
+void DibComm::closeFrame() {
+    if (!txFrame || txFramePos == 0) {
+        return;
+    }
+
+    while (txQueueCount == TX_QUEUE_SIZE) {
+        if (slotInError || handlingRxFrame) {
+            // Frame can't be sent anyway or, while the received frame is
+            // handled, rxFrame can't be used for the next one.
+            if (handlingRxFrame) {
+                printf("DIB module tx queue overflow, frame dropped\n");
+            }
+            memset(txFrame, 0, bridge->FRAME_SIZE);
+            txFramePos = 0;
+            return;
+        }
+        // only frames from txQueue are sent here, txFrame is not finished
+        tick(false);
+#if !defined(EEZ_PLATFORM_STM32)
+        std::this_thread::yield();
+#endif
+    }
+
+    int i = (txQueueHead + txQueueCount) % TX_QUEUE_SIZE;
+    uint8_t *frame = txQueue[i];
+    txQueue[i] = txFrame;
+    txQueueLength[i] = txFramePos;
+    txQueueCount++;
+
+    // frames in txQueue are zero filled after they are sent
+    txFrame = frame;
+    txFramePos = 0;
 }
 
 bool DibComm::reportTransmitResult(bool ok) {
@@ -119,8 +171,21 @@ bool DibComm::reportTransmitResult(bool ok) {
     return true;
 }
 
-bool DibComm::transmit(uint8_t *txFrame, uint8_t *rxFrame) {
-    return reportTransmitResult(bridge->transmit(bridgeContext, txFrame, rxFrame, bridge->FRAME_SIZE) == 0);
+// Exchanges one frame and waits for it to finish. Used only while reading the
+// assets, before any exchange is started from tick().
+bool DibComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
+    if (bridge->transmit_start(bridgeContext, txFrame, bridge->FRAME_SIZE) != 0) {
+        return reportTransmitResult(false);
+    }
+
+    int result;
+    while ((result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->FRAME_SIZE)) == 0) {
+#if !defined(EEZ_PLATFORM_STM32)
+        std::this_thread::yield();
+#endif
+    }
+
+    return reportTransmitResult(result > 0);
 }
 
 // Receives the next frame into rxFrame while reading the assets. With
@@ -132,82 +197,102 @@ int DibComm::receiveAssetsFrame(uint32_t timeoutMs) {
         int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
         return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
     }
-    return transmit(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
+    return transmitBlocking(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
 }
 
 // Clears the error state, after communication with the module failed, so
-// that frames are exchanged again.
+// that frames are exchanged again. Exchange in progress, if any, is finished
+// in the next tick().
 void DibComm::resync() {
     if (txFrame) {
         memset(txFrame, 0, bridge->FRAME_SIZE);
     }
     txFramePos = 0;
+    while (txQueueCount > 0) {
+        memset(txQueue[txQueueHead], 0, bridge->FRAME_SIZE);
+        txQueueHead = (txQueueHead + 1) % TX_QUEUE_SIZE;
+        txQueueCount--;
+    }
     transmitFailed = false;
     consecutiveTransmitErrors = 0;
     dibSyncAckReceived = true;
     slotInError = false;
 }
 
-// Sends queued fields now, if there are any, instead of waiting for the
-// next tick.
-void DibComm::flushFrame() {
-    if (txFramePos > 0) {
-        exchangeFrame();
-    }
-}
-
-// Sends DIB_SYNC, together with all the queued fields, and from now on
+// Queues DIB_SYNC, after all the queued fields, and from now on
 // isDibSyncAckReceived() is false until the module acknowledges it.
 void DibComm::sendDibSyncField(uint32_t seq) {
-    if (!txFrame) {
+    if (!txFrame || slotInError) {
         return;
     }
     dibSyncSeq = seq;
     dibSyncAckReceived = false;
-    // DIB_SYNC must be the last field, exchangeFrame would queue these after it
     module->queueFields();
     queueField(BB3P_FIELD_TAG_DIB_SYNC, nullptr, &seq, sizeof(seq));
-    exchangeFrame();
+    // DIB_SYNC must be the last field in the frame
+    closeFrame();
+    // start sending it now, if the bridge is not busy
+    tick(false);
 }
 
 bool DibComm::isDibSyncAckReceived() {
     return dibSyncAckReceived;
 }
 
-// Handles frames received from the module while waiting for DIB_SYNC_ACK.
-// Fixed frame size bridge has to send a (empty) frame to receive one.
-void DibComm::receiveFrames(uint32_t timeoutMs) {
+// Called every PSU tick, never waits for the module.
+//
+// Fixed frame size bridge: if the exchange in progress is finished the
+// received frame is handled. Then, if there is no exchange in progress, the
+// next frame is started: frame from txQueue or, if sendTxFrame is true,
+// txFrame. txFrame is sent even if there are no queued fields, unused rest of
+// the frame is zero filled (BB3P_FIELD_TAG_NONE), so the module can send its
+// fields.
+//
+// Variable frame size bridge: frames are sent only if there are queued
+// fields and all the frames received so far are handled.
+void DibComm::tick(bool sendTxFrame) {
     if (!txFrame || slotInError) {
         return;
     }
 
-    if (!bridge->VARIABLE_FRAME_SIZE) {
-        exchangeFrame();
+    if (bridge->VARIABLE_FRAME_SIZE) {
+        sendFramesVariableSize(sendTxFrame);
         return;
     }
 
-    int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
-    while (rxFrameLength > 0) {
-        onFrameReceived(rxFrameLength);
-        rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0);
+    if (transmitInProgress) {
+        int result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->FRAME_SIZE);
+        if (result == 0) {
+            return;
+        }
+
+        transmitInProgress = false;
+
+        if (reportTransmitResult(result > 0)) {
+            handlingRxFrame = true;
+            onFrameReceived(bridge->FRAME_SIZE);
+            handlingRxFrame = false;
+        }
+
+        if (slotInError) {
+            return;
+        }
     }
-    reportTransmitResult(rxFrameLength == 0);
+
+    startTransmit(sendTxFrame);
 }
 
-// Sends queued fields and handles fields received from the module.
-//
-// Fixed frame size bridge: frame is sent even if there are no queued
-// fields, unused rest of the frame is zero filled (BB3P_FIELD_TAG_NONE),
-// and one frame is received.
-//
-// Variable frame size bridge: frame is sent only if there are queued
-// fields and all the frames received so far are handled.
-void DibComm::exchangeFrame() {
-    if (!txFrame || slotInError) {
-        return;
+void DibComm::startTransmit(bool sendTxFrame) {
+    if (txQueueCount == 0) {
+        if (!sendTxFrame) {
+            return;
+        }
+        module->queueFields();
+        // queueFields could fill txQueue and start the exchange in closeFrame
+        if (transmitInProgress) {
+            return;
+        }
     }
-
-    module->queueFields();
 
     static int max_txFrameSize = 0;
     if (txFramePos > max_txFrameSize) {
@@ -215,35 +300,55 @@ void DibComm::exchangeFrame() {
         printf("Max tx frame pos = %d\n", (int)max_txFrameSize);
     }
 
-    if (bridge->VARIABLE_FRAME_SIZE) {
-        // send and receive count as one attempt
-        bool ok = true;
-        if (txFramePos > 0) {
-            ok = bridge->send(bridgeContext, txFrame, txFramePos) == 0;
-        }
+    // queueFields could move txFrame to txQueue
+    uint8_t *frame = txQueueCount > 0 ? txQueue[txQueueHead] : txFrame;
 
-        memset(txFrame, 0, bridge->FRAME_SIZE);
+    // bridge copies the frame, so it can be cleared right away
+    bool ok = bridge->transmit_start(bridgeContext, frame, bridge->FRAME_SIZE) == 0;
+
+    memset(frame, 0, bridge->FRAME_SIZE);
+    if (frame == txFrame) {
         txFramePos = 0;
-
-        int rxFrameLength;
-        while ((rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0)) > 0) {
-            onFrameReceived(rxFrameLength);
-        }
-        if (rxFrameLength < 0) {
-            ok = false;
-        }
-        reportTransmitResult(ok);
-        return;
+    } else {
+        txQueueHead = (txQueueHead + 1) % TX_QUEUE_SIZE;
+        txQueueCount--;
     }
-
-    bool ok = transmit(txFrame, rxFrame);
-
-    memset(txFrame, 0, bridge->FRAME_SIZE);
-    txFramePos = 0;
 
     if (ok) {
-        onFrameReceived(bridge->FRAME_SIZE);
+        transmitInProgress = true;
+    } else {
+        reportTransmitResult(false);
     }
+}
+
+void DibComm::sendFramesVariableSize(bool sendTxFrame) {
+    if (sendTxFrame) {
+        module->queueFields();
+        closeFrame();
+    }
+
+    // send and receive count as one attempt
+    bool ok = true;
+    while (txQueueCount > 0) {
+        uint8_t *frame = txQueue[txQueueHead];
+        if (bridge->send(bridgeContext, frame, txQueueLength[txQueueHead]) != 0) {
+            ok = false;
+        }
+        memset(frame, 0, bridge->FRAME_SIZE);
+        txQueueHead = (txQueueHead + 1) % TX_QUEUE_SIZE;
+        txQueueCount--;
+    }
+
+    int rxFrameLength;
+    while ((rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0)) > 0) {
+        handlingRxFrame = true;
+        onFrameReceived(rxFrameLength);
+        handlingRxFrame = false;
+    }
+    if (rxFrameLength < 0) {
+        ok = false;
+    }
+    reportTransmitResult(ok);
 }
 
 bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
@@ -381,7 +486,7 @@ Assets *DibComm::readAssets() {
     if (bridge->VARIABLE_FRAME_SIZE) {
         ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, FIELD_HEADER_SIZE) == 0);
     } else {
-        ok = transmit(txFrame, rxFrame);
+        ok = transmitBlocking(txFrame, rxFrame);
     }
 
     // all the following frames sent to the module are empty

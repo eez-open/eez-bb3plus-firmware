@@ -24,8 +24,9 @@ typedef struct {
     // Variable frame size bridge: maximum size of a frame.
     uint32_t FRAME_SIZE;
 
-    // If false, frames are exchanged with transmit: BB3+ sends a frame of
-    // FRAME_SIZE bytes and gets a frame of FRAME_SIZE bytes back.
+    // If false, frames are exchanged with transmit_start and transmit_poll:
+    // BB3+ sends a frame of FRAME_SIZE bytes and gets a frame of FRAME_SIZE
+    // bytes back.
     // If true, frames are exchanged with send and receive: each side sends a
     // frame, of any size up to FRAME_SIZE, only when it has something to send.
     bool VARIABLE_FRAME_SIZE;
@@ -33,10 +34,16 @@ typedef struct {
     // Returns bridge context or nullptr if module is not available.
     void *(*init)(uint8_t slotIndex, uint16_t moduleType);
 
-    // Exchanges one frame of data_length bytes with the module: in_data is sent
-    // to the module and out_data is filled with the module's response.
-    // Returns 0 on success.
-    int (*transmit)(void *context, uint8_t *in_data, uint8_t *out_data, int data_length);
+    // Starts the exchange of one frame of data_length bytes with the module,
+    // without waiting for it to finish. in_data is copied, so it can be reused
+    // right away. Only one exchange can be in progress. Returns 0 on success.
+    int (*transmit_start)(void *context, const uint8_t *in_data, int data_length);
+
+    // Checks the exchange started with transmit_start, without waiting.
+    // Returns 0 while it is in progress. When it is finished returns 1 and
+    // out_data (data_length bytes) is filled with the module's response or -1
+    // on error. After it returned 1 or -1 the next exchange can be started.
+    int (*transmit_poll)(void *context, uint8_t *out_data, int data_length);
 
     // Sends one frame of data_length bytes to the module. Returns 0 on success.
     int (*send)(void *context, const uint8_t *data, int data_length);

@@ -3176,6 +3176,8 @@ void tick0() {
         channel_dispatcher::tick(i);
     }
 
+    dib_generic::tick();
+
 	ramp::tick();
 	function_generator::tick();
 }

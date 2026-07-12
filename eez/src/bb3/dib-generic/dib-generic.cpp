@@ -61,6 +61,10 @@
 #include <unistd.h>
 #endif
 
+#if !defined(EEZ_PLATFORM_STM32)
+#include <thread>
+#endif
+
 namespace eez {
 
 using namespace psu;
@@ -71,6 +75,9 @@ int dibSyncCnt;
 
 // how long to wait for DIB_SYNC_ACK from all the modules before DIB SYNC pulse
 static const uint32_t DIB_SYNC_ACK_TIMEOUT_MS = 100;
+
+// minimum DIB SYNC pulse duration
+static const uint32_t DIB_SYNC_PULSE_MS = 1;
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -261,11 +268,11 @@ void GenericModule::tick() {
         setTestResult(TEST_OK);
     }
 
-    // exchange a frame every tick, even without queued fields, so the
+    // exchange frames continuously, even without queued fields, so the
     // module can send its fields (with variable frame size bridge only
     // received frames are handled if there are no queued fields)
     if (comm.bridgeContext) {
-        comm.exchangeFrame();
+        comm.tick();
         comm.updateRxRates();
     }
 }
@@ -402,7 +409,7 @@ void GenericModule::queueFields() {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
 
         // copy the value under the lock and queue it outside of it, because
-        // queueField can call exchangeFrame which calls queueFields again
+        // queueField can call DibComm::tick which calls queueFields again
         uint8_t value[sizeof(int32_t) > sizeof(float) ? sizeof(int32_t) : sizeof(float)];
         {
             std::lock_guard<std::mutex> lock(customFieldsMutex);
@@ -3327,62 +3334,100 @@ static GenericModule *getGenericModule(int slotIndex) {
     return module && module->moduleType >= MODULE_TYPE_GENERIC ? (GenericModule *)module : nullptr;
 }
 
+// DIB SYNC is done in steps from tick(), so the PSU thread doesn't wait for
+// the modules: DIB_SYNC field is queued to the modules and, after all of them
+// acknowledged it (or after DIB_SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
+// cleared after DIB_SYNC_PULSE_MS.
+enum DibSyncState {
+    DIB_SYNC_IDLE,
+    DIB_SYNC_WAIT_ACK,
+    DIB_SYNC_PULSE
+};
+
+static DibSyncState g_dibSyncState = DIB_SYNC_IDLE;
+static bool g_dibSyncSlots[NUM_SLOTS];
+static uint32_t g_dibSyncStateTime;
+
+static void setDibSyncPulse(bool value) {
+#if defined(EEZ_PLATFORM_STM32)
+    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, value ? GPIO_PIN_SET : GPIO_PIN_RESET);
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
+    writeDibSync(value);
+    if (!value) {
+        printf("%d: -------------\n", dibSyncCnt);
+    }
+#else
+    (void)value;
+#endif
+}
+
 void sendDibSync(bool *sendDibSyncToSlots) {
+    // SYNC pulse of the previous DIB SYNC must be done first
+    while (g_dibSyncState != DIB_SYNC_IDLE) {
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            GenericModule *module = getGenericModule(i);
+            if (module && g_dibSyncSlots[i]) {
+                module->comm.tick();
+            }
+        }
+        tick();
+#if !defined(EEZ_PLATFORM_STM32)
+        std::this_thread::yield();
+#endif
+    }
+
     // Fields queued before SYNC pulse must be processed by the modules before
     // the pulse. Modules in sendDibSyncToSlots get DIB_SYNC after the queued
     // fields and must acknowledge it.
     uint32_t seq = (uint32_t)dibSyncCnt;
     for (int i = 0; i < NUM_SLOTS; i++) {
         GenericModule *module = getGenericModule(i);
-        if (module && sendDibSyncToSlots[i]) {
+        g_dibSyncSlots[i] = module && sendDibSyncToSlots[i];
+        if (g_dibSyncSlots[i]) {
             module->comm.sendDibSyncField(seq);
         }
     }
 
-    uint32_t startTime = millis();
-    for (;;) {
+    g_dibSyncState = DIB_SYNC_WAIT_ACK;
+    g_dibSyncStateTime = millis();
+}
+
+void tick() {
+    if (g_dibSyncState == DIB_SYNC_WAIT_ACK) {
+        // modules in error will not acknowledge it
         bool allAcked = true;
         for (int i = 0; i < NUM_SLOTS; i++) {
             GenericModule *module = getGenericModule(i);
-            if (module && sendDibSyncToSlots[i] && !module->comm.isDibSyncAckReceived()) {
+            if (module && g_dibSyncSlots[i] && !module->comm.slotInError && !module->comm.isDibSyncAckReceived()) {
                 allAcked = false;
             }
         }
-        if (allAcked) {
-            break;
-        }
 
-        if (millis() - startTime >= DIB_SYNC_ACK_TIMEOUT_MS) {
+        if (!allAcked) {
+            if (millis() - g_dibSyncStateTime < DIB_SYNC_ACK_TIMEOUT_MS) {
+                return;
+            }
             for (int i = 0; i < NUM_SLOTS; i++) {
                 GenericModule *module = getGenericModule(i);
-                if (module && sendDibSyncToSlots[i] && !module->comm.isDibSyncAckReceived()) {
-                    printf("DIB%d: DIB_SYNC_ACK %u timeout\n", i + 1, (unsigned)seq);
+                if (module && g_dibSyncSlots[i] && !module->comm.slotInError && !module->comm.isDibSyncAckReceived()) {
+                    printf("DIB%d: DIB_SYNC_ACK %u timeout\n", i + 1, (unsigned)dibSyncCnt);
                 }
             }
-            break;
         }
 
-        for (int i = 0; i < NUM_SLOTS; i++) {
-            GenericModule *module = getGenericModule(i);
-            if (module && sendDibSyncToSlots[i] && !module->comm.isDibSyncAckReceived()) {
-                module->comm.receiveFrames(1);
-            }
+        setDibSyncPulse(true);
+        g_dibSyncState = DIB_SYNC_PULSE;
+        g_dibSyncStateTime = millis();
+    } else if (g_dibSyncState == DIB_SYNC_PULSE) {
+        // millis() has 1 ms resolution, > makes the pulse at least DIB_SYNC_PULSE_MS long
+        if (millis() - g_dibSyncStateTime <= DIB_SYNC_PULSE_MS) {
+            return;
         }
+
+        setDibSyncPulse(false);
+        dibSyncCnt++;
+        g_dibSyncState = DIB_SYNC_IDLE;
     }
-
-    // send pulse
-#if defined(EEZ_PLATFORM_STM32)
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
-    osDelay(1);
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
-#elif defined(EEZ_PLATFORM_CM5_RASPI)
-    writeDibSync(true);
-    osDelay(1);
-    writeDibSync(false);
-    printf("%d: -------------\n", dibSyncCnt);
-#endif
-
-    dibSyncCnt++;
 }
 
 Value getDibField(uint32_t dibFieldId) {

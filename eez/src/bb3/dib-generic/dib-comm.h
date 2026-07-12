@@ -27,6 +27,13 @@ namespace dib_generic {
 
 struct GenericModule;
 
+// Number of full frames that can wait to be sent while the exchange is in
+// progress. If there are more, queueField waits for the exchange to finish.
+static const int TX_QUEUE_SIZE = 4;
+
+// Communication with the module is non blocking (except while reading the
+// assets at boot): tick() checks the exchange in progress and, when it is
+// finished, handles the received frame and starts the next one.
 struct DibComm {
     GenericModule *module = nullptr;
     DibBridge *bridge = nullptr;
@@ -50,22 +57,36 @@ struct DibComm {
     uint32_t rxRateAdcValuePairs = 0;
     uint32_t rxRateStartTime = 0;
 
-    // Fields sent to the module are collected in txFrame and sent in tick().
+    // Fields sent to the module are collected in txFrame. When txFrame is
+    // full it is moved to txQueue. Frames from txQueue are sent first, then
+    // txFrame.
     uint8_t *txFrame = nullptr;
     uint8_t *rxFrame = nullptr;
     int txFramePos = 0;
 
+    uint8_t *txQueue[TX_QUEUE_SIZE] = {};
+    int txQueueLength[TX_QUEUE_SIZE] = {};
+    int txQueueHead = 0;
+    int txQueueCount = 0;
+
+    // fixed frame size bridge: exchange started with transmit_start
+    bool transmitInProgress = false;
+
+    // set while the received frame in rxFrame is handled
+    bool handlingRxFrame = false;
+
     void init(GenericModule *module_, DibBridge *bridge_, void *bridgeContext_);
     void queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength);
+    void closeFrame();
     bool reportTransmitResult(bool ok);
-    bool transmit(uint8_t *txFrame, uint8_t *rxFrame);
+    bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveAssetsFrame(uint32_t timeoutMs);
     void resync();
-    void flushFrame();
     void sendDibSyncField(uint32_t seq);
     bool isDibSyncAckReceived();
-    void receiveFrames(uint32_t timeoutMs);
-    void exchangeFrame();
+    void tick(bool sendTxFrame = true);
+    void startTransmit(bool sendTxFrame);
+    void sendFramesVariableSize(bool sendTxFrame);
     static bool isPowerChannelFieldTag(uint16_t tag);
     void onFrameReceived(uint32_t frameLength);
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);

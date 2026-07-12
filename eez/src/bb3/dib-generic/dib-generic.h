@@ -31,7 +31,11 @@ namespace dib_generic {
 Module *createModule(uint16_t moduleType);
 
 extern int dibSyncCnt;
+// Starts DIB SYNC for the modules in sendDibSyncToSlots, it is finished in
+// tick() without waiting for the modules.
 void sendDibSync(bool *sendDibSyncToSlots);
+// Called every PSU tick, after all the modules ticks.
+void tick();
 
 struct GenericModule : public Module {
     friend Module *createModule(uint16_t moduleType);

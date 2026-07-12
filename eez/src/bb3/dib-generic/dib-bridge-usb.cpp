@@ -407,6 +407,7 @@ DibBridge g_dibBridgeUSB = {
     true,
     dib_bridge_usb_init,
     nullptr,
+    nullptr,
     dib_bridge_usb_send,
     dib_bridge_usb_receive
 };
