@@ -206,6 +206,13 @@ void GenericModule::boot() {
     }
 }
 
+void GenericModule::resync() {
+    // called from the GUI thread, the reset is done in tick() (PSU thread)
+    if (comm.bridgeContext) {
+        comm.resyncRequested = true;
+    }
+}
+
 DibChannel *GenericModule::findChannel(int subchannelIndex) {
     for (unsigned i = 0; i < numChannels; i++) {
         if (channels[i]->channelAddress.subchannelIndex == subchannelIndex) {
@@ -248,6 +255,12 @@ void GenericModule::initChannels() {
 }
 
 void GenericModule::tick() {
+    if (comm.resyncRequested.exchange(false) && comm.slotInError) {
+        // if communication fails again the slot is declared in error again
+        comm.resync();
+        setTestResult(TEST_OK);
+    }
+
     // exchange a frame every tick, even without queued fields, so the
     // module can send its fields (with variable frame size bridge only
     // received frames are handled if there are no queued fields)

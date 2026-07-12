@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include "dib-bridge.h"
 
 namespace eez {
@@ -31,12 +33,11 @@ struct DibComm {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
-    // After MAX_CONSECUTIVE_TRANSMIT_ERRORS failed transmits (or send/receive
-    // with variable frame size bridge) in a row the slot is declared in error
-    // and there is no more communication with the module.
-    static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 3;
     unsigned consecutiveTransmitErrors = 0;
     bool slotInError = false;
+
+    // set from the GUI thread, handled in GenericModule::tick()
+    std::atomic<bool> resyncRequested{false};
 
     // sequence number of the last DIB_SYNC sent to the module and if
     // DIB_SYNC_ACK is received for it
@@ -44,7 +45,7 @@ struct DibComm {
     bool dibSyncAckReceived = true;
 
     // Received data rate and received U_MON and I_MON pairs rate, shown on the
-    // debug page as g_debug_dib1_transfer_rate and g_debug_dib1_adc_sps_rx_rate
+    // debug page as g_debug_dib_transfer_rate and g_debug_dib_adc_sps_rx_rate
     uint32_t rxRateBytes = 0;
     uint32_t rxRateAdcValuePairs = 0;
     uint32_t rxRateStartTime = 0;
@@ -59,6 +60,7 @@ struct DibComm {
     bool reportTransmitResult(bool ok);
     bool transmit(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveAssetsFrame(uint32_t timeoutMs);
+    void resync();
     void flushFrame();
     void sendDibSyncField(uint32_t seq);
     bool isDibSyncAckReceived();

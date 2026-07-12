@@ -34,6 +34,11 @@
 namespace eez {
 namespace dib_generic {
 
+// After MAX_CONSECUTIVE_TRANSMIT_ERRORS failed transmits (or send/receive
+// with variable frame size bridge) in a row the slot is declared in error
+// and there is no more communication with the module.
+static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
+
 // field header: uint16_t tag followed by uint32_t length
 static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
 
@@ -128,6 +133,19 @@ int DibComm::receiveAssetsFrame(uint32_t timeoutMs) {
         return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
     }
     return transmit(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
+}
+
+// Clears the error state, after communication with the module failed, so
+// that frames are exchanged again.
+void DibComm::resync() {
+    if (txFrame) {
+        memset(txFrame, 0, bridge->FRAME_SIZE);
+    }
+    txFramePos = 0;
+    transmitFailed = false;
+    consecutiveTransmitErrors = 0;
+    dibSyncAckReceived = true;
+    slotInError = false;
 }
 
 // Sends queued fields now, if there are any, instead of waiting for the
@@ -294,20 +312,20 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
 }
 
 // Diagnostic values are shown on the same debug page as for DCP405 (see
-// dib-dcp405/sync.cpp), which exists only for DIB1.
+// dib-dcp405/sync.cpp).
 // BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
-// g_debug_dib1_transfer_rate shows received data rate instead (see
+// g_debug_dib_transfer_rate shows received data rate instead (see
 // updateRxRates).
 void DibComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     uint32_t diagValue;
-    if (module->slotIndex != 0 || valueLength != sizeof(diagValue)) {
+    if (module->slotIndex >= NUM_DIB_DEBUG_SLOTS || valueLength != sizeof(diagValue)) {
         return;
     }
     memcpy(&diagValue, value, sizeof(diagValue));
     if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
-        g_debug_dib1_adc_sps_rate = diagValue;
+        g_debug_dib_adc_sps_rate[module->slotIndex] = diagValue;
     } else {
-        g_debug_dib1_adc_samples_skipped = diagValue;
+        g_debug_dib_adc_samples_skipped[module->slotIndex] = diagValue;
     }
 }
 
@@ -318,9 +336,9 @@ void DibComm::updateRxRates() {
     if (elapsed < 1000) {
         return;
     }
-    if (module->slotIndex == 0) {
-        g_debug_dib1_transfer_rate = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
-        g_debug_dib1_adc_sps_rx_rate = (uint32_t)((uint64_t)rxRateAdcValuePairs * 1000 / elapsed);
+    if (module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
+        g_debug_dib_transfer_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
+        g_debug_dib_adc_sps_rx_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateAdcValuePairs * 1000 / elapsed);
     }
     rxRateBytes = 0;
     rxRateAdcValuePairs = 0;

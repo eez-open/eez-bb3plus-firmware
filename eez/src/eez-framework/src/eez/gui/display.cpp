@@ -32,6 +32,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <eez/gui/touch.h>
+#include <eez/gui/widgets/containers/list.h>
 
 #if defined(EEZ_NEMA_GFX)
 #include <eez/gui/nema_hal_stm32.h>
@@ -433,6 +434,8 @@ void update() {
 	g_lastTimeFPS = millis();
 #endif
 
+    touchScrollTick();
+
     display::beginRendering();
     updateScreen();
     display::endRendering();
@@ -628,6 +631,78 @@ void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bo
 	renderBuffer.backdrop = backdrop;
 
     setBufferPointer(renderBuffer.previousBuffer);
+}
+
+#if EEZ_OPTION_GUI_CLIPPED_RENDERING
+static bool g_clippedRendering;
+static VideoBuffer g_clipPreviousBuffer;
+static int g_clipX;
+static int g_clipY;
+static int g_clipWidth;
+static int g_clipHeight;
+#endif
+
+bool beginClippedRendering(int x, int y, int width, int height) {
+#if EEZ_OPTION_GUI_CLIPPED_RENDERING
+    if (g_clippedRendering || !VRAM_CLIP_BUFFER_START_ADDRESS) {
+        return false;
+    }
+
+    if (x < 0) {
+        width += x;
+        x = 0;
+    }
+    if (y < 0) {
+        height += y;
+        y = 0;
+    }
+    if (x + width > getDisplayWidth()) {
+        width = getDisplayWidth() - x;
+    }
+    if (y + height > getDisplayHeight()) {
+        height = getDisplayHeight() - y;
+    }
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+
+    g_clippedRendering = true;
+    g_clipX = x;
+    g_clipY = y;
+    g_clipWidth = width;
+    g_clipHeight = height;
+    g_clipPreviousBuffer = getBufferPointer();
+
+    bitBlt(g_clipPreviousBuffer, VRAM_CLIP_BUFFER_START_ADDRESS, x, y, width, height, x, y, 255);
+
+    setBufferPointer((VideoBuffer)VRAM_CLIP_BUFFER_START_ADDRESS);
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool isInsideClippedRenderingArea(int x, int y, int width, int height) {
+#if EEZ_OPTION_GUI_CLIPPED_RENDERING
+    return
+        x >= 0 && x + width <= getDisplayWidth() &&
+        y >= -VRAM_CLIP_BUFFER_MARGIN && y + height <= getDisplayHeight() + VRAM_CLIP_BUFFER_MARGIN;
+#else
+    return false;
+#endif
+}
+
+void endClippedRendering() {
+#if EEZ_OPTION_GUI_CLIPPED_RENDERING
+    if (!g_clippedRendering) {
+        return;
+    }
+    g_clippedRendering = false;
+
+    setBufferPointer(g_clipPreviousBuffer);
+    bitBlt(VRAM_CLIP_BUFFER_START_ADDRESS, g_clipPreviousBuffer, g_clipX, g_clipY, g_clipWidth, g_clipHeight, g_clipX, g_clipY, 255);
+    setDirty();
+#endif
 }
 
 void endRendering() {
@@ -1811,7 +1886,7 @@ void bitBlt(uint16_t *src, uint16_t *dst, int x, int y, int width, int height, i
 
 void getPixel(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    uint8_t *dest = (uint8_t *)(g_renderBuffer + y * DISPLAY_WIDTH + x);
+    uint8_t *dest = (uint8_t *)(g_renderBuffer + y * (int)DISPLAY_WIDTH + x);
     *r = dest[0];
     *g = dest[1];
     *b = dest[2];
@@ -1844,7 +1919,7 @@ void startPixelsDraw() {
 
 void drawPixel(int x, int y) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    *(g_renderBuffer + y * DISPLAY_WIDTH + x) = g_fc;
+    *(g_renderBuffer + y * (int)DISPLAY_WIDTH + x) = g_fc;
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -1864,7 +1939,7 @@ void drawPixel(int x, int y) {
 
 void drawPixel(int x, int y, uint8_t opacity) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    auto dest = g_renderBuffer + y * DISPLAY_WIDTH + x;
+    auto dest = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
 
     uint32_t srcColor = (g_fc & 0x00FFFFFF) | (opacity << 24);
     uint32_t dstColor = (*dest & 0x00FFFFFF) | ((255 - opacity) << 24);
@@ -1905,7 +1980,7 @@ void endPixelsDraw() {
 
 void fillRect(int x1, int y1, int x2, int y2) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-	uint32_t *dst = g_renderBuffer + y1 * DISPLAY_WIDTH + x1;
+	uint32_t *dst = g_renderBuffer + y1 * (int)DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
     if (width <= 0) {
         return;
@@ -1921,7 +1996,7 @@ void fillRect(int x1, int y1, int x2, int y2) {
         }
     } else {
         uint32_t fc = (g_fc & 0x00FFFFFF) | (g_opacity << 24);
-        for (uint32_t *dstEnd = dst + height * DISPLAY_WIDTH; dst != dstEnd; dst += nl) {
+        for (uint32_t *dstEnd = dst + height * (int)DISPLAY_WIDTH; dst != dstEnd; dst += nl) {
             for (uint32_t *lineEnd = dst + width; dst != lineEnd; dst++) {
                 *dst = blendColor(fc, *dst);
             }
@@ -1948,7 +2023,7 @@ void fillRect(int x1, int y1, int x2, int y2) {
 
 void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    uint32_t *dst = (uint32_t *)dstBuffer + y1 * DISPLAY_WIDTH + x1;
+    uint32_t *dst = (uint32_t *)dstBuffer + y1 * (int)DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
     if (width > 0) {
         for (int y = y1; y <= y2; y++) {
@@ -1969,8 +2044,8 @@ void bitBlt(int x1, int y1, int x2, int y2, int dstx, int dsty) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     int width = x2 - x1 + 1;
 
-    uint32_t *src = g_renderBuffer + y1 * DISPLAY_WIDTH + x1;
-    uint32_t *dst = g_renderBuffer + dsty * DISPLAY_WIDTH + dstx;
+    uint32_t *src = g_renderBuffer + y1 * (int)DISPLAY_WIDTH + x1;
+    uint32_t *dst = g_renderBuffer + dsty * (int)DISPLAY_WIDTH + dstx;
     int nl = DISPLAY_WIDTH - width;
 
     for (int y = y1; y <= y2; y++, src += nl, dst += nl) {
@@ -1998,8 +2073,8 @@ void bitBlt(void *src, void *dst, int x1, int y1, int x2, int y2) {
     if (src != dst) {
         int width = x2 - x1 + 1;
         if (width > 0) {
-            uint32_t *srcRow = (uint32_t *)src + y1 * DISPLAY_WIDTH + x1;
-            uint32_t *dstRow = (uint32_t *)dst + y1 * DISPLAY_WIDTH + x1;
+            uint32_t *srcRow = (uint32_t *)src + y1 * (int)DISPLAY_WIDTH + x1;
+            uint32_t *dstRow = (uint32_t *)dst + y1 * (int)DISPLAY_WIDTH + x1;
             for (int y = y1; y <= y2; y++) {
                 memcpy(dstRow, srcRow, width * sizeof(uint32_t));
                 srcRow += DISPLAY_WIDTH;
@@ -2024,8 +2099,8 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (opacity == 255) {
         if (src != dst && sw > 0 && sh > 0) {
-            uint32_t *srcRow = (uint32_t *)src + sy * DISPLAY_WIDTH + sx;
-            uint32_t *dstRow = (uint32_t *)dst + dy * DISPLAY_WIDTH + dx;
+            uint32_t *srcRow = (uint32_t *)src + sy * (int)DISPLAY_WIDTH + sx;
+            uint32_t *dstRow = (uint32_t *)dst + dy * (int)DISPLAY_WIDTH + dx;
             for (int y = 0; y < sh; y++) {
                 memcpy(dstRow, srcRow, sw * sizeof(uint32_t));
                 srcRow += DISPLAY_WIDTH;
@@ -2034,18 +2109,18 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
         } else {
             for (int y = 0; y < sh; ++y) {
                 for (int x = 0; x < sw; ++x) {
-                    ((uint32_t *)dst)[(dy + y) * DISPLAY_WIDTH + dx + x] = ((uint32_t *)src)[(sy + y) * DISPLAY_WIDTH + sx + x];
+                    ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x] = ((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x];
                 }
             }
         }
     } else {
         for (int y = 0; y < sh; ++y) {
             for (int x = 0; x < sw; ++x) {
-                uint8_t *p = (uint8_t *)&((uint32_t *)src)[(sy + y) * DISPLAY_WIDTH + sx + x];
+                uint8_t *p = (uint8_t *)&((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x];
                 p[3] = opacity;
-                ((uint32_t *)dst)[(dy + y) * DISPLAY_WIDTH + dx + x] = blendColor(
-                    ((uint32_t *)src)[(sy + y) * DISPLAY_WIDTH + sx + x],
-                    ((uint32_t *)dst)[(dy + y) * DISPLAY_WIDTH + dx + x]
+                ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x] = blendColor(
+                    ((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x],
+                    ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x]
                 );
             }
         }
@@ -2100,7 +2175,7 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
 
 void drawBitmap(Image *image, int x, int y) {
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    uint32_t *dst = g_renderBuffer + y * DISPLAY_WIDTH + x;
+    uint32_t *dst = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
     int nlDst = DISPLAY_WIDTH - image->width;
 
     if (image->bpp == 32) {
@@ -2199,7 +2274,7 @@ static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x_glyph, i
     ((uint8_t *)&pixel)[2] = COLOR_TO_B(g_fc);
     uint8_t *pixelAlpha = ((uint8_t *)&pixel) + 3;
 
-    uint32_t *dst = g_renderBuffer + y_glyph * DISPLAY_WIDTH + x_glyph;
+    uint32_t *dst = g_renderBuffer + y_glyph * (int)DISPLAY_WIDTH + x_glyph;
     int nlDst = DISPLAY_WIDTH - width;
 
     for (int y = 0; y < height; y++) {

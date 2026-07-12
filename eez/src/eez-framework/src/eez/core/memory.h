@@ -99,6 +99,14 @@ extern uint32_t ALLOC_BUFFER_SIZE;
 
     extern uint8_t *VRAM_AUX_BUFFER_START_ADDRESSES[NUM_AUX_BUFFERS];
 
+    #if EEZ_OPTION_GUI_CLIPPED_RENDERING
+        // Clip buffer has VRAM_CLIP_BUFFER_MARGIN extra rows above and below the
+        // display, so that widgets partially outside of the display can be drawn.
+        // VRAM_CLIP_BUFFER_START_ADDRESS points to the first display row.
+        extern uint8_t *VRAM_CLIP_BUFFER_START_ADDRESS;
+        static const int VRAM_CLIP_BUFFER_MARGIN = DISPLAY_HEIGHT / 2;
+    #endif
+
     extern uint8_t* SCREENSHOOT_BUFFER_START_ADDRESS;
 
     extern uint8_t* GUI_STATE_BUFFER;

@@ -161,6 +161,7 @@ public:
     bool isBlinking(const WidgetCursor &widgetCursor, int16_t id) override;
 
     bool isWidgetActionEnabled(const WidgetCursor &widgetCursor) override;
+    bool isTouchScrollEnabled(const WidgetCursor &widgetCursor) override;
     
     void showProgressPage(const char *message, void (*abortCallback)() = 0);
     void showProgressPageWithoutAbort(const char *message);

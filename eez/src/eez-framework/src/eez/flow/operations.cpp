@@ -2313,6 +2313,11 @@ static void do_OPERATION_TYPE_ARRAY_LENGTH(EvalStack &stack) {
         return;
     }
 
+    if (a.isDynamicArray()) {
+        stack.push(Value(a.getDynamicArray()->arraySize, VALUE_TYPE_UINT32));
+        return;
+    }
+
     if (a.isBlob()) {
         auto blobRef = a.getBlob();
         stack.push(Value(blobRef->len, VALUE_TYPE_UINT32));

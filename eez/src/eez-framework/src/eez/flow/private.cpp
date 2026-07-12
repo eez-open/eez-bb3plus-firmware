@@ -529,6 +529,18 @@ void assignValue(FlowState *flowState, int componentIndex, Value &dstValue, cons
                     // TODO: onValueChanged
                 }
                 return;
+            } else if (arrayElementValue->arrayValue.isDynamicArray()) {
+                auto dynamicArray = arrayElementValue->arrayValue.getDynamicArray();
+                if (arrayElementValue->elementIndex < 0 || arrayElementValue->elementIndex >= (int)dynamicArray->arraySize) {
+                    throwError(flowState, componentIndex, FlowError::Plain("Can not assign, array element index out of bounds"));
+                    return;
+                }
+                if (dynamicArray->setElement) {
+                    dynamicArray->setElement(arrayElementValue->elementIndex, srcValue);
+                } else {
+                    throwError(flowState, componentIndex, FlowError::Plain("Can not assign, array element is read-only"));
+                }
+                return;
             } else {
                 auto array = arrayElementValue->arrayValue.getArray();
                 if (arrayElementValue->elementIndex < 0 || arrayElementValue->elementIndex >= (int)array->arraySize) {

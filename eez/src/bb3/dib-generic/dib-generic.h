@@ -58,6 +58,7 @@ public:
     GenericModule();
 
     void boot() override;
+    void resync() override;
     psu::DibChannel *findChannel(int subchannelIndex);
     bool isPowerChannel(int subchannelIndex);
     bool isValidSubchannelIndex(int subchannelIndex) override;

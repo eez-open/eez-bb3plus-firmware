@@ -377,7 +377,7 @@ bool Sync::transferPacket() {
 }
 
 void Sync::reportError(const char *operation, bool closeTransport) {
-	++g_debugDIB1SpiError;
+	++g_debugDIBSpiError[0];
 	++m_consecutiveErrors;
 	if (m_consecutiveErrors == 1 || m_consecutiveErrors % 100 == 0) {
 		fprintf(stderr, "DCP405+: %s failed (%u consecutive): %s\n",
@@ -532,7 +532,7 @@ void Sync::init() {
 
 void Sync::tick() {
 #if defined(EEZ_PLATFORM_CM5_RASPI) 
-	++g_debugDIB1Tick;
+	++g_debugDIBTick[0];
 
 	if (m_spiFd < 0 || m_irqFd < 0) {
 		uint64_t now = monotonicMilliseconds();
@@ -560,7 +560,7 @@ void Sync::tick() {
 	}
 	if (m_waitForIrqHigh) {
 		if (irq == 0 && irqEvent == 0) {
-			++g_debugDIB1WaitForIrq;
+			++g_debugDIBWaitForIrq[0];
 			return;
 		}
 		m_waitForIrqHigh = false;
@@ -600,7 +600,7 @@ void Sync::tick() {
 		m_forceOeTransfer = false;
 	}
 	m_waitForIrqHigh = true;
-	++g_debugDIB1SpiSuccess;
+	++g_debugDIBSpiSuccess[0];
 	m_consecutiveErrors = 0;
 
 	m_u_mon_dac = m_rxData.u_mon;
@@ -612,8 +612,8 @@ void Sync::tick() {
 	m_CC_ACTIVE = (m_rxData.flags & DCP_FLAG_CC_ACTIVE) != 0U;
 	m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 	
-	g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
-	g_debug_dib1_transfer_rate = m_rxData.spi_transfer_rate;
+	g_debug_dib_adc_sps_rate[0] = m_rxData.adc_sps_rate;
+	g_debug_dib_transfer_rate[0] = m_rxData.spi_transfer_rate;
 
 	// if (!m_calConfLoaded) {
 	// 	uint32_t checksum = eez::crc32(
@@ -629,7 +629,7 @@ void Sync::tick() {
 #if defined(EEZ_PLATFORM_STM32)
 	if (g_spiDoneDIB1) {
         if (g_spiDoneDIB1 == 2) {
-            g_debugDIB1SpiSuccess++;
+            g_debugDIBSpiSuccess[0]++;
 
 	        HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
             m_u_mon_dac = m_rxData.u_mon;
@@ -642,8 +642,8 @@ void Sync::tick() {
 			m_PWRGOOD = (m_rxData.flags & DCP_FLAG_PWRGOOD) != 0U;
 			m_RPOL = (m_rxData.flags & DCP_FLAG_RSENSE_ERR) == 0U;
 
-            g_debug_dib1_adc_sps_rate = m_rxData.adc_sps_rate;
-            g_debug_dib1_transfer_rate = m_rxData.spi_transfer_rate;
+            g_debug_dib_adc_sps_rate[0] = m_rxData.adc_sps_rate;
+            g_debug_dib_transfer_rate[0] = m_rxData.spi_transfer_rate;
 
             // if (!m_calConfLoaded) {
             //     m_calConfLoaded = true;
@@ -658,7 +658,7 @@ void Sync::tick() {
 
             g_spiDoneDIB1 = 1;
         } else if (g_spiDoneDIB1 == 3) {
-            g_debugDIB1SpiError++;
+            g_debugDIBSpiError[0]++;
 	        HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
             HAL_SPI_Abort(&hspi2);
             g_spiDoneDIB1 = 1;

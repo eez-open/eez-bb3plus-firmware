@@ -688,6 +688,11 @@ bool isEditEnabled(const WidgetCursor &widgetCursor) {
     return true;
 }
 
+bool PsuAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
+    // same rule as for the scroll bars (ACTION_ID_SCROLL)
+    return !isFrontPanelLocked();
+}
+
 bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
     if (action) {

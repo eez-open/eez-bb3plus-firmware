@@ -149,6 +149,7 @@ extern "C" volatile uint32_t g_eth_dbg_phy_reg_read_err_count;
 #include <bb3/sysmcu.h>
 
 #include <bb3/platform/stm32/CM5-H7.h>
+#include <string.h>
 #include <bb3/dib-generic/dib-bridge-spi.h>
 
 using namespace eez::psu;
@@ -2172,7 +2173,7 @@ void data_slot_channel_index(int slotIndex, PowerChannel *channel, DataOperation
 	if (slotIndex == -1) return;
 
 	auto testResult = channel_dispatcher::getTestResult(slotIndex);
-    if (channel && channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
+    if (channel && channel_dispatcher::isModuleEnabled(slotIndex)/* && (testResult == TEST_OK || testResult == TEST_SKIPPED)*/) {
         data_channel_index(*channel, operation, widgetCursor, value);
     } else {
         data_no_channel_index(slotIndex, operation, widgetCursor, value);
@@ -3107,7 +3108,7 @@ void data_channel_protection_opp_limit(DataOperationEnum operation, const Widget
 
 void data_channel_protection_otp_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = temperature::isChannelSensorInstalled(g_powerChannel);
+        value = g_powerChannel ? temperature::isChannelSensorInstalled(g_powerChannel) : false;
     }
 }
 
@@ -4405,7 +4406,7 @@ void data_channel_coupling_state(DataOperationEnum operation, const WidgetCursor
 void data_channel_trigger_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = (ChSettingsTriggerPage *)getPage(PAGE_ID_CH_SETTINGS_TRIGGER);
-        value = MakeEnumDefinitionValue(page ? page->triggerMode : channel_dispatcher::getVoltageTriggerMode(g_powerChannel->channelAddress), ENUM_DEFINITION_CHANNEL_TRIGGER_MODE);
+        value = MakeEnumDefinitionValue(page ? page->triggerMode : g_powerChannel ? channel_dispatcher::getVoltageTriggerMode(g_powerChannel->channelAddress) : 0, ENUM_DEFINITION_CHANNEL_TRIGGER_MODE);
     }
 }
 
@@ -6402,6 +6403,7 @@ void data_selected_mass_storage_device(DataOperationEnum operation, const Widget
 }
 
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    value = true;
 }
 
 void data_ac_mains(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -7822,30 +7824,22 @@ void data_test_nema_gfx_canvas(DataOperationEnum operation, const WidgetCursor &
 	} 
 }
 
-void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static char debug_info_str_1[2048];
-    static char debug_info_str_2[2048];
-    static char *debug_info_str;
+////////////////////////////////////////////////////////////////////////////////
 
-    if (debug_info_str == debug_info_str_2) {
-        debug_info_str = debug_info_str_1;
-    } else {
-        debug_info_str = debug_info_str_2;
-    }
+static uint32_t last_debugSysmcuSpiSuccess;
+static uint32_t rate_debugSysmcuSpiSuccess;
 
-    static uint32_t last_debugSysmcuSpiSuccess;
-    static uint32_t rate_debugSysmcuSpiSuccess;
+static uint32_t last_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+static uint32_t rate_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+static uint32_t last_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
+static uint32_t rate_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
+static uint32_t last_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
+static uint32_t rate_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
+static uint32_t first_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
+static uint32_t last_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
+static uint32_t rate_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
 
-    static uint32_t last_debugDIB1SpiSuccess;
-    static uint32_t rate_debugDIB1SpiSuccess;
-    static uint32_t last_debugDIB1Tick;
-    static uint32_t rate_debugDIB1Tick;
-    static uint32_t last_debugDIB1WaitForIrq;
-    static uint32_t rate_debugDIB1WaitForIrq;
-    static uint32_t first_debug_dib1_adc_samples_skipped;
-    static uint32_t last_debug_dib1_adc_samples_skipped;
-    static uint32_t rate_debug_dib1_adc_samples_skipped;
-
+static void updateDebugInfoRates() {
     static bool first_time = true;
     static uint32_t last_tick;
     uint32_t tick = millis();
@@ -7855,166 +7849,155 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
         rate_debugSysmcuSpiSuccess = g_debugSysmcuSpiSuccess - last_debugSysmcuSpiSuccess;
         last_debugSysmcuSpiSuccess = g_debugSysmcuSpiSuccess;
 
-        rate_debugDIB1SpiSuccess = g_debugDIB1SpiSuccess - last_debugDIB1SpiSuccess;
-        last_debugDIB1SpiSuccess = g_debugDIB1SpiSuccess;
+        for (int i = 0; i < NUM_DIB_DEBUG_SLOTS; i++) {
+            rate_debugDIBSpiSuccess[i] = g_debugDIBSpiSuccess[i] - last_debugDIBSpiSuccess[i];
+            last_debugDIBSpiSuccess[i] = g_debugDIBSpiSuccess[i];
 
-        rate_debugDIB1Tick = g_debugDIB1Tick - last_debugDIB1Tick;
-        last_debugDIB1Tick = g_debugDIB1Tick;
+            rate_debugDIBTick[i] = g_debugDIBTick[i] - last_debugDIBTick[i];
+            last_debugDIBTick[i] = g_debugDIBTick[i];
 
-        rate_debugDIB1WaitForIrq = g_debugDIB1WaitForIrq - last_debugDIB1WaitForIrq;
-        last_debugDIB1WaitForIrq = g_debugDIB1WaitForIrq;
+            rate_debugDIBWaitForIrq[i] = g_debugDIBWaitForIrq[i] - last_debugDIBWaitForIrq[i];
+            last_debugDIBWaitForIrq[i] = g_debugDIBWaitForIrq[i];
 
-        if (first_time) {
-            first_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped;
+            if (first_time) {
+                first_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i];
+            }
+            // module sends total number of skipped samples, which wraps around
+            rate_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i] - last_debug_dib_adc_samples_skipped[i] - first_debug_dib_adc_samples_skipped[i];
+            last_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i] - first_debug_dib_adc_samples_skipped[i];
         }
-        // module sends total number of skipped samples, which wraps around
-        rate_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped - last_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped;
-        last_debug_dib1_adc_samples_skipped = g_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped;
 
         first_time = false;
     }
-
-#if 1
-    snprintf(debug_info_str, sizeof(debug_info_str_1), 
-        "TOUCH %d %d %d\n%s %s %s %s\n%d %s\nsymcu_spi_ok = %u (%u per sec), symcu_spi_err = %u\n\ndib1_spi_ok = %u (%u per sec), dib1_spi_err = %u\ndib1_tick = %u per sec, wait_irq = %u per sec\nADC SPS = %u, ADC SPS rx = %u, DIB1 rx KB/sec = %u\nADC samples skipped = %u per sec (%u)\n\ntouch_rate=%u\ngui_state_size=%u\nETH %u %x   %u %u %u %u   %u %u %u %u   %u %x   %x %x %x   %u %u   %u %u   %x %x   %x %x %x %x   %u %u %u %u   %d %u\nDHCP %u %u %u %d %u %u\nARP %u %u %u %d\nPHY %x %x %x %u %u",
-        g_last_touch_x, g_last_touch_y, g_last_touch_pressed,
-        g_user_sw1 ? "USER_SW1" : "",
-        g_user_sw2 ? "USER_SW2" : "",
-        g_user_sw3 ? "USER_SW3" : "",
-        g_user_sw4 ? "USER_SW4" : "",
-        (int)g_encoder_value,
-        g_encoder_sw ? "ENC_SW" : "",
-        (unsigned int)g_debugSysmcuSpiSuccess,
-        (unsigned int)rate_debugSysmcuSpiSuccess,
-        (unsigned int)g_debugSysmcuSpiError,
-        (unsigned int)g_debugDIB1SpiSuccess,
-        (unsigned int)rate_debugDIB1SpiSuccess,
-        (unsigned int)g_debugDIB1SpiError,
-        (unsigned int)rate_debugDIB1Tick,
-        (unsigned int)rate_debugDIB1WaitForIrq,
-        (unsigned int)g_debug_dib1_adc_sps_rate,
-        (unsigned int)g_debug_dib1_adc_sps_rx_rate,
-        (unsigned int)g_debug_dib1_transfer_rate,
-        (unsigned int)rate_debug_dib1_adc_samples_skipped,
-        (unsigned int)(g_debug_dib1_adc_samples_skipped - first_debug_dib1_adc_samples_skipped),
-        (unsigned int)g_touch_cnt_rate,
-        (unsigned int)g_maxGuiStateSize,
-
-        (unsigned int)eth_link_up,
-        (unsigned int)eth_ip_addr,
-
-#ifdef EEZ_PLATFORM_STM32
-        (unsigned int)g_eth_dbg_irq_count,
-        (unsigned int)g_eth_dbg_rx_cplt_count,
-        (unsigned int)g_eth_dbg_rx_dma_error_count,
-        (unsigned int)g_eth_dbg_rx_alloc_ok_count,
-
-        (unsigned int)g_eth_dbg_rx_alloc_err_count,
-        (unsigned int)g_eth_dbg_rx_read_nonnull_count,
-        (unsigned int)g_eth_dbg_rx_read_null_count,
-        (unsigned int)g_eth_dbg_rx_link_cb_count,
-
-        (unsigned int)g_eth_dbg_tx_cplt_count,
-        (unsigned int)g_eth_dbg_dma_csr_last,
-        (unsigned int)g_eth_dbg_dma_cier_last,
-        (unsigned int)g_eth_dbg_mac_ier_last,
-        (unsigned int)g_eth_dbg_mac_isr_last,
-        (unsigned int)g_eth_dbg_nvic_iser_eth,
-        (unsigned int)g_eth_dbg_nvic_ispr_eth,
-        (unsigned int)g_eth_dbg_nvic_force_count,
-        (unsigned int)g_eth_dbg_nvic_iser_readback,
-        (unsigned int)g_eth_dbg_start_it_dmacier_last,
-        (unsigned int)g_eth_dbg_start_it_macier_last,
-        (unsigned int)g_eth_dbg_irq_dmacsr_last,
-        (unsigned int)g_eth_dbg_irq_dmacier_last,
-        (unsigned int)g_eth_dbg_irq_macisr_last,
-        (unsigned int)g_eth_dbg_irq_macier_last,
-        (unsigned int)g_eth_dbg_tx_attempt_count,
-        (unsigned int)g_eth_dbg_tx_hal_ok_count,
-        (unsigned int)g_eth_dbg_tx_hal_busy_count,
-        (unsigned int)g_eth_dbg_tx_hal_err_count,
-        
-        (int)g_eth_dbg_phy_link_state_last,
-        (unsigned int)g_eth_dbg_start_it_count,
-
-        (unsigned int)g_eth_dbg_dhcp_start_count,
-        (unsigned int)g_eth_dbg_dhcp_start_ok_count,
-        (unsigned int)g_eth_dbg_dhcp_start_err_count,
-        (int)g_eth_dbg_dhcp_start_last_err,
-        (unsigned int)g_eth_dbg_dhcp_bound_count,
-        (unsigned int)g_eth_dbg_dhcp_last_supplied,
-
-        (unsigned int)g_eth_dbg_arp_announce_count,
-        (unsigned int)g_eth_dbg_arp_announce_ok_count,
-        (unsigned int)g_eth_dbg_arp_announce_err_count,
-        (int)g_eth_dbg_arp_announce_last_err,
-
-        (unsigned int)g_eth_dbg_phy_reg_bmcr,
-        (unsigned int)g_eth_dbg_phy_reg_bsr,
-        (unsigned int)g_eth_dbg_phy_reg_scsr,
-        (unsigned int)g_eth_dbg_phy_reg_read_count,
-        (unsigned int)g_eth_dbg_phy_reg_read_err_count
-#else
-        0,
-        0,
-        0,
-        0,
-
-        0,
-        0,
-        0,
-        0,
-
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        
-        0,
-        0,
-
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-
-        0,
-        0,
-        0,
-        0,
-
-        0,
-        0,
-        0,
-        0,
-        0
-#endif
-
-    );
-
-#else
-    snprintf(debug_info_str, sizeof(debug_info_str_1), "%u per sec", (unsigned int)rate_debugDIB1SpiSuccess);
-#endif
-
-    value = debug_info_str;
 }
+
+static Value debugInfoDibField(uint32_t slot, uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS: return Value((int)g_debugDIBSpiSuccess[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS_RATE: return Value((int)rate_debugDIBSpiSuccess[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_ERROR: return Value((int)g_debugDIBSpiError[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TICK_RATE: return Value((int)rate_debugDIBTick[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_WAIT_FOR_IRQ_RATE: return Value((int)rate_debugDIBWaitForIrq[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RATE: return Value((int)g_debug_dib_adc_sps_rate[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RX_RATE: return Value((int)g_debug_dib_adc_sps_rx_rate[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TRANSFER_RATE: return Value((int)g_debug_dib_transfer_rate[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED_RATE: return Value((int)rate_debug_dib_adc_samples_skipped[slot]);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED: return Value((int)(g_debug_dib_adc_samples_skipped[slot] - first_debug_dib_adc_samples_skipped[slot]));
+    }
+    return Value();
+}
+
+template<int SLOT>
+static Value getDibDebugInfoElement(uint32_t field) {
+    return debugInfoDibField(SLOT, field);
+}
+
+static_assert(NUM_DIB_DEBUG_SLOTS == 5, "g_dibDebugInfo must have an entry per DIB debug slot");
+
+static const DynamicArrayValue g_dibDebugInfo[NUM_DIB_DEBUG_SLOTS] = {
+    { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<0>, nullptr },
+    { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<1>, nullptr },
+    { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<2>, nullptr },
+    { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<3>, nullptr },
+    { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<4>, nullptr },
+};
+
+static Value getDibDebugInfoArrayElement(uint32_t slot) {
+    return Value::makeDynamicArray(&g_dibDebugInfo[slot]);
+}
+
+static const DynamicArrayValue g_dibArrayDebugInfo = {
+    NUM_DIB_DEBUG_SLOTS, FLOW_ARRAY_OF_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoArrayElement, nullptr
+};
+
+static Value getTouchDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_TOUCH_DEBUG_INFO_FIELD_X: return Value((int)g_last_touch_x);
+    case FLOW_STRUCTURE_TOUCH_DEBUG_INFO_FIELD_Y: return Value((int)g_last_touch_y);
+    case FLOW_STRUCTURE_TOUCH_DEBUG_INFO_FIELD_PRESSED: return Value((int)g_last_touch_pressed);
+    case FLOW_STRUCTURE_TOUCH_DEBUG_INFO_FIELD_RATE: return Value((int)g_touch_cnt_rate);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_touchDebugInfo = {
+    FLOW_STRUCTURE_TOUCH_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_TOUCH_DEBUG_INFO, getTouchDebugInfoElement, nullptr
+};
+
+static Value getUserSwDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW1: return Value(g_user_sw1, VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW2: return Value(g_user_sw2, VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW3: return Value(g_user_sw3, VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW4: return Value(g_user_sw4, VALUE_TYPE_BOOLEAN);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_userSwDebugInfo = {
+    FLOW_STRUCTURE_USER_SW_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_USER_SW_DEBUG_INFO, getUserSwDebugInfoElement, nullptr
+};
+
+static Value getEncoderDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_ENCODER_DEBUG_INFO_FIELD_VALUE: return Value((int)g_encoder_value);
+    case FLOW_STRUCTURE_ENCODER_DEBUG_INFO_FIELD_SW: return Value(g_encoder_sw, VALUE_TYPE_BOOLEAN);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_encoderDebugInfo = {
+    FLOW_STRUCTURE_ENCODER_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_ENCODER_DEBUG_INFO, getEncoderDebugInfoElement, nullptr
+};
+
+static Value getSysMcuDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_SYS_MCU_DEBUG_INFO_FIELD_SPI_SUCCESS: return Value((int)g_debugSysmcuSpiSuccess);
+    case FLOW_STRUCTURE_SYS_MCU_DEBUG_INFO_FIELD_SPI_SUCCESS_RATE: return Value((int)rate_debugSysmcuSpiSuccess);
+    case FLOW_STRUCTURE_SYS_MCU_DEBUG_INFO_FIELD_SPI_ERROR: return Value((int)g_debugSysmcuSpiError);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_sysMcuDebugInfo = {
+    FLOW_STRUCTURE_SYS_MCU_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_SYS_MCU_DEBUG_INFO, getSysMcuDebugInfoElement, nullptr
+};
+
+static Value getGuiDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_GUI_DEBUG_INFO_FIELD_STATE_SIZE: return Value((int)g_maxGuiStateSize);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_guiDebugInfo = {
+    FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_GUI_DEBUG_INFO, getGuiDebugInfoElement, nullptr
+};
+
+static Value getDebugInfoElement(uint32_t field) {
+    switch (field) {
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_TOUCH: return Value::makeDynamicArray(&g_touchDebugInfo);
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_USER_SW: return Value::makeDynamicArray(&g_userSwDebugInfo);
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_ENCODER: return Value::makeDynamicArray(&g_encoderDebugInfo);
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_SYSMCU: return Value::makeDynamicArray(&g_sysMcuDebugInfo);
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_DIB: return Value::makeDynamicArray(&g_dibArrayDebugInfo);
+    case FLOW_STRUCTURE_DEBUG_INFO_FIELD_GUI: return Value::makeDynamicArray(&g_guiDebugInfo);
+    }
+    return Value();
+}
+
+static const DynamicArrayValue g_debugInfo = {
+    FLOW_STRUCTURE_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DEBUG_INFO, getDebugInfoElement, nullptr
+};
+
+void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        updateDebugInfoRates();
+        value = Value::makeDynamicArray(&g_debugInfo);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {

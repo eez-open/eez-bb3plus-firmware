@@ -58,6 +58,8 @@ namespace psu {
 namespace event_queue {
 
 static const int EVENTS_PER_PAGE = 8;
+// one more than displayed, for the partially visible row while the list is touch scrolled
+static const int EVENTS_BUFFER_SIZE = EVENTS_PER_PAGE + 1;
 
 static const int CONF_EVENT_LINE_WIDTH_PX = 746;
 
@@ -116,7 +118,8 @@ struct Event {
     bool isLongMessageText;
     uint32_t logOffset;
 };
-static Event EXTRAM_DATA g_events[EVENTS_PER_PAGE];
+static Event EXTRAM_DATA g_events[EVENTS_BUFFER_SIZE];
+static uint32_t g_eventsFromPosition; // position of g_events[0]
 
 static int g_selectedEventIndex = -1;
 
@@ -761,6 +764,8 @@ static bool readEvent(File &indexFile, File &logFile, int eventIndex, Event &eve
 }
 
 static void readEvents(uint32_t fromPosition) {
+    g_eventsFromPosition = fromPosition;
+
     if (g_isSdCardMounted) {
         char filePath[MAX_PATH_LENGTH];
         getIndexFilePath(g_filter, filePath);
@@ -769,7 +774,7 @@ static void readEvents(uint32_t fromPosition) {
             getLogFilePath(filePath);
             File logFile;
             if (logFile.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-                for (int i = 0; i < EVENTS_PER_PAGE; i++) {
+                for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {
                     auto &event = g_events[i];
                     if (fromPosition + i < g_numEvents) {
                         if (readEvent(indexFile, logFile, fromPosition + i, event)) {
@@ -814,7 +819,7 @@ static void readEvents(uint32_t fromPosition) {
                             }
                             updateIsLongMessageText(event);
                             event.logOffset = i;
-                            if (++k == EVENTS_PER_PAGE) {
+                            if (++k == EVENTS_BUFFER_SIZE) {
                                 break;
                             }
                         }
@@ -830,7 +835,14 @@ static void readEvents(uint32_t fromPosition) {
 }
 
 static Event *getEvent(uint32_t eventIndex) {
-    return &g_events[(eventIndex - g_displayFromPosition) % EVENTS_PER_PAGE];
+    // Events are read in tick, so right after the position is changed
+    // g_events still holds the events read for the previous position.
+    uint32_t i = eventIndex - g_eventsFromPosition;
+    if (i < EVENTS_BUFFER_SIZE) {
+        return &g_events[i];
+    }
+    static Event g_emptyEvent;
+    return &g_emptyEvent;
 }
 
 static void toggleSelectedEvent(int eventIndex) {
@@ -854,7 +866,7 @@ using namespace psu;
 using namespace psu::event_queue;
 
 static event_queue::Event *getEventFromValue(const Value &value) {
-    for (int i = 0; i < EVENTS_PER_PAGE; i++) {
+    for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {
         if (g_events[i].logOffset == value.getUInt32()) {
             return &g_events[i];
         }

@@ -30,11 +30,47 @@ struct ListWidget : public Widget {
 struct ListWidgetState : public WidgetState {
     int startPosition;
     int count;
+    int pixelOffset;
+    int renderedPixelOffset = 0;
+    bool touchScrollable;
 
     bool updateState() override;
     void enumChildren() override;
     void render() override;
 };
+
+////////////////////////////////////////////////////////////////////////////////
+// Touch (kinetic) scrolling of the List widget.
+//
+// List data must support DATA_OPERATION_YT_DATA_GET_SIZE, _GET_PAGE_SIZE,
+// _GET_POSITION and _SET_POSITION (same as for the ScrollBar widget). The
+// list is dragged with a finger, keeps moving after a flick, and comes to
+// rest aligned to an item.
+
+// innermost scrollable list that encloses the widget currently visited by forEachWidget
+extern WidgetCursor g_findEnclosingScrollList;
+
+bool isTouchScrollableList(const WidgetCursor &widgetCursor);
+
+// Called on touch down with the scrollable list under the finger (or empty cursor).
+// Returns true if the touch caught the list while it was still moving: the
+// touch then belongs to the list from the start.
+bool touchScrollBegin(const WidgetCursor &listWidgetCursor, const Event &touchEvent);
+
+// Called on touch move while the touch still belongs to the widget pressed at touch down.
+// Returns true once the finger moved far enough along the list to start the scroll.
+bool touchScrollShouldCapture(const Event &touchEvent);
+
+// Touch function of the list after it captured the touch.
+void touchScrollOnTouch(const WidgetCursor &widgetCursor, Event &touchEvent);
+
+// Called on touch up if the list did not capture the touch.
+void touchScrollEnd();
+
+const WidgetCursor &getTouchScrollList();
+
+// Called once per frame.
+void touchScrollTick();
 
 } // namespace gui
 } // namespace eez

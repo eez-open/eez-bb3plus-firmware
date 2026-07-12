@@ -110,17 +110,16 @@ void write(int counter) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool isButtonPressed() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    if (g_hardwareButtonPressed) {
-        return true;
-    }
-#endif
-    return eez::platform::simulator::isMiddleButtonPressed();
+    return g_hardwareButtonPressed;
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
     return g_encoderSwitch.isPressed();
+#endif
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    return eez::platform::simulator::isMiddleButtonPressed();
 #endif
 }
 

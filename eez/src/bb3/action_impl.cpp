@@ -1294,6 +1294,9 @@ void action_edit_ntp_refresh_frequency() {
 }
 
 void action_module_resync() {
+    if (hmi::g_selectedSlotIndex != -1) {
+        g_slots[hmi::g_selectedSlotIndex]->resync();
+    }
 }
 
 void action_select_ac_mains() {

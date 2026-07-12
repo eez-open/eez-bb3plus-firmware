@@ -61,6 +61,16 @@ int beginBufferRendering();
 void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bool withShadow, uint8_t opacity, int xOffset, int yOffset, gui::Rect *backdrop);
 void endRendering();
 
+// Everything drawn between begin and end goes to an offscreen buffer, and only
+// the given rectangle is then copied to the current render buffer. Offscreen
+// buffer starts with the content of the current render buffer inside rectangle.
+// Returns false if clipping is not available or is already in progress.
+bool beginClippedRendering(int x, int y, int width, int height);
+void endClippedRendering();
+// While clipped rendering is in progress, only the rectangles inside this area can be drawn
+// (drawing functions do not clip to the display).
+bool isInsideClippedRenderingArea(int x, int y, int width, int height);
+
 VideoBuffer getBufferPointer();
 
 const uint8_t *takeScreenshot();

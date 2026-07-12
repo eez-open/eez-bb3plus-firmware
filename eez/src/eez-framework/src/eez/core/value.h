@@ -93,6 +93,7 @@ struct Ref {
 };
 
 struct ArrayValue;
+struct DynamicArrayValue;
 struct ArrayElementValue;
 struct BlobRef;
 struct PropertyRef;
@@ -376,6 +377,10 @@ struct Value {
         return type == VALUE_TYPE_ARRAY || type == VALUE_TYPE_ARRAY_ASSET || type == VALUE_TYPE_ARRAY_REF;
     }
 
+    bool isDynamicArray() const {
+        return type == VALUE_TYPE_DYNAMIC_ARRAY;
+    }
+
 	bool isBlob() const {
         return type == VALUE_TYPE_BLOB_REF;
     }
@@ -444,6 +449,14 @@ struct Value {
 
     const ArrayValue *getArray() const;
     ArrayValue *getArray();
+
+    const DynamicArrayValue *getDynamicArray() const {
+        return (const DynamicArrayValue *)pVoidValue;
+    }
+
+    static Value makeDynamicArray(const DynamicArrayValue *dynamicArrayValue) {
+        return Value((void *)dynamicArrayValue, VALUE_TYPE_DYNAMIC_ARRAY);
+    }
 
     //////////
 
@@ -616,6 +629,15 @@ struct ArrayValue {
 	Value values[1];
 };
 
+// Array (or struct) whose elements are not stored as Values, but are read and written
+// on demand through the callbacks. Instances are expected to be static (not owned by Value).
+struct DynamicArrayValue {
+    uint32_t arraySize;
+    uint32_t arrayType;
+    Value (*getElement)(uint32_t elementIndex);
+    void (*setElement)(uint32_t elementIndex, const Value &value);
+};
+
 struct ArrayValueRef : public Ref {
     ~ArrayValueRef();
 	ArrayValue arrayValue;
@@ -706,6 +728,12 @@ inline Value Value::getValue() const {
                 return Value();
             }
             return Value((uint32_t)blobRef->blob[arrayElementValue->elementIndex], VALUE_TYPE_UINT32);
+        } else if (arrayElementValue->arrayValue.isDynamicArray()) {
+            auto dynamicArray = arrayElementValue->arrayValue.getDynamicArray();
+            if (arrayElementValue->elementIndex < 0 || arrayElementValue->elementIndex >= (int)dynamicArray->arraySize) {
+                return Value();
+            }
+            return dynamicArray->getElement(arrayElementValue->elementIndex);
         } else {
             auto array = arrayElementValue->arrayValue.getArray();
 

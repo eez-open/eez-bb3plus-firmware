@@ -330,7 +330,8 @@ void drawText(
     } else {
         y_offset = y1 + ((y2 - y1 + 1) - height) / 2;
     }
-    if (y_offset < 0) {
+    // box above the display (e.g. list item while touch scrolling) is not snapped
+    if (y_offset < 0 && y1 >= 0) {
         y_offset = y1;
     }
 
@@ -397,7 +398,8 @@ int getCharIndexAtPosition(int xPos, const char *text, int textLength, int x, in
     } else {
         y_offset = y1 + ((y2 - y1 + 1) - height) / 2;
     }
-    if (y_offset < 0) {
+    // box above the display (e.g. list item while touch scrolling) is not snapped
+    if (y_offset < 0 && y1 >= 0) {
         y_offset = y1;
     }
 
@@ -440,7 +442,8 @@ int getCursorXPosition(int cursorPosition, const char *text, int textLength, int
     } else {
         y_offset = y1 + ((y2 - y1 + 1) - height) / 2;
     }
-    if (y_offset < 0) {
+    // box above the display (e.g. list item while touch scrolling) is not snapped
+    if (y_offset < 0 && y1 >= 0) {
         y_offset = y1;
     }
 
@@ -692,7 +695,7 @@ void drawBitmap(Image *image, int x, int y, int w, int h, const Style *style, bo
         x_offset = x2 - style->paddingRight - width;
     else
         x_offset = x1 + ((x2 - x1) - width) / 2;
-    if (x_offset < 0)
+    if (x_offset < 0 && x1 >= 0)
         x_offset = x1;
 
     int y_offset;
@@ -702,7 +705,7 @@ void drawBitmap(Image *image, int x, int y, int w, int h, const Style *style, bo
         y_offset = y2 - style->paddingBottom - height;
     else
         y_offset = y1 + ((y2 - y1) - height) / 2;
-    if (y_offset < 0)
+    if (y_offset < 0 && y1 >= 0)
         y_offset = y1;
 
     // draw background

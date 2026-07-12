@@ -467,6 +467,21 @@ static const char *ARRAY_REF_value_type_name(const Value &value) {
     return "array";
 }
 
+static bool compare_DYNAMIC_ARRAY_value(const Value &a, const Value &b) {
+    return a.type == b.type && a.pVoidValue == b.pVoidValue;
+}
+
+static void DYNAMIC_ARRAY_value_to_text(const Value &value, char *text, int count) {
+    EEZ_UNUSED(value);
+    EEZ_UNUSED(count);
+    text[0] = 0;
+}
+
+static const char *DYNAMIC_ARRAY_value_type_name(const Value &value) {
+    EEZ_UNUSED(value);
+    return "array";
+}
+
 static bool compare_STRING_REF_value(const Value &a, const Value &b) {
 	return compare_STRING_value(a, b);
 }
@@ -1337,6 +1352,10 @@ bool Value::toBool(int *err) const {
 	if (isArray()) {
 		auto array = getArray();
         return array->arraySize != 0;
+	}
+
+	if (isDynamicArray()) {
+		return getDynamicArray()->arraySize != 0;
 	}
 
     if (isJson()) {

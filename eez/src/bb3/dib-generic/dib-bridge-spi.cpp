@@ -19,15 +19,15 @@
 
 #include "dib-bridge-spi.h"
 
-uint32_t g_debugDIB1Tick;
-uint32_t g_debugDIB1WaitForIrq;
-uint32_t g_debugDIB1SpiSuccess;
-uint32_t g_debugDIB1SpiError;
+uint32_t g_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debugDIBSpiError[NUM_DIB_DEBUG_SLOTS];
 
-uint32_t g_debug_dib1_adc_sps_rate;
-uint32_t g_debug_dib1_adc_sps_rx_rate;
-uint32_t g_debug_dib1_transfer_rate;
-uint32_t g_debug_dib1_adc_samples_skipped;
+uint32_t g_debug_dib_adc_sps_rate[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
+uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
 
 #if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
 
@@ -43,6 +43,9 @@ uint32_t g_debug_dib1_adc_samples_skipped;
 
 #define FRAME_SIZE 1024
 #define TRANSFER_SIZE (FRAME_SIZE + 1)
+
+// delay of the next transfer after CRC error
+#define CRC_ERROR_DELAY_MS 10U
 
 // how long to wait for the m to become ready for the next transfer
 #define IRQ_TIMEOUT_MS 100U
@@ -118,6 +121,9 @@ struct DibBridgeSpiContext {
 
     unsigned consecutiveErrors;
     uint64_t nextOpenAttemptMs;
+
+    // set after CRC error, next transfer is not started before this time
+    uint64_t crcErrorDelayUntilMs;
 
     uint8_t txBuffer[TRANSFER_SIZE];
     uint8_t rxBuffer[TRANSFER_SIZE];
@@ -295,9 +301,7 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
             return true;
         }
 
-        if (context->slotIndex == 0) {
-            ++g_debugDIB1WaitForIrq;
-        }
+        ++g_debugDIBWaitForIrq[context->slotIndex];
 
         uint64_t now = monotonicMilliseconds();
         if (now >= deadline) {
@@ -322,9 +326,7 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
 }
 
 static void reportError(DibBridgeSpiContext *context, const char *operation, bool closeTransport) {
-    if (context->slotIndex == 0) {
-        ++g_debugDIB1SpiError;
-    }
+    ++g_debugDIBSpiError[context->slotIndex];
     ++context->consecutiveErrors;
     if (context->consecutiveErrors == 1 || context->consecutiveErrors % 100 == 0) {
         fprintf(stderr, "DIB%d: %s failed (%u consecutive): %s\n",
@@ -363,14 +365,20 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
 static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
 
-    if (context->slotIndex == 0) {
-        ++g_debugDIB1Tick;
-    }
+    ++g_debugDIBTick[context->slotIndex];
 
     if (data_length <= 0 || data_length > FRAME_SIZE) {
         errno = EINVAL;
         reportError(context, "SPI transfer", false);
         return -1;
+    }
+
+    if (context->crcErrorDelayUntilMs) {
+        uint64_t now = monotonicMilliseconds();
+        if (now < context->crcErrorDelayUntilMs) {
+            usleep((useconds_t)(context->crcErrorDelayUntilMs - now) * 1000U);
+        }
+        context->crcErrorDelayUntilMs = 0;
     }
 
     if (context->spiFd < 0 || context->irqFd < 0) {
@@ -428,14 +436,13 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
         errno = EBADMSG;
         reportError(context, "SPI transfer", false);
+        context->crcErrorDelayUntilMs = monotonicMilliseconds() + CRC_ERROR_DELAY_MS;
         return -1;
     }
 
     memcpy(out_data, context->rxBuffer, data_length);
 
-    if (context->slotIndex == 0) {
-        ++g_debugDIB1SpiSuccess;
-    }
+    ++g_debugDIBSpiSuccess[context->slotIndex];
     context->consecutiveErrors = 0;
     return 0;
 }
@@ -465,19 +472,19 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
 static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
 
-    ++g_debugDIB1Tick;
+    ++g_debugDIBTick[0];
 
     if (data_length <= 0 || data_length > FRAME_SIZE) {
-        ++g_debugDIB1SpiError;
+        ++g_debugDIBSpiError[0];
         return -1;
     }
 
     // wait for the module to be ready
     uint32_t start = HAL_GetTick();
     while (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
-        ++g_debugDIB1WaitForIrq;
+        ++g_debugDIBWaitForIrq[0];
         if (HAL_GetTick() - start >= IRQ_TIMEOUT_MS) {
-            ++g_debugDIB1SpiError;
+            ++g_debugDIBSpiError[0];
             return -1;
         }
     }
@@ -492,19 +499,19 @@ static int dib_bridge_spi_transmit(void *context_, uint8_t *in_data, uint8_t *ou
     HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
 
     if (status != HAL_OK) {
-        ++g_debugDIB1SpiError;
+        ++g_debugDIBSpiError[0];
         HAL_SPI_Abort(&hspi2);
         return -1;
     }
 
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
-        ++g_debugDIB1SpiError;
+        ++g_debugDIBSpiError[0];
         return -1;
     }
 
     memcpy(out_data, context->rxBuffer, data_length);
 
-    ++g_debugDIB1SpiSuccess;
+    ++g_debugDIBSpiSuccess[0];
     return 0;
 }
 

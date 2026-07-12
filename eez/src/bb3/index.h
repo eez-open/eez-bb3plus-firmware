@@ -209,6 +209,7 @@ struct Module {
     virtual void setTestResult(TestResult testResult);
 
     virtual void boot();
+    virtual void resync() {}
     virtual psu::PowerChannel *createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex);
     virtual void initChannels();
     virtual void tick();

@@ -21,12 +21,14 @@
 
 extern DibBridge g_dibBridgeSPI;
 
-extern uint32_t g_debugDIB1Tick;
-extern uint32_t g_debugDIB1WaitForIrq;
-extern uint32_t g_debugDIB1SpiSuccess;
-extern uint32_t g_debugDIB1SpiError;
+#define NUM_DIB_DEBUG_SLOTS 5
 
-extern uint32_t g_debug_dib1_adc_sps_rate;
-extern uint32_t g_debug_dib1_transfer_rate;
-extern uint32_t g_debug_dib1_adc_sps_rx_rate;
-extern uint32_t g_debug_dib1_adc_samples_skipped;
+extern uint32_t g_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBSpiError[NUM_DIB_DEBUG_SLOTS];
+
+extern uint32_t g_debug_dib_adc_sps_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];

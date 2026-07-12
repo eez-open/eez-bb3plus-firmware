@@ -25,6 +25,7 @@
 
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
+#include <eez/gui/widgets/containers/list.h>
 
 #define CONF_GUI_LONG_TOUCH_TIMEOUT_MS 1000
 #define CONF_GUI_KEYPAD_FIRST_AUTO_REPEAT_DELAY_MS 300
@@ -48,6 +49,8 @@ static OnTouchFunctionType g_onTouchFunction;
 
 static bool g_longTouchGenerated;
 static bool g_extraLongTouchGenerated;
+
+static bool g_touchScrollCaptured;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -140,6 +143,46 @@ void processTouchEvent(Event &touchEvent) {
     }
 }
 
+// List can take over the touch from the widget pressed at touch down only
+// if that widget has not done anything yet that can't be undone.
+static bool canTouchScrollCapture(bool atTouchDown) {
+    if (g_longTouchGenerated) {
+        return false;
+    }
+
+    if (g_onTouchFunction == onPageTouch) {
+        return true;
+    }
+
+    if (g_onTouchFunction == onWidgetDefaultTouch) {
+        // at touch down the widget hasn't received the event yet
+        if (!atTouchDown && (g_touchActionExecutedAtDown || g_touchActionExecuted)) {
+            return false;
+        }
+
+        // widget is gone if the action executed at touch down changed the page
+        if (!g_foundWidgetAtDown) {
+            return false;
+        }
+
+        return getWidgetAction(g_foundWidgetAtDown) != EEZ_ACTION_ID_DRAG_OVERLAY;
+    }
+
+    // widgets with their own touch handling (slider, scroll bar, ...) keep the touch
+    return false;
+}
+
+static void captureTouchScroll() {
+    g_touchScrollCaptured = true;
+
+    // cancel the press of the widget found at touch down
+    g_activeWidget = 0;
+    g_touchActionExecuted = true;
+
+    g_foundWidgetAtDown = getTouchScrollList();
+    g_onTouchFunction = touchScrollOnTouch;
+}
+
 static void processTouchEvent(EventType type, Event &touchEvent) {
     if (type == EVENT_TYPE_TOUCH_DOWN) {
         g_foundWidgetAtDown = findWidget(touchEvent.x, touchEvent.y);
@@ -147,8 +190,22 @@ static void processTouchEvent(EventType type, Event &touchEvent) {
         if (!g_onTouchFunction) {
             g_onTouchFunction = onPageTouch;
         }
+
+        g_touchScrollCaptured = false;
+        if (touchScrollBegin(canTouchScrollCapture(true) ? getFoundWidgetScrollList() : WidgetCursor(), touchEvent)) {
+            // touch stopped the moving list, it doesn't go to the widget under the finger
+            captureTouchScroll();
+            return;
+        }
+    } else if (type == EVENT_TYPE_TOUCH_MOVE) {
+        if (!g_touchScrollCaptured && canTouchScrollCapture(false) && touchScrollShouldCapture(touchEvent)) {
+            captureTouchScroll();
+        }
     } else if (type == EVENT_TYPE_TOUCH_UP) {
         g_activeWidget = 0;
+        if (!g_touchScrollCaptured) {
+            touchScrollEnd();
+        }
     }
 
     if (g_onTouchFunction) {

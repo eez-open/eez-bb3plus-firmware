@@ -95,7 +95,6 @@ bool isMiddleButtonPressed() {
 #if EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
     int x;
     int y;
-	osDelay(1000);
     auto buttons = SDL_GetMouseState(&x, &y);
     return buttons & SDL_BUTTON(2) ? true : false;
 #else

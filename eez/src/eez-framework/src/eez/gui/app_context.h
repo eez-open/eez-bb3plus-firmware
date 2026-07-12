@@ -85,6 +85,9 @@ public:
 
     virtual bool isWidgetActionEnabled(const WidgetCursor &widgetCursor);
 
+    // can List widget be scrolled by dragging it with a finger
+    virtual bool isTouchScrollEnabled(const WidgetCursor &widgetCursor);
+
     virtual int getLongTouchActionHook(const WidgetCursor &widgetCursor);
 
     void infoMessage(const char *message);

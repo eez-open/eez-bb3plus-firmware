@@ -65,6 +65,10 @@ bool AppContext::isActivePageInternal() {
     return isPageInternal(getActivePageId());
 }
 
+bool AppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
+    return true;
+}
+
 bool AppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
     const Widget *widget = widgetCursor.widget;
     auto action = getWidgetAction(widgetCursor);

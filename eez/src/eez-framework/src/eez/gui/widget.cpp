@@ -282,6 +282,8 @@ static bool g_clicked;
 static bool g_found;
 static WidgetCursor g_foundWidget;
 static int g_distanceToFoundWidget;
+static WidgetCursor g_foundWidgetScrollList;
+Rect g_findClipRect;
 
 int g_xOverlayOffset = 0;
 int g_yOverlayOffset = 0;
@@ -301,6 +303,7 @@ static void findWidgetStep() {
 		WidgetCursor foundWidget = internalPage->findWidgetInternalPage(g_findWidgetAtX, g_findWidgetAtY, g_clicked);
 		if (foundWidget) {
 			g_foundWidget = foundWidget;
+			g_foundWidgetScrollList = 0;
 			g_found = true;
 			return;
         }
@@ -315,6 +318,7 @@ static void findWidgetStep() {
         bool passThrough = internalPage->canClickPassThrough();
         if (!passThrough) {
 			g_foundWidget = 0;
+			g_foundWidgetScrollList = 0;
 			g_found = true;
 			return;
 		}
@@ -324,6 +328,7 @@ static void findWidgetStep() {
 		if (g_foundWidget && g_foundWidget.appContext == widgetCursor.appContext) {
 			g_foundWidget = widgetCursor;
 			g_distanceToFoundWidget = INT_MAX;
+			g_foundWidgetScrollList = 0;
 		}
     }
 
@@ -362,7 +367,16 @@ static void findWidgetStep() {
         g_findWidgetAtX >= x && g_findWidgetAtX < x + w &&
         g_findWidgetAtY >= y && g_findWidgetAtY < y + h;
 
-    if (inside && (widget->type == WIDGET_TYPE_APP_VIEW || getWidgetTouchFunction(widgetCursor))) {
+    if (inside && g_findClipRect.w > 0) {
+        inside =
+            g_findWidgetAtX >= g_findClipRect.x && g_findWidgetAtX < g_findClipRect.x + g_findClipRect.w &&
+            g_findWidgetAtY >= g_findClipRect.y && g_findWidgetAtY < g_findClipRect.y + g_findClipRect.h;
+    }
+
+    // scrollable list is found only if touch is not on some other widget inside the list
+    bool isScrollList = g_clicked && isTouchScrollableList(widgetCursor);
+
+    if (inside && (widget->type == WIDGET_TYPE_APP_VIEW || getWidgetTouchFunction(widgetCursor) || isScrollList)) {
         int dx = g_findWidgetAtX - (x + w / 2);
         int dy = g_findWidgetAtY - (y + h / 2);
         int distance = dx * dx + dy * dy;
@@ -374,6 +388,7 @@ static void findWidgetStep() {
             }
             g_foundWidget = widgetCursor;
             g_distanceToFoundWidget = INT_MAX;
+            g_foundWidgetScrollList = 0;
         } else {
             if (
 				!g_foundWidget ||
@@ -384,6 +399,7 @@ static void findWidgetStep() {
 			) {
                 g_foundWidget = widgetCursor;
                 g_distanceToFoundWidget = distance;
+                g_foundWidgetScrollList = isScrollList ? widgetCursor : g_findEnclosingScrollList;
 
                 // if found widget is AppView, make sure we set right AppContext
                 if (widget->type == WIDGET_TYPE_APP_VIEW) {
@@ -400,6 +416,9 @@ static void findWidgetStep() {
 WidgetCursor findWidget(int16_t x, int16_t y, bool clicked) {
 	g_found = false;
     g_foundWidget = 0;
+    g_foundWidgetScrollList = 0;
+    g_findEnclosingScrollList = 0;
+    g_findClipRect = Rect();
     g_clicked = clicked;
 
     g_findWidgetAtX = x;
@@ -418,6 +437,10 @@ WidgetCursor findWidget(int16_t x, int16_t y, bool clicked) {
     }
 
     return g_foundWidget;
+}
+
+const WidgetCursor &getFoundWidgetScrollList() {
+    return g_foundWidgetScrollList;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

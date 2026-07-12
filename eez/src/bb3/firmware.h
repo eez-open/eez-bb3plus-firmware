@@ -31,6 +31,4 @@ bool reset();
 void standBy();
 void restart();
 
-void updateSpiIrqPin(int slotIndex);
-
 } // namespace eez
