@@ -43,6 +43,17 @@
 
 #define CONF_BACKDROP_OPACITY 128
 
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#define EEZ_SW_BACKDROP_BLUR 1
+#include <vector>
+
+// backdrop blur: downscale -> N x box blur (approximates gaussian) -> bilinear upscale + tint
+#define CONF_BACKDROP_BLUR_DOWNSCALE 2
+#define CONF_BACKDROP_BLUR_RADIUS 2 // in downscaled pixels
+#define CONF_BACKDROP_BLUR_PASSES 3
+#define CONF_BACKDROP_BLUR_TINT_OPACITY 80
+#endif
+
 #if defined(EEZ_PLATFORM_STM32)
 
 #include <dma2d.h>
@@ -174,6 +185,7 @@ static void initDriver();
 static void syncBuffer();
 static void copySyncedBufferToScreenshotBuffer();
 static void drawStrInit();
+static void resetClipRect();
 static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x, int y, int width, int height);
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -506,6 +518,8 @@ void beginRendering() {
 
     clearDirty();
 
+    resetClipRect();
+
     g_mainBufferPointer = getBufferPointer();
     g_numBuffersToDraw = 0;
 }
@@ -617,6 +631,148 @@ static void blurBackdrop(int x, int y, int w, int h) {
 }
 #endif
 
+#if defined(EEZ_SW_BACKDROP_BLUR)
+// box blur along "numLines" lines of "length" packed RGB pixels; "step" and "lineStep" are byte strides along/between lines
+static void boxBlurLines(const uint8_t *src, uint8_t *dst, int length, int numLines, int step, int lineStep, int r) {
+    const int div = 2 * r + 1;
+    const int last = length - 1;
+    for (int line = 0; line < numLines; line++) {
+        const uint8_t *in = src + line * lineStep;
+        uint8_t *out = dst + line * lineStep;
+        for (int c = 0; c < 3; c++) {
+            int sum = 0;
+            for (int i = -r; i <= r; i++) {
+                sum += in[std::min(std::max(i, 0), last) * step + c];
+            }
+            for (int i = 0; i < length; i++) {
+                out[i * step + c] = (uint8_t)((sum + div / 2) / div);
+                sum += in[std::min(i + r + 1, last) * step + c] - in[std::max(i - r, 0) * step + c];
+            }
+        }
+    }
+}
+
+static void blurBackdrop(int x, int y, int w, int h) {
+    const int F = CONF_BACKDROP_BLUR_DOWNSCALE;
+
+    int displayWidth = getDisplayWidth();
+    int displayHeight = getDisplayHeight();
+
+    // Clamp blur rect to the visible display area.
+    if (x < 0) {
+        w += x;
+        x = 0;
+    }
+    if (y < 0) {
+        h += y;
+        y = 0;
+    }
+    if (x + w > displayWidth) {
+        w = displayWidth - x;
+    }
+    if (y + h > displayHeight) {
+        h = displayHeight - y;
+    }
+    if (w <= 0 || h <= 0) {
+        return;
+    }
+
+    int dsW = (w + F - 1) / F;
+    int dsH = (h + F - 1) / F;
+
+    static std::vector<uint8_t> bufA;
+    static std::vector<uint8_t> bufB;
+    static std::vector<int> colX0;
+    static std::vector<int> colX1;
+    static std::vector<int> colFx;
+    bufA.resize(dsW * dsH * 3);
+    bufB.resize(dsW * dsH * 3);
+    colX0.resize(w);
+    colX1.resize(w);
+    colFx.resize(w);
+
+    uint32_t *buffer = (uint32_t *)g_renderBuffer;
+
+    // 1. downscale (block average)
+    for (int dy = 0; dy < dsH; dy++) {
+        int y0 = dy * F;
+        int y1 = std::min(y0 + F, h);
+        for (int dx = 0; dx < dsW; dx++) {
+            int x0 = dx * F;
+            int x1 = std::min(x0 + F, w);
+            uint32_t r = 0, g = 0, b = 0;
+            for (int sy = y0; sy < y1; sy++) {
+                const uint8_t *p = (const uint8_t *)(buffer + (y + sy) * displayWidth + x + x0);
+                for (int sx = x0; sx < x1; sx++, p += 4) {
+                    r += p[0];
+                    g += p[1];
+                    b += p[2];
+                }
+            }
+            uint32_t n = (y1 - y0) * (x1 - x0);
+            uint8_t *d = &bufA[(dy * dsW + dx) * 3];
+            d[0] = (uint8_t)((r + n / 2) / n);
+            d[1] = (uint8_t)((g + n / 2) / n);
+            d[2] = (uint8_t)((b + n / 2) / n);
+        }
+    }
+
+    // 2. separable box blur passes
+    for (int pass = 0; pass < CONF_BACKDROP_BLUR_PASSES; pass++) {
+        boxBlurLines(bufA.data(), bufB.data(), dsW, dsH, 3, dsW * 3, CONF_BACKDROP_BLUR_RADIUS);
+        boxBlurLines(bufB.data(), bufA.data(), dsH, dsW, dsW * 3, 3, CONF_BACKDROP_BLUR_RADIUS);
+    }
+
+    // 3. bilinear upscale back into the render buffer, mixed with the backdrop tint color
+    auto savedColor = g_fc;
+    setColor(EEZ_COLOR_ID_BACKDROP);
+    const int ta = CONF_BACKDROP_BLUR_TINT_OPACITY;
+    const int tr = COLOR_TO_R(g_fc) * ta;
+    const int tg = COLOR_TO_G(g_fc) * ta;
+    const int tb = COLOR_TO_B(g_fc) * ta;
+    g_fc = savedColor;
+
+    // source coordinate (8.8 fixed point) of the destination pixel center: (p + 0.5) / F - 0.5
+    auto srcCoord = [F](int p, int maxIndex, int &i0, int &i1, int &f) {
+        int u = ((2 * p + 1) * 256) / (2 * F) - 128;
+        u = std::min(std::max(u, 0), maxIndex * 256);
+        i0 = u >> 8;
+        i1 = std::min(i0 + 1, maxIndex);
+        f = u & 255;
+    };
+
+    for (int px = 0; px < w; px++) {
+        srcCoord(px, dsW - 1, colX0[px], colX1[px], colFx[px]);
+    }
+
+    for (int py = 0; py < h; py++) {
+        int y0, y1, fy;
+        srcCoord(py, dsH - 1, y0, y1, fy);
+        const uint8_t *row0 = &bufA[y0 * dsW * 3];
+        const uint8_t *row1 = &bufA[y1 * dsW * 3];
+        uint32_t *dst = buffer + (y + py) * displayWidth + x;
+        for (int px = 0; px < w; px++) {
+            const uint8_t *p00 = row0 + colX0[px] * 3;
+            const uint8_t *p01 = row0 + colX1[px] * 3;
+            const uint8_t *p10 = row1 + colX0[px] * 3;
+            const uint8_t *p11 = row1 + colX1[px] * 3;
+            int fx = colFx[px];
+
+            uint32_t out = 0xFF000000;
+            for (int c = 0; c < 3; c++) {
+                int top = p00[c] * (256 - fx) + p01[c] * fx;
+                int bottom = p10[c] * (256 - fx) + p11[c] * fx;
+                int v = (top * (256 - fy) + bottom * fy) >> 16;
+                int t = c == 0 ? tr : c == 1 ? tg : tb;
+                v = (v * (256 - ta) + t) >> 8;
+                out |= (uint32_t)v << (8 * c);
+            }
+            dst[px] = out;
+        }
+    }
+}
+#endif
+
 void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bool withShadow, uint8_t opacity, int xOffset, int yOffset, Rect *backdrop) {
     RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
 
@@ -633,80 +789,50 @@ void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bo
     setBufferPointer(renderBuffer.previousBuffer);
 }
 
-#if EEZ_OPTION_GUI_CLIPPED_RENDERING
-static bool g_clippedRendering;
-static VideoBuffer g_clipPreviousBuffer;
-static int g_clipX;
-static int g_clipY;
-static int g_clipWidth;
-static int g_clipHeight;
-#endif
+static ClipRect g_clipRect = { 0, 0, DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1 };
 
-bool beginClippedRendering(int x, int y, int width, int height) {
-#if EEZ_OPTION_GUI_CLIPPED_RENDERING
-    if (g_clippedRendering || !VRAM_CLIP_BUFFER_START_ADDRESS) {
-        return false;
-    }
-
-    if (x < 0) {
-        width += x;
-        x = 0;
-    }
-    if (y < 0) {
-        height += y;
-        y = 0;
-    }
-    if (x + width > getDisplayWidth()) {
-        width = getDisplayWidth() - x;
-    }
-    if (y + height > getDisplayHeight()) {
-        height = getDisplayHeight() - y;
-    }
-    if (width <= 0 || height <= 0) {
-        return false;
-    }
-
-    g_clippedRendering = true;
-    g_clipX = x;
-    g_clipY = y;
-    g_clipWidth = width;
-    g_clipHeight = height;
-    g_clipPreviousBuffer = getBufferPointer();
-
-    bitBlt(g_clipPreviousBuffer, VRAM_CLIP_BUFFER_START_ADDRESS, x, y, width, height, x, y, 255);
-
-    setBufferPointer((VideoBuffer)VRAM_CLIP_BUFFER_START_ADDRESS);
-    return true;
-#else
-    return false;
-#endif
+static void resetClipRect() {
+    g_clipRect.x1 = 0;
+    g_clipRect.y1 = 0;
+    g_clipRect.x2 = getDisplayWidth() - 1;
+    g_clipRect.y2 = getDisplayHeight() - 1;
 }
 
-bool isInsideClippedRenderingArea(int x, int y, int width, int height) {
-#if EEZ_OPTION_GUI_CLIPPED_RENDERING
-    return
-        x >= 0 && x + width <= getDisplayWidth() &&
-        y >= -VRAM_CLIP_BUFFER_MARGIN && y + height <= getDisplayHeight() + VRAM_CLIP_BUFFER_MARGIN;
-#else
-    return false;
-#endif
+ClipRect intersectClipRect(int x, int y, int width, int height) {
+    ClipRect previousClipRect = g_clipRect;
+    g_clipRect.x1 = MAX(g_clipRect.x1, x);
+    g_clipRect.y1 = MAX(g_clipRect.y1, y);
+    g_clipRect.x2 = MIN(g_clipRect.x2, x + width - 1);
+    g_clipRect.y2 = MIN(g_clipRect.y2, y + height - 1);
+    return previousClipRect;
 }
 
-void endClippedRendering() {
-#if EEZ_OPTION_GUI_CLIPPED_RENDERING
-    if (!g_clippedRendering) {
-        return;
-    }
-    g_clippedRendering = false;
-
-    setBufferPointer(g_clipPreviousBuffer);
-    bitBlt(VRAM_CLIP_BUFFER_START_ADDRESS, g_clipPreviousBuffer, g_clipX, g_clipY, g_clipWidth, g_clipHeight, g_clipX, g_clipY, 255);
-    setDirty();
-#endif
+void restoreClipRect(const ClipRect &previousClipRect) {
+    g_clipRect = previousClipRect;
 }
+
+const ClipRect &getClipRect() {
+    return g_clipRect;
+}
+
+static inline bool isInsideClipRect(int x, int y) {
+    return x >= g_clipRect.x1 && x <= g_clipRect.x2 && y >= g_clipRect.y1 && y <= g_clipRect.y2;
+}
+
+// returns false if nothing is left
+static inline bool clipToClipRect(int &x1, int &y1, int &x2, int &y2) {
+    if (x1 < g_clipRect.x1) x1 = g_clipRect.x1;
+    if (y1 < g_clipRect.y1) y1 = g_clipRect.y1;
+    if (x2 > g_clipRect.x2) x2 = g_clipRect.x2;
+    if (y2 > g_clipRect.y2) y2 = g_clipRect.y2;
+    return x1 <= x2 && y1 <= y2;
+}
+
 
 void endRendering() {
     setBufferPointer(g_mainBufferPointer);
+
+    resetClipRect();
 
 #if OPTION_KEYBOARD
     if (keyboard::isDisplayDirty()) {
@@ -739,7 +865,7 @@ void endRendering() {
             int y2 = y1 + renderBuffer.height - 1;
 
             if (renderBuffer.backdrop) {
-#if 0 && defined(EEZ_NEMA_GFX)
+#if (0 && defined(EEZ_NEMA_GFX)) || defined(EEZ_SW_BACKDROP_BLUR)
                 blurBackdrop(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->w, renderBuffer.backdrop->h);
 #else
                 // opacity backdrop
@@ -1150,15 +1276,18 @@ void fillRoundedRect(
 		uint8_t dest_r, dest_g, dest_b;
 
 		#define DRAW_PIXEL(x, y, c1, a1, c2, a2) \
-			getPixel(x, y, &dest_r, &dest_g, &dest_b); \
-			a1_op = a1 * op; \
-			a2_op = a2 * op; \
-			a3_op = 1 - (a1 + a2); \
-			r1 = (c1)[0] * a1_op + (c2)[0] * a2_op + dest_r * a3_op; \
-			g1 = (c1)[1] * a1_op + (c2)[1] * a2_op + dest_g * a3_op; \
-			b1 = (c1)[2] * a1_op + (c2)[2] * a2_op + dest_b * a3_op; \
-			g_fc = RGB_TO_COLOR((int)r1, (int)g1, (int)b1); \
-			if (clip_x1 == -1 || (x >= clip_x1 && x <= clip_x2 && y >= clip_y1 && y <= clip_y2)) drawPixel(x, y) \
+			if (isInsideClipRect(x, y) && (clip_x1 == -1 || ((x) >= clip_x1 && (x) <= clip_x2 && (y) >= clip_y1 && (y) <= clip_y2))) { \
+				getPixel(x, y, &dest_r, &dest_g, &dest_b); \
+				a1_op = a1 * op; \
+				a2_op = a2 * op; \
+				a3_op = 1 - (a1 + a2); \
+				r1 = (c1)[0] * a1_op + (c2)[0] * a2_op + dest_r * a3_op; \
+				g1 = (c1)[1] * a1_op + (c2)[1] * a2_op + dest_g * a3_op; \
+				b1 = (c1)[2] * a1_op + (c2)[2] * a2_op + dest_b * a3_op; \
+				g_fc = RGB_TO_COLOR((int)r1, (int)g1, (int)b1); \
+				drawPixel(x, y); \
+			} \
+			(void)0 \
 
 		#define DRAW_4(x, y, a1, a2) \
 			DRAW_PIXEL(xc1  + (x)     , yc1 -  (y)     , drawLine ? fc : bc, (a1), bc, (a2)); \
@@ -1233,11 +1362,17 @@ void fillRoundedRect(
 
         auto &graphics = aggDrawing.graphics;
 
+        int cx1 = x1, cy1 = y1, cx2 = x2, cy2 = y2;
         if (clip_x1 != -1) {
-            graphics.clipBox(clip_x1, clip_y1, clip_x2 + 1, clip_y2 + 1);
-        } else {
-            graphics.clipBox(x1, y1, x2 + 1, y2 + 1);
+            cx1 = clip_x1;
+            cy1 = clip_y1;
+            cx2 = clip_x2;
+            cy2 = clip_y2;
         }
+        if (!clipToClipRect(cx1, cy1, cx2, cy2)) {
+            return;
+        }
+        graphics.clipBox(cx1, cy1, cx2 + 1, cy2 + 1);
         graphics.masterAlpha(g_opacity / 255.0);
         graphics.translate(x1, y1);
         graphics.lineWidth(lineWidth);
@@ -1343,11 +1478,14 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
 
     int i;
 
-    if (clip_x1 < 0) clip_x1 = 0;
-    if (clip_x2 >= DISPLAY_WIDTH) clip_x2 = DISPLAY_WIDTH - 1;
-
-    if (clip_y1 < 0) clip_y1 = 0;
-    if (clip_y2 >= DISPLAY_HEIGHT) clip_y2 = DISPLAY_HEIGHT - 1;
+    // glyphs are clipped to the given clip rectangle and to the current clip rectangle
+    int glyph_clip_x1 = clip_x1;
+    int glyph_clip_y1 = clip_y1;
+    int glyph_clip_x2 = clip_x2;
+    int glyph_clip_y2 = clip_y2;
+    if (!clipToClipRect(glyph_clip_x1, glyph_clip_y1, glyph_clip_x2, glyph_clip_y2)) {
+        return;
+    }
 
     for (i = 0; i < textLength; ++i) {
         utf8_int32_t encoding;
@@ -1370,32 +1508,32 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
 
             // draw glyph pixels
             int iStartByte = 0;
-            if (x_glyph < clip_x1) {
-                int dx_off = clip_x1 - x_glyph;
+            if (x_glyph < glyph_clip_x1) {
+                int dx_off = glyph_clip_x1 - x_glyph;
                 iStartByte = dx_off;
-                x_glyph = clip_x1;
+                x_glyph = glyph_clip_x1;
             }
 
 			if (iStartByte < glyph->width) {
 				int offset = 0;
 				int glyphHeight = glyph->height;
-				if (y_glyph < clip_y1) {
-					int dy_off = clip_y1 - y_glyph;
+				if (y_glyph < glyph_clip_y1) {
+					int dy_off = glyph_clip_y1 - y_glyph;
 					offset += dy_off * glyph->width;
 					glyphHeight -= dy_off;
-					y_glyph = clip_y1;
+					y_glyph = glyph_clip_y1;
 				}
 
 				int width;
-				if (x_glyph + (glyph->width - iStartByte) - 1 > clip_x2) {
-					width = clip_x2 - x_glyph + 1;
+				if (x_glyph + (glyph->width - iStartByte) - 1 > glyph_clip_x2) {
+					width = glyph_clip_x2 - x_glyph + 1;
 				} else {
 					width = (glyph->width - iStartByte);
 				}
 
 				int height;
-				if (y_glyph + glyphHeight - 1 > clip_y2) {
-					height = clip_y2 - y_glyph + 1;
+				if (y_glyph + glyphHeight - 1 > glyph_clip_y2) {
+					height = glyph_clip_y2 - y_glyph + 1;
 				} else {
 					height = glyphHeight;
 				}
@@ -1918,6 +2056,10 @@ void startPixelsDraw() {
 }
 
 void drawPixel(int x, int y) {
+    if (!isInsideClipRect(x, y)) {
+        return;
+    }
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     *(g_renderBuffer + y * (int)DISPLAY_WIDTH + x) = g_fc;
 #endif
@@ -1938,6 +2080,10 @@ void drawPixel(int x, int y) {
 }
 
 void drawPixel(int x, int y, uint8_t opacity) {
+    if (!isInsideClipRect(x, y)) {
+        return;
+    }
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     auto dest = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
 
@@ -1979,16 +2125,14 @@ void endPixelsDraw() {
 }
 
 void fillRect(int x1, int y1, int x2, int y2) {
+    if (!clipToClipRect(x1, y1, x2, y2)) {
+        return;
+    }
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint32_t *dst = g_renderBuffer + y1 * (int)DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
-    if (width <= 0) {
-        return;
-    }
     int height = y2 - y1 + 1;
-    if (height <= 0) {
-        return;
-    }
     int nl = DISPLAY_WIDTH - width;
     if (g_opacity == 255) {
         for (int y = 0; y < height; y++, dst += DISPLAY_WIDTH) {
@@ -2041,6 +2185,21 @@ void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
 }
 
 void bitBlt(int x1, int y1, int x2, int y2, int dstx, int dsty) {
+    // clip destination rectangle and move source rectangle along
+    int dx1 = dstx;
+    int dy1 = dsty;
+    int dx2 = dstx + x2 - x1;
+    int dy2 = dsty + y2 - y1;
+    if (!clipToClipRect(dx1, dy1, dx2, dy2)) {
+        return;
+    }
+    x1 += dx1 - dstx;
+    y1 += dy1 - dsty;
+    x2 = x1 + dx2 - dx1;
+    y2 = y1 + dy2 - dy1;
+    dstx = dx1;
+    dsty = dy1;
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     int width = x2 - x1 + 1;
 
@@ -2174,6 +2333,28 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
 }
 
 void drawBitmap(Image *image, int x, int y) {
+    int x1 = x;
+    int y1 = y;
+    int x2 = x + (int)image->width - 1;
+    int y2 = y + (int)image->height - 1;
+    if (!clipToClipRect(x1, y1, x2, y2)) {
+        return;
+    }
+
+    Image clippedImage;
+    if (x1 != x || y1 != y || x2 != x + (int)image->width - 1 || y2 != y + (int)image->height - 1) {
+        // draw only the visible part of the image
+        int bytesPerPixel = image->bpp / 8;
+        clippedImage.width = x2 - x1 + 1;
+        clippedImage.height = y2 - y1 + 1;
+        clippedImage.bpp = image->bpp;
+        clippedImage.lineOffset = image->lineOffset + (image->width - clippedImage.width);
+        clippedImage.pixels = image->pixels + ((y1 - y) * (image->width + image->lineOffset) + (x1 - x)) * bytesPerPixel;
+        image = &clippedImage;
+        x = x1;
+        y = y1;
+    }
+
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
     uint32_t *dst = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
     int nlDst = DISPLAY_WIDTH - image->width;
@@ -2305,6 +2486,14 @@ static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x_glyph, i
 
 void markRenderBufferDirty(void) {
     g_dirty = true;
+}
+
+bool isRenderBufferDirty(void) {
+    return g_dirty;
+}
+
+void clearRenderBufferDirty(void) {
+    g_dirty = false;
 }
 
 } // namespace display

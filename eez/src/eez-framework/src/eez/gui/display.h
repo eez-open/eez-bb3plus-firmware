@@ -61,15 +61,20 @@ int beginBufferRendering();
 void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bool withShadow, uint8_t opacity, int xOffset, int yOffset, gui::Rect *backdrop);
 void endRendering();
 
-// Everything drawn between begin and end goes to an offscreen buffer, and only
-// the given rectangle is then copied to the current render buffer. Offscreen
-// buffer starts with the content of the current render buffer inside rectangle.
-// Returns false if clipping is not available or is already in progress.
-bool beginClippedRendering(int x, int y, int width, int height);
-void endClippedRendering();
-// While clipped rendering is in progress, only the rectangles inside this area can be drawn
-// (drawing functions do not clip to the display).
-bool isInsideClippedRenderingArea(int x, int y, int width, int height);
+// All drawing to the render buffer is clipped to the clip rectangle, which is
+// the whole display by default (x2 and y2 are inclusive).
+struct ClipRect {
+    int x1;
+    int y1;
+    int x2;
+    int y2;
+};
+// Sets the clip rectangle to the intersection of the current clip rectangle and
+// the given rectangle. Returns the previous clip rectangle, which must be restored
+// with restoreClipRect.
+ClipRect intersectClipRect(int x, int y, int width, int height);
+void restoreClipRect(const ClipRect &previousClipRect);
+const ClipRect &getClipRect();
 
 VideoBuffer getBufferPointer();
 
@@ -203,6 +208,9 @@ enum DisplayState {
 extern DisplayState g_displayState;
 
 void markRenderBufferDirty(void);
+// render buffer is dirty if something was drawn since the last clear
+bool isRenderBufferDirty(void);
+void clearRenderBufferDirty(void);
 
 } // namespace display
 } // namespace gui

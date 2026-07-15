@@ -13,6 +13,8 @@
 #if EEZ_OPTION_GUI
 
 #include <string.h>
+#include <algorithm>
+#include <vector>
 #define _USE_MATH_DEFINES
 #include <math.h>
 
@@ -786,6 +788,191 @@ static const int W = SHADOW_GLYPH_WIDTH_PX;
 static const int H = SHADOW_GLYPH_HEIGHT_PX;
 #endif
 
+#ifndef CONF_SHADOW_OFFSET_X
+#define CONF_SHADOW_OFFSET_X 3
+#endif
+#ifndef CONF_SHADOW_OFFSET_Y
+#define CONF_SHADOW_OFFSET_Y 6
+#endif
+#ifndef CONF_SHADOW_BLUR
+#define CONF_SHADOW_BLUR 16
+#endif
+#ifndef CONF_SHADOW_SPREAD
+#define CONF_SHADOW_SPREAD -2
+#endif
+#ifndef CONF_SHADOW_CORNER_RADIUS
+#define CONF_SHADOW_CORNER_RADIUS 3
+#endif
+#ifndef CONF_SHADOW_OPACITY
+#define CONF_SHADOW_OPACITY 160
+#endif
+
+static ShadowParams g_shadowParams = {
+    CONF_SHADOW_OFFSET_X, CONF_SHADOW_OFFSET_Y, CONF_SHADOW_BLUR, CONF_SHADOW_SPREAD, CONF_SHADOW_CORNER_RADIUS,
+    0, 0, 0,
+    CONF_SHADOW_OPACITY
+};
+static uint32_t g_shadowParamsVersion;
+
+void setShadowParams(const ShadowParams &params) {
+    g_shadowParams = params;
+    g_shadowParamsVersion++;
+}
+
+const ShadowParams &getShadowParams() {
+    return g_shadowParams;
+}
+
+#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#define EEZ_SW_SHADOW 1
+
+static float shadowSigma() {
+    return g_shadowParams.blur > 1 ? g_shadowParams.blur / 2.0f : 0.5f;
+}
+
+// how far the shadow reaches beyond the shadow box
+static int shadowReach() {
+    return (int)ceilf(3.0f * shadowSigma());
+}
+
+static void getShadowExtents(int &left, int &top, int &right, int &bottom) {
+    int reach = shadowReach() + g_shadowParams.spread;
+    left = std::max(reach - g_shadowParams.offsetX, 0);
+    right = std::max(reach + g_shadowParams.offsetX, 0);
+    top = std::max(reach - g_shadowParams.offsetY, 0);
+    bottom = std::max(reach + g_shadowParams.offsetY, 0);
+}
+
+// fast erf approximation, max error ~5e-4
+static inline float erfApprox(float x) {
+    float s = x < 0 ? -1.0f : 1.0f;
+    float a = fabsf(x);
+    float t = 1.0f + (0.278393f + (0.230389f + 0.078108f * (a * a)) * a) * a;
+    t *= t;
+    return s - s / (t * t);
+}
+
+static inline float gaussian(float x, float sigma) {
+    return expf(-(x * x) / (2.0f * sigma * sigma)) / (2.5066283f * sigma);
+}
+
+// horizontal integral of the rounded box at vertical distance y from its center
+static inline float roundedBoxShadowX(float x, float y, float sigma, float corner, float halfW, float halfH) {
+    float delta = std::min(halfH - corner - fabsf(y), 0.0f);
+    float curved = halfW - corner + sqrtf(std::max(0.0f, corner * corner - delta * delta));
+    float k = 0.70710678f / sigma;
+    return 0.5f * (erfApprox((x + curved) * k) - erfApprox((x - curved) * k));
+}
+
+// gaussian blurred rounded box coverage at point (x, y) relative to the box center
+// (https://madebyevan.com/shaders/fast-rounded-rectangle-shadows/)
+static float roundedBoxShadow(float x, float y, float halfW, float halfH, float sigma, float corner) {
+    float low = y - halfH;
+    float high = y + halfH;
+    float start = std::min(std::max(-3.0f * sigma, low), high);
+    float end = std::min(std::max(3.0f * sigma, low), high);
+    float step = (end - start) / 4.0f;
+    float yy = start + step * 0.5f;
+    float value = 0.0f;
+    for (int i = 0; i < 4; i++) {
+        value += roundedBoxShadowX(x, y - yy, sigma, corner, halfW, halfH) * gaussian(yy, sigma) * step;
+        yy += step;
+    }
+    return value;
+}
+
+static void drawShadowSW(int x1, int y1, int x2, int y2) {
+    // shadow box
+    int bx1 = x1 - g_shadowParams.spread + g_shadowParams.offsetX;
+    int by1 = y1 - g_shadowParams.spread + g_shadowParams.offsetY;
+    int bw = x2 - x1 + 1 + 2 * g_shadowParams.spread;
+    int bh = y2 - y1 + 1 + 2 * g_shadowParams.spread;
+    if (bw <= 0 || bh <= 0) {
+        return;
+    }
+
+    int reach = shadowReach();
+    int mw = bw + 2 * reach;
+    int mh = bh + 2 * reach;
+
+    // alpha mask depends only on box size and params, so cache it
+    static std::vector<uint8_t> mask;
+    static int maskW = -1;
+    static int maskH = -1;
+    static uint32_t maskVersion;
+    if (maskW != bw || maskH != bh || maskVersion != g_shadowParamsVersion) {
+        maskW = bw;
+        maskH = bh;
+        maskVersion = g_shadowParamsVersion;
+        mask.resize(mw * mh);
+
+        float sigma = shadowSigma();
+        float halfW = bw / 2.0f;
+        float halfH = bh / 2.0f;
+        float corner = std::min((float)std::max(g_shadowParams.cornerRadius, 0), std::min(halfW, halfH));
+
+        // the mask is symmetric, compute one quadrant and mirror it
+        int qw = (mw + 1) / 2;
+        int qh = (mh + 1) / 2;
+        for (int my = 0; my < qh; my++) {
+            float py = my + 0.5f - mh / 2.0f;
+            for (int mx = 0; mx < qw; mx++) {
+                float px = mx + 0.5f - mw / 2.0f;
+                float v = roundedBoxShadow(px, py, halfW, halfH, sigma, corner);
+                uint8_t a = (uint8_t)std::min(std::max((int)(v * 255.0f + 0.5f), 0), 255);
+                mask[my * mw + mx] = a;
+                mask[my * mw + (mw - 1 - mx)] = a;
+                mask[(mh - 1 - my) * mw + mx] = a;
+                mask[(mh - 1 - my) * mw + (mw - 1 - mx)] = a;
+            }
+        }
+    }
+
+    int mx1 = bx1 - reach;
+    int my1 = by1 - reach;
+
+    int displayWidth = display::getDisplayWidth();
+
+    // clip to the current clip rectangle (it is inside the display)
+    auto &clipRect = display::getClipRect();
+    int sx1 = std::max(mx1, clipRect.x1);
+    int sy1 = std::max(my1, clipRect.y1);
+    int sx2 = std::min(mx1 + mw, clipRect.x2 + 1);
+    int sy2 = std::min(my1 + mh, clipRect.y2 + 1);
+
+    const int sr = g_shadowParams.r;
+    const int sg = g_shadowParams.g;
+    const int sb = g_shadowParams.b;
+    const int opacity = g_shadowParams.opacity;
+
+    uint32_t *buffer = (uint32_t *)display::getBufferPointer();
+
+    for (int y = sy1; y < sy2; y++) {
+        const uint8_t *maskRow = mask.data() + (y - my1) * mw;
+        uint32_t *dstRow = buffer + y * displayWidth;
+        bool insideRows = y >= y1 && y <= y2;
+        for (int x = sx1; x < sx2; x++) {
+            // skip area covered by the window itself
+            if (insideRows && x >= x1 && x <= x2) {
+                x = x2;
+                continue;
+            }
+
+            int a = maskRow[x - mx1] * opacity;
+            if (a < 255) {
+                continue;
+            }
+            a = (a + 128) >> 8;
+
+            uint8_t *p = (uint8_t *)(dstRow + x);
+            p[0] = (uint8_t)(p[0] + (((sr - p[0]) * a) >> 8));
+            p[1] = (uint8_t)(p[1] + (((sg - p[1]) * a) >> 8));
+            p[2] = (uint8_t)(p[2] + (((sb - p[2]) * a) >> 8));
+        }
+    }
+}
+#endif
+
 void drawShadowGlyph(ShadowGlpyh shadowGlyph, int x, int y, int xClip = -1, int yClip = -1) {
 	font::Font font(getFontData(EEZ_FONT_ID_SHADOW));
 
@@ -801,6 +988,9 @@ void drawShadowGlyph(ShadowGlpyh shadowGlyph, int x, int y, int xClip = -1, int 
 }
 
 void drawShadow(int x1, int y1, int x2, int y2) {
+#if defined(EEZ_SW_SHADOW)
+    drawShadowSW(x1, y1, x2, y2);
+#else
 	display::setColor(64, 64, 64);
 
 	int left = x1 - L;
@@ -825,13 +1015,23 @@ void drawShadow(int x1, int y1, int x2, int y2) {
 		drawShadowGlyph(SHADOW_GLYPH_BOTTOM, x, bottom, right - 1);
 	}
 	drawShadowGlyph(SHADOW_GLYPH_BOTTOM_RIGHT, right, bottom);
+#endif
 }
 
 void expandRectWithShadow(int &x1, int &y1, int &x2, int &y2) {
+#if defined(EEZ_SW_SHADOW)
+    int left, top, right, bottom;
+    getShadowExtents(left, top, right, bottom);
+    x1 -= left;
+    y1 -= top;
+    x2 += right;
+    y2 += bottom;
+#else
 	x1 -= L;
 	y1 -= T;
 	x2 += R;
 	y2 += B;
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

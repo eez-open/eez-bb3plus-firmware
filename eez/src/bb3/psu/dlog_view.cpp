@@ -1936,12 +1936,6 @@ void data_recording_ready(DataOperationEnum operation, const WidgetCursor &widge
     }
 }
 
-void data_dlog_items_scrollbar_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = DlogParamsPage::getNumDlogResources() > DlogParamsPage::ITEMS_PER_PAGE;
-    }
-}
-
 void data_dlog_items_num_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value.type = VALUE_TYPE_NUM_SELECTED;
@@ -2916,12 +2910,6 @@ void data_dlog_has_bookmark(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
-void data_dlog_bookmarks_is_scrollbar_visible(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-        value = &getRecording() == &g_dlogFile ? getRecording().parameters.bookmarksSize > BOOKMARKS_PER_PAGE : 0;
-    }
-}
-
 void data_dlog_bookmarks(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	auto bookmarksSize = getRecording().parameters.bookmarksSize;
     if (&getRecording() != &g_dlogFile) {
@@ -3045,12 +3033,6 @@ void action_dlog_view_zoom_out() {
 	if (&getRecording() == &g_dlogFile) {
 		changeXAxisDiv(g_dlogFile, MIN(g_dlogFile.xAxisDiv * 2, g_dlogFile.xAxisDivMax));
 	}
-}
-
-void data_dlog_y_values_is_scrollbar_visible(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-        value = getRecording().parameters.numYAxes > Y_VALUES_PER_PAGE;
-    }
 }
 
 void setYValuesScrollPosition(uint32_t scrollPosition) {

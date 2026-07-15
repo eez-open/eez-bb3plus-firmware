@@ -511,10 +511,12 @@ void dataOperation(int16_t dataId, DataOperationEnum operation, const WidgetCurs
                 if (array->arrayType == defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE) {
                     value = array->values[defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_NUM_ITEMS].toInt32();
                 } else {
-                    value = 0;
+                    // not supported, value stays undefined
+                    value = Value();
                 }
             } else {
-                value = 0;
+                // not supported, value stays undefined
+                value = Value();
             }
         } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
             Value arrayValue;

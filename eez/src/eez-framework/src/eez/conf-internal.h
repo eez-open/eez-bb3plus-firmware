@@ -69,16 +69,6 @@
         #define EEZ_OPTION_GUI_ANIMATIONS 1
     #endif
 
-    // Clipped rendering needs one extra full screen buffer. It is used by the
-    // List widget to render items at pixel offsets during touch scrolling.
-    #ifndef EEZ_OPTION_GUI_CLIPPED_RENDERING
-        #if defined(EEZ_PLATFORM_STM32)
-            #define EEZ_OPTION_GUI_CLIPPED_RENDERING 0
-        #else
-            #define EEZ_OPTION_GUI_CLIPPED_RENDERING 1
-        #endif
-    #endif
-
     #ifndef EEZ_USE_SDL
         #define EEZ_USE_SDL 1
     #endif

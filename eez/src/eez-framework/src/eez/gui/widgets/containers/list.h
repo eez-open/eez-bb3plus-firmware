@@ -28,11 +28,19 @@ struct ListWidget : public Widget {
 };
 
 struct ListWidgetState : public WidgetState {
-    int startPosition;
+    int startPosition = 0;
     int count;
     int pixelOffset;
     int renderedPixelOffset = 0;
     bool touchScrollable;
+    // list data doesn't support DATA_OPERATION_YT_DATA_GET_SIZE, ..., so
+    // startPosition is not taken from the data but kept here (set by touch scroll)
+    bool localPosition;
+    int maxPosition;
+    // scroll indicator drawn in the last frame (w == 0 if not drawn)
+    Rect renderedScrollIndicator = {};
+    // render() was called in this frame
+    bool rendered = false;
 
     bool updateState() override;
     void enumChildren() override;
@@ -42,10 +50,14 @@ struct ListWidgetState : public WidgetState {
 ////////////////////////////////////////////////////////////////////////////////
 // Touch (kinetic) scrolling of the List widget.
 //
-// List data must support DATA_OPERATION_YT_DATA_GET_SIZE, _GET_PAGE_SIZE,
-// _GET_POSITION and _SET_POSITION (same as for the ScrollBar widget). The
-// list is dragged with a finger, keeps moving after a flick, and comes to
-// rest aligned to an item.
+// If list data supports DATA_OPERATION_YT_DATA_GET_SIZE, _GET_PAGE_SIZE,
+// _GET_POSITION and _SET_POSITION (same as for the ScrollBar widget), the
+// list is scrollable when size > page size and the position is kept in the data.
+// Otherwise (YT_DATA_GET_SIZE returns undefined value), the list is scrollable
+// when its items don't fit inside the list and the position is kept in the
+// list widget state. The list is dragged with a finger, keeps moving after
+// a flick, and comes to rest aligned to an item. If the item is exactly as
+// big as the list, a single flick moves by one item only.
 
 // innermost scrollable list that encloses the widget currently visited by forEachWidget
 extern WidgetCursor g_findEnclosingScrollList;

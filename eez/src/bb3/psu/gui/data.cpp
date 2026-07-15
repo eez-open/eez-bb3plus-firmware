@@ -6136,12 +6136,6 @@ void data_ramp_and_delay_list(DataOperationEnum operation, const WidgetCursor &w
     }
 }
 
-void data_ramp_and_delay_list_scrollbar_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = (uint32_t)count(widgetCursor, DATA_ID_RAMP_AND_DELAY_LIST) > ytDataGetPageSize(widgetCursor, DATA_ID_RAMP_AND_DELAY_LIST);
-    }
-}
-
 void data_channel_ramp_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {

@@ -41,22 +41,68 @@ namespace gui {
 WidgetCursor g_findEnclosingScrollList;
 
 static int getTouchScrollPixelOffset(const WidgetCursor &widgetCursor, int startPosition);
+static int getTouchScrollLocalPosition(const WidgetCursor &widgetCursor, int startPosition);
+
+static bool isYtDataSupported(const WidgetCursor &widgetCursor, int16_t id) {
+    Value value;
+    DATA_OPERATION_FUNCTION(id, DATA_OPERATION_YT_DATA_GET_SIZE, widgetCursor, value);
+    return value.getType() != VALUE_TYPE_UNDEFINED;
+}
+
+// List can be stretched by the container layout (w and h are the list size
+// after the layout). Item is stretched along with the list only in the
+// dimension in which it has the same size as the list in the design.
+static int getItemWidth(const ListWidget *widget, int w) {
+    auto itemWidget = static_cast<const Widget *>(widget->itemWidget);
+    return itemWidget->width == widget->width ? w : itemWidget->width;
+}
+
+static int getItemHeight(const ListWidget *widget, int h) {
+    auto itemWidget = static_cast<const Widget *>(widget->itemWidget);
+    return itemWidget->height == widget->height ? h : itemWidget->height;
+}
+
+// number of items that completely fit inside the list
+static int getLocalPageSize(const ListWidget *widget, int w, int h) {
+    bool isVertical = widget->listType == LIST_TYPE_VERTICAL;
+    int extent = isVertical ? h : w;
+    int pitch = (isVertical ? getItemHeight(widget, h) : getItemWidth(widget, w)) + widget->gap;
+    return pitch > 0 ? (extent + widget->gap) / pitch : 0;
+}
 
 bool ListWidgetState::updateState() {
     WIDGET_STATE_START(ListWidget);
 
-    auto newStartPosition = ytDataGetPosition(widgetCursor, widget->data);
-    if ((int)newStartPosition != startPosition) {
-        startPosition = newStartPosition;
-        hasPreviousState = false;
-    }
     auto newCount = eez::gui::count(widgetCursor, widget->data);
     if (newCount != count) {
         count = newCount;
         hasPreviousState = false;
     }
 
-    touchScrollable = ytDataGetSize(widgetCursor, widget->data) > ytDataGetPageSize(widgetCursor, widget->data);
+    localPosition = !isYtDataSupported(widgetCursor, widget->data);
+
+    int newStartPosition;
+    if (localPosition) {
+        int pageSize = getLocalPageSize(widget, widgetCursor.w, widgetCursor.h);
+        touchScrollable = count > pageSize;
+
+        maxPosition = count > pageSize ? count - pageSize : 0;
+        newStartPosition = getTouchScrollLocalPosition(widgetCursor, startPosition);
+        if (newStartPosition > maxPosition) {
+            newStartPosition = maxPosition;
+        }
+    } else {
+        int size = ytDataGetSize(widgetCursor, widget->data);
+        int pageSize = ytDataGetPageSize(widgetCursor, widget->data);
+        touchScrollable = size > pageSize;
+        maxPosition = size > pageSize ? size - pageSize : 0;
+        newStartPosition = ytDataGetPosition(widgetCursor, widget->data);
+    }
+
+    if (newStartPosition != startPosition) {
+        startPosition = newStartPosition;
+        hasPreviousState = false;
+    }
 
     auto newPixelOffset = getTouchScrollPixelOffset(widgetCursor, startPosition);
     if (newPixelOffset != pixelOffset) {
@@ -65,6 +111,55 @@ bool ListWidgetState::updateState() {
     }
 
     WIDGET_STATE_END()
+}
+
+// Thin non interactive indicator of the scroll position, on the right side of
+// the vertical list or on the bottom of the horizontal list (in style color).
+static const int SCROLL_INDICATOR_THICKNESS = 3;
+static const int SCROLL_INDICATOR_MARGIN = 2;
+static const int SCROLL_INDICATOR_MIN_LENGTH = 16;
+
+static Rect getScrollIndicatorRect(const ListWidget *widget, const Style *style, int x, int y, int w, int h, int pitch, int maxPosition, int scroll) {
+    Rect rect = {};
+
+    if (maxPosition <= 0 || pitch <= 0 || style->color == TRANSPARENT_COLOR_INDEX) {
+        return rect;
+    }
+
+    bool isVertical = widget->listType == LIST_TYPE_VERTICAL;
+    int extent = isVertical ? h : w;
+    int track = extent - 2 * SCROLL_INDICATOR_MARGIN;
+    if (track <= 0) {
+        return rect;
+    }
+
+    int maxScroll = maxPosition * pitch;
+    if (scroll < 0) {
+        scroll = 0;
+    } else if (scroll > maxScroll) {
+        scroll = maxScroll;
+    }
+
+    int length = track * extent / (extent + maxScroll);
+    if (length < SCROLL_INDICATOR_MIN_LENGTH) {
+        length = MIN(SCROLL_INDICATOR_MIN_LENGTH, track);
+    }
+
+    int position = SCROLL_INDICATOR_MARGIN + (track - length) * scroll / maxScroll;
+
+    if (isVertical) {
+        rect.x = x + w - SCROLL_INDICATOR_MARGIN - SCROLL_INDICATOR_THICKNESS;
+        rect.y = y + position;
+        rect.w = SCROLL_INDICATOR_THICKNESS;
+        rect.h = length;
+    } else {
+        rect.x = x + position;
+        rect.y = y + h - SCROLL_INDICATOR_MARGIN - SCROLL_INDICATOR_THICKNESS;
+        rect.w = length;
+        rect.h = SCROLL_INDICATOR_THICKNESS;
+    }
+
+    return rect;
 }
 
 void ListWidgetState::enumChildren() {
@@ -94,26 +189,54 @@ void ListWidgetState::enumChildren() {
     auto savedCursor = widgetCursor.cursor;
     auto savedRefreshed = widgetCursor.refreshed;
 
-    // While touch scrolling, items are moved by pixelOffset and clipped to the list.
+    int itemW = getItemWidth(widget, savedW);
+    int itemH = getItemHeight(widget, savedH);
+
+    int extent = isVertical ? savedH : savedW;
+    int itemExtent = isVertical ? itemH : itemW;
+    int pitch = itemExtent + widget->gap;
+
+    // Items are clipped to the list (item can be partially outside of the list,
+    // e.g. the last item or, while touch scrolling, items moved by pixelOffset).
     int renderPixelOffset = 0;
-    bool clipped = false;
+    bool scrolling = false;
+    display::ClipRect savedClipRect;
     Rect savedFindClipRect;
+    Rect scrollIndicator = {};
+    bool drawScrollIndicator = false;
+    bool savedDirty = false;
     if (!g_findCallback) {
-        if (pixelOffset != 0 && display::beginClippedRendering(savedX, savedY, savedW, savedH)) {
-            clipped = true;
+        savedClipRect = display::intersectClipRect(savedX, savedY, savedW, savedH);
+
+        if (pixelOffset != 0) {
+            scrolling = true;
             renderPixelOffset = pixelOffset;
         }
 
-        if (clipped || renderedPixelOffset != 0) {
-            // items moved since the previous frame, redraw everything
+        if (touchScrollable && widgetCursor.appContext->isTouchScrollEnabled(widgetCursor)) {
+            scrollIndicator = getScrollIndicatorRect(widget, style, savedX, savedY, savedW, savedH,
+                pitch, maxPosition, startPosition * pitch + renderPixelOffset);
+        }
+        bool scrollIndicatorMoved = scrollIndicator != renderedScrollIndicator;
+        renderedScrollIndicator = scrollIndicator;
+
+        if (scrolling || renderedPixelOffset != 0 || scrollIndicatorMoved) {
+            // items (or scroll indicator) moved since the previous frame, redraw everything
             drawRectangle(savedX, savedY, savedW, savedH, style, false, false, true);
             widgetCursor.refreshed = true;
         }
 
+        // Scroll indicator is drawn over the items, so it must be redrawn
+        // whenever something under it could have been redrawn.
+        drawScrollIndicator = scrollIndicator.w > 0 && (scrollIndicatorMoved || rendered || widgetCursor.refreshed);
+        rendered = false;
+        savedDirty = display::isRenderBufferDirty();
+        display::clearRenderBufferDirty();
+
 #if TOUCH_SCROLL_TRACE
         if (pixelOffset != 0 || renderedPixelOffset != 0) {
-            printf("TS render t=%u start=%d count=%d pixelOffset=%d clipped=%d prevOffset=%d y=%d h=%d\n",
-                (unsigned)millis(), startPosition, count, pixelOffset, clipped, renderedPixelOffset, savedY, savedH);
+            printf("TS render t=%u start=%d count=%d pixelOffset=%d scrolling=%d prevOffset=%d y=%d h=%d\n",
+                (unsigned)millis(), startPosition, count, pixelOffset, scrolling, renderedPixelOffset, savedY, savedH);
         }
 #endif
         renderedPixelOffset = renderPixelOffset;
@@ -121,26 +244,40 @@ void ListWidgetState::enumChildren() {
         // forEachWidget walks the widget states of the last render,
         // so it must enumerate exactly the same items as the last render
         renderPixelOffset = renderedPixelOffset;
-        clipped = renderedPixelOffset != 0;
-        if (clipped) {
-            // parts of the items outside of the list are not visible, so they can't be touched
-            savedFindClipRect = g_findClipRect;
-            g_findClipRect.x = savedX;
-            g_findClipRect.y = savedY;
-            g_findClipRect.w = savedW;
-            g_findClipRect.h = savedH;
+        scrolling = renderedPixelOffset != 0;
+
+        // parts of the items outside of the list are not visible, so they can't be touched
+        savedFindClipRect = g_findClipRect;
+        int x1 = savedX;
+        int y1 = savedY;
+        int x2 = savedX + savedW;
+        int y2 = savedY + savedH;
+        if (g_findClipRect.w > 0) {
+            // list inside another clipped list
+            x1 = MAX(x1, g_findClipRect.x);
+            y1 = MAX(y1, g_findClipRect.y);
+            x2 = MIN(x2, g_findClipRect.x + g_findClipRect.w);
+            y2 = MIN(y2, g_findClipRect.y + g_findClipRect.h);
+        }
+        if (x2 > x1 && y2 > y1) {
+            g_findClipRect.x = x1;
+            g_findClipRect.y = y1;
+            g_findClipRect.w = x2 - x1;
+            g_findClipRect.h = y2 - y1;
+        } else {
+            // nothing is visible (w == 0 would mean no clipping)
+            g_findClipRect.x = -32768;
+            g_findClipRect.y = -32768;
+            g_findClipRect.w = 1;
+            g_findClipRect.h = 1;
         }
     }
 
     widgetCursor.widget = childWidget;
 
-    int extent = isVertical ? savedH : savedW;
-    int itemExtent = isVertical ? childWidget->height : childWidget->width;
-    int pitch = itemExtent + widget->gap;
-
-    // When clipped, enumerate one item more, so that the number of
-    // enumerated items doesn't change on every item boundary while scrolling.
-    int limit = clipped ? extent + pitch : extent;
+    // While scrolling, enumerate one item more, so that the number of
+    // enumerated items doesn't change on every item boundary.
+    int limit = scrolling ? extent + pitch : extent;
 
     int offset = -renderPixelOffset;
 
@@ -155,17 +292,12 @@ void ListWidgetState::enumChildren() {
         int x = isVertical ? savedX : savedX + offset;
         int y = isVertical ? savedY + offset : savedY;
 
-        if (clipped && !display::isInsideClippedRenderingArea(x, y, childWidget->width, childWidget->height)) {
-            // item is (partially) outside of the display and too far to be drawn
-            continue;
-        }
-
         select(widgetCursor, widget->data, index, oldValue);
 
         widgetCursor.x = x;
         widgetCursor.y = y;
-        widgetCursor.w = childWidget->width;
-        widgetCursor.h = childWidget->height;
+        widgetCursor.w = itemW;
+        widgetCursor.h = itemH;
 
         widgetCursor.pushIterator(index);
         enumWidget();
@@ -184,12 +316,18 @@ void ListWidgetState::enumChildren() {
     widgetCursor.cursor = savedCursor;
     widgetCursor.refreshed = savedRefreshed;
 
-    if (clipped) {
-        if (!g_findCallback) {
-            display::endClippedRendering();
-        } else {
-            g_findClipRect = savedFindClipRect;
+    if (!g_findCallback) {
+        if (scrollIndicator.w > 0 && (drawScrollIndicator || display::isRenderBufferDirty())) {
+            display::setColor(style->color);
+            display::fillRect(scrollIndicator.x, scrollIndicator.y, scrollIndicator.x + scrollIndicator.w - 1, scrollIndicator.y + scrollIndicator.h - 1);
         }
+        if (savedDirty) {
+            display::markRenderBufferDirty();
+        }
+
+        display::restoreClipRect(savedClipRect);
+    } else {
+        g_findClipRect = savedFindClipRect;
     }
 
     if (isFindScrollList) {
@@ -199,21 +337,22 @@ void ListWidgetState::enumChildren() {
 
 void ListWidgetState::render() {
     WidgetCursor &widgetCursor = g_widgetCursor;
+
+    rendered = true;
+
     auto widget = (const ListWidget *)widgetCursor.widget;
     const Style *style = getStyle(widget->style);
-
-    auto childWidget = static_cast<const Widget *>(widget->itemWidget);
 
     auto n = count - startPosition;
 
     if (widget->listType == LIST_TYPE_VERTICAL) {
-        auto offset = n * childWidget->height + (n - 1) * widget->gap;
+        auto offset = n * getItemHeight(widget, widgetCursor.h) + (n - 1) * widget->gap;
         auto height = widgetCursor.h;
         if (offset < height) {
             drawRectangle(widgetCursor.x, widgetCursor.y + offset, widgetCursor.w, MIN(widgetCursor.h, height - offset), style, false, false, true);
         }
     } else {
-        auto offset = n * childWidget->width + (n - 1) * widget->gap;
+        auto offset = n * getItemWidth(widget, widgetCursor.w) + (n - 1) * widget->gap;
         auto width = widgetCursor.w;
         if (offset < width) {
             drawRectangle(widgetCursor.x + offset, widgetCursor.y, MIN(widgetCursor.w, width - offset), widgetCursor.h, style, false, false, true);
@@ -270,7 +409,10 @@ struct TouchScroll {
     WidgetCursor list;
     bool isVertical;
     int pitch;          // distance between two items in px
+    bool isPager;       // item is as big as the list, flick moves by one item only
+    int pagerStartPosition; // item at touch start (in pager mode)
     int extent;         // list height (or width)
+    bool localPosition; // position is kept in ListWidgetState, not in the list data
     int maxPosition;    // in items
     float maxScroll;    // in px
 
@@ -293,6 +435,11 @@ struct TouchScroll {
 };
 
 static TouchScroll g_touchScroll;
+
+// Position set by touch scroll to the list with local position, it is
+// picked up by ListWidgetState::updateState (also after touch scroll stops).
+static WidgetCursor g_localPositionList;
+static int g_localPosition;
 
 static int getAxisPosition(const Event &touchEvent) {
     return g_touchScroll.isVertical ? touchEvent.y : touchEvent.x;
@@ -353,13 +500,18 @@ static void setTouchScroll(float scroll) {
 
     if (position != ts.dataPosition) {
         ts.dataPosition = position;
-        ytDataSetPosition(ts.list, ts.list.widget->data, position);
+        if (ts.localPosition) {
+            g_localPositionList = ts.list;
+            g_localPosition = position;
+        } else {
+            ytDataSetPosition(ts.list, ts.list.widget->data, position);
+        }
     }
 
 #if TOUCH_SCROLL_TRACE
     printf("TS scroll t=%u phase=%d scroll=%.1f position=%d dataPosition=%d max=%d pitch=%d\n",
         (unsigned)millis(), (int)ts.phase, scroll, position,
-        (int)ytDataGetPosition(ts.list, ts.list.widget->data), ts.maxPosition, ts.pitch);
+        ts.dataPosition, ts.maxPosition, ts.pitch);
 #endif
 }
 
@@ -442,7 +594,25 @@ static void startTouchScrollAnimation(float velocity) {
     }
 
     // rest position is aligned to an item
-    float target = roundf(destination / ts.pitch) * ts.pitch;
+    float target;
+    if (ts.isPager) {
+        // move at most one item from the item at touch start
+        float position;
+        if (isFling) {
+            // fling moves to the next item in the fling direction
+            position = velocity > 0 ? floorf(ts.scroll / ts.pitch) + 1 : ceilf(ts.scroll / ts.pitch) - 1;
+        } else {
+            position = roundf(ts.scroll / ts.pitch);
+        }
+        if (position < ts.pagerStartPosition - 1) {
+            position = ts.pagerStartPosition - 1.0f;
+        } else if (position > ts.pagerStartPosition + 1) {
+            position = ts.pagerStartPosition + 1.0f;
+        }
+        target = position * ts.pitch;
+    } else {
+        target = roundf(destination / ts.pitch) * ts.pitch;
+    }
     if (target < 0) {
         target = 0;
     } else if (target > ts.maxScroll) {
@@ -508,6 +678,14 @@ static int getTouchScrollPixelOffset(const WidgetCursor &widgetCursor, int start
     return offset;
 }
 
+static int getTouchScrollLocalPosition(const WidgetCursor &widgetCursor, int startPosition) {
+    if (g_localPositionList && widgetCursor == g_localPositionList) {
+        g_localPositionList = WidgetCursor();
+        return g_localPosition;
+    }
+    return startPosition;
+}
+
 bool isTouchScrollableList(const WidgetCursor &widgetCursor) {
     if (widgetCursor.widget->type != WIDGET_TYPE_LIST || widgetCursor.currentState->type != WIDGET_TYPE_LIST) {
         return false;
@@ -538,26 +716,43 @@ bool touchScrollBegin(const WidgetCursor &listWidgetCursor, const Event &touchEv
         }
 
         auto widget = (const ListWidget *)listWidgetCursor.widget;
-        auto itemWidget = static_cast<const Widget *>(widget->itemWidget);
 
         ts.list = listWidgetCursor;
         ts.isVertical = widget->listType == LIST_TYPE_VERTICAL;
-        ts.pitch = (ts.isVertical ? itemWidget->height : itemWidget->width) + widget->gap;
         ts.extent = ts.isVertical ? listWidgetCursor.h : listWidgetCursor.w;
+        int itemExtent = ts.isVertical ? getItemHeight(widget, listWidgetCursor.h) : getItemWidth(widget, listWidgetCursor.w);
+        ts.pitch = itemExtent + widget->gap;
+        ts.isPager = itemExtent == ts.extent;
 
         if (ts.pitch <= 0 || ts.extent <= 0) {
             stopTouchScroll();
             return false;
         }
 
-        int size = ytDataGetSize(listWidgetCursor, widget->data);
-        int pageSize = ytDataGetPageSize(listWidgetCursor, widget->data);
+        // listWidgetCursor comes from findWidget, its currentState is the list state
+        auto listWidgetState = (ListWidgetState *)listWidgetCursor.currentState;
+        ts.localPosition = listWidgetState->localPosition;
+
+        int size;
+        int pageSize;
+        if (ts.localPosition) {
+            size = listWidgetState->count;
+            pageSize = getLocalPageSize(widget, listWidgetCursor.w, listWidgetCursor.h);
+            ts.dataPosition = listWidgetState->startPosition;
+        } else {
+            size = ytDataGetSize(listWidgetCursor, widget->data);
+            pageSize = ytDataGetPageSize(listWidgetCursor, widget->data);
+            ts.dataPosition = ytDataGetPosition(listWidgetCursor, widget->data);
+        }
         ts.maxPosition = size > pageSize ? size - pageSize : 0;
         ts.maxScroll = 1.0f * ts.maxPosition * ts.pitch;
 
-        ts.dataPosition = ytDataGetPosition(listWidgetCursor, widget->data);
         ts.scroll = 1.0f * MIN(ts.dataPosition, ts.maxPosition) * ts.pitch;
     }
+
+    // if the list was caught while moving, count from the item it was moving to,
+    // so that each flick moves by one more item
+    ts.pagerStartPosition = (int)roundf((caught ? ts.animationTarget : ts.scroll) / ts.pitch);
 
     ts.touchStart = getAxisPosition(touchEvent);
     ts.touchStartCross = getCrossAxisPosition(touchEvent);
