@@ -159,7 +159,7 @@ int ChSettingsAdvViewPage::getDirty() {
 void ChSettingsAdvViewPage::set() {
     if (getDirty()) {
         channel_dispatcher::setDisplayViewSettings(g_powerChannel->channelAddress, displayValues, ytViewRate);
-        g_actionExecFunctions[ACTION_ID_SHOW_CH_SETTINGS]();
+        g_actionExecFunctions[ACTION_ID_SHOW_SLOT_SETTINGS]();
     }
 }
 

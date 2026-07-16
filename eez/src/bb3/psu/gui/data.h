@@ -67,7 +67,5 @@ void eventValueToText(const Value &value, char *text, int count);
 bool compareEventValues(const Value &a, const Value &b);
 Value MakeLogEventMessageValue(int16_t eventId, int powerChannelIndex);
 
-void data_channel_index(psu::PowerChannel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
-
 } // namespace gui
 } // namespace eez

@@ -270,8 +270,17 @@ extern EnumWidgetsCallback g_findCallback;
 void forEachWidget(EnumWidgetsCallback callback);
 
 WidgetCursor findWidget(int16_t x, int16_t y, bool clicked = true);
-// scrollable List that is (or encloses) the widget returned by the last findWidget call
-const WidgetCursor &getFoundWidgetScrollList();
+
+static const int MAX_NESTED_SCROLL_LISTS = 4;
+
+// scrollable lists, from the outermost to the innermost
+struct ScrollLists {
+    WidgetCursor lists[MAX_NESTED_SCROLL_LISTS];
+    int count = 0;
+};
+
+// scrollable Lists that are (or enclose) the widget returned by the last findWidget call
+const ScrollLists &getFoundWidgetScrollLists();
 // findWidget ignores the widgets outside of this rectangle (w == 0 means no clipping)
 extern Rect g_findClipRect;
 

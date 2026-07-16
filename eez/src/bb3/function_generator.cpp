@@ -2767,7 +2767,7 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DIB_MIO168_PWM_DUTY;
+		bool focused = g_focusCursor == widgetCursor;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
 		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {

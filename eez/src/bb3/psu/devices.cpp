@@ -34,7 +34,7 @@
 #include <bb3/psu/rtc.h>
 #include <bb3/psu/temp_sensor.h>
 #if OPTION_FAN
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #endif
 
 namespace eez {

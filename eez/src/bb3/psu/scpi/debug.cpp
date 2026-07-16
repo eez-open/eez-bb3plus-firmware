@@ -31,10 +31,6 @@
 #include <bb3/system.h>
 #include <eez/core/alloc.h>
 
-#if OPTION_FAN
-#include <bb3/aux_ps/fan.h>
-#endif
-
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/serial_psu.h>
@@ -223,10 +219,6 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
             int res = test_sysmcu_bootloader();
             SCPI_ResultInt(context, res);
             return SCPI_RES_OK;
-        } else if (cmd == 201) {
-            test_sysmcu_prog();
-            SCPI_ResultText(context, test_sysmcu_prog_report());
-            return SCPI_RES_OK;
         } else {
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
             return SCPI_RES_ERR;
@@ -273,60 +265,6 @@ scpi_result_t scpi_cmd_debugVoltage(scpi_t *context) {
 
 scpi_result_t scpi_cmd_debugCurrent(scpi_t *context) {
     return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugFan(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugFanQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugFanPid(scpi_t *context) {
-#if OPTION_FAN
-    double Kp;
-    if (!SCPI_ParamDouble(context, &Kp, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    double Ki;
-    if (!SCPI_ParamDouble(context, &Ki, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    double Kd;
-    if (!SCPI_ParamDouble(context, &Kd, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t POn;
-    if (!SCPI_ParamInt(context, &POn, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    aux_ps::fan::setPidTunings(Kp, Ki, Kd, POn);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
-}
-
-scpi_result_t scpi_cmd_debugFanPidQ(scpi_t *context) {
-#if OPTION_FAN
-    double Kp[4] = { aux_ps::fan::g_Kp, aux_ps::fan::g_Ki, aux_ps::fan::g_Kd, aux_ps::fan::g_POn * 1.0f };
-
-    SCPI_ResultArrayDouble(context, Kp, 4, SCPI_FORMAT_ASCII);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_debugCsvQ(scpi_t *context) {
@@ -376,18 +314,6 @@ scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
     SCPI_ResultBool(context, state);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif // DEBUG
-}
-
-scpi_result_t scpi_cmd_debugDcm220Q(scpi_t *context) {
-#if defined(EEZ_PLATFORM_STM32)
-	char text[100];
-	snprintf(text, sizeof(text), "TODO");
-	SCPI_ResultText(context, text);
-	return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;

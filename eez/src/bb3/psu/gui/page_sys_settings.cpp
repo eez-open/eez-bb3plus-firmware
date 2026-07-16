@@ -44,7 +44,7 @@
 #include <bb3/psu/gui/keypad.h>
 #include <bb3/psu/gui/page_sys_settings.h>
 
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 
 #include <bb3/gui/document.h>
 

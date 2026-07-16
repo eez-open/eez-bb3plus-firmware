@@ -412,8 +412,6 @@ enum {
 
 extern int g_displayTestColorIndex;
 
-bool isDefaultViewVertical();
-
 bool isExternalPageOnStack();
 
 } // namespace gui

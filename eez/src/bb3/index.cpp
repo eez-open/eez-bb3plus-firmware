@@ -33,14 +33,6 @@
 
 #include <bb3/index.h>
 
-#include <bb3/dib-dcp405/dib-dcp405.h>
-#include <bb3/dib-dcm220/dib-dcm220.h>
-#include <bb3/dib-dcm224/dib-dcm224.h>
-#include <bb3/dib-mio168/dib-mio168.h>
-#include <bb3/dib-prel6/dib-prel6.h>
-#include <bb3/dib-smx46/dib-smx46.h>
-#include <bb3/dib-mux14d/dib-mux14d.h>
-
 #include <bb3/gui/document.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
@@ -52,9 +44,6 @@
 #include <scpi/scpi.h>
 
 namespace eez {
-
-bool g_isCol2Mode = false;
-int g_slotIndexes[NUM_SLOTS] = { 0, 1, 2, 3, 4 };
 
 using namespace gui;
 
@@ -109,13 +98,7 @@ gui::Page *Module::getPageFromId(int pageId) {
 void Module::animatePageAppearance(int previousPageId, int activePageId) {
 }
 
-int Module::getSlotView(SlotViewType slotViewType, int slotIndex, int cursor) {
-    if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
-        int isVert = psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
-        return isVert ? PAGE_ID_SLOT_NOT_INSTALLED : PAGE_ID_SLOT_NOT_INSTALLED;
-    }
-
-    assert (slotViewType == SLOT_VIEW_TYPE_MAX);
+int Module::getSlotView() {
     return PAGE_ID_SLOT_NOT_INSTALLED;
 }
 
@@ -962,24 +945,10 @@ Module *g_slots[NUM_SLOTS] = { &noneModule, &noneModule, &noneModule, &noneModul
 ////////////////////////////////////////////////////////////////////////////////
 
 uint16_t getLatestModuleRevision(uint16_t moduleType) {
-    if (moduleType == MODULE_TYPE_DCP405) return MODULE_REVISION_DCP405_PLUS_R1B1;
-    if (moduleType == MODULE_TYPE_DCM220) return MODULE_REVISION_DCM220_R2B4;
-    if (moduleType == MODULE_TYPE_DCM224) return MODULE_REVISION_DCM224_R3B2;
-    if (moduleType == MODULE_TYPE_MIO168) return MODULE_REVISION_MIO168_R1B1;
-    if (moduleType == MODULE_TYPE_PREL6) return MODULE_REVISION_PREL6_R1B2;
-    if (moduleType == MODULE_TYPE_SMX46) return MODULE_REVISION_SMX46_R1B2;
-    if (moduleType == MODULE_TYPE_MUX14D) return MODULE_REVISION_MUX14D_R1B2;
     return 0;
 }
 
 Module *createModule(uint16_t moduleType) {
-    if (moduleType == MODULE_TYPE_DCP405) return dcp405::createModule();
-    if (moduleType == MODULE_TYPE_DCM220) return dcm220::createModule();
-    if (moduleType == MODULE_TYPE_DCM224) return dcm224::createModule();
-    if (moduleType == MODULE_TYPE_MIO168) return dib_mio168::createModule();
-    if (moduleType == MODULE_TYPE_PREL6) return dib_prel6::createModule();
-    if (moduleType == MODULE_TYPE_SMX46) return dib_smx46::createModule();
-    if (moduleType == MODULE_TYPE_MUX14D) return dib_mux14d::createModule();
     if (moduleType >= MODULE_TYPE_GENERIC) return dib_generic::createModule(moduleType);
     return &noneModule;    
 }

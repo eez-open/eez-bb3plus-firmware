@@ -24,9 +24,6 @@ namespace gui {
 
 extern const Rect g_workingAreaRect;
 
-void animateFromDefaultViewToMaxView(int iMax);
-void animateFromMaxViewToDefaultView(int iMax);
-
 void animateSlideUp();
 void animateSlideDown();
 void animateSlideLeft();

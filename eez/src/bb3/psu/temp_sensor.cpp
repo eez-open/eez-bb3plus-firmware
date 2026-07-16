@@ -25,7 +25,7 @@
 #include <bb3/psu/temp_sensor.h>
 
 #if OPTION_AUX_TEMP_SENSOR
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #endif
 
 namespace eez {

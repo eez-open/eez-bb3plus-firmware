@@ -18,18 +18,21 @@
 
  #pragma once
 
-#define NUM_CHANNELS_VIEW_MODES 4
+#define SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS   0
+#define SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS   1
+#define SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS   2
+#define SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS   3
+#define SLOT_VIEW_CONFIGURATION_LAYOUT_MAX     4
 
-#define CHANNELS_VIEW_MODE_NUMERIC   0
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC          0
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR     1
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR   2
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL        3
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN          4
+
 #define CHANNELS_VIEW_MODE_VERT_BAR  1
 #define CHANNELS_VIEW_MODE_HORZ_BAR  2
 #define CHANNELS_VIEW_MODE_YT        3
-
-#define NUM_CHANNELS_VIEW_MODES_IN_MAX 3
-
-#define CHANNELS_VIEW_MODE_IN_MAX_NUMERIC   0
-#define CHANNELS_VIEW_MODE_IN_MAX_HORZ_BAR  1
-#define CHANNELS_VIEW_MODE_IN_MAX_YT        2
 
 #include <bb3/file_type.h>
 
@@ -145,13 +148,8 @@ struct DeviceConfiguration {
     unsigned sdLocked : 1;
 
     // block 6
-    uint8_t ytGraphUpdateMethod;
-
     unsigned displayState : 1; // 0: display is OFF, 1: display is ON
-    unsigned channelsViewMode : 3;
-    unsigned maxSlotIndex : 2; // 0: default view, 1: slot 1 maxed, 2: slot 2 maxed, 3: slot 3 maxed
-    unsigned maxSubchannelIndex : 1; // 
-    unsigned channelsViewModeInMax : 3;
+    unsigned slotViewConfiguration : 17;
     unsigned isInhibitedByUser : 1;
 
     // block 7
@@ -223,16 +221,14 @@ bool isProfileAutoRecallEnabled();
 void setProfileAutoRecallLocation(int location);
 int getProfileAutoRecallLocation();
 
-void setChannelsViewMode(unsigned int viewMode);
-unsigned int getChannelsViewMode();
-void setChannelsViewModeInMax(unsigned int viewModeInMax);
+unsigned int getSlotViewConfigurationLayout();
+void setSlotViewConfigurationLayout(unsigned int layoutIndex);
 
-void toggleChannelsViewMode();
+unsigned int getSlotViewConfigurationDisplayMode();
+void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex);
 
-bool isMaxView();
+bool isVerticalSlotViewConfiguration();
 
-int getMaxSlotIndex();
-void setMaxSlotIndex(int slotIndex);
 void toggleMaxSlotIndex(int slotIndex);
 
 int getMaxSubchannelIndex();

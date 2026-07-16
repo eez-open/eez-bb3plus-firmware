@@ -38,7 +38,7 @@ namespace gui {
 #define LIST_TYPE_VERTICAL 1
 #define LIST_TYPE_HORIZONTAL 2
 
-WidgetCursor g_findEnclosingScrollList;
+ScrollLists g_findEnclosingScrollLists;
 
 static int getTouchScrollPixelOffset(const WidgetCursor &widgetCursor, int startPosition);
 static int getTouchScrollLocalPosition(const WidgetCursor &widgetCursor, int startPosition);
@@ -172,13 +172,14 @@ void ListWidgetState::enumChildren() {
 
     bool isVertical = widget->listType == LIST_TYPE_VERTICAL;
 
-    bool isFindScrollList = g_findCallback && touchScrollable && widgetCursor.appContext->isTouchScrollEnabled(widgetCursor);
-    WidgetCursor savedFindEnclosingScrollList;
+    bool isFindScrollList =
+        g_findCallback && touchScrollable && widgetCursor.appContext->isTouchScrollEnabled(widgetCursor) &&
+        g_findEnclosingScrollLists.count < MAX_NESTED_SCROLL_LISTS;
     if (isFindScrollList) {
-        savedFindEnclosingScrollList = g_findEnclosingScrollList;
-        g_findEnclosingScrollList = widgetCursor;
+        auto &list = g_findEnclosingScrollLists.lists[g_findEnclosingScrollLists.count++];
+        list = widgetCursor;
         // widgetCursor.currentState already points to the first child
-        g_findEnclosingScrollList.currentState = this;
+        list.currentState = this;
     }
 
     auto savedX = widgetCursor.x;
@@ -331,7 +332,7 @@ void ListWidgetState::enumChildren() {
     }
 
     if (isFindScrollList) {
-        g_findEnclosingScrollList = savedFindEnclosingScrollList;
+        g_findEnclosingScrollLists.count--;
     }
 }
 
@@ -403,8 +404,25 @@ struct TouchScrollSample {
     int position;
 };
 
+// list under the finger, captured at touch down
+struct TouchScrollList {
+    WidgetCursor list;
+    bool isVertical;
+    int pitch;          // distance between two items in px
+    bool isPager;       // item is as big as the list, flick moves by one item only
+    int extent;         // list height (or width)
+    bool localPosition; // position is kept in ListWidgetState, not in the list data
+    int maxPosition;    // in items
+    int dataPosition;
+};
+
 struct TouchScroll {
     TouchScrollPhase phase;
+
+    // While pending, it is not known yet which of the nested lists will scroll,
+    // it depends on the direction in which the finger moves.
+    TouchScrollList candidates[MAX_NESTED_SCROLL_LISTS]; // from outermost to innermost
+    int numCandidates;
 
     WidgetCursor list;
     bool isVertical;
@@ -419,8 +437,9 @@ struct TouchScroll {
     float scroll;       // in px, outside of [0, maxScroll] while rubber banding
     int dataPosition;   // last position set to the list data
 
-    int touchStart;
-    int touchStartCross;
+    int touchStart;     // along the list
+    int touchStartX;
+    int touchStartY;
     float rawScrollStart;
 
     TouchScrollSample samples[TOUCH_SCROLL_MAX_SAMPLES];
@@ -445,9 +464,6 @@ static int getAxisPosition(const Event &touchEvent) {
     return g_touchScroll.isVertical ? touchEvent.y : touchEvent.x;
 }
 
-static int getCrossAxisPosition(const Event &touchEvent) {
-    return g_touchScroll.isVertical ? touchEvent.x : touchEvent.y;
-}
 
 static float rubberBand(float overscroll) {
     // the further it is pulled the harder it gets, never beyond extent
@@ -694,77 +710,113 @@ bool isTouchScrollableList(const WidgetCursor &widgetCursor) {
     return listWidgetState->touchScrollable && widgetCursor.appContext->isTouchScrollEnabled(widgetCursor);
 }
 
-bool touchScrollBegin(const WidgetCursor &listWidgetCursor, const Event &touchEvent) {
+static bool initTouchScrollList(const WidgetCursor &listWidgetCursor, TouchScrollList &c) {
+    auto widget = (const ListWidget *)listWidgetCursor.widget;
+
+    c.list = listWidgetCursor;
+    c.isVertical = widget->listType == LIST_TYPE_VERTICAL;
+    c.extent = c.isVertical ? listWidgetCursor.h : listWidgetCursor.w;
+    int itemExtent = c.isVertical ? getItemHeight(widget, listWidgetCursor.h) : getItemWidth(widget, listWidgetCursor.w);
+    c.pitch = itemExtent + widget->gap;
+    c.isPager = itemExtent == c.extent;
+
+    if (c.pitch <= 0 || c.extent <= 0) {
+        return false;
+    }
+
+    // listWidgetCursor comes from findWidget, its currentState is the list state
+    auto listWidgetState = (ListWidgetState *)listWidgetCursor.currentState;
+    c.localPosition = listWidgetState->localPosition;
+
+    int size;
+    int pageSize;
+    if (c.localPosition) {
+        size = listWidgetState->count;
+        pageSize = getLocalPageSize(widget, listWidgetCursor.w, listWidgetCursor.h);
+        c.dataPosition = listWidgetState->startPosition;
+    } else {
+        size = ytDataGetSize(listWidgetCursor, widget->data);
+        pageSize = ytDataGetPageSize(listWidgetCursor, widget->data);
+        c.dataPosition = ytDataGetPosition(listWidgetCursor, widget->data);
+    }
+    c.maxPosition = size > pageSize ? size - pageSize : 0;
+
+    return true;
+}
+
+static void selectTouchScrollList(const TouchScrollList &c) {
+    auto &ts = g_touchScroll;
+
+    ts.list = c.list;
+    ts.isVertical = c.isVertical;
+    ts.pitch = c.pitch;
+    ts.isPager = c.isPager;
+    ts.extent = c.extent;
+    ts.localPosition = c.localPosition;
+    ts.maxPosition = c.maxPosition;
+    ts.maxScroll = 1.0f * ts.maxPosition * ts.pitch;
+    ts.dataPosition = c.dataPosition;
+    ts.scroll = 1.0f * MIN(ts.dataPosition, ts.maxPosition) * ts.pitch;
+}
+
+bool touchScrollBegin(const ScrollLists &lists, const Event &touchEvent) {
     auto &ts = g_touchScroll;
 
     bool caught = false;
 
     if (ts.phase == TOUCH_SCROLL_ANIMATING) {
-        if (listWidgetCursor && listWidgetCursor == ts.list) {
-            // finger stops the moving list and continues dragging it from there
-            caught = true;
-        } else {
+        for (int i = 0; i < lists.count; i++) {
+            if (lists.lists[i] == ts.list) {
+                // finger stops the moving list and continues dragging it from there
+                caught = true;
+                break;
+            }
+        }
+        if (!caught) {
             finishTouchScrollAnimation();
         }
     } else if (ts.phase != TOUCH_SCROLL_IDLE) {
         stopTouchScroll();
     }
 
-    if (!caught) {
-        if (!listWidgetCursor) {
-            return false;
-        }
-
-        auto widget = (const ListWidget *)listWidgetCursor.widget;
-
-        ts.list = listWidgetCursor;
-        ts.isVertical = widget->listType == LIST_TYPE_VERTICAL;
-        ts.extent = ts.isVertical ? listWidgetCursor.h : listWidgetCursor.w;
-        int itemExtent = ts.isVertical ? getItemHeight(widget, listWidgetCursor.h) : getItemWidth(widget, listWidgetCursor.w);
-        ts.pitch = itemExtent + widget->gap;
-        ts.isPager = itemExtent == ts.extent;
-
-        if (ts.pitch <= 0 || ts.extent <= 0) {
-            stopTouchScroll();
-            return false;
-        }
-
-        // listWidgetCursor comes from findWidget, its currentState is the list state
-        auto listWidgetState = (ListWidgetState *)listWidgetCursor.currentState;
-        ts.localPosition = listWidgetState->localPosition;
-
-        int size;
-        int pageSize;
-        if (ts.localPosition) {
-            size = listWidgetState->count;
-            pageSize = getLocalPageSize(widget, listWidgetCursor.w, listWidgetCursor.h);
-            ts.dataPosition = listWidgetState->startPosition;
-        } else {
-            size = ytDataGetSize(listWidgetCursor, widget->data);
-            pageSize = ytDataGetPageSize(listWidgetCursor, widget->data);
-            ts.dataPosition = ytDataGetPosition(listWidgetCursor, widget->data);
-        }
-        ts.maxPosition = size > pageSize ? size - pageSize : 0;
-        ts.maxScroll = 1.0f * ts.maxPosition * ts.pitch;
-
-        ts.scroll = 1.0f * MIN(ts.dataPosition, ts.maxPosition) * ts.pitch;
-    }
-
-    // if the list was caught while moving, count from the item it was moving to,
-    // so that each flick moves by one more item
-    ts.pagerStartPosition = (int)roundf((caught ? ts.animationTarget : ts.scroll) / ts.pitch);
-
-    ts.touchStart = getAxisPosition(touchEvent);
-    ts.touchStartCross = getCrossAxisPosition(touchEvent);
-    ts.rawScrollStart = rawScrollFromScroll(ts.scroll);
+    ts.touchStartX = touchEvent.x;
+    ts.touchStartY = touchEvent.y;
 
     resetTouchScrollSamples();
-    addTouchScrollSample(touchEvent);
 
-    ts.phase = caught ? TOUCH_SCROLL_DRAGGING : TOUCH_SCROLL_PENDING;
+    if (caught) {
+        // if the list was caught while moving, count from the item it was moving to,
+        // so that each flick moves by one more item
+        ts.pagerStartPosition = (int)roundf(ts.animationTarget / ts.pitch);
+
+        ts.touchStart = getAxisPosition(touchEvent);
+        ts.rawScrollStart = rawScrollFromScroll(ts.scroll);
+        addTouchScrollSample(touchEvent);
+
+        ts.phase = TOUCH_SCROLL_DRAGGING;
+        ts.seen = true;
+        return true;
+    }
+
+    ts.numCandidates = 0;
+    for (int i = 0; i < lists.count; i++) {
+        if (initTouchScrollList(lists.lists[i], ts.candidates[ts.numCandidates])) {
+            ts.numCandidates++;
+        }
+    }
+
+    if (ts.numCandidates == 0) {
+        stopTouchScroll();
+        return false;
+    }
+
+    // until it is known which list will scroll, watch the innermost one
+    ts.list = ts.candidates[ts.numCandidates - 1].list;
+
+    ts.phase = TOUCH_SCROLL_PENDING;
     ts.seen = true;
 
-    return caught;
+    return false;
 }
 
 bool touchScrollShouldCapture(const Event &touchEvent) {
@@ -774,23 +826,33 @@ bool touchScrollShouldCapture(const Event &touchEvent) {
         return false;
     }
 
-    int distance = abs(getAxisPosition(touchEvent) - ts.touchStart);
-    int crossDistance = abs(getCrossAxisPosition(touchEvent) - ts.touchStartCross);
+    int dx = abs(touchEvent.x - ts.touchStartX);
+    int dy = abs(touchEvent.y - ts.touchStartY);
 
-    if (distance < TOUCH_SCROLL_DRAG_THRESHOLD) {
-        if (crossDistance >= TOUCH_SCROLL_DRAG_THRESHOLD) {
-            // finger moves across the list, leave it to the pressed widget
-            stopTouchScroll();
-        }
+    if (dx < TOUCH_SCROLL_DRAG_THRESHOLD && dy < TOUCH_SCROLL_DRAG_THRESHOLD) {
         return false;
     }
 
-    if (crossDistance > distance) {
+    // innermost list that scrolls in the direction of the finger movement
+    bool isVertical = dy > dx;
+    int i;
+    for (i = ts.numCandidates - 1; i >= 0; i--) {
+        if (ts.candidates[i].isVertical == isVertical) {
+            break;
+        }
+    }
+
+    if (i < 0) {
+        // finger moves across the list(s), leave it to the pressed widget
         stopTouchScroll();
         return false;
     }
 
+    selectTouchScrollList(ts.candidates[i]);
+
     ts.phase = TOUCH_SCROLL_DRAGGING;
+
+    ts.pagerStartPosition = (int)roundf(ts.scroll / ts.pitch);
 
     // start dragging from here, so that the list doesn't jump by the threshold
     ts.touchStart = getAxisPosition(touchEvent);
@@ -822,6 +884,10 @@ void touchScrollEnd() {
     if (g_touchScroll.phase == TOUCH_SCROLL_PENDING) {
         stopTouchScroll();
     }
+}
+
+bool isTouchScrollPending() {
+    return g_touchScroll.phase == TOUCH_SCROLL_PENDING;
 }
 
 const WidgetCursor &getTouchScrollList() {

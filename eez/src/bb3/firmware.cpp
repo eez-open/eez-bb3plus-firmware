@@ -43,7 +43,7 @@
 #include <bb3/mouse.h>
 #include <bb3/uart.h>
 #include <bb3/usb.h>
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/sd_card.h>
@@ -65,10 +65,9 @@
 #endif
 #include <bb3/psu/gui/psu.h>
 #if OPTION_FAN
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #endif
 #include <bb3/mcu/battery.h>
-#include <bb3/mcu/sdram.h>
 #include <bb3/mcu/ethernet.h>
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>
@@ -85,10 +84,6 @@
 #include <cstdlib>
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(EEZ_PLATFORM_STM32)
-extern uint32_t g_RCC_CSR;
-#endif
 
 namespace eez {
 
@@ -205,13 +200,6 @@ void boot() {
         psu::channel_dispatcher::boot(slotIndex);
     }
 
-    g_isCol2Mode = false;
-    g_slotIndexes[0] = 0;
-    g_slotIndexes[1] = 1;
-    g_slotIndexes[2] = 2;
-    g_slotIndexes[3] = 3;
-    g_slotIndexes[4] = 4;
-
     psu::persist_conf::initChannels();
 
     psu::gui::showWelcomePage();
@@ -266,53 +254,9 @@ void boot() {
     scripting::initMessageQueue();
     scripting::startThread();
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-    if (g_RCC_CSR & RCC_CSR_LPWRRSTF) {
-        DebugTrace("Low-power reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_WWDGRSTF) {
-        DebugTrace("Window watchdog reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_IWDGRSTF) {
-        DebugTrace("Independent watchdog reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_SFTRSTF) {
-        DebugTrace("Software reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_PORRSTF) {
-        DebugTrace("POR/PDR reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_PINRSTF) {
-        DebugTrace("PIN reset flag\n");
-    }
-    if (g_RCC_CSR & RCC_CSR_BORRSTF) {
-        DebugTrace("BOR reset flag\n");
-    }
-
-    if (g_RCC_CSR & RCC_CSR_IWDGRSTF) {	
-        psu::event_queue::pushEvent(psu::event_queue::EVENT_ERROR_WATCHDOG_RESET);
-    }
-#endif
-
     if (g_numMasterErrors > 0) {
 		ErrorTrace("MCU errors: %s\n", g_masterErrorMessage);
     }
-
-    // DebugTrace("Memory left: %d\n", MEMORY_SIZE - (uint32_t)(MEMORY_END - MEMORY_BEGIN));
-    // DebugTrace("sizeof(Value) = %d\n", sizeof(Value));
-
-    // Value value;
-    // value.type = VALUE_TYPE_NULL;
-    // value.unit = 2;
-    // value.options = 3;
-    // value.int64_ = 4;
-    // uint8_t *pValue = (uint8_t *)&value;
-    // DebugTrace("%d,%d,%d,%d, %d,%d,%d,%d, %d,%d,%d,%d, %d,%d,%d,%d\n",
-    //     pValue[0], pValue[1], pValue[2], pValue[3],
-    //     pValue[4], pValue[5], pValue[6], pValue[7],
-    //     pValue[8], pValue[9], pValue[10], pValue[11],
-    //     pValue[12], pValue[13], pValue[14], pValue[15]
-    // );
 }
 
 bool testMaster() {

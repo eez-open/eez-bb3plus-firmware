@@ -293,7 +293,7 @@ void GenericModule::onPowerDown() {
 void GenericModule::writeUnsavedData() {
 }
 
-int GenericModule::getSlotView(SlotViewType slotViewType, int slotIndex, int cursor) {
+int GenericModule::getSlotView() {
     if (assets) {
         int pageId = getExternalAssetsPageId(assets, 1);
         if (pageId != EEZ_PAGE_ID_NONE) {
@@ -302,49 +302,45 @@ int GenericModule::getSlotView(SlotViewType slotViewType, int slotIndex, int cur
     }
 
     if (hasOnlyPowerChannels() && numPowerChannels == 1) {
-        int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
-        PowerChannel &channel = PowerChannel::get(cursor);
+        int isVert = persist_conf::isVerticalSlotViewConfiguration();
+        PowerChannel *channel = PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, 0});
 
-        if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
-            if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel.powerChannelIndex == 1) {
-                if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-                    return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
-                } else {
-                    return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
-                }
-            } else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel.powerChannelIndex == 1) {
-                if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-                    return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
-                } else {
-                    return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL;
-                }
-            } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC) {
-                return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
-            } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-                return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
-            } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_HORZ_BAR) {
-                return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
-            } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_YT) {
-                return channel.isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
+        if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel->powerChannelIndex == 1) {
+            if (isVert) {
+                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
             } else {
-                return isVert ? PAGE_ID_SLOT_ERROR : PAGE_ID_SLOT_ERROR;
+                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
+            }
+        } else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel->powerChannelIndex == 1) {
+            if (isVert) {
+                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
+            } else {
+                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL;
             }
         }
 
-        assert(slotViewType == SLOT_VIEW_TYPE_MAX);
-        return PAGE_ID_POWER_CHANNEL_SLOT_MAX;
-    }
-
-    if (hasOnlyPowerChannels() && numPowerChannels == 2) {
-        // TODO: DCM220 pages are used for now for all the modules with 2 power channels
-        int isVert = persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
-
-        if (slotViewType == SLOT_VIEW_TYPE_DEFAULT || slotViewType == SLOT_VIEW_TYPE_DEFAULT_2COL) {
-            return isVert ? PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_VERT : PAGE_ID_DIB_DCM220_SLOT_DEF_2CH_HORZ;
+        if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX) {
+            return PAGE_ID_POWER_CHANNEL_SLOT_MAX;
         }
 
-        assert(slotViewType == SLOT_VIEW_TYPE_MAX);
-        return PAGE_ID_DIB_DCM220_SLOT_MAX;
+        if (isVert) {
+            if (persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC) {
+                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
+            } else {
+                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
+            }
+        } else {
+            if (
+                persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ||
+                persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR
+            ) {
+                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
+            } else {
+                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
+            }
+        }
+
+        return PAGE_ID_SLOT_ERROR;
     }
 
     return EEZ_PAGE_ID_NONE;
@@ -367,9 +363,6 @@ int GenericModule::getLabelsAndColorsPageId() {
     if (hasOnlyPowerChannels() && getTestResult() == TEST_OK) {
         if (numPowerChannels == 1) {
             return PAGE_ID_POWER_CHANNEL_LABELS_AND_COLORS;
-        }
-        if (numPowerChannels == 2) {
-            return PAGE_ID_DIB_DCM220_LABELS_AND_COLORS;
         }
     }
     return EEZ_PAGE_ID_NONE;
@@ -3253,7 +3246,7 @@ Module *createModule(uint16_t moduleType) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// DIB SYNC line is shared by all DIB modules (both dib-dcp405 and dib-generic).
+// DIB SYNC line is shared by all DIB modules.
 // It is set while channels outputs are enabled/disabled, see
 // PowerChannel::executeOutputEnable.
 

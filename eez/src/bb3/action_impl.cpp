@@ -192,12 +192,10 @@ int getSlotSettingsPageId(int slotIndex) {
 
 void action_show_slot_settings() {
     hmi::selectSlot(getFoundWidgetAtDown().cursor);
-    showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
-}
 
-void action_show_ch_settings() {
-    selectChannelByCursor();
-    showPage(getSlotSettingsPageId(g_powerChannel->channelAddress.slotIndex));
+    selectChannel(PowerChannel::getBySlotIndex(ChannelAddress{hmi::g_selectedSlotIndex, 0}));
+
+    showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
 }
 
 void action_show_ch_settings_prot_ocp() {
@@ -471,71 +469,19 @@ void action_profile_edit_remark() {
 }
 
 void action_toggle_channels_view_mode() {
-    persist_conf::toggleChannelsViewMode();
-
-    if (persist_conf::isMaxView()) {
-        if (persist_conf::devConf.channelsViewModeInMax == CHANNELS_VIEW_MODE_IN_MAX_NUMERIC) {
-			g_psuAppContext.infoMessage("Numeric");
-        } else if (persist_conf::devConf.channelsViewModeInMax == CHANNELS_VIEW_MODE_IN_MAX_HORZ_BAR) {
-			g_psuAppContext.infoMessage("Horizontal Bar");
-        } else {
-            if (persist_conf::devConf.ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_SCROLL) {
-				g_psuAppContext.infoMessage("YT Scroll");
-            } else {
-				g_psuAppContext.infoMessage("YT Scan");
-            }
-        }
-    } else {
-        if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC) {
-			g_psuAppContext.infoMessage(CH_NUM > 0 ? "Numeric" : "Vertical");
-        } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_HORZ_BAR) {
-			g_psuAppContext.infoMessage(CH_NUM > 0 ? "Horizontal Bar": "Horizontal");
-        } else if (persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR) {
-			g_psuAppContext.infoMessage(CH_NUM > 0 ? "Vertical Bar": "Vertical");
-        } else {
-            if (CH_NUM > 0) {
-                if (persist_conf::devConf.ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_SCROLL) {
-					g_psuAppContext.infoMessage("YT Scroll");
-                } else {
-					g_psuAppContext.infoMessage("YT Scan");
-                }
-            } else {
-				g_psuAppContext.infoMessage("Horizontal");
-            }
-        }
-    }
-    
+    pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
 }
 
-void action_toggle_channels_max_view() {
-    selectChannelByCursor();
-
-    auto isMaxViewBefore = persist_conf::isMaxView();
-    auto maxSlotIndexBefore = isMaxViewBefore ? persist_conf::getMaxSlotIndex() : -1;
-
-    persist_conf::toggleMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress));
-    
-    if (!isMaxViewBefore && persist_conf::isMaxView()) {
-        animateFromDefaultViewToMaxView(g_powerChannel->channelAddress.slotIndex);
-    } else {
-        animateFromMaxViewToDefaultView(maxSlotIndexBefore);
-    }
+void action_select_slot_view_layout() {
+    auto layoutIndex = getFoundWidgetAtDown().cursor;
+    persist_conf::setSlotViewConfigurationLayout(layoutIndex);
+    popPage();
 }
 
-void action_toggle_slot_max_view() {
-    auto slotIndex = getFoundWidgetAtDown().cursor;
-    hmi::selectSlot(slotIndex);
-
-    auto isMaxViewBefore = persist_conf::isMaxView();
-    auto maxSlotIndexBefore = isMaxViewBefore ? persist_conf::getMaxSlotIndex() : -1;
-
-    persist_conf::toggleMaxSlotIndex(slotIndex);
-    
-    if (!isMaxViewBefore && persist_conf::isMaxView()) {
-        animateFromDefaultViewToMaxView(slotIndex);
-    } else {
-        animateFromMaxViewToDefaultView(maxSlotIndexBefore);
-    }
+void action_select_slot_view_display_mode() {
+    auto displayModeIndex = getFoundWidgetAtDown().cursor;
+    persist_conf::setSlotViewConfigurationDisplayMode(displayModeIndex);
+    popPage();
 }
 
 void action_ethernet_toggle() {
@@ -1333,68 +1279,6 @@ void action_hide_overlay() {
 
 void action_show_overlay() {
 	persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility & ~OVERLAY_HIDDEN);
-}
-
-void action_show_prev_channel_in_max_view() {
-	int slotIndex = persist_conf::getMaxSlotIndex();
-    int subchannelIndex = persist_conf::getMaxSubchannelIndex();
-
-    if (subchannelIndex > 0) {
-		subchannelIndex--;
-	} else {
-		slotIndex--;
-		if (slotIndex < 0) {
-			slotIndex = NUM_SLOTS - 1;
-			subchannelIndex = 1;
-		}
-		
-		if (channel_dispatcher::getNumPowerChannels(slotIndex) > 0) {
-			subchannelIndex = channel_dispatcher::getNumPowerChannels(slotIndex) - 1;
-		} else {
-			subchannelIndex = 0;
-		}
-	}
-
-	if (channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}));
-	} else {
-        persist_conf::setMaxSlotIndex(slotIndex);
-	}
-
-	slotIndex = persist_conf::getMaxSlotIndex();
-	if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
-		action_show_prev_channel_in_max_view();
-		return;
-	}
-
-    refreshScreen();
-    
-    animateSlideRight();
-}
-
-void action_show_next_channel_in_max_view() {
-    int slotIndex = persist_conf::getMaxSlotIndex();
-    int subchannelIndex = persist_conf::getMaxSubchannelIndex();
-
-	if (channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)})) {
-		persist_conf::setMaxChannelIndex(channel_dispatcher::getPowerChannelIndex(ChannelAddress{(uint8_t)slotIndex, (uint8_t)(subchannelIndex + 1)}));
-	} else {
-		if (slotIndex == NUM_SLOTS - 1) {
-			persist_conf::setMaxSlotIndex(0);
-		} else {
-			persist_conf::setMaxSlotIndex(slotIndex + 1);
-		}
-	}
-    
-	slotIndex = persist_conf::getMaxSlotIndex();
-	if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
-		action_show_next_channel_in_max_view();
-		return;
-	}
-
-    refreshScreen();
-
-    animateSlideLeft();
 }
 
 } // namespace gui

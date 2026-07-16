@@ -22,7 +22,3 @@ extern bool g_touch_irq;
 
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;
-
-int test_sysmcu_bootloader(void);
-int test_sysmcu_prog();
-const char *test_sysmcu_prog_report();

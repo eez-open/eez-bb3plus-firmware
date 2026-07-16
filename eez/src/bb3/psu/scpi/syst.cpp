@@ -46,7 +46,7 @@
 #include <bb3/psu/ontime.h>
 #include <bb3/psu/temperature.h>
 
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #include <bb3/mcu/battery.h>
 
 namespace eez {

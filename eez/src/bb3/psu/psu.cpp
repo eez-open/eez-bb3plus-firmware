@@ -66,7 +66,7 @@
 #endif
 
 #if OPTION_FAN
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #endif
 
 #include <bb3/mcu/battery.h>
@@ -2760,10 +2760,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } else if (type == PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST) {
 #ifdef EEZ_PLATFORM_STM32
         test_sysmcu_bootloader();
-#endif
-    } else if (type == PSU_MESSAGE_SYSMCU_PROG_TEST) {
-#ifdef EEZ_PLATFORM_STM32
-        test_sysmcu_prog();
 #endif
     } else if (type == PSU_MESSAGE_RESET_CHANNELS_HISTORY) {
         PowerChannel::resetHistoryForAllChannels();

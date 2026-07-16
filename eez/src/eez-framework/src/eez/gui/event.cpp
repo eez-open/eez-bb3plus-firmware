@@ -32,6 +32,11 @@
 #define CONF_GUI_KEYPAD_NEXT_AUTO_REPEAT_DELAY_MS 50
 #define CONF_GUI_EXTRA_LONG_TOUCH_TIMEOUT_MS 15000
 
+// While a scrollable list under the finger can still take over the touch,
+// touch down is sent to the pressed widget with this delay. If the list
+// takes over the touch before that, the widget doesn't get the touch at all.
+#define CONF_GUI_TOUCH_SCROLL_TOUCH_DOWN_DELAY_MS 100
+
 namespace eez {
 namespace gui {
 
@@ -51,6 +56,15 @@ static bool g_longTouchGenerated;
 static bool g_extraLongTouchGenerated;
 
 static bool g_touchScrollCaptured;
+
+static bool g_touchDownPending;
+static Event g_pendingTouchDownEvent;
+static uint32_t g_pendingTouchDownTimeMs;
+
+// After postponed touch down is sent on touch up, touch up is postponed
+// for one GUI tick, so that the pressed widget is rendered at least once.
+static bool g_touchUpPending;
+static Event g_pendingTouchUpEvent;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -101,6 +115,11 @@ void processTouchEvent(Event &touchEvent) {
 	if (g_hooks.isEventHandlingDisabled()) {
 		return;
 	}
+
+    if (touchEvent.type != EVENT_TYPE_TOUCH_NONE) {
+        // finish the previous touch first
+        processPostponedTouchEvents();
+    }
 
     static uint32_t m_lastAutoRepeatEventTimeMs;
     static uint32_t m_touchDownTimeMs;
@@ -183,6 +202,15 @@ static void captureTouchScroll() {
     g_onTouchFunction = touchScrollOnTouch;
 }
 
+static void sendPendingTouchDown() {
+    g_touchDownPending = false;
+    if (g_onTouchFunction) {
+        Event event = g_pendingTouchDownEvent;
+        event.type = EVENT_TYPE_TOUCH_DOWN;
+        g_onTouchFunction(g_foundWidgetAtDown, event);
+    }
+}
+
 static void processTouchEvent(EventType type, Event &touchEvent) {
     if (type == EVENT_TYPE_TOUCH_DOWN) {
         g_foundWidgetAtDown = findWidget(touchEvent.x, touchEvent.y);
@@ -191,27 +219,66 @@ static void processTouchEvent(EventType type, Event &touchEvent) {
             g_onTouchFunction = onPageTouch;
         }
 
+        // widget hasn't received this touch yet
+        g_touchActionExecuted = false;
+        g_touchActionExecutedAtDown = false;
+        g_touchDownPending = false;
+
         g_touchScrollCaptured = false;
-        if (touchScrollBegin(canTouchScrollCapture(true) ? getFoundWidgetScrollList() : WidgetCursor(), touchEvent)) {
+        if (touchScrollBegin(canTouchScrollCapture(true) ? getFoundWidgetScrollLists() : ScrollLists(), touchEvent)) {
             // touch stopped the moving list, it doesn't go to the widget under the finger
             captureTouchScroll();
             return;
         }
+
+        if (isTouchScrollPending()) {
+            // postpone touch down, the list can still take over the touch
+            g_touchDownPending = true;
+            g_pendingTouchDownEvent = touchEvent;
+            g_pendingTouchDownTimeMs = millis();
+            return;
+        }
     } else if (type == EVENT_TYPE_TOUCH_MOVE) {
         if (!g_touchScrollCaptured && canTouchScrollCapture(false) && touchScrollShouldCapture(touchEvent)) {
+            // widget never gets the postponed touch down
+            g_touchDownPending = false;
             captureTouchScroll();
+        } else if (
+            g_touchDownPending &&
+            (!isTouchScrollPending() || int32_t(millis() - g_pendingTouchDownTimeMs) >= CONF_GUI_TOUCH_SCROLL_TOUCH_DOWN_DELAY_MS)
+        ) {
+            sendPendingTouchDown();
         }
     } else if (type == EVENT_TYPE_TOUCH_UP) {
+        if (g_touchDownPending) {
+            // tap: widget gets touch down now and touch up in the next GUI tick
+            sendPendingTouchDown();
+            g_touchUpPending = true;
+            g_pendingTouchUpEvent = touchEvent;
+            return;
+        }
         g_activeWidget = 0;
         if (!g_touchScrollCaptured) {
             touchScrollEnd();
         }
     }
 
+    if (g_touchDownPending) {
+        // nothing is sent to the widget before touch down
+        return;
+    }
+
     if (g_onTouchFunction) {
         Event event = touchEvent;
         event.type = type;
         g_onTouchFunction(g_foundWidgetAtDown, event);
+    }
+}
+
+void processPostponedTouchEvents() {
+    if (g_touchUpPending) {
+        g_touchUpPending = false;
+        processTouchEvent(EVENT_TYPE_TOUCH_UP, g_pendingTouchUpEvent);
     }
 }
 

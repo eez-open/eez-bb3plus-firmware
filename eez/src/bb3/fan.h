@@ -20,12 +20,34 @@
 
 #include <stdint.h>
 
+#include <eez/core/os.h>
+#include <bb3/firmware.h>
+
+#define FAN_MODE_AUTO 0
+#define FAN_MODE_MANUAL 1
+
+enum FanStatus {
+    FAN_STATUS_INVALID,
+    FAN_STATUS_VALID,
+    FAN_STATUS_TESTING,
+    FAN_STATUS_NOT_INSTALLED
+};
+
 namespace eez {
-namespace drivers {
-namespace tmp1075 {
+namespace aux_ps {
+namespace fan {
 
-float readTemperature(uint8_t slotIndex);
+extern TestResult g_testResult;
+extern int g_rpm;
 
-} // namespace tmp1075
-} // namespace drivers
+void init();
+bool test();
+void tick();
+
+float readTemperature();
+
+FanStatus getStatus();
+
+} // namespace fan
+} // namespace aux_ps
 } // namespace eez

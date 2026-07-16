@@ -282,7 +282,7 @@ static bool g_clicked;
 static bool g_found;
 static WidgetCursor g_foundWidget;
 static int g_distanceToFoundWidget;
-static WidgetCursor g_foundWidgetScrollList;
+static ScrollLists g_foundWidgetScrollLists;
 Rect g_findClipRect;
 
 int g_xOverlayOffset = 0;
@@ -303,7 +303,7 @@ static void findWidgetStep() {
 		WidgetCursor foundWidget = internalPage->findWidgetInternalPage(g_findWidgetAtX, g_findWidgetAtY, g_clicked);
 		if (foundWidget) {
 			g_foundWidget = foundWidget;
-			g_foundWidgetScrollList = 0;
+			g_foundWidgetScrollLists.count = 0;
 			g_found = true;
 			return;
         }
@@ -318,7 +318,7 @@ static void findWidgetStep() {
         bool passThrough = internalPage->canClickPassThrough();
         if (!passThrough) {
 			g_foundWidget = 0;
-			g_foundWidgetScrollList = 0;
+			g_foundWidgetScrollLists.count = 0;
 			g_found = true;
 			return;
 		}
@@ -328,7 +328,7 @@ static void findWidgetStep() {
 		if (g_foundWidget && g_foundWidget.appContext == widgetCursor.appContext) {
 			g_foundWidget = widgetCursor;
 			g_distanceToFoundWidget = INT_MAX;
-			g_foundWidgetScrollList = 0;
+			g_foundWidgetScrollLists.count = 0;
 		}
     }
 
@@ -388,7 +388,7 @@ static void findWidgetStep() {
             }
             g_foundWidget = widgetCursor;
             g_distanceToFoundWidget = INT_MAX;
-            g_foundWidgetScrollList = 0;
+            g_foundWidgetScrollLists.count = 0;
         } else {
             if (
 				!g_foundWidget ||
@@ -399,7 +399,10 @@ static void findWidgetStep() {
 			) {
                 g_foundWidget = widgetCursor;
                 g_distanceToFoundWidget = distance;
-                g_foundWidgetScrollList = isScrollList ? widgetCursor : g_findEnclosingScrollList;
+                g_foundWidgetScrollLists = g_findEnclosingScrollLists;
+                if (isScrollList && g_foundWidgetScrollLists.count < MAX_NESTED_SCROLL_LISTS) {
+                    g_foundWidgetScrollLists.lists[g_foundWidgetScrollLists.count++] = widgetCursor;
+                }
 
                 // if found widget is AppView, make sure we set right AppContext
                 if (widget->type == WIDGET_TYPE_APP_VIEW) {
@@ -416,8 +419,8 @@ static void findWidgetStep() {
 WidgetCursor findWidget(int16_t x, int16_t y, bool clicked) {
 	g_found = false;
     g_foundWidget = 0;
-    g_foundWidgetScrollList = 0;
-    g_findEnclosingScrollList = 0;
+    g_foundWidgetScrollLists.count = 0;
+    g_findEnclosingScrollLists.count = 0;
     g_findClipRect = Rect();
     g_clicked = clicked;
 
@@ -439,8 +442,8 @@ WidgetCursor findWidget(int16_t x, int16_t y, bool clicked) {
     return g_foundWidget;
 }
 
-const WidgetCursor &getFoundWidgetScrollList() {
-    return g_foundWidgetScrollList;
+const ScrollLists &getFoundWidgetScrollLists() {
+    return g_foundWidgetScrollLists;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

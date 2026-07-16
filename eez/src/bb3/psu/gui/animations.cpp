@@ -41,32 +41,6 @@ static const Rect g_workingAreaRectRightWithoutHeader = { 800, 56, 800, 366 };
 static const Rect g_statusLineRect = { 0, 424, 800, 56 };
 static const Rect g_statusLineRectBottom = { 0, 480, 800, 56 };
 
-static const Rect g_vertDefRects[] = {
-    {   0, 0, 266, 423 },
-    { 267, 0, 266, 423 },
-    { 534, 0, 266, 423 }
-};
-
-static const Rect g_horzDefRects[] = {
-    { 0,   0, 800, 140 },
-    { 0, 142, 800, 140 },
-    { 0, 284, 800, 142 }
-};
-
-static const Rect g_vertDefRectsCol2Mode[] = {
-	{   0, 0, 400, 424 },
-	{ 400, 0, 400, 424 },
-	{ 400, 0, 400, 424 },
-};
-
-static const Rect g_horzDefRectsCol2Mode[] = {
-	{ 0,   0, 800, 212 },
-	{ 0, 212, 800, 212 },
-	{ 0, 212, 800, 212 },
-};
-
-static const Rect g_fullScreenRect = { 0, 0, 800, 424 };
-
 static const Rect g_rightDrawerClosed = { 800, 0, 267, 480 };
 static const Rect g_rightDrawerOpened = { 533, 0, 267, 480 };
 
@@ -75,72 +49,6 @@ namespace psu {
 namespace gui {
 
 const Rect g_workingAreaRect = { 0, 0, 800, 424 };
-
-void animateFromDefaultViewToMaxView(int iMax) {
-    int iMin1 = iMax == 0 ? 1 : 0;
-    int iMin2 = iMax == 2 ? 1 : 2;
-
-    auto defRects = g_isCol2Mode ?
-		(psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC ||
-        psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR ? g_vertDefRectsCol2Mode : g_horzDefRectsCol2Mode) :
-		(psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC ||
-			psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR ? g_vertDefRects : g_horzDefRects);
-
-    int i = 0;
-
-    g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	if (!g_isCol2Mode || iMin1 < 2) {
-		g_animRects[i++] = { BUFFER_OLD, defRects[iMin1], defRects[iMin1], 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-	}
-	
-	if (!g_isCol2Mode || iMin2 < 2) {
-		g_animRects[i++] = { BUFFER_OLD, defRects[iMin2], defRects[iMin2], 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-	}
-	
-	if (iMax == 1) {
-		g_animRects[i++] = { BUFFER_OLD, defRects[iMax], defRects[iMax], 0, OPACITY_FADE_OUT, iMax == 1 ? POSITION_CENTER : POSITION_TOP };
-	} else {
-		g_animRects[i++] = { BUFFER_OLD, defRects[iMax], g_fullScreenRect, 0, OPACITY_FADE_OUT, iMax == 1 ? POSITION_CENTER : POSITION_TOP };
-	}
-
-    g_animRects[i++] = { BUFFER_NEW, defRects[iMax], g_fullScreenRect, 0, OPACITY_FADE_IN, POSITION_BOTTOM};
-    
-    animateRects(&g_psuAppContext, BUFFER_OLD, i);
-}
-
-void animateFromMaxViewToDefaultView(int iMax) {
-    int iMin1 = iMax == 0 ? 1 : 0;
-    int iMin2 = iMax == 2 ? 1 : 2;
-
-	auto defRects = g_isCol2Mode ?
-		(psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC ||
-			psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR ? g_vertDefRectsCol2Mode : g_horzDefRectsCol2Mode) :
-			(psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC ||
-				psu::persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR ? g_vertDefRects : g_horzDefRects);
-
-    int i = 0;
-
-    g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-    g_animRects[i++] = { BUFFER_OLD, g_fullScreenRect, defRects[iMax], 0, OPACITY_FADE_OUT, POSITION_BOTTOM };
-
-	if (!g_isCol2Mode || iMin1 < 2) {
-		g_animRects[i++] = { BUFFER_NEW, defRects[iMin1], defRects[iMin1], 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	}
-	
-	if (!g_isCol2Mode || iMin2 < 2) {
-		g_animRects[i++] = { BUFFER_NEW, defRects[iMin2], defRects[iMin2], 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	}
-
-	if (iMax == 1) {
-		g_animRects[i++] = { BUFFER_NEW, defRects[iMax], defRects[iMax], 0, OPACITY_FADE_IN, iMax == 1 ? POSITION_CENTER : POSITION_TOP };
-	} else {
-		g_animRects[i++] = { BUFFER_NEW, g_fullScreenRect, defRects[iMax], 0, OPACITY_FADE_IN, iMax == 1 ? POSITION_CENTER : POSITION_TOP };
-	}
-
-    animateRects(&g_psuAppContext, BUFFER_OLD, i);
-}
 
 void animateSlideUp() {
     int i = 0;

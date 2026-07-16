@@ -1747,8 +1747,6 @@ void goBack() {
         action_show_previous_page();
     } else if (getActivePageId() != PAGE_ID_MAIN) {
         showMainPage();
-    } else if (persist_conf::isMaxView()) {
-        action_toggle_channels_max_view();
     }    
 }
 
@@ -2021,16 +2019,7 @@ void channelToggleOutput() {
     int subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
     int powerChannelIndex;
     if (psu::channel_dispatcher::isTripped(ChannelAddress{slotIndex, subchannelIndex}, powerChannelIndex)) {
-        // auto clearTrip = [] (int powerChannelIndex) {
-        //     Channel &channel = Channel::get(powerChannelIndex);
-        //     psu::channel_dispatcher::clearProtection(channel.slotIndex, channel.subchannelIndex);
-        //     if (temperature::sensors[temp_sensor::AUX].isTripped()) {
-        //         temperature::sensors[temp_sensor::AUX].clearProtection();
-        //     }
-        //     channelToggleOutput();
-        // };
         if (temperature::sensors[temp_sensor::AUX].isTripped()) {
-            // errorMessageWithAction("AUX temp. sensor is tripped!", clearTrip, "Clear", powerChannelIndex);
 			g_psuAppContext.errorMessage("AUX temp. sensor is tripped!");
         } else {
             // errorMessageWithAction("Channel is tripped!", clearTrip, "Clear", powerChannelIndex);
@@ -2065,10 +2054,6 @@ void selectChannel(PowerChannel *channel) {
     } else {
         g_powerChannelIndex = -1;
     }
-}
-
-bool isDefaultViewVertical() {
-    return persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC || persist_conf::devConf.channelsViewMode == CHANNELS_VIEW_MODE_VERT_BAR;
 }
 
 bool isExternalPageOnStack() {

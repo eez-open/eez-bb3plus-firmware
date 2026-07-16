@@ -53,12 +53,6 @@ static const uint16_t MODULE_TYPE_SMX46 = 46;
 static const uint16_t MODULE_TYPE_MUX14D = 14;
 static const uint16_t MODULE_TYPE_GENERIC = 9999;
 
-enum SlotViewType {
-    SLOT_VIEW_TYPE_DEFAULT,
-    SLOT_VIEW_TYPE_DEFAULT_2COL,
-    SLOT_VIEW_TYPE_MAX
-};
-
 enum SourceMode {
     SOURCE_MODE_CURRENT,
     SOURCE_MODE_VOLTAGE
@@ -218,7 +212,7 @@ struct Module {
 
     virtual gui::Page *getPageFromId(int pageId);
     virtual void animatePageAppearance(int previousPageId, int activePageId);
-    virtual int getSlotView(SlotViewType slotViewType, int slotIndex, int cursor);
+    virtual int getSlotView();
     virtual int getSlotSettingsPageId();
     virtual int getLabelsAndColorsPageId();
 
@@ -636,8 +630,5 @@ int getNumModules();
 
 void getModuleSerialInfo(uint8_t slotIndex, char *serialStr);
 bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err);
-
-extern bool g_isCol2Mode;
-extern int g_slotIndexes[NUM_SLOTS];
 
 } // namespace eez

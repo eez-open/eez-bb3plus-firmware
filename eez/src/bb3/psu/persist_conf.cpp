@@ -62,7 +62,7 @@ using namespace eez::gui::display;
 
 #include <eez/gui/widgets/yt_graph.h>
 
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 
 namespace eez {
 namespace psu {
@@ -177,12 +177,8 @@ void initDefaultDevConf() {
 
     // block 6
     g_defaultDevConf.displayState = 1;
-    g_defaultDevConf.channelsViewMode = 0;
-    g_defaultDevConf.maxSlotIndex = 0;
-    g_defaultDevConf.maxSubchannelIndex = 0;
-    g_defaultDevConf.channelsViewModeInMax = 0;
 
-    g_defaultDevConf.ytGraphUpdateMethod = YT_GRAPH_UPDATE_METHOD_SCROLL;
+    g_defaultDevConf.slotViewConfiguration = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS | SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
 
     // block 7
     g_defaultDevConf.userSwitchAction = USER_SWITCH_ACTION_NONE;
@@ -408,116 +404,26 @@ int getProfileAutoRecallLocation() {
     return g_devConf.profileAutoRecallLocation;
 }
 
-void setChannelsViewMode(unsigned int channelsViewMode) {
-    uint8_t ytGraphUpdateMethod = g_devConf.ytGraphUpdateMethod;
-
-    if (channelsViewMode == CHANNELS_VIEW_MODE_YT) {
-        ytGraphUpdateMethod = YT_GRAPH_UPDATE_METHOD_SCROLL;
-    } else if (channelsViewMode == CHANNELS_VIEW_MODE_YT + 1) {
-        if (ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_SCROLL) {
-            channelsViewMode = CHANNELS_VIEW_MODE_YT;
-            ytGraphUpdateMethod = YT_GRAPH_UPDATE_METHOD_SCAN_LINE;
-        } else {
-            channelsViewMode = CHANNELS_VIEW_MODE_NUMERIC;
-        }
-    }
-
-    g_devConf.channelsViewMode = channelsViewMode;
-    g_devConf.ytGraphUpdateMethod = ytGraphUpdateMethod;
+unsigned int getSlotViewConfigurationLayout() {
+    return g_devConf.slotViewConfiguration & 0x1F;
 }
 
-unsigned int getChannelsViewMode() {
-    if (g_devConf.channelsViewMode == CHANNELS_VIEW_MODE_YT && g_devConf.ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_SCAN_LINE) {
-        return CHANNELS_VIEW_MODE_YT + 1;
-    }
-    return g_devConf.channelsViewMode;
+void setSlotViewConfigurationLayout(unsigned int layoutIndex) {
+    unsigned int displayModeIndex = getSlotViewConfigurationDisplayMode();
+    g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
-void setChannelsViewModeInMax(unsigned int channelsViewModeInMax) {
-    uint8_t ytGraphUpdateMethod = g_devConf.ytGraphUpdateMethod;
-
-    if (channelsViewModeInMax == CHANNELS_VIEW_MODE_IN_MAX_YT) {
-        ytGraphUpdateMethod = YT_GRAPH_UPDATE_METHOD_SCROLL;
-    } else if (channelsViewModeInMax == CHANNELS_VIEW_MODE_IN_MAX_YT + 1) {
-        if (ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_SCROLL) {
-            channelsViewModeInMax = CHANNELS_VIEW_MODE_IN_MAX_YT;
-            ytGraphUpdateMethod = YT_GRAPH_UPDATE_METHOD_SCAN_LINE;
-        } else {
-            channelsViewModeInMax = CHANNELS_VIEW_MODE_IN_MAX_NUMERIC;
-        }
-    }
-
-    g_devConf.channelsViewModeInMax = channelsViewModeInMax;
-    g_devConf.ytGraphUpdateMethod = ytGraphUpdateMethod;
+unsigned int getSlotViewConfigurationDisplayMode() {
+    return g_devConf.slotViewConfiguration >> 5;
 }
 
-void toggleChannelsViewMode() {
-    if (isMaxView()) {
-        if (CH_NUM > 0) {
-            setChannelsViewModeInMax(g_devConf.channelsViewModeInMax + 1);
-        }
-    } else {
-        if (CH_NUM > 0) {
-            setChannelsViewMode(g_devConf.channelsViewMode + 1);
-        } else {
-            if (g_devConf.channelsViewMode == CHANNELS_VIEW_MODE_NUMERIC) {
-                setChannelsViewMode(CHANNELS_VIEW_MODE_HORZ_BAR);
-            } else {
-                setChannelsViewMode(CHANNELS_VIEW_MODE_NUMERIC);
-            }
-        }
-    }
+void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
+    unsigned int layoutIndex = getSlotViewConfigurationLayout();
+    g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
-bool isMaxView() {
-    int slotIndex = getMaxSlotIndex();
-    if (slotIndex == -1 || g_slots[slotIndex]->getSlotView(SLOT_VIEW_TYPE_MAX, slotIndex, -1) == PAGE_ID_SLOT_NOT_INSTALLED) {
-        return false;
-    }
-    return getMaxSlotIndex() >= 0;
-}
-
-int getMaxSlotIndex() {
-    return g_devConf.maxSlotIndex - 1;
-}
-
-void setMaxSlotIndex(int slotIndex) {
-    g_devConf.maxSlotIndex = slotIndex + 1;
-    g_devConf.maxSubchannelIndex = 0;
-}
-
-int getMaxSubchannelIndex() {
-    return g_devConf.maxSubchannelIndex;
-}
-
-void toggleMaxSlotIndex(int slotIndex) {
-    if (isMaxView() && slotIndex == getMaxSlotIndex()) {
-        g_devConf.maxSlotIndex = 0;
-        g_devConf.maxSubchannelIndex = 0;
-    } else {
-        setMaxSlotIndex(slotIndex);
-    }
-}
-
-int getMaxChannelIndex() {
-    int maxSlotIndex = getMaxSlotIndex();
-    return channel_dispatcher::isPowerChannel(ChannelAddress{(uint8_t)maxSlotIndex}) ? channel_dispatcher::getPowerChannelIndex(ChannelAddress{(uint8_t)maxSlotIndex}) + g_devConf.maxSubchannelIndex : -1;
-}
-
-void setMaxChannelIndex(int powerChannelIndex) {
-    int slotIndex, subchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
-    g_devConf.maxSlotIndex = slotIndex + 1;
-    g_devConf.maxSubchannelIndex = subchannelIndex;
-}
-
-void toggleMaxChannelIndex(int powerChannelIndex) {
-    if (isMaxView() && powerChannelIndex == getMaxChannelIndex()) {
-        g_devConf.maxSlotIndex = 0;
-        g_devConf.maxSubchannelIndex = 0;
-    } else {
-        setMaxChannelIndex(powerChannelIndex);
-    }
+bool isVerticalSlotViewConfiguration() {
+    return getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

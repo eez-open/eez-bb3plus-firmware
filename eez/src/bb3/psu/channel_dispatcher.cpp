@@ -210,10 +210,6 @@ void setCouplingTypeInPsuThread(CouplingType couplingType) {
             channel.resetHistory();
         }
 
-        if (persist_conf::isMaxView() && persist_conf::getMaxSlotIndex() == PowerChannel::get(1).channelAddress.slotIndex) {
-            persist_conf::setMaxSlotIndex(PowerChannel::get(0).channelAddress.slotIndex);
-        }
-
         // disable tracking if only 1 channel left in tracking mode
         int numTrackingChannels = 0;
         for (int i = 0; i < CH_NUM; i++) {
@@ -808,7 +804,7 @@ bool isPowerChannel(ChannelAddress channelAddress) {
 
 bool getChannelAddressFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex) {
     if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        return false;
+        powerChannelIndex = 0;
     }
     PowerChannel &channel = PowerChannel::get(powerChannelIndex);
     slotIndex = channel.channelAddress.slotIndex;
@@ -2722,8 +2718,8 @@ void animatePageAppearance(int slotIndex, int previousPageId, int activePageId) 
     g_slots[slotIndex]->animatePageAppearance(previousPageId, activePageId);
 }
 
-int getSlotView(int slotIndex, SlotViewType slotViewType, int cursor) {
-    return g_slots[slotIndex]->getSlotView(slotViewType, slotIndex, cursor);
+int getSlotView(int slotIndex) {
+    return g_slots[slotIndex]->getSlotView();
 }
 
 int getSlotSettingsPageId(int slotIndex) {

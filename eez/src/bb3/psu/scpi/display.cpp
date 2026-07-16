@@ -86,7 +86,7 @@ scpi_result_t scpi_cmd_displayView(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    persist_conf::setChannelsViewMode(param - 1);
+    persist_conf::setSlotViewConfigurationDisplayMode(param - 1);
 
     return SCPI_RES_OK;
 #else
@@ -97,7 +97,7 @@ scpi_result_t scpi_cmd_displayView(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayViewQ(scpi_t *context) {
 #if OPTION_DISPLAY
-    SCPI_ResultInt(context, persist_conf::getChannelsViewMode() + 1);
+    SCPI_ResultInt(context, persist_conf::getSlotViewConfigurationDisplayMode() + 1);
     return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);

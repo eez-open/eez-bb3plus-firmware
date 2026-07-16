@@ -10,8 +10,6 @@
 #include <bb3/mcu/encoder.h>
 #include <bb3/tasks.h>
 
-#include <bb3/STM32G071_USB_test.h>
-
 using namespace eez;
 
 int g_spiDoneSYSMCU = 1;
@@ -39,10 +37,6 @@ static int g_testSysmcuBootloaderResult;
 static volatile bool g_testSysmcuBootloaderFinished;
 static int g_testSysmcuProgResult;
 static volatile bool g_testSysmcuProgFinished;
-
-const char *test_sysmcu_prog_report() {
-    return g_testSysmcuProgReport;
-}
 
 #ifdef EEZ_PLATFORM_STM32
 #include "main.h"
@@ -632,180 +626,6 @@ void sysmcu_tick() {
     }
 
     spi_tick();
-}
-
-static int do_test_sysmcu_bootloader(void) {
-    // Enter bootloader on SYSMCU
-
-    // - UART_TX/DOUT1 (PF7) -> LOW
-    // - DIB_SYNC (PG3) -> LOW
-    // - DIB1_CSA (PB4) and SYSMCU_CS (PG14) -> LOW
-    // - Short pulse (< 1ms) on DIB_SYNC (PG3)
-    // - Pulse (200 ms) on UART_TX/DOUT1 (PF7)
-
-    // Now, bootloader is ready.
-
-    // For now, just try to connect with the Bootloader using SPI. Which means that normal SPI communication (see above) must be suspended.
-
-    sysmcu_prog_init_uart_tx_pin_as_gpio();
-
-    HAL_GPIO_WritePin(UART_TX_DOUT1_GPIO_Port, UART_TX_DOUT1_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(SYSMCU_CS_GPIO_Port, SYSMCU_CS_Pin, GPIO_PIN_RESET);
-
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_SET);
-    HAL_Delay(1);
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, GPIO_PIN_RESET);
-
-    HAL_GPIO_WritePin(UART_TX_DOUT1_GPIO_Port, UART_TX_DOUT1_Pin, GPIO_PIN_SET);
-    HAL_Delay(200);
-    HAL_GPIO_WritePin(UART_TX_DOUT1_GPIO_Port, UART_TX_DOUT1_Pin, GPIO_PIN_RESET);
-
-    HAL_Delay(50);
-
-    return 1;
-}
-
-int test_sysmcu_bootloader(void) {
-    if (!isPsuThread()) {
-        g_testSysmcuBootloaderFinished = false;
-
-        sendMessageToPsu(PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST, 0, SYSMCU_PSU_MSG_SEND_TIMEOUT_MS);
-
-        uint32_t waitStartTick = HAL_GetTick();
-        while (!g_testSysmcuBootloaderFinished) {
-            if (HAL_GetTick() - waitStartTick > SYSMCU_PROG_WAIT_MAX_MS) {
-                return 50000;
-            }
-            osDelay(1);
-        }
-
-        return g_testSysmcuBootloaderResult;
-    }
-
-    g_testSysmcuBootloaderResult = do_test_sysmcu_bootloader();
-    g_testSysmcuBootloaderFinished = true;
-    return g_testSysmcuBootloaderResult;
-}
-
-static int do_test_sysmcu_prog() {
-    int result = 30000;
-    SYSMCU_ProgStatus status = { 0 };
-    status.totalBytes = STM32G071_USB_test_len;
-    status.lastStage = "start";
-
-    g_sysmcuProgDeadlineTick = HAL_GetTick() + SYSMCU_PROG_MAX_DURATION_MS;
-
-    sysmcu_prog_report_reset();
-    sysmcu_prog_report_append("sysmcu_prog:start total=%lu bytes\n", (unsigned long)status.totalBytes);
-
-#if 0
-    do_test_sysmcu_bootloader();
-    sysmcu_prog_report_append("sysmcu_prog:bootloader-sequence done\n");
-#endif
-
-    g_sysmcuProgSuspendSpi = true;
-    sysmcu_prog_release_spi5();
-
-    // HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET);
-    // HAL_GPIO_WritePin(SYSMCU_CS_GPIO_Port, SYSMCU_CS_Pin, GPIO_PIN_SET);
-
-    MX_SPI5_Init();
-
-    hspi5.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_256;
-    hspi5.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
-    hspi5.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
-    hspi5.Init.MasterKeepIOState = SPI_MASTER_KEEP_IO_STATE_ENABLE;
-
-    if (HAL_SPI_Init(&hspi5) != HAL_OK) {
-        status.lastError = -1;
-        status.lastStage = "spi-init";
-        result = 10000;
-        goto Exit;
-    }
-
-    sysmcu_prog_report_append("sysmcu_prog:spi-init ok\n");
-
-    if (!sysmcu_bl_sync(&status)) {
-        result = 30000;
-        goto Exit;
-    }
-
-    sysmcu_prog_report_append("sysmcu_prog:sync ok\n");
-
-    sysmcu_prog_report_append("sysmcu_prog:erase+write start\n");
-    if (!sysmcu_bl_upload_firmware(&status, STM32G071_USB_test, STM32G071_USB_test_len)) {
-        result = 40000;
-        goto Exit;
-    }
-    sysmcu_prog_report_append("sysmcu_prog:erase+write ok\n");
-
-    status.lastStage = "done";
-    g_sysmcuProgMode = true;
-    result = 20000;
-
-Exit:
-    g_sysmcuProgDeadlineTick = 0;
-    sysmcu_prog_reset_lines();
-    sysmcu_prog_restore_runtime_peripherals();
-    g_sysmcuProgSuspendSpi = false;
-
-    if (result == 20000) {
-        sysmcu_prog_report_append(
-            "sysmcu_prog:ok result=%d transferred=%lu/%lu last_addr=0x%08lX last_chunk=%lu retries=%lu last_rx=0x%02X spi_err=0x%08lX\n",
-            result,
-            (unsigned long)status.bytesTransferred,
-            (unsigned long)status.totalBytes,
-            (unsigned long)status.lastAddress,
-            (unsigned long)status.lastChunkSize,
-            (unsigned long)status.lastRetry,
-            status.lastRx,
-            (unsigned long)status.lastSpiError
-        );
-    } else {
-        sysmcu_prog_report_append(
-            "sysmcu_prog:fail result=%d stage=%s err=%d transferred=%lu/%lu last_addr=0x%08lX last_chunk=%lu retry=%lu last_rx=0x%02X spi_err=0x%08lX\n",
-            result,
-            status.lastStage ? status.lastStage : "unknown",
-            status.lastError,
-            (unsigned long)status.bytesTransferred,
-            (unsigned long)status.totalBytes,
-            (unsigned long)status.lastAddress,
-            (unsigned long)status.lastChunkSize,
-            (unsigned long)status.lastRetry,
-            status.lastRx,
-            (unsigned long)status.lastSpiError
-        );
-    }
-
-    return result;
-
-}
-
-int test_sysmcu_prog() {
-    if (!isPsuThread()) {
-        g_testSysmcuProgFinished = false;
-
-        sendMessageToPsu(PSU_MESSAGE_SYSMCU_PROG_TEST, 0, SYSMCU_PSU_MSG_SEND_TIMEOUT_MS);
-
-        uint32_t waitStartTick = HAL_GetTick();
-        while (!g_testSysmcuProgFinished) {
-            if (HAL_GetTick() - waitStartTick > SYSMCU_PROG_WAIT_MAX_MS) {
-                g_testSysmcuProgResult = 50000;
-                sysmcu_prog_report_reset();
-                sysmcu_prog_report_append("sysmcu_prog:fail result=%d stage=scpi-wait-timeout err=-80\n", g_testSysmcuProgResult);
-                return g_testSysmcuProgResult;
-            }
-            osDelay(1);
-        }
-
-        return g_testSysmcuProgResult;
-    }
-
-    g_testSysmcuProgResult = do_test_sysmcu_prog();
-    g_testSysmcuProgFinished = true;
-    return g_testSysmcuProgResult;
 }
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)

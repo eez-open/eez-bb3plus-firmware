@@ -414,6 +414,9 @@ public:
     /// \param channel_index Zero based channel index, greater then or equal to 0 and less then
     /// CH_MAX. \returns Reference to channel.
     static inline PowerChannel &get(int powerChannelIndex) {
+        if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+            powerChannelIndex = 0;
+        }
         return *g_channels[powerChannelIndex];
     }
 

@@ -75,7 +75,7 @@ public:
     void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength);
     void onPowerDown() override;
     void writeUnsavedData() override;
-    int getSlotView(SlotViewType slotViewType, int slotIndex, int cursor) override;
+    int getSlotView() override;
     int getSlotSettingsPageId() override;
     int getLabelsAndColorsPageId() override;
     void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) override;

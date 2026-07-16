@@ -536,14 +536,9 @@
     SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \
     SCPI_COMMAND("DEBUg:VOLTage", scpi_cmd_debugVoltage) \
     SCPI_COMMAND("DEBUg:CURRent", scpi_cmd_debugCurrent) \
-    SCPI_COMMAND("DEBUg:FAN", scpi_cmd_debugFan) \
-    SCPI_COMMAND("DEBUg:FAN?", scpi_cmd_debugFanQ) \
-    SCPI_COMMAND("DEBUg:FAN:PID", scpi_cmd_debugFanPid) \
-    SCPI_COMMAND("DEBUg:FAN:PID?", scpi_cmd_debugFanPidQ) \
     SCPI_COMMAND("DEBUg:CSV?", scpi_cmd_debugCsvQ) \
     SCPI_COMMAND("DEBUg:IOEXp", scpi_cmd_debugIoexp) \
     SCPI_COMMAND("DEBUg:IOEXp?", scpi_cmd_debugIoexpQ) \
-    SCPI_COMMAND("DEBUg:DCM220?", scpi_cmd_debugDcm220Q) \
     SCPI_COMMAND("DEBUg:DOWNload:FIRMware", scpi_cmd_debugDownloadFirmware) \
     SCPI_COMMAND("DEBUg:DOWNload:FIRMware?", scpi_cmd_debugDownloadFirmwareQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \
@@ -1068,14 +1063,9 @@
     SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \
     SCPI_COMMAND("DEBUg:VOLTage", scpi_cmd_debugVoltage) \
     SCPI_COMMAND("DEBUg:CURRent", scpi_cmd_debugCurrent) \
-    SCPI_COMMAND("DEBUg:FAN", scpi_cmd_debugFan) \
-    SCPI_COMMAND("DEBUg:FAN?", scpi_cmd_debugFanQ) \
-    SCPI_COMMAND("DEBUg:FAN:PID", scpi_cmd_debugFanPid) \
-    SCPI_COMMAND("DEBUg:FAN:PID?", scpi_cmd_debugFanPidQ) \
     SCPI_COMMAND("DEBUg:CSV?", scpi_cmd_debugCsvQ) \
     SCPI_COMMAND("DEBUg:IOEXp", scpi_cmd_debugIoexp) \
     SCPI_COMMAND("DEBUg:IOEXp?", scpi_cmd_debugIoexpQ) \
-    SCPI_COMMAND("DEBUg:DCM220?", scpi_cmd_debugDcm220Q) \
     SCPI_COMMAND("DEBUg:DOWNload:FIRMware", scpi_cmd_debugDownloadFirmware) \
     SCPI_COMMAND("DEBUg:DOWNload:FIRMware?", scpi_cmd_debugDownloadFirmwareQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \

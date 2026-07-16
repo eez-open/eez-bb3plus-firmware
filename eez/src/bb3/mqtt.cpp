@@ -41,7 +41,7 @@
 #include <bb3/mcu/battery.h>
 
 #if OPTION_FAN
-#include <bb3/aux_ps/fan.h>
+#include <bb3/fan.h>
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)

@@ -454,7 +454,7 @@ void onLowPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
 void onHighPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
 eez::gui::Page *getPageFromId(int slotIndex, int pageId);
 void animatePageAppearance(int slotIndex, int previousPageId, int activePageId);
-int getSlotView(int slotIndex, SlotViewType slotViewType, int cursor);
+int getSlotView(int slotIndex);
 int getSlotSettingsPageId(int slotIndex);
 int getLabelsAndColorsPageId(int slotIndex);
 TestResult getTestResult(int slotIndex);

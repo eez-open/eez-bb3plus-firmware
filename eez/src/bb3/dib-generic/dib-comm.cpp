@@ -416,8 +416,6 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
     }        
 }
 
-// Diagnostic values are shown on the same debug page as for DCP405 (see
-// dib-dcp405/sync.cpp).
 // BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
 // g_debug_dib_transfer_rate shows received data rate instead (see
 // updateRxRates).
