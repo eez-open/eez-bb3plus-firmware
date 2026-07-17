@@ -517,7 +517,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "id": 2,
+      "id": 3,
       "name": "settings",
       "description": "Clear, disable and define channel's protection parameters",
       "style": "default",
@@ -535,66 +535,6 @@
     {
       "objID": "c8e2c89d-fb26-4549-d8b7-dcfc1ab03331",
       "components": [
-        {
-          "objID": "51b84317-15ca-43cc-9c79-6550193a1c94",
-          "type": "StartActionComponent",
-          "left": -75,
-          "top": -368,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "5533ca28-1b90-4e59-a575-6bb3dd5032fa",
-          "type": "DelayActionComponent",
-          "left": 507,
-          "top": -368,
-          "width": 87,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "milliseconds": "5"
-        },
-        {
-          "objID": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "type": "LoopActionComponent",
-          "left": 67,
-          "top": -368,
-          "width": 255,
-          "height": 70,
-          "customInputs": [],
-          "customOutputs": [],
-          "variable": "idx",
-          "from": "idx+1",
-          "to": "100",
-          "step": "1",
-          "version": 1
-        },
-        {
-          "objID": "7ee2de1c-3275-4370-95da-2098ff613854",
-          "type": "DelayActionComponent",
-          "left": 378,
-          "top": -240,
-          "width": 87,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "milliseconds": "0"
-        },
-        {
-          "objID": "1d422436-0610-436d-b0ce-84ccb3698644",
-          "type": "SCPIActionComponent",
-          "left": 375,
-          "top": -368,
-          "width": 90,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "scpi": "volt = VOLT?",
-          "timeout": "1000",
-          "delay": "0"
-        },
         {
           "objID": "67b2c9ae-0144-42c0-a898-c3d4a5fc2771",
           "type": "List",
@@ -654,17 +594,22 @@
                     "objID": "be9088c5-07ef-4975-e18d-321b6e238fbc",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"Overview\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "e1620c18-d888-4e66-d623-982722b15003",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -700,17 +645,22 @@
                     "objID": "4bc773db-f9a3-41c1-c93b-c986a54d7a47",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"Digital inputs\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "62bee644-00ad-4e45-f5d7-f3af043fab26",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -746,17 +696,22 @@
                     "objID": "a76a31e3-61c6-4ac8-94df-c9c4265540fe",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"Digital outputs\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "998609e2-6170-4eb8-9499-ab051d392baa",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -789,445 +744,502 @@
                 "eventHandlers": [],
                 "widgets": [
                   {
-                    "objID": "3fcc9072-5d12-43e4-aeb4-ff2aece4bf92",
-                    "type": "Container",
+                    "objID": "bb7c2646-3160-4ed1-c5ac-aae0d2fc1394",
+                    "type": "TextWidget",
                     "left": 0,
-                    "top": 3,
+                    "top": 0,
                     "width": 264,
-                    "height": 90,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
+                    "data": "\"Analog Inputs\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
-                      "objID": "4dd865a7-147d-492c-a412-94460a1a6aa1",
+                      "objID": "53c981cd-5753-4c0c-f76f-06624f09fb92",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "Oswald14",
+                      "alignVertical": "center",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "c28345b5-a0fe-413f-baaf-164371a49bba",
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    },
-                    "timeline": [],
-                    "eventHandlers": [
-                      {
-                        "objID": "13e6af27-257b-4df1-a4db-808af4b24630",
-                        "eventName": "CLICKED",
-                        "handlerType": "flow",
-                        "userData": 0
-                      }
-                    ],
-                    "widgets": [
-                      {
-                        "objID": "4eab0109-ec02-4e3a-fa46-2915f3bb50ed",
-                        "type": "TextWidget",
-                        "left": 0,
-                        "top": 0,
-                        "width": 95,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "\"AIN1:\"",
-                        "style": {
-                          "objID": "998251ec-42ac-4334-c5cb-8d03e1855845",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "c5887eac-b80d-4095-e4dc-cfd0937ff4d2",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
-                      },
-                      {
-                        "objID": "cebd3e0c-9f43-4f04-8ed0-29e02cf62097",
-                        "type": "DisplayDataWidget",
-                        "left": 95,
-                        "top": 0,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "Math.round(ain1, 3) + \"V\"",
-                        "style": {
-                          "objID": "b5918f4a-0b7d-40a3-b236-0aaaf5cabf99",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left",
-                          "padding": "0 0 0 4"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "93f7133a-91f1-4b12-cab8-11e06d1292fd",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        },
-                        "displayOption": 0,
-                        "refreshRate": "250"
-                      },
-                      {
-                        "objID": "05fb4dd3-1c77-4707-ddec-5b878a672e13",
-                        "type": "TextWidget",
-                        "left": 95,
-                        "top": 45,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "[\"+/-50V\", \"+/-450V\"][ain1_range]",
-                        "style": {
-                          "objID": "e2af0cc3-3bb7-459e-c35c-db3b1d1babf8",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "85617938-5739-437b-b918-1420bfd8e4d7",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
-                      }
-                    ],
-                    "layout": "static"
+                    }
                   },
                   {
-                    "objID": "9562d5ea-e555-488d-8e5e-001835cfcd41",
+                    "objID": "4e7b1e51-7ce5-4ba7-be94-6291ab398eda",
                     "type": "Container",
                     "left": 0,
-                    "top": 93,
+                    "top": 42,
                     "width": 264,
-                    "height": 90,
+                    "height": 320,
                     "customInputs": [],
                     "customOutputs": [],
+                    "resizing": {
+                      "pinToEdge": 15,
+                      "fixSize": 0
+                    },
                     "style": {
-                      "objID": "77291bbd-95c3-4603-b0ac-c7d8e19f5b20",
+                      "objID": "59b34c5d-3c80-41a7-fc8a-c06eb3cfe7a1",
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
                     "timeline": [],
-                    "eventHandlers": [
-                      {
-                        "objID": "9127b039-3f4b-42f6-81d7-3c8cd5f40755",
-                        "eventName": "CLICKED",
-                        "handlerType": "flow",
-                        "userData": 0
-                      }
-                    ],
+                    "eventHandlers": [],
                     "widgets": [
                       {
-                        "objID": "807fc2d4-2a3f-48bd-ebb4-afb9f4c2d017",
-                        "type": "TextWidget",
+                        "objID": "3fcc9072-5d12-43e4-aeb4-ff2aece4bf92",
+                        "type": "Container",
                         "left": 0,
                         "top": 0,
-                        "width": 95,
-                        "height": 45,
+                        "width": 264,
+                        "height": 80,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"AIN2:\"",
                         "style": {
-                          "objID": "fa96869e-23f7-4a32-bb6d-1a7cf6574bc4",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "d1778216-9aa8-4590-e77d-e7abd8c931e7",
+                          "objID": "4dd865a7-147d-492c-a412-94460a1a6aa1",
                           "useStyle": "default",
                           "conditionalStyles": [],
                           "childStyles": []
-                        }
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "13e6af27-257b-4df1-a4db-808af4b24630",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "4eab0109-ec02-4e3a-fa46-2915f3bb50ed",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 95,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN1:\"",
+                            "style": {
+                              "objID": "998251ec-42ac-4334-c5cb-8d03e1855845",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "c5887eac-b80d-4095-e4dc-cfd0937ff4d2",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "cebd3e0c-9f43-4f04-8ed0-29e02cf62097",
+                            "type": "DisplayDataWidget",
+                            "left": 95,
+                            "top": 0,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain1, 3) + \"V\"",
+                            "style": {
+                              "objID": "b5918f4a-0b7d-40a3-b236-0aaaf5cabf99",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "93f7133a-91f1-4b12-cab8-11e06d1292fd",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "05fb4dd3-1c77-4707-ddec-5b878a672e13",
+                            "type": "TextWidget",
+                            "left": 95,
+                            "top": 40,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-50V\", \"+/-450V\"][ain1_range]",
+                            "style": {
+                              "objID": "e2af0cc3-3bb7-459e-c35c-db3b1d1babf8",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "85617938-5739-437b-b918-1420bfd8e4d7",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
                       },
                       {
-                        "objID": "83f69369-523a-4869-ad74-30f8cae7e273",
-                        "type": "DisplayDataWidget",
-                        "left": 95,
-                        "top": 0,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "Math.round(ain2, 3) + \"A\"",
-                        "style": {
-                          "objID": "758e9209-4786-489b-ba80-97120eb04dc4",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left",
-                          "padding": "0 0 0 4"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "30b65ec4-8cda-4a53-81fb-2806570f42de",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        },
-                        "displayOption": 0,
-                        "refreshRate": "250"
-                      },
-                      {
-                        "objID": "5c7f7025-24c9-43c6-c302-9f33082e072f",
-                        "type": "TextWidget",
-                        "left": 95,
-                        "top": 45,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "[\"+/-1A\", \"+/-5A\"][ain2_range]",
-                        "style": {
-                          "objID": "69dc69a4-f9e1-4a92-c514-2be05d438940",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "2f6949ef-540e-459f-c716-b2d81d181b6d",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
-                      }
-                    ],
-                    "layout": "static"
-                  },
-                  {
-                    "objID": "a368d4ca-2650-41d6-e4a5-d93bc81e0408",
-                    "type": "Container",
-                    "left": 0,
-                    "top": 183,
-                    "width": 264,
-                    "height": 90,
-                    "customInputs": [],
-                    "customOutputs": [],
-                    "style": {
-                      "objID": "257e15b7-edc2-4b2a-bb10-514870af956f",
-                      "useStyle": "default",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "timeline": [],
-                    "eventHandlers": [
-                      {
-                        "objID": "569384eb-af29-4cd7-f59d-c4b372e01a64",
-                        "eventName": "CLICKED",
-                        "handlerType": "flow",
-                        "userData": 0
-                      }
-                    ],
-                    "widgets": [
-                      {
-                        "objID": "5e51ef87-0389-41fc-ae45-ece6de15c87b",
-                        "type": "TextWidget",
+                        "objID": "9562d5ea-e555-488d-8e5e-001835cfcd41",
+                        "type": "Container",
                         "left": 0,
-                        "top": 0,
-                        "width": 95,
-                        "height": 45,
+                        "top": 80,
+                        "width": 264,
+                        "height": 80,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"AIN3:\"",
                         "style": {
-                          "objID": "a9d8d843-b9f6-4082-acd8-49caaf7080fb",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "b4bbc629-6ef0-4416-9274-0f4586ea9339",
+                          "objID": "77291bbd-95c3-4603-b0ac-c7d8e19f5b20",
                           "useStyle": "default",
                           "conditionalStyles": [],
                           "childStyles": []
-                        }
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "9127b039-3f4b-42f6-81d7-3c8cd5f40755",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "807fc2d4-2a3f-48bd-ebb4-afb9f4c2d017",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 95,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN2:\"",
+                            "style": {
+                              "objID": "fa96869e-23f7-4a32-bb6d-1a7cf6574bc4",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "d1778216-9aa8-4590-e77d-e7abd8c931e7",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "83f69369-523a-4869-ad74-30f8cae7e273",
+                            "type": "DisplayDataWidget",
+                            "left": 95,
+                            "top": 0,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain2, 3) + \"A\"",
+                            "style": {
+                              "objID": "758e9209-4786-489b-ba80-97120eb04dc4",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "30b65ec4-8cda-4a53-81fb-2806570f42de",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "5c7f7025-24c9-43c6-c302-9f33082e072f",
+                            "type": "TextWidget",
+                            "left": 95,
+                            "top": 40,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-1A\", \"+/-5A\"][ain2_range]",
+                            "style": {
+                              "objID": "69dc69a4-f9e1-4a92-c514-2be05d438940",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "2f6949ef-540e-459f-c716-b2d81d181b6d",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
                       },
                       {
-                        "objID": "826f9da4-6f16-4b31-b01e-90e8283762f8",
-                        "type": "DisplayDataWidget",
-                        "left": 95,
-                        "top": 0,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "Math.round(ain3, 3) + \"V\"",
-                        "style": {
-                          "objID": "bb660e2f-e39b-46cc-fbbb-055992ea9127",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left",
-                          "padding": "0 0 0 4"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "dbd494de-31e9-458f-bc7f-95b72ad027db",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        },
-                        "displayOption": 0,
-                        "refreshRate": "250"
-                      },
-                      {
-                        "objID": "df0df216-bc92-4376-9705-e6b7abddbfa1",
-                        "type": "TextWidget",
-                        "left": 95,
-                        "top": 45,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "[\"+/-2.4V\", \"+/-48V\", \"+/-240V\"][ain3_range]",
-                        "style": {
-                          "objID": "7d5a7438-6799-4d72-e2fd-4fdd15ddef4b",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "5090bafb-3739-441c-cea7-976d25136ddb",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
-                      }
-                    ],
-                    "layout": "static"
-                  },
-                  {
-                    "objID": "c4c91882-d577-4a85-807c-f2903dc70571",
-                    "type": "Container",
-                    "left": 0,
-                    "top": 273,
-                    "width": 264,
-                    "height": 90,
-                    "customInputs": [],
-                    "customOutputs": [],
-                    "style": {
-                      "objID": "363f62dd-2b9d-48aa-fdbf-77615dad1343",
-                      "useStyle": "default",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "timeline": [],
-                    "eventHandlers": [
-                      {
-                        "objID": "178a6bb7-da23-48cb-9b60-2e7421dd4181",
-                        "eventName": "CLICKED",
-                        "handlerType": "flow",
-                        "userData": 0
-                      }
-                    ],
-                    "widgets": [
-                      {
-                        "objID": "95d9888e-d81c-4643-da06-282ae7ca6f4b",
-                        "type": "TextWidget",
+                        "objID": "a368d4ca-2650-41d6-e4a5-d93bc81e0408",
+                        "type": "Container",
                         "left": 0,
-                        "top": 0,
-                        "width": 95,
-                        "height": 45,
+                        "top": 160,
+                        "width": 264,
+                        "height": 80,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"AIN4:\"",
                         "style": {
-                          "objID": "d0462854-3577-496a-f816-5941c1dae73b",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "fc7cf758-dc97-4729-ced8-5d30d82b22a0",
+                          "objID": "257e15b7-edc2-4b2a-bb10-514870af956f",
                           "useStyle": "default",
                           "conditionalStyles": [],
                           "childStyles": []
-                        }
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "569384eb-af29-4cd7-f59d-c4b372e01a64",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "5e51ef87-0389-41fc-ae45-ece6de15c87b",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 95,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN3:\"",
+                            "style": {
+                              "objID": "a9d8d843-b9f6-4082-acd8-49caaf7080fb",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "b4bbc629-6ef0-4416-9274-0f4586ea9339",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "826f9da4-6f16-4b31-b01e-90e8283762f8",
+                            "type": "DisplayDataWidget",
+                            "left": 95,
+                            "top": 0,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain3, 3) + \"V\"",
+                            "style": {
+                              "objID": "bb660e2f-e39b-46cc-fbbb-055992ea9127",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "dbd494de-31e9-458f-bc7f-95b72ad027db",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "df0df216-bc92-4376-9705-e6b7abddbfa1",
+                            "type": "TextWidget",
+                            "left": 95,
+                            "top": 40,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-2.4V\", \"+/-48V\", \"+/-240V\"][ain3_range]",
+                            "style": {
+                              "objID": "7d5a7438-6799-4d72-e2fd-4fdd15ddef4b",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "5090bafb-3739-441c-cea7-976d25136ddb",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
                       },
                       {
-                        "objID": "e2330e33-df15-48e6-a096-5ab0591f1111",
-                        "type": "DisplayDataWidget",
-                        "left": 95,
-                        "top": 0,
-                        "width": 161,
-                        "height": 45,
+                        "objID": "c4c91882-d577-4a85-807c-f2903dc70571",
+                        "type": "Container",
+                        "left": 0,
+                        "top": 240,
+                        "width": 264,
+                        "height": 80,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "Math.round(ain4, 3) + \"A\"",
                         "style": {
-                          "objID": "810d99f0-f0f8-4916-fc27-196098b23904",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left",
-                          "padding": "0 0 0 4"
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "fa20f364-d378-4b64-9dfe-a04cc45bb73c",
+                          "objID": "363f62dd-2b9d-48aa-fdbf-77615dad1343",
                           "useStyle": "default",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
-                        "displayOption": 0,
-                        "refreshRate": "250"
-                      },
-                      {
-                        "objID": "0da45c70-10c7-4164-a061-0c2b427ac5a8",
-                        "type": "TextWidget",
-                        "left": 95,
-                        "top": 45,
-                        "width": 161,
-                        "height": 45,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "data": "[\"+/-24mA\", \"+/-1A\", \"+/-5A\"][ain4_range]",
-                        "style": {
-                          "objID": "56b5293e-5a30-4451-e5b3-9bdcf6b7ce30",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": [],
-                          "font": "Oswald20",
-                          "alignHorizontal": "left"
-                        },
                         "timeline": [],
-                        "eventHandlers": [],
-                        "focusStyle": {
-                          "objID": "63c59a18-3030-40ac-dbf8-4d696659d4c8",
-                          "useStyle": "default",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
+                        "eventHandlers": [
+                          {
+                            "objID": "178a6bb7-da23-48cb-9b60-2e7421dd4181",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "95d9888e-d81c-4643-da06-282ae7ca6f4b",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 95,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN4:\"",
+                            "style": {
+                              "objID": "d0462854-3577-496a-f816-5941c1dae73b",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "fc7cf758-dc97-4729-ced8-5d30d82b22a0",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "e2330e33-df15-48e6-a096-5ab0591f1111",
+                            "type": "DisplayDataWidget",
+                            "left": 95,
+                            "top": 0,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain4, 3) + \"A\"",
+                            "style": {
+                              "objID": "810d99f0-f0f8-4916-fc27-196098b23904",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "fa20f364-d378-4b64-9dfe-a04cc45bb73c",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "0da45c70-10c7-4164-a061-0c2b427ac5a8",
+                            "type": "TextWidget",
+                            "left": 95,
+                            "top": 40,
+                            "width": 161,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-24mA\", \"+/-1A\", \"+/-5A\"][ain4_range]",
+                            "style": {
+                              "objID": "56b5293e-5a30-4451-e5b3-9bdcf6b7ce30",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald17",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "63c59a18-3030-40ac-dbf8-4d696659d4c8",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
                       }
                     ],
                     "layout": "static"
@@ -1257,17 +1269,22 @@
                     "objID": "2a16d360-3f67-4a03-ccc1-bec14eacf27e",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"AC Power\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "dc44755e-6e10-4aef-fdbd-4094b747ba1a",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -1303,17 +1320,22 @@
                     "objID": "049c7299-1579-4147-a8a2-35fd2593ed8a",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"Analog outputs\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "7419ca12-3a46-4830-fcd5-9d09e1899dec",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -1349,17 +1371,22 @@
                     "objID": "787b0850-b914-422f-e635-4dc70bdd59a0",
                     "type": "TextWidget",
                     "left": 0,
-                    "top": 167,
+                    "top": 0,
                     "width": 264,
-                    "height": 32,
+                    "height": 40,
                     "customInputs": [],
                     "customOutputs": [],
                     "data": "\"PWM\"",
+                    "resizing": {
+                      "pinToEdge": 7,
+                      "fixSize": 2
+                    },
                     "style": {
                       "objID": "e49722ce-0bb9-4113-ece8-ed39d803237e",
                       "useStyle": "default_S",
                       "conditionalStyles": [],
-                      "childStyles": []
+                      "childStyles": [],
+                      "color": "labels_and_colors_page_slot_color"
                     },
                     "timeline": [],
                     "eventHandlers": [],
@@ -1449,48 +1476,6 @@
       ],
       "connectionLines": [
         {
-          "objID": "15743efa-d4dc-46f9-faa9-61654e5165f9",
-          "source": "51b84317-15ca-43cc-9c79-6550193a1c94",
-          "output": "@seqout",
-          "target": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "input": "start"
-        },
-        {
-          "objID": "c503e2f7-54b1-4c3d-f349-54361227512d",
-          "source": "5533ca28-1b90-4e59-a575-6bb3dd5032fa",
-          "output": "@seqout",
-          "target": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "input": "next"
-        },
-        {
-          "objID": "3f80467d-1d2e-4758-ef0b-9dc998fc75c4",
-          "source": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "output": "@seqout",
-          "target": "1d422436-0610-436d-b0ce-84ccb3698644",
-          "input": "@seqin"
-        },
-        {
-          "objID": "f48a7e67-a9f3-475a-dba3-7aeff1dd575d",
-          "source": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "output": "done",
-          "target": "7ee2de1c-3275-4370-95da-2098ff613854",
-          "input": "@seqin"
-        },
-        {
-          "objID": "23a3cfc3-1e63-42c7-bacc-0a7a10fecac0",
-          "source": "7ee2de1c-3275-4370-95da-2098ff613854",
-          "output": "@seqout",
-          "target": "40ab3808-9daa-408c-a045-920e5c4b7378",
-          "input": "start"
-        },
-        {
-          "objID": "729bc448-995c-46e4-98d0-24031bf8b677",
-          "source": "1d422436-0610-436d-b0ce-84ccb3698644",
-          "output": "@seqout",
-          "target": "5533ca28-1b90-4e59-a575-6bb3dd5032fa",
-          "input": "@seqin"
-        },
-        {
           "objID": "26f66943-596c-4b62-f85d-ebcb11c874ac",
           "source": "3fcc9072-5d12-43e4-aeb4-ff2aece4bf92",
           "output": "CLICKED",
@@ -1519,33 +1504,1009 @@
           "input": "@seqin"
         }
       ],
-      "localVariables": [
-        {
-          "objID": "1129390b-c623-4e87-b6a7-2627e1002425",
-          "name": "idx",
-          "type": "integer",
-          "defaultValue": "0",
-          "persistent": false,
-          "native": false
-        },
-        {
-          "objID": "b60f1c4d-0835-4773-fa94-655c991a0e2d",
-          "name": "volt",
-          "type": "float",
-          "defaultValue": "0",
-          "persistent": false,
-          "native": false
-        }
-      ],
+      "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
       "id": 1,
-      "name": "main",
+      "name": "slot_column_view",
       "style": "default",
       "left": 0,
       "top": 0,
       "width": 264,
       "height": 366,
+      "isUsedAsUserWidget": true,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "ace2a984-2c6b-49a3-e308-6d590e355860",
+      "components": [
+        {
+          "objID": "a3bce647-5a8c-4067-cb75-16aa088d09ea",
+          "type": "List",
+          "left": 0,
+          "top": 0,
+          "width": 713,
+          "height": 138,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "6",
+          "style": {
+            "objID": "8c933451-4ef0-4e21-e3c3-99ca71279a14",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "itemWidget": {
+            "objID": "ea3ebdd3-e165-409b-b457-406d87bf6a3a",
+            "type": "Select",
+            "left": 0,
+            "top": 0,
+            "width": 713,
+            "height": 138,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "$index",
+            "style": {
+              "objID": "0f191cad-3554-48b7-f835-83edfe460b22",
+              "useStyle": "default",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "widgets": [
+              {
+                "objID": "ed148735-1468-4cf8-8bfe-4b5562767934",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "f95d3157-b820-4e64-b463-4f9e089d613e",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "a3d7da1d-a724-47a9-86f0-1ba90046623d",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"Overview\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "45dd4d47-afeb-4f51-9e47-d81c39700eb0",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "a74d465c-4347-446e-fb92-2f5edfcd21a4",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "7adcd549-62aa-4e23-c004-5e98cc38205b",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "4369f4b4-048e-46ed-be09-d8bf3df5902e",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "5ee142bb-fdc3-4d27-d547-34b451400584",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"Digital inputs\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "74a5807f-cc46-490b-8f79-ba94495ae64c",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "23f0de8a-87b2-4bc0-f408-bd2ba60a1bc5",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "af66d4ff-c5c3-42fa-cc39-e73c4050239c",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "30371065-d379-406b-f5f5-78d199e0913e",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "42f13ad2-526b-48e8-b9ad-6e326dcba99e",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"Digital outputs\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "49d3dcb5-b387-431f-8f40-fe269a4bcb3f",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "a60638b2-efef-4194-e23b-6e94356c0844",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "767252ee-7b1b-438a-eab0-090b9994dab3",
+                "type": "Container",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "71064855-1731-4a2d-d778-22381a04d8ea",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "7918fec2-229c-42e0-dd3b-ca35a8e3ec6d",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"Analog Inputs\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "baf1d76e-a32d-4653-d8ea-0d158f8694ed",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "Oswald14",
+                      "alignHorizontal": "left",
+                      "alignVertical": "center",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "ba07edcd-ca4f-448b-b408-9b833ca8fe49",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  },
+                  {
+                    "objID": "c37bb3da-cff7-45da-df3d-b426bbb9c781",
+                    "type": "Container",
+                    "left": 0,
+                    "top": 40,
+                    "width": 713,
+                    "height": 98,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "resizing": {
+                      "pinToEdge": 15,
+                      "fixSize": 0
+                    },
+                    "style": {
+                      "objID": "584d931c-c155-400c-fa94-07d341e1851a",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "widgets": [
+                      {
+                        "objID": "e5326bbc-bacd-4c04-a506-c56e7b6b29a0",
+                        "type": "Container",
+                        "left": 0,
+                        "top": 0,
+                        "width": 178,
+                        "height": 80,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "style": {
+                          "objID": "fc50e85f-4b53-4bf2-adc1-987b91cdce79",
+                          "useStyle": "default",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "08dda40d-9a7b-4eaf-85c4-c25f5d02143a",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "4c0f65a6-7c20-4de4-95ec-c6fe98470cd8",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN1:\"",
+                            "style": {
+                              "objID": "44d07bf2-6f1d-4b3b-cb64-70f2642927e4",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "6258a1bb-fdc8-4117-cb65-04ac3711ee15",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "4376192e-11b8-4357-ec34-f1bb4a3a6946",
+                            "type": "DisplayDataWidget",
+                            "left": 89,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain1, 3) + \"V\"",
+                            "style": {
+                              "objID": "77a2bb0a-c344-4589-9df1-12a6147d9008",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "b3fb22aa-bb98-4748-ec59-438eb41fa570",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "2041962f-e01a-4859-d1c2-03340d861298",
+                            "type": "TextWidget",
+                            "left": 89,
+                            "top": 40,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-50V\", \"+/-450V\"][ain1_range]",
+                            "style": {
+                              "objID": "de498b23-4b26-4769-f2b1-86fc5a699f50",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "2f0122e3-d133-46ae-b1c3-14dca80cd34e",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
+                      },
+                      {
+                        "objID": "d362c07e-83ee-4153-f618-90b4d8d57be9",
+                        "type": "Container",
+                        "left": 178,
+                        "top": 0,
+                        "width": 178,
+                        "height": 80,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "style": {
+                          "objID": "e5fd486e-2138-4244-8327-ab627c818c6e",
+                          "useStyle": "default",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "3ce46da0-93f9-45c6-e648-5655867ce29a",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "cb38327a-1b6d-47f7-e803-a1834342fd94",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN2:\"",
+                            "style": {
+                              "objID": "15353181-3651-4523-a253-923a19de634d",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "abe301be-3018-447a-a296-3d3488d74042",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "9911118a-2384-4cbe-ed13-5315dd3a80c1",
+                            "type": "DisplayDataWidget",
+                            "left": 89,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain2, 3) + \"A\"",
+                            "style": {
+                              "objID": "71f1843c-ea46-43f7-b966-6845dc541a87",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "0c5d0dbe-4a83-45ac-e445-8c1235eaa16b",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "6f4a3544-f814-4107-a696-ab5a61f11126",
+                            "type": "TextWidget",
+                            "left": 89,
+                            "top": 40,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-1A\", \"+/-5A\"][ain2_range]",
+                            "style": {
+                              "objID": "140f5e4a-71e2-4071-ad41-f7d2a95caa97",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "a99296d6-1114-4288-8248-3db5daa3e1cd",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
+                      },
+                      {
+                        "objID": "1df7aa64-a2e8-490b-fd64-133bee3f5555",
+                        "type": "Container",
+                        "left": 356,
+                        "top": 0,
+                        "width": 178,
+                        "height": 80,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "style": {
+                          "objID": "194e82c0-f23d-4b02-8eae-2ad28cad4c03",
+                          "useStyle": "default",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "497608d9-c6d7-43e2-ff28-5b14821c6ed3",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "9b17c68d-1804-4707-f138-58932e95b708",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN3:\"",
+                            "style": {
+                              "objID": "06fa0794-c8a2-4282-ad8c-b24925a165ff",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "6a145602-629d-4697-96bd-976eab6ac5d5",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "7ae08554-9484-4c2a-e0ab-d0a46fa1e6a1",
+                            "type": "DisplayDataWidget",
+                            "left": 89,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain3, 3) + \"V\"",
+                            "style": {
+                              "objID": "18b5f45d-4929-4f07-e87f-0827c60e3b00",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "743b0928-c8d4-435a-b0a1-a920da2e2157",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "ff8ae998-2081-4359-b19d-8a52eceaf789",
+                            "type": "TextWidget",
+                            "left": 89,
+                            "top": 40,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-2.4V\", \"+/-48V\", \"+/-240V\"][ain3_range]",
+                            "style": {
+                              "objID": "f4badb5d-66c9-4fce-aabe-58911e7ce2b4",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "06e1be8c-7f87-4afe-ef97-d746c4382252",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
+                      },
+                      {
+                        "objID": "1fe6424c-ab21-44c2-8540-334782fbb1bc",
+                        "type": "Container",
+                        "left": 534,
+                        "top": 0,
+                        "width": 178,
+                        "height": 80,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "style": {
+                          "objID": "aff55c6e-a04c-4516-f54a-952c13c94bac",
+                          "useStyle": "default",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        },
+                        "timeline": [],
+                        "eventHandlers": [
+                          {
+                            "objID": "99318e03-4ed4-4294-ec58-50c5cea97154",
+                            "eventName": "CLICKED",
+                            "handlerType": "flow",
+                            "userData": 0
+                          }
+                        ],
+                        "widgets": [
+                          {
+                            "objID": "b946eb1f-09f3-4151-b877-8972dcfc350e",
+                            "type": "TextWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "\"AIN4:\"",
+                            "style": {
+                              "objID": "82f83617-90c7-4567-8e79-7b9a26fb5521",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "c4fefa65-d576-437e-c6b3-30e301493ba7",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "b28670ed-ea86-4721-c73d-a511953bedf4",
+                            "type": "DisplayDataWidget",
+                            "left": 89,
+                            "top": 0,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "Math.round(ain4, 3) + \"A\"",
+                            "style": {
+                              "objID": "8fe2a6a0-1081-492f-9dfd-5de8f2ef3146",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left",
+                              "padding": "0 0 0 4"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "f0b090ff-7ff3-4090-fb12-4161a7d8b43c",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "displayOption": 0,
+                            "refreshRate": "250"
+                          },
+                          {
+                            "objID": "d03425c0-2d83-44b6-9d50-5c061102757b",
+                            "type": "TextWidget",
+                            "left": 89,
+                            "top": 40,
+                            "width": 89,
+                            "height": 40,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "[\"+/-24mA\", \"+/-1A\", \"+/-5A\"][ain4_range]",
+                            "style": {
+                              "objID": "5ca757fb-2b19-4cb4-a337-65efd23db824",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": [],
+                              "font": "Oswald14",
+                              "alignHorizontal": "left"
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "focusStyle": {
+                              "objID": "bba78518-519a-4618-a829-8bbc960b1042",
+                              "useStyle": "default",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          }
+                        ],
+                        "layout": "static"
+                      }
+                    ],
+                    "layout": "static"
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "89b300b3-9d56-4865-d404-9b5322e33941",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "98e24dc9-ecfa-4a48-b944-7e11f0f9c2c3",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "8a231df8-0a1b-4841-91f7-277fe0beadbf",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"AC Power\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "d0a08d83-1494-4554-bf7d-2f58ff10681d",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "0b9f9c2d-61ec-485b-9eca-4129024a46e6",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "cd6e275d-384f-4a74-dadf-052d4ed211b0",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "1a83461d-f0fd-4d54-f980-d3ff47b8fbdd",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "08c7b79c-44e4-4f63-8e0c-221b8d628778",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"Analog outputs\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "d688dd0c-f189-49c0-89cf-1c6b925adba2",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "a134ba3c-60e7-4d31-ac68-13b04423b409",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              },
+              {
+                "objID": "78b169bf-9d3b-4c35-bfd6-90a4bf2203aa",
+                "type": "ContainerWidget",
+                "left": 0,
+                "top": 0,
+                "width": 713,
+                "height": 138,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "objID": "0c300c5b-97b9-44dc-f344-1064f6355e42",
+                  "useStyle": "default",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "a7aff68f-7fa8-485b-e135-1c461b37a060",
+                    "type": "TextWidget",
+                    "left": 4,
+                    "top": 0,
+                    "width": 200,
+                    "height": 40,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "\"PWM\"",
+                    "resizing": {
+                      "pinToEdge": 5,
+                      "fixSize": 3
+                    },
+                    "style": {
+                      "objID": "5a9c2e07-e0a7-4846-c222-008ee4842c9d",
+                      "useStyle": "default_S",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "alignHorizontal": "left",
+                      "color": "labels_and_colors_page_slot_color"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [],
+                    "focusStyle": {
+                      "objID": "fae39607-0c07-4f90-b6d1-1df733baa73d",
+                      "useStyle": "default",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    }
+                  }
+                ],
+                "layout": "static"
+              }
+            ]
+          },
+          "listType": "horizontal",
+          "gap": 0
+        },
+        {
+          "objID": "46505615-e0f4-482e-a3b4-f2a06b8d190c",
+          "type": "SetVariableActionComponent",
+          "left": 825,
+          "top": -189,
+          "width": 251,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "deadfb5e-aa08-4f11-83ce-3f99a0d79268",
+              "variable": "ain1_range",
+              "value": "(ain1_range + 1) % 2"
+            }
+          ]
+        },
+        {
+          "objID": "19886c64-0b41-4d54-9924-79c01caeb207",
+          "type": "SetVariableActionComponent",
+          "left": 825,
+          "top": -99,
+          "width": 251,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "6fceb0cc-7bb2-4d57-f10e-0d948f2efaf6",
+              "variable": "ain2_range",
+              "value": "(ain2_range + 1) % 2"
+            }
+          ]
+        },
+        {
+          "objID": "67dc73dd-489d-49d3-f138-0a661ca7b065",
+          "type": "SetVariableActionComponent",
+          "left": 825,
+          "top": -9,
+          "width": 251,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "a2cf3166-05e0-441f-bde7-820496ead484",
+              "variable": "ain3_range",
+              "value": "(ain3_range + 1) % 3"
+            }
+          ]
+        },
+        {
+          "objID": "2005acc2-0a89-496d-cb05-9cb276121515",
+          "type": "SetVariableActionComponent",
+          "left": 825,
+          "top": 81,
+          "width": 251,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "11a52822-47e1-4982-cd54-4434ac412e51",
+              "variable": "ain4_range",
+              "value": "(ain4_range + 1) % 3"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "d381f230-a736-47d6-e8e0-0a4bf50c6047",
+          "source": "e5326bbc-bacd-4c04-a506-c56e7b6b29a0",
+          "output": "CLICKED",
+          "target": "46505615-e0f4-482e-a3b4-f2a06b8d190c",
+          "input": "@seqin"
+        },
+        {
+          "objID": "6ff86ac5-0c8d-4215-9fc1-456ef3f7f994",
+          "source": "d362c07e-83ee-4153-f618-90b4d8d57be9",
+          "output": "CLICKED",
+          "target": "19886c64-0b41-4d54-9924-79c01caeb207",
+          "input": "@seqin"
+        },
+        {
+          "objID": "4f511692-3d53-4b65-89dc-f4b938139e9a",
+          "source": "1df7aa64-a2e8-490b-fd64-133bee3f5555",
+          "output": "CLICKED",
+          "target": "67dc73dd-489d-49d3-f138-0a661ca7b065",
+          "input": "@seqin"
+        },
+        {
+          "objID": "ae3da815-8a0c-4a88-c6e9-87d98e3c0064",
+          "source": "1fe6424c-ab21-44c2-8540-334782fbb1bc",
+          "output": "CLICKED",
+          "target": "2005acc2-0a89-496d-cb05-9cb276121515",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "id": 2,
+      "name": "slot_row_view",
+      "style": "default",
+      "left": 0,
+      "top": 0,
+      "width": 713,
+      "height": 138,
       "isUsedAsUserWidget": true,
       "createAtStart": true,
       "deleteOnScreenUnload": false
