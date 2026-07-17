@@ -1008,28 +1008,28 @@ extern DataOperationsFunction g_dataOperationsFunctions[];
 
 enum ActionsEnum {
     ACTION_ID_NONE = 0,
-    ACTION_ID_CHANNEL_TOGGLE_OUTPUT = 1,
-    ACTION_ID_EDIT = 2,
-    ACTION_ID_EXIT_EDIT_MODE = 3,
-    ACTION_ID_KEYPAD_KEY = 4,
-    ACTION_ID_KEYPAD_SPACE = 5,
-    ACTION_ID_KEYPAD_BACK = 6,
-    ACTION_ID_KEYPAD_CLEAR = 7,
-    ACTION_ID_TOGGLE_KEYPAD_MODE = 8,
-    ACTION_ID_KEYPAD_OK = 9,
-    ACTION_ID_KEYPAD_CANCEL = 10,
-    ACTION_ID_KEYPAD_SIGN = 11,
-    ACTION_ID_KEYPAD_UNIT = 12,
-    ACTION_ID_KEYPAD_OPTION1 = 13,
-    ACTION_ID_KEYPAD_OPTION2 = 14,
-    ACTION_ID_YES = 15,
-    ACTION_ID_NO = 16,
-    ACTION_ID_OK = 17,
-    ACTION_ID_CANCEL = 18,
-    ACTION_ID_LATER = 19,
-    ACTION_ID_STAND_BY = 20,
-    ACTION_ID_SHOW_PREVIOUS_PAGE = 21,
-    ACTION_ID_SHOW_MAIN_PAGE = 22,
+    ACTION_ID_SHOW_MAIN_PAGE = 1,
+    ACTION_ID_CHANNEL_TOGGLE_OUTPUT = 2,
+    ACTION_ID_EDIT = 3,
+    ACTION_ID_EXIT_EDIT_MODE = 4,
+    ACTION_ID_KEYPAD_KEY = 5,
+    ACTION_ID_KEYPAD_SPACE = 6,
+    ACTION_ID_KEYPAD_BACK = 7,
+    ACTION_ID_KEYPAD_CLEAR = 8,
+    ACTION_ID_TOGGLE_KEYPAD_MODE = 9,
+    ACTION_ID_KEYPAD_OK = 10,
+    ACTION_ID_KEYPAD_CANCEL = 11,
+    ACTION_ID_KEYPAD_SIGN = 12,
+    ACTION_ID_KEYPAD_UNIT = 13,
+    ACTION_ID_KEYPAD_OPTION1 = 14,
+    ACTION_ID_KEYPAD_OPTION2 = 15,
+    ACTION_ID_YES = 16,
+    ACTION_ID_NO = 17,
+    ACTION_ID_OK = 18,
+    ACTION_ID_CANCEL = 19,
+    ACTION_ID_LATER = 20,
+    ACTION_ID_STAND_BY = 21,
+    ACTION_ID_SHOW_PREVIOUS_PAGE = 22,
     ACTION_ID_SHOW_EVENT_QUEUE = 23,
     ACTION_ID_SHOW_SYS_SETTINGS = 24,
     ACTION_ID_SHOW_SYS_SETTINGS_TRIGGER = 25,
@@ -1272,6 +1272,7 @@ enum ActionsEnum {
     ACTION_ID_SELECT_SLOT_VIEW_DISPLAY_MODE = 262
 };
 
+void action_show_main_page();
 void action_channel_toggle_output();
 void action_edit();
 void action_exit_edit_mode();
@@ -1293,7 +1294,6 @@ void action_cancel();
 void action_later();
 void action_stand_by();
 void action_show_previous_page();
-void action_show_main_page();
 void action_show_event_queue();
 void action_show_sys_settings();
 void action_show_sys_settings_trigger();
@@ -1967,7 +1967,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[581591];
+extern const uint8_t assets[581593];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2979,28 +2979,28 @@ extern DataOperationsFunction g_dataOperationsFunctions[];
 
 enum ActionsEnum {
     ACTION_ID_NONE = 0,
-    ACTION_ID_CHANNEL_TOGGLE_OUTPUT = 1,
-    ACTION_ID_EDIT = 2,
-    ACTION_ID_EXIT_EDIT_MODE = 3,
-    ACTION_ID_KEYPAD_KEY = 4,
-    ACTION_ID_KEYPAD_SPACE = 5,
-    ACTION_ID_KEYPAD_BACK = 6,
-    ACTION_ID_KEYPAD_CLEAR = 7,
-    ACTION_ID_TOGGLE_KEYPAD_MODE = 8,
-    ACTION_ID_KEYPAD_OK = 9,
-    ACTION_ID_KEYPAD_CANCEL = 10,
-    ACTION_ID_KEYPAD_SIGN = 11,
-    ACTION_ID_KEYPAD_UNIT = 12,
-    ACTION_ID_KEYPAD_OPTION1 = 13,
-    ACTION_ID_KEYPAD_OPTION2 = 14,
-    ACTION_ID_YES = 15,
-    ACTION_ID_NO = 16,
-    ACTION_ID_OK = 17,
-    ACTION_ID_CANCEL = 18,
-    ACTION_ID_LATER = 19,
-    ACTION_ID_STAND_BY = 20,
-    ACTION_ID_SHOW_PREVIOUS_PAGE = 21,
-    ACTION_ID_SHOW_MAIN_PAGE = 22,
+    ACTION_ID_SHOW_MAIN_PAGE = 1,
+    ACTION_ID_CHANNEL_TOGGLE_OUTPUT = 2,
+    ACTION_ID_EDIT = 3,
+    ACTION_ID_EXIT_EDIT_MODE = 4,
+    ACTION_ID_KEYPAD_KEY = 5,
+    ACTION_ID_KEYPAD_SPACE = 6,
+    ACTION_ID_KEYPAD_BACK = 7,
+    ACTION_ID_KEYPAD_CLEAR = 8,
+    ACTION_ID_TOGGLE_KEYPAD_MODE = 9,
+    ACTION_ID_KEYPAD_OK = 10,
+    ACTION_ID_KEYPAD_CANCEL = 11,
+    ACTION_ID_KEYPAD_SIGN = 12,
+    ACTION_ID_KEYPAD_UNIT = 13,
+    ACTION_ID_KEYPAD_OPTION1 = 14,
+    ACTION_ID_KEYPAD_OPTION2 = 15,
+    ACTION_ID_YES = 16,
+    ACTION_ID_NO = 17,
+    ACTION_ID_OK = 18,
+    ACTION_ID_CANCEL = 19,
+    ACTION_ID_LATER = 20,
+    ACTION_ID_STAND_BY = 21,
+    ACTION_ID_SHOW_PREVIOUS_PAGE = 22,
     ACTION_ID_SHOW_EVENT_QUEUE = 23,
     ACTION_ID_SHOW_SYS_SETTINGS = 24,
     ACTION_ID_SHOW_SYS_SETTINGS_TRIGGER = 25,
@@ -3249,6 +3249,7 @@ enum ActionsEnum {
     ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 268
 };
 
+void action_show_main_page();
 void action_channel_toggle_output();
 void action_edit();
 void action_exit_edit_mode();
@@ -3270,7 +3271,6 @@ void action_cancel();
 void action_later();
 void action_stand_by();
 void action_show_previous_page();
-void action_show_main_page();
 void action_show_event_queue();
 void action_show_sys_settings();
 void action_show_sys_settings_trigger();
@@ -3961,7 +3961,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[611005];
+extern const uint8_t assets[610903];
 
 #endif
 

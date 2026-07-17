@@ -133,9 +133,9 @@ enum {
 };
 
 struct DibCustomFieldsMetadata {
-    uint8_t valueType;
+    uint16_t valueType;
     uint8_t direction;
-    uint16_t reserved;
+    uint8_t reserved;
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;

@@ -6673,6 +6673,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 1,
       "name": "show_main_page",
       "implementationType": "native"
     },
