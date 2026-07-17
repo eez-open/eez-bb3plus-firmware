@@ -106,8 +106,10 @@ void GenericModule::boot() {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridge = &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    if (slotIndex == 2) bridge = &g_dibBridgeUSB;
-    else bridge = &g_dibBridgeSPI;
+    // if (slotIndex == 2) 
+    //     bridge = &g_dibBridgeUSB;
+    // else 
+        bridge = &g_dibBridgeSPI;
 #else
     bridge = &g_dibBridgeSPI;
 #endif
@@ -296,7 +298,7 @@ int GenericModule::getSlotView() {
     int isVert = persist_conf::isVerticalSlotViewConfiguration();
 
     if (assets) {
-        int pageId = getExternalAssetsPageId(assets, isVert ? 1 : 2);
+        int pageId = getExternalAssetsPageId(assets, isVert || persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX ? 1 : 2);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }

@@ -96,6 +96,7 @@
 #include <bb3/psu/gui/channel_calibration.h>
 
 #include <bb3/gui/document.h>
+#include <eez/flow/flow_defs_v3.h>
 
 #include <eez/gui/nema_hal_stm32.h>
 
@@ -2072,8 +2073,48 @@ void data_slot_is_dcpsupply_module(DataOperationEnum operation, const WidgetCurs
     }
 }
 
+// slot is in error when it has a module that is disabled or failed the test,
+// for such slot PAGE_ID_SLOT_ERROR is displayed
+static bool isErrorSlot(int slotIndex) {
+    if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
+        return false;
+    }
+    auto testResult = channel_dispatcher::getTestResult(slotIndex);
+    return !(channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING));
+}
+
+static bool isSlotHiddenInSlotView(int slotIndex) {
+    return persist_conf::getSlotViewHideErrorSlots() && isErrorSlot(slotIndex);
+}
+
+static int getNumVisibleSlots() {
+    int numVisibleSlots = 0;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!isSlotHiddenInSlotView(slotIndex)) {
+            numVisibleSlots++;
+        }
+    }
+    return numVisibleSlots;
+}
+
+// maps index of the item in the slots list to slot index, -1 if there is no such item
+static int getVisibleSlotIndex(int visibleIndex) {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!isSlotHiddenInSlotView(slotIndex)) {
+            if (visibleIndex-- == 0) {
+                return slotIndex;
+            }
+        }
+    }
+    return -1;
+}
+
 void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    data_slot_channel_index(widgetCursor.iterators[0], PowerChannel::getBySlotIndex(ChannelAddress{widgetCursor.iterators[0]}), operation, widgetCursor, value);
+    auto slotIndex = getVisibleSlotIndex(widgetCursor.iterators[0]);
+    if (slotIndex == -1) {
+        return;
+    }
+    data_slot_channel_index(slotIndex, PowerChannel::getBySlotIndex(ChannelAddress{slotIndex}), operation, widgetCursor, value);
 }
 
 void data_slot1_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2091,8 +2132,7 @@ void data_slot3_non_mapped_channel_index(DataOperationEnum operation, const Widg
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
         auto slotIndex = hmi::g_selectedSlotIndex;
-        auto testResult = channel_dispatcher::getTestResult(slotIndex);
-        if ((channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING)) || channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
+        if (!isErrorSlot(slotIndex)) {
             value = channel_dispatcher::getSlotView(slotIndex);
         } else {
             value = PAGE_ID_SLOT_ERROR;
@@ -7139,6 +7179,97 @@ void data_debug_info(DataOperationEnum operation, const WidgetCursor &widgetCurs
     if (operation == DATA_OPERATION_GET) {
         updateDebugInfoRates();
         value = Value::makeDynamicArray(&g_debugInfo);
+    }
+}
+
+static int getSlotsPerPage() {
+    auto layout = persist_conf::getSlotViewConfigurationLayout();
+    if (layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS) {
+        return 3;
+    }
+    if (layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS) {
+        return 2;
+    }
+    return 1; // SLOT_VIEW_CONFIGURATION_LAYOUT_MAX
+}
+
+static int clampSlotsScrollPosition(int position) {
+    int maxPosition = getNumVisibleSlots() - getSlotsPerPage();
+    if (position > maxPosition) {
+        position = maxPosition;
+    }
+    if (position < 0) {
+        position = 0;
+    }
+    return position;
+}
+
+static int getSlotsScrollPosition() {
+    return clampSlotsScrollPosition((int)persist_conf::getSlotViewScrollPosition());
+}
+
+static void setSlotsScrollPosition(int position) {
+    persist_conf::setSlotViewScrollPosition(clampSlotsScrollPosition(position));
+}
+
+static Value getSlotsScrollbarStateElement(uint32_t field) {
+    switch (field) {
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_NUM_ITEMS: return getNumVisibleSlots();
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_ITEMS_PER_PAGE: return getSlotsPerPage();
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION_INCREMENT: return 1;
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION: return getSlotsScrollPosition();
+    }
+    return Value();
+}
+
+static void setSlotsScrollbarStateElement(uint32_t field, const Value &value) {
+    if (field == flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION) {
+        setSlotsScrollPosition(value.toInt32());
+    }
+}
+
+static const DynamicArrayValue g_slotsScrollbarState = {
+    flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_NUM_FIELDS, flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE,
+    getSlotsScrollbarStateElement, setSlotsScrollbarStateElement
+};
+
+void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value::makeDynamicArray(&g_slotsScrollbarState);
+    } else if (operation == DATA_OPERATION_COUNT) {
+        value = getNumVisibleSlots();
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+        value = Value(getNumVisibleSlots(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+        value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+        value = Value(1, VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+        value = Value(getSlotsScrollPosition(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+        setSlotsScrollPosition(value.toInt32());
+    }
+}
+
+void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewHideErrorSlots();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::setSlotViewHideErrorSlots(value.toBool());
+
+        if (getNumVisibleSlots() < 3) {
+            if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS) {
+                persist_conf::setSlotViewConfigurationLayout(SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS);
+            }
+        } else {
+            if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS) {
+                persist_conf::setSlotViewConfigurationLayout(SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS);
+            }
+        }
+
+        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            popPage();
+        }
     }
 }
 

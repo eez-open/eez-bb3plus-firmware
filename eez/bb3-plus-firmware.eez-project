@@ -48,7 +48,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "gui/document.h",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ENUM stm32}\n\n//${eez-studio DATA_FUNCS_DECL stm32}\n\n//${eez-studio DATA_ARRAY_DECL stm32}\n\n//${eez-studio ACTIONS_ENUM stm32}\n\n//${eez-studio ACTIONS_FUNCS_DECL stm32}\n\n//${eez-studio ACTIONS_ARRAY_DECL stm32}\n\n//${eez-studio GUI_FONTS_ENUM stm32}\n\n//${eez-studio GUI_BITMAPS_ENUM stm32}\n\n//${eez-studio GUI_STYLES_ENUM stm32}\n\n//${eez-studio GUI_THEMES_ENUM stm32}\n\n//${eez-studio GUI_COLORS_ENUM stm32}\n\n//${eez-studio GUI_PAGES_ENUM stm32}\n\n//${eez-studio FLOW_STRUCTS stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio FLOW_STRUCTS stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ENUM stm32}\n\n//${eez-studio DATA_FUNCS_DECL stm32}\n\n//${eez-studio DATA_ARRAY_DECL stm32}\n\n//${eez-studio ACTIONS_ENUM stm32}\n\n//${eez-studio ACTIONS_FUNCS_DECL stm32}\n\n//${eez-studio ACTIONS_ARRAY_DECL stm32}\n\n//${eez-studio GUI_FONTS_ENUM stm32}\n\n//${eez-studio GUI_BITMAPS_ENUM stm32}\n\n//${eez-studio GUI_STYLES_ENUM stm32}\n\n//${eez-studio GUI_THEMES_ENUM stm32}\n\n//${eez-studio GUI_COLORS_ENUM stm32}\n\n//${eez-studio GUI_PAGES_ENUM stm32}\n\n//${eez-studio FLOW_STRUCTS stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio FLOW_STRUCTS simulator}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -3688,6 +3688,22 @@
         "name": "slot_list_channel_index",
         "type": "integer",
         "defaultValue": "0",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "c10f90d3-517c-41b1-c4a1-6f6fe69f9d72",
+        "name": "slots_scrollbar_state",
+        "type": "struct:$ScrollbarState",
+        "defaultValue": "null",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "e22d508c-542a-4b30-daa8-c3e2a6f4e120",
+        "name": "slot_view_hide_error_slots",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": false,
         "native": true
       }
@@ -9793,7 +9809,7 @@
               "height": 424,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slots",
+              "data": "slots_scrollbar_state",
               "style": {
                 "objID": "6d67ccd1-396f-4232-ef63-4dd8f59588dc",
                 "useStyle": "default",
@@ -9838,7 +9854,7 @@
               "height": 424,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slots",
+              "data": "slots_scrollbar_state",
               "style": {
                 "objID": "a0855e58-7094-457e-d35e-22ed4a690e30",
                 "useStyle": "default",
@@ -9883,7 +9899,7 @@
               "height": 424,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slots",
+              "data": "slots_scrollbar_state",
               "style": {
                 "objID": "de5fdf17-d72b-4cbe-e883-1fae44d3e34b",
                 "useStyle": "default",
@@ -9928,7 +9944,7 @@
               "height": 424,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slots",
+              "data": "slots_scrollbar_state",
               "style": {
                 "objID": "59af8c4b-482f-4660-f8c2-955906e15c85",
                 "useStyle": "default",
@@ -9973,7 +9989,7 @@
               "height": 424,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slots",
+              "data": "slots_scrollbar_state",
               "style": {
                 "objID": "bd73f384-be66-4ee8-cce2-c46d9db8c264",
                 "useStyle": "default",
@@ -73281,7 +73297,7 @@
           "objID": "765699d6-65e8-4822-c9e4-7d8ee2eebbc4",
           "type": "List",
           "left": 20,
-          "top": 164,
+          "top": 160,
           "width": 680,
           "height": 124,
           "customInputs": [],
@@ -73503,6 +73519,52 @@
           },
           "listType": "horizontal",
           "gap": 10
+        },
+        {
+          "objID": "8e9207b9-3698-425b-be8d-23bdf8284f41",
+          "type": "SwitchWidget",
+          "left": 248,
+          "top": 300,
+          "width": 64,
+          "height": 32,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "slot_view_hide_error_slots",
+          "style": {
+            "objID": "4932f857-89a0-4073-cebf-2d857dc7c4c9",
+            "useStyle": "switch",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": []
+        },
+        {
+          "objID": "252dfdc4-044e-4e01-ded0-27d483626509",
+          "type": "TextWidget",
+          "left": 20,
+          "top": 300,
+          "width": 228,
+          "height": 32,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Hide empty/error slots\"",
+          "style": {
+            "objID": "1ce912ab-83c6-4d6f-eca1-5be1db3b1432",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "font": "Oswald12",
+            "alignHorizontal": "left"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "d6bc9ce8-9903-45fe-f2d9-1b8b1c2ecb91",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         }
       ],
       "connectionLines": [],
@@ -73514,9 +73576,9 @@
       "style": "default",
       "closePageIfTouchedOutside": true,
       "left": 40,
-      "top": 86,
+      "top": 64,
       "width": 720,
-      "height": 308,
+      "height": 352,
       "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
@@ -85482,6 +85544,17 @@
       "borderSize": 0,
       "borderColor": "#D3D3D3",
       "padding": 0
+    },
+    {
+      "objID": "67559c5b-6912-4fcc-dd34-db071db9adbc",
+      "name": "switch",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "Oswald12",
+      "color": "text_regular",
+      "backgroundColor": "text_enable_background",
+      "activeColor": "text_regular",
+      "activeBackgroundColor": "selected_bookmark"
     }
   ],
   "fonts": [

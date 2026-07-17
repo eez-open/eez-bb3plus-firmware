@@ -145,7 +145,11 @@ struct DeviceConfiguration {
 
     // block 6
     unsigned displayState : 1; // 0: display is OFF, 1: display is ON
-    unsigned slotViewConfiguration : 17;
+
+    unsigned slotViewConfiguration : 10;
+    unsigned slotViewHideErrorSlots : 1;
+    uint8_t  slotViewScrollPosition;
+
     unsigned isInhibitedByUser : 1;
 
     // block 7
@@ -224,6 +228,12 @@ unsigned int getSlotViewConfigurationDisplayMode();
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex);
 
 bool isVerticalSlotViewConfiguration();
+
+unsigned int getSlotViewScrollPosition();
+void setSlotViewScrollPosition(unsigned int scrollPosition);
+
+bool getSlotViewHideErrorSlots();
+void setSlotViewHideErrorSlots(bool hideErrorSlots);
 
 void toggleMaxSlotIndex(int slotIndex);
 

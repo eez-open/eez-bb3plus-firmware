@@ -179,6 +179,7 @@ void initDefaultDevConf() {
     g_defaultDevConf.displayState = 1;
 
     g_defaultDevConf.slotViewConfiguration = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS | SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+    g_defaultDevConf.slotViewScrollPosition = 0;
 
     // block 7
     g_defaultDevConf.userSwitchAction = USER_SWITCH_ACTION_NONE;
@@ -468,6 +469,22 @@ void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
 
 bool isVerticalSlotViewConfiguration() {
     return getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS;
+}
+
+unsigned int getSlotViewScrollPosition() {
+    return g_devConf.slotViewScrollPosition;
+}
+
+void setSlotViewScrollPosition(unsigned int scrollPosition) {
+    g_devConf.slotViewScrollPosition = (uint8_t)scrollPosition;
+}
+
+bool getSlotViewHideErrorSlots() {
+    return g_devConf.slotViewHideErrorSlots;
+}
+
+void setSlotViewHideErrorSlots(bool hideErrorSlots) {
+    g_devConf.slotViewHideErrorSlots = hideErrorSlots ? 1 : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

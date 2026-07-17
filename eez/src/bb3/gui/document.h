@@ -510,7 +510,9 @@ enum DataEnum {
     DATA_ID_CHANNEL_DISPLAY_VALUE2_MAX = 480,
     DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 481,
     DATA_ID_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE = 482,
-    DATA_ID_SLOT_LIST_CHANNEL_INDEX = 483
+    DATA_ID_SLOT_LIST_CHANNEL_INDEX = 483,
+    DATA_ID_SLOTS_SCROLLBAR_STATE = 484,
+    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 485
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -997,6 +999,8 @@ void data_channel_display_value2_max(DataOperationEnum operation, const WidgetCu
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_display_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1963,7 +1967,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[581485];
+extern const uint8_t assets[581591];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2452,19 +2456,21 @@ enum DataEnum {
     DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 481,
     DATA_ID_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE = 482,
     DATA_ID_SLOT_LIST_CHANNEL_INDEX = 483,
-    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 484,
-    DATA_ID_SIMULATOR_LOAD_STATE = 485,
-    DATA_ID_SIMULATOR_LOAD_STATE2 = 486,
-    DATA_ID_SIMULATOR_LOAD = 487,
-    DATA_ID_SIMULATOR_LOAD2 = 488,
-    DATA_ID_MAIN_APP_VIEW = 489,
-    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 490,
-    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 491,
-    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 492,
-    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 493,
-    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 494,
-    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 495,
-    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 496
+    DATA_ID_SLOTS_SCROLLBAR_STATE = 484,
+    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 485,
+    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 486,
+    DATA_ID_SIMULATOR_LOAD_STATE = 487,
+    DATA_ID_SIMULATOR_LOAD_STATE2 = 488,
+    DATA_ID_SIMULATOR_LOAD = 489,
+    DATA_ID_SIMULATOR_LOAD2 = 490,
+    DATA_ID_MAIN_APP_VIEW = 491,
+    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 492,
+    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 493,
+    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 494,
+    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 495,
+    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 496,
+    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 497,
+    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 498
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2951,6 +2957,8 @@ void data_channel_display_value2_max(DataOperationEnum operation, const WidgetCu
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_display_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_simulator_load_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_simulator_load_state2(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -3953,7 +3961,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[610852];
+extern const uint8_t assets[611005];
 
 #endif
 
