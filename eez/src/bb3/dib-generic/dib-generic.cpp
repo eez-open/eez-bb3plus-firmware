@@ -106,9 +106,8 @@ void GenericModule::boot() {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridge = &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    //if (slotIndex == 0) bridge = &g_dibBridgeUSB;
-    //else 
-    bridge = &g_dibBridgeSPI;
+    if (slotIndex == 2) bridge = &g_dibBridgeUSB;
+    else bridge = &g_dibBridgeSPI;
 #else
     bridge = &g_dibBridgeSPI;
 #endif
@@ -294,15 +293,16 @@ void GenericModule::writeUnsavedData() {
 }
 
 int GenericModule::getSlotView() {
+    int isVert = persist_conf::isVerticalSlotViewConfiguration();
+
     if (assets) {
-        int pageId = getExternalAssetsPageId(assets, 1);
+        int pageId = getExternalAssetsPageId(assets, isVert ? 1 : 2);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }
     }
 
     if (hasOnlyPowerChannels() && numPowerChannels == 1) {
-        int isVert = persist_conf::isVerticalSlotViewConfiguration();
         PowerChannel *channel = PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, 0});
 
         if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel->powerChannelIndex == 1) {
@@ -348,7 +348,7 @@ int GenericModule::getSlotView() {
 
 int GenericModule::getSlotSettingsPageId() {
     if (assets) {
-        int pageId = getExternalAssetsPageId(assets, 2);
+        int pageId = getExternalAssetsPageId(assets, 3);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }

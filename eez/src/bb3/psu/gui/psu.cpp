@@ -220,17 +220,22 @@ void PsuAppContext::stateManagment() {
 
     // handle User Switch 2 from LCD board
     g_userSwitch2.tick(g_user_sw2);
-    if (g_userSwitch2.isLongPressed()) {
-        action_select_user_switch_action();
-    }
     if (g_userSwitch2.isClicked()) {
-        action_user_switch_clicked();
+        if (getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
+        } else {
+            popPage();
+        }
     }
 
     // handle User Switch 3 from LCD board
     g_userSwitch3.tick(g_user_sw3);
     if (g_userSwitch3.isClicked()) {
-        pushPage(PAGE_ID_DEBUG_INFO);
+        if (getActivePageId() != PAGE_ID_DEBUG_INFO) {
+            pushPage(PAGE_ID_DEBUG_INFO);
+        } else {
+            popPage();
+        }
     }
 
     // handle User Switch 4 from LCD board

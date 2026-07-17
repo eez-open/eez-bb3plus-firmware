@@ -234,6 +234,9 @@ void init() {
     initDefaultDevConf();
     if (!g_persistConfValid) {
         memcpy(&g_devConf, &g_defaultDevConf, sizeof(DeviceConfiguration));
+    } else {
+        // fix illegal layout/display mode combination from stored configuration
+        setSlotViewConfigurationLayout(getSlotViewConfigurationLayout());
     }
     g_persistConfInitialized = true;
 }
@@ -408,8 +411,36 @@ unsigned int getSlotViewConfigurationLayout() {
     return g_devConf.slotViewConfiguration & 0x1F;
 }
 
+static bool isSlotViewDisplayModeAllowed(unsigned int layoutIndex, unsigned int displayModeIndex) {
+    if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS) {
+        return displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC ||
+            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
+    }
+
+    if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS) {
+        return displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ||
+            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL ||
+            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN;
+    }
+
+    // SLOT_VIEW_CONFIGURATION_LAYOUT_MAX
+    return displayModeIndex != SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
+}
+
 void setSlotViewConfigurationLayout(unsigned int layoutIndex) {
     unsigned int displayModeIndex = getSlotViewConfigurationDisplayMode();
+
+    if (!isSlotViewDisplayModeAllowed(layoutIndex, displayModeIndex)) {
+        if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS) {
+            // horizontal bar -> vertical bar, YT -> numeric
+            displayModeIndex = displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ?
+                SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR : SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+        } else {
+            // numeric or vertical bar in rows, vertical bar in max -> horizontal bar
+            displayModeIndex = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR;
+        }
+    }
+
     g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
@@ -419,6 +450,19 @@ unsigned int getSlotViewConfigurationDisplayMode() {
 
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
     unsigned int layoutIndex = getSlotViewConfigurationLayout();
+
+    if (!isSlotViewDisplayModeAllowed(layoutIndex, displayModeIndex)) {
+        if (displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC || displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR) {
+            // rows -> cols with the same number of slots, max -> 3 cols
+            layoutIndex = layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS ?
+                SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS : SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS;
+        } else {
+            // cols -> rows with the same number of slots
+            layoutIndex = layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS ?
+                SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS : SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS;
+        }
+    }
+
     g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
