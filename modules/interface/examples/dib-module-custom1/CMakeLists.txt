@@ -35,3 +35,19 @@ else()
         target_link_libraries(${PROJECT_NAME} m Threads::Threads)
     endif()
 endif()
+
+# Copy the library next to the BB3+ simulator executable, where the simulator
+# loads dib-module-* libraries from.
+if(WIN32)
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../eez/src/simulator/build/win64/$<CONFIG>")
+elseif(APPLE)
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../eez/src/simulator/build/macos")
+elseif(UNIX AND NOT EMSCRIPTEN)
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../eez/src/simulator/build/linux")
+endif()
+
+if(SIMULATOR_DIR)
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${SIMULATOR_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${PROJECT_NAME}> "${SIMULATOR_DIR}")
+endif()
