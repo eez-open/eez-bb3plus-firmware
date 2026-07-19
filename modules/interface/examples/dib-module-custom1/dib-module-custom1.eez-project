@@ -79,24 +79,7 @@
         "dibField": "output"
       }
     ],
-    "structures": [
-      {
-        "objID": "57757c03-b55f-4565-d4e7-b875b4a3a0a1",
-        "name": "Module",
-        "fields": [
-          {
-            "objID": "8e7620ed-b802-41e0-afe5-361564f69ea7",
-            "name": "name",
-            "type": "string"
-          },
-          {
-            "objID": "e855d8f2-dc5e-4a1e-d747-6a7fca231413",
-            "name": "brand",
-            "type": "string"
-          }
-        ]
-      }
-    ],
+    "structures": [],
     "enums": []
   },
   "actions": [],
@@ -257,8 +240,8 @@
         {
           "objID": "799b53c4-10da-4ba6-8240-40a3c4347de9",
           "type": "TextWidget",
-          "left": 18,
-          "top": 103,
+          "left": 22,
+          "top": 42,
           "width": 218,
           "height": 67,
           "customInputs": [],
@@ -283,8 +266,8 @@
         {
           "objID": "5e09aef1-ced9-4680-dacd-d558e90306a0",
           "type": "TextWidget",
-          "left": 15,
-          "top": 334,
+          "left": 19,
+          "top": 273,
           "width": 218,
           "height": 52,
           "customInputs": [],
@@ -370,8 +353,8 @@
         {
           "objID": "7c758791-fb20-4d4e-e0ed-168cf9b25ddd",
           "type": "TextWidget",
-          "left": 0,
-          "top": 247,
+          "left": 4,
+          "top": 186,
           "width": 256,
           "height": 45,
           "customInputs": [],
@@ -395,8 +378,8 @@
         {
           "objID": "964b330f-7f4a-4538-9314-5db035956239",
           "type": "InputEmbeddedWidget",
-          "left": 0,
-          "top": 194,
+          "left": 4,
+          "top": 133,
           "width": 256,
           "height": 54,
           "customInputs": [],
@@ -498,8 +481,8 @@
         {
           "objID": "53572adf-9dc5-428b-ef0b-27ed16a4d0ce",
           "type": "TextWidget",
-          "left": 18,
-          "top": 103,
+          "left": 9,
+          "top": 36,
           "width": 218,
           "height": 67,
           "customInputs": [],
@@ -524,8 +507,8 @@
         {
           "objID": "db443992-1d39-4a34-98bd-8dad367b7d6f",
           "type": "TextWidget",
-          "left": 15,
-          "top": 334,
+          "left": 495,
+          "top": 43,
           "width": 218,
           "height": 52,
           "customInputs": [],
@@ -611,8 +594,8 @@
         {
           "objID": "caee7cad-1199-46d8-ed89-c1de63d2bc5e",
           "type": "TextWidget",
-          "left": 0,
-          "top": 247,
+          "left": 233,
+          "top": 81,
           "width": 256,
           "height": 45,
           "customInputs": [],
@@ -636,8 +619,8 @@
         {
           "objID": "8b0c58b0-17a9-4444-8e22-13565c9e0964",
           "type": "InputEmbeddedWidget",
-          "left": 0,
-          "top": 194,
+          "left": 233,
+          "top": 9,
           "width": 256,
           "height": 54,
           "customInputs": [],
