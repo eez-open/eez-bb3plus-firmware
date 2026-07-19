@@ -167,13 +167,13 @@ bool Value::checkValueAndAdc(float value, float adc) {
             return false;
         }
 
-        if (channel_dispatcher::getModuleType(editor.channelAddress.slotIndex) != MODULE_TYPE_DCM220 && channel_dispatcher::getModuleType(editor.channelAddress.slotIndex) != MODULE_TYPE_DCM224) {
+        // if (channel_dispatcher::getModuleType(editor.channelAddress.slotIndex) != MODULE_TYPE_DCM220 && channel_dispatcher::getModuleType(editor.channelAddress.slotIndex) != MODULE_TYPE_DCM224) {
             diff = fabsf(dac - adc);
             if (diff > allowedDiff) {
                 DebugTrace("ADC check failed: level=%f, adc=%f, diff=%f, allowedDiff=%f\n", dac, adc, diff, allowedDiff);
                 return false;
             }
-        }
+        // }
     }
 
     return true;

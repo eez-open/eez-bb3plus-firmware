@@ -137,6 +137,12 @@ endif ()
 target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
 
 if(WIN32)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(SDL2_ARCH x64)
+    else()
+        set(SDL2_ARCH x86)
+    endif()
+
     target_link_libraries(${PROJECT_NAME} wsock32 ws2_32)
 
     file(TO_CMAKE_PATH "$ENV{SDL2DIR}" SDL2DIR)
@@ -144,37 +150,37 @@ if(WIN32)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2DIR}/lib/x86/SDL2.dll"
+            "${SDL2DIR}/lib/${SDL2_ARCH}/SDL2.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/libjpeg-9.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libjpeg-9.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
     
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/libpng16-16.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libpng16-16.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/libtiff-5.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libtiff-5.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/libwebp-7.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libwebp-7.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/SDL2_image.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/SDL2_image.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/x86/zlib1.dll"
+            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/zlib1.dll"
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endif()
 

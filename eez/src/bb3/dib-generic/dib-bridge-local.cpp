@@ -90,12 +90,10 @@ char* getExecutableDir() {
     char *last_slash = strrchr(path, '/');
 #elif defined(__APPLE__)
     uint32_t size = sizeof(path);
-    if (_NSGetExecutablePath(path, &size) == 0) {
-        char *last_slash = strrchr(path, '/');
-    }
-    else {
+    if (_NSGetExecutablePath(path, &size) != 0) {
         return NULL;  // Error
     }
+    char *last_slash = strrchr(path, '/');
 #endif
 
     if (last_slash) {
@@ -211,13 +209,6 @@ void enumDynamicDibModules() {
         printf("Current working directory: %s\n", cwd);
     }
 
-#ifdef _WIN32
-    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-custom1\\build\\win32\\Debug\\dib-module-custom1.dll");
-    addDynamicDibModule("..\\..\\..\\..\\..\\bb3-plus-dib-interface\\examples\\dib-module-dcp405-sim\\build\\win32\\Debug\\dib-module-dcp405-sim.dll");
-#elif __linux__
-    addDynamicDibModule("../../../../bb3-plus-dib-interface/examples/dib-module-custom1/build/linux/dib-module-custom1.so");
-    addDynamicDibModule("../../../../bb3-plus-dib-interface/examples/dib-module-dcp405-sim/build/linux/dib-module-dcp405-sim.so");
-#endif
 }
 
 void loadDynamicDibModuleLibraries() {

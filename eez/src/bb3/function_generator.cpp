@@ -1876,7 +1876,7 @@ void reloadWaveformParameters() {
 					}
 				}
 
-				if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCP405) {
+				//if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_DCP405) {
 					if (channel_dispatcher::getCurrentRangeSelectionMode(channelAddress) == CURRENT_RANGE_SELECTION_USE_BOTH) {
 						float max = getMax(waveformParameters);
 
@@ -1890,7 +1890,7 @@ void reloadWaveformParameters() {
 
 						g_currentRangeModified[powerChannelIndex] = true;
 					}
-				}
+				//}
 			}
 #if defined(EEZ_PLATFORM_STM32)
 			__enable_irq();

@@ -9,7 +9,7 @@
                 "isDefault": true
             },
             "windows": {
-                "command": "cmake.exe --preset win32 && cmake.exe --build --preset win32-debug",
+                "command": "cmake.exe --preset win64 && cmake.exe --build --preset win64-debug",
                 "options": {
                     "cwd": "${workspaceFolder}/eez/src/simulator",
                     "shell": {
@@ -32,7 +32,7 @@
             "type": "shell",
             "group": "build",
             "windows": {
-                "command": "cmake.exe -S . -B build/win32 -A Win32 && cmake.exe --build build/win32 --config Debug",
+                "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
                     "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1",
                     "shell": {
@@ -51,13 +51,13 @@
             }
         },
         {
-            "label": "Build dib-module-dcp405-sim",
+            "label": "Build dib-module-mio168plus",
             "type": "shell",
             "group": "build",
             "windows": {
-                "command": "cmake.exe -S . -B build/win32 -A Win32 && cmake.exe --build build/win32 --config Debug",
+                "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-dcp405-sim",
+                    "cwd": "${workspaceFolder}/../dib-mio168plus-fw/simulator",
                     "shell": {
                         "executable": "cmd.exe",
                         "args": ["/d", "/c"]
@@ -68,7 +68,30 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-dcp405-sim"
+                    "cwd": "${workspaceFolder}/../dib-mio168plus-fw/simulator"
+                },
+                "problemMatcher": "$gcc"
+            }
+        },
+        {
+            "label": "Build dib-module-dcp405plus",
+            "type": "shell",
+            "group": "build",
+            "windows": {
+                "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
+                "options": {
+                    "cwd": "${workspaceFolder}/../dib-dcp405plus-fw/simulator",
+                    "shell": {
+                        "executable": "cmd.exe",
+                        "args": ["/d", "/c"]
+                    }
+                },
+                "problemMatcher": "$msCompile"
+            },
+            "linux": {
+                "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/../dib-dcp405plus-fw/simulator"
                 },
                 "problemMatcher": "$gcc"
             }
@@ -76,7 +99,7 @@
         {
             "label": "Build DIB modules",
             "group": "build",
-            "dependsOn": ["Build dib-module-custom1", "Build dib-module-dcp405-sim"],
+            "dependsOn": ["Build dib-module-custom1", "Build dib-module-mio168plus", "Build dib-module-dcp405plus"],
             "dependsOrder": "sequence",
             "problemMatcher": []
         }

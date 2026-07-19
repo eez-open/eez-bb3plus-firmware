@@ -72,7 +72,7 @@
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>
 #endif
-#include <bb3/bp3c/eeprom.h>
+#include <bb3/slot_types.h>
 #include <bb3/bp3c/io_exp.h>
 
 #include <bb3/flow/flow.h>
@@ -137,9 +137,6 @@ void boot() {
     eeprom::init();
     eeprom::test();
 
-    bp3c::eeprom::init();
-    bp3c::eeprom::test();
-
     bp3c::io_exp::init();
 
     psu::ontime::g_mcuCounter.init();
@@ -157,17 +154,19 @@ void boot() {
     int numInstalledModules = 0;
     for (uint8_t slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
 #ifdef EEZ_PLATFORM_SIMULATOR
-        uint16_t prolog[3];
-        assert(sizeof(prolog) <= bp3c::eeprom::EEPROM_PROLOG_SIZE);
-        if (!bp3c::eeprom::read(slotIndex, (uint8_t *)prolog, bp3c::eeprom::EEPROM_PROLOG_SIZE, bp3c::eeprom::EEPROM_PROLOG_START_ADDRESS)) {
+        // module type selected for the slot is stored in slot_types.txt
+        uint16_t moduleType;
+        uint16_t moduleRevision;
+        bool firmwareInstalled;
+        if (readSlotModuleType(slotIndex, moduleType)) {
+            moduleRevision = 0;
+            firmwareInstalled = true;
+        } else {
             psu::channel_dispatcher::setTestResult(slotIndex, TEST_SKIPPED);
-            prolog[0] = MODULE_TYPE_NONE;
-            prolog[1] = 0;
-            prolog[2] = 0;
+            moduleType = MODULE_TYPE_NONE;
+            moduleRevision = 0;
+            firmwareInstalled = false;
         }
-        uint16_t moduleType = prolog[0];
-        uint16_t moduleRevision = prolog[1];
-        bool firmwareInstalled = prolog[2] == 0xA5A5;
 #elif EEZ_PLATFORM_CM5_RASPI
         uint16_t moduleType = 0;
         uint16_t moduleRevision = 0;

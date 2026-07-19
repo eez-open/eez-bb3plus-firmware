@@ -44,14 +44,7 @@ namespace gui {
 }
 
 static const uint16_t MODULE_TYPE_NONE = 0;
-static const uint16_t MODULE_TYPE_DCP405 = 405;
-static const uint16_t MODULE_TYPE_DCM220 = 220;
-static const uint16_t MODULE_TYPE_DCM224 = 224;
-static const uint16_t MODULE_TYPE_MIO168 = 168;
-static const uint16_t MODULE_TYPE_PREL6 = 6;
-static const uint16_t MODULE_TYPE_SMX46 = 46;
-static const uint16_t MODULE_TYPE_MUX14D = 14;
-static const uint16_t MODULE_TYPE_GENERIC = 9999;
+static const uint16_t MODULE_TYPE_GENERIC = 1;
 
 enum SourceMode {
     SOURCE_MODE_CURRENT,
@@ -623,8 +616,6 @@ static const int NUM_SLOTS = 5;
 extern Module *g_slots[NUM_SLOTS];
 
 Module *createModule(uint16_t moduleType);
-
-uint16_t getLatestModuleRevision(uint16_t moduleType);
 
 int getNumModules();
 

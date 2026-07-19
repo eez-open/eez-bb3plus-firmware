@@ -35,7 +35,6 @@
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/mcu/encoder.h>
-#include <bb3/bp3c/eeprom.h>
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/serial_psu.h>

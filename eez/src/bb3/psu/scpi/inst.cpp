@@ -31,8 +31,6 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/scpi/psu.h>
 
-#include <bb3/bp3c/eeprom.h>
-
 namespace eez {
 namespace psu {
 namespace scpi {
@@ -388,102 +386,15 @@ scpi_result_t scpi_cmd_instrumentDisplayYtRateQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentMemory(scpi_t *context) {
-    int32_t slotIndex;
-    if (!SCPI_ParamInt32(context, &slotIndex, true)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-    slotIndex--;
-
-    int32_t address;
-    if (!SCPI_ParamInt32(context, &address, true)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER);
-        return SCPI_RES_ERR;
-    }
-    if (address < 0 || address > 4095) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t size;
-    if (!SCPI_ParamInt32(context, &size, true)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER);
-        return SCPI_RES_ERR;
-    }
-    if (size != 1 && size != 2 && size != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t value;
-    if (!SCPI_ParamInt32(context, &value, true)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER);
-        return SCPI_RES_ERR;
-    }
-    if ((size == 1 && (value < 0 || value > 255)) ||
-        (size == 2 && (value < 0 || value > 65535))) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    if (!bp3c::eeprom::write(slotIndex, (const uint8_t *)&value, size, (uint16_t)address)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    // slot EEPROM is not supported
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_instrumentMemoryQ(scpi_t *context) {
-    int32_t slotIndex;
-    if (!SCPI_ParamInt32(context, &slotIndex, true)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-    slotIndex--;
-
-	int32_t address;
-    if (!SCPI_ParamInt32(context, &address, true)) {
-        return SCPI_RES_ERR;
-    }
-    if (address < 0 || address > 4095) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t size;
-    if (!SCPI_ParamInt32(context, &size, true)) {
-        return SCPI_RES_ERR;
-    }
-    if (size != 1 && size != 2 && size != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    if (size == 1) {
-        uint8_t value;
-        if (!bp3c::eeprom::read(slotIndex, &value, 1, (uint16_t)address)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-        SCPI_ResultUInt8(context, value);
-    } else if (size == 2) {
-        uint16_t value;
-        if (!bp3c::eeprom::read(slotIndex, (uint8_t *)&value, 2, (uint16_t)address)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-        SCPI_ResultUInt16(context, value);
-    } else {
-        uint32_t value;
-        if (!bp3c::eeprom::read(slotIndex, (uint8_t *)&value, 4, (uint16_t)address)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-        SCPI_ResultUInt32(context, value);
-    }
-
-    return SCPI_RES_OK;
+    // slot EEPROM is not supported
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 void dumpCatalog(scpi_t *context, bool dumpIndex) {

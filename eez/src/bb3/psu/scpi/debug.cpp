@@ -44,7 +44,6 @@
 
 #include <bb3/bp3c/flash_slave.h>
 #include <bb3/bp3c/io_exp.h>
-#include <bb3/bp3c/eeprom.h>
 
 #include <bb3/memory.h>
 

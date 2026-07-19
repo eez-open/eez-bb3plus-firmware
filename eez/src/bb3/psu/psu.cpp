@@ -73,7 +73,6 @@
 #include <eez/core/eeprom.h>
 
 #include <bb3/bp3c/io_exp.h>
-#include <bb3/bp3c/eeprom.h>
 #include <bb3/bp3c/flash_slave.h>
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)

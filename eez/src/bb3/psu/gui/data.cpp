@@ -288,13 +288,40 @@ EnumItem g_enumDefinition_QUEUE_FILTER[] = {
 #if defined(EEZ_PLATFORM_SIMULATOR)
 EnumItem g_enumDefinition_MODULE_TYPE[] = {
     { MODULE_TYPE_NONE, "None" },
-    { MODULE_TYPE_DCP405, "DCP405" },
-    { MODULE_TYPE_DCM220, "DCM220" },
-    { MODULE_TYPE_DCM224, "DCM224" },
-    { MODULE_TYPE_MIO168, "MIO168" },
-    { MODULE_TYPE_PREL6, "PREL6" },
-    { MODULE_TYPE_SMX46, "SMX46" },
-    { MODULE_TYPE_MUX14D, "MUX14D" },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
+    { 0, 0 },
     { 0, 0 },
     { 0, 0 },
     { 0, 0 },
@@ -3041,19 +3068,21 @@ void data_channel_has_advanced_options(DataOperationEnum operation, const Widget
 
 void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
-        value = modulType != MODULE_TYPE_DCP405 ? 1 : 0;
+        // auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
+        // value = modulType != MODULE_TYPE_DCP405 ? 1 : 0;
+        value = 1;
     }
 }
 
 void data_channel_has_error_settings(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
-        if (modulType != MODULE_TYPE_DCP405) {
-            value = 1;
-        } else {
-            value = 0;
-        }
+        // auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
+        // if (modulType != MODULE_TYPE_DCP405) {
+        //     value = 1;
+        // } else {
+        //     value = 0;
+        // }
+        value = 1;
     }
 }
 
@@ -3065,13 +3094,14 @@ void data_channel_firmware_version(DataOperationEnum operation, const WidgetCurs
 
 void data_channel_rsense_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-		auto channelAddress = getPowerChannelAddress(widgetCursor);
-        auto modulType = channel_dispatcher::getModuleType(channelAddress.slotIndex);
-        if (modulType == MODULE_TYPE_DCP405) {
-            value = 1;
-        } else {
-            value = 0;
-        }
+		// auto channelAddress = getPowerChannelAddress(widgetCursor);
+        // auto modulType = channel_dispatcher::getModuleType(channelAddress.slotIndex);
+        // if (modulType == MODULE_TYPE_DCP405) {
+        //     value = 1;
+        // } else {
+        //     value = 0;
+        // }
+        value = 1;
     }
 }
 

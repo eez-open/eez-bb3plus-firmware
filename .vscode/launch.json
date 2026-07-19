@@ -8,8 +8,8 @@
             "type": "cppvsdbg",
             "request": "launch",
             "name": "Simulator (Windows): bb3-plus",
-            "program": "${workspaceFolder}/eez/src/simulator/build/win32/Debug/bb3-plus.exe",
-            "cwd": "${workspaceFolder}/eez/src/simulator/build/win32",
+            "program": "${workspaceFolder}/eez/src/simulator/build/win64/Debug/bb3-plus.exe",
+            "cwd": "${workspaceFolder}/eez/src/simulator/build/win64",
             "stopAtEntry": false,
             "console": "integratedTerminal"
         },

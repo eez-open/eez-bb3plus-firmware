@@ -944,10 +944,6 @@ Module *g_slots[NUM_SLOTS] = { &noneModule, &noneModule, &noneModule, &noneModul
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint16_t getLatestModuleRevision(uint16_t moduleType) {
-    return 0;
-}
-
 Module *createModule(uint16_t moduleType) {
     if (moduleType >= MODULE_TYPE_GENERIC) return dib_generic::createModule(moduleType);
     return &noneModule;    
@@ -996,13 +992,12 @@ bool hexStringToNumber(const char *str, uint32_t &num, int *err) {
 }
 
 bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err) {
-    if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_DCP405) {
-        if (err) {
-            *err = SCPI_ERROR_EXECUTION_ERROR;
-        }
-        return false;
+#if 1
+    if (err) {
+        *err = SCPI_ERROR_EXECUTION_ERROR;
     }
-
+    return false;
+#else
     if (serialStrLen != 24) {
         if (err) {
             *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
@@ -1035,10 +1030,10 @@ bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serial
     }
 
     psu::channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
-
     psu::persist_conf::saveSerialNo(slotIndex);
 
     return true;
+#endif
 }
 
 } // namespace eez

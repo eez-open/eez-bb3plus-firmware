@@ -2,11 +2,11 @@
     "version": 6,
     "configurePresets": [
         {
-            "name": "win32",
-            "displayName": "Windows Win32 (Visual Studio 2026)",
+            "name": "win64",
+            "displayName": "Windows x64 (Visual Studio 2026)",
             "generator": "Visual Studio 18 2026",
-            "architecture": "Win32",
-            "binaryDir": "${sourceDir}/build/win32",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/build/win64",
             "environment": {
                 "SDL2DIR": "${sourceDir}/../../../../SDL2-2.0.14",
                 "SDL2IMAGEDIR": "${sourceDir}/../../../../SDL2_image-2.0.4"
@@ -20,15 +20,15 @@
     ],
     "buildPresets": [
         {
-            "name": "win32-debug",
+            "name": "win64-debug",
             "displayName": "Debug",
-            "configurePreset": "win32",
+            "configurePreset": "win64",
             "configuration": "Debug"
         },
         {
-            "name": "win32-release",
+            "name": "win64-release",
             "displayName": "Release",
-            "configurePreset": "win32",
+            "configurePreset": "win64",
             "configuration": "Release"
         }
     ]

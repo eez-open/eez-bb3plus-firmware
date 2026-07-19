@@ -61,7 +61,7 @@
 #include <bb3/mcu/encoder.h>
 #endif
 
-#include <bb3/bp3c/eeprom.h>
+#include <bb3/slot_types.h>
 #include <bb3/bp3c/flash_slave.h>
 #include <bb3/bp3c/io_exp.h>
 
@@ -1037,7 +1037,7 @@ void action_select_user_switch_action() {
 void onSetModuleType(uint16_t moduleType) {
     g_frontPanelAppContext.popPage();
 
-    bp3c::eeprom::writeModuleType(hmi::g_selectedSlotIndex, moduleType);
+    writeSlotModuleType(hmi::g_selectedSlotIndex, moduleType);
 
 #ifdef __EMSCRIPTEN__
     g_psuAppContext.infoMessage("Reload page to apply change!");
