@@ -1,7 +1,12 @@
 #ifndef MIO168_H
 #define MIO168_H
 
+// MIO168_SIMULATOR: built as a dynamic library for the BB3+ simulator (see
+// simulator/), only the comm protocol with the master (protocol.c) is compiled,
+// without the STM32 HAL.
+#ifndef MIO168_SIMULATOR
 #include "main.h"
+#endif
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,7 +17,9 @@
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)
 
+#ifndef MIO168_SIMULATOR
 extern SPI_HandleTypeDef hspi2;
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI comm protocol with the master (BB3+ GenericModule, see bb3p-dib-module.h
@@ -80,6 +87,9 @@ extern mio168_global_vars_t global_vars;
 
 void mio168_init(void);
 void mio168_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// protocol.c
 
 // Handles fields received from the master over the link.
 void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame_size);
