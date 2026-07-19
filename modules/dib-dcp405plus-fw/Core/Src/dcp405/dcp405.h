@@ -1,13 +1,20 @@
 #ifndef DCP405_H
 #define DCP405_H
 
+// DCP405_SIMULATOR: built as a dynamic library for the BB3+ simulator (see
+// simulator/), only the comm protocol with the master (protocol.c) and the DAC
+// output execution (dac_output.c) are compiled, without the STM32 HAL.
+#ifndef DCP405_SIMULATOR
 #include "main.h"
+#endif
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#ifndef DCP405_SIMULATOR
 #include "../ADS131A04/ADS131A04.h"
+#endif
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
 
@@ -33,6 +40,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)
 
+#ifndef DCP405_SIMULATOR
 extern CRC_HandleTypeDef hcrc;
 
 extern SPI_HandleTypeDef hspi1;
@@ -42,6 +50,7 @@ extern SPI_HandleTypeDef hspi3;
 extern I2C_HandleTypeDef hi2c1;
 
 extern TIM_HandleTypeDef htim6;
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI comm protocol with the master (BB3+ GenericModule, see bb3p-dib-module.h
@@ -187,6 +196,13 @@ extern dcp405_global_vars_t global_vars;
 ////////////////////////////////////////////////////////////////////////////////
 // dcp405.c
 
+// Output enable, the output state is kept in global_vars.oe_enabled.
+void oe_on(void);
+void oe_off(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// protocol.c
+
 // Handles fields received from the master over the link.
 void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame_size);
 // Puts the fields to be sent to the master over the link in the frame, returns
@@ -214,7 +230,9 @@ uint32_t usb_get_transfer_count(void);
 #define ADC_SAMPLE_SIZE (2 * 3)
 
 void adc_init(void);
+#ifndef DCP405_SIMULATOR
 bool adc_get_latest(ADS131_Frame *out, uint32_t *seq);
+#endif
 uint32_t adc_get_write_seq(void);
 uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped);
 void adc_capture_complete(void);
@@ -227,8 +245,27 @@ void dac_init(void);
 void dac_start(void);
 void set_voltage(uint16_t value);
 void set_current(uint16_t value);
+
+// dac_output.c
+
+// Period of dac_tick(), the ramps and waveforms are computed in these steps.
+#define DAC_TICK_PERIOD_SEC (200.0e-6f)
+
+// Keep the DAC tick (TIM6 interrupt) from reading a half-updated command.
+#ifndef DCP405_SIMULATOR
+#define DAC_COMMAND_LOCK() HAL_NVIC_DisableIRQ(TIM6_IRQn)
+#define DAC_COMMAND_UNLOCK() HAL_NVIC_EnableIRQ(TIM6_IRQn)
+#else
+#define DAC_COMMAND_LOCK()
+#define DAC_COMMAND_UNLOCK()
+#endif
+
 void dac_apply_u_command(const BB3P_OutputValue *command);
 void dac_apply_i_command(const BB3P_OutputValue *command);
+// Advance the ramp/waveform by one tick and return the DAC value the output
+// should now have.
+uint16_t dac_compute_u_value(void);
+uint16_t dac_compute_i_value(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c
