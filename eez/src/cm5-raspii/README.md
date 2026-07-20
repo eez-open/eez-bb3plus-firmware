@@ -31,9 +31,9 @@ dtoverlay=bb3-touch-i2c
 
 3) Reboot. The bus appears as `/dev/i2c-10`.
 
-The firmware upload should take about 0.4-0.5 s at 400 kHz, compared with
-about 1.6-2 s on the bit-banged bus below. Status: overlay compiles; not yet
-tested on the reference unit.
+Status: verified on the reference unit. Touch initialization takes 427 ms at
+400 kHz. The bit-banged bus below was not measured; at its ~100 kHz the
+firmware upload alone is estimated at about 1.6-2 s.
 
 ### Bit-banged I2C (fallback)
 
@@ -46,11 +46,11 @@ This creates `/dev/i2c-8`. It is a software (GPIO) bus that runs at about
 
 `bb3-plus` opens `/dev/i2c-10` first and falls back to `/dev/i2c-8`, so it
 works with either configuration. The log shows the bus and the touch init time
-(example output):
+(as measured on the reference unit with the hardware bus):
 
 ```
 I2C: using /dev/i2c-10
-GSL1680 touch initialized successfully in 450 ms
+GSL1680 touch initialized successfully in 427 ms
 ```
 
 The `bb3-plus` process needs read/write access to the I2C device (on Raspberry
