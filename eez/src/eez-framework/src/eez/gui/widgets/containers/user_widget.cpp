@@ -158,11 +158,12 @@ void UserWidgetWidgetState::enumChildren() {
     widgetCursor.flowState = savedFlowState;
 
     if (g_findCallback == nullptr) {
-        widgetCursor.refreshed = savedRefreshed;
-
+        // background is pushed only if refreshed is still false
         if (!widgetCursor.refreshed) {
             widgetCursor.popBackground();
         }
+
+        widgetCursor.refreshed = savedRefreshed;
     }
 }
 

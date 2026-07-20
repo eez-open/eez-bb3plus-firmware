@@ -68,11 +68,11 @@ private:
     int32_t offset;
 
     T* ptr() {
-        return offset ? (T *)((uint8_t *)&offset + offset) : nullptr;
+        return offset ? (T *)((uintptr_t)&offset + offset) : nullptr;
     }
 
 	const T* ptr() const {
-		return offset ? (const T *)((uint8_t *)&offset + offset) : nullptr;
+		return offset ? (const T *)((uintptr_t)&offset + offset) : nullptr;
 	}
 };
 

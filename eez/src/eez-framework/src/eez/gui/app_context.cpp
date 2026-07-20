@@ -330,6 +330,7 @@ void AppContext::updatePage(int i, WidgetCursor &widgetCursor) {
     } else {
         auto page = getPageAsset(m_pageNavigationStack[i].pageId, widgetCursor);
 
+        auto savedHasPreviousState = widgetCursor.hasPreviousState;
         if (widgetCursor.flowState && widgetCursor.flowState->timelinePosition != m_pageNavigationStack[i].timelinePosition) {
             widgetCursor.hasPreviousState = false;
             m_pageNavigationStack[i].timelinePosition = widgetCursor.flowState->timelinePosition;
@@ -367,6 +368,7 @@ void AppContext::updatePage(int i, WidgetCursor &widgetCursor) {
         widgetCursor.y = savedY;
 
         widgetCursor.widget = savedWidget;
+        widgetCursor.hasPreviousState = savedHasPreviousState;
     }
 
 	if (g_findCallback == nullptr) {

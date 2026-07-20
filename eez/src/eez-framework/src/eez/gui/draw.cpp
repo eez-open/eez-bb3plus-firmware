@@ -19,6 +19,7 @@
 #include <math.h>
 
 #include <eez/core/util.h>
+#include <eez/core/utf8.h>
 
 #include <eez/gui/gui.h>
 
@@ -44,6 +45,18 @@ bool styleIsVertAlignBottom(const Style *style) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// AGG renderer is expensive to construct (and allocates its buffers on first use), so reuse it
+static display::AggDrawing &beginAggDrawing() {
+    static display::AggDrawing aggDrawing;
+    display::startPixelsDraw();
+    display::aggInit(aggDrawing);
+    return aggDrawing;
+}
+
+static void endAggDrawing() {
+    display::endPixelsDraw();
+}
 
 void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *style, uint16_t color, bool ignoreLuminocity) {
     const WidgetCursor& widgetCursor = g_widgetCursor;
@@ -176,8 +189,7 @@ void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *st
             }
 
             auto savedOpacity = display::setOpacity(style->opacity);
-            display::AggDrawing aggDrawing;
-            display::aggInit(aggDrawing);
+            auto &aggDrawing = beginAggDrawing();
             display::fillRoundedRect(
                 aggDrawing,
 				x1, y1, x2, y2,
@@ -186,6 +198,7 @@ void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *st
 				style->borderRadiusBRX, style->borderRadiusBRY, style->borderRadiusBLX, style->borderRadiusBLY,
 				style->borderColor != TRANSPARENT_COLOR_INDEX, color != TRANSPARENT_COLOR_INDEX
 			);
+            endAggDrawing();
             display::setOpacity(savedOpacity);
 
             lineWidth++;
@@ -222,8 +235,7 @@ void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *st
 			if (color != TRANSPARENT_COLOR_INDEX) {
 				display::setBackColor(color, ignoreLuminocity);
 		        auto savedOpacity = display::setOpacity(style->opacity);
-                display::AggDrawing aggDrawing;
-                display::aggInit(aggDrawing);
+                auto &aggDrawing = beginAggDrawing();
                 display::fillRoundedRect(
                     aggDrawing,
 					x1, y1, x2, y2,
@@ -232,6 +244,7 @@ void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *st
 					style->borderRadiusBRX, style->borderRadiusBRY, style->borderRadiusBLX, style->borderRadiusBLY,
 					style->borderColor != TRANSPARENT_COLOR_INDEX, color != TRANSPARENT_COLOR_INDEX
 				);
+                endAggDrawing();
 		        display::setOpacity(savedOpacity);
 			}
 			return;
@@ -301,14 +314,38 @@ void drawText(
 		drawBorderAndBackground(x1, y1, x2, y2, style, backgroundColor, ignoreLuminocity);
 	}
 
+    uint16_t color;
+
+    if (active || blink) {
+        if (overrideActiveColor) {
+            color = *overrideActiveColor;
+        } else {
+            color = style->activeColor;
+        }
+    }  else {
+        if (overrideColor) {
+            color = *overrideColor;
+        } else {
+            color = style->color;
+        }
+    }
+
+    if (color == TRANSPARENT_COLOR_INDEX) {
+        return;
+    }
+
     font::Font font = styleGetFont(style);
 	if (!font) {
 		return;
 	}
 
-    int width = display::measureStr(text, textLength, font, 0);
-    while (useSmallerFontIfDoesNotFit && width > x2 - x1 + 1 && g_hooks.styleGetSmallerFont(font)) {
+    // text width is not needed for the left aligned text
+    int width = 0;
+    if (useSmallerFontIfDoesNotFit || !styleIsHorzAlignLeft(style)) {
         width = display::measureStr(text, textLength, font, 0);
+        while (useSmallerFontIfDoesNotFit && width > x2 - x1 + 1 && g_hooks.styleGetSmallerFont(font)) {
+            width = display::measureStr(text, textLength, font, 0);
+        }
     }
     int height = font.getHeight();
 
@@ -338,26 +375,6 @@ void drawText(
     }
 
     // draw text
-    uint16_t color;
-
-    if (active || blink) {
-        if (overrideActiveColor) {
-            color = *overrideActiveColor;
-        } else {
-            color = style->activeColor;
-        }
-    }  else {
-        if (overrideColor) {
-            color = *overrideColor;
-        } else {
-            color = style->color;
-        }
-    }
-
-    if (color == TRANSPARENT_COLOR_INDEX) {
-        return;
-    }
-
     display::setColor(color, ignoreLuminocity);
     display::drawStr(text, textLength, x_offset - xScroll, y_offset, x1, y1, x2, y2, font, cursorPosition);
 }
@@ -456,11 +473,6 @@ int getCursorXPosition(int cursorPosition, const char *text, int textLength, int
 
 static const unsigned int CONF_MULTILINE_TEXT_MAX_LINE_LENGTH = 1000;
 
-enum MultilineTextRenderStep {
-    MEASURE,
-    RENDER
-};
-
 struct MultilineTextRender {
     const char *text;
     int x1;
@@ -479,45 +491,64 @@ struct MultilineTextRender {
     int textHeight;
 
     char line[CONF_MULTILINE_TEXT_MAX_LINE_LENGTH + 1];
+    size_t lineLength;
     int lineIndent;
     int lineWidth;
 
-    void appendToLine(const char *str, size_t n) {
-        size_t j = strlen(line);
-        for (size_t i = 0; i < n && j < CONF_MULTILINE_TEXT_MAX_LINE_LENGTH; i++, j++) {
-            line[j] = str[i];
+    // lines laid out by layout(), when recording is enabled
+    struct LineInfo {
+        size_t offset; // in linesText
+        int y;
+        int width;
+        int indent;
+    };
+    std::vector<LineInfo> *lines = nullptr;
+    std::vector<char> *linesText = nullptr;
+
+    // width of n bytes of UTF-8 text
+    int measureBytes(const char *str, int n) {
+        int width = 0;
+        const char *end = str + n;
+        while (str < end) {
+            utf8_int32_t encoding;
+            str = utf8codepoint(str, &encoding);
+            if (!encoding) {
+                break;
+            }
+            width += display::measureGlyph(encoding, font);
         }
-        line[j] = 0;
+        return width;
     }
 
-    void flushLine(int y, MultilineTextRenderStep step) {
-        if (line[0] && lineWidth) {
-            if (step == RENDER) {
-                int x;
+    void appendToLine(const char *str, size_t n) {
+        for (size_t i = 0; i < n && lineLength < CONF_MULTILINE_TEXT_MAX_LINE_LENGTH; i++) {
+            line[lineLength++] = str[i];
+        }
+        line[lineLength] = 0;
+    }
 
-                if (styleIsHorzAlignLeft(style)) {
-                    x = x1;
-                } else if (styleIsHorzAlignRight(style)) {
-                    x = x2 + 1 - lineWidth;
-                } else {
-                    x = x1 + int((x2 - x1 + 1 - lineWidth) / 2);
-                }
-
-                display::drawStr(line, -1, x + lineIndent, y, x, y, x + lineWidth - 1, y + font.getHeight() - 1, font, -1);
-            } else {
-                textHeight = MAX(textHeight, y + lineHeight - y1);
+    void flushLine(int y) {
+        if (lineLength && lineWidth) {
+            if (lines) {
+                lines->push_back({ linesText->size(), y, lineWidth, lineIndent });
+                linesText->insert(linesText->end(), line, line + lineLength + 1);
             }
 
+            textHeight = MAX(textHeight, y + lineHeight - y1);
+
+            lineLength = 0;
             line[0] = 0;
             lineWidth = lineIndent = hangingIndent;
         }
     }
 
-    int executeStep(MultilineTextRenderStep step) {
+    // breaks text into lines, returns text height
+    int layout() {
         textHeight = 0;
 
         int y = y1;
 
+        lineLength = 0;
         line[0] = 0;
         lineWidth = lineIndent = firstLineIndent;
 
@@ -527,16 +558,30 @@ struct MultilineTextRender {
             while (text[i] != 0 && text[i] != ' ' && text[i] != '\n')
                 ++i;
 
-            int width = display::measureStr(text + j, i - j, font);
+            int width = measureBytes(text + j, i - j);
 
-            while (lineWidth + (line[0] ? spaceWidth : 0) + width > x2 - x1 + 1) {
-				if (!line[0]) {
-					i--;
-					width = display::measureStr(text + j, i - j, font);
+            while (lineWidth + (lineLength ? spaceWidth : 0) + width > x2 - x1 + 1) {
+				if (!lineLength) {
+                    // word doesn't fit even into the empty line, cut off the last character
+                    if (i <= j) {
+                        break;
+                    }
+                    int k = i;
+                    do {
+                        --k;
+                    } while (k > j && (text[k] & 0xC0) == 0x80);
+                    if (k == j) {
+                        // keep at least one character, even if it doesn't fit
+                        break;
+                    }
+                    utf8_int32_t encoding;
+                    utf8codepoint(text + k, &encoding);
+                    width -= display::measureGlyph(encoding, font);
+                    i = k;
 					continue;
 				}
 
-                flushLine(y, step);
+                flushLine(y);
 
                 y += lineHeight;
                 if (y + lineHeight - 1 > y2) {
@@ -548,7 +593,7 @@ struct MultilineTextRender {
                 break;
             }
 
-            if (line[0]) {
+            if (lineLength) {
                 appendToLine(" ", 1);
                 lineWidth += spaceWidth;
             }
@@ -560,7 +605,7 @@ struct MultilineTextRender {
             }
 
             if (text[i] == 0 || text[i] == '\n') {
-                flushLine(y, step);
+                flushLine(y);
 
                 y += lineHeight;
 
@@ -579,9 +624,23 @@ struct MultilineTextRender {
             }
         }
 
-        flushLine(y, step);
+        flushLine(y);
 
         return textHeight + font.getHeight() - lineHeight;
+    }
+
+    bool initFont() {
+        font = styleGetFont(style);
+
+        lineHeight = (int)(0.9 * font.getHeight());
+        if (lineHeight <= 0) {
+            return false;
+        }
+
+        auto spaceGlyph = font.getGlyph(' ');
+        spaceWidth = spaceGlyph ? spaceGlyph->dx : 0;
+
+        return true;
     }
 
     int measure() {
@@ -590,59 +649,68 @@ struct MultilineTextRender {
         x2 -= style->borderSizeRight;
         y2 -= style->borderSizeBottom;
 
-        font = styleGetFont(style);
-
-        lineHeight = (int)(0.9 * font.getHeight());
-        if (lineHeight <= 0) {
+        if (!initFont()) {
             return 0;
         }
-
-        auto spaceGlyph = font.getGlyph(' ');
-        spaceWidth = spaceGlyph->dx;
 
         x1 += style->paddingLeft;
         x2 -= style->paddingRight;
         y1 += style->paddingTop;
         y2 -= style->paddingBottom;
 
-        return executeStep(MEASURE);
+        return layout();
     }
 
     void render() {
         drawBorderAndBackground(x1, y1, x2, y2, style, active ? style->activeBackgroundColor : style->backgroundColor);
 
-        //
-        font = styleGetFont(style);
-
-        lineHeight = (int)(0.9 * font.getHeight());
-        if (lineHeight <= 0) {
+        if (!initFont()) {
             return;
         }
 
-        auto spaceGlyph = font.getGlyph(' ');
-        spaceWidth = spaceGlyph->dx;
-
-        // draw text
         uint16_t color = active ? style->activeColor : style->color;
-        display::setColor(color);
+        if (color == TRANSPARENT_COLOR_INDEX) {
+            return;
+        }
 
         x1 += style->paddingLeft;
         x2 -= style->paddingRight;
         y1 += style->paddingTop;
         y2 -= style->paddingBottom;
 
-        int textHeight = executeStep(MEASURE);
+        // layout once, remember the lines and draw them after vertical alignment is known
+        static std::vector<LineInfo> s_lines;
+        static std::vector<char> s_linesText;
+        s_lines.clear();
+        s_linesText.clear();
+        lines = &s_lines;
+        linesText = &s_linesText;
 
+        int textHeight = layout();
+
+        int dy;
         if (styleIsVertAlignTop(style)) {
+            dy = 0;
         } else if (styleIsVertAlignBottom(style)) {
-            y1 = y2 + 1 - textHeight;
+            dy = y2 + 1 - textHeight - y1;
         } else {
-            y1 += (int)((y2 - y1 + 1 - textHeight) / 2);
+            dy = (int)((y2 - y1 + 1 - textHeight) / 2);
         }
-        y2 = y1 + textHeight - 1;
 
-        if (color != TRANSPARENT_COLOR_INDEX) {
-            executeStep(RENDER);
+        display::setColor(color);
+
+        for (auto &lineInfo : s_lines) {
+            int x;
+            if (styleIsHorzAlignLeft(style)) {
+                x = x1;
+            } else if (styleIsHorzAlignRight(style)) {
+                x = x2 + 1 - lineInfo.width;
+            } else {
+                x = x1 + int((x2 - x1 + 1 - lineInfo.width) / 2);
+            }
+
+            int y = lineInfo.y + dy;
+            display::drawStr(s_linesText.data() + lineInfo.offset, -1, x + lineInfo.indent, y, x, y, x + lineInfo.width - 1, y + font.getHeight() - 1, font, -1);
         }
     }
 };
@@ -823,7 +891,7 @@ const ShadowParams &getShadowParams() {
     return g_shadowParams;
 }
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL
 #define EEZ_SW_SHADOW 1
 
 static float shadowSigma() {
@@ -896,14 +964,39 @@ static void drawShadowSW(int x1, int y1, int x2, int y2) {
     int mh = bh + 2 * reach;
 
     // alpha mask depends only on box size and params, so cache it
-    static std::vector<uint8_t> mask;
-    static int maskW = -1;
-    static int maskH = -1;
-    static uint32_t maskVersion;
-    if (maskW != bw || maskH != bh || maskVersion != g_shadowParamsVersion) {
-        maskW = bw;
-        maskH = bh;
-        maskVersion = g_shadowParamsVersion;
+    // (a few masks, there can be more windows with shadow on the screen)
+    struct ShadowMask {
+        std::vector<uint8_t> data;
+        int w = -1;
+        int h = -1;
+        uint32_t version = 0;
+        uint32_t lastUsed = 0;
+    };
+    static const int NUM_CACHED_MASKS = 4;
+    static ShadowMask masks[NUM_CACHED_MASKS];
+    static uint32_t useCounter;
+
+    ShadowMask *shadowMask = nullptr;
+    for (int i = 0; i < NUM_CACHED_MASKS; i++) {
+        if (masks[i].w == bw && masks[i].h == bh && masks[i].version == g_shadowParamsVersion) {
+            shadowMask = &masks[i];
+            break;
+        }
+    }
+
+    if (!shadowMask) {
+        // replace least recently used
+        shadowMask = &masks[0];
+        for (int i = 1; i < NUM_CACHED_MASKS; i++) {
+            if (masks[i].lastUsed < shadowMask->lastUsed) {
+                shadowMask = &masks[i];
+            }
+        }
+
+        shadowMask->w = bw;
+        shadowMask->h = bh;
+        shadowMask->version = g_shadowParamsVersion;
+        auto &mask = shadowMask->data;
         mask.resize(mw * mh);
 
         float sigma = shadowSigma();
@@ -911,15 +1004,23 @@ static void drawShadowSW(int x1, int y1, int x2, int y2) {
         float halfH = bh / 2.0f;
         float corner = std::min((float)std::max(g_shadowParams.cornerRadius, 0), std::min(halfW, halfH));
 
+        // deep inside the box (farther than corner + 3 sigma from the edges) the shadow is fully opaque
+        int inner = reach + (int)ceilf(corner) + reach + 1;
+
         // the mask is symmetric, compute one quadrant and mirror it
         int qw = (mw + 1) / 2;
         int qh = (mh + 1) / 2;
         for (int my = 0; my < qh; my++) {
             float py = my + 0.5f - mh / 2.0f;
             for (int mx = 0; mx < qw; mx++) {
-                float px = mx + 0.5f - mw / 2.0f;
-                float v = roundedBoxShadow(px, py, halfW, halfH, sigma, corner);
-                uint8_t a = (uint8_t)std::min(std::max((int)(v * 255.0f + 0.5f), 0), 255);
+                uint8_t a;
+                if (mx >= inner && my >= inner) {
+                    a = 255;
+                } else {
+                    float px = mx + 0.5f - mw / 2.0f;
+                    float v = roundedBoxShadow(px, py, halfW, halfH, sigma, corner);
+                    a = (uint8_t)std::min(std::max((int)(v * 255.0f + 0.5f), 0), 255);
+                }
                 mask[my * mw + mx] = a;
                 mask[my * mw + (mw - 1 - mx)] = a;
                 mask[(mh - 1 - my) * mw + mx] = a;
@@ -927,6 +1028,9 @@ static void drawShadowSW(int x1, int y1, int x2, int y2) {
             }
         }
     }
+
+    shadowMask->lastUsed = ++useCounter;
+    const auto &mask = shadowMask->data;
 
     int mx1 = bx1 - reach;
     int my1 = by1 - reach;
@@ -1037,26 +1141,39 @@ void expandRectWithShadow(int &x1, int &y1, int &x2, int &y2) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 void drawLine(int x1, int y1, int x2, int y2) {
-    display::startPixelsDraw();
-
-    int dx = x2 - x1;
-    int dy = y2 - y1;
-
-    int length;
-    if (abs(dx) > abs(dy)) {
-        length = abs(dx);
-    } else {
-        length = abs(dy);
+    if (y1 == y2) {
+        // horizontal
+        display::fillRect(MIN(x1, x2), y1, MAX(x1, x2), y1);
+        return;
     }
 
-    float xinc = (float)dx / length;
-    float yinc = (float)dy / length;
-    float x = (float)x1;
-    float y = (float)y1;
-    for (int i = 0; i < length; i++) {
-        display::drawPixel((int)roundf(x), (int)roundf(y));
-        x += xinc;
-        y += yinc;
+    if (x1 == x2) {
+        // vertical
+        display::fillRect(x1, MIN(y1, y2), x1, MAX(y1, y2));
+        return;
+    }
+
+    display::startPixelsDraw();
+
+    // Bresenham
+    int dx = abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+    int dy = -abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+    int err = dx + dy;
+
+    while (true) {
+        display::drawPixel(x1, y1);
+        if (x1 == x2 && y1 == y2) {
+            break;
+        }
+        int e2 = 2 * err;
+        if (e2 >= dy) {
+            err += dy;
+            x1 += sx;
+        }
+        if (e2 <= dx) {
+            err += dx;
+            y1 += sy;
+        }
     }
 
     display::endPixelsDraw();

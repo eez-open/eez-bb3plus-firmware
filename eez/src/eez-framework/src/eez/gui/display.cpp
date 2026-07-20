@@ -43,7 +43,7 @@
 
 #define CONF_BACKDROP_OPACITY 128
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL
 #define EEZ_SW_BACKDROP_BLUR 1
 #include <vector>
 
@@ -52,6 +52,11 @@
 #define CONF_BACKDROP_BLUR_RADIUS 2 // in downscaled pixels
 #define CONF_BACKDROP_BLUR_PASSES 3
 #define CONF_BACKDROP_BLUR_TINT_OPACITY 80
+
+// compose and transfer to the screen only the changed part of the frame
+#define EEZ_DAMAGE_TRACKING 1
+// print composed damage rectangle (and its share of the screen) for every dirty frame
+#define EEZ_DAMAGE_TRACKING_DEBUG 1
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -69,7 +74,7 @@ extern "C" DMA2D_HandleTypeDef hdma2d_eval;
 
 #endif
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL
 #include <SDL.h>
 #include <SDL_image.h>
 #include <string>
@@ -119,9 +124,58 @@ namespace eez {
 namespace gui {
 namespace display {
 
+// rectangle in display coordinates (inclusive), empty when x1 > x2
+struct DamageRect {
+    int x1 = 0;
+    int y1 = 0;
+    int x2 = -1;
+    int y2 = -1;
+
+    bool isEmpty() const { return x1 > x2 || y1 > y2; }
+
+    void clear() {
+        x1 = y1 = 0;
+        x2 = y2 = -1;
+    }
+
+    void setFull() {
+        x1 = y1 = 0;
+        x2 = DISPLAY_WIDTH - 1;
+        y2 = DISPLAY_HEIGHT - 1;
+    }
+
+    void add(int ax1, int ay1, int ax2, int ay2) {
+        if (ax1 > ax2 || ay1 > ay2) {
+            return;
+        }
+        if (isEmpty()) {
+            x1 = ax1;
+            y1 = ay1;
+            x2 = ax2;
+            y2 = ay2;
+        } else {
+            x1 = std::min(x1, ax1);
+            y1 = std::min(y1, ay1);
+            x2 = std::max(x2, ax2);
+            y2 = std::max(y2, ay2);
+        }
+    }
+
+    void add(const DamageRect &r) { add(r.x1, r.y1, r.x2, r.y2); }
+
+    void intersect(int ax1, int ay1, int ax2, int ay2) {
+        x1 = std::max(x1, ax1);
+        y1 = std::max(y1, ay1);
+        x2 = std::min(x2, ax2);
+        y2 = std::min(y2, ay2);
+    }
+};
+
 struct RenderBuffer {
     VideoBuffer bufferPointer;
     VideoBuffer previousBuffer;
+    DamageRect damage; // part of this buffer drawn in the current frame
+    DamageRect *previousDamage;
     int x;
     int y;
     int width;
@@ -177,6 +231,47 @@ RenderBuffer g_renderBuffers[NUM_BUFFERS];
 static VideoBuffer g_mainBufferPointer;
 static int g_numBuffersToDraw;
 
+// part of the buffer currently drawn into that was changed in this frame (nullptr when not tracked)
+static DamageRect *g_damage;
+// drawn directly into the main render buffer in this frame
+static DamageRect g_mainDamage;
+// where the render buffer to be drawn next is stale compared to the synced buffer
+static DamageRect g_staleDamage = { 0, 0, DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1 };
+// part of the synced buffer that must be transferred to the screen
+static DamageRect g_presentDamage = { 0, 0, DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1 };
+
+static inline void addDamage(int x1, int y1, int x2, int y2) {
+    if (g_damage) {
+        g_damage->add(x1, y1, x2, y2);
+    }
+}
+
+// buffers composed in the previous frame, if they are not the same in this frame everything has to be composed
+struct LayerInfo {
+    int x;
+    int y;
+    int width;
+    int height;
+    int xOffset;
+    int yOffset;
+    bool withShadow;
+    uint8_t opacity;
+    bool hasBackdrop;
+
+    bool operator==(const LayerInfo &other) const {
+        return x == other.x && y == other.y && width == other.width && height == other.height &&
+            xOffset == other.xOffset && yOffset == other.yOffset && withShadow == other.withShadow &&
+            opacity == other.opacity && hasBackdrop == other.hasBackdrop;
+    }
+};
+static LayerInfo g_lastLayers[NUM_BUFFERS];
+static int g_lastNumLayers = -1;
+
+static void setFullDamage() {
+    g_staleDamage.setFull();
+    g_presentDamage.setFull();
+}
+
 bool g_screenshotAllocated;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -190,7 +285,7 @@ static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x, int y, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || (defined(EEZ_PLATFORM_STM32) && DISPLAY_BPP == 16) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL || (defined(EEZ_PLATFORM_STM32) && DISPLAY_BPP == 16)
 static uint32_t color16to32(uint16_t color, uint8_t opacity = 255) {
     uint32_t color32;
     ((uint8_t *)&color32)[0] = RGB565_COLOR_TO_R(color);
@@ -208,7 +303,32 @@ static uint16_t color32to16(uint32_t color) {
 }
 #endif
 
-static uint32_t blendColor(uint32_t fgColor, uint32_t bgColor) {
+// blends fgColor with opacity a (0..255) over the opaque bgColor, using integer arithmetic only
+static inline uint32_t blendColorOpaque(uint32_t fgColor, uint32_t bgColor, uint32_t a) {
+    uint32_t ia = 255 - a;
+
+    // R and B channels in parallel, G separately; (x + 128 + ((x + 128) >> 8)) >> 8 == round(x / 255)
+    uint32_t rb = (fgColor & 0x00FF00FF) * a + (bgColor & 0x00FF00FF) * ia + 0x00800080;
+    rb = ((rb + ((rb >> 8) & 0x00FF00FF)) >> 8) & 0x00FF00FF;
+
+    uint32_t g = ((fgColor >> 8) & 0xFF) * a + ((bgColor >> 8) & 0xFF) * ia + 0x80;
+    g = ((g + (g >> 8)) >> 8) & 0xFF;
+
+    return 0xFF000000 | rb | (g << 8);
+}
+
+static inline uint32_t blendColor(uint32_t fgColor, uint32_t bgColor) {
+    uint32_t fgAlpha = fgColor >> 24;
+    if (fgAlpha == 255) {
+        return fgColor;
+    }
+    if (fgAlpha == 0) {
+        return bgColor;
+    }
+    if ((bgColor >> 24) == 255) {
+        return blendColorOpaque(fgColor, bgColor, fgAlpha);
+    }
+
     uint8_t *fg = (uint8_t *)&fgColor;
     uint8_t *bg = (uint8_t *)&bgColor;
 
@@ -265,6 +385,7 @@ void init() {
 #endif
 
     g_syncedBuffer = g_renderBuffer1;
+    setFullDamage();
     syncBuffer();
 }
 
@@ -371,6 +492,7 @@ static void finishAnimation() {
     }
 
     g_syncedBuffer = g_renderBuffer1;
+    setFullDamage();
     syncBuffer();
 }
 #endif
@@ -413,6 +535,7 @@ static void animateStep() {
         }
 
         g_syncedBuffer = g_animationBuffer;
+        setFullDamage();
         syncBuffer();
     } else {
     	finishAnimation();
@@ -432,7 +555,7 @@ void update() {
 			}
 		#endif
 
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_CM5_RASPI)
+#if !EEZ_USE_SDL
 		#if EEZ_OPTION_THREADS
         	osDelay(16);
         	sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_DISPLAY_VSYNC, 0, 0);
@@ -522,6 +645,9 @@ void beginRendering() {
 
     g_mainBufferPointer = getBufferPointer();
     g_numBuffersToDraw = 0;
+
+    g_mainDamage.clear();
+    g_damage = &g_mainDamage;
 }
 
 static int g_maxNumBuffersToDraw = 0;
@@ -533,6 +659,11 @@ int beginBufferRendering() {
     }
 	g_renderBuffers[bufferIndex].previousBuffer = getBufferPointer();
     setBufferPointer(g_renderBuffers[bufferIndex].bufferPointer);
+
+    g_renderBuffers[bufferIndex].damage.clear();
+    g_renderBuffers[bufferIndex].previousDamage = g_damage;
+    g_damage = &g_renderBuffers[bufferIndex].damage;
+
     return bufferIndex;
 }
 
@@ -787,6 +918,7 @@ void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bo
 	renderBuffer.backdrop = backdrop;
 
     setBufferPointer(renderBuffer.previousBuffer);
+    g_damage = renderBuffer.previousDamage;
 }
 
 static ClipRect g_clipRect = { 0, 0, DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1 };
@@ -829,78 +961,200 @@ static inline bool clipToClipRect(int &x1, int &y1, int &x2, int &y2) {
 }
 
 
+// returns false if the buffers to compose are not the same as in the previous frame
+static bool updateLayers() {
+    bool same = g_numBuffersToDraw == g_lastNumLayers;
+
+    for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
+        RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+
+        LayerInfo layer;
+        layer.x = renderBuffer.x;
+        layer.y = renderBuffer.y;
+        layer.width = renderBuffer.width;
+        layer.height = renderBuffer.height;
+        layer.xOffset = renderBuffer.xOffset;
+        layer.yOffset = renderBuffer.yOffset;
+        layer.withShadow = renderBuffer.withShadow;
+        layer.opacity = renderBuffer.opacity;
+        layer.hasBackdrop = renderBuffer.backdrop != nullptr;
+
+        if (same && !(layer == g_lastLayers[bufferIndex])) {
+            same = false;
+        }
+        g_lastLayers[bufferIndex] = layer;
+    }
+
+    g_lastNumLayers = g_numBuffersToDraw;
+
+    return same;
+}
+
 void endRendering() {
     setBufferPointer(g_mainBufferPointer);
 
     resetClipRect();
 
+    // composing below is not a source of damage
+    g_damage = nullptr;
+
+    // when set, the whole frame is composed (and transferred to the screen)
+    bool fullDamage = false;
+
 #if OPTION_KEYBOARD
     if (keyboard::isDisplayDirty()) {
     	setDirty();
+        fullDamage = true;
     }
 #endif
 
 #if OPTION_MOUSE
     if (mouse::isDisplayDirty()) {
     	setDirty();
+        fullDamage = true;
     }
 #endif
 
 #if defined(GUI_CALC_FPS)
     if (g_drawFpsGraphEnabled) {
 	    setDirty();
+        fullDamage = true;
     }
 #endif
 
-    if (isDirty()) {
-        for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
-            RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+    if (!updateLayers()) {
+        // page opened/closed, moved or changed opacity
+        setDirty();
+        fullDamage = true;
+    }
 
-            int sx = renderBuffer.x;
-            int sy = renderBuffer.y;
+    // render buffer misses only g_staleDamage compared to the synced buffer,
+    // otherwise (i.e. during animation) we don't know what is in the render buffer
+    bool isRenderBufferTracked = g_syncedBuffer != g_renderBuffer && (g_syncedBuffer == g_renderBuffer1 || g_syncedBuffer == g_renderBuffer2);
 
-            int x1 = renderBuffer.x + renderBuffer.xOffset;
-            int y1 = renderBuffer.y + renderBuffer.yOffset;
-            int x2 = x1 + renderBuffer.width - 1;
-            int y2 = y1 + renderBuffer.height - 1;
-
-            if (renderBuffer.backdrop) {
-#if (0 && defined(EEZ_NEMA_GFX)) || defined(EEZ_SW_BACKDROP_BLUR)
-                blurBackdrop(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->w, renderBuffer.backdrop->h);
-#else
-                // opacity backdrop
-                auto savedOpacity = setOpacity(CONF_BACKDROP_OPACITY);
-                setColor(EEZ_COLOR_ID_BACKDROP);
-                fillRect(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->x + renderBuffer.backdrop->w - 1, renderBuffer.backdrop->y + renderBuffer.backdrop->h - 1);
-                setOpacity(savedOpacity);
+#if !EEZ_DAMAGE_TRACKING
+    fullDamage = true;
 #endif
+
+    if (isDirty()) {
+        // part of the frame changed by this frame's drawing
+        DamageRect frameDamage;
+
+        if (fullDamage || !isRenderBufferTracked) {
+            frameDamage.setFull();
+        } else {
+            frameDamage = g_mainDamage;
+
+            for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
+                RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+
+                if (renderBuffer.backdrop) {
+                    // blurred backdrop depends on everything below it
+                    frameDamage.setFull();
+                    break;
+                }
+
+                // only the part of the buffer inside the composed rectangle is visible
+                DamageRect damage = renderBuffer.damage;
+                damage.intersect(renderBuffer.x, renderBuffer.y, renderBuffer.x + renderBuffer.width - 1, renderBuffer.y + renderBuffer.height - 1);
+                if (!damage.isEmpty()) {
+                    frameDamage.add(
+                        damage.x1 + renderBuffer.xOffset, damage.y1 + renderBuffer.yOffset,
+                        damage.x2 + renderBuffer.xOffset, damage.y2 + renderBuffer.yOffset
+                    );
+                }
             }
 
-            if (renderBuffer.withShadow) {
-                drawShadow(x1, y1, x2, y2);
-            }
-
-            bitBlt(g_renderBuffers[bufferIndex].bufferPointer, nullptr, sx, sy, x2 - x1 + 1, y2 - y1 + 1, x1, y1, renderBuffer.opacity);
+            frameDamage.intersect(0, 0, getDisplayWidth() - 1, getDisplayHeight() - 1);
         }
+
+        // compose also the part this render buffer misses from the previous frame(s)
+        DamageRect composeDamage = frameDamage;
+        composeDamage.add(g_staleDamage);
+        composeDamage.intersect(0, 0, getDisplayWidth() - 1, getDisplayHeight() - 1);
+
+        if (!composeDamage.isEmpty()) {
+            g_clipRect.x1 = composeDamage.x1;
+            g_clipRect.y1 = composeDamage.y1;
+            g_clipRect.x2 = composeDamage.x2;
+            g_clipRect.y2 = composeDamage.y2;
+
+            for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
+                RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+
+                int sx = renderBuffer.x;
+                int sy = renderBuffer.y;
+
+                int x1 = renderBuffer.x + renderBuffer.xOffset;
+                int y1 = renderBuffer.y + renderBuffer.yOffset;
+                int x2 = x1 + renderBuffer.width - 1;
+                int y2 = y1 + renderBuffer.height - 1;
+
+                if (renderBuffer.backdrop) {
+#if (0 && defined(EEZ_NEMA_GFX)) || defined(EEZ_SW_BACKDROP_BLUR)
+                    blurBackdrop(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->w, renderBuffer.backdrop->h);
+#else
+                    // opacity backdrop
+                    auto savedOpacity = setOpacity(CONF_BACKDROP_OPACITY);
+                    setColor(EEZ_COLOR_ID_BACKDROP);
+                    fillRect(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->x + renderBuffer.backdrop->w - 1, renderBuffer.backdrop->y + renderBuffer.backdrop->h - 1);
+                    setOpacity(savedOpacity);
+#endif
+                }
+
+                if (renderBuffer.withShadow) {
+                    drawShadow(x1, y1, x2, y2);
+                }
+
+                // copy only the part inside the composed rectangle
+                int dx1 = x1, dy1 = y1, dx2 = x2, dy2 = y2;
+                if (clipToClipRect(dx1, dy1, dx2, dy2)) {
+                    bitBlt(renderBuffer.bufferPointer, nullptr, sx + dx1 - x1, sy + dy1 - y1, dx2 - dx1 + 1, dy2 - dy1 + 1, dx1, dy1, renderBuffer.opacity);
+                }
+            }
 
 #if defined(GUI_CALC_FPS)
-        if (g_drawFpsGraphEnabled) {
-            drawFpsGraph(getDisplayWidth() - NUM_FPS_VALUES - 4, 4, NUM_FPS_VALUES, 32, getStyle(EEZ_STYLE_ID_FPS_GRAPH));
-        }
+            if (g_drawFpsGraphEnabled) {
+                drawFpsGraph(getDisplayWidth() - NUM_FPS_VALUES - 4, 4, NUM_FPS_VALUES, 32, getStyle(EEZ_STYLE_ID_FPS_GRAPH));
+            }
 #endif
 
 #if OPTION_KEYBOARD
-        keyboard::updateDisplay();
+            keyboard::updateDisplay();
 #endif
 
 #if OPTION_MOUSE
-        mouse::updateDisplay();
+            mouse::updateDisplay();
 #endif
+
+            resetClipRect();
+        }
+
+#if EEZ_DAMAGE_TRACKING_DEBUG
+        {
+            auto area = [](const DamageRect &r) {
+                return r.isEmpty() ? 0 : (r.x2 - r.x1 + 1) * (r.y2 - r.y1 + 1);
+            };
+            float screenArea = (float)(getDisplayWidth() * getDisplayHeight());
+            printf("damage: frame %5.1f%% (%d,%d %dx%d), composed %5.1f%% (%d,%d %dx%d)%s\n",
+                100.0f * area(frameDamage) / screenArea,
+                frameDamage.x1, frameDamage.y1, frameDamage.x2 - frameDamage.x1 + 1, frameDamage.y2 - frameDamage.y1 + 1,
+                100.0f * area(composeDamage) / screenArea,
+                composeDamage.x1, composeDamage.y1, composeDamage.x2 - composeDamage.x1 + 1, composeDamage.y2 - composeDamage.y1 + 1,
+                fullDamage ? " [full]" : "");
+        }
+#endif
+
+        // the other render buffer (synced buffer) misses this frame's changes
+        g_staleDamage = frameDamage;
+        // (added, not replaced, in case the previous frame was not transferred)
+        g_presentDamage.add(composeDamage);
     } else {
-        if (g_syncedBuffer == g_renderBuffer1) {
-            bitBlt(g_renderBuffer1, 0, 0, getDisplayWidth() - 1, getDisplayHeight() - 1);
-        } else if (g_syncedBuffer == g_renderBuffer2) {
-            bitBlt(g_renderBuffer2, 0, 0, getDisplayWidth() - 1, getDisplayHeight() - 1);
+        // nothing was drawn, make the render buffer same as the synced buffer
+        // (only the stale part, consecutive idle frames don't need to copy anything)
+        if (isRenderBufferTracked && !g_staleDamage.isEmpty()) {
+            bitBlt(g_syncedBuffer, g_staleDamage.x1, g_staleDamage.y1, g_staleDamage.x2, g_staleDamage.y2);
+            g_staleDamage.clear();
         }
         clearDirty();
     }
@@ -1188,6 +1442,16 @@ void drawFocusFrame(int x, int y, int w, int h) {
 void aggInit(AggDrawing& aggDrawing) {
 	aggDrawing.rbuf.attach((uint8_t *)getBufferPointer(), getDisplayWidth(), getDisplayHeight(), getDisplayWidth() * DISPLAY_BPP / 8);
 	aggDrawing.graphics.attach(aggDrawing.rbuf.buf(), aggDrawing.rbuf.width(), aggDrawing.rbuf.height(), aggDrawing.rbuf.stride());
+
+    // AGG draws directly into the render buffer, somewhere inside the current widget
+    setDirty();
+    int x1 = g_widgetCursor.x - 1;
+    int y1 = g_widgetCursor.y - 1;
+    int x2 = g_widgetCursor.x + g_widgetCursor.w;
+    int y2 = g_widgetCursor.y + g_widgetCursor.h;
+    if (clipToClipRect(x1, y1, x2, y2)) {
+        addDamage(x1, y1, x2, y2);
+    }
 }
 
 void drawRoundedRect(
@@ -1372,7 +1636,8 @@ void fillRoundedRect(
         if (!clipToClipRect(cx1, cy1, cx2, cy2)) {
             return;
         }
-        graphics.clipBox(cx1, cy1, cx2 + 1, cy2 + 1);
+        addDamage(cx1, cy1, cx2, cy2);
+        setDirty();
         graphics.masterAlpha(g_opacity / 255.0);
         graphics.translate(x1, y1);
         graphics.lineWidth(lineWidth);
@@ -1388,10 +1653,46 @@ void fillRoundedRect(
         }
         auto w = x2 - x1 + 1;
         auto h = y2 - y1 + 1;
-        graphics.roundedRect(
-            lineWidth / 2.0, lineWidth / 2.0, w - lineWidth, h - lineWidth,
-            rtlx, rtly, rtrx, rtry, rbrx, rbry, rblx, rbly
-        );
+
+        // rasterize the rounded rect only inside (bx1, by1, bx2, by2)
+        auto renderPart = [&](int bx1, int by1, int bx2, int by2) {
+            bx1 = MAX(bx1, cx1);
+            by1 = MAX(by1, cy1);
+            bx2 = MIN(bx2, cx2);
+            by2 = MIN(by2, cy2);
+            if (bx1 <= bx2 && by1 <= by2) {
+                graphics.clipBox(bx1, by1, bx2 + 1, by2 + 1);
+                graphics.roundedRect(
+                    lineWidth / 2.0, lineWidth / 2.0, w - lineWidth, h - lineWidth,
+                    rtlx, rtly, rtrx, rtry, rbrx, rbry, rblx, rbly
+                );
+            }
+        };
+
+        // Rows between the top and bottom corners have straight vertical edges, so there
+        // only the edge strips need AGG and the interior is a plain fill
+        // (bands and strips are generous to include the stroke and antialiasing).
+        int topBand = MAX(rtly, rtry) + 2 * lineWidth + 2;
+        int bottomBand = MAX(rbly, rbry) + 2 * lineWidth + 2;
+        int strip = 2 * lineWidth + 2;
+        if (topBand + bottomBand < h && 2 * strip < w) {
+            int my1 = y1 + topBand;
+            int my2 = y2 - bottomBand;
+
+            renderPart(x1, y1, x2, my1 - 1); // top corners
+            renderPart(x1, my2 + 1, x2, y2); // bottom corners
+            renderPart(x1, my1, x1 + strip - 1, my2); // left edge
+            renderPart(x2 - strip + 1, my1, x2, my2); // right edge
+
+            if (fill) {
+                auto savedColor = g_fc;
+                g_fc = g_bc;
+                fillRect(x1 + strip, my1, x2 - strip, my2, cx1, cy1, cx2, cy2);
+                g_fc = savedColor;
+            }
+        } else {
+            renderPart(x1, y1, x2, y2);
+        }
 
         graphics.translate(-x1, -y1);
         graphics.clipBox(0, 0, aggDrawing.rbuf.width(), aggDrawing.rbuf.height());
@@ -1470,10 +1771,6 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
 
     drawStrInit();
 
-    if (textLength == -1) {
-        textLength = utf8len(text);
-    }
-
     int xCursor = x;
 
     int i;
@@ -1487,7 +1784,8 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
         return;
     }
 
-    for (i = 0; i < textLength; ++i) {
+    // textLength == -1 means zero terminated text
+    for (i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
         text = utf8codepoint(text, &encoding);
         if (!encoding) {
@@ -1612,7 +1910,7 @@ int getCursorXPosition(int cursorPosition, const char *text, int textLength, int
     return x;
 }
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL
 static SDL_Window *g_mainWindow;
 static SDL_Renderer *g_renderer;
 static SDL_Texture *g_texture;
@@ -1640,7 +1938,7 @@ static bool g_waitDMA;
 #endif
 
 static void initDriver() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
 
 #if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
     eez::cm5::initLayerShellDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -1732,18 +2030,52 @@ static void initDriver() {
 }
 
 static void syncBuffer() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
 
 #if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
-    eez::cm5::presentLayerShellDisplay((const uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    static bool g_presented;
+    static uint32_t g_lastPresentTime;
+    if (!g_presented) {
+        g_presentDamage.setFull();
+    }
+    if (!g_presentDamage.isEmpty()) {
+        // blocks until the compositor releases the previous frame, which paces the GUI thread
+        eez::cm5::presentLayerShellDisplay(
+            (const uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT,
+            g_presentDamage.x1, g_presentDamage.y1,
+            g_presentDamage.x2 - g_presentDamage.x1 + 1, g_presentDamage.y2 - g_presentDamage.y1 + 1
+        );
+        g_presentDamage.clear();
+        g_presented = true;
+        g_lastPresentTime = millis();
+    } else {
+        // nothing changed: compositor keeps showing the last frame,
+        // skip the full frame copy and commit, but keep the ~60 Hz pacing
+        const uint32_t FRAME_TIME_MS = 16;
+        uint32_t elapsed = millis() - g_lastPresentTime;
+        if (elapsed < FRAME_TIME_MS) {
+            osDelay(FRAME_TIME_MS - elapsed);
+        }
+        g_lastPresentTime = millis();
+    }
 #elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
     if (!g_mainWindow || !g_texture) {
 		return;
     }
 
-    if (isDirty() || !g_textureInitialized) {
-        if (SDL_UpdateTexture(g_texture, nullptr, g_syncedBuffer, DISPLAY_WIDTH * sizeof(uint32_t)) == 0) {
+    if (!g_textureInitialized) {
+        g_presentDamage.setFull();
+    }
+    if (!g_presentDamage.isEmpty()) {
+        // upload only the changed part of the frame
+        SDL_Rect rect = {
+            g_presentDamage.x1, g_presentDamage.y1,
+            g_presentDamage.x2 - g_presentDamage.x1 + 1, g_presentDamage.y2 - g_presentDamage.y1 + 1
+        };
+        const uint32_t *pixels = g_syncedBuffer + g_presentDamage.y1 * DISPLAY_WIDTH + g_presentDamage.x1;
+        if (SDL_UpdateTexture(g_texture, &rect, pixels, DISPLAY_WIDTH * sizeof(uint32_t)) == 0) {
             g_textureInitialized = true;
+            g_presentDamage.clear();
         } else {
             printf("Unable to update streaming texture! SDL Error: %s\n", SDL_GetError());
         }
@@ -1779,7 +2111,7 @@ static void bitBltRGB888(uint16_t *src, uint8_t *dst, int x, int y, int width, i
 #endif
 
 static void copySyncedBufferToScreenshotBuffer() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
 
     auto appContext = getAppContextFromId(APP_CONTEXT_ID_DEVICE);
     uint8_t *src = (uint8_t *)(g_renderBuffer + appContext->rect.y * DISPLAY_WIDTH + appContext->rect.x);
@@ -2023,7 +2355,7 @@ void bitBlt(uint16_t *src, uint16_t *dst, int x, int y, int width, int height, i
 #endif
 
 void getPixel(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
     uint8_t *dest = (uint8_t *)(g_renderBuffer + y * (int)DISPLAY_WIDTH + x);
     *r = dest[0];
     *g = dest[1];
@@ -2047,7 +2379,7 @@ void getPixel(int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
 
 
 void startPixelsDraw() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -2060,8 +2392,10 @@ void drawPixel(int x, int y) {
         return;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
     *(g_renderBuffer + y * (int)DISPLAY_WIDTH + x) = g_fc;
+    addDamage(x, y, x, y);
+    setDirty();
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -2084,12 +2418,13 @@ void drawPixel(int x, int y, uint8_t opacity) {
         return;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
     auto dest = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
 
-    uint32_t srcColor = (g_fc & 0x00FFFFFF) | (opacity << 24);
-    uint32_t dstColor = (*dest & 0x00FFFFFF) | ((255 - opacity) << 24);
-    *dest = blendColor(srcColor, dstColor);
+    // draw g_fc with the given opacity over the (opaque) pixel
+    *dest = blendColor((g_fc & 0x00FFFFFF) | ((uint32_t)opacity << 24), *dest);
+    addDamage(x, y, x, y);
+    setDirty();
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -2129,20 +2464,21 @@ void fillRect(int x1, int y1, int x2, int y2) {
         return;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    addDamage(x1, y1, x2, y2);
+
+#if EEZ_USE_SDL
 	uint32_t *dst = g_renderBuffer + y1 * (int)DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
     int height = y2 - y1 + 1;
-    int nl = DISPLAY_WIDTH - width;
     if (g_opacity == 255) {
         for (int y = 0; y < height; y++, dst += DISPLAY_WIDTH) {
             std::fill_n(dst, width, g_fc);
         }
-    } else {
+    } else if (g_opacity != 0) {
         uint32_t fc = (g_fc & 0x00FFFFFF) | (g_opacity << 24);
-        for (uint32_t *dstEnd = dst + height * (int)DISPLAY_WIDTH; dst != dstEnd; dst += nl) {
-            for (uint32_t *lineEnd = dst + width; dst != lineEnd; dst++) {
-                *dst = blendColor(fc, *dst);
+        for (int y = 0; y < height; y++, dst += DISPLAY_WIDTH) {
+            for (int x = 0; x < width; x++) {
+                dst[x] = blendColor(fc, dst[x]);
             }
         }
     }
@@ -2166,7 +2502,11 @@ void fillRect(int x1, int y1, int x2, int y2) {
 }
 
 void fillRect(void *dstBuffer, int x1, int y1, int x2, int y2) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    if (dstBuffer == g_renderBuffer) {
+        addDamage(x1, y1, x2, y2);
+    }
+
+#if EEZ_USE_SDL
     uint32_t *dst = (uint32_t *)dstBuffer + y1 * (int)DISPLAY_WIDTH + x1;
     int width = x2 - x1 + 1;
     if (width > 0) {
@@ -2200,17 +2540,23 @@ void bitBlt(int x1, int y1, int x2, int y2, int dstx, int dsty) {
     dstx = dx1;
     dsty = dy1;
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    addDamage(dx1, dy1, dx2, dy2);
+
+#if EEZ_USE_SDL
     int width = x2 - x1 + 1;
+    int height = y2 - y1 + 1;
 
-    uint32_t *src = g_renderBuffer + y1 * (int)DISPLAY_WIDTH + x1;
-    uint32_t *dst = g_renderBuffer + dsty * (int)DISPLAY_WIDTH + dstx;
-    int nl = DISPLAY_WIDTH - width;
+    // source and destination are in the same buffer and can overlap,
+    // so copy rows bottom-up when moving down and use memmove within a row
+    int rowStep = dsty > y1 ? -(int)DISPLAY_WIDTH : (int)DISPLAY_WIDTH;
+    int firstRow = dsty > y1 ? height - 1 : 0;
+    uint32_t *src = g_renderBuffer + (y1 + firstRow) * (int)DISPLAY_WIDTH + x1;
+    uint32_t *dst = g_renderBuffer + (dsty + firstRow) * (int)DISPLAY_WIDTH + dstx;
 
-    for (int y = y1; y <= y2; y++, src += nl, dst += nl) {
-        for (uint32_t *lineEnd = dst + width; dst != lineEnd; dst++, src++) {
-            uint8_t *src8 = (uint8_t *)src;
-            *dst = RGB_TO_COLOR(src8[0], src8[1], src8[2]);
+    for (int y = 0; y < height; y++, src += rowStep, dst += rowStep) {
+        memmove(dst, src, width * sizeof(uint32_t));
+        for (int x = 0; x < width; x++) {
+            dst[x] |= 0xFF000000;
         }
     }
 #endif
@@ -2228,7 +2574,11 @@ void bitBlt(void *src, int x1, int y1, int x2, int y2) {
 }
 
 void bitBlt(void *src, void *dst, int x1, int y1, int x2, int y2) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    if (dst == g_renderBuffer) {
+        addDamage(x1, y1, x2, y2);
+    }
+
+#if EEZ_USE_SDL
     if (src != dst) {
         int width = x2 - x1 + 1;
         if (width > 0) {
@@ -2255,32 +2605,29 @@ void bitBlt(void *src, void *dst, int sx, int sy, int sw, int sh, int dx, int dy
         dst = g_renderBuffer;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
-    if (opacity == 255) {
-        if (src != dst && sw > 0 && sh > 0) {
-            uint32_t *srcRow = (uint32_t *)src + sy * (int)DISPLAY_WIDTH + sx;
-            uint32_t *dstRow = (uint32_t *)dst + dy * (int)DISPLAY_WIDTH + dx;
-            for (int y = 0; y < sh; y++) {
-                memcpy(dstRow, srcRow, sw * sizeof(uint32_t));
-                srcRow += DISPLAY_WIDTH;
-                dstRow += DISPLAY_WIDTH;
+    if (dst == g_renderBuffer) {
+        addDamage(dx, dy, dx + sw - 1, dy + sh - 1);
+    }
+
+#if EEZ_USE_SDL
+    if (sw > 0 && sh > 0 && opacity != 0 && !(src == dst && sx == dx && sy == dy)) {
+        // when copying within the same buffer, go bottom-up if moving down so the rows don't overlap
+        bool bottomUp = src == dst && dy > sy;
+        int rowStep = bottomUp ? -(int)DISPLAY_WIDTH : (int)DISPLAY_WIDTH;
+        int firstRow = bottomUp ? sh - 1 : 0;
+        const uint32_t *srcRow = (const uint32_t *)src + (sy + firstRow) * (int)DISPLAY_WIDTH + sx;
+        uint32_t *dstRow = (uint32_t *)dst + (dy + firstRow) * (int)DISPLAY_WIDTH + dx;
+
+        if (opacity == 255) {
+            for (int y = 0; y < sh; y++, srcRow += rowStep, dstRow += rowStep) {
+                memmove(dstRow, srcRow, sw * sizeof(uint32_t));
             }
         } else {
-            for (int y = 0; y < sh; ++y) {
-                for (int x = 0; x < sw; ++x) {
-                    ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x] = ((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x];
+            uint32_t alpha = (uint32_t)opacity << 24;
+            for (int y = 0; y < sh; y++, srcRow += rowStep, dstRow += rowStep) {
+                for (int x = 0; x < sw; x++) {
+                    dstRow[x] = blendColor((srcRow[x] & 0x00FFFFFF) | alpha, dstRow[x]);
                 }
-            }
-        }
-    } else {
-        for (int y = 0; y < sh; ++y) {
-            for (int x = 0; x < sw; ++x) {
-                uint8_t *p = (uint8_t *)&((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x];
-                p[3] = opacity;
-                ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x] = blendColor(
-                    ((uint32_t *)src)[(sy + y) * (int)DISPLAY_WIDTH + sx + x],
-                    ((uint32_t *)dst)[(dy + y) * (int)DISPLAY_WIDTH + dx + x]
-                );
             }
         }
     }
@@ -2355,7 +2702,9 @@ void drawBitmap(Image *image, int x, int y) {
         y = y1;
     }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    addDamage(x1, y1, x2, y2);
+
+#if EEZ_USE_SDL
     uint32_t *dst = g_renderBuffer + y * (int)DISPLAY_WIDTH + x;
     int nlDst = DISPLAY_WIDTH - image->width;
 
@@ -2363,14 +2712,19 @@ void drawBitmap(Image *image, int x, int y) {
         uint32_t *src = (uint32_t *)image->pixels;
         int nlSrc = image->lineOffset;
 
-        uint32_t pixel;
-        uint8_t *pixelAlpha = ((uint8_t *)&pixel) + 3;
+        uint32_t opacity = g_opacity;
 
         for (uint32_t *srcEnd = src + (image->width + nlSrc) * image->height; src != srcEnd; src += nlSrc, dst += nlDst) {
-            for (uint32_t *lineEnd = dst + image->width; dst != lineEnd; src++, dst++) {
-                pixel = *src;
-                *pixelAlpha = *pixelAlpha * g_opacity / 255;
-                *dst = blendColor(pixel, *dst);
+            if (opacity == 255) {
+                for (uint32_t *lineEnd = dst + image->width; dst != lineEnd; src++, dst++) {
+                    *dst = blendColor(*src, *dst);
+                }
+            } else {
+                for (uint32_t *lineEnd = dst + image->width; dst != lineEnd; src++, dst++) {
+                    uint32_t pixel = *src;
+                    uint32_t alpha = (pixel >> 24) * opacity / 255;
+                    *dst = blendColor((pixel & 0x00FFFFFF) | (alpha << 24), *dst);
+                }
             }
         }
     } else if (image->bpp == 24) {
@@ -2379,10 +2733,7 @@ void drawBitmap(Image *image, int x, int y) {
 
         for (uint8_t *srcEnd = src + 3 * (image->width + nlSrc) * image->height; src != srcEnd; src += nlSrc, dst += nlDst) {
             for (uint32_t *lineEnd = dst + image->width; dst != lineEnd; src += 3, dst++) {
-                ((uint8_t *)dst)[0] = ((uint8_t *)src)[0];
-                ((uint8_t *)dst)[1] = ((uint8_t *)src)[1];
-                ((uint8_t *)dst)[2] = ((uint8_t *)src)[2];
-                ((uint8_t *)dst)[3] = 255;
+                *dst = 0xFF000000 | src[0] | (src[1] << 8) | (src[2] << 16);
             }
         }
     } else {
@@ -2405,7 +2756,7 @@ void drawBitmap(Image *image, int x, int y) {
 }
 
 static void drawStrInit() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if EEZ_USE_SDL
 #endif
 
 #if defined(EEZ_PLATFORM_STM32)
@@ -2445,28 +2796,27 @@ static void drawStrInit() {
 }
 
 static void drawGlyph(const uint8_t *src, uint32_t srcLineOffset, int x_glyph, int y_glyph, int width, int height) {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+    addDamage(x_glyph, y_glyph, x_glyph + width - 1, y_glyph + height - 1);
+
+#if EEZ_USE_SDL
     // glyph->pixels + offset + iStartByte, glyph->width - width, x_glyph, y_glyph, width,height
     // const gui::GlyphData &glyph, int x_glyph, int y_glyph, int width, int height, int offset, int iStartByte
 
-    uint32_t pixel;
-    ((uint8_t *)&pixel)[0] = COLOR_TO_R(g_fc);
-    ((uint8_t *)&pixel)[1] = COLOR_TO_G(g_fc);
-    ((uint8_t *)&pixel)[2] = COLOR_TO_B(g_fc);
-    uint8_t *pixelAlpha = ((uint8_t *)&pixel) + 3;
+    uint32_t color = g_fc & 0x00FFFFFF;
+    uint32_t opacity = g_opacity;
 
     uint32_t *dst = g_renderBuffer + y_glyph * (int)DISPLAY_WIDTH + x_glyph;
-    int nlDst = DISPLAY_WIDTH - width;
 
-    for (int y = 0; y < height; y++) {
+    for (int y = 0; y < height; y++, src += width + srcLineOffset, dst += DISPLAY_WIDTH) {
         for (int x = 0; x < width; x++) {
-            *pixelAlpha = *src * g_opacity / 255;
-            *dst = blendColor(pixel, *dst);
-            src++;
-            dst++;
+            uint32_t alpha = src[x];
+            if (alpha) {
+                if (opacity != 255) {
+                    alpha = alpha * opacity / 255;
+                }
+                dst[x] = blendColor(color | (alpha << 24), dst[x]);
+            }
         }
-        src += srcLineOffset;
-        dst += nlDst;
     }
 #endif
 

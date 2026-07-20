@@ -253,6 +253,10 @@ bool initLayerShellDisplay(int width, int height) {
 }
 
 void presentLayerShellDisplay(const uint32_t *pixels, int width, int height) {
+    presentLayerShellDisplay(pixels, width, height, 0, 0, width, height);
+}
+
+void presentLayerShellDisplay(const uint32_t *pixels, int width, int height, int x, int y, int w, int h) {
     auto &state = g_layerShellDisplay;
     if (!state.surface || !state.buffer) {
         return;
@@ -264,9 +268,16 @@ void presentLayerShellDisplay(const uint32_t *pixels, int width, int height) {
         }
     }
 
-    memcpy(state.bufferData, pixels, (size_t)width * height * sizeof(uint32_t));
+    // shared-memory buffer still holds the previous frame, copy only the changed rectangle
+    if (x == 0 && w == width) {
+        memcpy((uint32_t *)state.bufferData + y * width, pixels + y * width, (size_t)width * h * sizeof(uint32_t));
+    } else {
+        for (int row = y; row < y + h; row++) {
+            memcpy((uint32_t *)state.bufferData + row * width + x, pixels + row * width + x, (size_t)w * sizeof(uint32_t));
+        }
+    }
     wl_surface_attach(state.surface, state.buffer, 0, 0);
-    wl_surface_damage_buffer(state.surface, 0, 0, width, height);
+    wl_surface_damage_buffer(state.surface, x, y, w, h);
     wl_surface_commit(state.surface);
     state.bufferBusy = true;
     wl_display_dispatch_pending(state.display);

@@ -66,12 +66,18 @@ void select(WidgetCursor &widgetCursor, int16_t id, int index, Value &oldValue) 
 
     DATA_OPERATION_FUNCTION(id, DATA_OPERATION_SELECT, widgetCursor, indexValue);
 
-    if (index == 0) {
+    // save the value from the first select (the first selected index is not
+    // necessarily 0, e.g. in the scrolled list)
+    if (oldValue.getType() == VALUE_TYPE_UNDEFINED) {
         oldValue = indexValue;
     }
 }
 
 void deselect(WidgetCursor &widgetCursor, int16_t id, Value &oldValue) {
+    if (oldValue.getType() == VALUE_TYPE_UNDEFINED) {
+        // nothing was selected
+        return;
+    }
     DATA_OPERATION_FUNCTION(id, DATA_OPERATION_DESELECT, widgetCursor, oldValue);
 }
 

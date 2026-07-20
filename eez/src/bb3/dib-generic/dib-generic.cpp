@@ -350,12 +350,13 @@ int GenericModule::getSlotView() {
 
 int GenericModule::getSlotSettingsPageId() {
     if (assets) {
+        if (hasOnlyPowerChannels()) {
+            return eez::gui::PAGE_ID_CH_SETTINGS;
+        }
+
         int pageId = getExternalAssetsPageId(assets, 3);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
-        }
-        if (hasOnlyPowerChannels()) {
-            return eez::gui::PAGE_ID_CH_SETTINGS;
         }
     }
     return EEZ_PAGE_ID_NONE;

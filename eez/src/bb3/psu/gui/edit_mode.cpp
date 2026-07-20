@@ -125,7 +125,7 @@ void enter(int tabIndex, bool setFocus) {
 		} else {
 			getChannelAddress(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
 		}
-        edit_mode_keypad::enter(ChannelAddress{slotIndex, subchannelIndex}, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
+        edit_mode_keypad::enter(slotIndex, subchannelIndex, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
     } else {
         edit_mode_keypad::exit();
     }
@@ -264,9 +264,7 @@ void onKeypadOk(float value) {
     }
 }
 
-void enter(ChannelAddress channelAddress, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
+void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
     g_keypad = &g_theKeypad;
 
     NumericKeypadOptions options;

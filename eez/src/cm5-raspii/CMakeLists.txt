@@ -17,7 +17,7 @@ include_directories(SYSTEM ${SDL2IMAGE_INCLUDE_DIR})
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
 
-set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -Wno-int-to-pointer-cast -g -fno-omit-frame-pointer")
+set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -Wno-int-to-pointer-cast -O2 -g -fno-omit-frame-pointer")
 
 add_definitions(-DEEZ_USE_SDL)
 add_definitions(-DHAVE_STRTOLL)

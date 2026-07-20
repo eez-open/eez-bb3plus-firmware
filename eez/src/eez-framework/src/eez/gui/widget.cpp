@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <stdio.h>
 #include <limits.h>
+#include <string.h>
 
 #include <eez/core/debug.h>
 #include <eez/core/os.h>
@@ -172,6 +173,108 @@ void WidgetCursor::popBackground() {
         drawBorderAndBackground(x1, y1, x2, y2, nullptr, TRANSPARENT_COLOR_INDEX); \
     } \
 
+////////////////////////////////////////////////////////////////////////////////
+// Widget states of the previous frame
+//
+// New frame states are written in place over the previous frame states as long
+// as the widget structure is the same (states don't move, so the pointers to
+// them stay valid). On the first difference, the rest of the previous frame
+// states (the tail) is copied to the tail buffer and the states are read from
+// there. Widget whose previous state is not found gets a new state (and so do
+// all its descendants), but the states of the widgets after it are still
+// reused: the read position is realigned at the end of every reused widget.
+
+alignas(8) EXTRAM_DATA static uint8_t g_previousStatesTailBuffer[GUI_STATE_BUFFER_SIZE];
+
+// read position and end of the previous frame states, as offsets from g_widgetStateStart
+static uint32_t g_previousStateOffset;
+static uint32_t g_previousStatesEnd;
+
+// previous frame states from this offset are in the tail buffer
+static uint32_t g_previousStatesTailOffset;
+static bool g_previousStatesTailCopied;
+
+// false while enumerating the descendants of a widget with a new state
+static bool g_readPreviousStates;
+
+static bool g_widgetStatesStructureChanged;
+
+static WidgetState *getPreviousState(uint32_t offset) {
+    if (offset >= g_previousStatesEnd) {
+        return nullptr;
+    }
+    if (g_previousStatesTailCopied) {
+        if (offset < g_previousStatesTailOffset) {
+            // already overwritten by the new frame states
+            return nullptr;
+        }
+        return (WidgetState *)(g_previousStatesTailBuffer + offset - g_previousStatesTailOffset);
+    }
+    // in place, offset is the same as the write position
+    return (WidgetState *)((uint8_t *)g_widgetStateStart + offset);
+}
+
+// must be called before the new frame states diverge from the previous frame states
+static void copyPreviousStatesTail() {
+    if (g_previousStatesTailCopied) {
+        return;
+    }
+
+    g_previousStatesTailCopied = true;
+    g_previousStatesTailOffset = g_previousStateOffset;
+    g_widgetStatesStructureChanged = true;
+
+    if (g_previousStatesTailOffset < g_previousStatesEnd) {
+        auto tailStart = (uint8_t *)g_widgetStateStart + g_previousStatesTailOffset;
+        memcpy(g_previousStatesTailBuffer, tailStart, g_previousStatesEnd - g_previousStatesTailOffset);
+
+        // g_foundWidgetAtDown state will be moved or destroyed
+        auto &foundWidgetAtDown = getFoundWidgetAtDown();
+        if ((uint8_t *)foundWidgetAtDown.currentState >= tailStart && (uint8_t *)foundWidgetAtDown.currentState < (uint8_t *)g_widgetStateStart + g_previousStatesEnd) {
+            g_foundWidgetAtDownInvalid = true;
+        }
+    }
+}
+
+void beginWidgetStatesUpdate(bool hasPreviousState) {
+    g_previousStateOffset = 0;
+    g_previousStatesEnd = hasPreviousState ? (uint8_t *)g_widgetStateEnd - (uint8_t *)g_widgetStateStart : 0;
+    g_previousStatesTailCopied = false;
+    g_readPreviousStates = hasPreviousState;
+    g_widgetStatesStructureChanged = !hasPreviousState;
+}
+
+static void destroyStates(uint8_t *start, uint8_t *end) {
+    while (start < end) {
+        auto widgetState = (WidgetState *)start;
+        start += g_widgetStateSizes[widgetState->type];
+        if (!widgetState->moved) {
+            widgetState->~WidgetState();
+        }
+    }
+}
+
+// returns true if widget states structure is changed in this frame
+bool endWidgetStatesUpdate() {
+    // destroy the previous frame states that are not reused
+    if (g_previousStatesTailCopied) {
+        if (g_previousStatesTailOffset < g_previousStatesEnd) {
+            destroyStates(g_previousStatesTailBuffer, g_previousStatesTailBuffer + g_previousStatesEnd - g_previousStatesTailOffset);
+        }
+    } else {
+        uint32_t newStatesEnd = (uint8_t *)g_widgetStateEnd - (uint8_t *)g_widgetStateStart;
+        if (newStatesEnd < g_previousStatesEnd) {
+            destroyStates((uint8_t *)g_widgetStateEnd, (uint8_t *)g_widgetStateStart + g_previousStatesEnd);
+            g_widgetStatesStructureChanged = true;
+        }
+    }
+
+    g_previousStatesEnd = 0;
+    g_readPreviousStates = false;
+
+    return g_widgetStatesStructureChanged;
+}
+
 void enumWidget() {
     WidgetCursor &widgetCursor = g_widgetCursor;
     const Widget *widget = widgetCursor.widget;
@@ -192,54 +295,106 @@ void enumWidget() {
 	bool savedIsActiveWidget = g_isActiveWidget;
 	g_isActiveWidget = g_isActiveWidget || widgetCursor == g_activeWidget;
 
-	if (g_findCallback) {
+    if (g_findCallback) {
         if (!widget->visible || widgetState->isVisible.toBool()) {
     		g_findCallback();
         }
-	} else {
-		if (widgetCursor.hasPreviousState && widget->type == widgetState->type) {
-            // reuse existing widget state
-            bool refresh = widgetState->updateState();
-            if (refresh || widgetCursor.refreshed) {
-                RENDER_WIDGET();
-            }
-		} else {
-			if (widgetCursor.hasPreviousState) {
-				// clear old state from current state
-				freeWidgetStates(widgetState);
-				widgetCursor.hasPreviousState = false;
-			}
 
-			// create new widget state
-			g_widgetStatePlacementNewFunctions[widget->type](widgetState);
-			widgetState->type = widget->type;
+        widgetCursor.currentState = (WidgetState *)((uint8_t *)widgetCursor.currentState + g_widgetStateSizes[widget->type]);
 
-			widgetState->updateState();
+        widgetState->enumChildren();
 
+        g_isActiveWidget = savedIsActiveWidget;
+        return;
+    }
+
+    bool savedHasPreviousState = widgetCursor.hasPreviousState;
+    bool savedReadPreviousStates = g_readPreviousStates;
+
+    uint32_t previousStateOffset = g_previousStateOffset;
+    WidgetState *previousState = g_readPreviousStates ? getPreviousState(previousStateOffset) : nullptr;
+    uint32_t previousSubtreeSize = previousState ? previousState->subtreeSize : 0;
+
+    bool reuse =
+        widgetCursor.hasPreviousState &&
+        previousState &&
+        !previousState->moved &&
+        previousState->type == widget->type &&
+        previousState->widget == widget;
+
+    if (reuse) {
+        if (previousState != widgetState) {
+            // move from the tail buffer
+            memcpy((void *)widgetState, (void *)previousState, g_widgetStateSizes[widget->type]);
+            previousState->moved = true;
+        }
+
+        // previous states of the children follow
+        g_previousStateOffset += g_widgetStateSizes[widget->type];
+
+        bool refresh = widgetState->updateState();
+        if (refresh || widgetCursor.refreshed) {
             RENDER_WIDGET();
+        }
+    } else {
+        if (g_readPreviousStates) {
+            // new state is written over the previous frame states
+            copyPreviousStatesTail();
 
-			if (g_foundWidgetAtDownInvalid) {
-				// find new cursor for g_foundWidgetAtDown
-				auto &foundWidgetAtDown = getFoundWidgetAtDown();
-				if (foundWidgetAtDown == widgetCursor) {
-					foundWidgetAtDown = widgetCursor;
-					g_foundWidgetAtDownInvalid = false;
-				}
-			}
-		}
-	}
+            if (previousState) {
+                // previous state (with its descendants) is replaced by this widget
+                g_previousStateOffset = previousStateOffset + previousSubtreeSize;
+            }
+
+            // descendants don't have previous states
+            g_readPreviousStates = false;
+        }
+
+        widgetCursor.hasPreviousState = false;
+
+        // create new widget state
+        g_widgetStatePlacementNewFunctions[widget->type](widgetState);
+        widgetState->type = widget->type;
+        widgetState->moved = false;
+        widgetState->widget = widget;
+
+        widgetState->updateState();
+
+        RENDER_WIDGET();
+    }
+
+    if (g_foundWidgetAtDownInvalid) {
+        // find new cursor for g_foundWidgetAtDown
+        auto &foundWidgetAtDown = getFoundWidgetAtDown();
+        if (foundWidgetAtDown == widgetCursor) {
+            foundWidgetAtDown = widgetCursor;
+            g_foundWidgetAtDownInvalid = false;
+        }
+    }
 
 	widgetCursor.currentState = (WidgetState *)((uint8_t *)widgetCursor.currentState + g_widgetStateSizes[widget->type]);
 
 	uint32_t stateSize = (uint8_t *)widgetCursor.currentState - (uint8_t *)g_widgetStateStart;
-	if (stateSize > GUI_STATE_BUFFER_SIZE) {
-        return;
-    }
     if (stateSize >= g_maxGuiStateSize) {
         g_maxGuiStateSize = stateSize;
     }
 
 	widgetState->enumChildren();
+
+    widgetState->subtreeSize = (uint8_t *)widgetCursor.currentState - (uint8_t *)widgetState;
+
+    if (reuse) {
+        // continue with the previous state that follows this widget subtree
+        // (children structure could be changed)
+        uint32_t previousSubtreeEnd = previousStateOffset + previousSubtreeSize;
+        if (g_previousStateOffset != previousSubtreeEnd) {
+            copyPreviousStatesTail();
+            g_previousStateOffset = previousSubtreeEnd;
+        }
+    }
+
+    widgetCursor.hasPreviousState = savedHasPreviousState;
+    g_readPreviousStates = savedReadPreviousStates;
 
 	g_isActiveWidget = savedIsActiveWidget;
 }
