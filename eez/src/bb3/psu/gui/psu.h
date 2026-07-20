@@ -236,6 +236,7 @@ protected:
 
     int getMainPageId() override;
     void onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) override;
+    void onBeforePushPage(int pageId) override;
     bool isAutoRepeatAction(int action) override;
     void onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) override;
     bool testExecuteActionOnTouchDown(int action) override;

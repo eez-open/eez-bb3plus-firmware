@@ -617,6 +617,13 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
     }
 }
 
+void PsuAppContext::onBeforePushPage(int pageId) {
+    // main menu is not kept on the stack when another page is opened from it
+    if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
+        popPage();
+    }
+}
+
 bool PsuAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
     if (isPageOnStack(PAGE_ID_CH_SETTINGS_LISTS)) {
         return ((ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS))->isFocusWidget(widgetCursor);
