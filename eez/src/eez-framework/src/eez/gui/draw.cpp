@@ -495,29 +495,38 @@ struct MultilineTextRender {
     int lineIndent;
     int lineWidth;
 
+    // font tags can span multiple words and lines, so track the active font
+    // index (0 is the default font) at the start of the line and at the end of
+    // the text added so far
+    int lineStartFontIndex;
+    int currentFontIndex;
+
     // lines laid out by layout(), when recording is enabled
     struct LineInfo {
         size_t offset; // in linesText
         int y;
         int width;
         int indent;
+        int fontIndex;
     };
     std::vector<LineInfo> *lines = nullptr;
     std::vector<char> *linesText = nullptr;
 
-    // width of n bytes of UTF-8 text
-    int measureBytes(const char *str, int n) {
-        int width = 0;
+    // number of code points in n bytes of UTF-8 text
+    static int countCodepoints(const char *str, int n) {
+        int count = 0;
         const char *end = str + n;
         while (str < end) {
             utf8_int32_t encoding;
             str = utf8codepoint(str, &encoding);
-            if (!encoding) {
-                break;
-            }
-            width += display::measureGlyph(encoding, font);
+            ++count;
         }
-        return width;
+        return count;
+    }
+
+    // width of n bytes of UTF-8 text, starting in the currentFontIndex font
+    int measureBytes(const char *str, int n) {
+        return display::measureStr(str, countCodepoints(str, n), font, 0, currentFontIndex);
     }
 
     void appendToLine(const char *str, size_t n) {
@@ -530,7 +539,7 @@ struct MultilineTextRender {
     void flushLine(int y) {
         if (lineLength && lineWidth) {
             if (lines) {
-                lines->push_back({ linesText->size(), y, lineWidth, lineIndent });
+                lines->push_back({ linesText->size(), y, lineWidth, lineIndent, lineStartFontIndex });
                 linesText->insert(linesText->end(), line, line + lineLength + 1);
             }
 
@@ -551,6 +560,7 @@ struct MultilineTextRender {
         lineLength = 0;
         line[0] = 0;
         lineWidth = lineIndent = firstLineIndent;
+        lineStartFontIndex = currentFontIndex = 0;
 
         int i = 0;
         while (true) {
@@ -574,10 +584,8 @@ struct MultilineTextRender {
                         // keep at least one character, even if it doesn't fit
                         break;
                     }
-                    utf8_int32_t encoding;
-                    utf8codepoint(text + k, &encoding);
-                    width -= display::measureGlyph(encoding, font);
                     i = k;
+                    width = measureBytes(text + j, i - j);
 					continue;
 				}
 
@@ -597,8 +605,12 @@ struct MultilineTextRender {
                 appendToLine(" ", 1);
                 lineWidth += spaceWidth;
             }
+            if (!lineLength) {
+                lineStartFontIndex = currentFontIndex;
+            }
             appendToLine(text + j, i - j);
             lineWidth += width;
+            currentFontIndex = display::getFontIndexAtEnd(text + j, countCodepoints(text + j, i - j), currentFontIndex);
 
             while (text[i] == ' ') {
                 ++i;
@@ -710,7 +722,7 @@ struct MultilineTextRender {
             }
 
             int y = lineInfo.y + dy;
-            display::drawStr(s_linesText.data() + lineInfo.offset, -1, x + lineInfo.indent, y, x, y, x + lineInfo.width - 1, y + font.getHeight() - 1, font, -1);
+            display::drawStr(s_linesText.data() + lineInfo.offset, -1, x + lineInfo.indent, y, x1, y1, x2, y2, font, -1, lineInfo.fontIndex);
         }
     }
 };
