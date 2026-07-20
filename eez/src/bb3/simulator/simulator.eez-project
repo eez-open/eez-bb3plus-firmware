@@ -819,7 +819,97 @@
               "objID": "d7aaa3d7-493d-4404-8140-d2aa4c5a92bf",
               "eventName": "CLICKED",
               "handlerType": "action",
-              "action": "user_switch_clicked",
+              "action": "user_switch1_clicked",
+              "userData": 0
+            }
+          ]
+        },
+        {
+          "objID": "d6b91c83-2f3d-4016-e019-49d2533bf561",
+          "type": "Rectangle",
+          "left": 43,
+          "top": 226,
+          "width": 93,
+          "height": 92,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "objID": "6c8921a9-ebd4-4769-b7c3-8fe960548ebe",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "color": "#808080",
+            "backgroundColor": "#c0c0c0",
+            "activeColor": "#c0c0c0",
+            "activeBackgroundColor": "#808080"
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "3c60bc41-78dc-452e-b6f8-9de2f7bf9526",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "user_switch2_clicked",
+              "userData": 0
+            }
+          ]
+        },
+        {
+          "objID": "1f0c7383-f024-47fd-c2ce-46acc6122c3a",
+          "type": "Rectangle",
+          "left": 43,
+          "top": 358,
+          "width": 93,
+          "height": 92,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "objID": "99774057-bc39-4f14-f9c9-b19b7573e3ce",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "color": "#808080",
+            "backgroundColor": "#c0c0c0",
+            "activeColor": "#c0c0c0",
+            "activeBackgroundColor": "#808080"
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "15b7082d-1ec7-45ca-84ce-013a2f4302e3",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "user_switch3_clicked",
+              "userData": 0
+            }
+          ]
+        },
+        {
+          "objID": "c8b52c2b-352a-4394-a346-1bd251afde03",
+          "type": "Rectangle",
+          "left": 43,
+          "top": 489,
+          "width": 93,
+          "height": 92,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "objID": "830b7b53-3189-44e8-c8bc-f9db2143967a",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "color": "#808080",
+            "backgroundColor": "#c0c0c0",
+            "activeColor": "#c0c0c0",
+            "activeBackgroundColor": "#808080"
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "203f819d-1be4-4007-c438-46d5ccb0f3ae",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "user_switch4_clicked",
               "userData": 0
             }
           ]

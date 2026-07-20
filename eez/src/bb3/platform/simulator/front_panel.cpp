@@ -54,7 +54,7 @@ int FrontPanelAppContext::getMainPageId() {
 
 int FrontPanelAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
-    if (action == ACTION_ID_USER_SWITCH_CLICKED) {
+    if (action == ACTION_ID_USER_SWITCH4_CLICKED) {
         return ACTION_ID_SELECT_USER_SWITCH_ACTION;
     }
     return AppContext::getLongTouchActionHook(widgetCursor);

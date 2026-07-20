@@ -217,41 +217,33 @@ void PsuAppContext::stateManagment() {
     }
 
     // handle User Switch 1 from LCD board
-    g_userSwitch1.tick(g_user_sw1);
-    if (g_userSwitch1.isPressed() && mcu::encoder::isButtonPressed()) {
-        scripting::stopScript();
-    }
-    if (g_userSwitch1.isLongPressed()) {
-        action_select_user_switch_action();
-    }
+    g_userSwitch1.tick(g_user_sw2);
     if (g_userSwitch1.isClicked()) {
-        action_user_switch_clicked();
+        action_user_switch1_clicked();
     }
 
     // handle User Switch 2 from LCD board
     g_userSwitch2.tick(g_user_sw2);
     if (g_userSwitch2.isClicked()) {
-        if (getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-            pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
-        } else {
-            popPage();
-        }
+        action_user_switch2_clicked();
     }
 
     // handle User Switch 3 from LCD board
     g_userSwitch3.tick(g_user_sw3);
     if (g_userSwitch3.isClicked()) {
-        if (getActivePageId() != PAGE_ID_DEBUG_INFO) {
-            pushPage(PAGE_ID_DEBUG_INFO);
-        } else {
-            popPage();
-        }
+        action_user_switch3_clicked();
     }
 
     // handle User Switch 4 from LCD board
-    g_userSwitch4.tick(g_user_sw4);
+    g_userSwitch4.tick(g_user_sw1);
+    if (g_userSwitch4.isPressed() && mcu::encoder::isButtonPressed()) {
+        scripting::stopScript();
+    }
+    if (g_userSwitch4.isLongPressed()) {
+        action_select_user_switch_action();
+    }
     if (g_userSwitch4.isClicked()) {
-        goBack();
+        action_user_switch4_clicked();
     }
 
     // turn the screen off if power is down and system is booted

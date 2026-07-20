@@ -928,7 +928,40 @@ void action_edit_animations_duration() {
     startNumericKeypad(0, Value(psu::persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
 }
 
-void action_user_switch_clicked() {
+void action_user_switch1_clicked() {
+    if (getActivePageId() != PAGE_ID_MAIN_MENU) {
+        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION || getActivePageId() == PAGE_ID_DEBUG_INFO) {
+            popPage();
+        }
+        pushPage(PAGE_ID_MAIN_MENU);
+    } else {
+        popPage();
+    }
+}
+
+void action_user_switch2_clicked() {
+    if (getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+        if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_DEBUG_INFO) {
+            popPage();
+        }
+        pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
+    } else {
+        popPage();
+    }
+}
+
+void action_user_switch3_clicked() {
+    if (getActivePageId() != PAGE_ID_DEBUG_INFO) {
+        if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            popPage();
+        }
+        pushPage(PAGE_ID_DEBUG_INFO);
+    } else {
+        popPage();
+    }
+}
+
+void action_user_switch4_clicked() {
 	if (g_shutdownInProgress || psu::persist_conf::devConf.displayState == 0) {
 		return;
 	}
