@@ -217,7 +217,7 @@ void PsuAppContext::stateManagment() {
     }
 
     // handle User Switch 1 from LCD board
-    g_userSwitch1.tick(g_user_sw2);
+    g_userSwitch1.tick(g_user_sw1);
     if (g_userSwitch1.isClicked()) {
         action_user_switch1_clicked();
     }
@@ -235,7 +235,7 @@ void PsuAppContext::stateManagment() {
     }
 
     // handle User Switch 4 from LCD board
-    g_userSwitch4.tick(g_user_sw1);
+    g_userSwitch4.tick(g_user_sw4);
     if (g_userSwitch4.isPressed() && mcu::encoder::isButtonPressed()) {
         scripting::stopScript();
     }
