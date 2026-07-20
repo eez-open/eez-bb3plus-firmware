@@ -12716,7 +12716,7 @@
                 "useStyle": "main_menu_text",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Oswald12",
                 "color": "status_warning"
               },
               "timeline": [],
@@ -13836,7 +13836,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"L\"",
+              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
               "style": {
                 "objID": "5b214c06-1579-459c-b5de-df10fff5ef0a",
                 "useStyle": "main_menu_text",
@@ -13854,7 +13854,7 @@
                   "userData": 0
                 }
               ],
-              "name": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\""
+              "name": ""
             },
             {
               "objID": "3f268c7b-da70-48c5-ca2c-81cd3a7f79fe",
@@ -13865,7 +13865,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"L\"",
+              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
               "style": {
                 "objID": "38ba254d-c504-4103-c544-b0622b8a0ef2",
                 "useStyle": "main_menu_text",
@@ -13875,7 +13875,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "name": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\""
+              "name": ""
             }
           ]
         },
