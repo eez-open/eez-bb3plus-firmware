@@ -184,22 +184,68 @@ uint8_t gsl1680_touch_init(void) {
     return 0;
 }
 
+// Capacitive controller occasionally reports a frame without touch while
+// the finger is still on the screen. Without debounce that splits one tap
+// into two taps at the same position, and the second one lands on the page
+// opened by the first one.
+
+// Number of consecutive frames with touch required to report the press.
+#define TOUCH_PRESS_DEBOUNCE_FRAMES 2
+// Touch must be absent for this long before release is reported.
+#define TOUCH_RELEASE_DEBOUNCE_MS 50
+
 void gsl1680_touch_tick() {
     if (!g_touch_initialized) {
         return;
     }
 
+    static unsigned int pressedFrames;
+    static uint32_t notPressedSinceMs;
+    static bool notPressedPending;
+
     struct touch_point points[MAX_TOUCHES];
     unsigned int count = 0;
 
-    if (/* irq_active && */ gsl_read_touch_data(points, &count) == 0 && count > 0) {
-        g_last_touch_x = points[0].x;
-        g_last_touch_y = points[0].y;
-        g_last_touch_pressed = 1;
+    static uint32_t lastReadOkMs;
+
+    uint32_t tick = eez::millis();
+
+    if (/* irq_active && */ gsl_read_touch_data(points, &count) != 0) {
+        // read error, keep the last state unless errors persist
+        if (!g_last_touch_pressed || tick - lastReadOkMs < TOUCH_RELEASE_DEBOUNCE_MS) {
+            return;
+        }
+        count = 0;
     } else {
-        g_last_touch_x = 0;
-        g_last_touch_y = 0;
-        g_last_touch_pressed = 0;
+        lastReadOkMs = tick;
+    }
+
+    if (count > 0) {
+        notPressedPending = false;
+
+        if (g_last_touch_pressed) {
+            g_last_touch_x = points[0].x;
+            g_last_touch_y = points[0].y;
+        } else if (++pressedFrames >= TOUCH_PRESS_DEBOUNCE_FRAMES) {
+            g_last_touch_x = points[0].x;
+            g_last_touch_y = points[0].y;
+            g_last_touch_pressed = 1;
+        }
+    } else {
+        pressedFrames = 0;
+
+        if (g_last_touch_pressed) {
+            if (!notPressedPending) {
+                // keep reporting the last position until the release is confirmed
+                notPressedPending = true;
+                notPressedSinceMs = tick;
+            } else if (tick - notPressedSinceMs >= TOUCH_RELEASE_DEBOUNCE_MS) {
+                notPressedPending = false;
+                g_last_touch_x = 0;
+                g_last_touch_y = 0;
+                g_last_touch_pressed = 0;
+            }
+        }
     }
 }
 

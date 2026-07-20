@@ -724,13 +724,6 @@ bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
             }
         }
     
-        if (action == ACTION_ID_SHOW_EVENT_QUEUE) {
-            static const uint32_t CONF_SHOW_EVENT_QUEUE_INACTIVITY_TIMESPAN_SINCE_LAST_SHOW_PAGE_MS = 500;
-            if (millis() - m_showPageTime < CONF_SHOW_EVENT_QUEUE_INACTIVITY_TIMESPAN_SINCE_LAST_SHOW_PAGE_MS) {
-                return false;
-            }
-        }
-
         if (action == ACTION_ID_FILE_MANAGER_SELECT_FILE) {
             return file_manager::isSelectFileActionEnabled(widgetCursor.cursor);
         }

@@ -69,6 +69,10 @@ public:
     Page *getPage(int pageId);
     bool isPageOnStack(int pageId);
 
+    uint32_t getShowPageTime() {
+        return m_showPageTime;
+    }
+
     int getNumPagesOnStack() {
         return m_pageNavigationStackPointer + 1;
     }

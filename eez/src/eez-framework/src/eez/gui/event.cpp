@@ -37,6 +37,20 @@
 // takes over the touch before that, the widget doesn't get the touch at all.
 #define CONF_GUI_TOUCH_SCROLL_TOUCH_DOWN_DELAY_MS 100
 
+// Touch that starts this soon after the page has changed, near the position
+// where the previous touch ended, is ignored. It is an accidental double tap
+// (or a touch screen bounce), the user didn't have time to see the new page.
+// Set to 0 to disable.
+#ifndef CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_MS
+#define CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_MS 300
+#endif
+
+// Max. distance in pixels from the previous touch for the touch to be ignored,
+// 0 means that touch is ignored at any position.
+#ifndef CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_RADIUS
+#define CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_RADIUS 50
+#endif
+
 namespace eez {
 namespace gui {
 
@@ -66,9 +80,20 @@ static uint32_t g_pendingTouchDownTimeMs;
 static bool g_touchUpPending;
 static Event g_pendingTouchUpEvent;
 
+// whole touch, from touch down to touch up, is ignored
+static bool g_touchIgnored;
+
+static bool g_lastTouchUpValid;
+static Event g_lastTouchUpEvent;
+
+// processTouchEvent is reentered when the page touched outside is closed
+static int g_processTouchEventDepth;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void processTouchEvent(EventType type, Event &touchEvent);
+static void doProcessTouchEvent(Event &touchEvent);
+static bool isAccidentalTouchDown(const Event &touchEvent);
 static void onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent);
 static void onWidgetDefaultTouch(const WidgetCursor &widgetCursor, Event &touchEvent);
 static void onWidgetTouch(const WidgetCursor &widgetCursor, Event &touchEvent);
@@ -111,7 +136,7 @@ void onTouchEvent(bool pressed, int x, int y, Event &lastEvent) {
 	}
 }
 
-void processTouchEvent(Event &touchEvent) {
+static void doProcessTouchEvent(Event &touchEvent) {
 	if (g_hooks.isEventHandlingDisabled()) {
 		return;
 	}
@@ -158,8 +183,47 @@ void processTouchEvent(Event &touchEvent) {
             }
         } else if (touchEvent.type == EVENT_TYPE_TOUCH_UP) {
             processTouchEvent(EVENT_TYPE_TOUCH_UP, touchEvent);
+            g_lastTouchUpValid = true;
+            g_lastTouchUpEvent = touchEvent;
         }
     }
+}
+
+void processTouchEvent(Event &touchEvent) {
+    g_processTouchEventDepth++;
+    doProcessTouchEvent(touchEvent);
+    g_processTouchEventDepth--;
+}
+
+static bool isPageChangedRecently(AppContext *appContext, uint32_t timeMs) {
+    // also true if the page has changed after the touch has started
+    return appContext && int32_t(timeMs - appContext->getShowPageTime()) < CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_MS;
+}
+
+static bool isAccidentalTouchDown(const Event &touchEvent) {
+    if (CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_MS == 0) {
+        return false;
+    }
+
+    // touch down sent again after the page touched outside is closed
+    if (g_processTouchEventDepth > 1) {
+        return false;
+    }
+
+    if (!g_lastTouchUpValid || int32_t(touchEvent.time - g_lastTouchUpEvent.time) >= CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_MS) {
+        return false;
+    }
+
+    if (CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_RADIUS > 0) {
+        int dx = touchEvent.x - g_lastTouchUpEvent.x;
+        int dy = touchEvent.y - g_lastTouchUpEvent.y;
+        if (dx * dx + dy * dy > CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_RADIUS * CONF_GUI_IGNORE_TOUCH_AFTER_PAGE_CHANGE_RADIUS) {
+            return false;
+        }
+    }
+
+    return isPageChangedRecently(getRootAppContext(), touchEvent.time) ||
+        (g_foundWidgetAtDown.appContext && isPageChangedRecently(g_foundWidgetAtDown.appContext, touchEvent.time));
 }
 
 // List can take over the touch from the widget pressed at touch down only
@@ -212,8 +276,23 @@ static void sendPendingTouchDown() {
 }
 
 static void processTouchEvent(EventType type, Event &touchEvent) {
+    if (type != EVENT_TYPE_TOUCH_DOWN && g_touchIgnored) {
+        return;
+    }
+
     if (type == EVENT_TYPE_TOUCH_DOWN) {
         g_foundWidgetAtDown = findWidget(touchEvent.x, touchEvent.y);
+
+        g_touchIgnored = isAccidentalTouchDown(touchEvent);
+        if (g_touchIgnored) {
+            g_foundWidgetAtDown = 0;
+            g_onTouchFunction = nullptr;
+            g_activeWidget = 0;
+            g_touchDownPending = false;
+            g_touchScrollCaptured = false;
+            return;
+        }
+
         g_onTouchFunction = getWidgetTouchFunction(g_foundWidgetAtDown);
         if (!g_onTouchFunction) {
             g_onTouchFunction = onPageTouch;

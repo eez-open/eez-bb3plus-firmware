@@ -216,4 +216,4 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define EEZ_NEMA_GFX
 #endif
 
-#define MIN_TOUCH_DETECTION_SIZE 120
+#define MIN_TOUCH_DETECTION_SIZE 60
