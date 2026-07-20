@@ -4,7 +4,6 @@
 #include "main.h"
 #include "i2c.h"
 #include "touch-gslX680_311_5_F.h"
-#endif
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -14,7 +13,6 @@
 
 #include "CM5-H7.h"
 
-// touch
 int g_last_touch_x;
 int g_last_touch_y;
 int g_last_touch_pressed;
@@ -22,7 +20,7 @@ EXTRAM_DATA TouchPoint g_touchPoints[NUM_TOUCH_POINTS];
 
 uint32_t g_touch_cnt_rate;
 
-void add_touch_point() {
+static void add_touch_point() {
     static uint32_t cnt;
     cnt++;
     static uint32_t last_tick;
@@ -41,8 +39,6 @@ void add_touch_point() {
     g_touchPoints[0].pressed = g_last_touch_pressed;
     g_touchPoints[0].tick = eez::millis();
 }
-
-#ifdef EEZ_PLATFORM_STM32
 
 bool g_touch_initialized;
 

@@ -12,7 +12,32 @@
 #include "i2c.h"
 #include "ioexp.h"
 
-extern void add_touch_point();
+int g_last_touch_x;
+int g_last_touch_y;
+int g_last_touch_pressed;
+TouchPoint g_touchPoints[NUM_TOUCH_POINTS];
+
+uint32_t g_touch_cnt_rate;
+
+static void add_touch_point() {
+    static uint32_t cnt;
+    cnt++;
+    static uint32_t last_tick;
+    uint32_t tick = eez::millis();
+    if (tick - last_tick >= 1000) {
+        last_tick = tick;
+        g_touch_cnt_rate = cnt;
+        cnt = 0;
+    }
+
+    for (int i = NUM_TOUCH_POINTS - 1; i > 0; i--) {
+        g_touchPoints[i] = g_touchPoints[i-1];
+    }
+    g_touchPoints[0].x = g_last_touch_x;
+    g_touchPoints[0].y = g_last_touch_y;
+    g_touchPoints[0].pressed = g_last_touch_pressed;
+    g_touchPoints[0].tick = eez::millis();
+}
 
 #define GSL1680_ADDRESS 0x40
 
