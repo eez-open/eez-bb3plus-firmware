@@ -6,3 +6,4 @@ mx.scratch
 cm5-raspi/build
 simulator/build
 .cache
+*.pdb

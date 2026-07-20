@@ -14,6 +14,7 @@
 
 #include <assert.h>
 #include <cstddef>
+#include <stdio.h>
 #include <limits.h>
 
 #include <eez/core/debug.h>
@@ -176,6 +177,17 @@ void enumWidget() {
     const Widget *widget = widgetCursor.widget;
 
 	auto widgetState = widgetCursor.currentState;
+
+    // The state of this widget must fit in the state buffer, check it before
+    // it is created.
+    if ((uint8_t *)widgetState + g_widgetStateSizes[widget->type] > (uint8_t *)g_widgetStateStart + GUI_STATE_BUFFER_SIZE) {
+        static bool g_stateBufferOverflowReported = false;
+        if (!g_stateBufferOverflowReported) {
+            g_stateBufferOverflowReported = true;
+            printf("GUI state buffer overflow (size %u)\n", (unsigned)GUI_STATE_BUFFER_SIZE);
+        }
+        return;
+    }
 
 	bool savedIsActiveWidget = g_isActiveWidget;
 	g_isActiveWidget = g_isActiveWidget || widgetCursor == g_activeWidget;

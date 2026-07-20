@@ -537,6 +537,10 @@ void lowPriorityThreadOneIter() {
         if (diffMs < INTERVAL) {
             return;
         }
+
+        // tick is due, don't wait for the message queue to become empty
+        // (e.g. a flow that executes SCPI in a loop would starve the tick)
+        break;
     }
 
     g_lastTickCountMs = millis();

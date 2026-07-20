@@ -112,6 +112,17 @@ void UserWidgetWidgetState::enumChildren() {
         setContext((WidgetCursor &)widgetCursor, widget->context, oldContext, newContext);
     }
 
+    if (g_findCallback && layout) {
+        // updateState is not called when finding a widget, so flowState is the
+        // one from the last render. It is freed and created again whenever the
+        // flow state of the same user widget component is requested with
+        // another layout (e.g. list items with different layouts), so it can
+        // be dangling here. Get it again.
+        widgetCursor.flowState = savedFlowState;
+        getPageAsset(getLayoutId(widgetCursor), widgetCursor);
+        flowState = widgetCursor.flowState;
+    }
+
 	if (g_findCallback == nullptr) {
         savedRefreshed = widgetCursor.refreshed;
         if (repainted) {
