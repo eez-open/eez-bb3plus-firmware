@@ -86,6 +86,10 @@
 
 #include <bb3/sysmcu.h>
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#include <cm5-raspii/touch.h>
+#endif
+
 #define CONF_GUI_ENTERING_STANDBY_PAGE_TIMEOUT_MS 2000
 #define CONF_GUI_STANDBY_PAGE_TIMEOUT_MS 4000
 #define CONF_GUI_DISPLAY_OFF_PAGE_TIMEOUT_MS 2000
@@ -204,6 +208,12 @@ void PsuAppContext::stateManagment() {
         if (!g_isBooted || int32_t(tickCount - m_showPageTime) < CONF_GUI_WELCOME_PAGE_TIMEOUT_MS) {
             return;
         }
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+        // stay on welcome page until touch controller initialization is finished
+        if (!touch_is_init_done()) {
+            return;
+        }
+#endif
     }
 
     // handle User Switch 1 from LCD board

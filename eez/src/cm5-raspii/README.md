@@ -2,7 +2,59 @@
 
 ## Touch
 
-1) Touch I2C, add to `config.txt`: `dtoverlay=i2c-gpio,i2c_gpio_sda=38,i2c_gpio_scl=39,bus=8`
+The GSL1680 touch controller (address `0x40`) and the TCA9554A I/O expander
+share one I2C bus on GPIO38 (SDA) and GPIO39 (SCL). On every start `bb3-plus`
+uploads about 17.7 KB of firmware to the GSL1680 (it is kept in the chip's RAM).
+The bus speed sets how long this takes. The Welcome page stays up until touch
+initialization has finished.
+
+### Hardware I2C at 400 kHz (recommended)
+
+GPIO38/39 can be driven by the RP1 I2C6 controller. No stock `dtparam` sets
+its speed on CM5, so the repository has its own overlay,
+[overlays/bb3-touch-i2c.dts](overlays/bb3-touch-i2c.dts). It enables I2C6 on
+GPIO38/39 at 400 kHz, the GSL1680's maximum.
+
+1) Build and install the overlay:
+
+```bash
+cd eez/src/cm5-raspii/overlays
+dtc -@ -I dts -O dtb -o bb3-touch-i2c.dtbo bb3-touch-i2c.dts
+sudo cp bb3-touch-i2c.dtbo /boot/firmware/overlays/
+```
+
+2) Add to `config.txt` (and remove the `i2c-gpio` line below, if present):
+
+```
+dtoverlay=bb3-touch-i2c
+```
+
+3) Reboot. The bus appears as `/dev/i2c-10`.
+
+The firmware upload should take about 0.4-0.5 s at 400 kHz, compared with
+about 1.6-2 s on the bit-banged bus below. Status: overlay compiles; not yet
+tested on the reference unit.
+
+### Bit-banged I2C (fallback)
+
+Add to `config.txt`: `dtoverlay=i2c-gpio,i2c_gpio_sda=38,i2c_gpio_scl=39,bus=8`
+
+This creates `/dev/i2c-8`. It is a software (GPIO) bus that runs at about
+100 kHz.
+
+### Which bus is used
+
+`bb3-plus` opens `/dev/i2c-10` first and falls back to `/dev/i2c-8`, so it
+works with either configuration. The log shows the bus and the touch init time
+(example output):
+
+```
+I2C: using /dev/i2c-10
+GSL1680 touch initialized successfully in 450 ms
+```
+
+The `bb3-plus` process needs read/write access to the I2C device (on Raspberry
+OS, membership in the `i2c` group).
 
 ## SPI3 (SYSMCU and DIB3)
 
@@ -358,3 +410,7 @@ xauth -f /home/envox/.Xauthority list
     - DIB1_MISO GPIO13
     - DIB1_MOSI GPIO14
     - DIB1_SCK GPIO15
+
+- Touch I2C (GSL1680, TCA9554A)
+    - SDA GPIO38
+    - SCL GPIO39

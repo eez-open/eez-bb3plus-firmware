@@ -37,8 +37,12 @@ ontime::Counter g_mcuCounter(ontime::ON_TIME_COUNTER_MCU);
 ontime::Counter g_moduleCounters[] = {
     ontime::Counter(ontime::ON_TIME_COUNTER_SLOT1),
     ontime::Counter(ontime::ON_TIME_COUNTER_SLOT2),
-    ontime::Counter(ontime::ON_TIME_COUNTER_SLOT3)
+    ontime::Counter(ontime::ON_TIME_COUNTER_SLOT3),
+    ontime::Counter(ontime::ON_TIME_COUNTER_SLOT4),
+    ontime::Counter(ontime::ON_TIME_COUNTER_SLOT5)
 };
+
+static_assert(sizeof(g_moduleCounters) / sizeof(g_moduleCounters[0]) == NUM_SLOTS, "g_moduleCounters must have NUM_SLOTS entries");
 
 void counterToString(char *str, size_t count, uint32_t counterTime) {
     if (counterTime >= 24 * 60) {

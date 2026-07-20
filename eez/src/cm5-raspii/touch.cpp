@@ -58,6 +58,7 @@ struct touch_point {
 };
 
 bool g_touch_initialized = false;
+static bool g_touch_init_done = false;
 
 static int gsl_write(uint8_t reg, const uint8_t *data, size_t length) {
     return i2c_write_register(GSL1680_ADDRESS, reg, data, length) ? 0 : -1;
@@ -172,13 +173,14 @@ uint8_t gsl1680_touch_init(void) {
     osDelay(20);
 
     fprintf(stderr, "initializing GSL1680 at 0x%02x\n", GSL1680_ADDRESS);
+    uint32_t start = eez::millis();
     if (gsl_init() < 0) {
         fprintf(stderr, "GSL1680 init failed\n");
         return 1;
     }
 
     g_touch_initialized = true;
-    fprintf(stderr, "GSL1680 touch initialized successfully\n");
+    fprintf(stderr, "GSL1680 touch initialized successfully in %u ms\n", (unsigned)(eez::millis() - start));
     return 0;
 }
 
@@ -215,6 +217,11 @@ extern "C" void eez_custom_touch_measure_callback(int *x, int *y, int *pressed) 
 
 static void StartAuxTask(void *) {
     gsl1680_touch_init();
+    g_touch_init_done = true;
+}
+
+bool touch_is_init_done() {
+    return g_touch_init_done;
 }
 
 void touch_init() {

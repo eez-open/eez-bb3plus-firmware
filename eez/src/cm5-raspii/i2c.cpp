@@ -16,7 +16,8 @@
 
 #include "i2c.h"
 
-#define I2C_DEVICE "/dev/i2c-8"
+// hardware I2C (RP1 I2C6, overlays/bb3-touch-i2c.dts), fallback to bit-banged i2c-gpio bus
+static const char *I2C_DEVICES[] = { "/dev/i2c-10", "/dev/i2c-8" };
 #define I2C_MAX_WRITE_LENGTH 128U
 
 static std::mutex g_openMutex;
@@ -28,9 +29,16 @@ bool i2c_open() {
 		return true;
 	}
 
-	int fd = open(I2C_DEVICE, O_RDWR | O_CLOEXEC);
+	int fd = -1;
+	for (const char *device : I2C_DEVICES) {
+		fd = open(device, O_RDWR | O_CLOEXEC);
+		if (fd >= 0) {
+			fprintf(stderr, "I2C: using %s\n", device);
+			break;
+		}
+		fprintf(stderr, "I2C: cannot open %s: %s\n", device, strerror(errno));
+	}
 	if (fd < 0) {
-		fprintf(stderr, "I2C: cannot open %s: %s\n", I2C_DEVICE, strerror(errno));
 		return false;
 	}
 
