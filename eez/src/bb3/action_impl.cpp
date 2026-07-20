@@ -930,10 +930,14 @@ void action_edit_animations_duration() {
 
 void action_user_switch1_clicked() {
     if (getActivePageId() != PAGE_ID_MAIN_MENU) {
-        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION || getActivePageId() == PAGE_ID_DEBUG_INFO) {
-            popPage();
+        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION && getActivePageId() != PAGE_ID_DEBUG_INFO) {
+            goBack();
+        } else {
+            if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION || getActivePageId() == PAGE_ID_DEBUG_INFO) {
+                popPage();
+            }
+            pushPage(PAGE_ID_MAIN_MENU);
         }
-        pushPage(PAGE_ID_MAIN_MENU);
     } else {
         popPage();
     }
@@ -941,10 +945,14 @@ void action_user_switch1_clicked() {
 
 void action_user_switch2_clicked() {
     if (getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-        if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_DEBUG_INFO) {
-            popPage();
+        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_MAIN_MENU && getActivePageId() != PAGE_ID_DEBUG_INFO) {
+            goBack();
+        } else {
+            if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_DEBUG_INFO) {
+                popPage();
+            }
+            pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
         }
-        pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
     } else {
         popPage();
     }
@@ -952,10 +960,14 @@ void action_user_switch2_clicked() {
 
 void action_user_switch3_clicked() {
     if (getActivePageId() != PAGE_ID_DEBUG_INFO) {
-        if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-            popPage();
+        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_MAIN_MENU && getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            goBack();
+        } else {
+            if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+                popPage();
+            }
+            pushPage(PAGE_ID_DEBUG_INFO);
         }
-        pushPage(PAGE_ID_DEBUG_INFO);
     } else {
         popPage();
     }
