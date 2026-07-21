@@ -355,6 +355,13 @@ static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link)
     put_channel_field(writer, BB3P_FIELD_TAG_POWER_U_MON_DAC, &u_mon_dac, sizeof(u_mon_dac));
     put_channel_field(writer, BB3P_FIELD_TAG_POWER_I_MON_DAC, &i_mon_dac, sizeof(i_mon_dac));
 
+    // DAC values as set by dac_tick() (they follow the ramp/waveform), BB3+
+    // uses them to update U set and I set.
+    uint32_t u_set_dac = global_vars.u_dac;
+    uint32_t i_set_dac = global_vars.i_dac;
+    put_channel_field(writer, BB3P_FIELD_TAG_POWER_U_SET_DAC, &u_set_dac, sizeof(u_set_dac));
+    put_channel_field(writer, BB3P_FIELD_TAG_POWER_I_SET_DAC, &i_set_dac, sizeof(i_set_dac));
+
     put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
     // transfer rate of the link this frame is sent over
     put_field(writer, BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
