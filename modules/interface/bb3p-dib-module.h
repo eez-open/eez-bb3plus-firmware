@@ -37,6 +37,13 @@ All predefined BB3+ field tags.
    Each U_mon, I_mon value data size (16bit, 24bit, 32bit, signed/usigned) depends on DIB Module.
 */
 #define BB3P_FIELD_TAG_POWER_ADC_VALUES 1008
+/*
+   DAC values currently set by the module, sent by the module (uint32_t, raw DAC code, same scale as
+   OutputValue value_dac). They differ from the last U_OUTPUT/I_OUTPUT value when the module executes a
+   RAMP or WAVEFORM, so BB3+ uses them to update U set and I set while a ramp/waveform is active.
+*/
+#define BB3P_FIELD_TAG_POWER_U_SET_DAC 1009 /* uint32_t */
+#define BB3P_FIELD_TAG_POWER_I_SET_DAC 1010 /* uint32_t */
 
 /*
     Diagnostic fields, sent by the module.
