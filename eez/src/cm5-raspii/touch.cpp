@@ -14,6 +14,12 @@
 
 extern void add_touch_point();
 
+namespace eez {
+namespace gui {
+bool isTouchScrollDragging();
+}
+}
+
 #define GSL1680_ADDRESS 0x40
 
 #define GSL_TOUCH_DATA_REG 0x80
@@ -168,6 +174,10 @@ uint8_t gsl1680_touch_init(void) {
 #define TOUCH_PRESS_DEBOUNCE_FRAMES 2
 // Touch must be absent for this long before release is reported.
 #define TOUCH_RELEASE_DEBOUNCE_MS 50
+// While a list is dragged, release is reported without the debounce delay,
+// otherwise the list would stop for TOUCH_RELEASE_DEBOUNCE_MS after the finger
+// is lifted and then suddenly continue. Splitting the touch is harmless here:
+// touch down catches the list which is still moving.
 
 void gsl1680_touch_tick() {
     if (!g_touch_initialized) {
@@ -210,7 +220,12 @@ void gsl1680_touch_tick() {
         pressedFrames = 0;
 
         if (g_last_touch_pressed) {
-            if (!notPressedPending) {
+            if (eez::gui::isTouchScrollDragging()) {
+                notPressedPending = false;
+                g_last_touch_x = 0;
+                g_last_touch_y = 0;
+                g_last_touch_pressed = 0;
+            } else if (!notPressedPending) {
                 // keep reporting the last position until the release is confirmed
                 notPressedPending = true;
                 notPressedSinceMs = tick;

@@ -371,8 +371,9 @@ static const int TOUCH_SCROLL_DRAG_THRESHOLD = 12;
 // before it stops (then it is moved to the nearest item).
 static const float TOUCH_SCROLL_FLING_DISTANCE_FACTOR = 325.0f;
 
-// After the finger is lifted the list moves to its rest position along an
-// ease-out cubic curve, which ends with zero velocity at the given duration
+// After the finger is lifted the list moves to its rest position along a
+// cubic Hermite curve, which starts with the finger velocity (so the list
+// doesn't jump at release) and ends with zero velocity at the given duration
 // (unlike an exponential curve, it doesn't creep pixel by pixel at the end).
 // Durations are in ms.
 static const float TOUCH_SCROLL_MIN_FLING_DURATION = 300.0f;
@@ -449,6 +450,7 @@ struct TouchScroll {
     float animationStart;
     float animationTarget;
     float animationDuration;
+    float animationVelocity; // initial velocity in px per animation duration
 
     bool seen;          // list was rendered since the last tick
 };
@@ -550,6 +552,11 @@ static void resetTouchScrollSamples() {
 
 static void addTouchScrollSample(const Event &touchEvent) {
     auto &ts = g_touchScroll;
+    if (ts.numSamples > 0 && ts.samples[ts.numSamples - 1].position == getAxisPosition(touchEvent)) {
+        // Touch move event with unchanged position is resent periodically while
+        // the finger is held still, keep the time when the finger stopped.
+        return;
+    }
     if (ts.numSamples == TOUCH_SCROLL_MAX_SAMPLES) {
         for (int i = 1; i < TOUCH_SCROLL_MAX_SAMPLES; i++) {
             ts.samples[i - 1] = ts.samples[i];
@@ -639,7 +646,7 @@ static void startTouchScrollAnimation(float velocity) {
 
     float duration;
     if (isFling && distance * velocity > 0) {
-        // ease-out cubic starts with velocity 3 * distance / duration,
+        // with initial velocity 3 * distance / duration the curve is ease-out cubic,
         // choose duration so that it continues with the finger velocity
         duration = 3.0f * distance / velocity;
         if (duration < TOUCH_SCROLL_MIN_FLING_DURATION) {
@@ -662,6 +669,16 @@ static void startTouchScrollAnimation(float velocity) {
     ts.animationStart = ts.scroll;
     ts.animationTarget = target;
     ts.animationDuration = duration;
+    // Continue with the finger velocity, but not faster than ease-out cubic,
+    // otherwise the list would overshoot the target. If the finger moved away
+    // from the target (e.g. while rubber banding), start from zero velocity.
+    float animationVelocity = velocity * duration;
+    if (distance * animationVelocity <= 0) {
+        animationVelocity = 0;
+    } else if (fabsf(animationVelocity) > 3.0f * fabsf(distance)) {
+        animationVelocity = 3.0f * distance;
+    }
+    ts.animationVelocity = animationVelocity;
     ts.phase = TOUCH_SCROLL_ANIMATING;
 
     if (fabsf(distance) < 0.5f) {
@@ -890,6 +907,10 @@ bool isTouchScrollPending() {
     return g_touchScroll.phase == TOUCH_SCROLL_PENDING;
 }
 
+bool isTouchScrollDragging() {
+    return g_touchScroll.phase == TOUCH_SCROLL_DRAGGING;
+}
+
 const WidgetCursor &getTouchScrollList() {
     return g_touchScroll.list;
 }
@@ -913,8 +934,12 @@ void touchScrollTick() {
         if (t >= 1.0f) {
             finishTouchScrollAnimation();
         } else {
-            float k = 1.0f - t;
-            setTouchScroll(ts.animationTarget - (ts.animationTarget - ts.animationStart) * k * k * k);
+            // cubic Hermite with start velocity animationVelocity and end velocity 0
+            float t2 = t * t;
+            float t3 = t2 * t;
+            float h10 = t3 - 2.0f * t2 + t;
+            float h01 = 3.0f * t2 - 2.0f * t3;
+            setTouchScroll(ts.animationStart + ts.animationVelocity * h10 + (ts.animationTarget - ts.animationStart) * h01);
         }
     }
 }

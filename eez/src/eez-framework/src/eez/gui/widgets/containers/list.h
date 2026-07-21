@@ -84,6 +84,10 @@ void touchScrollEnd();
 // Finger is down on a scrollable list, but hasn't moved far enough yet to start the scroll.
 bool isTouchScrollPending();
 
+// List is dragged with a finger. Touch driver can report the release without
+// debounce delay, so the list continues to move as soon as the finger is lifted.
+bool isTouchScrollDragging();
+
 const WidgetCursor &getTouchScrollList();
 
 // Called once per frame.
