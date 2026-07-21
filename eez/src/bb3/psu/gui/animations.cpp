@@ -29,6 +29,8 @@
 
 static const Rect g_displayRect = { 0, 0, 800, 480 };
 
+static const Rect g_displayRectOut = { 0, -480, 800, 480 };
+
 static const Rect g_workingAreaRectTop = { 0, -424, 800, 424 };
 //static const Rect g_workingAreaRectBottom = { 0, 424, 800, 424 };
 static const Rect g_workingAreaRectLeft = { -800, 0, 800, 424 };
@@ -53,9 +55,10 @@ const Rect g_workingAreaRect = { 0, 0, 800, 424 };
 void animateSlideUp() {
     int i = 0;
 
-    g_animRects[i++] = { BUFFER_OLD, g_workingAreaRect, g_workingAreaRectTop, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    // g_animRects[i++] = { BUFFER_OLD, g_workingAreaRect, g_workingAreaRectTop, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    // g_animRects[i++] = { BUFFER_OLD, g_statusLineRect, g_statusLineRectBottom, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    g_animRects[i++] = { BUFFER_OLD, g_statusLineRect, g_statusLineRectBottom, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    g_animRects[i++] = { BUFFER_OLD, g_displayRect, g_displayRectOut, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
     animateRects(&g_psuAppContext, BUFFER_NEW, i);
 }
@@ -63,9 +66,10 @@ void animateSlideUp() {
 void animateSlideDown() {
     int i = 0;
 
-    g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectTop, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    //g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectTop, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    //g_animRects[i++] = { BUFFER_NEW, g_statusLineRectBottom, g_statusLineRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    g_animRects[i++] = { BUFFER_NEW, g_statusLineRectBottom, g_statusLineRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+    g_animRects[i++] = { BUFFER_NEW, g_displayRectOut, g_displayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
     animateRects(&g_psuAppContext, BUFFER_OLD, i);
 }

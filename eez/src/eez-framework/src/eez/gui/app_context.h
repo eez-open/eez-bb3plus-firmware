@@ -125,6 +125,7 @@ protected:
 
     virtual void onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack);
     virtual void onBeforePushPage(int pageId);
+    virtual void onBeforeShowPage(int pageId);
 
     void doShowPage(int index, Page *page, int previousPageId, bool activePageIsFromStack, bool previousPageIsStillOnStack);
     void setPage(int pageId);

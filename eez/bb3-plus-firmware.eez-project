@@ -12618,13 +12618,12 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0020\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "daccf363-e5b4-4d9e-9682-8f3552fbbb7d",
                 "useStyle": "main_menu_text_disabled",
                 "conditionalStyles": [],
-                "childStyles": [],
-                "font": "MainMenuImages"
+                "childStyles": []
               },
               "timeline": [],
               "eventHandlers": []
@@ -12657,7 +12656,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "74333634-b134-4ae8-8a9c-c7f6fc5008f1",
                     "useStyle": "main_menu_text",
@@ -12684,7 +12683,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "1daa4a5b-027e-4aab-9844-2feb27d3d7ab",
                     "useStyle": "main_menu_text",
@@ -12712,7 +12711,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "a6b2da2d-f908-44b6-acb8-e4ec4282de96",
                     "useStyle": "main_menu_text",
@@ -12739,7 +12738,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "1d42665e-c526-40b6-e438-a1d67cdc6901",
                     "useStyle": "main_menu_text_disabled",
@@ -12758,7 +12757,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "7d811090-3d55-43af-ddb3-fb8407a4e726",
                     "useStyle": "main_menu_text_disabled",
@@ -12777,7 +12776,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
                   "style": {
                     "objID": "188fc021-ac15-475a-ec17-3c0fcd98d13b",
                     "useStyle": "main_menu_text_disabled",
@@ -12798,7 +12797,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "0e9db0c8-e046-4d77-cd46-6fc33920210d",
                 "useStyle": "main_menu_text_disabled",
@@ -12817,7 +12816,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "5578db41-96e7-40fe-a7e5-26817eaf31bb",
                 "useStyle": "main_menu_text_disabled",
@@ -12836,7 +12835,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "7a0bbf34-1f0c-48fe-f087-4bf79cfd6337",
                 "useStyle": "main_menu_text_disabled",
@@ -12855,7 +12854,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "4ad26fd0-d78f-49f9-fa57-41246c4fefe0",
                 "useStyle": "main_menu_text_disabled",
@@ -12874,7 +12873,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
               "style": {
                 "objID": "d4a6cd89-c4c0-4cae-e431-a149618d5006",
                 "useStyle": "main_menu_text_disabled",
@@ -12914,7 +12913,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "1d14e474-d578-4e26-f242-d44586cb43a1",
                 "useStyle": "main_menu_text_disabled",
@@ -12952,7 +12951,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
                   "style": {
                     "objID": "4c68c967-fe67-4f9d-80df-d72625cc8437",
                     "useStyle": "main_menu_text_disabled",
@@ -12971,7 +12970,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
                   "style": {
                     "objID": "2103de30-d008-4cf5-ae51-9b1c7ad66a75",
                     "useStyle": "main_menu_text",
@@ -13000,7 +12999,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "49bfc2c7-07ee-485b-9f8f-e0366e30f74e",
                 "useStyle": "main_menu_text_disabled",
@@ -13019,7 +13018,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "a1bedbf8-d9fc-440f-e352-9067d5ce7f13",
                 "useStyle": "main_menu_text_disabled",
@@ -13038,7 +13037,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "f0d3bf51-77fc-450d-f82f-086f9fa29579",
                 "useStyle": "main_menu_text_disabled",
@@ -13057,7 +13056,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "bab5cd0f-f240-41a2-c037-72921ae72354",
                 "useStyle": "main_menu_text_disabled",
@@ -13076,7 +13075,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
               "style": {
                 "objID": "3ba1b822-f3c1-4246-926c-e4e522cd7509",
                 "useStyle": "main_menu_text_disabled",
@@ -13116,7 +13115,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "1c214a8f-d6b4-4922-b300-ded92fb995c6",
                 "useStyle": "main_menu_text_disabled",
@@ -13162,7 +13161,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
                   "style": {
                     "objID": "d11ce6b4-7a6a-472b-c6f9-5fb9d0e04a3d",
                     "useStyle": "main_menu_text",
@@ -13181,7 +13180,7 @@
                   "height": 128,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
                   "style": {
                     "objID": "b7ab3678-b138-4cf2-b393-841cb4528754",
                     "useStyle": "main_menu_text",
@@ -13203,7 +13202,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "f878442d-b63e-41bc-9c12-580862b3f25a",
                 "useStyle": "main_menu_text_disabled",
@@ -13222,7 +13221,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "f5d8a47b-ebe8-41b2-d3bf-0371918b6c78",
                 "useStyle": "main_menu_text_disabled",
@@ -13241,7 +13240,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "39d5229a-766f-45d3-bf2f-963c8b332358",
                 "useStyle": "main_menu_text_disabled",
@@ -13260,7 +13259,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "00832159-9d81-4deb-f9bb-ea1dd3e84cd2",
                 "useStyle": "main_menu_text",
@@ -13287,7 +13286,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
               "style": {
                 "objID": "24b05a36-7f57-48ec-be96-865e4d7c3cc8",
                 "useStyle": "main_menu_text",
@@ -13335,7 +13334,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "92fd7f6a-f74a-4e3a-cfb7-7f62dac04325",
                 "useStyle": "main_menu_text_disabled",
@@ -13354,7 +13353,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "6a59f587-c65b-4c64-f707-a124d931b46c",
                 "useStyle": "main_menu_text",
@@ -13381,7 +13380,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "2f992859-61ee-4d09-8a0b-28feea9b60cb",
                 "useStyle": "main_menu_text_disabled",
@@ -13400,7 +13399,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "720db346-3b16-4da3-ce66-b97ae00387bc",
                 "useStyle": "main_menu_text_disabled",
@@ -13419,7 +13418,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "e2ae45fa-a5ec-4883-d5f7-816fd44b5b8d",
                 "useStyle": "main_menu_text_disabled",
@@ -13438,7 +13437,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "80030fee-7bb0-450d-fed4-1eb5f88ff7dc",
                 "useStyle": "main_menu_text",
@@ -13465,7 +13464,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
               "style": {
                 "objID": "0d6d096a-44fe-43d8-9f75-6fd7f6580f4a",
                 "useStyle": "main_menu_text_disabled",
@@ -13486,7 +13485,7 @@
           "height": 128,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"<font name='Oswald14'>\\u00c2</font>\\n\\nFunc. Gen.\"",
+          "data": "\"<font name='MainMenuImages'>\\u0025</font>\\n\\nFunc. Gen.\"",
           "style": {
             "objID": "569159d8-ba6e-45f3-9a9e-47902e88a58f",
             "useStyle": "main_menu_text",
@@ -13532,7 +13531,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>6</font>\\n\\nMain View\"",
+              "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
               "style": {
                 "objID": "09194e7a-32c3-42b6-e4fb-0409c5c767cb",
                 "useStyle": "main_menu_text_disabled",
@@ -13552,7 +13551,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>6</font>\\n\\nMain View\"",
+              "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
               "style": {
                 "objID": "cb113766-d58c-4310-e9f8-dd70c6845c0a",
                 "useStyle": "main_menu_text",
@@ -13601,7 +13600,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\\\</font>\\n\\nLock/Unlock\"",
+              "data": "\"<font name='MainMenuImages'>\\u0028</font>\\n\\nLock/Unlock\"",
               "style": {
                 "objID": "ec7c8bee-a39a-4792-da7c-5eac2c7b4f0e",
                 "useStyle": "main_menu_text",
@@ -13628,7 +13627,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
+              "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nLock/Unlock\"",
               "style": {
                 "objID": "5b214c06-1579-459c-b5de-df10fff5ef0a",
                 "useStyle": "main_menu_text",
@@ -13657,7 +13656,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
+              "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nLock/Unlock\"",
               "style": {
                 "objID": "38ba254d-c504-4103-c544-b0622b8a0ef2",
                 "useStyle": "main_menu_text",
@@ -13707,7 +13706,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
+              "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
               "style": {
                 "objID": "8f49552e-1834-4381-f420-960a96ea76d8",
                 "useStyle": "main_menu_text",
@@ -13726,7 +13725,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
+              "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
               "style": {
                 "objID": "c4b9777e-ba5a-4d55-b9c0-26f6c70c703b",
                 "useStyle": "main_menu_text",
@@ -13775,7 +13774,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>x</font>\\n\\nEvents\"",
+              "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
               "visible": "",
               "style": {
                 "objID": "113671dc-2163-4d6c-d5fb-e63f9ecfc270",
@@ -13796,7 +13795,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>x</font>\\n\\nEvents\"",
+              "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
               "visible": "",
               "style": {
                 "objID": "aefd4b0a-8646-4d3f-cca3-0aec51cd0b16",
@@ -13817,7 +13816,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>x</font>\\n\\nEvents\"",
+              "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
               "visible": "",
               "style": {
                 "objID": "1de5a2cf-a0aa-46b3-c394-d556becc07fa",
@@ -13838,7 +13837,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>x</font>\\n\\nEvents\"",
+              "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
               "style": {
                 "objID": "ed673465-8e81-47d4-ec26-8a2cdf40f7b1",
                 "useStyle": "main_menu_text",
@@ -13859,7 +13858,7 @@
               "height": 128,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='Heydings14'>x</font>\\n\\nEvents\"",
+              "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
               "style": {
                 "objID": "9043b350-bf68-4846-8a2e-40d18258c1d0",
                 "useStyle": "main_menu_text",
@@ -13883,10 +13882,10 @@
           "height": 128,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"Q\"",
+          "data": "\"<font name='MainMenuImages'>\\u002B</font>\\n\\nShutdown\"",
           "style": {
             "objID": "7a3c6a83-7b63-4501-f50b-299af830b963",
-            "useStyle": "main_menu_icon",
+            "useStyle": "main_menu_text",
             "conditionalStyles": [],
             "childStyles": []
           },
@@ -85454,14 +85453,6 @@
       "focusBackgroundColor": "action_color"
     },
     {
-      "objID": "92f02ca0-cc04-44b4-fd85-093dd065556f",
-      "name": "main_menu_icon",
-      "useStyle": "main_menu_text",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Heydings14"
-    },
-    {
       "objID": "c342c962-f000-403d-ce2c-dc890377c93e",
       "name": "main_menu_text_disabled",
       "useStyle": "main_menu_text",
@@ -112177,20 +112168,6 @@
       "descent": 0,
       "glyphs": [
         {
-          "objID": "14092e01-0213-6eaa-acb0-1d5f1ed4c4f4",
-          "encoding": 32,
-          "x": 0,
-          "y": 0,
-          "width": 48,
-          "height": 48,
-          "dx": 48,
-          "glyphBitmap": {
-            "width": 48,
-            "height": 48,
-            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f7fbfcfffffffffcfbf7f3f000000000000000000000000000000000000000000000000000000000000000000309fefffffffffffffffffffffffffef9f300000000000000000000000000000000000000000000000000000000030bfffffffffffffffffffffffffffffffffffffbf30000000000000000000000000000000000000000000000000108fffffffffffffffffffffffffffffffffffffffffffff8f1000000000000000000000000000000000000000000030cfffffffffffffffffffffffffffffffffffffffffffffffffcf300000000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffef30000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef3000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef300000000000000000000000000010cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf1000000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3000000000000000000000bfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbf00000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff300000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa00000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef0000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb0000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000000f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa0000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc00000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9000000000000000000000000010d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff02000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff030000000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffff0300000000000000000000000000000000000000030d0ffffffffffffffffffffffffffffffffffffffffffffffffd0300000000000000000000000000000000000000000001090ffffffffffffffffffffffffffffffffffffffffffff900000000000000000000000000000000000000000000000000030c0ffffffffffffffffffffffffffffffffffffc0300000000000000000000000000000000000000000000000000000000030a0f0fffffffffffffffffffffffff0a0300000000000000000000000000000000000000000000000000000000000000000004080c0d0ffffffffd0b08040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          }
-        },
-        {
           "objID": "ad088aa4-edbb-600e-99d5-11fc7f4e19fd",
           "encoding": 33,
           "x": 0,
@@ -112201,7 +112178,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff700000000000000000000000000000000000000000000000000000000000000000000070ffffcf000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000000109faf10000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000010cfffffa0000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000000000000afffffffa0000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000009ffffffff010000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000060fffffff03000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000040ffffffff600000000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000030efffffff70000000000000ffffff000000000000ffffff0000000000000000000000109faf20000000000000000010dfffffffa000000000000000ffffff000000000000ffffff0000000000000000000010cfffffef3000000000000000cfffffffd00000000000000000ffffff000000000000ffffff000000000000000000009fffffffffef5000000000009fffffffd0100000000000000000ffffff000000000000ffffff00000000000000000070ffffffffffffff6000000080fffffff030000000000000000000ffffff000000000000ffffff000000000000000040ffffffffd0ffffffff9f0060ffffffff4000000000000000000000ffffff000000000000ffffff0000000000000020efffffff7000a0ffffffffafefffffff600000000000000000000000ffffff000000000000ffffff00000000000010cfffffffa000000070ffffffffffffff90000000000000000000000000ffffff000000000000ffffff0000000000009fffffffd0100000000060f0ffffffffb000000000000000000000000000ffffff000000000000ffffff000000000070fffffff02000000000000030f0ffffd01000000000000000000000000000ffffff000000000000ffffff0000000040ffffffff40000000000000000020b0a0100000000000000000000000000000ffffff000000000000ffffff00000020efffffff70000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffffa000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffd01000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff00000010b0a0100000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000d0ffff7f000000000000000000000000000000000000000000000000000000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f7fbfcfffffffffcfbf7f3f000000000000000000000000000000000000000000000000000000000000000000309fefffffffffffffffffffffffffef9f300000000000000000000000000000000000000000000000000000000030bfffffffffffffffffffffffffffffffffffffbf30000000000000000000000000000000000000000000000000108fffffffffffffffffffffffffffffffffffffffffffff8f1000000000000000000000000000000000000000000030cfffffffffffffffffffffffffffffffffffffffffffffffffcf300000000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffef30000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef3000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef300000000000000000000000000010cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf1000000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3000000000000000000000bfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbf00000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff300000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa00000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef0000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb0000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000000f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa0000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc00000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9000000000000000000000000010d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff02000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff030000000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffff0300000000000000000000000000000000000000030d0ffffffffffffffffffffffffffffffffffffffffffffffffd0300000000000000000000000000000000000000000001090ffffffffffffffffffffffffffffffffffffffffffff900000000000000000000000000000000000000000000000000030c0ffffffffffffffffffffffffffffffffffffc0300000000000000000000000000000000000000000000000000000000030a0f0fffffffffffffffffffffffff0a0300000000000000000000000000000000000000000000000000000000000000000004080c0d0ffffffffd0b08040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112215,7 +112192,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f0000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf00000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff800000000000000000000000000000cfffff80000000000000000000000000000000000000000000000000000070ffffcf0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7fffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffff80808080808080808080808080808080808080808080808080808080ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000d0ffff6f10000000000000000000000000000000000000000000000000007fffffd0000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffd080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff700000000000000000000000000000000000000000000000000000000000000000000070ffffcf000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000000109faf10000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000010cfffffa0000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000000000000afffffffa0000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000009ffffffff010000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000060fffffff03000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000040ffffffff600000000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000030efffffff70000000000000ffffff000000000000ffffff0000000000000000000000109faf20000000000000000010dfffffffa000000000000000ffffff000000000000ffffff0000000000000000000010cfffffef3000000000000000cfffffffd00000000000000000ffffff000000000000ffffff000000000000000000009fffffffffef5000000000009fffffffd0100000000000000000ffffff000000000000ffffff00000000000000000070ffffffffffffff6000000080fffffff030000000000000000000ffffff000000000000ffffff000000000000000040ffffffffd0ffffffff9f0060ffffffff4000000000000000000000ffffff000000000000ffffff0000000000000020efffffff7000a0ffffffffafefffffff600000000000000000000000ffffff000000000000ffffff00000000000010cfffffffa000000070ffffffffffffff90000000000000000000000000ffffff000000000000ffffff0000000000009fffffffd0100000000060f0ffffffffb000000000000000000000000000ffffff000000000000ffffff000000000070fffffff02000000000000030f0ffffd01000000000000000000000000000ffffff000000000000ffffff0000000040ffffffff40000000000000000020b0a0100000000000000000000000000000ffffff000000000000ffffff00000020efffffff70000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffffa000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffd01000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff00000010b0a0100000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000d0ffff7f000000000000000000000000000000000000000000000000000000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112229,7 +112206,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000108fdfffffffffffffffffffffffffdf7f0000000000000000000000000000000000000000000000000000000000000090ffffffffffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000efffffffffffffffffffffffffffffffffffef3000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffff60000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf7f00000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffc0b08080b0c0ffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffaf50100000000000001050bfffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffbf4000000000000000000000000040bfffffffffffffff000000000000ffffffffffffffffffffffffffffffffffff9f000000000000b0ffffdf5000000000009fffffffffffff000000000000ffffffffffffffffffffffffffffffffff6000000010000000a0ffffff4000000000000060ffffffffff000000000000ffffffffffffffffffffffffffffffff9f000020cfa000000080ffffff000000109f1000009fffffffff000000000000ffffffffffffffffffffffffffffffbf000010efffff4000006fffffcf0000009fffef200000bfffffff000000000000ffffffffffffffffffffffffffffff400000c0ffffffdf87ffffffffffff7f50ffffffcf000040ffffff000000000000ffffffffffffffffffffffffffffaf00000010c0fffffffffffffffffffffffcffffffc0100000bfffff000000000000ffffffffffffffffffffffffffff4f000000000070f9fffffffffffffffffffffff060000000004fffff000000000000ffffffffffffffffffffffffffff10000000000080ffffffffd09080d0ffffffff88000000000010ffff000000000000ffffffffffffffffffffffffffbf000040200000ffffffff500000000060ffffffff000000000000bfff000000000000ffffffffffffffffffffffffffaf0000dfffefc3ffffffd0000000000000d0ffffff6f5f7fbf0000afff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffffaf0000d0c08088ffffffcf000000000000cfffffffa0c0f0e00000afff000000000000ffffffffffffffffffffffffffbf000000000000ffffffff500000000060ffffffff000000100000bfff000000000000ffffffffffffffffffffffffffff0f000000000080ffffffffcf8f7fcfffffffff8000000000000fffff000000000000ffffffffffffffffffffffffffff4f0000000030cfffffffffffffffffffffffff8f10000000004fffff000000000000ffffffffffffffffffffffffffffbf0000007fffffffffffffffffffffffffffffffdf40000000bfffff000000000000ffffffffffffffffffffffffffffff3f0000d0ffffff8080ffffffffffff80c0ffffffd000003fffffff000000000000ffffffffffffffffffffffffffffffbf000020f0ffd0000000b8ffffa0000020f0fff0100000d0ffffff000000000000ffffffffffffffffffffffffffffffff9f000010d030000000cfffffa000000070d01000009fffffffff000000000000ffffffffffffffffffffffffffffffffff5f00000000000000ffffffcf000000000000005fffffffffff000000000000f0ffffffffffffffffffffffffffffffffff9f000000000030e0ffffe00000000000009fffffffffffe000000000000080ffffffffffffffffffffffffffffffffffffbf3f0000000000000000000000003fd0ffffffffffff800000000000000090e0ffffffffffffffffffffffffffffffffffffbf4f0f0000000000000f4fbfffffffffffffe08000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f0000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf00000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff800000000000000000000000000000cfffff80000000000000000000000000000000000000000000000000000070ffffcf0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7fffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffff80808080808080808080808080808080808080808080808080808080ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000d0ffff6f10000000000000000000000000000000000000000000000000007fffffd0000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffd080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112243,7 +112220,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f3f4f7f7f4f3f3f000000000000000000000000000000000000000000000000000000000000000000000000307fcfffffffffffffffffffffcf7f300000000000000000000000000000000000000000000000000000000000005fdfffffffffffffffffffffffffffffffffdf5f000000000000000000000000000000000000000000000000000050dfffffffffffffc0c0b08080b0c0c0ffffffffffffdf400000000000000000000000000000000000000000000010bffffffffff0a0501000000000000000001050a0f0ffffffffbf100000000000000000000000000000000000000030cffffffff0801000000000000000000000000000001080f0ffffffcf30000000000000000000000000000000000040efffffff80100000000000000000000000000000000000001090ffffffef4000000000000000000000000000000040fffffff0500000000000000000000000000000000000000000000050f0ffffff400000000000000000000000000030efffffe03000000000000000000000000000000000000000000000000030e0ffffef30000000000000000000000010cfffffe010000000000000000000000000000000000000000000000000000010e0ffffcf1000000000000000000000bffffff0300000000000000000000000000000000000000000000000000000000030f0ffffbf00000000000000000050ffffff5000000000000000000000000000000000000000000000000000000000000050ffffff400000000000000000dfffff80000000000000000000000000000000000000000000000000000000000000000090ffffdf0000000000000060fffff01000000000000000000000000000000000000000000000000000109faf1000000010f0ffff60000000000000dfffff800000000000000000000000000000000000000000000000000010cfffffa00000000080ffffdf000000000030fffff01000000000000000000000000000000000000000000000000010cfffffffb00000000010f0ffff300000000080ffffa000000000000000000000000000000000000000000000000000affffffff0100000000000a0ffff8000000000cfffff500000000000000000000000000000000000000000000000009ffffffff03000000000000060ffffcf00000000ffffff100000000000000000000000109faf1000000000000000009ffffffff0300000000000000010ffffff00000040ffffc0000000000000000000000010cfffffcf1000000000000060ffffffff50000000000000000000c0ffff40000040ffffc000000000000000000000009fffffffffcf100000000060ffffffff6000000000000000000000c0ffff40000060ffffa00000000000000000000060ffffffffffffcf10000050ffffffff600000000000000000000000b0ffff50000080ffff8000000000000000000030ffffffffe0ffffffcf1030efffffffa000000000000000000000000080ffff80000080ffff80000000000000000010dfffffff8010d0ffffffcfefffffffa00000000000000000000000000080ffff80000060ffffa00000000000000000bfffffffb0000010d0ffffffffffffb00000000000000000000000000000b0ffff50000040ffffc00000000000000080ffffffe01000000010d0ffffffffd0100000000000000000000000000000c0ffff40000040ffffc000000000000050fffffff030000000000010d0ffffd010000000000000000000000000000000c0ffff40000010ffffff100000000020efffffff600000000000000010b0b01000000000000000000000000000000010ffffff00000000d0ffff5000000000a0ffffffa000000000000000000000000000000000000000000000000000000060ffffd00000000080ffffa000000000a0ffffd000000000000000000000000000000000000000000000000000000000a0ffff700000000030ffffef1000000010b0a01000000000000000000000000000000000000000000000000000000010efffff300000000000e0ffff800000000000000000000000000000000000000000000000000000000000000000000080ffffe000000000000060ffffef10000000000000000000000000000000000000000000000000000000000000000010efffff6000000000000000e0ffff90000000000000000000000000000000000000000000000000000000000000000090ffffe0000000000000000040ffffff5000000000000000000000000000000000000000000000000000000000000060ffffff40000000000000000000c0ffffef300000000000000000000000000000000000000000000000000000000030efffffc00000000000000000000010d0ffffdf10000000000000000000000000000000000000000000000000000010dfffffd010000000000000000000000030f0ffffdf3000000000000000000000000000000000000000000000000030dffffff0300000000000000000000000000040ffffffef500000000000000000000000000000000000000000000060efffffff4000000000000000000000000000000040f0ffffff8f10000000000000000000000000000000000000108ffffffff040000000000000000000000000000000000030d0ffffffef7f100000000000000000000000000000107fefffffffd0300000000000000000000000000000000000000010c0ffffffffef9f4f100000000000000000105f9fefffffffffc0100000000000000000000000000000000000000000000040e0ffffffffffffbfbfaf7f7fafbfbfffffffffffffe040000000000000000000000000000000000000000000000000000060e0ffffffffffffffffffffffffffffffffe0600000000000000000000000000000000000000000000000000000000000003080d0ffffffffffffffffffffd0703000000000000000000000000000000000000000000000000000000000000000000000000040405080805040400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000108fdfffffffffffffffffffffffffdf7f0000000000000000000000000000000000000000000000000000000000000090ffffffffffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000efffffffffffffffffffffffffffffffffffef3000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffff60000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf7f00000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffc0b08080b0c0ffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffaf50100000000000001050bfffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffbf4000000000000000000000000040bfffffffffffffff000000000000ffffffffffffffffffffffffffffffffffff9f000000000000b0ffffdf5000000000009fffffffffffff000000000000ffffffffffffffffffffffffffffffffff6000000010000000a0ffffff4000000000000060ffffffffff000000000000ffffffffffffffffffffffffffffffff9f000020cfa000000080ffffff000000109f1000009fffffffff000000000000ffffffffffffffffffffffffffffffbf000010efffff4000006fffffcf0000009fffef200000bfffffff000000000000ffffffffffffffffffffffffffffff400000c0ffffffdf87ffffffffffff7f50ffffffcf000040ffffff000000000000ffffffffffffffffffffffffffffaf00000010c0fffffffffffffffffffffffcffffffc0100000bfffff000000000000ffffffffffffffffffffffffffff4f000000000070f9fffffffffffffffffffffff060000000004fffff000000000000ffffffffffffffffffffffffffff10000000000080ffffffffd09080d0ffffffff88000000000010ffff000000000000ffffffffffffffffffffffffffbf000040200000ffffffff500000000060ffffffff000000000000bfff000000000000ffffffffffffffffffffffffffaf0000dfffefc3ffffffd0000000000000d0ffffff6f5f7fbf0000afff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffffaf0000d0c08088ffffffcf000000000000cfffffffa0c0f0e00000afff000000000000ffffffffffffffffffffffffffbf000000000000ffffffff500000000060ffffffff000000100000bfff000000000000ffffffffffffffffffffffffffff0f000000000080ffffffffcf8f7fcfffffffff8000000000000fffff000000000000ffffffffffffffffffffffffffff4f0000000030cfffffffffffffffffffffffff8f10000000004fffff000000000000ffffffffffffffffffffffffffffbf0000007fffffffffffffffffffffffffffffffdf40000000bfffff000000000000ffffffffffffffffffffffffffffff3f0000d0ffffff8080ffffffffffff80c0ffffffd000003fffffff000000000000ffffffffffffffffffffffffffffffbf000020f0ffd0000000b8ffffa0000020f0fff0100000d0ffffff000000000000ffffffffffffffffffffffffffffffff9f000010d030000000cfffffa000000070d01000009fffffffff000000000000ffffffffffffffffffffffffffffffffff5f00000000000000ffffffcf000000000000005fffffffffff000000000000f0ffffffffffffffffffffffffffffffffff9f000000000030e0ffffe00000000000009fffffffffffe000000000000080ffffffffffffffffffffffffffffffffffffbf3f0000000000000000000000003fd0ffffffffffff800000000000000090e0ffffffffffffffffffffffffffffffffffffbf4f0f0000000000000f4fbfffffffffffffe08000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112257,7 +112234,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff70000000000000000000ffffff00000000000000000000ffffff00000000000000000070ffffcf000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff000000000000ffffff0000cfffffffffcf0000ffffff00000000000000000000ffffff0000005f8fbf8f5f0000ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff0020cfffffffffffbf20ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff10dffffff0c0f0ffffdfffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffa0ffff8000000080ffffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffffb00000000000b0ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff50000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff40000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff90000000000090ffffffff000000000000ffffff0000d0ffffffffd00000ffffff000000000080ffff0000ffffffa0ffef4000000050ffffffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff10e0ffffefbfefffffe0ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0020d0ffffffffffc020ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0000006090c090600000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000000105f5f10000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010cfffffcf100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010d0ffffd0100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000010606010000000ffffff00ffff800080ffff0000ffffff000000003f7f3f000000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff000010cfffffffcf1000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff0000a0ffffffffffa000ffffff000000000000ffffff000000105f5f10000000ffffff00ffff800080ffff0000ffffff0000efffffffffffdf00ffffff000000000000ffffff000010cfffffcf100000ffffff00ffff800080ffff0000ffffff0000f0ffffffffffe000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff0000a0ffffffffff9000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff000010d0ffffffd01000ffffff000000000000ffffff000010d0ffffd0100000ffffff00ffff800080ffff0000ffffff00000000408040000000ffffff000000000000ffffff00000010606010000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000d0ffff7f000000000000000000ffffff00000000000000000000ffffff0000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f3f4f7f7f4f3f3f000000000000000000000000000000000000000000000000000000000000000000000000307fcfffffffffffffffffffffcf7f300000000000000000000000000000000000000000000000000000000000005fdfffffffffffffffffffffffffffffffffdf5f000000000000000000000000000000000000000000000000000050dfffffffffffffc0c0b08080b0c0c0ffffffffffffdf400000000000000000000000000000000000000000000010bffffffffff0a0501000000000000000001050a0f0ffffffffbf100000000000000000000000000000000000000030cffffffff0801000000000000000000000000000001080f0ffffffcf30000000000000000000000000000000000040efffffff80100000000000000000000000000000000000001090ffffffef4000000000000000000000000000000040fffffff0500000000000000000000000000000000000000000000050f0ffffff400000000000000000000000000030efffffe03000000000000000000000000000000000000000000000000030e0ffffef30000000000000000000000010cfffffe010000000000000000000000000000000000000000000000000000010e0ffffcf1000000000000000000000bffffff0300000000000000000000000000000000000000000000000000000000030f0ffffbf00000000000000000050ffffff5000000000000000000000000000000000000000000000000000000000000050ffffff400000000000000000dfffff80000000000000000000000000000000000000000000000000000000000000000090ffffdf0000000000000060fffff01000000000000000000000000000000000000000000000000000109faf1000000010f0ffff60000000000000dfffff800000000000000000000000000000000000000000000000000010cfffffa00000000080ffffdf000000000030fffff01000000000000000000000000000000000000000000000000010cfffffffb00000000010f0ffff300000000080ffffa000000000000000000000000000000000000000000000000000affffffff0100000000000a0ffff8000000000cfffff500000000000000000000000000000000000000000000000009ffffffff03000000000000060ffffcf00000000ffffff100000000000000000000000109faf1000000000000000009ffffffff0300000000000000010ffffff00000040ffffc0000000000000000000000010cfffffcf1000000000000060ffffffff50000000000000000000c0ffff40000040ffffc000000000000000000000009fffffffffcf100000000060ffffffff6000000000000000000000c0ffff40000060ffffa00000000000000000000060ffffffffffffcf10000050ffffffff600000000000000000000000b0ffff50000080ffff8000000000000000000030ffffffffe0ffffffcf1030efffffffa000000000000000000000000080ffff80000080ffff80000000000000000010dfffffff8010d0ffffffcfefffffffa00000000000000000000000000080ffff80000060ffffa00000000000000000bfffffffb0000010d0ffffffffffffb00000000000000000000000000000b0ffff50000040ffffc00000000000000080ffffffe01000000010d0ffffffffd0100000000000000000000000000000c0ffff40000040ffffc000000000000050fffffff030000000000010d0ffffd010000000000000000000000000000000c0ffff40000010ffffff100000000020efffffff600000000000000010b0b01000000000000000000000000000000010ffffff00000000d0ffff5000000000a0ffffffa000000000000000000000000000000000000000000000000000000060ffffd00000000080ffffa000000000a0ffffd000000000000000000000000000000000000000000000000000000000a0ffff700000000030ffffef1000000010b0a01000000000000000000000000000000000000000000000000000000010efffff300000000000e0ffff800000000000000000000000000000000000000000000000000000000000000000000080ffffe000000000000060ffffef10000000000000000000000000000000000000000000000000000000000000000010efffff6000000000000000e0ffff90000000000000000000000000000000000000000000000000000000000000000090ffffe0000000000000000040ffffff5000000000000000000000000000000000000000000000000000000000000060ffffff40000000000000000000c0ffffef300000000000000000000000000000000000000000000000000000000030efffffc00000000000000000000010d0ffffdf10000000000000000000000000000000000000000000000000000010dfffffd010000000000000000000000030f0ffffdf3000000000000000000000000000000000000000000000000030dffffff0300000000000000000000000000040ffffffef500000000000000000000000000000000000000000000060efffffff4000000000000000000000000000000040f0ffffff8f10000000000000000000000000000000000000108ffffffff040000000000000000000000000000000000030d0ffffffef7f100000000000000000000000000000107fefffffffd0300000000000000000000000000000000000000010c0ffffffffef9f4f100000000000000000105f9fefffffffffc0100000000000000000000000000000000000000000000040e0ffffffffffffbfbfaf7f7fafbfbfffffffffffffe040000000000000000000000000000000000000000000000000000060e0ffffffffffffffffffffffffffffffffe0600000000000000000000000000000000000000000000000000000000000003080d0ffffffffffffffffffffd0703000000000000000000000000000000000000000000000000000000000000000000000000040405080805040400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112271,7 +112248,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff70000000000000000000ffffff00000000000000000000ffffff00000000000000000070ffffcf000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff000000000000ffffff0000cfffffffffcf0000ffffff00000000000000000000ffffff0000005f8fbf8f5f0000ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff0020cfffffffffffbf20ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff10dffffff0c0f0ffffdfffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffa0ffff8000000080ffffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffffb00000000000b0ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff50000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff40000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff90000000000090ffffffff000000000000ffffff0000d0ffffffffd00000ffffff000000000080ffff0000ffffffa0ffef4000000050ffffffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff10e0ffffefbfefffffe0ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0020d0ffffffffffc020ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0000006090c090600000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000000105f5f10000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010cfffffcf100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010d0ffffd0100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000010606010000000ffffff00ffff800080ffff0000ffffff000000003f7f3f000000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff000010cfffffffcf1000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff0000a0ffffffffffa000ffffff000000000000ffffff000000105f5f10000000ffffff00ffff800080ffff0000ffffff0000efffffffffffdf00ffffff000000000000ffffff000010cfffffcf100000ffffff00ffff800080ffff0000ffffff0000f0ffffffffffe000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff0000a0ffffffffff9000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff000010d0ffffffd01000ffffff000000000000ffffff000010d0ffffd0100000ffffff00ffff800080ffff0000ffffff00000000408040000000ffffff000000000000ffffff00000010606010000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000d0ffff7f000000000000000000ffffff00000000000000000000ffffff0000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112285,7 +112262,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000f0fffff00000000000000000000000000000000000000000000000000000ffffffff000000000000000000000000000040f0f0400000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112299,7 +112276,7 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000103f7f7f7f7f4f200000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffff2000000000000000000000000000000000000000000000000000000000000000000000000000000000d0ffffffffffe00000000000000000000000000000000000000000000000000000000000000000003030000000000000b0ffffffffffa0000000000000000000000000000000000000000000000000000000000000000060ffcf00000000000080ffffffffff60000000000000906000000000000000000000000000000000000000000000009fffffff80000000000050ffffffffff30000000000050ffff8f00000000000000000000000000000000000000000090ffffffffef200000000063b9bfbfb9cf000000000010efffffff9f0000000000000000000000000000000000000060ffffffffffffbf0040afefffffffffffffefaf400000bfffffffffff60000000000000000000000000000000000000d0fffffffffffff0abffffffffffffffffffffffff9f79ffffffffffffef3000000000000000000000000000000000000080ffffffffd8e3ffffffffffffffffffffffffffffe3d8fffffffffff0500000000000000000000000000000000000000030e0ffd8f0fffffffffffffffffffffffffffffffff0d8ffffffb0100000000000000000000000000000000000000000001097e3ffffffffffffffc09090c0ffffffffffffffe3f0e040000000000000000000000000000000000000000000000000a0ffffffffffff8000000000000080ffffffffffffb20000000000000000000000000000000000000000000000000040ffffffffffd030000000000000000030d0ffffffffff40000000000000000000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb0000000000000000000000000000000000030efaf7f3f0000efffffffff8000000000000000000000000080ffffffffef000000000000000000000000000000000050ffffffffffb8ffffffffff0000000000000000000000000000ffffffffff403f5f7fafcf400000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000040ffffd0b08064ffffffffff0000000000000000000000000000ffffffffff88c0f0ffffff400000000000000000000010300000000000f0ffffffff8000000000000000000000000080fffffffff0000000306090300000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb000000000000000000000000000000000000000000000000040ffffffffffcf30000000000000000030cfffffffffff4000000000000000000000000000000000000000000000000000a6ffffffffffff7f0000000000007fffffffffffffa0000000000000000000000000000000000000000000000000108ff0e3ffffffffffffffbf8f8fbfffffffffffffffe5d2400000000000000000000000000000000000000000000040dfffffd8f0fffffffffffffffffffffffffffffffff0d8ffff8f1000000000000000000000000000000000000010afffffffffffd8e3ffffffffffffffffffffffffffffe3d8ffffffffdf40000000000000000000000000000000000030ffffffffffffffb5a0ffffffffffffffffffffffffa0e2ffffffffffffff10000000000000000000000000000000000060fffffffffff0200040b0f0fffffffffffff0b0400070ffffffffffff6000000000000000000000000000000000000000a0ffffffff600000000000acb2bfbfb2880000000000c0ffffffff9000000000000000000000000000000000000000000090ffffb0000000000000dfffffffffa0000000000020f0ffff90000000000000000000000000000000000000000000000060f010000000000020ffffffffffc000000000000070ff60000000000000000000000000000000000000000000000000001000000000000050ffffffffffff000000000000002000000000000000000000000000000000000000000000000000000000000000000080ffffffffffff3000000000000000000000000000000000000000000000000000000000000000000000000000000000c0ffffffffffff600000000000000000000000000000000000000000000000000000000000000000000000000000000030408080808040200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000f0fffff00000000000000000000000000000000000000000000000000000ffffffff000000000000000000000000000040f0f0400000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
@@ -112313,12 +112290,26 @@
           "glyphBitmap": {
             "width": 48,
             "height": 48,
-            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000cfffff800000000000000000000000000000000000000000000000000070ffffcf000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000010ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000808090000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f5f000000000000000000003f6f6f3f000000000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000000040cfffffffffffffcf40000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000008fffffffffffffffffffff8f0000000000000000000000ffffff000000006080808080808080808080600000000000cfffffffffc0d5d5c0ffffffffcf00000000000000000000ffffff000000000000000000000000000000000000000090ffffffb01040ffff4010b0ffffff90000000000000000000ffffff0000000000000000000000000000000000000040ffffff60000040ffff40000060ffffff400000000000000000ffffff00000000000000000000000000000000000000cfffffb000000040ffff40000000b0ffffcf0000000000000000ffffff00000000000000000000000000000000000000ffffff1000000040ffff4000000010ffffff0000000000000000ffffff00000000000000000000000000000000000040ffffc00000000040ffff6f3f3f2000c0ffff4000000000000000ffffff00000000000000000000000000000000000070ffff900000000040ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000070ffff900000000020ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000040ffffc0000000000020404040402000c0ffff4000000000000000ffffff00000000000000000000000000000000000000ffffff100000000000000000000010ffffff0000000000000000ffffff00000000000000000000000000000000000000d0ffffaf00000000000000000000afffffd00000000000000000ffffff0000000000000000000000000000000000000040ffffff60000000000000000060ffffff400000000000000000ffffff000000000000000000000000000000000000000090ffffffaf100000000010afffffff80000000000000000000d0ffff7f0000000000000000000000000000000000000000d0ffffffffbf8f8fbfffffffffd00000000000000000000080fffffffffffffffffffffffffffffffffffffff00f00000090ffffffffffffffffffff80000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffd00f00000040d0ffffffffffffd040000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffd00f000000000040707040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000103f7f7f7f7f4f200000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffff2000000000000000000000000000000000000000000000000000000000000000000000000000000000d0ffffffffffe00000000000000000000000000000000000000000000000000000000000000000003030000000000000b0ffffffffffa0000000000000000000000000000000000000000000000000000000000000000060ffcf00000000000080ffffffffff60000000000000906000000000000000000000000000000000000000000000009fffffff80000000000050ffffffffff30000000000050ffff8f00000000000000000000000000000000000000000090ffffffffef200000000063b9bfbfb9cf000000000010efffffff9f0000000000000000000000000000000000000060ffffffffffffbf0040afefffffffffffffefaf400000bfffffffffff60000000000000000000000000000000000000d0fffffffffffff0abffffffffffffffffffffffff9f79ffffffffffffef3000000000000000000000000000000000000080ffffffffd8e3ffffffffffffffffffffffffffffe3d8fffffffffff0500000000000000000000000000000000000000030e0ffd8f0fffffffffffffffffffffffffffffffff0d8ffffffb0100000000000000000000000000000000000000000001097e3ffffffffffffffc09090c0ffffffffffffffe3f0e040000000000000000000000000000000000000000000000000a0ffffffffffff8000000000000080ffffffffffffb20000000000000000000000000000000000000000000000000040ffffffffffd030000000000000000030d0ffffffffff40000000000000000000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb0000000000000000000000000000000000030efaf7f3f0000efffffffff8000000000000000000000000080ffffffffef000000000000000000000000000000000050ffffffffffb8ffffffffff0000000000000000000000000000ffffffffff403f5f7fafcf400000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000040ffffd0b08064ffffffffff0000000000000000000000000000ffffffffff88c0f0ffffff400000000000000000000010300000000000f0ffffffff8000000000000000000000000080fffffffff0000000306090300000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb000000000000000000000000000000000000000000000000040ffffffffffcf30000000000000000030cfffffffffff4000000000000000000000000000000000000000000000000000a6ffffffffffff7f0000000000007fffffffffffffa0000000000000000000000000000000000000000000000000108ff0e3ffffffffffffffbf8f8fbfffffffffffffffe5d2400000000000000000000000000000000000000000000040dfffffd8f0fffffffffffffffffffffffffffffffff0d8ffff8f1000000000000000000000000000000000000010afffffffffffd8e3ffffffffffffffffffffffffffffe3d8ffffffffdf40000000000000000000000000000000000030ffffffffffffffb5a0ffffffffffffffffffffffffa0e2ffffffffffffff10000000000000000000000000000000000060fffffffffff0200040b0f0fffffffffffff0b0400070ffffffffffff6000000000000000000000000000000000000000a0ffffffff600000000000acb2bfbfb2880000000000c0ffffffff9000000000000000000000000000000000000000000090ffffb0000000000000dfffffffffa0000000000020f0ffff90000000000000000000000000000000000000000000000060f010000000000020ffffffffffc000000000000070ff60000000000000000000000000000000000000000000000000001000000000000050ffffffffffff000000000000002000000000000000000000000000000000000000000000000000000000000000000080ffffffffffff3000000000000000000000000000000000000000000000000000000000000000000000000000000000c0ffffffffffff600000000000000000000000000000000000000000000000000000000000000000000000000000000030408080808040200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
         },
         {
           "objID": "4d9e38bc-acec-f676-f46a-47f8154212d3",
           "encoding": 42,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000cfffff800000000000000000000000000000000000000000000000000070ffffcf000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000010ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000808090000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f5f000000000000000000003f6f6f3f000000000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000000040cfffffffffffffcf40000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000008fffffffffffffffffffff8f0000000000000000000000ffffff000000006080808080808080808080600000000000cfffffffffc0d5d5c0ffffffffcf00000000000000000000ffffff000000000000000000000000000000000000000090ffffffb01040ffff4010b0ffffff90000000000000000000ffffff0000000000000000000000000000000000000040ffffff60000040ffff40000060ffffff400000000000000000ffffff00000000000000000000000000000000000000cfffffb000000040ffff40000000b0ffffcf0000000000000000ffffff00000000000000000000000000000000000000ffffff1000000040ffff4000000010ffffff0000000000000000ffffff00000000000000000000000000000000000040ffffc00000000040ffff6f3f3f2000c0ffff4000000000000000ffffff00000000000000000000000000000000000070ffff900000000040ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000070ffff900000000020ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000040ffffc0000000000020404040402000c0ffff4000000000000000ffffff00000000000000000000000000000000000000ffffff100000000000000000000010ffffff0000000000000000ffffff00000000000000000000000000000000000000d0ffffaf00000000000000000000afffffd00000000000000000ffffff0000000000000000000000000000000000000040ffffff60000000000000000060ffffff400000000000000000ffffff000000000000000000000000000000000000000090ffffffaf100000000010afffffff80000000000000000000d0ffff7f0000000000000000000000000000000000000000d0ffffffffbf8f8fbfffffffffd00000000000000000000080fffffffffffffffffffffffffffffffffffffff00f00000090ffffffffffffffffffff80000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffd00f00000040d0ffffffffffffd040000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffd00f000000000040707040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "4d9e38bc-acec-f676-f46a-47f8154212d3",
+          "encoding": 43,
           "x": 0,
           "y": 0,
           "width": 48,

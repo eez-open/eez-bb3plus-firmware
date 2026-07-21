@@ -100,6 +100,9 @@ bool AppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
 void AppContext::onBeforePushPage(int pageId) {
 }
 
+void AppContext::onBeforeShowPage(int pageId) {
+}
+
 void AppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     display::turnOn();
     hmi::noteActivity();
@@ -243,6 +246,8 @@ void AppContext::showPage(int pageId) {
     if (showPageInGuiThread(this, pageId)) {
         return;
     }
+
+    onBeforeShowPage(pageId);
 
     if (pageId != getActivePageId()) {
         setPage(pageId);
