@@ -55,6 +55,8 @@ PowerChannelSync::PowerChannelSync(GenericPowerChannel &powerChannel) : channel(
 void PowerChannelSync::init() {
     m_outputFlags = 0;
     m_PWRGOOD = true;
+    m_uSetDac = 0;
+    m_iSetDac = 0;
 
     // same as the module state after reset, so nothing needs to be sent
     memset(&m_uOutputValue, 0, sizeof(m_uOutputValue));
@@ -269,6 +271,10 @@ void GenericPowerChannel::onFieldReceived(uint16_t tag, const uint8_t *value, ui
         readFieldValue(value, valueLength, sync.m_uMonDac);
     } else if (tag == BB3P_FIELD_TAG_POWER_I_MON_DAC) {
         readFieldValue(value, valueLength, sync.m_iMonDac);
+    } else if (tag == BB3P_FIELD_TAG_POWER_U_SET_DAC) {
+        readFieldValue(value, valueLength, sync.m_uSetDac);
+    } else if (tag == BB3P_FIELD_TAG_POWER_I_SET_DAC) {
+        readFieldValue(value, valueLength, sync.m_iSetDac);
     }
 }
 
@@ -426,6 +432,16 @@ void GenericPowerChannel::tickSpecific() {
     
     m_iLastMonDac = remap(sync.m_iMonDac, 0, params.I_MIN, (1 << 23) - 1, params.I_MAX);
     onAdcData(ADC_DATA_TYPE_I_MON_DAC, m_iLastMonDac);
+
+    // While the module executes a ramp or waveform, the DAC values it reports
+    // are the actual U set and I set. Set u.set/i.set directly, going through
+    // setVoltage/setCurrent would send a FIXED command and stop the ramp/waveform.
+    if (sync.isVoltageRampActive() || sync.isVoltageWaveformActive()) {
+        u.set = remap((float)sync.m_uSetDac, (float)params.DAC_MIN, params.U_MIN, (float)params.DAC_MAX, params.U_MAX);
+    }
+    if (sync.isCurrentRampActive() || sync.isCurrentWaveformActive()) {
+        i.set = remap((float)sync.m_iSetDac, (float)params.DAC_MIN, params.I_MIN, (float)params.DAC_MAX, getDualRangeMax());
+    }
 
     if (powerChannelIndex < 2 && channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES) {
         unsigned cvMode = isInCvMode() ? 1 : 0;
@@ -834,7 +850,7 @@ void GenericPowerChannel::dumpDebugVariables(scpi_t *context) {
     snprintf(buffer, sizeof(buffer), "CH%d U_MON = %d", powerChannelIndex + 1, (int)u.mon_adc);
     SCPI_ResultText(context, buffer);
 
-    snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %d", powerChannelIndex + 1, (int)m_uLastMonDac);
+    snprintf(buffer, sizeof(buffer), "CH%d U_MON_DAC = %.4f", powerChannelIndex + 1, m_uLastMonDac);
     SCPI_ResultText(context, buffer);
 
     snprintf(buffer, sizeof(buffer), "CH%d I_DAC = %d", powerChannelIndex + 1, (int)sync.m_iLastValue);
@@ -843,7 +859,7 @@ void GenericPowerChannel::dumpDebugVariables(scpi_t *context) {
     snprintf(buffer, sizeof(buffer), "CH%d I_MON = %d", powerChannelIndex + 1, (int)i.mon_adc);
     SCPI_ResultText(context, buffer);
 
-    snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %d", powerChannelIndex + 1, (int)m_iLastMonDac);
+    snprintf(buffer, sizeof(buffer), "CH%d I_MON_DAC = %.4f", powerChannelIndex + 1, m_iLastMonDac);
     SCPI_ResultText(context, buffer);
 }
 

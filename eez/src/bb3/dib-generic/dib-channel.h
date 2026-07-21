@@ -49,6 +49,9 @@ struct PowerChannelSync {
     int32_t m_uMonDac;
     int32_t m_iMonDac;
 
+    uint32_t m_uSetDac;
+    uint32_t m_iSetDac;
+
     uint32_t m_uLastValue;
     uint32_t m_iLastValue;
 
@@ -102,8 +105,8 @@ struct GenericPowerChannel : public PowerChannel {
 
     bool valueBalancing = false;
 
-    int16_t m_uLastMonDac;
-    int16_t m_iLastMonDac;
+    float m_uLastMonDac = 0;
+    float m_iLastMonDac = 0;
 
     uint16_t gpio;
 	bool testBit(int io_bit) { return (gpio & (1 << io_bit)) ? true : false; }

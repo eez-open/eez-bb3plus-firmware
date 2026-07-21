@@ -352,7 +352,7 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
 }
 
 bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
-    return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_ADC_VALUES;
+    return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_SET_DAC;
 }
 
 // Received frame contains fields (tag, length, data) until
