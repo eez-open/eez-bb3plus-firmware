@@ -2048,10 +2048,12 @@ void action_show_sys_settings_function_generator_select_channel() {
 	if (page && page->getDirty()) {
 		page->set();
 	}
+
+	PowerChannel *powerChannel = g_powerChannel;
 	
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	selectWaveformParametersForChannel(g_powerChannel->channelAddress, -1);
+	selectWaveformParametersForChannel(powerChannel->channelAddress, -1);
 }
 
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
