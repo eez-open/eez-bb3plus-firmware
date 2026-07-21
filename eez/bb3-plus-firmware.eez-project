@@ -12591,10 +12591,1159 @@
       "objID": "7852f027-202c-4bf3-e4af-ca3d1e9d3b8f",
       "components": [
         {
+          "objID": "d7a2108e-d03c-437a-fbd1-89ef22440d78",
+          "type": "Select",
+          "left": 20,
+          "top": 20,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_info_sdcard_status",
+          "style": {
+            "objID": "158b0ff0-a248-4f65-f7f7-37fa4957eca6",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "ecf277f6-046a-4841-90f1-39f764d0c2bf",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"\\u0020\"",
+              "style": {
+                "objID": "daccf363-e5b4-4d9e-9682-8f3552fbbb7d",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "font": "MainMenuImages"
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "cb04358e-3434-4f06-8943-c4b023fe8dfb",
+              "type": "Select",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "dlog_toggle_state",
+              "style": {
+                "objID": "fa181f36-1c6c-4b6d-fdfa-fd6db041256e",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "e519b501-e930-46ae-814b-b623905ae7f6",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "74333634-b134-4ae8-8a9c-c7f6fc5008f1",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "f3e919b9-6893-4536-cb27-d30c3ac514c1",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_dlog_params",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "b4d98254-fd3a-480b-e31a-174102d5e351",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "1daa4a5b-027e-4aab-9844-2feb27d3d7ab",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "0xFF0000"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "b354feb0-d4be-40d3-cbd4-89bbdd20d87d",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "dlog_toggle",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "ab225d4e-26ef-49bb-fce0-6022de3598de",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "a6b2da2d-f908-44b6-acb8-e4ec4282de96",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "345cafbe-d21a-455f-e73f-dd3506406fa4",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "trigger_generate_manual",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "902d9436-4527-4932-a906-f4b19e6eae95",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "1d42665e-c526-40b6-e438-a1d67cdc6901",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "c09d21cd-5173-42f6-a665-92159cafbbb5",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "7d811090-3d55-43af-ddb3-fb8407a4e726",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "712ec7ac-54f1-4925-ec85-49ecb7bcf983",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+                  "style": {
+                    "objID": "188fc021-ac15-475a-ec17-3c0fcd98d13b",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ]
+            },
+            {
+              "objID": "057d2c64-49f3-4950-a690-4d88e1133d03",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "style": {
+                "objID": "0e9db0c8-e046-4d77-cd46-6fc33920210d",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "4fb8f2a2-5b9d-49a1-8e2e-e07b57e3a8c3",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "style": {
+                "objID": "5578db41-96e7-40fe-a7e5-26817eaf31bb",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "2c37e7d2-e811-47ff-a93a-a2ae284caf85",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "style": {
+                "objID": "7a0bbf34-1f0c-48fe-f087-4bf79cfd6337",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "5976e1b7-2826-4ff7-eb4a-1f2e747827bc",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "style": {
+                "objID": "4ad26fd0-d78f-49f9-fa57-41246c4fefe0",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "d50585f6-2aa1-456c-921f-cf9363a4ed30",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\uE000</font>\\n\\nDlog\"",
+              "style": {
+                "objID": "d4a6cd89-c4c0-4cae-e431-a149618d5006",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            }
+          ]
+        },
+        {
+          "objID": "83a616c1-eab6-4045-bd6f-f2024bef59e5",
+          "type": "Select",
+          "left": 168,
+          "top": 20,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_info_sdcard_status",
+          "style": {
+            "objID": "c8ae09e7-d028-4cb3-d034-aa930da96950",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "8c85d863-503a-4968-f571-01975c5fcad8",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "1d14e474-d578-4e26-f242-d44586cb43a1",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "b43d9b65-181a-424b-e18d-6178a848909c",
+              "type": "Select",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "recording_ready",
+              "style": {
+                "objID": "9506c516-5875-4d83-c8a8-9bb958d660df",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "2d18a785-553f-47c0-d127-2c950914aac6",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+                  "style": {
+                    "objID": "4c68c967-fe67-4f9d-80df-d72625cc8437",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "755369c3-db0e-4b96-cf97-0dba8bd24d3f",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+                  "style": {
+                    "objID": "2103de30-d008-4cf5-ae51-9b1c7ad66a75",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "1b02a7e3-bd7f-4077-e92e-f7eb54b95f75",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_dlog_view",
+                      "userData": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "objID": "86ed333c-4348-4c7d-aca0-637c5f1e6344",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "49bfc2c7-07ee-485b-9f8f-e0366e30f74e",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "94aa57fe-27df-4612-c4a6-a26338e1f340",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "a1bedbf8-d9fc-440f-e352-9067d5ce7f13",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "40674c1e-8126-4ea3-ed48-72d6419fe4f1",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "f0d3bf51-77fc-450d-f82f-086f9fa29579",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "f4ab917f-117a-4470-daae-502939c9a5de",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "bab5cd0f-f240-41a2-c037-72921ae72354",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "9c17e1a1-12d6-46fd-cb70-863541a11d97",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
+              "style": {
+                "objID": "3ba1b822-f3c1-4246-926c-e4e522cd7509",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            }
+          ]
+        },
+        {
+          "objID": "5ad1b41d-fa39-48c5-dc19-476a73f3cfa4",
+          "type": "Select",
+          "left": 316,
+          "top": 20,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_info_sdcard_status",
+          "style": {
+            "objID": "179b173c-376a-4d41-aded-367a864be9dd",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "a955eef3-d7f3-4f37-d7d9-52de6471de9f",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "1c214a8f-d6b4-4922-b300-ded92fb995c6",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "51975583-4131-4430-ad67-7233113d9d32",
+              "type": "Select",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "file_manager_storage_alarm",
+              "style": {
+                "objID": "3ad16abb-ab59-4f3f-d3ef-a8a12406f716",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "041015af-8e32-4aad-8299-b49608509cf2",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_file_manager",
+                  "userData": 0
+                }
+              ],
+              "widgets": [
+                {
+                  "objID": "057d2926-0e6e-4c18-ddef-bc3bde62c480",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "d11ce6b4-7a6a-472b-c6f9-5fb9d0e04a3d",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "74f94780-8364-4666-c2b3-46c09e4516db",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 128,
+                  "height": 128,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "b7ab3678-b138-4cf2-b393-841cb4528754",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "status_warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ]
+            },
+            {
+              "objID": "76d7b8fa-3281-4adb-ea64-8484dd8da596",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "f878442d-b63e-41bc-9c12-580862b3f25a",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "bca13e23-73c2-46ef-e734-fe65cac63f32",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "f5d8a47b-ebe8-41b2-d3bf-0371918b6c78",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "953f8e04-b109-46b6-96f5-0a5a8df800c4",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "39d5229a-766f-45d3-bf2f-963c8b332358",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "fb6ff604-fca4-43f8-f30a-42e0fa086bae",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "00832159-9d81-4deb-f9bb-ea1dd3e84cd2",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "83e44ff7-5272-4fbf-d846-84e2b831a6eb",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_file_manager",
+                  "userData": 0
+                }
+              ]
+            },
+            {
+              "objID": "006b9e83-39b8-41ac-b807-90e4f00786b1",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
+              "style": {
+                "objID": "24b05a36-7f57-48ec-be96-865e4d7c3cc8",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "85f57f22-140a-427c-b217-10820794beb3",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_file_manager",
+                  "userData": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "objID": "dabc207b-78ab-42f2-d671-cab70852e41f",
+          "type": "Select",
+          "left": 464,
+          "top": 20,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_info_sdcard_status",
+          "style": {
+            "objID": "09f8c99c-720d-43a1-f676-5223df629130",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "9870186b-4d6a-41e9-e033-1c3a98a63e44",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "92fd7f6a-f74a-4e3a-cfb7-7f62dac04325",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "2177285d-9a3b-4387-81b8-0b2429bf56ba",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "6a59f587-c65b-4c64-f707-a124d931b46c",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "8bbb6366-fa1d-4f86-9370-1facad24222b",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_user_profiles",
+                  "userData": 0
+                }
+              ]
+            },
+            {
+              "objID": "6e10fa10-fd09-445c-d0e8-f46cc6d086af",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "2f992859-61ee-4d09-8a0b-28feea9b60cb",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "6567396c-d39c-47ff-d9ed-4abf63782bb0",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "720db346-3b16-4da3-ce66-b97ae00387bc",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "3d965ef8-3fa9-49b7-ed72-864a13c330a1",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "e2ae45fa-a5ec-4883-d5f7-816fd44b5b8d",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "905e2d7e-2160-468a-ad84-fc4849b64666",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "80030fee-7bb0-450d-fed4-1eb5f88ff7dc",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "3491d187-2744-4f6a-81ee-8e2af827e64b",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_user_profiles",
+                  "userData": 0
+                }
+              ]
+            },
+            {
+              "objID": "880dcf74-4a03-4051-b6ac-678282db6910",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
+              "style": {
+                "objID": "0d6d096a-44fe-43d8-9f75-6fd7f6580f4a",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            }
+          ]
+        },
+        {
+          "objID": "8ce81710-e08a-4f48-cb5b-2a89dd84f4c6",
+          "type": "MultilineTextWidget",
+          "left": 20,
+          "top": 168,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"<font name='Oswald14'>\\u00c2</font>\\n\\nFunc. Gen.\"",
+          "style": {
+            "objID": "569159d8-ba6e-45f3-9a9e-47902e88a58f",
+            "useStyle": "main_menu_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "2098dd27-3378-4b01-af1f-0f87c57de545",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "show_sys_settings_function_generator",
+              "userData": 0
+            }
+          ]
+        },
+        {
+          "objID": "eb025664-eb55-4207-ad6b-1f4cb8353b17",
+          "type": "Select",
+          "left": 168,
+          "top": 168,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "is_toggle_channels_view_mode_enabled",
+          "style": {
+            "objID": "de4a6bc7-f594-4291-d88c-4e3b6f1a18ba",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "fb2daa9c-228e-4235-c645-91451923e3ad",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>6</font>\\n\\nMain View\"",
+              "style": {
+                "objID": "09194e7a-32c3-42b6-e4fb-0409c5c767cb",
+                "useStyle": "main_menu_text_disabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": ""
+            },
+            {
+              "objID": "ac5a3bcb-c807-4962-8aa8-cb93ad952a6e",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>6</font>\\n\\nMain View\"",
+              "style": {
+                "objID": "cb113766-d58c-4310-e9f8-dd70c6845c0a",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "b29f9437-2a8a-4420-ae2b-70c2529e6bb1",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "toggle_channels_view_mode",
+                  "userData": 0
+                }
+              ],
+              "name": ""
+            }
+          ]
+        },
+        {
+          "objID": "41a0197c-02cf-43cc-9d3b-b63a9bc0473f",
+          "type": "Select",
+          "left": 316,
+          "top": 168,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_rl_state",
+          "style": {
+            "objID": "5286134c-f392-490f-93ae-d2f2ca985623",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "85716cc3-5c5c-42d8-8f51-25c09ea4cc0c",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>\\\\</font>\\n\\nLock/Unlock\"",
+              "style": {
+                "objID": "ec7c8bee-a39a-4792-da7c-5eac2c7b4f0e",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "d2f95825-c2f4-4f53-a264-e38cb14c39de",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "sys_front_panel_lock",
+                  "userData": 0
+                }
+              ]
+            },
+            {
+              "objID": "2403ff90-9e99-49c8-af37-4f1603adb694",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
+              "style": {
+                "objID": "5b214c06-1579-459c-b5de-df10fff5ef0a",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "color": "status_warning"
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "3dffe3a1-75a3-49bd-bec2-bb798d67e67f",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "sys_front_panel_unlock",
+                  "userData": 0
+                }
+              ],
+              "name": ""
+            },
+            {
+              "objID": "3f268c7b-da70-48c5-ca2c-81cd3a7f79fe",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
+              "style": {
+                "objID": "38ba254d-c504-4103-c544-b0622b8a0ef2",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "color": "text_disabled"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": ""
+            }
+          ]
+        },
+        {
+          "objID": "e166a168-8f7a-4858-d86c-cc5c1ce27192",
+          "type": "Select",
+          "left": 464,
+          "top": 168,
+          "width": 128,
+          "height": 128,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "sys_settings_has_error",
+          "style": {
+            "objID": "135bac34-067c-4de9-ea7c-7d7f2e7f5e39",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "89052aed-e225-42a4-ba5e-08568f76dd57",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "show_sys_settings",
+              "userData": 0
+            }
+          ],
+          "widgets": [
+            {
+              "objID": "10675c31-6751-423e-e680-7f8c9bae9742",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
+              "style": {
+                "objID": "8f49552e-1834-4381-f420-960a96ea76d8",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": []
+            },
+            {
+              "objID": "7203c149-8ff3-4128-bbbf-ef3426a0428c",
+              "type": "MultilineTextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 128,
+              "height": 128,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
+              "style": {
+                "objID": "c4b9777e-ba5a-4d55-b9c0-26f6c70c703b",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "color": "status_warning"
+              },
+              "timeline": [],
+              "eventHandlers": []
+            }
+          ]
+        },
+        {
           "objID": "12c6e2c5-ff6f-4d3c-908f-d2f155c5fb35",
           "type": "Select",
-          "left": 26,
-          "top": 304,
+          "left": 20,
+          "top": 316,
           "width": 128,
           "height": 128,
           "customInputs": [],
@@ -12726,1232 +13875,10 @@
           ]
         },
         {
-          "objID": "d7a2108e-d03c-437a-fbd1-89ef22440d78",
-          "type": "Select",
-          "left": 26,
-          "top": 16,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "sys_info_sdcard_status",
-          "style": {
-            "objID": "158b0ff0-a248-4f65-f7f7-37fa4957eca6",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "ecf277f6-046a-4841-90f1-39f764d0c2bf",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "daccf363-e5b4-4d9e-9682-8f3552fbbb7d",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "cb04358e-3434-4f06-8943-c4b023fe8dfb",
-              "type": "Select",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "dlog_toggle_state",
-              "style": {
-                "objID": "fa181f36-1c6c-4b6d-fdfa-fd6db041256e",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "e519b501-e930-46ae-814b-b623905ae7f6",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "74333634-b134-4ae8-8a9c-c7f6fc5008f1",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "f3e919b9-6893-4536-cb27-d30c3ac514c1",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_dlog_params",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "b4d98254-fd3a-480b-e31a-174102d5e351",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "1daa4a5b-027e-4aab-9844-2feb27d3d7ab",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "0xFF0000"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "b354feb0-d4be-40d3-cbd4-89bbdd20d87d",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "dlog_toggle",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "ab225d4e-26ef-49bb-fce0-6022de3598de",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "a6b2da2d-f908-44b6-acb8-e4ec4282de96",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "345cafbe-d21a-455f-e73f-dd3506406fa4",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "trigger_generate_manual",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "902d9436-4527-4932-a906-f4b19e6eae95",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "1d42665e-c526-40b6-e438-a1d67cdc6901",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "c09d21cd-5173-42f6-a665-92159cafbbb5",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "7d811090-3d55-43af-ddb3-fb8407a4e726",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "712ec7ac-54f1-4925-ec85-49ecb7bcf983",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-                  "style": {
-                    "objID": "188fc021-ac15-475a-ec17-3c0fcd98d13b",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            },
-            {
-              "objID": "057d2c64-49f3-4950-a690-4d88e1133d03",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "0e9db0c8-e046-4d77-cd46-6fc33920210d",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "4fb8f2a2-5b9d-49a1-8e2e-e07b57e3a8c3",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "5578db41-96e7-40fe-a7e5-26817eaf31bb",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "2c37e7d2-e811-47ff-a93a-a2ae284caf85",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "7a0bbf34-1f0c-48fe-f087-4bf79cfd6337",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "5976e1b7-2826-4ff7-eb4a-1f2e747827bc",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "4ad26fd0-d78f-49f9-fa57-41246c4fefe0",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "d50585f6-2aa1-456c-921f-cf9363a4ed30",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0023</font>\\n\\nDlog\"",
-              "style": {
-                "objID": "d4a6cd89-c4c0-4cae-e431-a149618d5006",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ]
-        },
-        {
-          "objID": "83a616c1-eab6-4045-bd6f-f2024bef59e5",
-          "type": "Select",
-          "left": 186,
-          "top": 16,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "sys_info_sdcard_status",
-          "style": {
-            "objID": "c8ae09e7-d028-4cb3-d034-aa930da96950",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "8c85d863-503a-4968-f571-01975c5fcad8",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "1d14e474-d578-4e26-f242-d44586cb43a1",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "b43d9b65-181a-424b-e18d-6178a848909c",
-              "type": "Select",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "recording_ready",
-              "style": {
-                "objID": "9506c516-5875-4d83-c8a8-9bb958d660df",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "2d18a785-553f-47c0-d127-2c950914aac6",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-                  "style": {
-                    "objID": "4c68c967-fe67-4f9d-80df-d72625cc8437",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "755369c3-db0e-4b96-cf97-0dba8bd24d3f",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-                  "style": {
-                    "objID": "2103de30-d008-4cf5-ae51-9b1c7ad66a75",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "1b02a7e3-bd7f-4077-e92e-f7eb54b95f75",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_dlog_view",
-                      "userData": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "objID": "86ed333c-4348-4c7d-aca0-637c5f1e6344",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "49bfc2c7-07ee-485b-9f8f-e0366e30f74e",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "94aa57fe-27df-4612-c4a6-a26338e1f340",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "a1bedbf8-d9fc-440f-e352-9067d5ce7f13",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "40674c1e-8126-4ea3-ed48-72d6419fe4f1",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "f0d3bf51-77fc-450d-f82f-086f9fa29579",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "f4ab917f-117a-4470-daae-502939c9a5de",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "bab5cd0f-f240-41a2-c037-72921ae72354",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "9c17e1a1-12d6-46fd-cb70-863541a11d97",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u0027</font>\\n\\nRecord\"",
-              "style": {
-                "objID": "3ba1b822-f3c1-4246-926c-e4e522cd7509",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ]
-        },
-        {
-          "objID": "5ad1b41d-fa39-48c5-dc19-476a73f3cfa4",
-          "type": "Select",
-          "left": 346,
-          "top": 16,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "sys_info_sdcard_status",
-          "style": {
-            "objID": "179b173c-376a-4d41-aded-367a864be9dd",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "a955eef3-d7f3-4f37-d7d9-52de6471de9f",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "1c214a8f-d6b4-4922-b300-ded92fb995c6",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "51975583-4131-4430-ad67-7233113d9d32",
-              "type": "Select",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "file_manager_storage_alarm",
-              "style": {
-                "objID": "3ad16abb-ab59-4f3f-d3ef-a8a12406f716",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "041015af-8e32-4aad-8299-b49608509cf2",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_file_manager",
-                  "userData": 0
-                }
-              ],
-              "widgets": [
-                {
-                  "objID": "057d2926-0e6e-4c18-ddef-bc3bde62c480",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "d11ce6b4-7a6a-472b-c6f9-5fb9d0e04a3d",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "74f94780-8364-4666-c2b3-46c09e4516db",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "b7ab3678-b138-4cf2-b393-841cb4528754",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "status_warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            },
-            {
-              "objID": "76d7b8fa-3281-4adb-ea64-8484dd8da596",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "f878442d-b63e-41bc-9c12-580862b3f25a",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "bca13e23-73c2-46ef-e734-fe65cac63f32",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "f5d8a47b-ebe8-41b2-d3bf-0371918b6c78",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "953f8e04-b109-46b6-96f5-0a5a8df800c4",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "39d5229a-766f-45d3-bf2f-963c8b332358",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "fb6ff604-fca4-43f8-f30a-42e0fa086bae",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "00832159-9d81-4deb-f9bb-ea1dd3e84cd2",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "83e44ff7-5272-4fbf-d846-84e2b831a6eb",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_file_manager",
-                  "userData": 0
-                }
-              ]
-            },
-            {
-              "objID": "006b9e83-39b8-41ac-b807-90e4f00786b1",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\u002c</font>\\n\\nFiles\"",
-              "style": {
-                "objID": "24b05a36-7f57-48ec-be96-865e4d7c3cc8",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "85f57f22-140a-427c-b217-10820794beb3",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_file_manager",
-                  "userData": 0
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "objID": "2b857c9f-f8bf-48ed-9dae-5996f12df4bb",
-          "type": "Container",
-          "left": 506,
-          "top": 16,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "objID": "5d4caafe-69e5-4b49-89a2-4eb901120e65",
-            "useStyle": "status_icon_enabled",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "e47772c9-9383-4db2-d477-a341b668a428",
-              "type": "Select",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_info_sdcard_status",
-              "style": {
-                "objID": "f8963e8f-4a5b-476e-a3b6-aa335a036111",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "2002e14e-4d4c-4493-b5fe-dbf4298ce329",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "02bf62e3-8618-44fb-95c7-a4513b2cb086",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "768ba5e9-d691-4ad2-a870-c84c1deaeb68",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "f5a7458e-0689-42ed-bec6-1be860a1d847",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "6c0c5203-d4bb-4c43-c6ea-68027b20b7ef",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_user_profiles",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "4b5a4a90-1eaa-4515-bd96-30616194c322",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "1ff10013-4c25-4b79-da94-5192d488c3ae",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "828260e1-4b68-462d-a058-98cb6f4c69bd",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "b3852f55-6200-4af5-e5a8-73d6bae77de0",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "08f3456e-36c9-43c4-8359-ca45f4a8ff30",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "0ee787b4-3e28-4ab4-b1e8-4bce606564a6",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "c99e448c-98e3-4740-bb62-473bda7a58a2",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "08710ef6-6326-4cad-fc54-d7343d32e4ab",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "d0981a38-d716-4c2c-ce68-5ae4091c60c0",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_user_profiles",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "56d88fe4-6eb6-4b27-951a-6dff7c292caa",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 128,
-                  "height": 128,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='Heydings14'>|</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "360641a2-a540-40cf-e2ed-434addab8a22",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled",
-                    "backgroundColor": "text_disabled_background"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "8ce81710-e08a-4f48-cb5b-2a89dd84f4c6",
-          "type": "MultilineTextWidget",
-          "left": 26,
-          "top": 160,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"<font name='Oswald14'>\\u00c2</font>\\n\\nFunc. Gen.\"",
-          "style": {
-            "objID": "569159d8-ba6e-45f3-9a9e-47902e88a58f",
-            "useStyle": "main_menu_text",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "2098dd27-3378-4b01-af1f-0f87c57de545",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "show_sys_settings_function_generator",
-              "userData": 0
-            }
-          ]
-        },
-        {
-          "objID": "eb025664-eb55-4207-ad6b-1f4cb8353b17",
-          "type": "Select",
-          "left": 186,
-          "top": 160,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "is_toggle_channels_view_mode_enabled",
-          "style": {
-            "objID": "de4a6bc7-f594-4291-d88c-4e3b6f1a18ba",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "fb2daa9c-228e-4235-c645-91451923e3ad",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>6</font>\\n\\nView\"",
-              "style": {
-                "objID": "09194e7a-32c3-42b6-e4fb-0409c5c767cb",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled",
-                "backgroundColor": "text_disabled_background",
-                "activeBackgroundColor": "status_line_text_disabled"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "name": ""
-            },
-            {
-              "objID": "ac5a3bcb-c807-4962-8aa8-cb93ad952a6e",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>6</font>\\n\\nView\"",
-              "style": {
-                "objID": "cb113766-d58c-4310-e9f8-dd70c6845c0a",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "b29f9437-2a8a-4420-ae2b-70c2529e6bb1",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "toggle_channels_view_mode",
-                  "userData": 0
-                }
-              ],
-              "name": ""
-            }
-          ]
-        },
-        {
-          "objID": "41a0197c-02cf-43cc-9d3b-b63a9bc0473f",
-          "type": "Select",
-          "left": 346,
-          "top": 160,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "sys_rl_state",
-          "style": {
-            "objID": "5286134c-f392-490f-93ae-d2f2ca985623",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "85716cc3-5c5c-42d8-8f51-25c09ea4cc0c",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>\\\\</font>\\n\\nLock/Unlock\"",
-              "style": {
-                "objID": "ec7c8bee-a39a-4792-da7c-5eac2c7b4f0e",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "d2f95825-c2f4-4f53-a264-e38cb14c39de",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "sys_front_panel_lock",
-                  "userData": 0
-                }
-              ]
-            },
-            {
-              "objID": "2403ff90-9e99-49c8-af37-4f1603adb694",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
-              "style": {
-                "objID": "5b214c06-1579-459c-b5de-df10fff5ef0a",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "status_warning"
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "3dffe3a1-75a3-49bd-bec2-bb798d67e67f",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "sys_front_panel_unlock",
-                  "userData": 0
-                }
-              ],
-              "name": ""
-            },
-            {
-              "objID": "3f268c7b-da70-48c5-ca2c-81cd3a7f79fe",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>L</font>\\n\\nLock/Unlock\"",
-              "style": {
-                "objID": "38ba254d-c504-4103-c544-b0622b8a0ef2",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "text_disabled"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "name": ""
-            }
-          ]
-        },
-        {
-          "objID": "e166a168-8f7a-4858-d86c-cc5c1ce27192",
-          "type": "Select",
-          "left": 506,
-          "top": 160,
-          "width": 128,
-          "height": 128,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "sys_settings_has_error",
-          "style": {
-            "objID": "135bac34-067c-4de9-ea7c-7d7f2e7f5e39",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "89052aed-e225-42a4-ba5e-08568f76dd57",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "show_sys_settings",
-              "userData": 0
-            }
-          ],
-          "widgets": [
-            {
-              "objID": "10675c31-6751-423e-e680-7f8c9bae9742",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
-              "style": {
-                "objID": "8f49552e-1834-4381-f420-960a96ea76d8",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "7203c149-8ff3-4128-bbbf-ef3426a0428c",
-              "type": "MultilineTextWidget",
-              "left": 0,
-              "top": 0,
-              "width": 128,
-              "height": 128,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='Heydings14'>0</font>\\n\\nSettings\"",
-              "style": {
-                "objID": "c4b9777e-ba5a-4d55-b9c0-26f6c70c703b",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "status_warning"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ]
-        },
-        {
           "objID": "74a713d0-b23d-4dfa-99e1-a7d73c62012c",
           "type": "MultilineTextWidget",
-          "left": 506,
-          "top": 304,
+          "left": 464,
+          "top": 316,
           "width": 128,
           "height": 128,
           "customInputs": [],
@@ -13983,10 +13910,10 @@
       "description": "When three channels are displayed, each of then has to be 158px wide, separated by 2px rectangle. That occupy 478px of the screen. Therefore the first one has to start on 1px left.",
       "style": "default",
       "closePageIfTouchedOutside": true,
-      "left": 70,
-      "top": 16,
-      "width": 660,
-      "height": 448,
+      "left": 94,
+      "top": 8,
+      "width": 612,
+      "height": 464,
       "isUsedAsUserWidget": false,
       "dataContextOverrides": "{\n    \"channels_is_max_view\": 0\n}",
       "createAtStart": true,
@@ -85515,12 +85442,16 @@
     {
       "objID": "52965a93-2c4a-4231-e89a-f032a69b6fd5",
       "name": "main_menu_text",
-      "useStyle": "icon_and_text_S",
+      "useStyle": "default",
       "conditionalStyles": [],
       "childStyles": [],
       "font": "Oswald12",
-      "alignHorizontal": "center",
-      "alignVertical": "center"
+      "color": "action_color",
+      "backgroundColor": "text_enable_background",
+      "activeColor": "text_enable_background",
+      "activeBackgroundColor": "action_color",
+      "focusColor": "text_enable_background",
+      "focusBackgroundColor": "action_color"
     },
     {
       "objID": "92f02ca0-cc04-44b4-fd85-093dd065556f",
@@ -85529,6 +85460,15 @@
       "conditionalStyles": [],
       "childStyles": [],
       "font": "Heydings14"
+    },
+    {
+      "objID": "c342c962-f000-403d-ce2c-dc890377c93e",
+      "name": "main_menu_text_disabled",
+      "useStyle": "main_menu_text",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "text_disabled",
+      "backgroundColor": "text_disabled_background"
     }
   ],
   "fonts": [
@@ -112051,6 +111991,7 @@
     },
     {
       "objID": "db4d55fc-8f49-473e-d84c-ad151ec7aea2",
+      "id": 12,
       "name": "Images",
       "renderingEngine": "freetype",
       "source": {
@@ -112217,6 +112158,180 @@
         }
       ],
       "alwaysBuild": true,
+      "lvglAdditionalSources": []
+    },
+    {
+      "objID": "a9745e69-a7a3-e746-25c0-aa626d693d44",
+      "id": 13,
+      "name": "MainMenuImages",
+      "description": "descr",
+      "renderingEngine": "freetype",
+      "source": {
+        "objID": "97981926-8e3a-2633-4a40-e556a48769a9",
+        "filePath": "",
+        "size": 48
+      },
+      "bpp": 8,
+      "height": 48,
+      "ascent": 48,
+      "descent": 0,
+      "glyphs": [
+        {
+          "objID": "14092e01-0213-6eaa-acb0-1d5f1ed4c4f4",
+          "encoding": 32,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f7fbfcfffffffffcfbf7f3f000000000000000000000000000000000000000000000000000000000000000000309fefffffffffffffffffffffffffef9f300000000000000000000000000000000000000000000000000000000030bfffffffffffffffffffffffffffffffffffffbf30000000000000000000000000000000000000000000000000108fffffffffffffffffffffffffffffffffffffffffffff8f1000000000000000000000000000000000000000000030cfffffffffffffffffffffffffffffffffffffffffffffffffcf300000000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffef30000000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef3000000000000000000000000000000030efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef300000000000000000000000000010cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf1000000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff3000000000000000000000bfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbf00000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff300000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa00000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffef0000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb0000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000040ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4000000000000000f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000a0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa0000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000c0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc00000000000000000000030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff30000000000000000000000090ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9000000000000000000000000010d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff02000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff030000000000000000000000000000000000030f0fffffffffffffffffffffffffffffffffffffffffffffffffffff0300000000000000000000000000000000000000030d0ffffffffffffffffffffffffffffffffffffffffffffffffd0300000000000000000000000000000000000000000001090ffffffffffffffffffffffffffffffffffffffffffff900000000000000000000000000000000000000000000000000030c0ffffffffffffffffffffffffffffffffffffc0300000000000000000000000000000000000000000000000000000000030a0f0fffffffffffffffffffffffff0a0300000000000000000000000000000000000000000000000000000000000000000004080c0d0ffffffffd0b08040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "ad088aa4-edbb-600e-99d5-11fc7f4e19fd",
+          "encoding": 33,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff700000000000000000000000000000000000000000000000000000000000000000000070ffffcf000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000000109faf10000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000000010cfffffa0000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000000000000afffffffa0000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000000009ffffffff010000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000060fffffff03000000000ffffff000000000000ffffff0000000000000000000000000000000000000000000000000040ffffffff600000000000ffffff000000000000ffffff00000000000000000000000000000000000000000000000030efffffff70000000000000ffffff000000000000ffffff0000000000000000000000109faf20000000000000000010dfffffffa000000000000000ffffff000000000000ffffff0000000000000000000010cfffffef3000000000000000cfffffffd00000000000000000ffffff000000000000ffffff000000000000000000009fffffffffef5000000000009fffffffd0100000000000000000ffffff000000000000ffffff00000000000000000070ffffffffffffff6000000080fffffff030000000000000000000ffffff000000000000ffffff000000000000000040ffffffffd0ffffffff9f0060ffffffff4000000000000000000000ffffff000000000000ffffff0000000000000020efffffff7000a0ffffffffafefffffff600000000000000000000000ffffff000000000000ffffff00000000000010cfffffffa000000070ffffffffffffff90000000000000000000000000ffffff000000000000ffffff0000000000009fffffffd0100000000060f0ffffffffb000000000000000000000000000ffffff000000000000ffffff000000000070fffffff02000000000000030f0ffffd01000000000000000000000000000ffffff000000000000ffffff0000000040ffffffff40000000000000000020b0a0100000000000000000000000000000ffffff000000000000ffffff00000020efffffff70000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffffa000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000a0ffffd01000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff00000010b0a0100000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000010ffffff000000000000d0ffff7f000000000000000000000000000000000000000000000000000000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "b7ce6e89-edc9-1f63-4d4f-c4bbbbe5f3b0",
+          "encoding": 34,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f0000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf00000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff800000000000000000000000000000cfffff80000000000000000000000000000000000000000000000000000070ffffcf0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7fffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0000000000000000000000000000ffffff80808080808080808080808080808080808080808080808080808080ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff0000000000000000ffffffffffffffffffffffff0000000000000000ffffff0000000000000000000000000000ffffff000000000000000080ffffffffffffffffffff800000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000000ffffff0000000000000000000000000000ffffff00000000000000000000000000000000000000000000000000000010ffffff0000000000000000000000000000d0ffff6f10000000000000000000000000000000000000000000000000007fffffd0000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0000000000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffd080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "2bf39199-7bea-4c22-0471-c19b73835f37",
+          "encoding": 35,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000108fdfffffffffffffffffffffffffdf7f0000000000000000000000000000000000000000000000000000000000000090ffffffffffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000efffffffffffffffffffffffffffffffffffef3000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffff60000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf7f00000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff90000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffffffffc0b08080b0c0ffffffffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffffffaf50100000000000001050bfffffffffffffffffff000000000000ffffffffffffffffffffffffffffffffffffffbf4000000000000000000000000040bfffffffffffffff000000000000ffffffffffffffffffffffffffffffffffff9f000000000000b0ffffdf5000000000009fffffffffffff000000000000ffffffffffffffffffffffffffffffffff6000000010000000a0ffffff4000000000000060ffffffffff000000000000ffffffffffffffffffffffffffffffff9f000020cfa000000080ffffff000000109f1000009fffffffff000000000000ffffffffffffffffffffffffffffffbf000010efffff4000006fffffcf0000009fffef200000bfffffff000000000000ffffffffffffffffffffffffffffff400000c0ffffffdf87ffffffffffff7f50ffffffcf000040ffffff000000000000ffffffffffffffffffffffffffffaf00000010c0fffffffffffffffffffffffcffffffc0100000bfffff000000000000ffffffffffffffffffffffffffff4f000000000070f9fffffffffffffffffffffff060000000004fffff000000000000ffffffffffffffffffffffffffff10000000000080ffffffffd09080d0ffffffff88000000000010ffff000000000000ffffffffffffffffffffffffffbf000040200000ffffffff500000000060ffffffff000000000000bfff000000000000ffffffffffffffffffffffffffaf0000dfffefc3ffffffd0000000000000d0ffffff6f5f7fbf0000afff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffff7f0000ffffffffffffff8000000000000090ffffffffffffff00007fff000000000000ffffffffffffffffffffffffffaf0000d0c08088ffffffcf000000000000cfffffffa0c0f0e00000afff000000000000ffffffffffffffffffffffffffbf000000000000ffffffff500000000060ffffffff000000100000bfff000000000000ffffffffffffffffffffffffffff0f000000000080ffffffffcf8f7fcfffffffff8000000000000fffff000000000000ffffffffffffffffffffffffffff4f0000000030cfffffffffffffffffffffffff8f10000000004fffff000000000000ffffffffffffffffffffffffffffbf0000007fffffffffffffffffffffffffffffffdf40000000bfffff000000000000ffffffffffffffffffffffffffffff3f0000d0ffffff8080ffffffffffff80c0ffffffd000003fffffff000000000000ffffffffffffffffffffffffffffffbf000020f0ffd0000000b8ffffa0000020f0fff0100000d0ffffff000000000000ffffffffffffffffffffffffffffffff9f000010d030000000cfffffa000000070d01000009fffffffff000000000000ffffffffffffffffffffffffffffffffff5f00000000000000ffffffcf000000000000005fffffffffff000000000000f0ffffffffffffffffffffffffffffffffff9f000000000030e0ffffe00000000000009fffffffffffe000000000000080ffffffffffffffffffffffffffffffffffffbf3f0000000000000000000000003fd0ffffffffffff800000000000000090e0ffffffffffffffffffffffffffffffffffffbf4f0f0000000000000f4fbfffffffffffffe08000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "d7c9aa09-e977-2ceb-57d2-909e322c7059",
+          "encoding": 36,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f3f4f7f7f4f3f3f000000000000000000000000000000000000000000000000000000000000000000000000307fcfffffffffffffffffffffcf7f300000000000000000000000000000000000000000000000000000000000005fdfffffffffffffffffffffffffffffffffdf5f000000000000000000000000000000000000000000000000000050dfffffffffffffc0c0b08080b0c0c0ffffffffffffdf400000000000000000000000000000000000000000000010bffffffffff0a0501000000000000000001050a0f0ffffffffbf100000000000000000000000000000000000000030cffffffff0801000000000000000000000000000001080f0ffffffcf30000000000000000000000000000000000040efffffff80100000000000000000000000000000000000001090ffffffef4000000000000000000000000000000040fffffff0500000000000000000000000000000000000000000000050f0ffffff400000000000000000000000000030efffffe03000000000000000000000000000000000000000000000000030e0ffffef30000000000000000000000010cfffffe010000000000000000000000000000000000000000000000000000010e0ffffcf1000000000000000000000bffffff0300000000000000000000000000000000000000000000000000000000030f0ffffbf00000000000000000050ffffff5000000000000000000000000000000000000000000000000000000000000050ffffff400000000000000000dfffff80000000000000000000000000000000000000000000000000000000000000000090ffffdf0000000000000060fffff01000000000000000000000000000000000000000000000000000109faf1000000010f0ffff60000000000000dfffff800000000000000000000000000000000000000000000000000010cfffffa00000000080ffffdf000000000030fffff01000000000000000000000000000000000000000000000000010cfffffffb00000000010f0ffff300000000080ffffa000000000000000000000000000000000000000000000000000affffffff0100000000000a0ffff8000000000cfffff500000000000000000000000000000000000000000000000009ffffffff03000000000000060ffffcf00000000ffffff100000000000000000000000109faf1000000000000000009ffffffff0300000000000000010ffffff00000040ffffc0000000000000000000000010cfffffcf1000000000000060ffffffff50000000000000000000c0ffff40000040ffffc000000000000000000000009fffffffffcf100000000060ffffffff6000000000000000000000c0ffff40000060ffffa00000000000000000000060ffffffffffffcf10000050ffffffff600000000000000000000000b0ffff50000080ffff8000000000000000000030ffffffffe0ffffffcf1030efffffffa000000000000000000000000080ffff80000080ffff80000000000000000010dfffffff8010d0ffffffcfefffffffa00000000000000000000000000080ffff80000060ffffa00000000000000000bfffffffb0000010d0ffffffffffffb00000000000000000000000000000b0ffff50000040ffffc00000000000000080ffffffe01000000010d0ffffffffd0100000000000000000000000000000c0ffff40000040ffffc000000000000050fffffff030000000000010d0ffffd010000000000000000000000000000000c0ffff40000010ffffff100000000020efffffff600000000000000010b0b01000000000000000000000000000000010ffffff00000000d0ffff5000000000a0ffffffa000000000000000000000000000000000000000000000000000000060ffffd00000000080ffffa000000000a0ffffd000000000000000000000000000000000000000000000000000000000a0ffff700000000030ffffef1000000010b0a01000000000000000000000000000000000000000000000000000000010efffff300000000000e0ffff800000000000000000000000000000000000000000000000000000000000000000000080ffffe000000000000060ffffef10000000000000000000000000000000000000000000000000000000000000000010efffff6000000000000000e0ffff90000000000000000000000000000000000000000000000000000000000000000090ffffe0000000000000000040ffffff5000000000000000000000000000000000000000000000000000000000000060ffffff40000000000000000000c0ffffef300000000000000000000000000000000000000000000000000000000030efffffc00000000000000000000010d0ffffdf10000000000000000000000000000000000000000000000000000010dfffffd010000000000000000000000030f0ffffdf3000000000000000000000000000000000000000000000000030dffffff0300000000000000000000000000040ffffffef500000000000000000000000000000000000000000000060efffffff4000000000000000000000000000000040f0ffffff8f10000000000000000000000000000000000000108ffffffff040000000000000000000000000000000000030d0ffffffef7f100000000000000000000000000000107fefffffffd0300000000000000000000000000000000000000010c0ffffffffef9f4f100000000000000000105f9fefffffffffc0100000000000000000000000000000000000000000000040e0ffffffffffffbfbfaf7f7fafbfbfffffffffffffe040000000000000000000000000000000000000000000000000000060e0ffffffffffffffffffffffffffffffffe0600000000000000000000000000000000000000000000000000000000000003080d0ffffffffffffffffffffd0703000000000000000000000000000000000000000000000000000000000000000000000000040405080805040400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "38cecccc-c0b3-52fe-9907-40384e0dfe1a",
+          "encoding": 37,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000cfffff70000000000000000000ffffff00000000000000000000ffffff00000000000000000070ffffcf000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff00000000000000000000ffffff000000000000ffffff0000cfffffffffcf0000ffffff00000000000000000000ffffff0000005f8fbf8f5f0000ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff0020cfffffffffffbf20ffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffff10dffffff0c0f0ffffdfffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffa0ffff8000000080ffffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffffb00000000000b0ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff50000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff40000000000050ffffffff000000000000ffffff0000ffffffffffff0000ffffff00000000000000000000ffffffffff90000000000090ffffffff000000000000ffffff0000d0ffffffffd00000ffffff000000000080ffff0000ffffffa0ffef4000000050ffffffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff10e0ffffefbfefffffe0ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0020d0ffffffffffc020ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff0000006090c090600000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000000000000000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000000105f5f10000000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010cfffffcf100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000070ffffffff600000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff000010d0ffffd0100000ffffff000000000080ffff0000ffffff00000000000000000000ffffff000000000000ffffff00000010606010000000ffffff00ffff800080ffff0000ffffff000000003f7f3f000000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff000010cfffffffcf1000ffffff000000000000ffffff00000000000000000000ffffff00ffff800080ffff0000ffffff0000a0ffffffffffa000ffffff000000000000ffffff000000105f5f10000000ffffff00ffff800080ffff0000ffffff0000efffffffffffdf00ffffff000000000000ffffff000010cfffffcf100000ffffff00ffff800080ffff0000ffffff0000f0ffffffffffe000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff0000a0ffffffffff9000ffffff000000000000ffffff000070ffffffff600000ffffff00ffff800080ffff0000ffffff000010d0ffffffd01000ffffff000000000000ffffff000010d0ffffd0100000ffffff00ffff800080ffff0000ffffff00000000408040000000ffffff000000000000ffffff00000010606010000000ffffff00000000000000000000ffffff00000000000000000010ffffff000000000000d0ffff7f000000000000000000ffffff00000000000000000000ffffff0000000000000000007fffffd000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8000000000000000d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd000000000000000000080d0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "6cb3d6f7-fe4d-9f30-8da9-c8796dd58562",
+          "encoding": 38,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "289cfa36-b91d-4a5f-e5c7-317d1091f5fb",
+          "encoding": 39,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106fafdfffffdfaf6f10000000000000000000000000000000000000000000000000000000000000000000000000107fefffffffffffffffffef7f1000000000000000000000000000000000000000000000000000000000000000000010cfffffffffffffffffffffffffcf100000000000000000000000000000000000000000000000000000000000000010efffffffffffffffffffffffffffffef10000000000000000000000000000000000000000000000000000000000010cffffffffff0904010104090f0ffffffffcf100000000000000000000000000000000000000000000000000000000080ffffffffc02000000000000020c0ffffffff8000000000000000000000000000000000000000000000000000000010efffffffc000000000000000000000c0ffffffef10000000000000000000000000000000000000000000000000000070fffffff0200000000000000000000020f0ffffff600000000000000000000000000000000000000000000000000000b0ffffff9000000000000000000000000090ffffffb00000000000000000000000000000000000000000000000000000dfffffff4000000000000000000000000040ffffffcf0000000000000000000000000000000000000000000000000000ffffffff1000000000000000000000000010ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000f0fffff00000000000000000000000000000000000000000000000000000ffffffff000000000000000000000000000040f0f0400000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000020afdfffffffffffffffffffffffffffffffffffffffffffffffffdfaf20000000000000000000000000000000000020efffffffffffffffffffffffffffffffffffffffffffffffffffffffffef2000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb000000000000000000000000000000000efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffdf00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffdfa0a0dfffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf000000000000dfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffff8f0000000000009fffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffdf00000000000fdfffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffff9f000000009fffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff6f00006fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffff7f00007fffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe000000000000000000000000000000000b0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb00000000000000000000000000000000020f0fffffffffffffffffffffffffffffffffffffffffffffffffffffffff020000000000000000000000000000000000020b0e0ffffffffffffffffffffffffffffffffffffffffffffffffe0b020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "cd7760ad-8d6d-8399-d7c3-c9ddb2d4c70a",
+          "encoding": 40,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000103f7f7f7f7f4f200000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffff2000000000000000000000000000000000000000000000000000000000000000000000000000000000d0ffffffffffe00000000000000000000000000000000000000000000000000000000000000000003030000000000000b0ffffffffffa0000000000000000000000000000000000000000000000000000000000000000060ffcf00000000000080ffffffffff60000000000000906000000000000000000000000000000000000000000000009fffffff80000000000050ffffffffff30000000000050ffff8f00000000000000000000000000000000000000000090ffffffffef200000000063b9bfbfb9cf000000000010efffffff9f0000000000000000000000000000000000000060ffffffffffffbf0040afefffffffffffffefaf400000bfffffffffff60000000000000000000000000000000000000d0fffffffffffff0abffffffffffffffffffffffff9f79ffffffffffffef3000000000000000000000000000000000000080ffffffffd8e3ffffffffffffffffffffffffffffe3d8fffffffffff0500000000000000000000000000000000000000030e0ffd8f0fffffffffffffffffffffffffffffffff0d8ffffffb0100000000000000000000000000000000000000000001097e3ffffffffffffffc09090c0ffffffffffffffe3f0e040000000000000000000000000000000000000000000000000a0ffffffffffff8000000000000080ffffffffffffb20000000000000000000000000000000000000000000000000040ffffffffffd030000000000000000030d0ffffffffff40000000000000000000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb0000000000000000000000000000000000030efaf7f3f0000efffffffff8000000000000000000000000080ffffffffef000000000000000000000000000000000050ffffffffffb8ffffffffff0000000000000000000000000000ffffffffff403f5f7fafcf400000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbfffffffff90000000000000000000000000000090ffffffffbfffffffffff800000000000000000000080ffffffffffbaffffffffc00000000000000000000000000000c0ffffffffb3ffffffffff800000000000000000000040ffffd0b08064ffffffffff0000000000000000000000000000ffffffffff88c0f0ffffff400000000000000000000010300000000000f0ffffffff8000000000000000000000000080fffffffff0000000306090300000000000000000000000000000000000b0ffffffffff300000000000000000000030ffffffffffb000000000000000000000000000000000000000000000000040ffffffffffcf30000000000000000030cfffffffffff4000000000000000000000000000000000000000000000000000a6ffffffffffff7f0000000000007fffffffffffffa0000000000000000000000000000000000000000000000000108ff0e3ffffffffffffffbf8f8fbfffffffffffffffe5d2400000000000000000000000000000000000000000000040dfffffd8f0fffffffffffffffffffffffffffffffff0d8ffff8f1000000000000000000000000000000000000010afffffffffffd8e3ffffffffffffffffffffffffffffe3d8ffffffffdf40000000000000000000000000000000000030ffffffffffffffb5a0ffffffffffffffffffffffffa0e2ffffffffffffff10000000000000000000000000000000000060fffffffffff0200040b0f0fffffffffffff0b0400070ffffffffffff6000000000000000000000000000000000000000a0ffffffff600000000000acb2bfbfb2880000000000c0ffffffff9000000000000000000000000000000000000000000090ffffb0000000000000dfffffffffa0000000000020f0ffff90000000000000000000000000000000000000000000000060f010000000000020ffffffffffc000000000000070ff60000000000000000000000000000000000000000000000000001000000000000050ffffffffffff000000000000002000000000000000000000000000000000000000000000000000000000000000000080ffffffffffff3000000000000000000000000000000000000000000000000000000000000000000000000000000000c0ffffffffffff600000000000000000000000000000000000000000000000000000000000000000000000000000000030408080808040200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "c76c37a0-6194-4e27-93fa-fe6590c7b9b4",
+          "encoding": 41,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fcfffffffffffffffffffffffffffffffffffffffffffffffffffcf7f000000000000000000000000000000000000cfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf0000000000000000000000000000000080ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff80000000000000000000000000000000cfffff800000000000000000000000000000000000000000000000000070ffffcf000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000010ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f5f000000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff00000060ffffffffffffffffffffffffffffffffff600000000000ffffff000000000000000000000000000000ffffff000000006080808080808080808080808080808060000000000000ffffff000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000808090000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffff000000005f7f7f7f7f7f7f7f7f7f7f5f000000000000000000003f6f6f3f000000000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000000040cfffffffffffffcf40000000000000000000000000ffffff00000060ffffffffffffffffffffffff6000000000008fffffffffffffffffffff8f0000000000000000000000ffffff000000006080808080808080808080600000000000cfffffffffc0d5d5c0ffffffffcf00000000000000000000ffffff000000000000000000000000000000000000000090ffffffb01040ffff4010b0ffffff90000000000000000000ffffff0000000000000000000000000000000000000040ffffff60000040ffff40000060ffffff400000000000000000ffffff00000000000000000000000000000000000000cfffffb000000040ffff40000000b0ffffcf0000000000000000ffffff00000000000000000000000000000000000000ffffff1000000040ffff4000000010ffffff0000000000000000ffffff00000000000000000000000000000000000040ffffc00000000040ffff6f3f3f2000c0ffff4000000000000000ffffff00000000000000000000000000000000000070ffff900000000040ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000070ffff900000000020ffffffffffff2090ffff7000000000000000ffffff00000000000000000000000000000000000040ffffc0000000000020404040402000c0ffff4000000000000000ffffff00000000000000000000000000000000000000ffffff100000000000000000000010ffffff0000000000000000ffffff00000000000000000000000000000000000000d0ffffaf00000000000000000000afffffd00000000000000000ffffff0000000000000000000000000000000000000040ffffff60000000000000000060ffffff400000000000000000ffffff000000000000000000000000000000000000000090ffffffaf100000000010afffffff80000000000000000000d0ffff7f0000000000000000000000000000000000000000d0ffffffffbf8f8fbfffffffffd00000000000000000000080fffffffffffffffffffffffffffffffffffffff00f00000090ffffffffffffffffffff80000000000000000000000000d0ffffffffffffffffffffffffffffffffffffffd00f00000040d0ffffffffffffd040000000000000000000000000000080d0ffffffffffffffffffffffffffffffffffffd00f000000000040707040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "objID": "4d9e38bc-acec-f676-f46a-47f8154212d3",
+          "encoding": 42,
+          "x": 0,
+          "y": 0,
+          "width": 48,
+          "height": 48,
+          "dx": 48,
+          "glyphBitmap": {
+            "width": 48,
+            "height": 48,
+            "pixelArray": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009fffff9f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000030ffffffff3000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ffffffff4000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ffffffff4000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ffffffff4000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ffffffff4000000000000000000000000000000000000000000000000000000000000000000000000000000000000040ffffffff40000000000000000000000000000000000000000000000000000000000000000050efef6000000000000040ffffffff4000000000000060efef5000000000000000000000000000000000000000000060ffffffef00000000000040ffffffff40000000000000efffffff600000000000000000000000000000000000000050fffffffff000000000000040ffffffff40000000000000f0ffffffff50000000000000000000000000000000000020efffffffff6000000000000040ffffffff4000000000000060ffffffffef2000000000000000000000000000000000cfffffffff700000000000000040ffffffff400000000000000080ffffffffcf00000000000000000000000000000070ffffffffa0000000000000000040ffffffff400000000000000000a0ffffffff600000000000000000000000000010efffffffb000000000000000000040ffffffff40000000000000000000b0ffffffef1000000000000000000000000070ffffffff2000000000000000000040ffffffff4000000000000000000020ffffffff70000000000000000000000000cfffffffa00000000000000000000040ffffffff4000000000000000000000a0ffffffcf000000000000000000000020ffffffff300000000000000000000040ffffffff400000000000000000000040ffffffff200000000000000000000070ffffffc0000000000000000000000040ffffffff400000000000000000000000c0ffffff700000000000000000000080ffffff80000000000000000000000040ffffffff40000000000000000000000080ffffff8000000000000000000000a0ffffff50000000000000000000000040ffffffff40000000000000000000000050ffffffa000000000000000000000c0ffffff40000000000000000000000040ffffffff40000000000000000000000040ffffffc000000000000000000000cfffffff20000000000000000000000030ffffffff20000000000000000000000020ffffffcf00000000000000000000ffffffff00000000000000000000000000a0ffffa000000000000000000000000000ffffffff00000000000000000000e0ffffff300000000000000000000000000030300000000000000000000000000030ffffffe000000000000000000000b0ffffff600000000000000000000000000000000000000000000000000000000060ffffffb00000000000000000000080ffffff900000000000000000000000000000000000000000000000000000000090ffffff800000000000000000000040ffffffc000000000000000000000000000000000000000000000000000000000c0ffffff400000000000000000000010ffffffff20000000000000000000000000000000000000000000000000000020ffffffff100000000000000000000000e0ffffffa00000000000000000000000000000000000000000000000000000a0ffffffd000000000000000000000000060ffffffff3000000000000000000000000000000000000000000000000040ffffffff6000000000000000000000000010f0ffffffbf000000000000000000000000000000000000000000000000bffffffff0000000000000000000000000000070ffffffff600000000000000000000000000000000000000000000060ffffffff70000000000000000000000000000000c0ffffffff8f00000000000000000000000000000000000000009fffffffffc00000000000000000000000000000000030f0ffffffff9f0000000000000000000000000000000000009ffffffffff030000000000000000000000000000000000050ffffffffffaf20000000000000000000000000000020afffffffffff400000000000000000000000000000000000000060ffffffffffff9f2000000000000000000000209fffffffffffff6000000000000000000000000000000000000000000040f0ffffffffffffaf7f5f3f10103f5f7faffffffffffffff040000000000000000000000000000000000000000000000030d0ffffffffffffffffffffffffffffffffffffffffc020000000000000000000000000000000000000000000000000000060f0fffffffffffffffffffffffffffffffff06000000000000000000000000000000000000000000000000000000000001060e0ffffffffffffffffffffffffd060100000000000000000000000000000000000000000000000000000000000000000003070b0c0f0fffff0c0a07030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      ],
+      "alwaysBuild": false,
       "lvglAdditionalSources": []
     }
   ],
@@ -127602,7 +127717,7 @@
         "#303030",
         "#f9fff0",
         "#2c2c2c",
-        "#000000",
+        "#202020",
         "#187397",
         "#50cec5",
         "#ff0000",
