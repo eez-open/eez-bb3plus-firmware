@@ -329,6 +329,17 @@ void ListWidgetState::enumChildren() {
         display::restoreClipRect(savedClipRect);
     } else {
         g_findClipRect = savedFindClipRect;
+
+        if (isRepaintingOverlappingWidgets() && renderedScrollIndicator.w > 0) {
+            // items are repainted, scroll indicator is drawn over them
+            auto savedClipRect = display::intersectClipRect(savedX, savedY, savedW, savedH);
+            display::setColor(style->color);
+            display::fillRect(
+                renderedScrollIndicator.x, renderedScrollIndicator.y,
+                renderedScrollIndicator.x + renderedScrollIndicator.w - 1, renderedScrollIndicator.y + renderedScrollIndicator.h - 1
+            );
+            display::restoreClipRect(savedClipRect);
+        }
     }
 
     if (isFindScrollList) {

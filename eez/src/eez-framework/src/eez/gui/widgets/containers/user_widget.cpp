@@ -144,7 +144,15 @@ void UserWidgetWidgetState::enumChildren() {
         int containerWidth = widgetCursor.w;
         int containerHeight = widgetCursor.h;
 
-        doStaticLayout(widgetCursor, widgets, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+        if (layout->flags & OVERLAPPING_CHILDREN_FLAG) {
+            doStaticLayoutWithOverlapping(
+                widgetCursor, widgets,
+                containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight,
+                getStyle(widget->style), flags.active
+            );
+        } else {
+            doStaticLayout(widgetCursor, widgets, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+        }
 
 		widgetCursor.widget = savedWidget;
 	}

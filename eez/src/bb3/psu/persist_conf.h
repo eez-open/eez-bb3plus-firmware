@@ -148,6 +148,7 @@ struct DeviceConfiguration {
 
     unsigned slotViewConfiguration : 10;
     unsigned slotViewHideErrorSlots : 1;
+    unsigned slotViewHideNotificationsBar : 1;
     uint8_t  slotViewScrollPosition;
 
     unsigned isInhibitedByUser : 1;
@@ -234,6 +235,9 @@ void setSlotViewScrollPosition(unsigned int scrollPosition);
 
 bool getSlotViewHideErrorSlots();
 void setSlotViewHideErrorSlots(bool hideErrorSlots);
+
+bool getSlotViewHideNotificationsBar();
+void setSlotViewHideNotificationsBar(bool hideErrorSlots);
 
 void toggleMaxSlotIndex(int slotIndex);
 

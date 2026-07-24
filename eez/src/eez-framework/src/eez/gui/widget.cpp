@@ -69,6 +69,25 @@ bool g_foundWidgetAtDownInvalid;
 
 bool g_isRTL = false;
 
+// set while overlapping widgets are repainted (see doStaticLayoutWithOverlapping)
+static bool g_repaintingOverlappingWidgets;
+
+bool isRepaintingOverlappingWidgets() {
+    return g_repaintingOverlappingWidgets;
+}
+
+static bool isRenderedIntoOwnBuffer(WidgetState *widgetState) {
+    if (widgetState->type == WIDGET_TYPE_APP_VIEW) {
+        // each page is rendered into its own buffer
+        return true;
+    }
+    if (widgetState->type == WIDGET_TYPE_CONTAINER) {
+        // overlay
+        return ((ContainerWidgetState *)widgetState)->overlay != nullptr;
+    }
+    return false;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 struct NoneWidgetState : public WidgetState {
@@ -296,6 +315,13 @@ void enumWidget() {
 	g_isActiveWidget = g_isActiveWidget || widgetCursor == g_activeWidget;
 
     if (g_findCallback) {
+        if (g_repaintingOverlappingWidgets && isRenderedIntoOwnBuffer(widgetState)) {
+            // not affected by the repaint of the current buffer, skip the whole subtree
+            widgetCursor.currentState = (WidgetState *)((uint8_t *)widgetState + widgetState->subtreeSize);
+            g_isActiveWidget = savedIsActiveWidget;
+            return;
+        }
+
         if (!widget->visible || widgetState->isVisible.toBool()) {
     		g_findCallback();
         }
@@ -844,6 +870,35 @@ void applyTimeline(WidgetCursor& widgetCursor, Rect &widgetRect) {
     }
 }
 
+// sets the position, size and opacity of widgetCursor.widget inside the container with static layout
+static void setStaticLayoutChildPosition(
+    WidgetCursor& widgetCursor,
+    int containerOriginalWidth,
+    int containerOriginalHeight,
+    int containerWidth,
+    int containerHeight
+) {
+    auto savedX = widgetCursor.x;
+
+    Rect widgetRect;
+
+    applyTimeline(widgetCursor, widgetRect);
+
+    if (containerOriginalWidth != containerWidth || containerOriginalHeight != containerHeight) {
+        resizeWidget(widgetCursor.widget, widgetRect, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+    }
+
+    widgetCursor.x += widgetRect.x;
+    widgetCursor.y += widgetRect.y;
+
+    widgetCursor.w = widgetRect.w;
+    widgetCursor.h = widgetRect.h;
+
+    if (g_isRTL) {
+        widgetCursor.x = savedX + containerWidth - ((widgetCursor.x - savedX) + widgetCursor.w);
+    }
+}
+
 void doStaticLayout(
     WidgetCursor& widgetCursor,
     const ListOfAssetsPtr<Widget> &widgets,
@@ -852,7 +907,269 @@ void doStaticLayout(
     int containerWidth,
     int containerHeight
 ) {
-    bool callResizeWidget = containerOriginalWidth != containerWidth || containerOriginalHeight != containerHeight;
+    for (uint32_t index = 0; index < widgets.count; ++index) {
+        widgetCursor.widget = widgets[index];
+
+        auto savedX = widgetCursor.x;
+        auto savedY = widgetCursor.y;
+        auto savedOpacity = widgetCursor.opacity;
+
+        setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+
+        enumWidget();
+
+        widgetCursor.x = savedX;
+        widgetCursor.y = savedY;
+        widgetCursor.opacity = savedOpacity;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Overlapping widgets
+//
+// Widgets are rendered in order (the next widget is drawn over the previous
+// one), but only the widgets that are changed are rendered. If widget A is
+// changed and widget B after it overlaps it, A is drawn over B. Also, if B is
+// changed and it has transparent background, the container background is
+// drawn under B, i.e. over A.
+//
+// So, while children are rendered as usual, it is collected (with the display
+// damage probe) what is drawn by each child. If that area is shared by more
+// than one child, the area is repainted afterwards, clipped to that area:
+// container background and then all the children that intersect with it.
+// Children are repainted by walking their states from the first pass (like
+// forEachWidget), so updateState is not called again.
+
+static const int MAX_OVERLAPPING_DAMAGE_RECTS = 8;
+
+struct OverlappingDamageRects {
+    Rect rects[MAX_OVERLAPPING_DAMAGE_RECTS];
+    int count = 0;
+
+    void add(const display::DamageProbe &probe) {
+        Rect rect;
+        rect.x = probe.x1;
+        rect.y = probe.y1;
+        rect.w = probe.x2 - probe.x1 + 1;
+        rect.h = probe.y2 - probe.y1 + 1;
+
+        // already included
+        for (int i = 0; i < count; i++) {
+            if (isInside(rect, rects[i])) {
+                return;
+            }
+        }
+
+        if (count < MAX_OVERLAPPING_DAMAGE_RECTS) {
+            rects[count++] = rect;
+        } else {
+            // no more space, merge with the last one
+            unite(rects[count - 1], rect);
+        }
+    }
+
+    static bool isInside(const Rect &rect, const Rect &outer) {
+        return rect.x >= outer.x && rect.y >= outer.y &&
+            rect.x + rect.w <= outer.x + outer.w && rect.y + rect.h <= outer.y + outer.h;
+    }
+
+    static void unite(Rect &rect, const Rect &other) {
+        int x1 = MIN(rect.x, other.x);
+        int y1 = MIN(rect.y, other.y);
+        int x2 = MAX(rect.x + rect.w, other.x + other.w);
+        int y2 = MAX(rect.y + rect.h, other.y + other.h);
+        rect.x = x1;
+        rect.y = y1;
+        rect.w = x2 - x1;
+        rect.h = y2 - y1;
+    }
+};
+
+static bool isIntersecting(const Rect &rect, int x, int y, int w, int h) {
+    return rect.x < x + w && x < rect.x + rect.w && rect.y < y + h && y < rect.y + rect.h;
+}
+
+static void repaintOverlappingWidgetStep() {
+    WidgetCursor &widgetCursor = g_widgetCursor;
+
+    if (widgetCursor.opacity == 0) {
+        return;
+    }
+
+    display::ClipRect savedClipRect;
+    if (g_findClipRect.w > 0) {
+        // widget is inside of the list
+        savedClipRect = display::intersectClipRect(g_findClipRect.x, g_findClipRect.y, g_findClipRect.w, g_findClipRect.h);
+    } else {
+        savedClipRect = display::getClipRect();
+    }
+
+    auto widgetState = widgetCursor.currentState;
+
+    // Containers remember in render that their children must be rendered as
+    // refreshed (it is used in enumChildren right after render). When repainting,
+    // enumChildren doesn't use it, so it must not stay set for the next frame.
+    bool savedRepainted = false;
+    if (widgetState->type == WIDGET_TYPE_CONTAINER) {
+        savedRepainted = ((ContainerWidgetState *)widgetState)->repainted;
+    } else if (widgetState->type == WIDGET_TYPE_SELECT) {
+        savedRepainted = ((SelectWidgetState *)widgetState)->repainted;
+    } else if (widgetState->type == WIDGET_TYPE_USER_WIDGET) {
+        savedRepainted = ((UserWidgetWidgetState *)widgetState)->repainted;
+    } else if (widgetState->type == WIDGET_TYPE_LIST) {
+        savedRepainted = ((ListWidgetState *)widgetState)->rendered;
+    }
+
+    auto savedOpacity = display::setOpacity(widgetCursor.opacity);
+    widgetState->render();
+    display::setOpacity(savedOpacity);
+
+    if (widgetState->type == WIDGET_TYPE_CONTAINER) {
+        ((ContainerWidgetState *)widgetState)->repainted = savedRepainted;
+    } else if (widgetState->type == WIDGET_TYPE_SELECT) {
+        ((SelectWidgetState *)widgetState)->repainted = savedRepainted;
+    } else if (widgetState->type == WIDGET_TYPE_USER_WIDGET) {
+        ((UserWidgetWidgetState *)widgetState)->repainted = savedRepainted;
+    } else if (widgetState->type == WIDGET_TYPE_LIST) {
+        ((ListWidgetState *)widgetState)->rendered = savedRepainted;
+    }
+
+    display::restoreClipRect(savedClipRect);
+}
+
+static void repaintOverlappingWidgets(
+    WidgetCursor& widgetCursor,
+    const ListOfAssetsPtr<Widget> &widgets,
+    int containerOriginalWidth,
+    int containerOriginalHeight,
+    int containerWidth,
+    int containerHeight,
+    const Style *containerStyle,
+    bool containerActive,
+    WidgetState *firstChildState,
+    WidgetState *endChildState,
+    const Rect &rect
+) {
+    // count children in the repainted area
+    int count = 0;
+    for (uint32_t index = 0; index < widgets.count && count < 2; ++index) {
+        widgetCursor.widget = widgets[index];
+
+        auto savedX = widgetCursor.x;
+        auto savedY = widgetCursor.y;
+        auto savedOpacity = widgetCursor.opacity;
+
+        setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+
+        if (isIntersecting(rect, widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h)) {
+            count++;
+        }
+
+        widgetCursor.x = savedX;
+        widgetCursor.y = savedY;
+        widgetCursor.opacity = savedOpacity;
+    }
+
+    if (count < 2) {
+        // nothing is overlapped
+        return;
+    }
+
+    auto savedClipRect = display::intersectClipRect(rect.x, rect.y, rect.w, rect.h);
+    auto &clipRect = display::getClipRect();
+    if (clipRect.x1 > clipRect.x2 || clipRect.y1 > clipRect.y2) {
+        display::restoreClipRect(savedClipRect);
+        return;
+    }
+
+    // container background, the container itself is on the top of the background
+    // stack, it is removed so that only the backgrounds under the container are
+    // drawn (if container background is transparent)
+    BackgroundStyle containerBackground = {};
+    bool containerBackgroundRemoved = false;
+    if (widgetCursor.backgroundStyleStackPointer > 0) {
+        containerBackground = widgetCursor.backgroundStyleStack[widgetCursor.backgroundStyleStackPointer - 1];
+        widgetCursor.backgroundStyleStackPointer--;
+        containerBackgroundRemoved = true;
+    }
+
+    auto savedOpacity = display::setOpacity(widgetCursor.opacity);
+    drawRectangle(widgetCursor.x, widgetCursor.y, containerWidth, containerHeight, containerStyle, containerActive);
+    display::setOpacity(savedOpacity);
+
+    if (containerBackgroundRemoved) {
+        widgetCursor.backgroundStyleStack[widgetCursor.backgroundStyleStackPointer++] = containerBackground;
+    }
+
+    // children, background is already drawn so they are rendered as refreshed
+    auto savedRefreshed = widgetCursor.refreshed;
+    auto savedFindCallback = g_findCallback;
+    auto savedFindClipRect = g_findClipRect;
+    auto savedRepaintingOverlappingWidgets = g_repaintingOverlappingWidgets;
+
+    widgetCursor.refreshed = true;
+    g_findCallback = repaintOverlappingWidgetStep;
+    g_findClipRect = Rect();
+    g_repaintingOverlappingWidgets = true;
+
+    auto childState = firstChildState;
+    for (uint32_t index = 0; index < widgets.count && childState < endChildState; ++index) {
+        widgetCursor.widget = widgets[index];
+
+        if (childState->widget != widgetCursor.widget) {
+            // state was not created (state buffer overflow)
+            break;
+        }
+
+        auto savedX = widgetCursor.x;
+        auto savedY = widgetCursor.y;
+        auto savedOpacity = widgetCursor.opacity;
+
+        setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+
+        auto nextChildState = (WidgetState *)((uint8_t *)childState + childState->subtreeSize);
+
+        if (isIntersecting(rect, widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h)) {
+            widgetCursor.currentState = childState;
+            enumWidget();
+        }
+
+        childState = nextChildState;
+
+        widgetCursor.x = savedX;
+        widgetCursor.y = savedY;
+        widgetCursor.opacity = savedOpacity;
+    }
+
+    widgetCursor.currentState = endChildState;
+
+    widgetCursor.refreshed = savedRefreshed;
+    g_findCallback = savedFindCallback;
+    g_findClipRect = savedFindClipRect;
+    g_repaintingOverlappingWidgets = savedRepaintingOverlappingWidgets;
+
+    display::restoreClipRect(savedClipRect);
+}
+
+void doStaticLayoutWithOverlapping(
+    WidgetCursor& widgetCursor,
+    const ListOfAssetsPtr<Widget> &widgets,
+    int containerOriginalWidth,
+    int containerOriginalHeight,
+    int containerWidth,
+    int containerHeight,
+    const Style *containerStyle,
+    bool containerActive
+) {
+    if (g_findCallback || widgetCursor.refreshed) {
+        // all the children are rendered (in order), so overlapping is not a problem
+        doStaticLayout(widgetCursor, widgets, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+        return;
+    }
+
+    auto firstChildState = widgetCursor.currentState;
+
+    OverlappingDamageRects damageRects;
 
     for (uint32_t index = 0; index < widgets.count; ++index) {
         widgetCursor.widget = widgets[index];
@@ -861,29 +1178,34 @@ void doStaticLayout(
         auto savedY = widgetCursor.y;
         auto savedOpacity = widgetCursor.opacity;
 
-        Rect widgetRect;
+        setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
 
-        applyTimeline(widgetCursor, widgetRect);
-
-        if (callResizeWidget) {
-            resizeWidget(widgetCursor.widget, widgetRect, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
-        }
-
-        widgetCursor.x += widgetRect.x;
-        widgetCursor.y += widgetRect.y;
-
-        widgetCursor.w = widgetRect.w;
-        widgetCursor.h = widgetRect.h;
-
-        if (g_isRTL) {
-            widgetCursor.x = savedX + containerWidth - ((widgetCursor.x - savedX) + widgetCursor.w);
-        }
+        display::DamageProbe probe;
+        display::beginDamageProbe(probe);
 
         enumWidget();
+
+        display::endDamageProbe(probe);
+
+        if (!probe.isEmpty()) {
+            damageRects.add(probe);
+        }
 
         widgetCursor.x = savedX;
         widgetCursor.y = savedY;
         widgetCursor.opacity = savedOpacity;
+    }
+
+    auto endChildState = widgetCursor.currentState;
+
+    for (int i = 0; i < damageRects.count; i++) {
+        repaintOverlappingWidgets(
+            widgetCursor, widgets,
+            containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight,
+            containerStyle, containerActive,
+            firstChildState, endChildState,
+            damageRects.rects[i]
+        );
     }
 }
 

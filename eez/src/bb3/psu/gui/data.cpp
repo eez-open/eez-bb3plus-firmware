@@ -7303,6 +7303,17 @@ void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCu
     }
 }
 
+void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewHideNotificationsBar();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::setSlotViewHideNotificationsBar(value.toBool());
+        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            popPage();
+        }
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void data_power_channel_off_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

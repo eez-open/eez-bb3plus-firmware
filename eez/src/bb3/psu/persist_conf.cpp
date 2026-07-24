@@ -178,6 +178,8 @@ void initDefaultDevConf() {
     g_defaultDevConf.displayState = 1;
 
     g_defaultDevConf.slotViewConfiguration = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS | SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+    g_defaultDevConf.slotViewHideErrorSlots = 0;
+    g_defaultDevConf.slotViewHideNotificationsBar = 0;
     g_defaultDevConf.slotViewScrollPosition = 0;
 
     // block 7
@@ -479,11 +481,19 @@ void setSlotViewScrollPosition(unsigned int scrollPosition) {
 }
 
 bool getSlotViewHideErrorSlots() {
-    return g_devConf.slotViewHideErrorSlots;
+    return g_devConf.slotViewHideErrorSlots ? true : false;
 }
 
 void setSlotViewHideErrorSlots(bool hideErrorSlots) {
     g_devConf.slotViewHideErrorSlots = hideErrorSlots ? 1 : 0;
+}
+
+bool getSlotViewHideNotificationsBar() {
+    return g_devConf.slotViewHideNotificationsBar ? true : false;
+}
+
+void setSlotViewHideNotificationsBar(bool hideNotificationsBar) {
+    g_devConf.slotViewHideNotificationsBar = hideNotificationsBar ? 1 : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
