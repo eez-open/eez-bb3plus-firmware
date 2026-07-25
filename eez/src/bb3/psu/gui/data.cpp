@@ -7279,6 +7279,24 @@ void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor 
     }
 }
 
+void data_settings_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value::makeDynamicArray(&g_slotsScrollbarState);
+    } else if (operation == DATA_OPERATION_COUNT) {
+        value = getNumVisibleSlots();
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+        value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+        value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+        value = Value(1, VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+        value = Value(getSlotsScrollPosition(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+        setSlotsScrollPosition(value.toInt32());
+    }
+}
+
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::getSlotViewHideErrorSlots();

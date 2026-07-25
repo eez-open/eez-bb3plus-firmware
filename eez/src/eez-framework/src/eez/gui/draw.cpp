@@ -112,6 +112,22 @@ void drawBorderAndBackground(int &x1, int &y1, int &x2, int &y2, const Style *st
 			startStackPointer = 0;
 		}
 
+		bool hasOpaqueBackground = false;
+		if (widgetCursor.backgroundStyleStackPointer > 0) {
+			auto &backgroundStyle = widgetCursor.backgroundStyleStack[startStackPointer];
+			auto color = backgroundStyle.active ? backgroundStyle.style->activeBackgroundColor : backgroundStyle.style->backgroundColor;
+			if (color != TRANSPARENT_COLOR_INDEX && backgroundStyle.style->opacity == 255) {
+				hasOpaqueBackground = true;
+			} else if (backgroundStyle.style->backgroundImage) {
+				auto bitmap = getBitmap(backgroundStyle.style->backgroundImage);
+				hasOpaqueBackground = bitmap && bitmap->bpp != 32;
+			}
+		}
+		if (!hasOpaqueBackground) {
+			// e.g. page with transparent background, what is below the page is the background
+			display::drawBufferBackground(x1, y1, x2, y2);
+		}
+
 		for (size_t i = startStackPointer; i < widgetCursor.backgroundStyleStackPointer; i++) {
 			auto &backgroundStyle = widgetCursor.backgroundStyleStack[i];
 

@@ -61,6 +61,15 @@ int beginBufferRendering();
 void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bool withShadow, uint8_t opacity, int xOffset, int yOffset, gui::Rect *backdrop);
 void endRendering();
 
+// The background of the render buffer currently drawn into (call it right after
+// beginBufferRendering) is what is below it, i.e. the render buffers drawn before
+// it composed in the same way as in endRendering, plus its own backdrop. Used by
+// the page with transparent background. Returns true if the background changed
+// since the previous frame, so the whole buffer must be drawn again.
+bool setBufferBackgroundBelow(int x, int y, int width, int height, gui::Rect *backdrop);
+// draws the background set with setBufferBackgroundBelow (does nothing if not set)
+void drawBufferBackground(int x1, int y1, int x2, int y2);
+
 // All drawing to the render buffer is clipped to the clip rectangle, which is
 // the whole display by default (x2 and y2 are inclusive).
 struct ClipRect {

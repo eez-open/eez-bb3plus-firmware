@@ -185,6 +185,10 @@ struct RenderBuffer {
     int xOffset;
     int yOffset;
     gui::Rect *backdrop;
+    int previousBufferIndex;
+    bool rendering; // between beginBufferRendering and endBufferRendering
+    bool hasBackgroundBelow; // see setBufferBackgroundBelow
+    bool hadBackgroundBelow; // hasBackgroundBelow in the previous frame
 };
 
 DisplayState g_displayState;
@@ -230,6 +234,8 @@ static const int NUM_BUFFERS = 6;
 RenderBuffer g_renderBuffers[NUM_BUFFERS];
 static VideoBuffer g_mainBufferPointer;
 static int g_numBuffersToDraw;
+// render buffer currently drawn into (-1 for the main buffer)
+static int g_currentBufferIndex = -1;
 
 // part of the buffer currently drawn into that was changed in this frame (nullptr when not tracked)
 static DamageRect *g_damage;
@@ -307,6 +313,22 @@ struct LayerInfo {
 };
 static LayerInfo g_lastLayers[NUM_BUFFERS];
 static int g_lastNumLayers = -1;
+// layers changed in the previous frame
+static bool g_lastLayersChanged = true;
+
+static LayerInfo getLayerInfo(const RenderBuffer &renderBuffer) {
+    LayerInfo layer;
+    layer.x = renderBuffer.x;
+    layer.y = renderBuffer.y;
+    layer.width = renderBuffer.width;
+    layer.height = renderBuffer.height;
+    layer.xOffset = renderBuffer.xOffset;
+    layer.yOffset = renderBuffer.yOffset;
+    layer.withShadow = renderBuffer.withShadow;
+    layer.opacity = renderBuffer.opacity;
+    layer.hasBackdrop = renderBuffer.backdrop != nullptr;
+    return layer;
+}
 
 static void setFullDamage() {
     g_staleDamage.setFull();
@@ -686,6 +708,7 @@ void beginRendering() {
 
     g_mainBufferPointer = getBufferPointer();
     g_numBuffersToDraw = 0;
+    g_currentBufferIndex = -1;
 
     g_mainDamage.clear();
     g_damage = &g_mainDamage;
@@ -704,6 +727,13 @@ int beginBufferRendering() {
     g_renderBuffers[bufferIndex].damage.clear();
     g_renderBuffers[bufferIndex].previousDamage = g_damage;
     g_damage = &g_renderBuffers[bufferIndex].damage;
+
+    g_renderBuffers[bufferIndex].previousBufferIndex = g_currentBufferIndex;
+    g_currentBufferIndex = bufferIndex;
+
+    g_renderBuffers[bufferIndex].rendering = true;
+    g_renderBuffers[bufferIndex].hadBackgroundBelow = g_renderBuffers[bufferIndex].hasBackgroundBelow;
+    g_renderBuffers[bufferIndex].hasBackgroundBelow = false;
 
     return bufferIndex;
 }
@@ -960,6 +990,9 @@ void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bo
 
     setBufferPointer(renderBuffer.previousBuffer);
     g_damage = renderBuffer.previousDamage;
+
+    g_currentBufferIndex = renderBuffer.previousBufferIndex;
+    renderBuffer.rendering = false;
 }
 
 static ClipRect g_clipRect = { 0, 0, DISPLAY_WIDTH - 1, DISPLAY_HEIGHT - 1 };
@@ -1001,6 +1034,219 @@ static inline bool clipToClipRect(int &x1, int &y1, int &x2, int &y2) {
     return x1 <= x2 && y1 <= y2;
 }
 
+static void composeBackdrop(const Rect &backdrop) {
+#if (0 && defined(EEZ_NEMA_GFX)) || defined(EEZ_SW_BACKDROP_BLUR)
+    // only the part inside the clip rectangle
+    int x1 = backdrop.x, y1 = backdrop.y, x2 = backdrop.x + backdrop.w - 1, y2 = backdrop.y + backdrop.h - 1;
+    if (clipToClipRect(x1, y1, x2, y2)) {
+        blurBackdrop(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+    }
+#else
+    // opacity backdrop
+    auto savedOpacity = setOpacity(CONF_BACKDROP_OPACITY);
+    setColor(EEZ_COLOR_ID_BACKDROP);
+    fillRect(backdrop.x, backdrop.y, backdrop.x + backdrop.w - 1, backdrop.y + backdrop.h - 1);
+    setOpacity(savedOpacity);
+#endif
+}
+
+// composes the render buffer into the buffer currently drawn into, only the part inside the clip rectangle
+static void composeRenderBuffer(const RenderBuffer &renderBuffer) {
+    int sx = renderBuffer.x;
+    int sy = renderBuffer.y;
+
+    int x1 = renderBuffer.x + renderBuffer.xOffset;
+    int y1 = renderBuffer.y + renderBuffer.yOffset;
+    int x2 = x1 + renderBuffer.width - 1;
+    int y2 = y1 + renderBuffer.height - 1;
+
+    if (renderBuffer.backdrop) {
+        composeBackdrop(*renderBuffer.backdrop);
+    }
+
+    if (renderBuffer.withShadow) {
+        drawShadow(x1, y1, x2, y2);
+    }
+
+    // copy only the part inside the clip rectangle
+    int dx1 = x1, dy1 = y1, dx2 = x2, dy2 = y2;
+    if (clipToClipRect(dx1, dy1, dx2, dy2)) {
+        bitBlt(renderBuffer.bufferPointer, nullptr, sx + dx1 - x1, sy + dy1 - y1, dx2 - dx1 + 1, dy2 - dy1 + 1, dx1, dy1, renderBuffer.opacity);
+    }
+}
+
+#if defined(EEZ_SW_BACKDROP_BLUR)
+// Blurred background of the render buffer with backdrop. The blur of the part of
+// the backdrop is not the same as the part of the blurred backdrop (and it is
+// slow), so the background is blurred all at once and the parts redrawn later
+// are taken from here.
+static std::vector<uint32_t> g_blurredBackground[NUM_BUFFERS];
+static bool g_blurredBackgroundValid[NUM_BUFFERS];
+#endif
+
+static bool isBufferBackgroundChanged(int bufferIndex, int x, int y, int width, int height, Rect *backdrop) {
+    const RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+
+    if (g_lastLayersChanged || !renderBuffer.hadBackgroundBelow || bufferIndex >= g_lastNumLayers) {
+        return true;
+    }
+
+    const LayerInfo &lastLayer = g_lastLayers[bufferIndex];
+    if (lastLayer.x != x || lastLayer.y != y || lastLayer.width != width || lastLayer.height != height || lastLayer.hasBackdrop != (backdrop != nullptr)) {
+        return true;
+    }
+
+    for (int i = 0; i < bufferIndex; i++) {
+        const RenderBuffer &below = g_renderBuffers[i];
+
+        // (buffer still being rendered, i.e. the one this buffer is inside of, gets its layer info at the end)
+        if (!below.rendering && !(getLayerInfo(below) == g_lastLayers[i])) {
+            return true;
+        }
+
+        DamageRect damage = below.damage;
+        damage.intersect(below.x, below.y, below.x + below.width - 1, below.y + below.height - 1);
+        if (!damage.isEmpty()) {
+            DamageRect screenDamage;
+            screenDamage.add(damage.x1 + below.xOffset, damage.y1 + below.yOffset, damage.x2 + below.xOffset, damage.y2 + below.yOffset);
+            screenDamage.intersect(x, y, x + width - 1, y + height - 1);
+            if (!screenDamage.isEmpty()) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool setBufferBackgroundBelow(int x, int y, int width, int height, Rect *backdrop) {
+    if (g_currentBufferIndex == -1) {
+        return false;
+    }
+
+    int bufferIndex = g_currentBufferIndex;
+    RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+
+    bool changed = isBufferBackgroundChanged(bufferIndex, x, y, width, height, backdrop);
+
+    renderBuffer.hasBackgroundBelow = true;
+    // also set in endBufferRendering, but it is needed before (see drawBufferBackground)
+    renderBuffer.x = x;
+    renderBuffer.y = y;
+    renderBuffer.width = width;
+    renderBuffer.height = height;
+    renderBuffer.backdrop = backdrop;
+
+#if defined(EEZ_SW_BACKDROP_BLUR)
+    if (changed) {
+        g_blurredBackgroundValid[bufferIndex] = false;
+    }
+#endif
+
+    return changed;
+}
+
+// draws the buffers below and own backdrop, only the part inside the clip rectangle
+static void composeBufferBackground(const RenderBuffer &renderBuffer) {
+    auto savedColor = g_fc;
+    auto savedOpacity = setOpacity(255);
+
+    // compose the buffers below in the same way as in endRendering
+    for (int bufferIndex = 0; bufferIndex < g_currentBufferIndex; bufferIndex++) {
+        composeRenderBuffer(g_renderBuffers[bufferIndex]);
+    }
+
+    // own backdrop is composed (in endRendering) under this buffer, so it must be in the background
+    if (renderBuffer.backdrop) {
+        composeBackdrop(*renderBuffer.backdrop);
+    }
+
+    setOpacity(savedOpacity);
+    g_fc = savedColor;
+}
+
+#if defined(EEZ_SW_BACKDROP_BLUR)
+static void drawBlurredBufferBackground(const RenderBuffer &renderBuffer) {
+    auto &blurredBackground = g_blurredBackground[g_currentBufferIndex];
+    uint32_t *buffer = (uint32_t *)g_renderBuffer;
+
+    int x1 = g_clipRect.x1;
+    int y1 = g_clipRect.y1;
+    int x2 = g_clipRect.x2;
+    int y2 = g_clipRect.y2;
+
+    if (!g_blurredBackgroundValid[g_currentBufferIndex]) {
+        // the whole backdrop is blurred (as in endRendering), so there is no seam at the edge of the buffer,
+        // the part of the buffer outside of its rectangle is not composed so it can be drawn over
+        auto savedClipRect = g_clipRect;
+        resetClipRect();
+        const Rect &backdrop = *renderBuffer.backdrop;
+        intersectClipRect(
+            MIN(backdrop.x, renderBuffer.x),
+            MIN(backdrop.y, renderBuffer.y),
+            MAX(backdrop.x + backdrop.w, renderBuffer.x + renderBuffer.width) - MIN(backdrop.x, renderBuffer.x),
+            MAX(backdrop.y + backdrop.h, renderBuffer.y + renderBuffer.height) - MIN(backdrop.y, renderBuffer.y)
+        );
+        composeBufferBackground(renderBuffer);
+        g_clipRect = savedClipRect;
+
+        // remember the part inside the buffer rectangle
+        blurredBackground.resize(DISPLAY_WIDTH * DISPLAY_HEIGHT);
+        int bx1 = MAX(renderBuffer.x, 0);
+        int by1 = MAX(renderBuffer.y, 0);
+        int bx2 = MIN(renderBuffer.x + renderBuffer.width, (int)DISPLAY_WIDTH) - 1;
+        int by2 = MIN(renderBuffer.y + renderBuffer.height, (int)DISPLAY_HEIGHT) - 1;
+        for (int y = by1; y <= by2; y++) {
+            memcpy(&blurredBackground[y * DISPLAY_WIDTH + bx1], buffer + y * DISPLAY_WIDTH + bx1, (bx2 - bx1 + 1) * sizeof(uint32_t));
+        }
+
+        g_blurredBackgroundValid[g_currentBufferIndex] = true;
+    }
+
+    // only the part inside the buffer rectangle is remembered
+    x1 = MAX(x1, renderBuffer.x);
+    y1 = MAX(y1, renderBuffer.y);
+    x2 = MIN(x2, renderBuffer.x + renderBuffer.width - 1);
+    y2 = MIN(y2, renderBuffer.y + renderBuffer.height - 1);
+    if (x1 > x2 || y1 > y2) {
+        return;
+    }
+
+    addDamage(x1, y1, x2, y2);
+    setDirty();
+
+    for (int y = y1; y <= y2; y++) {
+        memcpy(buffer + y * DISPLAY_WIDTH + x1, &blurredBackground[y * DISPLAY_WIDTH + x1], (x2 - x1 + 1) * sizeof(uint32_t));
+    }
+}
+#endif
+
+void drawBufferBackground(int x1, int y1, int x2, int y2) {
+    if (g_currentBufferIndex == -1) {
+        return;
+    }
+
+    const RenderBuffer &renderBuffer = g_renderBuffers[g_currentBufferIndex];
+    if (!renderBuffer.hasBackgroundBelow) {
+        return;
+    }
+
+    auto savedClipRect = intersectClipRect(x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+
+    if (g_clipRect.x1 <= g_clipRect.x2 && g_clipRect.y1 <= g_clipRect.y2) {
+#if defined(EEZ_SW_BACKDROP_BLUR)
+        if (renderBuffer.backdrop) {
+            drawBlurredBufferBackground(renderBuffer);
+        } else {
+            composeBufferBackground(renderBuffer);
+        }
+#else
+        composeBufferBackground(renderBuffer);
+#endif
+    }
+
+    restoreClipRect(savedClipRect);
+}
 
 // returns false if the buffers to compose are not the same as in the previous frame
 static bool updateLayers() {
@@ -1009,16 +1255,7 @@ static bool updateLayers() {
     for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
         RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
 
-        LayerInfo layer;
-        layer.x = renderBuffer.x;
-        layer.y = renderBuffer.y;
-        layer.width = renderBuffer.width;
-        layer.height = renderBuffer.height;
-        layer.xOffset = renderBuffer.xOffset;
-        layer.yOffset = renderBuffer.yOffset;
-        layer.withShadow = renderBuffer.withShadow;
-        layer.opacity = renderBuffer.opacity;
-        layer.hasBackdrop = renderBuffer.backdrop != nullptr;
+        LayerInfo layer = getLayerInfo(renderBuffer);
 
         if (same && !(layer == g_lastLayers[bufferIndex])) {
             same = false;
@@ -1063,7 +1300,8 @@ void endRendering() {
     }
 #endif
 
-    if (!updateLayers()) {
+    g_lastLayersChanged = !updateLayers();
+    if (g_lastLayersChanged) {
         // page opened/closed, moved or changed opacity
         setDirty();
         fullDamage = true;
@@ -1121,37 +1359,7 @@ void endRendering() {
             g_clipRect.y2 = composeDamage.y2;
 
             for (int bufferIndex = 0; bufferIndex < g_numBuffersToDraw; bufferIndex++) {
-                RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
-
-                int sx = renderBuffer.x;
-                int sy = renderBuffer.y;
-
-                int x1 = renderBuffer.x + renderBuffer.xOffset;
-                int y1 = renderBuffer.y + renderBuffer.yOffset;
-                int x2 = x1 + renderBuffer.width - 1;
-                int y2 = y1 + renderBuffer.height - 1;
-
-                if (renderBuffer.backdrop) {
-#if (0 && defined(EEZ_NEMA_GFX)) || defined(EEZ_SW_BACKDROP_BLUR)
-                    blurBackdrop(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->w, renderBuffer.backdrop->h);
-#else
-                    // opacity backdrop
-                    auto savedOpacity = setOpacity(CONF_BACKDROP_OPACITY);
-                    setColor(EEZ_COLOR_ID_BACKDROP);
-                    fillRect(renderBuffer.backdrop->x, renderBuffer.backdrop->y, renderBuffer.backdrop->x + renderBuffer.backdrop->w - 1, renderBuffer.backdrop->y + renderBuffer.backdrop->h - 1);
-                    setOpacity(savedOpacity);
-#endif
-                }
-
-                if (renderBuffer.withShadow) {
-                    drawShadow(x1, y1, x2, y2);
-                }
-
-                // copy only the part inside the composed rectangle
-                int dx1 = x1, dy1 = y1, dx2 = x2, dy2 = y2;
-                if (clipToClipRect(dx1, dy1, dx2, dy2)) {
-                    bitBlt(renderBuffer.bufferPointer, nullptr, sx + dx1 - x1, sy + dy1 - y1, dx2 - dx1 + 1, dy2 - dy1 + 1, dx1, dy1, renderBuffer.opacity);
-                }
+                composeRenderBuffer(g_renderBuffers[bufferIndex]);
             }
 
 #if defined(GUI_CALC_FPS)
