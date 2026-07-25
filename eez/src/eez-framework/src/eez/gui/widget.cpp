@@ -88,6 +88,15 @@ static bool isRenderedIntoOwnBuffer(WidgetState *widgetState) {
     return false;
 }
 
+// Some widgets (Text widget with "Fit to content") calculate their size in
+// updateState. Applies that size to g_widgetCursor when the widget is visited
+// without calling updateState (find, repaint of overlapping widgets).
+static void applyContentSize(WidgetState *widgetState) {
+    if (g_widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetState->type == WIDGET_TYPE_TEXT) {
+        ((TextWidgetState *)widgetState)->applyFitToContent();
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 struct NoneWidgetState : public WidgetState {
@@ -323,6 +332,7 @@ void enumWidget() {
         }
 
         if (!widget->visible || widgetState->isVisible.toBool()) {
+            applyContentSize(widgetState);
     		g_findCallback();
         }
 
@@ -1052,18 +1062,27 @@ static void repaintOverlappingWidgets(
 ) {
     // count children in the repainted area
     int count = 0;
-    for (uint32_t index = 0; index < widgets.count && count < 2; ++index) {
+    auto childState = firstChildState;
+    for (uint32_t index = 0; index < widgets.count && childState < endChildState && count < 2; ++index) {
         widgetCursor.widget = widgets[index];
+
+        if (childState->widget != widgetCursor.widget) {
+            // state was not created (state buffer overflow)
+            break;
+        }
 
         auto savedX = widgetCursor.x;
         auto savedY = widgetCursor.y;
         auto savedOpacity = widgetCursor.opacity;
 
         setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+        applyContentSize(childState);
 
         if (isIntersecting(rect, widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h)) {
             count++;
         }
+
+        childState = (WidgetState *)((uint8_t *)childState + childState->subtreeSize);
 
         widgetCursor.x = savedX;
         widgetCursor.y = savedY;
@@ -1112,7 +1131,7 @@ static void repaintOverlappingWidgets(
     g_findClipRect = Rect();
     g_repaintingOverlappingWidgets = true;
 
-    auto childState = firstChildState;
+    childState = firstChildState;
     for (uint32_t index = 0; index < widgets.count && childState < endChildState; ++index) {
         widgetCursor.widget = widgets[index];
 
@@ -1126,6 +1145,8 @@ static void repaintOverlappingWidgets(
         auto savedOpacity = widgetCursor.opacity;
 
         setStaticLayoutChildPosition(widgetCursor, containerOriginalWidth, containerOriginalHeight, containerWidth, containerHeight);
+
+        applyContentSize(childState);
 
         auto nextChildState = (WidgetState *)((uint8_t *)childState + childState->subtreeSize);
 
