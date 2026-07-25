@@ -226,7 +226,7 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
         fileItem->description = nullptr;
     }
 
-    fileItem->size = size;
+    fileItem->size = (uint32_t)size;
 
     int year = fileInfo->getModifiedYear();
     int month = fileInfo->getModifiedMonth();

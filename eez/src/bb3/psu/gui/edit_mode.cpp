@@ -234,9 +234,9 @@ void getInfoText(char *infoText, int count) {
     }
 
     stringAppendString(infoText, count, " [");
-    minValue.toText(infoText + strlen(infoText), count - strlen(infoText));
+    minValue.toText(infoText + strlen(infoText), count - (int)strlen(infoText));
     stringAppendString(infoText, count, " - ");
-    maxValue.toText(infoText + strlen(infoText), count - strlen(infoText));
+    maxValue.toText(infoText + strlen(infoText), count - (int)strlen(infoText));
     stringAppendString(infoText, count, "]");
 }
 

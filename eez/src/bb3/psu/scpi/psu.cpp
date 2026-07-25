@@ -106,7 +106,7 @@ void input(scpi_t &context, const char *str, size_t size) {
     g_messageAvailable = false;
     g_stbQueryExecuted = false;
 
-    int result = SCPI_Input(&context, str, size);
+    int result = SCPI_Input(&context, str, (int)size);
     if (result == -1) {
         onBufferOverrun(context);
     } else {
@@ -219,7 +219,7 @@ size_t OutputBufferWriter::write(const char *data, size_t len) {
         m_bufferSize += len;
         len = 0;
     } else {
-        int n = m_maxBufferSize - m_bufferSize;
+        int n = (int)(m_maxBufferSize - m_bufferSize);
         memcpy(m_buffer + m_bufferSize, data, n);
         m_bufferSize += n;
         data += n;

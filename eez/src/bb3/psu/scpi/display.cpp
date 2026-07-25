@@ -144,7 +144,7 @@ scpi_result_t scpi_cmd_displayWindowText(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    psu::gui::setTextMessage(text, len);
+    psu::gui::setTextMessage(text, (unsigned int)len);
 
     return SCPI_RES_OK;
 #else
@@ -533,7 +533,7 @@ scpi_result_t scpi_cmd_displayWindowSelectQ(scpi_t *context) {
 
         options[i] = optionTexts + optionTextsLen;
         memcpy((char *)options[i], optionText, optionTextLen);
-        optionTextsLen += optionTextLen;
+        optionTextsLen += (int)optionTextLen;
         optionTexts[optionTextsLen++] = 0;
     }
 

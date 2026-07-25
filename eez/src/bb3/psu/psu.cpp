@@ -661,7 +661,7 @@ eez_err_t PsuModule::getChannelLabel(int subchannelIndex, const char *&label) {
 
 eez_err_t PsuModule::setChannelLabel(int subchannelIndex, const char *label, int length) {
     if (length == -1) {
-        length = strlen(label);
+        length = (int)strlen(label);
     }
     if (length > (int)PowerChannel::CHANNEL_LABEL_MAX_LENGTH) {
         length = PowerChannel::CHANNEL_LABEL_MAX_LENGTH;

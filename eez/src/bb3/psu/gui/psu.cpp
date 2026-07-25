@@ -894,7 +894,7 @@ const char *PsuAppContext::textInput(const char *label, size_t minChars, size_t 
 }
 
 void PsuAppContext::doShowTextInput() {
-    startTextKeypad(m_inputLabel, m_textInputParams.m_input, m_textInputParams.m_minChars, m_textInputParams.m_maxChars, false, m_textInputParams.onSet, m_textInputParams.onCancel);
+    startTextKeypad(m_inputLabel, m_textInputParams.m_input, (int)m_textInputParams.m_minChars, (int)m_textInputParams.m_maxChars, false, m_textInputParams.onSet, m_textInputParams.onCancel);
 }
 
 void NumberInputParams::onSet(float value) {

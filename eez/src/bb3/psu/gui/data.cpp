@@ -600,8 +600,7 @@ static void data_slot_channel_index(int slotIndex, PowerChannel *channel, DataOp
 	// TODO without this it crashes when going back from max view to normal view
 	if (slotIndex == -1) return;
 
-	auto testResult = channel_dispatcher::getTestResult(slotIndex);
-    if (channel && channel_dispatcher::isModuleEnabled(slotIndex)/* && (testResult == TEST_OK || testResult == TEST_SKIPPED)*/) {
+    if (channel && channel_dispatcher::isModuleEnabled(slotIndex)) {
         data_channel_index(*channel, operation, widgetCursor, value);
     } else {
         data_no_channel_index(slotIndex, operation, widgetCursor, value);
@@ -1507,7 +1506,7 @@ void STORAGE_INFO_value_to_text(const Value &value, char *text, int count) {
             n = strlen(text);
             countLeft = count - n - 1;
             if (countLeft > 0) {
-                formatBytes(totalSpace, text + n, countLeft);
+                formatBytes(totalSpace, text + n, (int)countLeft);
             }
         }
     } else {
@@ -1807,7 +1806,6 @@ void data_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetC
 }
 
 void data_channel_refresh_rate(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     PowerChannel *powerChannel = getPowerChannel(widgetCursor);
     if (powerChannel) {
         value = powerChannel->params.MON_REFRESH_RATE_MS;

@@ -59,7 +59,7 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 bool NumericKeypad::getText(char *text, size_t count) {
 	if (m_state == START && m_appContext->getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
-		edit_mode::getCurrentValue().toText(text, count);
+		edit_mode::getCurrentValue().toText(text, (int)count);
 		return false;
 	}
 	return eez::gui::NumericKeypad::getText(text, count);

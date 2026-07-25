@@ -320,10 +320,10 @@ static uint8_t *readMoreSamples(uint32_t rowIndex) {
 	auto numSamplesPerValue = (unsigned)round(g_loadScale);
     auto remaining = g_file.size() - filePosition;
     auto maxRequiredPerView = (g_rowIndexEnd - g_rowIndexStart) * numSamplesPerValue * g_dlogFile.numBytesPerRow;
-	uint32_t bytesToRead = MIN(MIN(ROW_DATA_BUFFER_SIZE, remaining), maxRequiredPerView);
+	uint32_t bytesToRead = (uint32_t)MIN(MIN(ROW_DATA_BUFFER_SIZE, remaining), maxRequiredPerView);
     bytesToRead = (bytesToRead / g_dlogFile.numBytesPerRow) * g_dlogFile.numBytesPerRow;
 
-	uint32_t bytesRead = g_file.read(g_rowDataStart, bytesToRead);
+	uint32_t bytesRead = (uint32_t)g_file.read(g_rowDataStart, bytesToRead);
 	if (bytesRead != bytesToRead) {
 		return nullptr;
 	}
@@ -1131,7 +1131,7 @@ bool openFile(const char *filePath, int *err) {
     File file;
     if (file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
         uint8_t *buffer = FILE_VIEW_BUFFER;
-        uint32_t read = file.read(buffer, dlog_file::DLOG_VERSION1_HEADER_SIZE);
+        uint32_t read = (uint32_t)file.read(buffer, dlog_file::DLOG_VERSION1_HEADER_SIZE);
         if (read == dlog_file::DLOG_VERSION1_HEADER_SIZE) {
 			dlog_file::Reader reader(buffer);
 		
@@ -1195,7 +1195,7 @@ bool openFile(const char *filePath, int *err) {
 				}
 				else {
 					if (headerRemaining > 0) {
-						uint32_t read = file.read(buffer + dlog_file::DLOG_VERSION1_HEADER_SIZE, headerRemaining);
+						uint32_t read = (uint32_t)file.read(buffer + dlog_file::DLOG_VERSION1_HEADER_SIZE, headerRemaining);
 						if (read != headerRemaining) {
 							result = false;
 						}
@@ -1213,7 +1213,7 @@ bool openFile(const char *filePath, int *err) {
 
 					g_dlogFile.numSamples = g_dlogFile.parameters.dataSize ?
 						g_dlogFile.parameters.dataSize :
-						(file.size() - g_dlogFile.dataOffset) / g_dlogFile.numBytesPerRow;
+						((uint32_t)file.size() - g_dlogFile.dataOffset) / g_dlogFile.numBytesPerRow;
 
 					g_dlogFile.xAxisDivMin = VIEW_WIDTH * g_dlogFile.parameters.period / NUM_HORZ_DIVISIONS;
 					g_dlogFile.xAxisDivMax = MAX(g_dlogFile.numSamples, (uint32_t)VIEW_WIDTH) * g_dlogFile.parameters.period / NUM_HORZ_DIVISIONS;

@@ -524,7 +524,7 @@ static void refreshEvents() {
 
         File file;
         if (file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-            g_numEvents = file.size() / 4;
+            g_numEvents = (uint32_t)(file.size() / 4);
             file.close();
         }
 
@@ -563,7 +563,7 @@ static bool writeToLog(QueueEvent *event, uint32_t &logOffset, int &eventType) {
         return false;
     }
 
-    logOffset = file.size();
+    logOffset = (uint32_t)file.size();
 
     using namespace sd_card;
     BufferedFileWrite bufferedFile(file);

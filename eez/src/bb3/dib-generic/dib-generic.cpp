@@ -341,8 +341,6 @@ int GenericModule::getSlotView() {
                 return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
             }
         }
-
-        return PAGE_ID_SLOT_ERROR;
     }
 
     return EEZ_PAGE_ID_NONE;
@@ -1151,7 +1149,7 @@ eez_err_t GenericModule::setChannelLabel(int subchannelIndex, const char *label,
     }
 
     if (length == -1) {
-        length = strlen(label);
+        length = (int)strlen(label);
     }
     if (length > (int)PowerChannel::CHANNEL_LABEL_MAX_LENGTH) {
         length = PowerChannel::CHANNEL_LABEL_MAX_LENGTH;

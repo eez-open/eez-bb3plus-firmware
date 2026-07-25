@@ -109,7 +109,7 @@ void LabelsAndColorsPage::editChannelLabel(ChannelAddress channelAddress) {
     g_editSubchannelIndex = subchannelIndex;
     startTextKeypad(0,
         LabelsAndColorsPage::getChannelLabelOrDefault(channelAddress),
-        1, psu::channel_dispatcher::getChannelLabelMaxLength(ChannelAddress{slotIndex, subchannelIndex}),
+        1, (int)psu::channel_dispatcher::getChannelLabelMaxLength(ChannelAddress{slotIndex, subchannelIndex}),
         false,
         onSetChannelLabel, popPage,
         LabelsAndColorsPage::isChannelLabelModified(channelAddress) ? onSetChannelDefaultLabel : nullptr);

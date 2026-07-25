@@ -222,7 +222,7 @@ eez_err_t Module::getLabel(const char *&label) {
 
 eez_err_t Module::setLabel(const char *value, int length) {
     if (length == -1) {
-        length = strlen(value);
+        length = (int)strlen(value);
     }
     if (length > (int)SLOT_LABEL_MAX_LENGTH) {
         length = SLOT_LABEL_MAX_LENGTH;

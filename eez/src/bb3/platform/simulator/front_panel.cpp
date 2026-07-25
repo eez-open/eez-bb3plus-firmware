@@ -69,7 +69,6 @@ void data_main_app_view(DataOperationEnum operation, const WidgetCursor &widgetC
 }
 
 int getSlotView(int slotIndex, Cursor cursor) {
-    auto moduleType = psu::channel_dispatcher::getModuleType(slotIndex);
     return PAGE_ID_FRONT_PANEL_EMPTY_SLOT;
 }
 
