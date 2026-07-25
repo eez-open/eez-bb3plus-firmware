@@ -668,7 +668,7 @@ void PsuAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEve
 }
 
 bool PsuAppContext::testExecuteActionOnTouchDown(int action) {
-    return action == ACTION_ID_CHANNEL_TOGGLE_OUTPUT || isAutoRepeatAction(action);
+    return /*action == ACTION_ID_CHANNEL_TOGGLE_OUTPUT || */isAutoRepeatAction(action);
 }
 
 bool PsuAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {

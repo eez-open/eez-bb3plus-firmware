@@ -1026,8 +1026,8 @@ static void repaintOverlappingWidgetStep() {
         savedRepainted = ((SelectWidgetState *)widgetState)->repainted;
     } else if (widgetState->type == WIDGET_TYPE_USER_WIDGET) {
         savedRepainted = ((UserWidgetWidgetState *)widgetState)->repainted;
-    } else if (widgetState->type == WIDGET_TYPE_LIST) {
-        savedRepainted = ((ListWidgetState *)widgetState)->rendered;
+    } else if (widgetState->type == WIDGET_TYPE_LIST || widgetState->type == WIDGET_TYPE_GRID) {
+        savedRepainted = ((ScrollableWidgetState *)widgetState)->rendered;
     }
 
     auto savedOpacity = display::setOpacity(widgetCursor.opacity);
@@ -1040,8 +1040,8 @@ static void repaintOverlappingWidgetStep() {
         ((SelectWidgetState *)widgetState)->repainted = savedRepainted;
     } else if (widgetState->type == WIDGET_TYPE_USER_WIDGET) {
         ((UserWidgetWidgetState *)widgetState)->repainted = savedRepainted;
-    } else if (widgetState->type == WIDGET_TYPE_LIST) {
-        ((ListWidgetState *)widgetState)->rendered = savedRepainted;
+    } else if (widgetState->type == WIDGET_TYPE_LIST || widgetState->type == WIDGET_TYPE_GRID) {
+        ((ScrollableWidgetState *)widgetState)->rendered = savedRepainted;
     }
 
     display::restoreClipRect(savedClipRect);

@@ -32,7 +32,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <eez/gui/touch.h>
-#include <eez/gui/widgets/containers/list.h>
+#include <eez/gui/scrolling.h>
 
 #if defined(EEZ_NEMA_GFX)
 #include <eez/gui/nema_hal_stm32.h>

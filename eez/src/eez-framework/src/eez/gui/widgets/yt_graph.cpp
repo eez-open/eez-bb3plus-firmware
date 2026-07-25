@@ -680,27 +680,18 @@ void YTGraphWidgetState::render() {
 }
 
 bool YTGraphWidgetState::hasOnTouch() {
-    return true;
+    return ytDataGetGraphUpdateMethod(g_widgetCursor, g_widgetCursor.widget->data) == YT_GRAPH_UPDATE_METHOD_STATIC;
 }
 
 void YTGraphWidgetState::onTouch(const WidgetCursor &widgetCursor, Event &touchEvent) {
-    if (ytDataGetGraphUpdateMethod(widgetCursor, widgetCursor.widget->data) == YT_GRAPH_UPDATE_METHOD_STATIC) {
-        if (touchEvent.type == EVENT_TYPE_TOUCH_DOWN || touchEvent.type == EVENT_TYPE_TOUCH_MOVE) {
-			TouchDrag touchDrag = {
-				widgetCursor,
-				touchEvent.type,
-				touchEvent.x - widgetCursor.x,
-				touchEvent.y - widgetCursor.y
-			};
-            ytDataTouchDrag(widgetCursor, widgetCursor.widget->data, &touchDrag);
-        }
-    } else {
-        if (touchEvent.type == EVENT_TYPE_TOUCH_DOWN) {
-            if (widgetCursor.appContext->isWidgetActionEnabled(widgetCursor)) {
-                auto action = getWidgetAction(widgetCursor);
-                executeAction(widgetCursor, action);
-            }
-        }
+    if (touchEvent.type == EVENT_TYPE_TOUCH_DOWN || touchEvent.type == EVENT_TYPE_TOUCH_MOVE) {
+        TouchDrag touchDrag = {
+            widgetCursor,
+            touchEvent.type,
+            touchEvent.x - widgetCursor.x,
+            touchEvent.y - widgetCursor.y
+        };
+        ytDataTouchDrag(widgetCursor, widgetCursor.widget->data, &touchDrag);
     }
 }
 

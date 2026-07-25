@@ -25,7 +25,7 @@
 
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
-#include <eez/gui/widgets/containers/list.h>
+#include <eez/gui/scrolling.h>
 
 #define CONF_GUI_LONG_TOUCH_TIMEOUT_MS 1000
 #define CONF_GUI_KEYPAD_FIRST_AUTO_REPEAT_DELAY_MS 300
