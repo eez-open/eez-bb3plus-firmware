@@ -58,6 +58,7 @@
 #include <bb3/psu/ramp.h>
 #include <bb3/function_generator.h>
 #include <bb3/sysmcu.h>
+#include <bb3/persist_conf_file.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/psu/ontime.h>
 
@@ -3225,6 +3226,8 @@ void tick4() {
 void tick() {
 #if !defined(EEZ_PLATFORM_SIMULATOR)
     firmware_tick();
+#else
+    tickPersistConfFile(millis());
 #endif
 
     tick0();

@@ -78,6 +78,7 @@
 #include <bb3/flow/flow.h>
 
 #include <bb3/sysmcu.h>
+#include <bb3/persist_conf_file.h>
 #include <bb3/platform/stm32/CM5-H7.h>
 
 #include <atomic>
@@ -104,6 +105,9 @@ void boot() {
             break;
         }
     }
+#else
+    loadPersistConfFile();
+    g_persistConfReady = true;
 #endif
 
     eez::flow::init();

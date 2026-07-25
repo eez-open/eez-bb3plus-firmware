@@ -74804,10 +74804,7 @@
                 "objID": "e4a763f4-f44f-b430-6ca0-417c14205ca1",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": [],
-                "backgroundColor": "transparent",
-                "borderSize": "1",
-                "borderColor": "channel1"
+                "childStyles": []
               },
               "timeline": [],
               "eventHandlers": [],
@@ -74815,10 +74812,10 @@
                 {
                   "objID": "4b307c1e-419c-4a3a-da36-92ff81c70431",
                   "type": "UserWidgetWidget",
-                  "left": 1,
-                  "top": 1,
-                  "width": 264,
-                  "height": 439,
+                  "left": 0,
+                  "top": 37,
+                  "width": 266,
+                  "height": 404,
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "slot_default_view",
@@ -74842,41 +74839,64 @@
                   "context": ""
                 },
                 {
-                  "objID": "23b22597-3a07-484f-d653-82b1c3b400d8",
-                  "type": "Text",
-                  "left": 1,
-                  "top": 1,
-                  "width": 133,
-                  "height": 38,
+                  "objID": "74dfa40f-93d3-4171-8e0f-249c06e1a492",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 266,
+                  "height": 37,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "slot_title_def",
-                  "resizing": {
-                    "pinToEdge": 5,
-                    "fixSize": 3
-                  },
                   "style": {
-                    "objID": "cc088c6b-0fab-43ff-c910-2be914f5c132",
-                    "useStyle": "channel1",
+                    "objID": "3314603f-d15d-496c-bd2f-a9f8004d15b9",
+                    "useStyle": "default",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "padding": "2 5",
-                    "opacity": 255
+                    "borderSize": "0 0 1 0",
+                    "borderColor": "channel1"
                   },
                   "timeline": [],
                   "eventHandlers": [],
-                  "text": "",
-                  "focusStyle": {
-                    "objID": "388a7c80-192b-4891-a93d-ccee32d61125",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "fitToContent": "both"
+                  "widgets": [
+                    {
+                      "objID": "23b22597-3a07-484f-d653-82b1c3b400d8",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 170,
+                      "height": 37,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "slot_title_def",
+                      "resizing": {
+                        "pinToEdge": 5,
+                        "fixSize": 3
+                      },
+                      "style": {
+                        "objID": "cc088c6b-0fab-43ff-c910-2be914f5c132",
+                        "useStyle": "channel1",
+                        "conditionalStyles": [],
+                        "childStyles": [],
+                        "padding": "0 5",
+                        "opacity": 255
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "text": "",
+                      "focusStyle": {
+                        "objID": "388a7c80-192b-4891-a93d-ccee32d61125",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "fitToContent": "both"
+                    }
+                  ],
+                  "layout": "static"
                 }
               ],
               "layout": "static",
-              "allowOverlappingChildren": true
+              "allowOverlappingChildren": false
             },
             {
               "objID": "8a22fd5b-4fd2-4e70-cf82-3dd27c1f64dc",
