@@ -1,0 +1,466 @@
+#include <math.h>
+#include <stdlib.h>
+
+#include "afe3.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// Analog inputs AIN1 .. AIN4 of AFE3+: ranges (AFE outputs and ADC PGA gain),
+// moving average and auto range. ADC samples come from the ADC driver
+// (afe3/adc.c) through ain_on_samples().
+
+float ain1_value = NAN;
+float ain2_value = NAN;
+float ain3_value = NAN;
+float ain4_value = NAN;
+
+static float *const ain_values[AIN_NUM_CHANNELS] = { &ain1_value, &ain2_value, &ain3_value, &ain4_value };
+
+static uint8_t afe_id = AFE_ID_UNKNOWN;
+
+static uint32_t line_frequency = 50;
+
+////////////////////////////////////////////////////////////////////////////////
+// Ranges. Full scale of each range is the input that AFE maps to the ADC full
+// scale (+-VREF) with PGA gain 1, so the measured full scale of the range is
+// full_scale / gain. Values are not calibrated.
+
+typedef struct {
+    float full_scale;
+    uint8_t gain; // ADC PGA gain
+    uint8_t ioexp_outputs;
+    uint8_t relay_outputs;
+} range_t;
+
+typedef struct {
+    // IOEXP and relay driver outputs used by this channel
+    uint8_t ioexp_mask;
+    uint8_t relay_mask;
+    // switch the new range on before the old one off (current channels, so
+    // the current path is never interrupted)
+    bool make_before_break;
+    uint8_t num_ranges;
+    range_t ranges[3];
+} channel_ranges_t;
+
+/*
+AIN1
+    +-50V  USEL#1=0                                     gain x1
+    +-450V USEL#1=1                                     gain x1
+
+AIN2
+    +-1A   ISEL5#2=0, ISEL#2=1                          gain x1
+    +-5A   ISEL5#2=1, ISEL#2=0                          gain x2
+
+AIN3
+    +-2.4V USEL1#3=1, USEL20#3=0, USEL100#3=0           gain x1
+    +-48V  USEL1#3=0, USEL20#3=1, USEL100#3=0           gain x1
+    +-240V USEL1#3=0, USEL20#3=0, USEL100#3=1           gain x1
+
+AIN4
+    +-24mA ISEL5#4=0, ISEL#4=1, ISEL_LOW#4=1, ISEL_MID#4=0   gain x1
+    +-1A   ISEL5#4=0, ISEL#4=1, ISEL_LOW#4=0, ISEL_MID#4=1   gain x2
+    +-5A   ISEL5#4=1, ISEL#4=0, ISEL_LOW#4=1, ISEL_MID#4=0   gain x12
+
+Gains are from the AFE3+ schematic notes. The full scale constants are not
+final yet (to be checked with the hardware).
+*/
+
+static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
+    // AIN1
+    {
+        AFE3_IOEXP_USEL_1,
+        0,
+        false,
+        2,
+        {
+            { 66.655f, 1, 0,                 0 },
+            { 580.94f, 1, AFE3_IOEXP_USEL_1, 0 },
+        }
+    },
+    // AIN2
+    {
+        0,
+        AFE3_RELAY_ISEL5_2 | AFE3_RELAY_ISEL_2,
+        true,
+        2,
+        {
+            { 1.4634f, 1, 0, AFE3_RELAY_ISEL_2 },
+            { 13.303f, 2, 0, AFE3_RELAY_ISEL5_2 },
+        }
+    },
+    // AIN3
+    {
+        AFE3_IOEXP_USEL1_3 | AFE3_IOEXP_USEL20_3 | AFE3_IOEXP_USEL100_3,
+        0,
+        false,
+        3,
+        {
+            { 2.4f,   1, AFE3_IOEXP_USEL1_3,   0 },
+            { 48.0f,  1, AFE3_IOEXP_USEL20_3,  0 },
+            { 240.0f, 1, AFE3_IOEXP_USEL100_3, 0 },
+        }
+    },
+    // AIN4
+    {
+        AFE3_IOEXP_ISEL_LOW_4 | AFE3_IOEXP_ISEL_MID_4,
+        AFE3_RELAY_ISEL5_4 | AFE3_RELAY_ISEL_4,
+        true,
+        3,
+        {
+            { 0.07272f, 1,  AFE3_IOEXP_ISEL_LOW_4, AFE3_RELAY_ISEL_4 },
+            { 12.0f,    2,  AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL_4 },
+            { 240.0f,   12, AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL5_4 },
+        }
+    },
+};
+
+// time for the relays to switch when changing the range of the current
+// channel (make before break)
+#define RELAY_SWITCH_TIME_MS 10
+
+// samples ignored after the range change (relays, AFE and ADC filter
+// settling)
+#define RANGE_SETTLE_SAMPLES 5
+
+// Auto range: the next higher range is selected when AUTO_RANGE_UP_SAMPLES
+// samples in a row are above AUTO_RANGE_UP_THRESHOLD of the full scale, the
+// next lower range when AUTO_RANGE_DOWN_SAMPLES samples in a row are below
+// AUTO_RANGE_DOWN_THRESHOLD of the lower range full scale.
+#define AUTO_RANGE_UP_THRESHOLD 0.95f
+#define AUTO_RANGE_UP_SAMPLES 2
+#define AUTO_RANGE_DOWN_THRESHOLD 0.8f
+#define AUTO_RANGE_DOWN_SAMPLES 50
+
+#define ADC_FULL_SCALE (1 << 23)
+
+////////////////////////////////////////////////////////////////////////////////
+// Moving average of the last size ADC values of each channel
+
+typedef struct {
+    int32_t values[AIN_AVERAGE_MAX_SIZE];
+    int64_t sum;
+    uint32_t size;  // window size
+    uint32_t count; // number of values in the window, at most size
+    uint32_t index; // where the next value goes
+} moving_average_t;
+
+static void moving_average_reset(moving_average_t *average) {
+    average->sum = 0;
+    average->count = 0;
+    average->index = 0;
+}
+
+// Adds the value and returns the average of the values in the window.
+static int32_t moving_average_add(moving_average_t *average, int32_t value) {
+    if (average->count == average->size) {
+        // window full, the oldest value drops out
+        average->sum -= average->values[average->index];
+    } else {
+        average->count++;
+    }
+
+    average->values[average->index] = value;
+    average->sum += value;
+    if (++average->index == average->size) {
+        average->index = 0;
+    }
+
+    return (int32_t)(average->sum / (int64_t)average->count);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+typedef struct {
+    uint8_t range; // AIN_RANGE_NOT_SET until set
+    bool auto_range;
+    uint32_t settle_samples;
+    uint32_t auto_up_count;
+    uint32_t auto_down_count;
+    float nplc;
+    moving_average_t average;
+} ain_t;
+
+static ain_t ain[AIN_NUM_CHANNELS];
+
+// measured full scale of the range
+static float get_full_scale(uint8_t channel, uint8_t range) {
+    const range_t *r = &channel_ranges[channel].ranges[range];
+    return r->full_scale / r->gain;
+}
+
+// Converts ADC value to the channel value (V or A) in the selected range.
+static float raw_to_value(uint8_t channel, int32_t raw) {
+    return raw * get_full_scale(channel, ain[channel].range) / (float)ADC_FULL_SCALE;
+}
+
+static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
+    bool ok = true;
+    if (ioexp_outputs != afe3_ioexp_get_outputs()) {
+        ok &= afe3_ioexp_set_outputs(ioexp_outputs);
+    }
+    if (relay_outputs != afe3_relay_get_outputs()) {
+        ok &= afe3_relay_set_outputs(relay_outputs);
+    }
+    return ok;
+}
+
+// Switches the AFE outputs and the ADC gain to the range.
+static bool select_range(uint8_t channel, uint8_t range) {
+    const channel_ranges_t *ranges = &channel_ranges[channel];
+    const range_t *new_range = &ranges->ranges[range];
+
+    // outputs of the other channels are not changed
+    uint8_t ioexp_outputs = (afe3_ioexp_get_outputs() & ~ranges->ioexp_mask) | new_range->ioexp_outputs;
+    uint8_t relay_outputs = (afe3_relay_get_outputs() & ~ranges->relay_mask) | new_range->relay_outputs;
+
+    if (ranges->make_before_break && ain[channel].range != AIN_RANGE_NOT_SET) {
+        // both the old and the new range on, then the old one off
+        if (!set_afe_outputs(afe3_ioexp_get_outputs() | new_range->ioexp_outputs, afe3_relay_get_outputs() | new_range->relay_outputs)) {
+            return false;
+        }
+        HAL_Delay(RELAY_SWITCH_TIME_MS);
+    }
+
+    if (!set_afe_outputs(ioexp_outputs, relay_outputs)) {
+        return false;
+    }
+
+    if (!adc_set_gain(channel, new_range->gain)) {
+        return false;
+    }
+
+    ain_t *a = &ain[channel];
+    a->range = range;
+
+    // values measured in the old range are not valid anymore
+    moving_average_reset(&a->average);
+    a->settle_samples = RANGE_SETTLE_SAMPLES;
+    a->auto_up_count = 0;
+    a->auto_down_count = 0;
+
+    return true;
+}
+
+// Returns true if the range was changed (the sample is dropped).
+static bool auto_range(uint8_t channel, int32_t raw) {
+    ain_t *a = &ain[channel];
+    uint8_t num_ranges = channel_ranges[channel].num_ranges;
+
+    if (a->range + 1 < num_ranges && (float)labs(raw) >= AUTO_RANGE_UP_THRESHOLD * ADC_FULL_SCALE) {
+        if (++a->auto_up_count >= AUTO_RANGE_UP_SAMPLES) {
+            select_range(channel, a->range + 1);
+            return true;
+        }
+    } else {
+        a->auto_up_count = 0;
+    }
+
+    if (a->range > 0 && fabsf(raw_to_value(channel, raw)) < AUTO_RANGE_DOWN_THRESHOLD * get_full_scale(channel, a->range - 1)) {
+        if (++a->auto_down_count >= AUTO_RANGE_DOWN_SAMPLES) {
+            select_range(channel, a->range - 1);
+            return true;
+        }
+    } else {
+        a->auto_down_count = 0;
+    }
+
+    return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool ain_init(void) {
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        ain[i].range = AIN_RANGE_NOT_SET;
+        ain[i].auto_range = false;
+        ain_set_average_size(i, AIN_AVERAGE_DEFAULT_SIZE);
+        *ain_values[i] = NAN;
+    }
+
+    uint8_t inputs;
+    if (!ioexp1_read_inputs(&inputs)) {
+        afe_id = AFE_ID_UNKNOWN;
+        return false;
+    }
+    afe_id = (inputs & IOEXP1_AFE_ID0 ? 0b01 : 0) | (inputs & IOEXP1_AFE_ID1 ? 0b10 : 0);
+    if (afe_id != AFE_ID_AFE3PLUS) {
+        return false;
+    }
+
+    // AFE: all outputs off
+    bool ok = true;
+    ok &= afe3_ioexp_init();
+    ok &= afe3_relay_init();
+
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        ok &= ain_set_range(i, AIN_RANGE_AUTO);
+    }
+
+    return ok;
+}
+
+uint8_t ain_get_afe_id(void) {
+    return afe_id;
+}
+
+bool ain_is_afe_present(void) {
+    return afe_id == AFE_ID_AFE3PLUS;
+}
+
+bool ain_restore(void) {
+    if (!ain_is_afe_present()) {
+        return false;
+    }
+
+    bool ok = true;
+    ok &= afe3_ioexp_init();
+    ok &= afe3_relay_init();
+
+    // outputs of all the selected ranges at once, ADC gains are kept by the
+    // ADC driver
+    uint8_t ioexp_outputs = 0;
+    uint8_t relay_outputs = 0;
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        if (ain[i].range != AIN_RANGE_NOT_SET) {
+            ioexp_outputs |= channel_ranges[i].ranges[ain[i].range].ioexp_outputs;
+            relay_outputs |= channel_ranges[i].ranges[ain[i].range].relay_outputs;
+            moving_average_reset(&ain[i].average);
+            ain[i].settle_samples = RANGE_SETTLE_SAMPLES;
+        }
+    }
+    ok &= set_afe_outputs(ioexp_outputs, relay_outputs);
+
+    return ok;
+}
+
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]) {
+    // calibrated value of this sample, for the AC analysis
+    float instant[AIN_NUM_CHANNELS];
+
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        ain_t *a = &ain[i];
+        instant[i] = NAN;
+
+        if (a->range == AIN_RANGE_NOT_SET) {
+            *ain_values[i] = NAN;
+            continue;
+        }
+
+        if (a->settle_samples > 0) {
+            a->settle_samples--;
+            continue;
+        }
+
+        if (a->auto_range && auto_range(i, raw[i])) {
+            continue;
+        }
+
+        instant[i] = cal_ain_value(i, a->range, raw_to_value(i, raw[i]));
+        *ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
+    }
+
+    acan_on_sample(instant);
+}
+
+float ain_get_value(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS ? *ain_values[channel] : NAN;
+}
+
+bool ain_set_range(uint8_t channel, uint8_t range) {
+    if (channel >= AIN_NUM_CHANNELS || !ain_is_afe_present()) {
+        return false;
+    }
+
+    uint8_t num_ranges = channel_ranges[channel].num_ranges;
+
+    if (range == AIN_RANGE_AUTO) {
+        ain[channel].auto_range = true;
+        // starts from the highest range
+        if (ain[channel].range == AIN_RANGE_NOT_SET) {
+            return select_range(channel, num_ranges - 1);
+        }
+        return true;
+    }
+
+    if (range >= num_ranges) {
+        return false;
+    }
+
+    ain[channel].auto_range = false;
+    if (range == ain[channel].range) {
+        return true;
+    }
+    return select_range(channel, range);
+}
+
+uint8_t ain_get_range(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS ? ain[channel].range : AIN_RANGE_NOT_SET;
+}
+
+bool ain_is_auto_range(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS && ain[channel].auto_range;
+}
+
+uint8_t ain_get_num_ranges(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS ? channel_ranges[channel].num_ranges : 0;
+}
+
+float ain_get_full_scale(uint8_t channel, uint8_t range) {
+    if (channel >= AIN_NUM_CHANNELS || range >= channel_ranges[channel].num_ranges) {
+        return NAN;
+    }
+    return get_full_scale(channel, range);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static void set_average_size(uint8_t channel, uint32_t size) {
+    ain[channel].average.size = size;
+    moving_average_reset(&ain[channel].average);
+}
+
+bool ain_set_average_size(uint8_t channel, uint32_t size) {
+    if (channel >= AIN_NUM_CHANNELS || size < 1 || size > AIN_AVERAGE_MAX_SIZE) {
+        return false;
+    }
+    set_average_size(channel, size);
+    ain[channel].nplc = (float)size * line_frequency / AIN_SAMPLE_RATE;
+    return true;
+}
+
+uint32_t ain_get_average_size(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS ? ain[channel].average.size : 0;
+}
+
+static uint32_t nplc_to_size(float nplc) {
+    uint32_t size = (uint32_t)lroundf(nplc * AIN_SAMPLE_RATE / line_frequency);
+    return size < 1 ? 1 : size > AIN_AVERAGE_MAX_SIZE ? AIN_AVERAGE_MAX_SIZE : size;
+}
+
+bool ain_set_nplc(uint8_t channel, float nplc) {
+    if (channel >= AIN_NUM_CHANNELS || !(nplc >= 0 && nplc <= AIN_NPLC_MAX)) {
+        return false;
+    }
+    set_average_size(channel, nplc_to_size(nplc));
+    ain[channel].nplc = nplc;
+    return true;
+}
+
+float ain_get_nplc(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS ? ain[channel].nplc : NAN;
+}
+
+bool ain_set_line_frequency(uint32_t frequency) {
+    if (frequency != 50 && frequency != 60) {
+        return false;
+    }
+    line_frequency = frequency;
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        set_average_size(i, nplc_to_size(ain[i].nplc));
+    }
+    return true;
+}
+
+uint32_t ain_get_line_frequency(void) {
+    return line_frequency;
+}

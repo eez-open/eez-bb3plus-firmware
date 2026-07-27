@@ -47,16 +47,26 @@ void mio168_init(void) {
     if (HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_2) != HAL_OK) {
         Error_Handler();
     }
+    pwm_init();
 
     delay_init();
     cs_set_code(CS_CODE_NONE);
 
-    adc_init();
+    // calibration first, the outputs are set calibrated
+    cal_init();
 
     bool dout_ok = dout_ioexp_init();
+    // IOEXP1 first, AFE ID is read from it
     bool din_ok = din_ioexp_init();
+    bool aout_ok = aout_init();
+    // analog inputs are not available if the AFE is missing
+    bool ain_ok = ain_init();
+    bool adc_ok = ain_is_afe_present() ? adc_init() : true;
 
-    bool ok = dout_ok && din_ok;
+    funcgen_init();
+    funcgen_tim7_init();
+
+    bool ok = dout_ok && din_ok && aout_ok && ain_ok && adc_ok;
     if (!ok) {
     	HAL_Delay(1);
     }
@@ -64,11 +74,23 @@ void mio168_init(void) {
     dib_scpi_init();
 
     spi_init();
+}
 
-    adc_set_range(0, 0);
-    adc_set_range(1, 0);
-    adc_set_range(2, 0);
-    adc_set_range(3, 0);
+void mio168_io_reset(void) {
+    HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_RESET);
+    HAL_Delay(10);
+    HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_SET);
+    HAL_Delay(10);
+
+    // the last set state
+    uint8_t dout = get_dout();
+    dout_ioexp_init();
+    write_dout(dout);
+
+    din_ioexp_init();
+
+    ain_restore();
+    adc_init();
 }
 
 void mio168_tick(void) {

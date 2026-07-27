@@ -161,24 +161,7 @@
         "dibField": "output"
       }
     ],
-    "structures": [
-      {
-        "objID": "57757c03-b55f-4565-d4e7-b875b4a3a0a1",
-        "name": "Module",
-        "fields": [
-          {
-            "objID": "8e7620ed-b802-41e0-afe5-361564f69ea7",
-            "name": "name",
-            "type": "string"
-          },
-          {
-            "objID": "e855d8f2-dc5e-4a1e-d747-6a7fca231413",
-            "name": "brand",
-            "type": "string"
-          }
-        ]
-      }
-    ],
+    "structures": [],
     "enums": []
   },
   "actions": [],
@@ -229,7 +212,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "4c3208d8-9784-43fa-f2b2-b373d86776b3",
@@ -255,7 +239,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "f45b3036-1187-4721-e284-d2ab64f50823",
@@ -281,7 +266,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "22111c36-4965-47dd-ece1-7de984ddf660",
@@ -307,7 +293,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "a7bed3ed-538b-45cc-e1bb-3bfbdd1d55b8",
@@ -333,7 +320,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "3fb26f23-097e-4990-e0cf-24bea3450887",
@@ -359,7 +347,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "e5025e79-0f81-418e-d565-237978a2bd9a",
@@ -385,7 +374,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "ebf25c78-7f3a-471d-b4b8-7f5265800b2b",
@@ -411,7 +401,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             }
           ],
           "layout": "static"
@@ -466,7 +457,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "79d16fdd-4e5a-4ef3-c448-3c83778b48bf",
@@ -492,7 +484,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "237cfc77-b685-4bb4-b790-2512764c4009",
@@ -517,7 +510,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             }
           ],
           "layout": "static"
@@ -628,7 +622,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -679,7 +674,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -730,7 +726,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -783,7 +780,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   },
                   {
                     "objID": "4e7b1e51-7ce5-4ba7-be94-6291ab398eda",
@@ -856,7 +854,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "cebd3e0c-9f43-4f04-8ed0-29e02cf62097",
@@ -913,7 +912,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -967,7 +967,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "83f69369-523a-4869-ad74-30f8cae7e273",
@@ -1024,7 +1025,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -1078,7 +1080,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "826f9da4-6f16-4b31-b01e-90e8283762f8",
@@ -1135,7 +1138,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -1189,7 +1193,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "e2330e33-df15-48e6-a096-5ab0591f1111",
@@ -1246,7 +1251,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -1303,7 +1309,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1354,7 +1361,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1405,7 +1413,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1615,7 +1624,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1667,7 +1677,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1719,7 +1730,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -1773,7 +1785,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   },
                   {
                     "objID": "c37bb3da-cff7-45da-df3d-b426bbb9c781",
@@ -1846,7 +1859,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "4376192e-11b8-4357-ec34-f1bb4a3a6946",
@@ -1903,7 +1917,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -1957,7 +1972,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "9911118a-2384-4cbe-ed13-5315dd3a80c1",
@@ -2014,7 +2030,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -2068,7 +2085,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "7ae08554-9484-4c2a-e0ab-d0a46fa1e6a1",
@@ -2125,7 +2143,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -2179,7 +2198,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           },
                           {
                             "objID": "b28670ed-ea86-4721-c73d-a511953bedf4",
@@ -2236,7 +2256,8 @@
                               "useStyle": "default",
                               "conditionalStyles": [],
                               "childStyles": []
-                            }
+                            },
+                            "fitToContent": "none"
                           }
                         ],
                         "layout": "static"
@@ -2294,7 +2315,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -2346,7 +2368,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -2398,7 +2421,8 @@
                       "useStyle": "default",
                       "conditionalStyles": [],
                       "childStyles": []
-                    }
+                    },
+                    "fitToContent": "none"
                   }
                 ],
                 "layout": "static"
@@ -2555,6 +2579,34 @@
       {
         "objID": "1c5b4a67-ca0c-4e00-9161-6e933c48239c",
         "type": "AnalogInput"
+      },
+      {
+        "objID": "64a37a52-d31b-4319-bc85-8e7de911acee",
+        "type": "AnalogOutput"
+      },
+      {
+        "objID": "459f35e8-5a35-4261-8b9f-179a5df374d9",
+        "type": "AnalogOutput"
+      },
+      {
+        "objID": "7c1cf2f0-3cd2-4eec-88fd-6896169a2dc9",
+        "type": "AnalogOutput"
+      },
+      {
+        "objID": "81bfde76-cf58-498e-a728-94d0e01815e2",
+        "type": "AnalogOutput"
+      },
+      {
+        "objID": "55e62b0e-f397-44b0-88f0-6fd3ab8a0768",
+        "type": "PWMSource",
+        "MIN_FREQUENCY": 0.1,
+        "MAX_FREQUENCY": 1000000
+      },
+      {
+        "objID": "1f5fb3ad-0b6e-411d-ad64-01eb6c6c53cc",
+        "type": "PWMSource",
+        "MIN_FREQUENCY": 0.1,
+        "MAX_FREQUENCY": 1000000
       }
     ],
     "moduleDataItems": [
@@ -2580,114 +2632,6 @@
     "scpiMaxMessageSize": 1024
   },
   "bitmaps": [],
-  "colors": [
-    {
-      "objID": "a4771d1c-1385-aa2a-51c3-422528b3a556",
-      "name": "background"
-    },
-    {
-      "objID": "35893de2-9ed1-3de9-f2ac-785807351a6c",
-      "name": "text"
-    },
-    {
-      "objID": "b7cea4e2-7b78-5459-21d6-ff7734fe9e94",
-      "name": "text_inactive"
-    },
-    {
-      "objID": "0a0636ab-7489-1cfb-8c54-784b2ed42d94",
-      "name": "dark_text"
-    },
-    {
-      "objID": "05234ece-86d1-04fb-3009-b724ffbd9a1b",
-      "name": "border"
-    },
-    {
-      "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
-      "id": 1,
-      "name": "backdrop"
-    },
-    {
-      "objID": "db4b6da8-21e6-b7bd-95cd-2b61dcbc9e9d",
-      "name": "active_background"
-    },
-    {
-      "objID": "a37e158b-0380-1bf9-b572-f354f374c198",
-      "name": "button_text"
-    },
-    {
-      "objID": "5e24822a-e190-e8b9-e7f1-ea39987b80c5",
-      "name": "button_background"
-    },
-    {
-      "objID": "657d42f2-508a-7090-11b3-693f576d96b6",
-      "name": "button_active_background"
-    },
-    {
-      "objID": "8fe0ea1b-eb68-6a91-a6c4-f4427571b564",
-      "name": "button_border"
-    },
-    {
-      "objID": "4648650f-15ca-df51-1b6e-57cd4a95c54f",
-      "name": "button_disabled_text"
-    },
-    {
-      "objID": "de66d0d9-e90e-73f4-06ed-29f197c750df",
-      "name": "button_disabled_background"
-    },
-    {
-      "objID": "339bd2cf-9a53-e360-3101-39f575c9ed30",
-      "name": "button_disabled_border"
-    },
-    {
-      "objID": "6dad7c6c-eb09-0f5d-ac1b-65b889f303bb",
-      "name": "error"
-    },
-    {
-      "objID": "fd1d3927-8215-fff3-e85c-e67b16910e20",
-      "name": "switch_widget_color"
-    },
-    {
-      "objID": "0733aeec-61d9-7f52-b7ed-af735aeb9c7f",
-      "name": "switch_widget_background_on"
-    },
-    {
-      "objID": "fee3a4bd-067a-2cb7-b906-97647e6f43c7",
-      "name": "switch_widget_background_off"
-    },
-    {
-      "objID": "7405fd2a-591b-3706-0b86-273fe8bde2d3",
-      "name": "switch_widget_border"
-    },
-    {
-      "objID": "ae2638c7-0dd8-aa2b-92c8-5225a7dc9b82",
-      "name": "slider_widget_color"
-    },
-    {
-      "objID": "263fed03-56a3-c3ec-96e2-27df4d83738e",
-      "name": "slider_widget_background"
-    },
-    {
-      "objID": "af79967b-6c54-88f2-85d2-9a51e24290c0",
-      "name": "drop_down_list_color"
-    },
-    {
-      "objID": "ca74695b-dbe9-7420-549a-3e65ff05b8fb",
-      "name": "drop_down_list_color_disabled"
-    },
-    {
-      "objID": "86bc879e-8caa-be4a-e81d-047e83482499",
-      "name": "drop_down_list_background"
-    },
-    {
-      "objID": "8c3cc8a6-dd01-66e8-4246-df58ca7ad3f3",
-      "name": "drop_down_list_border"
-    },
-    {
-      "objID": "ec09e8d8-3a03-dbc0-a0c7-81dcc2fbabbf",
-      "name": "drop_down_list_active_background"
-    }
-  ],
-  "themes": [],
   "scpi": {
     "objID": "22a1cb66-463a-4503-a8f4-0083b4a20f17",
     "subsystems": [
@@ -2720,7 +2664,8 @@
                   "objID": "bb048f61-50d3-4b39-a2f7-533d339e8219",
                   "type": "nr1"
                 }
-              ]
+              ],
+              "items": []
             },
             "addressing": {
               "objID": "c4f1fdcc-2f86-498e-bd10-c3a0c07a7ad0",
@@ -2746,7 +2691,8 @@
             ],
             "response": {
               "objID": "3680b6ff-ce5b-4af6-8fc4-ecb828ee80ea",
-              "type": []
+              "type": [],
+              "items": []
             },
             "addressing": {
               "objID": "13eabe8a-dc6c-4b9c-af33-9ea8931a6add",
@@ -2765,7 +2711,8 @@
                   "objID": "478db51c-71f9-4c39-928f-8d2c27d9bb0a",
                   "type": "nr1"
                 }
-              ]
+              ],
+              "items": []
             },
             "addressing": {
               "objID": "d7897811-5104-4b77-9b10-ea347b83b15c",
@@ -2805,7 +2752,8 @@
                 }
               ],
               "unit": "volt",
-              "repeat": "list"
+              "repeat": "list",
+              "items": []
             },
             "addressing": {
               "objID": "68565a69-3050-4ebf-94d2-66ebcca8da8d",
@@ -2919,27 +2867,27 @@
             }
           },
           {
-            "objID": "d25c5b6c-be3b-4bf0-ab53-914af0e88fca",
+            "objID": "2769c10b-ead6-42ea-ab82-d974268af166",
             "name": "SENSe:VOLTage[:DC]:RANGe",
-            "description": "Range of the voltage input: AIN1 0: +-50 V, 1: +-450 V; AIN3 0: +-2.4 V, 1: +-48 V, 2: +-240 V.",
+            "description": "Range of the voltage input: 0 - auto, AIN1 1: +-50 V, 2: +-450 V; AIN3 1: +-2.4 V, 2: +-48 V, 3: +-240 V.",
             "parameters": [
               {
-                "objID": "b9d364c6-126f-48ca-9fff-c03a8031e6d3",
+                "objID": "2e148ce7-f205-483c-9159-316bf8f40a8e",
                 "name": "range",
                 "type": [
                   {
-                    "objID": "cb893d1f-b786-4c3e-a841-82c4d7af1473",
+                    "objID": "d46a509b-df6f-43a6-8dc7-1bdd20fd4fca",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": false
               },
               {
-                "objID": "788bebaa-46d5-48f9-93cd-5f5ce76b0464",
+                "objID": "44f633eb-37c2-404f-8090-a244809c11a5",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "54323de3-3123-4467-9c4c-69bd0133b823",
+                    "objID": "a41b63e7-6831-4d8a-b476-3b4c7e852ba9",
                     "type": "channel-list"
                   }
                 ],
@@ -2948,25 +2896,25 @@
               }
             ],
             "response": {
-              "objID": "0e443a17-6669-4aaa-b8d9-7f05eeb4ab9a",
+              "objID": "3a512604-5b33-48c1-ab28-f5fe823ec9a2",
               "type": []
             },
             "addressing": {
-              "objID": "5e573cdd-dfe2-40ee-86ae-3bfd6cee0439",
+              "objID": "cb6b91a2-3e52-44dd-b644-a1786aef8b6b",
               "kind": "auto"
             }
           },
           {
-            "objID": "8b23fcb7-9b75-4030-a03a-ae4fb5787c4f",
+            "objID": "bd77a392-9929-4226-9458-3ea9469124b7",
             "name": "SENSe:VOLTage[:DC]:RANGe?",
-            "description": "Range of the voltage input.",
+            "description": "Range of the voltage input, 0 if auto range is on.",
             "parameters": [
               {
-                "objID": "e4c47744-b1fc-40cd-afe7-e91438a57977",
+                "objID": "bf0c3e99-f160-4a61-91cd-6965793cfd55",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "7463b849-a913-4381-9116-edd4ace26b32",
+                    "objID": "91aa3cbc-4db6-4ed3-8bd9-219b68d68c5e",
                     "type": "channel-list"
                   }
                 ],
@@ -2975,41 +2923,41 @@
               }
             ],
             "response": {
-              "objID": "c39a0752-1947-4022-8279-3aa065123e9d",
+              "objID": "e117ad8f-a278-4c37-b1fe-4c8b8f281726",
               "type": [
                 {
-                  "objID": "ac67e06a-76f7-4d46-a0f6-553d84460d43",
+                  "objID": "ca455569-dc6d-4a95-900f-32ed4375855e",
                   "type": "nr1"
                 }
               ]
             },
             "addressing": {
-              "objID": "ebb07da9-825c-48c4-b204-67d36f2efd3d",
+              "objID": "a3af8d9f-4641-462f-8189-022abf486623",
               "kind": "auto"
             }
           },
           {
-            "objID": "9d87b751-d139-4396-97a3-bcb8116fe29a",
+            "objID": "64418561-00f6-4558-9833-1eef93231222",
             "name": "SENSe:CURRent[:DC]:RANGe",
-            "description": "Range of the current input: AIN2 0: +-1 A, 1: +-5 A; AIN4 0: +-24 mA, 1: +-1 A, 2: +-5 A.",
+            "description": "Range of the current input: 0 - auto, AIN2 1: +-1 A, 2: +-5 A; AIN4 1: +-24 mA, 2: +-1 A, 3: +-5 A.",
             "parameters": [
               {
-                "objID": "5531fe03-8c3b-4f2d-976a-ac5f330ec2ea",
+                "objID": "77a8cce7-7a4c-4221-b821-a506ffb1878a",
                 "name": "range",
                 "type": [
                   {
-                    "objID": "7c886668-c237-422f-b0b9-4e9f5598e50c",
+                    "objID": "64798b52-4315-4eea-87a5-0411b39e3ba3",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": false
               },
               {
-                "objID": "faed8823-e8ae-4a30-bff5-9165ad628952",
+                "objID": "5fbc59e1-87be-4748-a825-221f01794627",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "025a0d02-40ce-475c-8d01-e6ea3a94d3a8",
+                    "objID": "920672cf-1288-468f-bdcb-a9bebca60ae4",
                     "type": "channel-list"
                   }
                 ],
@@ -3018,25 +2966,25 @@
               }
             ],
             "response": {
-              "objID": "34b4e42f-bb35-46a7-9e0d-60bce21001f8",
+              "objID": "bcd90a1d-daa0-44d7-9e10-2a4cf15aa388",
               "type": []
             },
             "addressing": {
-              "objID": "7ba54cbb-35aa-47fd-b859-65fddf320503",
+              "objID": "33577ea6-db87-419d-8c79-c9e7e28b6060",
               "kind": "auto"
             }
           },
           {
-            "objID": "fce27107-8eba-4b6e-8f75-1e7811babea0",
+            "objID": "822e4b8d-1656-432e-912e-bad80b4fe351",
             "name": "SENSe:CURRent[:DC]:RANGe?",
-            "description": "Range of the current input.",
+            "description": "Range of the current input, 0 if auto range is on.",
             "parameters": [
               {
-                "objID": "f09daa1d-70a5-4595-88e0-643e60c5e07e",
+                "objID": "847ff3c2-9ceb-45d0-925f-182ce34b9ece",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "f4fb8a47-2d22-4169-822f-47938f7260e1",
+                    "objID": "4355807f-8497-4e44-9f10-aca178bf0392",
                     "type": "channel-list"
                   }
                 ],
@@ -3045,41 +2993,41 @@
               }
             ],
             "response": {
-              "objID": "2ccd9225-fc9c-4337-940c-c377ced4a573",
+              "objID": "031a9d84-9853-486c-8ec1-d07d80dffa03",
               "type": [
                 {
-                  "objID": "6999c755-5846-416f-a559-20a0911d94ed",
+                  "objID": "51e31d20-0d52-4ed1-bd2b-923afd467a05",
                   "type": "nr1"
                 }
               ]
             },
             "addressing": {
-              "objID": "327c5379-e0c8-4d7a-93ae-f2a3568845c9",
+              "objID": "fd08f9b1-6590-4613-aed5-6ea411df9b7d",
               "kind": "auto"
             }
           },
           {
-            "objID": "6f954e9f-03db-4c3f-922e-51120012ec0a",
+            "objID": "2969936c-60ad-464c-b047-886c9d453e06",
             "name": "SENSe:AVERage:COUNt",
-            "description": "Number of ADC samples in the moving average of the input (1 - 64, 1 means no averaging).",
+            "description": "Number of ADC samples (1 kSPS) in the moving average of the input (1 - 512, 1 means no averaging). Same window as NPLC.",
             "parameters": [
               {
-                "objID": "a8ce7ee7-361a-4ddb-b6f0-85b066cc0bc5",
+                "objID": "c53df319-92cc-410f-81b4-86ae48691fe1",
                 "name": "count",
                 "type": [
                   {
-                    "objID": "9bb86e02-0e26-4627-9f7a-387bacf29d90",
+                    "objID": "d699b0eb-7cf5-47df-a190-a9e45f7a1812",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": false
               },
               {
-                "objID": "d4a94fcb-a4d2-40fa-bd69-c966f1dc7c72",
+                "objID": "2c696960-a56e-43c9-b68a-d35c36364527",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "a380848e-913f-4915-a59d-03befa34d817",
+                    "objID": "3c6b0ab7-b9c6-4710-8cde-872f2a13fa6f",
                     "type": "channel-list"
                   }
                 ],
@@ -3088,25 +3036,25 @@
               }
             ],
             "response": {
-              "objID": "2607f7e1-1403-4c8a-9175-d556e0914e55",
+              "objID": "64457c55-f4a2-40c1-aca8-627afaa4704f",
               "type": []
             },
             "addressing": {
-              "objID": "ff43c39b-1dbb-435e-a121-9f5125a81f41",
+              "objID": "289f33dd-edfb-4fed-bf15-1fb30687a7be",
               "kind": "auto"
             }
           },
           {
-            "objID": "81b42017-31dd-4b12-9d13-2bcc2f41e086",
+            "objID": "47c0d382-c250-42ab-ad5f-220c88d355ce",
             "name": "SENSe:AVERage:COUNt?",
             "description": "Number of ADC samples in the moving average of the input.",
             "parameters": [
               {
-                "objID": "bf59a010-6d72-4c47-9cc8-49326a680c8d",
+                "objID": "6fad0780-f243-4a38-a2bb-02d953d92f18",
                 "name": "chanlist",
                 "type": [
                   {
-                    "objID": "48a70a40-d4a5-4c00-a1a3-62a748867eb2",
+                    "objID": "a2f3d49b-f2ff-4c7d-81bb-6b63b991e79b",
                     "type": "channel-list"
                   }
                 ],
@@ -3115,17 +3063,2726 @@
               }
             ],
             "response": {
-              "objID": "4bc050bd-d126-47d5-8211-bc16b833363a",
+              "objID": "b81fa68d-94d7-4ed0-a504-7c22fde70975",
               "type": [
                 {
-                  "objID": "7b2fa28b-f243-46e9-9a03-02f59f88e011",
+                  "objID": "b3c935d9-9631-419c-a6ed-2af55fac8f22",
                   "type": "nr1"
                 }
               ]
             },
             "addressing": {
-              "objID": "bb4485ee-7a35-4d1a-a2c0-f854751cba20",
+              "objID": "e12abd1e-c7e8-464e-be10-b3b7f3305c4f",
               "kind": "auto"
+            }
+          },
+          {
+            "objID": "bd6bd495-c23b-417e-92ef-6aa2e6ab4ca4",
+            "name": "SENSe:NPLCycles",
+            "description": "Integration time of the input in number of power line cycles (0 - 25), see SENSe:LFRequency. Same window as AVERage:COUNt.",
+            "parameters": [
+              {
+                "objID": "e8dee721-ca14-49fc-803f-cc390c067edb",
+                "name": "nplc",
+                "type": [
+                  {
+                    "objID": "cbaf7f75-6b96-45f5-96a0-1ff4fd64f479",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "bad3e4c3-5c9a-416a-8f80-68667362c69c",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "bafdbd4c-6872-4f5b-b772-0de7b66031c3",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "ebd4f0a1-6fe5-4179-8d9d-01dfa2113f74",
+              "type": []
+            },
+            "addressing": {
+              "objID": "47c471de-e063-46ef-b2a0-7534259ad297",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "bc2c9b2e-2932-48d6-b981-22822022423a",
+            "name": "SENSe:NPLCycles?",
+            "description": "Integration time of the input in number of power line cycles.",
+            "parameters": [
+              {
+                "objID": "8367f516-be5c-4a95-abd1-f593bc0d9837",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "7c550ce6-c0a2-4f78-9d10-0d44a6cd8340",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "e7f74635-0e5e-454e-a095-ddba44c2e618",
+              "type": [
+                {
+                  "objID": "314d01e4-7581-4582-909e-c6567f018963",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "54cfea08-e285-4351-9888-e7405ba4e1e5",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "30d3e09e-e7a6-4094-a57c-f67a2fc87737",
+            "name": "SENSe:APERture",
+            "description": "Integration time of the input (0 - 25 power line cycles).",
+            "parameters": [
+              {
+                "objID": "afbab079-c3fb-424f-a3f3-2edd8c5824eb",
+                "name": "aperture",
+                "type": [
+                  {
+                    "objID": "47ba1632-ccde-42d1-8a20-2ab15f0f9bec",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "second"
+              },
+              {
+                "objID": "9bf6ffd1-540c-4024-b4a5-6079dfe32655",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "0b5dc6b4-64e5-4482-9a81-46ace0ec9eb9",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "2c7897d1-97d5-41fa-b0bb-072480bee62a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "da5112cf-965f-4187-ad8b-69f795c60483",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "89ebcf17-2ce0-4d6f-9167-9e79faa53728",
+            "name": "SENSe:APERture?",
+            "description": "Integration time of the input.",
+            "parameters": [
+              {
+                "objID": "b1fe04ff-880f-4bd1-ae38-dc3fc78537ec",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "b5a5a6d3-b7f4-4bb9-8102-f939ffa35e31",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "48d48d32-7d0f-4dd3-b167-edc66e5725c9",
+              "type": [
+                {
+                  "objID": "2a10008b-77d6-44a2-9828-4a5ed4e6c543",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "second"
+            },
+            "addressing": {
+              "objID": "2d32d4ff-6e7b-41ae-9914-ca0dba897847",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "0f618792-0dc1-47c2-b144-3951a8f0eff6",
+        "name": "Module",
+        "description": "Settings of the whole module, diagnostics.",
+        "commands": [
+          {
+            "objID": "0223efb6-8067-4fe3-9bc7-b06a221fd824",
+            "name": "SENSe:DIGital:RANGe",
+            "description": "Threshold of all the digital inputs: LOW or HIGH. Unlike in BB3 MIO168, it is one setting for all the pins.",
+            "parameters": [
+              {
+                "objID": "84d555b9-7508-4537-828a-3d3bdbc570d3",
+                "name": "range",
+                "type": [
+                  {
+                    "objID": "c1ea2fa4-9628-44ee-b234-c0f12eb8ae33",
+                    "type": "discrete",
+                    "enumeration": "DigitalRange"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "e83683de-4244-4f9f-a789-f055c0ce2d87",
+              "type": []
+            },
+            "addressing": {
+              "objID": "c9d798ee-df3a-49ae-82d7-e9d42cac7671",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "209a7aea-f940-4f2d-ae80-4a5a77d8319d",
+            "name": "SENSe:DIGital:RANGe?",
+            "description": "Threshold of the digital inputs.",
+            "parameters": [],
+            "response": {
+              "objID": "f6566e32-6121-4b23-9e45-4ff51a8018bc",
+              "type": [
+                {
+                  "objID": "3de9d2b2-0ae3-4b13-a74e-0de1e6eea965",
+                  "type": "discrete",
+                  "enumeration": "DigitalRange"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "94f06f2e-9055-42ca-9e4f-546d9d019fbe",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "21e4bd1b-3bf3-4253-b015-3349b3618f44",
+            "name": "SENSe:DIGital:SPEed",
+            "description": "Speed of the digital inputs DIN1 and DIN2: FAST or SLOW (low pass filter). Unlike in BB3 MIO168, it is one setting for both pins.",
+            "parameters": [
+              {
+                "objID": "711dd02f-0ef1-4b47-bb54-bed70d09dce8",
+                "name": "speed",
+                "type": [
+                  {
+                    "objID": "4ea78c9e-5baf-448f-9d2c-d3150ca4fa3b",
+                    "type": "discrete",
+                    "enumeration": "DigitalSpeed"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "83f37d9e-ab47-464c-ae76-0826f977b944",
+              "type": []
+            },
+            "addressing": {
+              "objID": "36b5df18-c080-4556-84a5-1e5d013a281a",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "9b7dfa70-ca6c-43bd-957a-bc69699c75ef",
+            "name": "SENSe:DIGital:SPEed?",
+            "description": "Speed of the digital inputs DIN1 and DIN2.",
+            "parameters": [],
+            "response": {
+              "objID": "ff3843c1-a194-4c78-b2f5-4a915f4a9683",
+              "type": [
+                {
+                  "objID": "863870f1-c463-45f2-ab21-3e95fbe99e04",
+                  "type": "discrete",
+                  "enumeration": "DigitalSpeed"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "70143cc9-82d4-4da9-8a70-df8fd932ad58",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "7f5ae7d0-0a9d-4d1f-9e6b-bac194d7cccf",
+            "name": "SOURce:BIAS[:STATe]",
+            "description": "Sensor bias outputs: +15 V on the PWM1 pin and -15 V on the PWM2 pin. Can't be turned on while a PWM output is on (and the other way around).",
+            "parameters": [
+              {
+                "objID": "f3e70f31-194d-4411-af85-5bf61fb473b7",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "824661ad-4a4f-4479-ae93-7317e21e9f2c",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "9a9603b2-1a99-49c7-bd1e-a90ec80d77c1",
+              "type": []
+            },
+            "addressing": {
+              "objID": "e5ff3740-722e-4212-8b3b-7c01a6a07bb4",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "935c3677-c149-4389-ba97-08aea502631c",
+            "name": "SOURce:BIAS[:STATe]?",
+            "description": "Sensor bias outputs state.",
+            "parameters": [],
+            "response": {
+              "objID": "e8d79276-6882-42b6-b761-263ae367b70a",
+              "type": [
+                {
+                  "objID": "62659108-d2d8-4533-acd6-fa033494465e",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "6848e1e9-d368-47fb-b6fa-0aece3e78e5a",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "ab93d80c-acd0-496c-b2ec-839fdbf767bf",
+            "name": "DIAGnostic:AFE?",
+            "description": "AFE diagnostics: AFE ID (1 - AFE3+, -1 - not detected), AIN1 isolated amplifier fault, AIN2 isolated amplifier fault.",
+            "parameters": [],
+            "response": {
+              "objID": "5086b9e0-d99e-4ffb-850a-a967748c48c6",
+              "type": [],
+              "items": [
+                {
+                  "objID": "dddc0fbe-c9d8-4745-8f57-2647915f2d09",
+                  "name": "id",
+                  "type": [
+                    {
+                      "objID": "83650c2b-3794-406f-b528-1455d1d0d4a5",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "AFE ID"
+                },
+                {
+                  "objID": "ff723d2d-d7cd-45f6-b378-c00a719891eb",
+                  "name": "ain1Fault",
+                  "type": [
+                    {
+                      "objID": "f97efe20-a911-4191-90eb-73d11a494f80",
+                      "type": "boolean"
+                    }
+                  ],
+                  "description": "AMC3330 DIAG active"
+                },
+                {
+                  "objID": "cad24ae4-c675-401e-b0b9-b83dba3b69c7",
+                  "name": "ain2Fault",
+                  "type": [
+                    {
+                      "objID": "b56b4c28-e027-4c3a-b5fe-77832e710025",
+                      "type": "boolean"
+                    }
+                  ],
+                  "description": "AMC3301 DIAG active"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "4a069aea-6d3d-4464-adb3-53fcc516bc5f",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "d01f7452-3457-47a6-86a3-a9e30f72a80c",
+            "name": "DIAGnostic:AOUT:ALARm?",
+            "description": "DAC7760 (AOUT1, AOUT2) alarm: 1 if active (e.g. open current loop, over temperature).",
+            "parameters": [],
+            "response": {
+              "objID": "b60eb90e-dd8f-4528-9108-bb1353135c70",
+              "type": [
+                {
+                  "objID": "12b91aac-bbe6-4295-b575-eb0a93762093",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "ff1ae99f-96db-42be-a5f6-2c3e33539114",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "f9ee8c37-1b90-40f8-aaf9-aba2d6c6bf97",
+            "name": "SENSe:LFRequency",
+            "description": "Power line frequency used for the analog inputs NPLC: 50 or 60 (Hz).",
+            "parameters": [
+              {
+                "objID": "383ecc4a-636f-4a48-aaeb-3413829646cf",
+                "name": "frequency",
+                "type": [
+                  {
+                    "objID": "5f6902e4-2009-476f-88bf-3b86f4f8196c",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "bcb7f330-dc4e-4f61-893f-3438a78464c8",
+              "type": []
+            },
+            "addressing": {
+              "objID": "16989bd5-d6c5-4dfd-82f4-107a170cc800",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "cb2fb5ff-7761-43b7-9f21-800dbe1a06d0",
+            "name": "SENSe:LFRequency?",
+            "description": "Power line frequency used for NPLC.",
+            "parameters": [],
+            "response": {
+              "objID": "c83456a2-8ad1-4b02-a658-38fe24979610",
+              "type": [
+                {
+                  "objID": "a6787ec9-fe16-4c34-ae6f-4d8dad207c5d",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "08b246aa-bb6c-4532-ad45-b7236621fae5",
+              "kind": "module"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "5f40adea-d395-418c-a5b0-8dc73aab56b8",
+        "name": "Analog output",
+        "description": "AOUT1, AOUT2 (voltage or current) and AOUT3, AOUT4 (voltage, +-10 V).",
+        "commands": [
+          {
+            "objID": "4a0cb7f1-6569-443a-a7a5-bab663bb76a8",
+            "name": "SOURce:FUNCtion[:ON]",
+            "description": "Source mode of the output: VOLTage or CURRent (AOUT1, AOUT2 only).",
+            "parameters": [
+              {
+                "objID": "3b4b3c04-7cec-4f5a-b801-2a2995cd0818",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "c45db786-a1c4-4f26-876f-d0b9d6f7acc7",
+                    "type": "discrete",
+                    "enumeration": "SourceMode"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "4c77f17f-ab30-4497-a03a-f1ee0927eeb0",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "7a32fd73-a0c0-4073-9358-d3acb4abce78",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "e71fe009-1321-478b-aac3-774e329c1509",
+              "type": []
+            },
+            "addressing": {
+              "objID": "010a9bb9-3621-4033-a88c-c2d133ea1eaa",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "fb3a1d10-fa20-43ba-bbee-0b7d7b78c881",
+            "name": "SOURce:FUNCtion[:ON]?",
+            "description": "Source mode of the output.",
+            "parameters": [
+              {
+                "objID": "92a67be1-809d-467e-8cf1-51aaa7b600d7",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "861f6af7-167f-44fe-9285-f054e9ec2105",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "74eec256-237f-43b0-b96b-d691b4bcf1b4",
+              "type": [
+                {
+                  "objID": "5c5b5e57-4c66-4f4f-85d5-bb391be8c7bf",
+                  "type": "discrete",
+                  "enumeration": "SourceMode"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "1146d447-ed5a-45f7-afce-917cb7652880",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "065cb29c-c3c2-4737-a95c-8c7c65d6c636",
+            "name": "SOURce:VOLTage[:DC]:RANGe",
+            "description": "Voltage range of AOUT1, AOUT2: 1: 0 - 5 V, 2: 0 - 10 V, 3: +-5 V, 4: +-10 V.",
+            "parameters": [
+              {
+                "objID": "411362d4-17a2-481d-b5ad-40c6f45a075e",
+                "name": "range",
+                "type": [
+                  {
+                    "objID": "28463524-70bc-4081-9865-928ce715160a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "787271bc-f75b-430a-8dbb-44d33634e781",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "91c8d523-5f53-4943-b6e3-dc7da787153f",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "7a9a9efc-6531-461f-93a4-d2c736ff99a1",
+              "type": []
+            },
+            "addressing": {
+              "objID": "35d3ad34-007b-4b38-a9b1-3af4f9cb9000",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "4ae81439-62d7-4929-a0c4-d9dfba04a816",
+            "name": "SOURce:VOLTage[:DC]:RANGe?",
+            "description": "Voltage range of AOUT1, AOUT2.",
+            "parameters": [
+              {
+                "objID": "4fa2a00e-5939-4c19-b7cf-3b9fa96f0abf",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "cdfec522-f0cb-4a9c-bee0-afdfc9e7bd07",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "ed0e77e9-d5a9-42c6-a97a-02364610fa92",
+              "type": [
+                {
+                  "objID": "4ba146ac-7d30-4a65-95c7-b2818d67624d",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "a1889f6b-6e47-45cf-89a8-d89f99b0727f",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "be63ab99-1a30-4875-ae3c-9937e4c09deb",
+            "name": "SOURce:CURRent[:DC]:RANGe",
+            "description": "Current range of AOUT1, AOUT2: 1: 4 - 20 mA, 2: 0 - 20 mA, 3: 0 - 24 mA.",
+            "parameters": [
+              {
+                "objID": "3952ba94-8fc7-4986-9336-57ff4bdc8741",
+                "name": "range",
+                "type": [
+                  {
+                    "objID": "d363b43f-da51-4fb0-92f3-d1761a8f4356",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "4ecf02d8-8c34-43e1-8d12-0f6cf2195536",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "a9ff5174-6891-4504-8d32-62aaf9f673e9",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "c7978793-160f-409d-ba71-3d763d5509db",
+              "type": []
+            },
+            "addressing": {
+              "objID": "416696b4-3dd7-49c2-90ef-d51725f2f712",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "40e63b91-2d6f-4061-af36-5daed786d9ad",
+            "name": "SOURce:CURRent[:DC]:RANGe?",
+            "description": "Current range of AOUT1, AOUT2.",
+            "parameters": [
+              {
+                "objID": "ca497245-c2ec-498e-9d60-1b94964dd276",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "58bc5ae4-8ae2-41bf-ac92-4ecd0071c2a3",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "772a897c-529c-42c9-adac-3005b937798a",
+              "type": [
+                {
+                  "objID": "1c275c55-ed65-4579-8d35-19c3399fa89e",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "716369ab-af8f-43c4-9b13-d393da977200",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "69147b05-ea81-4d56-8832-8026cb3cf28f",
+            "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
+            "description": "Output voltage, within the limits of the voltage range. The channel is the selected one (INSTrument), the header suffix is the power channel number.",
+            "parameters": [
+              {
+                "objID": "98285047-7c39-4ac6-9169-c44f0357c234",
+                "name": "voltage",
+                "type": [
+                  {
+                    "objID": "b031abd4-d8de-470c-a031-7b76772d7d56",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "519fea64-078e-4af2-8a1f-8f626957a464",
+              "type": []
+            },
+            "addressing": {
+              "objID": "4eca4c1b-cd8e-453f-83bc-eb8b14d8b991",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "73ef248e-b238-4681-bdaf-671def74641e",
+            "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?",
+            "description": "Output voltage, or its MIN, MAX, DEF value.",
+            "parameters": [
+              {
+                "objID": "f8a6ec5c-d70c-4ab4-a1d2-7cd8af240ea7",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "e57a6597-5bba-4a14-aa50-765a724cfa1f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "description": "MIN, MAX or DEF",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "827392a7-a443-484b-9bd6-2d9d0060fe7d",
+              "type": [
+                {
+                  "objID": "08131ded-46c8-4283-b413-25c3a9b6dbd6",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt"
+            },
+            "addressing": {
+              "objID": "835e8603-fc35-4ab3-9bac-fd952be7486c",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "cb8e2f9d-be9b-42d3-a589-f92871ddc673",
+            "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
+            "description": "Output current of AOUT1, AOUT2, within the limits of the current range.",
+            "parameters": [
+              {
+                "objID": "14cce3a5-33a7-4438-a372-d40acab11fff",
+                "name": "current",
+                "type": [
+                  {
+                    "objID": "270150f3-b902-4fd5-8dc5-a9b12d4fa0bf",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "701a09bb-c4c0-498a-a198-91f02084b217",
+              "type": []
+            },
+            "addressing": {
+              "objID": "85fdcabb-ff62-4566-b438-26a24b7b5722",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "43e91866-bc65-4795-af5b-116d400d74ab",
+            "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?",
+            "description": "Output current, or its MIN, MAX, DEF value.",
+            "parameters": [
+              {
+                "objID": "a60e9bca-1368-4c47-bf83-3879963bed0c",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "7661fac6-da50-4f34-b2a8-16679f33dfb9",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "description": "MIN, MAX or DEF",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "d471899f-a7dc-4c14-b19a-ba36e139f0c9",
+              "type": [
+                {
+                  "objID": "d0afbc9c-d615-4c9d-a6fb-7182f5708c40",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper"
+            },
+            "addressing": {
+              "objID": "d8cbe873-f1cc-41d3-b6b9-b30cfdb07eac",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "c3a74b6d-40b5-4d29-be41-e63b6daf705f",
+            "name": "OUTPut[:STATe]",
+            "description": "Output enable of AOUT1, AOUT2 (AOUT3, AOUT4 are always enabled).",
+            "parameters": [
+              {
+                "objID": "357aa5dd-fb6d-4675-be85-04c9b7573b66",
+                "name": "enable",
+                "type": [
+                  {
+                    "objID": "566d6251-fac8-45f5-af68-c86b783848e1",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "732f51c6-56b0-4290-9c68-86554752d4f6",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "9d0b4d97-f3a8-40b0-92e8-13bd7787fe95",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "d4a19afa-4091-4430-84eb-89b4fb13468d",
+              "type": []
+            },
+            "addressing": {
+              "objID": "aad308bd-68a9-478b-9dd4-7d9749916771",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "2389b96d-8be5-466c-8a93-4440ac558ca1",
+            "name": "OUTPut[:STATe]?",
+            "description": "Output enable state.",
+            "parameters": [
+              {
+                "objID": "0e82575e-5229-40d7-827c-dbc892871d77",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "6d95d330-da46-4f6b-83c4-748d41f28442",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "4403474c-dacf-48cb-9a0a-4efcc71f51dc",
+              "type": [
+                {
+                  "objID": "028bff6e-eec3-4bb2-a08e-0ef8864b0dcb",
+                  "type": "boolean"
+                }
+              ],
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "b11ef6dc-21a9-4306-854d-30db11e8016e",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "68e4ae9b-f510-4ace-803c-982cad7c585a",
+        "name": "PWM",
+        "description": "PWM1, PWM2 outputs. Both outputs have the same frequency (one timer).",
+        "commands": [
+          {
+            "objID": "a163840b-37dc-4198-ab77-a1c3f3be8216",
+            "name": "SOURce:PWM:STATe",
+            "description": "PWM output state, off is low. Can't be turned on while the sensor bias (SOURce:BIAS) is on.",
+            "parameters": [
+              {
+                "objID": "a90afaaf-2baf-4173-9fdb-99e9baa6cde3",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "bb778120-e2a0-4b05-89bc-86638225cea8",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "0b4849cf-18a7-45b7-b820-af0cd6264998",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "bef83181-543d-47e8-ac6d-7f5ef925cbfb",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "7ed7c70a-314f-4c32-9866-a0984a7c680d",
+              "type": []
+            },
+            "addressing": {
+              "objID": "1d08ffe2-3df8-435b-aa8c-87b567a204d5",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "7a5cc8e9-2d62-4c51-b2ec-0c75fae0c389",
+            "name": "SOURce:PWM:STATe?",
+            "description": "PWM output state.",
+            "parameters": [
+              {
+                "objID": "31d27f3f-fb39-4162-b38f-3bd19e1438bb",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "96ef16cf-b617-4f4c-bc71-37e0900f2c05",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "a144cb25-1c16-4f1a-90f9-2bc43df98b7d",
+              "type": [
+                {
+                  "objID": "214e4b1d-412f-4dc5-92d0-515ad9af7765",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "ea09b8f3-2d6f-450a-88d9-0f8be0ebed4e",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "dc81a7ed-2574-4d8e-8e7b-7a572329a4d9",
+            "name": "SOURce:PWM:FREQuency",
+            "description": "PWM frequency (0.1 Hz - 1 MHz), of both outputs.",
+            "parameters": [
+              {
+                "objID": "9f6edd66-e86b-4524-a768-dd9d6fd0d00f",
+                "name": "frequency",
+                "type": [
+                  {
+                    "objID": "6df69fa6-ba50-482f-a75f-c05b58df6ac4",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "hertz"
+              },
+              {
+                "objID": "bc947b85-ffe3-4fbd-a9b4-ce37ae7ec4fa",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "414576bd-ef9d-4bb4-946b-2b4e69e70baf",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "d12bbf3f-6fe6-47f2-9be8-7eab4a1a65ab",
+              "type": []
+            },
+            "addressing": {
+              "objID": "cc22ab33-9274-4615-9bb2-44abd16fdaa5",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "d244d1fd-5945-4bd6-9b6f-76095ce9f84a",
+            "name": "SOURce:PWM:FREQuency?",
+            "description": "PWM frequency.",
+            "parameters": [
+              {
+                "objID": "1fbc4874-e999-42a3-9520-def6a352cd47",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "a8602aaa-90a8-422c-a830-15d72a7a3840",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "0ea516a1-ed9c-44d2-8499-3440736a4151",
+              "type": [
+                {
+                  "objID": "43ec3806-2ff5-49b1-be1d-1d61792870d0",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "hertz"
+            },
+            "addressing": {
+              "objID": "f1a44a88-febd-4cb0-a671-3859e5b95c49",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "9761986d-2125-4438-ac18-101904886b90",
+            "name": "SOURce:PWM:DUTY",
+            "description": "PWM duty cycle in percent (0 - 100).",
+            "parameters": [
+              {
+                "objID": "05af4ec3-a2f0-4379-934e-24f095e513e9",
+                "name": "duty",
+                "type": [
+                  {
+                    "objID": "4be52e51-9a63-416c-800c-71d156c41825",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "819c9083-0379-461e-9564-c547b8b8260e",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "d2cb958f-1c6e-45dd-b06e-012eb8017381",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "5d97e84c-cb02-4bd8-88ea-51fb3f121a85",
+              "type": []
+            },
+            "addressing": {
+              "objID": "a75c6de5-c9aa-4b31-af6c-9666872bf40c",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "9d7bb725-5832-4f4d-87d0-899cb4cdae68",
+            "name": "SOURce:PWM:DUTY?",
+            "description": "PWM duty cycle in percent.",
+            "parameters": [
+              {
+                "objID": "4ddfff20-96fa-4588-a8f3-25b52b3ea799",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "b318a090-06b5-4ad1-8905-19af3bee87e7",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "2da8fb4d-3c71-47e9-9938-3bbe5ad59dea",
+              "type": [
+                {
+                  "objID": "dacdbad0-2b67-4140-a286-87520de1ed92",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "926478fd-843f-472e-b106-bb6d9e6652ea",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "c63a5244-ca3c-4973-a5e4-426b25590d7e",
+        "name": "Function generator",
+        "description": "Waveforms on the analog outputs and the digital output pins, as in BB3. They run while the trigger is executing (INITiate, TRIGger) and stop on ABORt.",
+        "commands": [
+          {
+            "objID": "c8b180fa-c62d-4888-b48d-694b5ab71cf7",
+            "name": "[SOURce#]:VOLTage:MODE",
+            "description": "Trigger mode of the selected analog output (AOUT1 .. AOUT4 in voltage mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
+            "parameters": [
+              {
+                "objID": "8952e49f-70b1-4974-a79e-096c8b86e54c",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "88d5a9bc-ad8d-4878-b3ba-f9eb9b5e2550",
+                    "type": "discrete",
+                    "enumeration": "TriggerMode"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "34050866-e60e-48d9-8546-c4163e3e2f81",
+              "type": []
+            },
+            "addressing": {
+              "objID": "33929032-be7e-4b25-835f-8145c12239af",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a39ade44-08e6-4932-98dc-e078bb3a51e3",
+            "name": "[SOURce#]:VOLTage:MODE?",
+            "description": "Trigger mode of the selected analog output.",
+            "parameters": [],
+            "response": {
+              "objID": "71c281d4-452d-4120-9286-48f4070eb286",
+              "type": [
+                {
+                  "objID": "ee7f3611-db8f-40b9-822b-a24576dd6826",
+                  "type": "discrete",
+                  "enumeration": "TriggerMode"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "cc3b53da-4f84-4e81-9cae-22bf609321e2",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "2fcb8fb5-3504-488e-a5d9-921c66b090c3",
+            "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
+            "description": "Waveform of the selected analog output (AOUT1 .. AOUT4 in voltage mode).",
+            "parameters": [
+              {
+                "objID": "4b13667d-d4a7-4bf9-b41c-1929c8e87f40",
+                "name": "shape",
+                "type": [
+                  {
+                    "objID": "84483478-4f1b-49c2-9962-9a7b4f366723",
+                    "type": "discrete",
+                    "enumeration": "Waveform"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "7e5e7f1e-e073-490c-881d-37362db5cc1d",
+              "type": []
+            },
+            "addressing": {
+              "objID": "3e74ff64-7dc8-4c06-96f8-fdd7e6661706",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "c8da1aa3-5c5c-47fc-a61e-be06d5afe11b",
+            "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
+            "description": "Waveform of the selected analog output.",
+            "parameters": [],
+            "response": {
+              "objID": "dfa228a9-401e-421d-94bb-14b778bfd263",
+              "type": [
+                {
+                  "objID": "2b91caac-3198-49fd-9c12-4898c9340ba7",
+                  "type": "discrete",
+                  "enumeration": "Waveform"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "31f1066b-3b50-4145-b080-4ff0842d048a",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0ea8a9af-4cfc-423a-b885-366c0b339bc7",
+            "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
+            "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
+            "parameters": [
+              {
+                "objID": "4731763d-828e-49b3-8575-5b3247c2baba",
+                "name": "frequency",
+                "type": [
+                  {
+                    "objID": "8a5426a2-4c0d-40c2-a254-93880563199b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "hertz"
+              }
+            ],
+            "response": {
+              "objID": "fd41b581-1a23-4bcd-8163-4d789c9de563",
+              "type": []
+            },
+            "addressing": {
+              "objID": "a55d4163-a7e1-4e0b-b0d9-1a04cc411dd3",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "2d8ab888-998e-4309-b69a-8d40f7d53ab3",
+            "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
+            "description": "Waveform frequency.",
+            "parameters": [],
+            "response": {
+              "objID": "d8929c08-aa97-47ef-95ef-fc58461633e1",
+              "type": [
+                {
+                  "objID": "870ce963-590b-4332-a786-516b1fa70d28",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "hertz"
+            },
+            "addressing": {
+              "objID": "bdbdf263-97b1-4245-8dd4-df87829ee3be",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f1fdfd47-338f-44dc-be44-c61c5978e2c8",
+            "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
+            "description": "Waveform phase shift in degrees (0 - 360).",
+            "parameters": [
+              {
+                "objID": "e4e3706d-b80a-4052-98f2-09749e2ba88b",
+                "name": "phaseShift",
+                "type": [
+                  {
+                    "objID": "1b3c8aa1-bd80-4704-bfe2-9b50d762e9a3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "048dae53-99b9-4fa1-ae99-e35aedf06a02",
+              "type": []
+            },
+            "addressing": {
+              "objID": "f1f91593-87e5-4de1-8b45-dad76bd9b9af",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "722dcfaf-e4bc-4378-adf2-ca20fbf18b11",
+            "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
+            "description": "Waveform phase shift in degrees.",
+            "parameters": [],
+            "response": {
+              "objID": "62e44fbc-e1d9-4544-82f9-e3dc26d718fc",
+              "type": [
+                {
+                  "objID": "7fc3dcc9-4798-4385-a3b8-78e3a183930b",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "2068135b-2631-4931-8c7c-29faaf2d2e1f",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "3e924726-3e22-420a-b8ec-9d82cebd7d3f",
+            "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
+            "description": "Waveform amplitude, peak to peak (DC: the voltage, rectified: from the offset up).",
+            "parameters": [
+              {
+                "objID": "714fde1f-5833-4e76-8688-bbf99dcf0820",
+                "name": "amplitude",
+                "type": [
+                  {
+                    "objID": "adf6443c-4740-432f-9358-42ac353e19e7",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              }
+            ],
+            "response": {
+              "objID": "3f2b12cb-f7f5-4b35-acc5-3f5df4290b97",
+              "type": []
+            },
+            "addressing": {
+              "objID": "42898e9a-9d6c-4911-bdce-e7afa3fcf83d",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e3f423cb-f440-4bbe-99df-6b5efd36b4b9",
+            "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
+            "description": "Waveform amplitude.",
+            "parameters": [],
+            "response": {
+              "objID": "6472e604-a517-4f84-ae12-c084da0d44a6",
+              "type": [
+                {
+                  "objID": "beb272b6-0521-4fb3-9559-cc389b8ec649",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt"
+            },
+            "addressing": {
+              "objID": "06ddd778-131d-4458-81d5-5203acc10e29",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "b5a8fb09-e446-409f-8ec1-c736c9dae1f3",
+            "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
+            "description": "Waveform offset (not for DC).",
+            "parameters": [
+              {
+                "objID": "fe99ae77-2cf1-46fe-b72e-4426feba42b5",
+                "name": "offset",
+                "type": [
+                  {
+                    "objID": "d1ce80d0-1d89-47b0-a425-3c3ef082d42f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              }
+            ],
+            "response": {
+              "objID": "52ed268e-90b2-457d-b814-c64c1124afd2",
+              "type": []
+            },
+            "addressing": {
+              "objID": "d09589a3-5035-401f-ba8b-14cd2ce9f26b",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0683453f-05ec-4598-828d-fb045d9916f1",
+            "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
+            "description": "Waveform offset.",
+            "parameters": [],
+            "response": {
+              "objID": "833e06e0-dce7-4f2b-97d9-0a9bf64df055",
+              "type": [
+                {
+                  "objID": "9cc4cf09-a321-404c-8b0b-be1404a76fd5",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt"
+            },
+            "addressing": {
+              "objID": "e97448c2-726f-46e0-bd3e-caa6582b014f",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f3ab365b-88fe-4daf-bc9d-c5cf07867ab5",
+            "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
+            "description": "PULSe waveform duty cycle in percent (0 - 100).",
+            "parameters": [
+              {
+                "objID": "dc865e94-d1ab-4781-828e-793e07f05071",
+                "name": "duty",
+                "type": [
+                  {
+                    "objID": "57963529-2b43-4364-a4bf-26d1d0d7751c",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "e8655cce-7228-4eae-98b0-ccb48bdd641a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "7f5cd965-ac61-4404-8310-bf8c2617dee1",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "b7f9ccc6-2048-4823-9329-5a52740ab2e8",
+            "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
+            "description": "PULSe waveform duty cycle in percent.",
+            "parameters": [],
+            "response": {
+              "objID": "8dc5f3db-3fe8-4d67-aceb-a1268fe2aed1",
+              "type": [
+                {
+                  "objID": "3e68caf4-5704-444b-a806-8a256a5cce4a",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "5f55cbcc-f9e7-4368-90a0-7a4c10902341",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "dc6d3956-2724-4e11-8a72-7b8fb27da60f",
+            "name": "[SOURce#]:CURRent:MODE",
+            "description": "Trigger mode of the selected analog output (AOUT1, AOUT2 in current mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
+            "parameters": [
+              {
+                "objID": "4fbdda55-f7ac-427a-9ca3-8e3838ddb1de",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "a11d9977-a13f-431f-b7ad-d2da9b6cefd5",
+                    "type": "discrete",
+                    "enumeration": "TriggerMode"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "f3d0c99a-272a-472d-bc3d-ed3080c22948",
+              "type": []
+            },
+            "addressing": {
+              "objID": "231b64fc-3b8c-444d-8276-29d7caad2eb4",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "74ea5994-f398-4077-9987-614949b86c10",
+            "name": "[SOURce#]:CURRent:MODE?",
+            "description": "Trigger mode of the selected analog output.",
+            "parameters": [],
+            "response": {
+              "objID": "c2948c9d-68eb-4426-9cc9-b2460b3edf55",
+              "type": [
+                {
+                  "objID": "34e496cf-7613-443d-8140-eeac31292a25",
+                  "type": "discrete",
+                  "enumeration": "TriggerMode"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "71370021-7cd2-4c89-b237-492f6fd31396",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "1c2622cb-caa5-45f6-a19f-8dccf5417d46",
+            "name": "[SOURce#]:CURRent:FUNCtion:SHAPe",
+            "description": "Waveform of the selected analog output (AOUT1, AOUT2 in current mode).",
+            "parameters": [
+              {
+                "objID": "d6dcf3a4-9f52-481f-b454-75015e44d964",
+                "name": "shape",
+                "type": [
+                  {
+                    "objID": "fcb01019-2a69-4caa-a99d-4d36a183d39c",
+                    "type": "discrete",
+                    "enumeration": "Waveform"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "b540e796-82d7-46be-a20a-623ee7513053",
+              "type": []
+            },
+            "addressing": {
+              "objID": "7b0683cd-a3c9-430b-b4fc-9569c1f1226e",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "9f5b1e2f-5624-49d4-9fb4-f572c51f7e69",
+            "name": "[SOURce#]:CURRent:FUNCtion:SHAPe?",
+            "description": "Waveform of the selected analog output.",
+            "parameters": [],
+            "response": {
+              "objID": "7575ff13-8edf-4e7e-b950-870535d0d7d9",
+              "type": [
+                {
+                  "objID": "12c33bde-5c23-46cb-a36f-5f4ad206a122",
+                  "type": "discrete",
+                  "enumeration": "Waveform"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "a1e3c85e-f099-49ee-b51b-d92c1a4efbc2",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a90ad3e7-adb2-4cc5-bed7-d21fbc121219",
+            "name": "[SOURce#]:CURRent:FUNCtion:FREQuency",
+            "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
+            "parameters": [
+              {
+                "objID": "8fb7e930-5a54-4770-a8f4-36ae9cceeb00",
+                "name": "frequency",
+                "type": [
+                  {
+                    "objID": "efa6abbb-dd27-424d-bcf7-f94cfaf51be1",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "hertz"
+              }
+            ],
+            "response": {
+              "objID": "49fc4e60-a3c7-4623-9a3d-c1eceafdf8b3",
+              "type": []
+            },
+            "addressing": {
+              "objID": "de84f6f1-584c-49a9-9d26-f6d12b0a1b61",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "013c820d-7793-43b5-a89f-6043349fe41a",
+            "name": "[SOURce#]:CURRent:FUNCtion:FREQuency?",
+            "description": "Waveform frequency.",
+            "parameters": [],
+            "response": {
+              "objID": "c17bf3bb-a108-400a-bcd6-11a913c1530c",
+              "type": [
+                {
+                  "objID": "144e7137-95f4-4040-9e42-c52eb5d3e653",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "hertz"
+            },
+            "addressing": {
+              "objID": "68439b98-d351-4d6d-97c0-b22b13b1a4f1",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "24f966c5-904f-40d6-83ed-4200ab4142d3",
+            "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift",
+            "description": "Waveform phase shift in degrees (0 - 360).",
+            "parameters": [
+              {
+                "objID": "8e1ff551-eb69-4339-9884-63227f319f0d",
+                "name": "phaseShift",
+                "type": [
+                  {
+                    "objID": "316a0432-0499-4c3e-831f-e7bf35e65cf6",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "42e79e86-69f8-4807-bbd1-f7d3722967be",
+              "type": []
+            },
+            "addressing": {
+              "objID": "794399ef-ce76-4bc6-a7c5-40ce48e85e9d",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e7f4851c-41c6-4b79-ae44-daa70fccba27",
+            "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift?",
+            "description": "Waveform phase shift in degrees.",
+            "parameters": [],
+            "response": {
+              "objID": "b91b4eb8-0ccb-4f63-8b53-03f6b925062e",
+              "type": [
+                {
+                  "objID": "607b858b-521c-4d83-a0d5-3aa0b2a388a3",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "e5ce121a-a5e6-44ef-bfa4-10dfa0855a04",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "3f6b5871-9342-4de3-8012-41750f9392c9",
+            "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude",
+            "description": "Waveform amplitude, peak to peak (DC: the current, rectified: from the offset up).",
+            "parameters": [
+              {
+                "objID": "a468a5cb-2365-472a-b0d8-c8d057c97f4a",
+                "name": "amplitude",
+                "type": [
+                  {
+                    "objID": "92bbe7f2-6a96-41e0-8fe1-af0192460090",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              }
+            ],
+            "response": {
+              "objID": "79933b45-c31a-4ed1-b0e0-08a766b0b40c",
+              "type": []
+            },
+            "addressing": {
+              "objID": "47a2f274-b475-4e15-af2e-09bb897ea293",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "c6a53ffa-3d8d-4714-88c4-5fa3e24545c1",
+            "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude?",
+            "description": "Waveform amplitude.",
+            "parameters": [],
+            "response": {
+              "objID": "207478cb-64f6-4047-9f5a-b7fb19e99a80",
+              "type": [
+                {
+                  "objID": "6d55efdc-0708-4f92-884b-12b560dce02f",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper"
+            },
+            "addressing": {
+              "objID": "9c933a1c-1f1b-4a8f-b869-0160a501f765",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e6a1bb54-6d6e-4079-bae2-36475b2e1f11",
+            "name": "[SOURce#]:CURRent:FUNCtion:OFFSet",
+            "description": "Waveform offset (not for DC).",
+            "parameters": [
+              {
+                "objID": "62046f16-80d4-4d47-8176-c5f22ab90122",
+                "name": "offset",
+                "type": [
+                  {
+                    "objID": "5da64961-16ab-46f2-a3a8-c9b17c9d84a5",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              }
+            ],
+            "response": {
+              "objID": "befd7a59-801e-4f3f-a8dc-c89eb0bda9d9",
+              "type": []
+            },
+            "addressing": {
+              "objID": "3f727f05-991e-4b2c-a252-61b76e229207",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "3a91561d-7d4d-4527-a4c4-e08e4f53091c",
+            "name": "[SOURce#]:CURRent:FUNCtion:OFFSet?",
+            "description": "Waveform offset.",
+            "parameters": [],
+            "response": {
+              "objID": "de1b9cc1-6aee-41c6-a504-bd47c5007266",
+              "type": [
+                {
+                  "objID": "5146f86e-859c-48e2-bff1-20b5239ee86f",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper"
+            },
+            "addressing": {
+              "objID": "bf06b7c6-f39b-4278-bb6d-85fc676801ae",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "fa9c5fbb-28bc-487d-81f8-a59e817aa4f8",
+            "name": "[SOURce#]:CURRent:FUNCtion:DUTY",
+            "description": "PULSe waveform duty cycle in percent (0 - 100).",
+            "parameters": [
+              {
+                "objID": "9b35090d-739b-4f73-8f77-e85caccacafb",
+                "name": "duty",
+                "type": [
+                  {
+                    "objID": "ecb1acb2-e113-4616-9209-a15def384abd",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "da742bf6-694d-4227-b7fe-06751a32aae6",
+              "type": []
+            },
+            "addressing": {
+              "objID": "1d35b23c-bcb1-446b-b973-28ecb7732b90",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0f47e0b3-502d-4d3e-90a4-d434f33a690b",
+            "name": "[SOURce#]:CURRent:FUNCtion:DUTY?",
+            "description": "PULSe waveform duty cycle in percent.",
+            "parameters": [],
+            "response": {
+              "objID": "e082fac3-fceb-4d4c-813b-c22ff482e9ac",
+              "type": [
+                {
+                  "objID": "52eca1c6-337c-4e8f-9c3e-890deafba9b3",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "82d50e58-1974-4be9-ad7c-c92e8571c025",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ed964822-0a39-4087-bf31-8973673ff7fe",
+            "name": "SOURce:DIGital:MODE",
+            "description": "Trigger mode of the pin of the selected digital output channel: FIXed or FUNCgen. Can't be changed while the trigger is initiated.",
+            "parameters": [
+              {
+                "objID": "0265be96-7393-4b30-9ef6-a62e92a94ef6",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "d00631a0-5d03-492b-a3c1-e0b8b9852c4a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              },
+              {
+                "objID": "0ee67d87-0643-427a-8060-f751f56760a1",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "8b57d48c-ca60-4e29-9c62-68c054cff60b",
+                    "type": "discrete",
+                    "enumeration": "DigitalTriggerMode"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "73cdb632-e92e-4687-a477-041ab7bd9d50",
+              "type": []
+            },
+            "addressing": {
+              "objID": "1edf4c8d-aaa5-415b-a4f7-7ef687e65c12",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "28944fa8-eef8-4855-a8ba-e1f038047c9f",
+            "name": "SOURce:DIGital:MODE?",
+            "description": "Trigger mode of the pin.",
+            "parameters": [
+              {
+                "objID": "20d4cab7-0e37-4ea5-b1bb-557e4637d92f",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "cf511338-dde1-405e-befa-846f4df4e605",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              }
+            ],
+            "response": {
+              "objID": "2bd0e113-eb31-4149-9c42-5e2618cbde44",
+              "type": [
+                {
+                  "objID": "9d8ac440-66a0-4f3f-95e9-6da1cdbeef34",
+                  "type": "discrete",
+                  "enumeration": "DigitalTriggerMode"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "1920dc6c-c45b-409f-936f-176b657066d9",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "1cde85a3-5080-48fe-9db6-0570073d03de",
+            "name": "SOURce:DIGital:FUNCtion:SHAPe",
+            "description": "Waveform of the pin: DC (high), SQUare or PULSe.",
+            "parameters": [
+              {
+                "objID": "2900a469-a3fd-4f91-9933-e83e56249fc5",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "984da5d9-a92b-447c-a655-ab436361afd6",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              },
+              {
+                "objID": "46b019f6-00f5-449d-8e92-95a812b12dfd",
+                "name": "shape",
+                "type": [
+                  {
+                    "objID": "777537a8-3f7e-4b5e-b035-0b9b84c42a48",
+                    "type": "discrete",
+                    "enumeration": "DigitalWaveform"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "82926eeb-cd8d-4588-9dc3-e4bb903729cf",
+              "type": []
+            },
+            "addressing": {
+              "objID": "5d806710-ad3f-46d7-8396-69127fb5474d",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "b93f6d03-486e-48ba-9191-85d2acbf0a6c",
+            "name": "SOURce:DIGital:FUNCtion:SHAPe?",
+            "description": "Waveform of the pin.",
+            "parameters": [
+              {
+                "objID": "01bd04c4-749c-46ec-b1fc-8891bc5b5221",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "2bd90bd2-ccae-45ec-9e22-380fa0326091",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              }
+            ],
+            "response": {
+              "objID": "455aca2e-1f90-467b-9186-07654a61f40f",
+              "type": [
+                {
+                  "objID": "dc3c4412-0c62-4e89-8e74-c5ce13e44633",
+                  "type": "discrete",
+                  "enumeration": "DigitalWaveform"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "f9470c7a-0c7d-47d4-9685-a891232544cf",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "8b9383cf-a09d-47e0-a477-944d6c4252e6",
+            "name": "SOURce:DIGital:FUNCtion:FREQuency",
+            "description": "Waveform frequency of the pin (0.01 - 8000 Hz).",
+            "parameters": [
+              {
+                "objID": "88faf486-d640-4be0-ad0c-ae49771f2804",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "f6af6ab8-26a1-4d2d-9081-295fe1c7e740",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              },
+              {
+                "objID": "97e3b8c6-ec39-4745-8aa9-3db4b6868aa0",
+                "name": "frequency",
+                "type": [
+                  {
+                    "objID": "8a5d6b0b-f6fb-4c84-933e-387aab4c4d7e",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "hertz"
+              }
+            ],
+            "response": {
+              "objID": "f0a22d99-39ca-4103-8ae8-064cfd86a6b4",
+              "type": []
+            },
+            "addressing": {
+              "objID": "9c94641f-f505-4993-a321-a759c10a7e7a",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "6391a4c7-6006-42bf-9a93-02e22078a971",
+            "name": "SOURce:DIGital:FUNCtion:FREQuency?",
+            "description": "Waveform frequency of the pin.",
+            "parameters": [
+              {
+                "objID": "5c0bf9d7-0159-4192-8385-907bd95c5d48",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "e4a164d6-616d-4f54-a7bb-21e4a171380e",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              }
+            ],
+            "response": {
+              "objID": "9021a28c-4084-46f2-896a-40fa7f513cbf",
+              "type": [
+                {
+                  "objID": "a1db897f-739b-41c8-bf8e-c28288229037",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "hertz"
+            },
+            "addressing": {
+              "objID": "5d5f62fd-469e-42b7-befd-84e186eb9e12",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "6f8f1a99-77aa-40b9-b37a-6fd2c5e84032",
+            "name": "SOURce:DIGital:FUNCtion:PHASeshift",
+            "description": "Waveform phase shift of the pin in degrees (0 - 360).",
+            "parameters": [
+              {
+                "objID": "d5d28d4e-1532-4195-a52e-ec6f7dbe631c",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "2f9c8bde-c01b-4326-9ab6-196fc2348470",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              },
+              {
+                "objID": "957f76cb-07c3-4a47-b32a-7cc9427195d1",
+                "name": "phaseShift",
+                "type": [
+                  {
+                    "objID": "d24a4843-1bf1-4352-b265-91cc0fb24806",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "01e9ee97-ec45-4bef-bdbf-57be0c8a0668",
+              "type": []
+            },
+            "addressing": {
+              "objID": "b34a4e37-f467-4115-8d01-3e93258dc562",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "f3fad9fa-4938-4008-b92a-92899f3b7f87",
+            "name": "SOURce:DIGital:FUNCtion:PHASeshift?",
+            "description": "Waveform phase shift of the pin in degrees.",
+            "parameters": [
+              {
+                "objID": "0903f88d-61d1-44f4-b39b-b78b214169e7",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "c19916f8-d7fe-4861-9dbb-662a94668d94",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              }
+            ],
+            "response": {
+              "objID": "ef9ef218-39fa-45ed-990b-78bd99bd4010",
+              "type": [
+                {
+                  "objID": "aa6c4e98-14b4-4a2a-85a0-f8abee7c1aa7",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "c473aef9-29bc-4ce2-8e34-811d32c8c9ad",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "599b4d55-b2a2-4725-a3d0-6aa97e7e5df7",
+            "name": "SOURce:DIGital:FUNCtion:DUTY",
+            "description": "PULSe waveform duty cycle of the pin in percent (0 - 100).",
+            "parameters": [
+              {
+                "objID": "dc77f910-ae48-4d78-a469-0c2f389ec4bc",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "882a8768-b020-4697-aa69-5b501fc22722",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              },
+              {
+                "objID": "39fc6a6e-4931-4464-bc5a-6b7796fbad4e",
+                "name": "duty",
+                "type": [
+                  {
+                    "objID": "7346e8ed-7b31-4300-8b9f-012a3614d798",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "a1ad90b6-1d3b-42f2-bc8d-47380fe9819a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "c1da1e4e-1294-477a-a22a-8d85439dad7d",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "a4aa2219-660d-4190-a47a-14c85efd2f32",
+            "name": "SOURce:DIGital:FUNCtion:DUTY?",
+            "description": "PULSe waveform duty cycle of the pin in percent.",
+            "parameters": [
+              {
+                "objID": "15168f0c-02f3-430e-9431-2b76f3ddbc02",
+                "name": "pin",
+                "type": [
+                  {
+                    "objID": "61409010-b632-4d4e-9521-ecfb9831cf57",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Digital output pin, 1 - 8"
+              }
+            ],
+            "response": {
+              "objID": "a861a3b5-b53c-4ae7-a09b-3309b33a0157",
+              "type": [
+                {
+                  "objID": "90480aa2-6f74-4405-8300-0d414c1141d3",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "9a702dd3-a70e-4582-a7a0-3da61a626251",
+              "kind": "selected"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "278b21ed-b47b-4f95-bb15-8fd4f9bf57e2",
+        "name": "Calibration",
+        "description": "Calibration of the analog inputs and outputs, stored in the module EEPROM: two points for each range. The commands work on the selected channel, as in BB3.",
+        "commands": [
+          {
+            "objID": "e7966057-fd3a-4277-9382-1a9861ae13d8",
+            "name": "CALibration[:MODE]",
+            "description": "Starts (ON) or stops (OFF) the calibration of the selected analog input or output, in its current mode and range.",
+            "parameters": [
+              {
+                "objID": "0351679c-64b7-474d-8dc3-97e8602ccec2",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "6d6410f7-5722-4729-a6a7-f10f532f24b3",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "c0a483c2-f8d6-436c-908a-70f166239b4c",
+                "name": "password",
+                "type": [
+                  {
+                    "objID": "1a805f55-4312-427a-82c6-683d1cd760d7",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Calibration password, checked by BB3+",
+                "isCalibrationPassword": true
+              }
+            ],
+            "response": {
+              "objID": "41da9f03-3b94-417b-958e-ca8b21fc3d23",
+              "type": []
+            },
+            "addressing": {
+              "objID": "f63086d5-6994-411e-b156-08eaabaf6dd9",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "e799a830-2a65-4605-a81b-11e7ee50fba7",
+            "name": "CALibration[:MODE]?",
+            "description": "Is the calibration in progress.",
+            "parameters": [],
+            "response": {
+              "objID": "6cc7b69e-870d-4ff7-b70a-d3ba2fad6a41",
+              "type": [
+                {
+                  "objID": "650fa171-009f-48b0-854f-82980c83f7b3",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "1a56715a-f989-4428-9d14-400208a3f94a",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "1ca6be42-7b47-4ddb-9084-09a7fa278673",
+            "name": "CALibration:VOLTage:LEVel",
+            "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
+            "parameters": [
+              {
+                "objID": "8ae6df68-0f0e-4177-99f1-2a2951fa3532",
+                "name": "point",
+                "type": [
+                  {
+                    "objID": "2fb6ec5a-e634-41af-ace2-41d9032158bd",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "9760ba37-52f0-4199-99bf-a2bbe99645f2",
+                "name": "level",
+                "type": [
+                  {
+                    "objID": "6f344873-8143-4db6-9fc2-784d77aa6757",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              }
+            ],
+            "response": {
+              "objID": "d45ffdcc-8b89-4525-9e14-b82d6fe0545b",
+              "type": []
+            },
+            "addressing": {
+              "objID": "b9114d53-c26f-4176-9e70-9ddb049cdd86",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "be9b9f37-ee40-49cf-b526-000e21c703a4",
+            "name": "CALibration:VOLTage[:DATA]",
+            "description": "Analog output: the measured output value of the current calibration point.",
+            "parameters": [
+              {
+                "objID": "fbf673e4-1e6a-4696-804c-a3ddad5c2146",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "1bcafda2-9c07-475d-b56d-7429c1f18796",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              }
+            ],
+            "response": {
+              "objID": "7378f600-8a42-4cad-a65c-c6ec095d210d",
+              "type": []
+            },
+            "addressing": {
+              "objID": "04c82093-33d2-4e2c-bf94-57f5aaf1f0ee",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "bba339bb-f03a-4fbc-879f-f3dbd4dbd75d",
+            "name": "CALibration:VOLTage:MEASure?",
+            "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
+            "parameters": [],
+            "response": {
+              "objID": "99cad94e-baa7-464f-ba44-77e53b3df7c3",
+              "type": [
+                {
+                  "objID": "971f6af4-46cc-4cd8-bdc2-4bc97c7e300c",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "71b904d3-6fea-4a38-8cdf-3e5d0b0477b3",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "1e7fed54-1d74-4e19-8983-459dcd6f02e9",
+            "name": "CALibration:CURRent:LEVel",
+            "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
+            "parameters": [
+              {
+                "objID": "5e435c87-575b-4204-919a-82b2ac26c2da",
+                "name": "point",
+                "type": [
+                  {
+                    "objID": "20cc751a-c147-474f-b9f8-0deece31e646",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "d79f4c14-cf7b-4569-a85e-9d8ea26cc5e2",
+                "name": "level",
+                "type": [
+                  {
+                    "objID": "f1556283-f78a-434e-b801-174cb7639549",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              }
+            ],
+            "response": {
+              "objID": "e71894bc-c0b0-4173-a127-45ff735cf9e1",
+              "type": []
+            },
+            "addressing": {
+              "objID": "6b03cacd-9ed6-4755-9c9b-34e1b0d67983",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "824bab75-7495-4531-810a-162b2fc92f4b",
+            "name": "CALibration:CURRent[:DATA]",
+            "description": "Analog output: the measured output value of the current calibration point.",
+            "parameters": [
+              {
+                "objID": "3353536f-d37b-4715-a9b7-2f13004edaeb",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "b5ba1cf5-23b8-41dd-ba97-c32082d6fa98",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              }
+            ],
+            "response": {
+              "objID": "3483e87d-70d9-48c6-a417-f6d228799e64",
+              "type": []
+            },
+            "addressing": {
+              "objID": "feafcfd3-054f-4689-9549-0d68097301f6",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "9408f8ef-e62e-47e5-a474-ab85c9d55189",
+            "name": "CALibration:CURRent:MEASure?",
+            "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
+            "parameters": [],
+            "response": {
+              "objID": "0381c923-fc79-40ef-9f32-005fc86a53f6",
+              "type": [
+                {
+                  "objID": "83298be3-9cc2-4977-b542-95dff5562e06",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "8393b94a-01a2-43f8-9c45-f04b0e000d5d",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "2874d2c2-9ce3-4252-a997-736037ebd80b",
+            "name": "CALibration:REMark",
+            "description": "Calibration remark (up to 28 characters), required to save.",
+            "parameters": [
+              {
+                "objID": "68982eac-b23c-4857-a315-727acf2fe3ec",
+                "name": "remark",
+                "type": [
+                  {
+                    "objID": "1a6eea68-7875-48a4-bbd2-722964c28989",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "4b9c7842-1e26-4100-9be4-e75a90fa682a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "978c714a-eb79-42a8-8cdf-f7a11fa4d98b",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "43002a1e-2c1e-4690-ae40-8252ea5ec09e",
+            "name": "CALibration:REMark?",
+            "description": "Remark of the calibration in progress, or of the saved calibration of the current range.",
+            "parameters": [],
+            "response": {
+              "objID": "3297d1ac-1872-4393-9ba1-47d80d05b532",
+              "type": [
+                {
+                  "objID": "29a70c69-240e-4ca9-b53a-f6de329c13f3",
+                  "type": "quoted-string"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "d570cd7b-1755-42b1-9515-c03acbfedfbb",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "679e7bd9-22a8-4118-932d-4b2366456454",
+            "name": "CALibration:SAVE",
+            "description": "Saves the calibration to the module EEPROM, with the BB3+ date.",
+            "parameters": [],
+            "response": {
+              "objID": "2e6b8658-f23b-4b06-9f5d-59e56d627432",
+              "type": []
+            },
+            "addressing": {
+              "objID": "34500e32-2bcf-40a8-a738-8e3b7684e87c",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "9ae179a2-3c43-430a-a192-8b24998c9a35",
+            "name": "CALibration:STATe",
+            "description": "Enables or disables the saved calibration of the current range.",
+            "parameters": [
+              {
+                "objID": "a9a0161e-24ed-4a27-ac1f-5a498d011977",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "bbd917e7-08fe-4d94-be3a-401343de08f5",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "949e16c6-760d-4a6b-87de-fa269afe554b",
+              "type": []
+            },
+            "addressing": {
+              "objID": "89b33c69-c75a-4074-923f-39701c3680cd",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "90ba3ae7-7901-4463-be4e-070e98a91416",
+            "name": "CALibration:STATe?",
+            "description": "Is the calibration of the current range enabled.",
+            "parameters": [],
+            "response": {
+              "objID": "b3ce2053-da46-47e0-ae76-89fb66974393",
+              "type": [
+                {
+                  "objID": "cccbc09b-89e4-4efa-afdb-a56440215397",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "101776be-7add-4f29-b9d9-c182baa80f6d",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "2191c5ac-b5a3-4c67-aed8-1a3f9c830f93",
+            "name": "CALibration:CLEar",
+            "description": "Clears the calibration of the current range.",
+            "parameters": [
+              {
+                "objID": "f5fcd5a8-d7fc-49fe-af97-667dad86237a",
+                "name": "password",
+                "type": [
+                  {
+                    "objID": "0761bb67-e9f1-4e17-9d4d-27930633254c",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Calibration password, checked by BB3+",
+                "isCalibrationPassword": true
+              }
+            ],
+            "response": {
+              "objID": "75044b65-5c85-4ee6-a9df-944736b7960a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "1953287d-8554-410d-863f-0276b1b18246",
+              "kind": "selected"
+            }
+          },
+          {
+            "objID": "a41daef1-62b5-4579-8f94-b84d1bee476a",
+            "name": "DIAGnostic[:INFOrmation]:CALibration?",
+            "description": "Calibration of the current range: remark, date and points (BB3 format).",
+            "parameters": [
+              {
+                "objID": "34de0880-b119-4d0d-88a2-b44e322e78a4",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "9128f450-4e1d-4f22-84ba-40645b0912b9",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "f18f4803-987e-4663-bfaf-175188bd6ea5",
+              "type": [
+                {
+                  "objID": "eb4ac54e-53f8-4d43-9acf-a5bc146e3b12",
+                  "type": "quoted-string"
+                }
+              ],
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "4aa6ebe2-d6a1-4958-8481-93e8bbea9916",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "af3bc046-46b2-4ab4-9d12-4c90fa23824e",
+        "name": "AC analysis",
+        "description": "AC power analysis of one input pair (as on the BB3 MIO168 page): P1 is AIN1 (voltage) and AIN2 (current), P2 is AIN3 and AIN4. Computed from the 1 kSPS ADC samples over 0.6 s windows, see SENSe:LFRequency.",
+        "commands": [
+          {
+            "objID": "6166cf3a-981c-4747-9207-752c217db179",
+            "name": "SENSe:ACANalysis[:STATe]",
+            "description": "Enables or disables the AC analysis, the results are reset.",
+            "parameters": [
+              {
+                "objID": "b732d705-4b0f-4088-be25-ff240f094370",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "2a0914d1-0f26-4c4d-9872-db3a2a16b34a",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "64baf7b2-1251-4495-bcd7-61c30def2d16",
+              "type": []
+            },
+            "addressing": {
+              "objID": "eebb4959-fd42-4083-8090-0812c6781c7a",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "e5e6c444-664a-4583-9e1f-b9ef58423c28",
+            "name": "SENSe:ACANalysis[:STATe]?",
+            "description": "Is the AC analysis enabled.",
+            "parameters": [],
+            "response": {
+              "objID": "b01881f2-1c2a-4261-a74b-c507bfcc243e",
+              "type": [
+                {
+                  "objID": "8ecaeb7f-4819-4c7b-8709-3f2a656b1ea0",
+                  "type": "boolean"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "35c38396-fb1a-4ea9-8b26-ccf57cf79614",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "6d3509ce-7c0e-4a8b-9b58-6e910e224f19",
+            "name": "SENSe:ACANalysis:PAIR",
+            "description": "Input pair: P1 (AIN1, AIN2) or P2 (AIN3, AIN4), the results are reset.",
+            "parameters": [
+              {
+                "objID": "0be8b06f-179d-4d95-a214-03375f89da4c",
+                "name": "pair",
+                "type": [
+                  {
+                    "objID": "7fa21964-afcc-4dea-9dc8-2af0d240a3b1",
+                    "type": "discrete",
+                    "enumeration": "AcPair"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "7594fdfc-4630-40fd-a479-0f8cc67e8015",
+              "type": []
+            },
+            "addressing": {
+              "objID": "e84a7871-e556-44ca-b5a2-61bd440db1ae",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "ebacf91c-4ffc-4b7d-bf90-348fca79cd64",
+            "name": "SENSe:ACANalysis:PAIR?",
+            "description": "Input pair.",
+            "parameters": [],
+            "response": {
+              "objID": "23d2201d-4480-4e70-8a3d-13ecb0573157",
+              "type": [
+                {
+                  "objID": "a054a3f2-071a-46fd-b6de-7cf3632d6fcf",
+                  "type": "discrete",
+                  "enumeration": "AcPair"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "eaca931a-76be-4dfa-8646-a61bd7511eda",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "ca2f2ea3-a342-43d8-9726-50399ab75e20",
+            "name": "SENSe:ACANalysis:RESet",
+            "description": "Resets the results, the charge, energy and running time.",
+            "parameters": [],
+            "response": {
+              "objID": "043e7a18-39a0-46ff-8216-0dd416a71433",
+              "type": []
+            },
+            "addressing": {
+              "objID": "29c16896-8023-466e-8c25-73915a62e84c",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "6373f983-0d14-4f3b-8d80-6fe0c9b9cef8",
+            "name": "MEASure:ACANalysis?",
+            "description": "AC analysis results: voltage RMS, current RMS, active power (W), reactive power (var), apparent power (VA), power factor, charge (Ah), energy (Wh), running time (s). -221 if the AC analysis is off, -230 if there are no results yet.",
+            "parameters": [],
+            "response": {
+              "objID": "e52d5a96-f361-4a18-b979-7befde969df1",
+              "type": [],
+              "items": [
+                {
+                  "objID": "24ae6e08-8dcc-434f-b809-3e1133a1bd4b",
+                  "name": "voltageRms",
+                  "type": [
+                    {
+                      "objID": "9d968135-da0c-4d65-8480-9bf49d5d23af",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Voltage RMS",
+                  "unit": "volt"
+                },
+                {
+                  "objID": "316d8369-9172-477c-afe7-3fe16dae4d3c",
+                  "name": "currentRms",
+                  "type": [
+                    {
+                      "objID": "e49551da-f936-482e-a4ec-b3dea794df9f",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Current RMS",
+                  "unit": "amper"
+                },
+                {
+                  "objID": "fd95fd0b-4376-41f9-8da4-eaa3b8a5fa78",
+                  "name": "activePower",
+                  "type": [
+                    {
+                      "objID": "d7a7fdd4-33d3-47e3-88d6-3609d81bf117",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Active power",
+                  "unit": "watt"
+                },
+                {
+                  "objID": "67a03a98-09e4-48f9-bc26-a9d6bf0c72ac",
+                  "name": "reactivePower",
+                  "type": [
+                    {
+                      "objID": "2a252eae-aeae-4656-ae49-6bb2f8a036ac",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Reactive power (var)"
+                },
+                {
+                  "objID": "6ba18463-5d35-4d88-81c9-dd79d5797e43",
+                  "name": "apparentPower",
+                  "type": [
+                    {
+                      "objID": "156bf5c9-2ee4-408d-9a21-4ca5efc0a7ab",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Apparent power (VA)"
+                },
+                {
+                  "objID": "496a0d16-aebb-4cbd-98c2-7fbe420b8186",
+                  "name": "powerFactor",
+                  "type": [
+                    {
+                      "objID": "9152587e-3c03-4a2d-95fa-3f4efdccc8e1",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Power factor"
+                },
+                {
+                  "objID": "61b883f6-64ed-440f-b4ad-c8f305717208",
+                  "name": "charge",
+                  "type": [
+                    {
+                      "objID": "66d3572b-037b-487b-9e01-5cdbd9b385fb",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Charge since enabled or reset (Ah)"
+                },
+                {
+                  "objID": "3a7c3443-faa0-4a3d-88b1-1d2df714a010",
+                  "name": "energy",
+                  "type": [
+                    {
+                      "objID": "ef44b277-1ce0-496e-8afc-b8e923f2f334",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Energy since enabled or reset (Wh)"
+                },
+                {
+                  "objID": "47018eb9-6130-4590-89d3-c8d9679986d3",
+                  "name": "runningTime",
+                  "type": [
+                    {
+                      "objID": "23a7f16a-ae2d-41ac-962b-c9547e92727b",
+                      "type": "nr3"
+                    }
+                  ],
+                  "description": "Time since enabled or reset",
+                  "unit": "second"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "4a74757b-17ef-49a7-ae6a-78b30ed2f355",
+              "kind": "module"
+            }
+          },
+          {
+            "objID": "a61c55dd-cd36-4f95-b425-6ff91bce3b4b",
+            "name": "MEASure:ACANalysis:EFFiciency?",
+            "description": "Efficiency in percent between the AC active power of the analysed pair and the DC power (voltage times current) of the other pair: ACDC - AC / DC (e.g. an inverter), DCAC - DC / AC (e.g. a rectifier).",
+            "parameters": [
+              {
+                "objID": "dea7c2b3-0d82-491d-a50b-2a852dbcee81",
+                "name": "formula",
+                "type": [
+                  {
+                    "objID": "4d6d1034-f365-4b5d-a84b-c3484efbefad",
+                    "type": "discrete",
+                    "enumeration": "AcEfficiency"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "f689bca3-890b-4779-80ce-1a4df2a9defd",
+              "type": [
+                {
+                  "objID": "b03da696-7805-4786-997e-13a7725e05bc",
+                  "type": "nr3"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "c9965c95-332a-4d9a-9322-3cbedf1b8e1b",
+              "kind": "module"
             }
           }
         ]
@@ -3147,7 +5804,304 @@
             "value": "1"
           }
         ]
+      },
+      {
+        "objID": "291ba759-bc74-43c4-8e96-b6ee8768da0d",
+        "name": "DigitalRange",
+        "members": [
+          {
+            "objID": "f17055e7-0812-43e5-98d8-fb6246c778d2",
+            "name": "LOW",
+            "value": "0"
+          },
+          {
+            "objID": "ff5592f7-fde1-4de8-ab92-d07d7d4bcd1a",
+            "name": "HIGH",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "objID": "2b2ed6fb-a80c-488f-84c2-5b2833fd0acf",
+        "name": "DigitalSpeed",
+        "members": [
+          {
+            "objID": "377f2bce-1e27-4e6d-aa5f-7eb6b6ddeee3",
+            "name": "FAST",
+            "value": "0"
+          },
+          {
+            "objID": "9f516091-e1b0-44a3-8003-dd348dd953fa",
+            "name": "SLOW",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "objID": "85230b0c-ce1d-4b9d-8774-0c01771aea3b",
+        "name": "SourceMode",
+        "members": [
+          {
+            "objID": "ec95a91d-137c-4406-80f5-d8b581eb0422",
+            "name": "CURRent",
+            "value": "0"
+          },
+          {
+            "objID": "45806cce-78e3-4d04-aac4-7698ef812c41",
+            "name": "VOLTage",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "objID": "ce6a95e6-fa6e-4d4d-8e96-457b013ecc9c",
+        "name": "TriggerMode",
+        "members": [
+          {
+            "objID": "b153877f-8041-41ba-b314-6f22f343bd57",
+            "name": "FIXed",
+            "value": "0"
+          },
+          {
+            "objID": "ad08901c-0fc6-47f9-9573-cce1312efd6a",
+            "name": "LIST",
+            "value": "1"
+          },
+          {
+            "objID": "e1b34def-5ae3-4c77-8dda-13822af10d2b",
+            "name": "STEP",
+            "value": "2"
+          },
+          {
+            "objID": "a06aa358-9c63-4f11-ba3e-afb496e26720",
+            "name": "FUNCgen",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "objID": "74fac84f-2cd4-4a9a-94ba-adb4afacd0f6",
+        "name": "DigitalTriggerMode",
+        "members": [
+          {
+            "objID": "48567cad-1a71-459f-89a9-abd845c39e17",
+            "name": "FIXed",
+            "value": "0"
+          },
+          {
+            "objID": "bb3f5b73-8166-4f45-bcfe-7ae397a5a3c6",
+            "name": "FUNCgen",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "objID": "c8eac038-4066-439a-9db5-dae7fb1e3ca7",
+        "name": "Waveform",
+        "members": [
+          {
+            "objID": "0aebceac-0306-4149-ba83-21c84a251bb0",
+            "name": "DC",
+            "value": "0"
+          },
+          {
+            "objID": "44ab341e-47ff-4879-b201-c1e99ec3bbca",
+            "name": "SINe",
+            "value": "1"
+          },
+          {
+            "objID": "9ba0ea71-9f88-40e9-b164-ce75d173eb48",
+            "name": "HALFrectified",
+            "value": "2"
+          },
+          {
+            "objID": "6c74cd5f-576d-415c-99b4-2897085c2447",
+            "name": "FULLrectified",
+            "value": "3"
+          },
+          {
+            "objID": "66c19f6a-f954-4434-93b1-50af1ec21209",
+            "name": "TRIangle",
+            "value": "4"
+          },
+          {
+            "objID": "d3a348ac-93ce-4baf-ac5f-1d36bbbe80a1",
+            "name": "SQUare",
+            "value": "5"
+          },
+          {
+            "objID": "63ed6474-83d3-4781-8405-30b0739f07d4",
+            "name": "PULSe",
+            "value": "6"
+          },
+          {
+            "objID": "755f0857-2a8c-42fe-9220-ce779c8e493b",
+            "name": "SAWTooth",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "objID": "57ddc351-9491-477e-99e7-ace7ef0cd6ca",
+        "name": "DigitalWaveform",
+        "members": [
+          {
+            "objID": "1b5f7e5c-84ba-4609-a54c-5ddb4b4f9ad5",
+            "name": "DC",
+            "value": "0"
+          },
+          {
+            "objID": "c2a045dd-fdc3-4883-bd88-e5d28c9c91e0",
+            "name": "SQUare",
+            "value": "5"
+          },
+          {
+            "objID": "7c874d0b-5aab-4089-807e-a33de83a9ed5",
+            "name": "PULSe",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "objID": "5811008f-4425-4a61-8b51-d0fd290bff5d",
+        "name": "AcPair",
+        "members": [
+          {
+            "objID": "a82f73e8-059a-44e5-a259-7646137d157a",
+            "name": "P1",
+            "value": "0"
+          },
+          {
+            "objID": "aba263ee-82e4-4a54-8b3a-d98edcf9d90d",
+            "name": "P2",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "objID": "0a8bf384-2f6f-4af9-8b08-cdaeb4826e66",
+        "name": "AcEfficiency",
+        "members": [
+          {
+            "objID": "4bd287db-851a-4118-869e-543e2be3a24d",
+            "name": "ACDC",
+            "value": "0"
+          },
+          {
+            "objID": "b72551f4-2e58-4525-ba5c-0843c549ea76",
+            "name": "DCAC",
+            "value": "1"
+          }
+        ]
       }
     ]
-  }
+  },
+  "colors": [
+    {
+      "objID": "a4771d1c-1385-aa2a-51c3-422528b3a556",
+      "name": "background"
+    },
+    {
+      "objID": "35893de2-9ed1-3de9-f2ac-785807351a6c",
+      "name": "text"
+    },
+    {
+      "objID": "b7cea4e2-7b78-5459-21d6-ff7734fe9e94",
+      "name": "text_inactive"
+    },
+    {
+      "objID": "0a0636ab-7489-1cfb-8c54-784b2ed42d94",
+      "name": "dark_text"
+    },
+    {
+      "objID": "05234ece-86d1-04fb-3009-b724ffbd9a1b",
+      "name": "border"
+    },
+    {
+      "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
+      "id": 1,
+      "name": "backdrop"
+    },
+    {
+      "objID": "db4b6da8-21e6-b7bd-95cd-2b61dcbc9e9d",
+      "name": "active_background"
+    },
+    {
+      "objID": "a37e158b-0380-1bf9-b572-f354f374c198",
+      "name": "button_text"
+    },
+    {
+      "objID": "5e24822a-e190-e8b9-e7f1-ea39987b80c5",
+      "name": "button_background"
+    },
+    {
+      "objID": "657d42f2-508a-7090-11b3-693f576d96b6",
+      "name": "button_active_background"
+    },
+    {
+      "objID": "8fe0ea1b-eb68-6a91-a6c4-f4427571b564",
+      "name": "button_border"
+    },
+    {
+      "objID": "4648650f-15ca-df51-1b6e-57cd4a95c54f",
+      "name": "button_disabled_text"
+    },
+    {
+      "objID": "de66d0d9-e90e-73f4-06ed-29f197c750df",
+      "name": "button_disabled_background"
+    },
+    {
+      "objID": "339bd2cf-9a53-e360-3101-39f575c9ed30",
+      "name": "button_disabled_border"
+    },
+    {
+      "objID": "6dad7c6c-eb09-0f5d-ac1b-65b889f303bb",
+      "name": "error"
+    },
+    {
+      "objID": "fd1d3927-8215-fff3-e85c-e67b16910e20",
+      "name": "switch_widget_color"
+    },
+    {
+      "objID": "0733aeec-61d9-7f52-b7ed-af735aeb9c7f",
+      "name": "switch_widget_background_on"
+    },
+    {
+      "objID": "fee3a4bd-067a-2cb7-b906-97647e6f43c7",
+      "name": "switch_widget_background_off"
+    },
+    {
+      "objID": "7405fd2a-591b-3706-0b86-273fe8bde2d3",
+      "name": "switch_widget_border"
+    },
+    {
+      "objID": "ae2638c7-0dd8-aa2b-92c8-5225a7dc9b82",
+      "name": "slider_widget_color"
+    },
+    {
+      "objID": "263fed03-56a3-c3ec-96e2-27df4d83738e",
+      "name": "slider_widget_background"
+    },
+    {
+      "objID": "af79967b-6c54-88f2-85d2-9a51e24290c0",
+      "name": "drop_down_list_color"
+    },
+    {
+      "objID": "ca74695b-dbe9-7420-549a-3e65ff05b8fb",
+      "name": "drop_down_list_color_disabled"
+    },
+    {
+      "objID": "86bc879e-8caa-be4a-e81d-047e83482499",
+      "name": "drop_down_list_background"
+    },
+    {
+      "objID": "8c3cc8a6-dd01-66e8-4246-df58ca7ad3f3",
+      "name": "drop_down_list_border"
+    },
+    {
+      "objID": "ec09e8d8-3a03-dbc0-a0c7-81dcc2fbabbf",
+      "name": "drop_down_list_active_background"
+    }
+  ],
+  "themes": []
 }

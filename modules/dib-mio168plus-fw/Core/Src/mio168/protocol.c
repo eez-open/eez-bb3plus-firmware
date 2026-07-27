@@ -47,6 +47,16 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
                 memcpy(&link->dib_sync_seq, frame + pos, sizeof(uint32_t));
                 link->dib_sync_ack_pending = true;
             }
+        } else if (tag == BB3P_FIELD_TAG_DATETIME) {
+            if (length == sizeof(uint32_t)) {
+                uint32_t now;
+                memcpy(&now, frame + pos, sizeof(now));
+                datetime_set(now);
+            }
+        } else if (tag == BB3P_FIELD_TAG_TRIGGER_STATE) {
+            if (length == sizeof(uint8_t)) {
+                funcgen_set_trigger_state(frame[pos]);
+            }
         } else if (
             tag >= BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE &&
             tag <= BB3P_CUSTOM_FIELD_TAG_AIN4_RANGE &&
@@ -54,7 +64,7 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
         ) {
             int32_t value;
             memcpy(&value, frame + pos, sizeof(int32_t));
-            adc_set_range(tag - BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE, value);
+            ain_set_range(tag - BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE, (uint8_t)value);
         }
 
         pos += length;
@@ -119,13 +129,16 @@ static void put_state(frame_writer_t *writer, mio168_link_t *link) {
     // transfer rate of the link this frame is sent over
     put_field(writer, BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
 
+    uint8_t trigger_flags = funcgen_is_armed() ? BB3P_TRIGGER_ARMED : 0;
+    put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
+
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN1, &ain1_value, sizeof(ain1_value));
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN2, &ain2_value, sizeof(ain2_value));
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN3, &ain3_value, sizeof(ain3_value));
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN4, &ain4_value, sizeof(ain4_value));
 
     for (int i = 0; i < 4; i++) {
-        int32_t range = adc_get_range(i);
+        int32_t range = ain_get_range(i);
         put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE + i, &range, sizeof(range));
     }
 

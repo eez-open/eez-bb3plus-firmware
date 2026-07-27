@@ -85,7 +85,99 @@ enum DibScpiCommandId {
     DIB_SCPI_CMD_SENSE_CURRENT_DC_RANGE_Q = 10, // SENSe:CURRent[:DC]:RANGe?
     DIB_SCPI_CMD_SENSE_AVERAGE_COUNT = 11, // SENSe:AVERage:COUNt
     DIB_SCPI_CMD_SENSE_AVERAGE_COUNT_Q = 12, // SENSe:AVERage:COUNt?
-    DIB_SCPI_NUM_COMMANDS = 13
+    DIB_SCPI_CMD_SENSE_NPLCYCLES = 13, // SENSe:NPLCycles
+    DIB_SCPI_CMD_SENSE_NPLCYCLES_Q = 14, // SENSe:NPLCycles?
+    DIB_SCPI_CMD_SENSE_APERTURE = 15, // SENSe:APERture
+    DIB_SCPI_CMD_SENSE_APERTURE_Q = 16, // SENSe:APERture?
+    DIB_SCPI_CMD_SENSE_DIGITAL_RANGE = 17, // SENSe:DIGital:RANGe
+    DIB_SCPI_CMD_SENSE_DIGITAL_RANGE_Q = 18, // SENSe:DIGital:RANGe?
+    DIB_SCPI_CMD_SENSE_DIGITAL_SPEED = 19, // SENSe:DIGital:SPEed
+    DIB_SCPI_CMD_SENSE_DIGITAL_SPEED_Q = 20, // SENSe:DIGital:SPEed?
+    DIB_SCPI_CMD_SOURCE_BIAS_STATE = 21, // SOURce:BIAS[:STATe]
+    DIB_SCPI_CMD_SOURCE_BIAS_STATE_Q = 22, // SOURce:BIAS[:STATe]?
+    DIB_SCPI_CMD_DIAGNOSTIC_AFE_Q = 23, // DIAGnostic:AFE?
+    DIB_SCPI_CMD_DIAGNOSTIC_AOUT_ALARM_Q = 24, // DIAGnostic:AOUT:ALARm?
+    DIB_SCPI_CMD_SENSE_LFREQUENCY = 25, // SENSe:LFRequency
+    DIB_SCPI_CMD_SENSE_LFREQUENCY_Q = 26, // SENSe:LFRequency?
+    DIB_SCPI_CMD_SOURCE_FUNCTION_ON = 27, // SOURce:FUNCtion[:ON]
+    DIB_SCPI_CMD_SOURCE_FUNCTION_ON_Q = 28, // SOURce:FUNCtion[:ON]?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_DC_RANGE = 29, // SOURce:VOLTage[:DC]:RANGe
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_DC_RANGE_Q = 30, // SOURce:VOLTage[:DC]:RANGe?
+    DIB_SCPI_CMD_SOURCE_CURRENT_DC_RANGE = 31, // SOURce:CURRent[:DC]:RANGe
+    DIB_SCPI_CMD_SOURCE_CURRENT_DC_RANGE_Q = 32, // SOURce:CURRent[:DC]:RANGe?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE = 33, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE_Q = 34, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+    DIB_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE = 35, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
+    DIB_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE_Q = 36, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
+    DIB_SCPI_CMD_OUTPUT_STATE = 37, // OUTPut[:STATe]
+    DIB_SCPI_CMD_OUTPUT_STATE_Q = 38, // OUTPut[:STATe]?
+    DIB_SCPI_CMD_SOURCE_PWM_STATE = 39, // SOURce:PWM:STATe
+    DIB_SCPI_CMD_SOURCE_PWM_STATE_Q = 40, // SOURce:PWM:STATe?
+    DIB_SCPI_CMD_SOURCE_PWM_FREQUENCY = 41, // SOURce:PWM:FREQuency
+    DIB_SCPI_CMD_SOURCE_PWM_FREQUENCY_Q = 42, // SOURce:PWM:FREQuency?
+    DIB_SCPI_CMD_SOURCE_PWM_DUTY = 43, // SOURce:PWM:DUTY
+    DIB_SCPI_CMD_SOURCE_PWM_DUTY_Q = 44, // SOURce:PWM:DUTY?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_MODE = 45, // [SOURce#]:VOLTage:MODE
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 46, // [SOURce#]:VOLTage:MODE?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE = 47, // [SOURce#]:VOLTage:FUNCtion:SHAPe
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q = 48, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY = 49, // [SOURce#]:VOLTage:FUNCtion:FREQuency
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q = 50, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT = 51, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q = 52, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE = 53, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q = 54, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET = 55, // [SOURce#]:VOLTage:FUNCtion:OFFSet
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 56, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 57, // [SOURce#]:VOLTage:FUNCtion:DUTY
+    DIB_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 58, // [SOURce#]:VOLTage:FUNCtion:DUTY?
+    DIB_SCPI_CMD_SOURCE_CURRENT_MODE = 59, // [SOURce#]:CURRent:MODE
+    DIB_SCPI_CMD_SOURCE_CURRENT_MODE_Q = 60, // [SOURce#]:CURRent:MODE?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE = 61, // [SOURce#]:CURRent:FUNCtion:SHAPe
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE_Q = 62, // [SOURce#]:CURRent:FUNCtion:SHAPe?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY = 63, // [SOURce#]:CURRent:FUNCtion:FREQuency
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY_Q = 64, // [SOURce#]:CURRent:FUNCtion:FREQuency?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT = 65, // [SOURce#]:CURRent:FUNCtion:PHASeshift
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT_Q = 66, // [SOURce#]:CURRent:FUNCtion:PHASeshift?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE = 67, // [SOURce#]:CURRent:FUNCtion:AMPLitude
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE_Q = 68, // [SOURce#]:CURRent:FUNCtion:AMPLitude?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET = 69, // [SOURce#]:CURRent:FUNCtion:OFFSet
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET_Q = 70, // [SOURce#]:CURRent:FUNCtion:OFFSet?
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY = 71, // [SOURce#]:CURRent:FUNCtion:DUTY
+    DIB_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY_Q = 72, // [SOURce#]:CURRent:FUNCtion:DUTY?
+    DIB_SCPI_CMD_SOURCE_DIGITAL_MODE = 73, // SOURce:DIGital:MODE
+    DIB_SCPI_CMD_SOURCE_DIGITAL_MODE_Q = 74, // SOURce:DIGital:MODE?
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE = 75, // SOURce:DIGital:FUNCtion:SHAPe
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE_Q = 76, // SOURce:DIGital:FUNCtion:SHAPe?
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY = 77, // SOURce:DIGital:FUNCtion:FREQuency
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY_Q = 78, // SOURce:DIGital:FUNCtion:FREQuency?
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT = 79, // SOURce:DIGital:FUNCtion:PHASeshift
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT_Q = 80, // SOURce:DIGital:FUNCtion:PHASeshift?
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY = 81, // SOURce:DIGital:FUNCtion:DUTY
+    DIB_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY_Q = 82, // SOURce:DIGital:FUNCtion:DUTY?
+    DIB_SCPI_CMD_CALIBRATION_MODE = 83, // CALibration[:MODE]
+    DIB_SCPI_CMD_CALIBRATION_MODE_Q = 84, // CALibration[:MODE]?
+    DIB_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 85, // CALibration:VOLTage:LEVel
+    DIB_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 86, // CALibration:VOLTage[:DATA]
+    DIB_SCPI_CMD_CALIBRATION_VOLTAGE_MEASURE_Q = 87, // CALibration:VOLTage:MEASure?
+    DIB_SCPI_CMD_CALIBRATION_CURRENT_LEVEL = 88, // CALibration:CURRent:LEVel
+    DIB_SCPI_CMD_CALIBRATION_CURRENT_DATA = 89, // CALibration:CURRent[:DATA]
+    DIB_SCPI_CMD_CALIBRATION_CURRENT_MEASURE_Q = 90, // CALibration:CURRent:MEASure?
+    DIB_SCPI_CMD_CALIBRATION_REMARK = 91, // CALibration:REMark
+    DIB_SCPI_CMD_CALIBRATION_REMARK_Q = 92, // CALibration:REMark?
+    DIB_SCPI_CMD_CALIBRATION_SAVE = 93, // CALibration:SAVE
+    DIB_SCPI_CMD_CALIBRATION_STATE = 94, // CALibration:STATe
+    DIB_SCPI_CMD_CALIBRATION_STATE_Q = 95, // CALibration:STATe?
+    DIB_SCPI_CMD_CALIBRATION_CLEAR = 96, // CALibration:CLEar
+    DIB_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 97, // DIAGnostic[:INFOrmation]:CALibration?
+    DIB_SCPI_CMD_SENSE_ACANALYSIS_STATE = 98, // SENSe:ACANalysis[:STATe]
+    DIB_SCPI_CMD_SENSE_ACANALYSIS_STATE_Q = 99, // SENSe:ACANalysis[:STATe]?
+    DIB_SCPI_CMD_SENSE_ACANALYSIS_PAIR = 100, // SENSe:ACANalysis:PAIR
+    DIB_SCPI_CMD_SENSE_ACANALYSIS_PAIR_Q = 101, // SENSe:ACANalysis:PAIR?
+    DIB_SCPI_CMD_SENSE_ACANALYSIS_RESET = 102, // SENSe:ACANalysis:RESet
+    DIB_SCPI_CMD_MEASURE_ACANALYSIS_Q = 103, // MEASure:ACANalysis?
+    DIB_SCPI_CMD_MEASURE_ACANALYSIS_EFFICIENCY_Q = 104, // MEASure:ACANalysis:EFFiciency?
+    DIB_SCPI_NUM_COMMANDS = 105
 };
 
 // Runtime. dib_scpi_on_field and dib_scpi_put_response are called while
@@ -170,5 +262,414 @@ int scpi_cmd_senseAverageCount(dib_scpi_req_t *req, int32_t count, const dib_scp
 // SENSe:AVERage:COUNt?
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_senseAverageCountQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:NPLCycles
+//   nplc: NUMBER
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_senseNplcycles(dib_scpi_req_t *req, dib_scpi_number_t nplc, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:NPLCycles?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_senseNplcyclesQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:APERture
+//   aperture: NUMBER
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_senseAperture(dib_scpi_req_t *req, dib_scpi_number_t aperture, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:APERture?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_senseApertureQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:DIGital:RANGe
+//   range: CHOICE
+int scpi_cmd_senseDigitalRange(dib_scpi_req_t *req, int32_t range);
+
+// SENSe:DIGital:RANGe?
+int scpi_cmd_senseDigitalRangeQ(dib_scpi_req_t *req);
+
+// SENSe:DIGital:SPEed
+//   speed: CHOICE
+int scpi_cmd_senseDigitalSpeed(dib_scpi_req_t *req, int32_t speed);
+
+// SENSe:DIGital:SPEed?
+int scpi_cmd_senseDigitalSpeedQ(dib_scpi_req_t *req);
+
+// SOURce:BIAS[:STATe]
+//   state: BOOL
+int scpi_cmd_sourceBiasState(dib_scpi_req_t *req, bool state);
+
+// SOURce:BIAS[:STATe]?
+int scpi_cmd_sourceBiasStateQ(dib_scpi_req_t *req);
+
+// DIAGnostic:AFE?
+int scpi_cmd_diagnosticAfeQ(dib_scpi_req_t *req);
+
+// DIAGnostic:AOUT:ALARm?
+int scpi_cmd_diagnosticAoutAlarmQ(dib_scpi_req_t *req);
+
+// SENSe:LFRequency
+//   frequency: INT32
+int scpi_cmd_senseLfrequency(dib_scpi_req_t *req, int32_t frequency);
+
+// SENSe:LFRequency?
+int scpi_cmd_senseLfrequencyQ(dib_scpi_req_t *req);
+
+// SOURce:FUNCtion[:ON]
+//   mode: CHOICE
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceFunctionOn(dib_scpi_req_t *req, int32_t mode, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:FUNCtion[:ON]?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceFunctionOnQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:VOLTage[:DC]:RANGe
+//   range: INT32
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceVoltageDcRange(dib_scpi_req_t *req, int32_t range, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:VOLTage[:DC]:RANGe?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceVoltageDcRangeQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:CURRent[:DC]:RANGe
+//   range: INT32
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceCurrentDcRange(dib_scpi_req_t *req, int32_t range, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:CURRent[:DC]:RANGe?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourceCurrentDcRangeQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   voltage: NUMBER
+int scpi_cmd_sourceVoltageLevelImmediateAmplitude(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t voltage);
+
+// [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   value: NUMBER, optional (NULL if not given)
+int scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(dib_scpi_req_t *req, uint8_t channel, const dib_scpi_number_t *value);
+
+// [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   current: NUMBER
+int scpi_cmd_sourceCurrentLevelImmediateAmplitude(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t current);
+
+// [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   value: NUMBER, optional (NULL if not given)
+int scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(dib_scpi_req_t *req, uint8_t channel, const dib_scpi_number_t *value);
+
+// OUTPut[:STATe]
+//   enable: BOOL
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_outputState(dib_scpi_req_t *req, bool enable, const dib_scpi_channel_list_t *chanlist);
+
+// OUTPut[:STATe]?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_outputStateQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:STATe
+//   state: BOOL
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmState(dib_scpi_req_t *req, bool state, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:STATe?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmStateQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:FREQuency
+//   frequency: NUMBER
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmFrequency(dib_scpi_req_t *req, dib_scpi_number_t frequency, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:FREQuency?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmFrequencyQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:DUTY
+//   duty: NUMBER
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmDuty(dib_scpi_req_t *req, dib_scpi_number_t duty, const dib_scpi_channel_list_t *chanlist);
+
+// SOURce:PWM:DUTY?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_sourcePwmDutyQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// [SOURce#]:VOLTage:MODE
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   mode: CHOICE
+int scpi_cmd_sourceVoltageMode(dib_scpi_req_t *req, uint8_t channel, int32_t mode);
+
+// [SOURce#]:VOLTage:MODE?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageModeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:SHAPe
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   shape: CHOICE
+int scpi_cmd_sourceVoltageFunctionShape(dib_scpi_req_t *req, uint8_t channel, int32_t shape);
+
+// [SOURce#]:VOLTage:FUNCtion:SHAPe?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionShapeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:FREQuency
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   frequency: NUMBER
+int scpi_cmd_sourceVoltageFunctionFrequency(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t frequency);
+
+// [SOURce#]:VOLTage:FUNCtion:FREQuency?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionFrequencyQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:PHASeshift
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   phaseShift: NUMBER
+int scpi_cmd_sourceVoltageFunctionPhaseshift(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t phaseShift);
+
+// [SOURce#]:VOLTage:FUNCtion:PHASeshift?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:AMPLitude
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   amplitude: NUMBER
+int scpi_cmd_sourceVoltageFunctionAmplitude(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t amplitude);
+
+// [SOURce#]:VOLTage:FUNCtion:AMPLitude?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionAmplitudeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:OFFSet
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   offset: NUMBER
+int scpi_cmd_sourceVoltageFunctionOffset(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t offset);
+
+// [SOURce#]:VOLTage:FUNCtion:OFFSet?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionOffsetQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:VOLTage:FUNCtion:DUTY
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   duty: NUMBER
+int scpi_cmd_sourceVoltageFunctionDuty(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t duty);
+
+// [SOURce#]:VOLTage:FUNCtion:DUTY?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceVoltageFunctionDutyQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:MODE
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   mode: CHOICE
+int scpi_cmd_sourceCurrentMode(dib_scpi_req_t *req, uint8_t channel, int32_t mode);
+
+// [SOURce#]:CURRent:MODE?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentModeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:SHAPe
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   shape: CHOICE
+int scpi_cmd_sourceCurrentFunctionShape(dib_scpi_req_t *req, uint8_t channel, int32_t shape);
+
+// [SOURce#]:CURRent:FUNCtion:SHAPe?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionShapeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:FREQuency
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   frequency: NUMBER
+int scpi_cmd_sourceCurrentFunctionFrequency(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t frequency);
+
+// [SOURce#]:CURRent:FUNCtion:FREQuency?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionFrequencyQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:PHASeshift
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   phaseShift: NUMBER
+int scpi_cmd_sourceCurrentFunctionPhaseshift(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t phaseShift);
+
+// [SOURce#]:CURRent:FUNCtion:PHASeshift?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:AMPLitude
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   amplitude: NUMBER
+int scpi_cmd_sourceCurrentFunctionAmplitude(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t amplitude);
+
+// [SOURce#]:CURRent:FUNCtion:AMPLitude?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionAmplitudeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:OFFSet
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   offset: NUMBER
+int scpi_cmd_sourceCurrentFunctionOffset(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t offset);
+
+// [SOURce#]:CURRent:FUNCtion:OFFSet?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionOffsetQ(dib_scpi_req_t *req, uint8_t channel);
+
+// [SOURce#]:CURRent:FUNCtion:DUTY
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   duty: NUMBER
+int scpi_cmd_sourceCurrentFunctionDuty(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t duty);
+
+// [SOURce#]:CURRent:FUNCtion:DUTY?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentFunctionDutyQ(dib_scpi_req_t *req, uint8_t channel);
+
+// SOURce:DIGital:MODE
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   mode: CHOICE
+int scpi_cmd_sourceDigitalMode(dib_scpi_req_t *req, uint8_t channel, int32_t pin, int32_t mode);
+
+// SOURce:DIGital:MODE?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+int scpi_cmd_sourceDigitalModeQ(dib_scpi_req_t *req, uint8_t channel, int32_t pin);
+
+// SOURce:DIGital:FUNCtion:SHAPe
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   shape: CHOICE
+int scpi_cmd_sourceDigitalFunctionShape(dib_scpi_req_t *req, uint8_t channel, int32_t pin, int32_t shape);
+
+// SOURce:DIGital:FUNCtion:SHAPe?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+int scpi_cmd_sourceDigitalFunctionShapeQ(dib_scpi_req_t *req, uint8_t channel, int32_t pin);
+
+// SOURce:DIGital:FUNCtion:FREQuency
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   frequency: NUMBER
+int scpi_cmd_sourceDigitalFunctionFrequency(dib_scpi_req_t *req, uint8_t channel, int32_t pin, dib_scpi_number_t frequency);
+
+// SOURce:DIGital:FUNCtion:FREQuency?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+int scpi_cmd_sourceDigitalFunctionFrequencyQ(dib_scpi_req_t *req, uint8_t channel, int32_t pin);
+
+// SOURce:DIGital:FUNCtion:PHASeshift
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   phaseShift: NUMBER
+int scpi_cmd_sourceDigitalFunctionPhaseshift(dib_scpi_req_t *req, uint8_t channel, int32_t pin, dib_scpi_number_t phaseShift);
+
+// SOURce:DIGital:FUNCtion:PHASeshift?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+int scpi_cmd_sourceDigitalFunctionPhaseshiftQ(dib_scpi_req_t *req, uint8_t channel, int32_t pin);
+
+// SOURce:DIGital:FUNCtion:DUTY
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   duty: NUMBER
+int scpi_cmd_sourceDigitalFunctionDuty(dib_scpi_req_t *req, uint8_t channel, int32_t pin, dib_scpi_number_t duty);
+
+// SOURce:DIGital:FUNCtion:DUTY?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   pin: INT32
+int scpi_cmd_sourceDigitalFunctionDutyQ(dib_scpi_req_t *req, uint8_t channel, int32_t pin);
+
+// CALibration[:MODE]
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   state: BOOL
+int scpi_cmd_calibrationMode(dib_scpi_req_t *req, uint8_t channel, bool state);
+
+// CALibration[:MODE]?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationModeQ(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:VOLTage:LEVel
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   point: INT32
+//   level: NUMBER
+int scpi_cmd_calibrationVoltageLevel(dib_scpi_req_t *req, uint8_t channel, int32_t point, dib_scpi_number_t level);
+
+// CALibration:VOLTage[:DATA]
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   value: NUMBER
+int scpi_cmd_calibrationVoltageData(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t value);
+
+// CALibration:VOLTage:MEASure?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationVoltageMeasureQ(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:CURRent:LEVel
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   point: INT32
+//   level: NUMBER
+int scpi_cmd_calibrationCurrentLevel(dib_scpi_req_t *req, uint8_t channel, int32_t point, dib_scpi_number_t level);
+
+// CALibration:CURRent[:DATA]
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   value: NUMBER
+int scpi_cmd_calibrationCurrentData(dib_scpi_req_t *req, uint8_t channel, dib_scpi_number_t value);
+
+// CALibration:CURRent:MEASure?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationCurrentMeasureQ(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:REMark
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   remark: STRING
+int scpi_cmd_calibrationRemark(dib_scpi_req_t *req, uint8_t channel, dib_scpi_string_t remark);
+
+// CALibration:REMark?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationRemarkQ(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:SAVE
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationSave(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:STATe
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+//   state: BOOL
+int scpi_cmd_calibrationState(dib_scpi_req_t *req, uint8_t channel, bool state);
+
+// CALibration:STATe?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationStateQ(dib_scpi_req_t *req, uint8_t channel);
+
+// CALibration:CLEar
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationClear(dib_scpi_req_t *req, uint8_t channel);
+
+// DIAGnostic[:INFOrmation]:CALibration?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_diagnosticInformationCalibrationQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SENSe:ACANalysis[:STATe]
+//   state: BOOL
+int scpi_cmd_senseAcanalysisState(dib_scpi_req_t *req, bool state);
+
+// SENSe:ACANalysis[:STATe]?
+int scpi_cmd_senseAcanalysisStateQ(dib_scpi_req_t *req);
+
+// SENSe:ACANalysis:PAIR
+//   pair: CHOICE
+int scpi_cmd_senseAcanalysisPair(dib_scpi_req_t *req, int32_t pair);
+
+// SENSe:ACANalysis:PAIR?
+int scpi_cmd_senseAcanalysisPairQ(dib_scpi_req_t *req);
+
+// SENSe:ACANalysis:RESet
+int scpi_cmd_senseAcanalysisReset(dib_scpi_req_t *req);
+
+// MEASure:ACANalysis?
+int scpi_cmd_measureAcanalysisQ(dib_scpi_req_t *req);
+
+// MEASure:ACANalysis:EFFiciency?
+//   formula: CHOICE
+int scpi_cmd_measureAcanalysisEfficiencyQ(dib_scpi_req_t *req, int32_t formula);
 
 #endif // DIB_SCPI_H

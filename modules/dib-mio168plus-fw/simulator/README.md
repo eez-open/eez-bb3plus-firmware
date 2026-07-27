@@ -4,18 +4,36 @@ Builds the MIO168+ firmware as a dynamic library (`dib-module-mio168plus.dll`,
 `.so` or `.dylib`) that is loaded by the BB3+ simulator
 (`eez-bb3plus-cm5-firmware`, `dib-generic/dib-bridge-local.cpp`).
 
-The scope is to test and debug the communication protocol between BB3+ and
-MIO168+, not to emulate the hardware. So the protocol part of the STM32
-firmware is reused unchanged, and the hardware is not emulated:
+The scope is to test and debug the communication protocol and the SCPI
+commands between BB3+ and MIO168+, not to emulate the hardware. So the protocol
+and the logic part of the STM32 firmware are reused unchanged, and only the
+hardware drivers are replaced:
 
 | Reused from `Core/Src/mio168`        | Replaced in `src/dib-module.c`                       |
 |--------------------------------------|------------------------------------------------------|
-| `protocol.c` - frame parsing/building | `adc_set_range`, `adc_get_range`, `read_din`, `ainN_value` (made up values) |
-| `assets.c` - module assets           | SPI frame exchange (`transmit` = one frame)          |
-| `scpi.c`, `dib_scpi.c` - SCPI commands | `write_dout`, `get_dout` (DOUT state in memory)      |
+| `protocol.c` - frame parsing/building | SPI frame exchange (`transmit` = one frame)          |
+| `assets.c` - module assets           | ADC (`adc_set_gain`, samples at 1 kSPS passed to `ain_on_samples`, see inputs below) |
+| `scpi.c`, `dib_scpi.c` - SCPI commands | IOEXP1 (`read_din` = DOUT, port 1 outputs in memory, AFE3+ ID) |
+| `afe3/ain.c` - ranges, gains, averaging, auto range | AFE3 IOEXP and relay driver (outputs in memory, no DIAG fault) |
+| `aout.c` - analog outputs            | DOUT, DAC7760, DAC7563, TIM4 PWM (written values are ignored or kept in memory) |
+| `pwm.c` - PWM outputs                | `HAL_Delay`                                          |
+| `funcgen.c` - function generator     | TIM7 sample interrupt (`funcgen_on_sample` called for the elapsed time), IO lock |
+| `acan.c` - AC analysis               | |
+| `cal.c` - calibration                | EEPROM: the file `mio168plus-eeprom.bin` in the simulator directory (delete it to clear the calibration) |
 
 `mio168.c`, `spi.c`, `usb.c` and the drivers depend on the STM32 HAL, so they
 are not compiled. `mio168.h` skips `main.h` when `MIO168_SIMULATOR` is defined.
+The "Logic" part of `mio168.h` is what is compiled in the simulator.
+
+Simulated inputs, so the outputs (and the function generator) can be checked
+with SCPI queries:
+
+| Input | Value |
+|-------|-------|
+| AIN1, AIN2 | made up mains for the AC analysis: 230 V RMS and 2 A peak, 50 Hz, current lagging by 30 degrees (P = 281.5 W, Q = 162.5 var, S = 325 VA, PF = 0.866) |
+| AIN3 | AOUT3 output voltage |
+| AIN4 | AOUT1 output current (0 if AOUT1 is not in current mode or is off) |
+| DIN  | DOUT |
 
 Only one simulated MIO168+ is supported (the simulated inputs are global).
 Module type is `10168` (the built-in MIO168 simulator is `168`).

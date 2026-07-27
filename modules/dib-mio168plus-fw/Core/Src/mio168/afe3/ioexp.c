@@ -13,6 +13,7 @@
 #define WRITE 0x00
 
 #define REG_INPUT_PORT_0  0x00
+#define REG_INPUT_PORT_1  0x01
 #define REG_OUTPUT_PORT_0 0x02
 #define REG_CONF_PORT_0   0x06
 
@@ -73,4 +74,13 @@ bool afe3_ioexp_set_outputs(uint8_t outputs) {
 
 uint8_t afe3_ioexp_get_outputs(void) {
     return ioexp_outputs;
+}
+
+bool afe3_ioexp_read_diag(uint8_t *diag) {
+    uint8_t value;
+    if (!read_reg(REG_INPUT_PORT_1, &value)) {
+        return false;
+    }
+    *diag = value & (AFE3_IOEXP_DIAG_1 | AFE3_IOEXP_DIAG_2);
+    return true;
 }

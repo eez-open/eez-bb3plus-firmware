@@ -1,0 +1,28 @@
+#include "mio168.h"
+
+// PWM1 - TIM4 CH1 (PD12), PWM2 - TIM4 CH2 (PD13), PWM mode 1 (output high
+// while the counter is below CCR), started in mio168_init().
+
+extern TIM_HandleTypeDef htim4;
+
+void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
+    // ARR and CCR preload: the new values are taken at the next update event,
+    // so the running period is not cut short. The prescaler is always
+    // preloaded. The update event is forced if the period has to change
+    // immediately (e.g. from a very low frequency).
+    __HAL_TIM_ENABLE_OCxPRELOAD(&htim4, TIM_CHANNEL_1);
+    __HAL_TIM_ENABLE_OCxPRELOAD(&htim4, TIM_CHANNEL_2);
+    htim4.Instance->CR1 |= TIM_CR1_ARPE;
+
+    bool timing_changed = htim4.Instance->PSC != prescaler || htim4.Instance->ARR != period;
+
+    htim4.Instance->PSC = prescaler;
+    htim4.Instance->ARR = period;
+    htim4.Instance->CCR1 = pulse1;
+    htim4.Instance->CCR2 = pulse2;
+
+    if (timing_changed) {
+        // update event: reload PSC, ARR, CCR now and restart the counter
+        htim4.Instance->EGR = TIM_EGR_UG;
+    }
+}

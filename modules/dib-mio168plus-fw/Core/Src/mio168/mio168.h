@@ -2,8 +2,9 @@
 #define MIO168_H
 
 // MIO168_SIMULATOR: built as a dynamic library for the BB3+ simulator (see
-// simulator/), only the comm protocol with the master (protocol.c) is compiled,
-// without the STM32 HAL.
+// simulator/), only the comm protocol with the master and the logic (see
+// "Logic" below) are compiled, without the STM32 HAL. The hardware drivers are
+// replaced by simulator/src/dib-module.c.
 #ifndef MIO168_SIMULATOR
 #include "main.h"
 #endif
@@ -11,6 +12,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#ifdef MIO168_SIMULATOR
+// simulator/src/dib-module.c
+void HAL_Delay(uint32_t ms);
+uint32_t HAL_GetTick(void);
+#endif
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
 
@@ -116,62 +123,79 @@ void usb_tick(void);
 uint32_t usb_get_transfer_count(void);
 
 ////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// Hardware drivers, STM32 only (the simulator has its own versions in
+// simulator/src/dib-module.c).
+
+////////////////////////////////////////////////////////////////////////////////
 // cs.c
 
 // Chip selects of the SPI3 and SPI4 devices are decoded from CS_A2..A0 by one
 // decoder shared by both buses. Device codes: 000 - AFE3 relay driver (SPI4),
-// 001 - ADC (SPI3), 101 - DOUT TLE75008 (SPI4), 110 - DIN IOEXP (SPI4),
-// 111 - AFE3 IOEXP (SPI4).
+// 001 - ADC (SPI3), 010 - DAC7760 AOUT1 (SPI4), 011 - DAC7760 AOUT2 (SPI4),
+// 100 - DAC7563 AOUT3, AOUT4 (SPI4), 101 - DOUT TLE75008 (SPI4), 110 - DIN
+// IOEXP (SPI4), 111 - AFE3 IOEXP (SPI4).
 
-// CS_A2..A0 code when nothing is selected, must be a code no device uses
-#define CS_CODE_NONE 0b100
+// CS_A2..A0 code when nothing is selected. All eight codes are used, so the
+// idle code selects the ADC: it is the only device on SPI3 and SPI3 is idle
+// between the ADC commands. It must not be a SPI4 device: DAC7563 starts a
+// frame on the falling edge of its SYNC and DAC7760 latches the frame on the
+// rising edge of its LATCH, both have to see the edges of each transfer.
+#define CS_CODE_NONE 0b001
 
 void cs_set_code(uint8_t code);
+
+// The function generator timer interrupt (funcgen_tim7.c) writes to the DACs
+// and DOUT on SPI4, so the main loop locks the IO (SPI3, SPI4, chip select
+// decoder) for each transfer: the timer interrupt is masked while locked and
+// runs right after. Nested locks are allowed, the lock is not needed (and
+// does nothing) in the interrupt.
+void io_lock(void);
+void io_unlock(void);
 
 // Busy wait delay (DWT cycle counter), delay_init() must be called first.
 void delay_init(void);
 void delay_us(uint32_t us);
 
 ////////////////////////////////////////////////////////////////////////////////
-// afe3/adc.c
+// afe3/adc.c - ADC ADS131E04 on SPI3
 
-extern float ain1_value;
-extern float ain2_value;
-extern float ain3_value;
-extern float ain4_value;
-
-// Initializes the ADC and starts the conversion, returns false if the ADC
-// registers couldn't be written.
+// Initializes the ADC and starts the conversion (AIN_SAMPLE_RATE samples per
+// second), returns false if the ADC registers couldn't be written.
 bool adc_init(void);
-// Reads the last conversion result into ain1_value .. ain4_value if a new one
-// is ready.
+// Reads the last conversion result if a new one is ready and passes it to
+// ain_on_samples().
 void adc_tick(void);
-// Sets the range of the channel (0 .. 3), see the table at the top of
-// afe3/adc.c. Returns false if the channel or range is invalid or the AFE
-// outputs couldn't be set.
-bool adc_set_range(uint8_t channel, uint8_t range);
-// Returns the range of the channel, 0xFF if not set.
-uint8_t adc_get_range(uint8_t channel);
-// Returns the number of ranges of the channel, 0 if the channel is invalid.
-uint8_t adc_get_num_ranges(uint8_t channel);
-
-// ain1_value .. ain4_value are moving averages of the last N ADC values, N is
-// set per channel (1 - no averaging)
-#define ADC_MOVING_AVERAGE_MAX_SIZE 64
-#define ADC_MOVING_AVERAGE_DEFAULT_SIZE 16
-// Sets the moving average window size (1 .. ADC_MOVING_AVERAGE_MAX_SIZE) of
-// the channel (0 .. 3), returns false if invalid. Average is restarted.
-bool adc_set_average_size(uint8_t channel, uint32_t size);
-// Returns the moving average window size of the channel, 0 if invalid.
-uint32_t adc_get_average_size(uint8_t channel);
+// Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). Gains set
+// before adc_init() are written by adc_init(). Returns false if invalid or
+// the register couldn't be written.
+bool adc_set_gain(uint8_t channel, uint8_t gain);
 
 ////////////////////////////////////////////////////////////////////////////////
-// din.c - digital inputs, IO Expander PCAL9714 on SPI4
+// din.c - IO Expander PCAL9714 (IOEXP1) on SPI4: digital inputs (port 0),
+// DIN settings, sensor bias and AFE identification (port 1)
 
-// Configures port 0 as inputs, returns false if the IOEXP doesn't respond.
+// port 1 outputs
+#define IOEXP1_SLOW_DIN  (1 << 0) // DIN1, DIN2 low pass filter on
+#define IOEXP1_LEVEL_DIN (1 << 1) // DIN high threshold
+#define IOEXP1_BIAS_EN   (1 << 2) // +15 V / -15 V on PWM1 / PWM2 pins
+#define IOEXP1_OUTPUTS_MASK (IOEXP1_SLOW_DIN | IOEXP1_LEVEL_DIN | IOEXP1_BIAS_EN)
+// port 1 inputs
+#define IOEXP1_AFE_ID0   (1 << 3)
+#define IOEXP1_AFE_ID1   (1 << 4)
+#define IOEXP1_DAC_ALARM (1 << 5) // DAC7760 alarm (open drain, low active)
+
+// Configures port 0 as inputs and port 1 (outputs are set to the last value
+// set with ioexp1_set_outputs, all zero after power-up), returns false if the
+// IOEXP doesn't respond.
 bool din_ioexp_init(void);
 // Reads all eight inputs (bit 0 - DIN1), returns false on SPI error.
 bool read_din(uint8_t *state);
+// Sets port 1 outputs (IOEXP1_SLOW_DIN, ...), returns false on SPI error.
+bool ioexp1_set_outputs(uint8_t outputs);
+uint8_t ioexp1_get_outputs(void);
+// Reads port 1 (IOEXP1_AFE_ID0, ...), returns false on SPI error.
+bool ioexp1_read_inputs(uint8_t *inputs);
 
 ////////////////////////////////////////////////////////////////////////////////
 // dout.c - digital outputs, High-Side Switch TLE75008 on SPI4
@@ -183,4 +207,459 @@ bool dout_ioexp_init(void);
 bool write_dout(uint8_t state);
 uint8_t get_dout(void);
 
+////////////////////////////////////////////////////////////////////////////////
+// dac.c - analog outputs: DAC7760 (AOUT1, AOUT2) and DAC7563 (AOUT3, AOUT4) on
+// SPI4
+
+#define DAC7760_REG_DATA    0x01
+#define DAC7760_REG_CONTROL 0x55
+#define DAC7760_REG_RESET   0x56
+#define DAC7760_REG_CONFIG  0x57
+
+// DAC7760_REG_CONTROL bits
+#define DAC7760_CONTROL_OUTEN (1 << 12)
+// output range (bits 2:0)
+#define DAC7760_RANGE_0_5V    0
+#define DAC7760_RANGE_0_10V   1
+#define DAC7760_RANGE_PM5V    2
+#define DAC7760_RANGE_PM10V   3
+#define DAC7760_RANGE_4_20MA  5
+#define DAC7760_RANGE_0_20MA  6
+#define DAC7760_RANGE_0_24MA  7
+
+// Writes the register of the DAC7760 (0 - AOUT1, 1 - AOUT2), returns false
+// on SPI error.
+bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value);
+
+// Enables the internal 2.5 V reference and sets the gain to 1, returns false
+// on SPI error.
+bool dac7563_init(void);
+// Writes and updates the 12-bit code of the DAC7563 channel (0 - AOUT3, 1 -
+// AOUT4), returns false on SPI error.
+bool dac7563_write(uint8_t channel, uint16_t code);
+
+////////////////////////////////////////////////////////////////////////////////
+// pwm_tim4.c - PWM1, PWM2 outputs, TIM4 CH1 and CH2. Both channels share the
+// timer, so they have the same frequency.
+
+// TIM4 clock (APB1 timer clock)
+#define PWM_TIMER_CLOCK 90000000.0
+
+// Sets TIM4 prescaler, period (ARR) and CH1, CH2 pulses (CCR, 0 - always low,
+// period + 1 - always high).
+void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2);
+
+////////////////////////////////////////////////////////////////////////////////
+// eeprom.c - EEPROM M24C32 (4 KB) on I2C1
+
+#define EEPROM_SIZE 4096
+
+// Return false on I2C error. Writes are split into pages and wait for the
+// end of each page write (up to 5 ms per page).
+bool eeprom_read(uint16_t address, void *data, uint16_t size);
+bool eeprom_write(uint16_t address, const void *data, uint16_t size);
+
+////////////////////////////////////////////////////////////////////////////////
+// funcgen_tim7.c - function generator sample timer, TIM7 update interrupt at
+// FUNCGEN_SAMPLE_RATE calls funcgen_on_sample()
+
+void funcgen_tim7_init(void);
+// Starts or stops the interrupt.
+void funcgen_tim7_enable(bool enable);
+
+////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// Logic, also compiled in the simulator
+
+// Module channels, same order as in the metadata (channel index is the BB3+
+// subchannel index, i.e. (@201) is channel 0 of the module in slot 2)
+#define CHANNEL_DIN 0
+#define CHANNEL_DOUT 1
+#define CHANNEL_AIN1 2  // AIN1 .. AIN4
+#define CHANNEL_AOUT1 6 // AOUT1 .. AOUT4
+#define CHANNEL_PWM1 10 // PWM1, PWM2
+
+////////////////////////////////////////////////////////////////////////////////
+// mio168.c (STM32 only)
+
+// Pulses IO_RESET (IO expanders and drivers on SPI4 lose their state) and
+// initializes them again with the last set state. Called by adc_tick() when
+// the ADC stops converting.
+void mio168_io_reset(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// afe3/ain.c - analog inputs AIN1 .. AIN4 (AFE3+ ranges, ADC gains,
+// averaging, auto range)
+
+#define AIN_NUM_CHANNELS 4
+
+// ain_set_range: range selected automatically
+#define AIN_RANGE_AUTO 0xFE
+// ain_get_range: range not set yet (or the AFE is missing)
+#define AIN_RANGE_NOT_SET 0xFF
+
+// AFE ID read from IOEXP1 AFE_ID1, AFE_ID0
+#define AFE_ID_AFE3PLUS 0b01
+#define AFE_ID_UNKNOWN 0xFF
+
+// ADC samples per second
+#define AIN_SAMPLE_RATE 1000
+
+// Values are moving averages of the last N ADC samples (1 - no averaging).
+// The window is set directly or as NPLC (number of power line cycles, 0 ..
+// AIN_NPLC_MAX, N = NPLC * AIN_SAMPLE_RATE / line frequency).
+#define AIN_AVERAGE_MAX_SIZE 512
+#define AIN_AVERAGE_DEFAULT_SIZE 16
+#define AIN_NPLC_MAX 25.0f
+
+extern float ain1_value;
+extern float ain2_value;
+extern float ain3_value;
+extern float ain4_value;
+
+// Reads the AFE ID, if it is AFE3+ sets all the AFE outputs off and the
+// default ranges (auto). Returns false if the AFE is missing or doesn't
+// respond.
+bool ain_init(void);
+uint8_t ain_get_afe_id(void);
+// true if AFE3+ was detected, analog inputs are not available otherwise
+bool ain_is_afe_present(void);
+// Sets the AFE outputs and ADC gains of the selected ranges again, after IO
+// reset.
+bool ain_restore(void);
+
+// Called by the ADC driver with each new sample of all four channels.
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]);
+
+// Measured value of the channel (V or A), NAN if the range is not set.
+float ain_get_value(uint8_t channel);
+
+// Sets the range of the channel (0 .. ain_get_num_ranges() - 1, see the
+// table in afe3/ain.c) or AIN_RANGE_AUTO. Returns false if the channel or
+// range is invalid or the AFE outputs couldn't be set.
+bool ain_set_range(uint8_t channel, uint8_t range);
+// Range in use (also when auto range is on), AIN_RANGE_NOT_SET if not set.
+uint8_t ain_get_range(uint8_t channel);
+bool ain_is_auto_range(uint8_t channel);
+// Returns the number of ranges of the channel, 0 if the channel is invalid.
+uint8_t ain_get_num_ranges(uint8_t channel);
+// Measured full scale (V or A) of the range, ADC full scale / PGA gain.
+float ain_get_full_scale(uint8_t channel, uint8_t range);
+
+// Sets the moving average window size (1 .. AIN_AVERAGE_MAX_SIZE), returns
+// false if invalid. The average is restarted.
+bool ain_set_average_size(uint8_t channel, uint32_t size);
+uint32_t ain_get_average_size(uint8_t channel);
+// Sets the window size as NPLC (0 .. AIN_NPLC_MAX), returns false if
+// invalid.
+bool ain_set_nplc(uint8_t channel, float nplc);
+float ain_get_nplc(uint8_t channel);
+// Line frequency (50 or 60 Hz) used for NPLC, the window sizes are set again
+// so the NPLC of each channel stays the same. Returns false if invalid.
+bool ain_set_line_frequency(uint32_t frequency);
+uint32_t ain_get_line_frequency(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// aout.c - analog outputs: AOUT1, AOUT2 (DAC7760, voltage or current) and
+// AOUT3, AOUT4 (DAC7563, voltage only, always enabled)
+
+#define AOUT_NUM_CHANNELS 4
+#define AOUT_NUM_DAC7760_CHANNELS 2
+
+// source mode, same values as the SourceMode enum in the SCPI section of the
+// project
+#define AOUT_MODE_CURRENT 0
+#define AOUT_MODE_VOLTAGE 1
+
+// DAC7760 ranges: voltage 0 - 0..5 V, 1 - 0..10 V, 2 - +-5 V, 3 - +-10 V;
+// current 0 - 4..20 mA, 1 - 0..20 mA, 2 - 0..24 mA
+#define AOUT_NUM_VOLTAGE_RANGES 4
+#define AOUT_NUM_CURRENT_RANGES 3
+
+// DAC7563 output range
+#define AOUT_DAC7563_MIN -10.0f
+#define AOUT_DAC7563_MAX 10.0f
+
+// Initializes the DACs: AOUT1, AOUT2 output off, voltage mode, 0..5 V and
+// 4..20 mA ranges, all voltages 0 V, currents 4 mA. Returns false on SPI
+// error.
+bool aout_init(void);
+
+// AOUT1, AOUT2
+static inline bool aout_is_dac7760(uint8_t channel) {
+    return channel < AOUT_NUM_DAC7760_CHANNELS;
+}
+
+// The following functions don't check the arguments (channel, range, value
+// within the range limits), only the result of writing to the DAC is
+// returned. Values are clamped to the new limits when the range changes.
+
+uint8_t aout_get_mode(uint8_t channel);
+bool aout_set_mode(uint8_t channel, uint8_t mode); // DAC7760 only
+
+uint8_t aout_get_voltage_range(uint8_t channel);
+bool aout_set_voltage_range(uint8_t channel, uint8_t range); // DAC7760 only
+uint8_t aout_get_current_range(uint8_t channel);
+bool aout_set_current_range(uint8_t channel, uint8_t range); // DAC7760 only
+
+void aout_get_voltage_limits(uint8_t channel, float *min, float *max);
+void aout_get_current_limits(uint8_t channel, float *min, float *max); // DAC7760 only
+
+float aout_get_voltage(uint8_t channel);
+bool aout_set_voltage(uint8_t channel, float voltage);
+float aout_get_current(uint8_t channel);
+bool aout_set_current(uint8_t channel, float current); // DAC7760 only
+
+// AOUT3, AOUT4 are always enabled
+bool aout_is_output_enabled(uint8_t channel);
+bool aout_set_output_enabled(uint8_t channel, bool enabled); // DAC7760 only
+
+// Function generator. begin: the output is driven by funcgen_write (the
+// fixed settings are kept, but not written to the DAC until end), DAC7760 is
+// enabled in the smallest range of the source mode that covers min .. max.
+// It can be called again while running (new waveform parameters), the DAC is
+// written only if the range changes. write is called from the sample timer
+// interrupt. end: the fixed settings are written again.
+bool aout_funcgen_begin(uint8_t channel, float min, float max);
+void aout_funcgen_write(uint8_t channel, float value);
+bool aout_funcgen_end(uint8_t channel);
+
+////////////////////////////////////////////////////////////////////////////////
+// pwm.c - PWM1, PWM2 outputs
+
+#define PWM_NUM_CHANNELS 2
+// double, 0.1f is above 0.1
+#define PWM_MIN_FREQUENCY 0.1
+#define PWM_MAX_FREQUENCY 1000000.0
+#define PWM_DEFAULT_FREQUENCY 1000.0f
+
+// Both outputs off (low), PWM_DEFAULT_FREQUENCY, 50 % duty.
+void pwm_init(void);
+
+// The following functions don't check the arguments.
+
+// Frequency of both outputs (TIM4 is shared).
+void pwm_set_frequency(float frequency);
+float pwm_get_frequency(void);
+// Duty cycle in percent (0 .. 100).
+void pwm_set_duty(uint8_t channel, float duty);
+float pwm_get_duty(uint8_t channel);
+// Output off is low.
+void pwm_set_state(uint8_t channel, bool enabled);
+bool pwm_get_state(uint8_t channel);
+
+////////////////////////////////////////////////////////////////////////////////
+// funcgen.c - function generator: waveforms on the digital outputs (DOUT1 ..
+// DOUT8) and the analog outputs (AOUT1 .. AOUT4), as in BB3 MIO168.
+//
+// Each output has a trigger mode, FIXed or FUNCgen. Outputs in FUNCgen mode
+// run their waveform while the BB3+ trigger state is EXECUTING (INITiate,
+// trigger) and return to their fixed values in the other states (ABORt), see
+// BB3P_FIELD_TAG_TRIGGER_STATE.
+
+// samples per second, each sample updates the digital outputs and one of the
+// running analog outputs (round robin)
+#define FUNCGEN_SAMPLE_RATE 30000
+
+#define FUNCGEN_NUM_DOUT 8
+
+// funcgen resources: DOUT1 .. DOUT8 pins, then AOUT1 .. AOUT4
+#define FUNCGEN_RESOURCE_DOUT1 0
+#define FUNCGEN_RESOURCE_AOUT1 FUNCGEN_NUM_DOUT
+#define FUNCGEN_NUM_RESOURCES (FUNCGEN_NUM_DOUT + AOUT_NUM_CHANNELS)
+
+// trigger modes, same values as the TriggerMode enum in the SCPI section of
+// the project
+#define FUNCGEN_TRIGGER_MODE_FIXED 0
+#define FUNCGEN_TRIGGER_MODE_LIST 1
+#define FUNCGEN_TRIGGER_MODE_STEP 2
+#define FUNCGEN_TRIGGER_MODE_FUNCGEN 3
+
+// waveforms, same values as the Waveform enum in the SCPI section of the
+// project. Digital outputs: DC, SQUARE and PULSE only.
+#define FUNCGEN_WAVEFORM_DC 0
+#define FUNCGEN_WAVEFORM_SINE 1
+#define FUNCGEN_WAVEFORM_HALF_RECTIFIED 2
+#define FUNCGEN_WAVEFORM_FULL_RECTIFIED 3
+#define FUNCGEN_WAVEFORM_TRIANGLE 4
+#define FUNCGEN_WAVEFORM_SQUARE 5
+#define FUNCGEN_WAVEFORM_PULSE 6
+#define FUNCGEN_WAVEFORM_SAWTOOTH 7
+
+// Waveform parameters, as in BB3. Amplitude is peak to peak (the waveform is
+// offset - amplitude / 2 .. offset + amplitude / 2), except: DC - the value
+// is the amplitude, half and full rectified - offset .. offset + amplitude.
+// Digital outputs: high if the value is above 0.5.
+typedef struct {
+    uint8_t waveform;
+    float frequency;   // Hz
+    float phase_shift; // degrees, 0 .. 360
+    float amplitude;
+    float offset;
+    float duty;        // PULSE, percent
+} funcgen_params_t;
+
+// SCPI errors returned by the setters (0 - OK)
+#define FUNCGEN_ERROR_EXECUTION_ERROR -200
+#define FUNCGEN_ERROR_DATA_OUT_OF_RANGE -222
+#define FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
+
+void funcgen_init(void);
+
+// BB3+ trigger state (BB3P_TRIGGER_STATE_...), starts or stops the
+// waveforms.
+void funcgen_set_trigger_state(uint8_t state);
+uint8_t funcgen_get_trigger_state(void);
+// true if some output is in FUNCgen mode (BB3P_TRIGGER_ARMED)
+bool funcgen_is_armed(void);
+// true if the waveform of the resource is running
+bool funcgen_is_running(uint8_t resource);
+
+// Trigger mode of the resource. Can't be changed while the trigger state is
+// not IDLE.
+uint8_t funcgen_get_trigger_mode(uint8_t resource);
+int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode);
+
+// Waveform parameters. The setters check the values (BB3 limits and errors),
+// return 0 or the SCPI error. A running waveform is updated immediately.
+const funcgen_params_t *funcgen_get_params(uint8_t resource);
+int funcgen_set_waveform(uint8_t resource, uint8_t waveform);
+int funcgen_set_frequency(uint8_t resource, double frequency);
+int funcgen_set_phase_shift(uint8_t resource, double phase_shift);
+int funcgen_set_amplitude(uint8_t resource, double amplitude);
+int funcgen_set_offset(uint8_t resource, double offset);
+int funcgen_set_duty(uint8_t resource, double duty);
+
+// Analog output source mode changed (AOUT1, AOUT2): the waveform parameters
+// are set to the defaults of the new mode (voltage or current).
+void funcgen_on_aout_mode_changed(uint8_t aout);
+
+// Digital outputs state (bit 0 - DOUT1) when not driven by the function
+// generator, returns false on SPI error.
+bool dout_set_state(uint8_t state);
+uint8_t dout_get_state(void);
+
+// Called by the sample timer interrupt (or by the simulator), computes and
+// writes the next sample.
+void funcgen_on_sample(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// acan.c - AC power analysis of one input pair, as in BB3 MIO168
+
+// input pairs, same values as the AcPair enum in the SCPI section of the
+// project
+#define ACAN_PAIR_P1 0 // AIN1 voltage, AIN2 current
+#define ACAN_PAIR_P2 1 // AIN3 voltage, AIN4 current
+
+typedef struct {
+    bool valid; // false until the first window is measured
+    float voltage_rms;
+    float current_rms;
+    float active_power;   // W
+    float reactive_power; // var
+    float apparent_power; // VA
+    float power_factor;
+    // since enabled or reset
+    float charge_ah;
+    float energy_wh;
+    float running_time; // s
+} acan_results_t;
+
+// Enabling, disabling or changing the pair resets the results.
+void acan_set_enabled(bool enabled);
+bool acan_is_enabled(void);
+void acan_set_pair(uint8_t pair);
+uint8_t acan_get_pair(void);
+void acan_get_pair_channels(uint8_t pair, uint8_t *voltage_ain, uint8_t *current_ain);
+// Resets the results, the charge, energy and running time.
+void acan_reset(void);
+// Called with each ADC sample: calibrated instantaneous values of all the
+// inputs, NAN if not valid (range not set or switching).
+void acan_on_sample(const float instant[AIN_NUM_CHANNELS]);
+// Returns false if the results are not valid yet.
+bool acan_get_results(acan_results_t *results);
+
+////////////////////////////////////////////////////////////////////////////////
+// cal.c - calibration of the analog inputs and outputs, as in BB3 MIO168:
+// two points per range, stored in the EEPROM. Also keeps the date and time
+// received from BB3+ (BB3P_FIELD_TAG_DATETIME).
+//
+// Each calibration maps the value with a line through the two points: for an
+// analog output, from the wanted output value to the value written to the
+// DAC; for an analog input, from the measured value to the input value.
+
+#define CAL_REMARK_MAX_LENGTH 28
+
+typedef struct {
+    struct {
+        // AOUT: value set (DAC), AIN: input value (applied)
+        float uncal;
+        // AOUT: output value (measured), AIN: measured value
+        float cal;
+    } points[2];
+    uint32_t date; // seconds since 1970, BB3+ local time
+    bool valid;    // calibrated
+    bool enabled;
+    char remark[CAL_REMARK_MAX_LENGTH + 1];
+} cal_conf_t;
+
+// Reads the calibration from the EEPROM (invalid or missing records are
+// cleared).
+void cal_init(void);
+
+// Date and time from BB3+, 0 if not received yet.
+void datetime_set(uint32_t now);
+uint32_t datetime_now(void);
+
+// Calibration of the AIN channel (0 .. 3) range, of the AOUT channel (0 .. 3)
+// source mode (AOUT_MODE_...) and range (AOUT3, AOUT4: mode and range are
+// ignored).
+const cal_conf_t *cal_get_ain_conf(uint8_t ain, uint8_t range);
+const cal_conf_t *cal_get_aout_conf(uint8_t aout, uint8_t mode, uint8_t range);
+
+// Calibrated value. Not calibrated while the channel is being calibrated or
+// if the calibration is not valid or not enabled.
+float cal_ain_value(uint8_t ain, uint8_t range, float value);
+float cal_aout_value(uint8_t aout, uint8_t mode, uint8_t range, float value);
+// The same for the function generator interrupt: value * scale + offset.
+void cal_aout_linear(uint8_t aout, uint8_t mode, uint8_t range, float *scale, float *offset);
+
+// Calibration procedure (one channel of the module at a time), SCPI
+// CALibration commands, see scpi.c. Return 0 or the SCPI error.
+
+// channel: module channel index (SCPI)
+int cal_start(uint8_t channel);
+void cal_stop(void);
+bool cal_is_active(void);
+// module channel index of the channel being calibrated
+uint8_t cal_get_channel(void);
+// true if the AIN (is_ain) or AOUT channel is being calibrated
+bool cal_is_calibrating(bool is_ain, uint8_t index);
+
+int cal_set_level(bool voltage, int32_t point, double level);
+int cal_set_data(bool voltage, double value);
+// AIN: measures the current input value, measured is false if not valid
+int cal_measure(bool voltage, bool *measured);
+int cal_set_remark(const char *remark, uint16_t length);
+int cal_save(void);
+
+// Remark of the calibration in progress, NULL if not set.
+const char *cal_get_editor_remark(void);
+// Editor points (for DIAGnostic:CALibration?), false if not set.
+bool cal_get_editor_point(uint8_t point, float *level, float *value);
+bool cal_is_editor_voltage(void);
+
+// Calibration of the channel's current mode and range (CALibration:STATe,
+// CLEar, REMark?). NULL if the channel is not an analog input or output.
+const cal_conf_t *cal_get_channel_conf(uint8_t channel, bool *is_voltage);
+int cal_set_channel_enabled(uint8_t channel, bool enabled);
+int cal_clear_channel(uint8_t channel);
+
+// SCPI errors (BB3)
+#define CAL_ERROR_CALIBRATION_STATE_IS_OFF 101
+#define CAL_ERROR_BAD_SEQUENCE 104
+#define CAL_ERROR_INVALID_CAL_DATA 109
+#define CAL_ERROR_CAL_PARAMS_MISSING 110
+
 #endif // MIO168_H
+

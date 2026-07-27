@@ -9,28 +9,47 @@ extern SPI_HandleTypeDef hspi4;
 
 static bool spi4_configured;
 static uint32_t spi4_clk_phase;
+static uint32_t spi4_prescaler;
 
-static void spi4_configure(uint32_t clk_phase) {
-    if (spi4_configured && spi4_clk_phase == clk_phase) {
+static void spi4_configure(uint32_t clk_phase, uint32_t prescaler) {
+    if (spi4_configured && spi4_clk_phase == clk_phase && spi4_prescaler == prescaler) {
         return;
     }
 
-    // HAL_SPI_Init only rewrites the configuration registers (with SPI
-    // disabled) when the handle is already initialized, MSP (pins) is not
-    // touched. Chip select is decoded from CS_A2..A0, so NSS is not used.
-    hspi4.Init.CLKPhase = clk_phase;
-    hspi4.Init.NSS = SPI_NSS_SOFT;
-    hspi4.Init.BaudRatePrescaler = SPI4_BAUDRATE_PRESCALER;
-    if (HAL_SPI_Init(&hspi4) != HAL_OK) {
-        Error_Handler();
+    if (!spi4_configured) {
+        // HAL_SPI_Init only rewrites the configuration registers (with SPI
+        // disabled) when the handle is already initialized, MSP (pins) is
+        // not touched. Chip select is decoded from CS_A2..A0, so NSS is not
+        // used.
+        hspi4.Init.CLKPhase = clk_phase;
+        hspi4.Init.NSS = SPI_NSS_SOFT;
+        hspi4.Init.BaudRatePrescaler = prescaler;
+        if (HAL_SPI_Init(&hspi4) != HAL_OK) {
+            Error_Handler();
+        }
+    } else {
+        // faster than HAL_SPI_Init, the function generator interrupt
+        // switches between the devices; SPI is enabled again by the HAL
+        // transfer functions
+        __HAL_SPI_DISABLE(&hspi4);
+        MODIFY_REG(hspi4.Instance->CR1, SPI_CR1_CPHA | SPI_CR1_BR, clk_phase | prescaler);
+        hspi4.Init.CLKPhase = clk_phase;
+        hspi4.Init.BaudRatePrescaler = prescaler;
     }
 
     spi4_configured = true;
     spi4_clk_phase = clk_phase;
+    spi4_prescaler = prescaler;
 }
 
 HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size) {
-    spi4_configure(clk_phase);
+    return afe3_spi4_transfer_ex(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
+}
+
+HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
+    io_lock();
+
+    spi4_configure(clk_phase, prescaler);
 
     cs_set_code(cs_code);
     delay_us(1);
@@ -45,6 +64,8 @@ HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const 
     delay_us(1);
     cs_set_code(CS_CODE_NONE);
     delay_us(1);
+
+    io_unlock();
 
     return status;
 }

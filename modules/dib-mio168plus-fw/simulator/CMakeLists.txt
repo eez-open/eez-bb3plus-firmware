@@ -6,15 +6,22 @@ project(${PROJECT_NAME} C)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 
-# Only the part of the firmware that doesn't depend on the STM32 HAL:
-# the comm protocol with the master and the assets. Everything else (ADC, DIN,
-# DOUT, SPI, USB, ...) is replaced by src/dib-module.c.
+# Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
+# protocol with the master, the assets, the SCPI commands and the logic of the
+# inputs and outputs. The hardware drivers (ADC, DIN, DOUT, DACs, PWM, SPI,
+# USB, ...) are replaced by src/dib-module.c.
 add_library(${PROJECT_NAME} SHARED
     src/dib-module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/assets.c
     ${FW_DIR}/scpi.c
     ${FW_DIR}/dib_scpi.c
+    ${FW_DIR}/aout.c
+    ${FW_DIR}/pwm.c
+    ${FW_DIR}/funcgen.c
+    ${FW_DIR}/cal.c
+    ${FW_DIR}/acan.c
+    ${FW_DIR}/afe3/ain.c
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR)
