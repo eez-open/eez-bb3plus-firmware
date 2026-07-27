@@ -95,23 +95,6 @@ scpi_result_t scpi_cmd_measureScalarVoltageDcQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_measureDigitalByteQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint8_t data;
-    int err;
-    if (!channel_dispatcher::getDigitalInputData(channelAddress, data, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultUInt8(context, data);
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_measureScalarTemperatureThermistorDcQ(scpi_t *context) {
 	ChannelList channelList;
 	param_channels(context, channelList);

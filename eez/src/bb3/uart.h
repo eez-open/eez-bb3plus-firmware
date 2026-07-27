@@ -42,6 +42,9 @@ typedef enum
 void init();
 void tick();
 
+// executes the received SCPI input, called from the SCPI thread
+void onScpiInputAvailable();
+
 void refresh();
 void reinit();
 void disable();

@@ -74,15 +74,15 @@ static EnumItem g_waveformEnumDefinition[] = {
 
 const char *g_waveformShortLabel[10] = {
 	"None",
-	"\xc9",
-	"\xc3",
-	"\xca",
-	"\xcb",
-	"\xc4",
-	"\xc5",
-	"\xc6",
-	"\xc7",
-	"\xc8"
+	"\u00C9",
+	"\u00C3",
+	"\u00CA",
+	"\u00CB",
+	"\u00C4",
+	"\u00C5",
+	"\u00C6",
+	"\u00C7",
+	"\u00C8"
 };
 
 ////////////////////////////////////////////////////////////////////////////////

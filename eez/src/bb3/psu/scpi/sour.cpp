@@ -207,8 +207,6 @@ scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(scpi_t *context) {
         }
     }
 
-    delay(10000);
-
     float value;
 
     if (channel_dispatcher::isPowerChannel(channelAddress)) {
@@ -1235,51 +1233,6 @@ scpi_result_t scpi_cmd_sourceVoltageRampDurationQ(scpi_t *context) {
     }
 
     return get_source_value(context, UNIT_SECOND, channel_dispatcher::getVoltageRampDuration(channelAddress), channel_dispatcher::getChannelParams(channelAddress)->U_RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MAX_VALUE, RAMP_DURATION_DEF_VALUE_U);
-}
-
-scpi_result_t scpi_cmd_sourceDigitalDataByte(scpi_t *context) {
-	auto channelAddress = getSelectedChannel(context);
-    if (!channelAddress) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-
-    uint32_t data;
-    if (!SCPI_ParamUInt32(context, &data, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (data > 255) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    int err;
-    if (!channel_dispatcher::setDigitalOutputData(*channelAddress, data, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_sourceDigitalDataByteQ(scpi_t *context) {
-	auto channelAddress = getSelectedChannel(context);
-    if (!channelAddress) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-
-    int err;
-    uint8_t data;
-    if (!channel_dispatcher::getDigitalOutputData(*channelAddress, data, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultUInt8(context, data);
-
-    return SCPI_RES_OK;
 }
 
 static scpi_choice_def_t g_sourceModeChoice[] = {

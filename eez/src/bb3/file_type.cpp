@@ -58,40 +58,40 @@ static const char *scpiFileTypeNames[] = {
 static const char *smallIcons[] = {
     nullptr, // FILE_TYPE_NONE
     "\x46", // FILE_TYPE_DIRECTORY
-    "\x85", // FILE_TYPE_LIST
+    "\u0085", // FILE_TYPE_LIST
     "\x30", // FILE_TYPE_PROFILE
     "\x27", // FILE_TYPE_DLOG
     "\x5b", // FILE_TYPE_IMAGE
     "\x7d", // FILE_TYPE_MICROPYTHON
-    "\x92", // FILE_TYPE_APP
+    "\u0092", // FILE_TYPE_APP
     "\x6a", // FILE_TYPE_HEX
     "\x6a", // FILE_TYPE_OTHER
-    "\x89", // FILE_TYPE_DISK_DRIVE
+    "\u0089", // FILE_TYPE_DISK_DRIVE
 };
 
 static const char *largeIcons[] = {
     nullptr, // FILE_TYPE_NONE
-    "\x80", // FILE_TYPE_DIRECTORY
-    "\x81", // FILE_TYPE_LIST
-    "\x82", // FILE_TYPE_PROFILE
-    "\x83", // FILE_TYPE_DLOG
-    "\x84", // FILE_TYPE_IMAGE
-    "\x85", // FILE_TYPE_MICROPYTHON
-    "\x8F", // FILE_TYPE_APP
-    "\x86", // FILE_TYPE_HEX
-    "\x86", // FILE_TYPE_OTHER
-    "\x8E", // FILE_TYPE_DISK_DRIVE
+    "\u0080", // FILE_TYPE_DIRECTORY
+    "\u0081", // FILE_TYPE_LIST
+    "\u0082", // FILE_TYPE_PROFILE
+    "\u0083", // FILE_TYPE_DLOG
+    "\u0084", // FILE_TYPE_IMAGE
+    "\u0085", // FILE_TYPE_MICROPYTHON
+    "\u008F", // FILE_TYPE_APP
+    "\u0086", // FILE_TYPE_HEX
+    "\u0086", // FILE_TYPE_OTHER
+    "\u008E", // FILE_TYPE_DISK_DRIVE
 };
 
 static const char *rootDirectoryIcons[] = {
-    "\x80", // ROOT_DIRECTORY_TYPE_NONE
-    "\x87", // ROOT_DIRECTORY_TYPE_SCRIPTS
-    "\x88", // ROOT_DIRECTORY_TYPE_SCREENSHOTS
-    "\x89", // ROOT_DIRECTORY_TYPE_RECORDINGS
-    "\x8A", // ROOT_DIRECTORY_TYPE_LISTS
-    "\x8B", // ROOT_DIRECTORY_TYPE_PROFILES
-    "\x8C", // ROOT_DIRECTORY_TYPE_LOGS
-    "\x8D" // ROOT_DIRECTORY_TYPE_UPDATES
+    "\u0080", // ROOT_DIRECTORY_TYPE_NONE
+    "\u0087", // ROOT_DIRECTORY_TYPE_SCRIPTS
+    "\u0088", // ROOT_DIRECTORY_TYPE_SCREENSHOTS
+    "\u0089", // ROOT_DIRECTORY_TYPE_RECORDINGS
+    "\u008A", // ROOT_DIRECTORY_TYPE_LISTS
+    "\u008B", // ROOT_DIRECTORY_TYPE_PROFILES
+    "\u008C", // ROOT_DIRECTORY_TYPE_LOGS
+    "\u008D" // ROOT_DIRECTORY_TYPE_UPDATES
 };
 
 FileType getFileTypeFromExtension(const char *filePath) {

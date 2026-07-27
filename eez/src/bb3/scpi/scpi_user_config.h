@@ -37,7 +37,7 @@ extern "C" {
 #define USE_UNITS_TEMPERATURE 1
 #define USE_UNITS_TIME 1
 
-#define USE_COMMAND_TAGS 0
+#define USE_COMMAND_TAGS 1
 
 #ifdef HAVE_STDBOOL
 #undef HAVE_STDBOOL
@@ -51,7 +51,7 @@ extern "C" {
     X(SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE,                  -114, "Header suffix out of range")                   \
     X(SCPI_ERROR_CHARACTER_DATA_TOO_LONG,                   -144, "Character data too long")                      \
     X(SCPI_ERROR_INVALID_BLOCK_DATA,                        -161, "Invalid block data")                           \
-    X(SCPI_ERROR_TRIGGER_IGNORED,                           -211, "Trigger ignored")                              \
+    X(SCPI_ERROR_TRIGGER_IGNORED,                           -211, "Trigger ignored")                                  X(SCPI_ERROR_SETTINGS_CONFLICT,                         -221, "Settings conflict")                            \
     X(SCPI_ERROR_DATA_OUT_OF_RANGE,                         -222, "Data out of range")                            \
     X(SCPI_ERROR_TOO_MUCH_DATA,                             -223, "Too much data")                                \
     X(SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP,                  -225, "Out of memory")                                \

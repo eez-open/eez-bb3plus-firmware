@@ -22,7 +22,7 @@
 using namespace eez::gui;
 
 #define LIST_ITEMS_PER_PAGE 5
-#define EMPTY_VALUE "\x92"
+#define EMPTY_VALUE "\u0092"
 
 namespace eez {
 namespace psu {

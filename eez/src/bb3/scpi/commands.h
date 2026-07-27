@@ -105,7 +105,6 @@
     SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
     SCPI_COMMAND("MEASure[:SCALar]:POWer[:DC]?", scpi_cmd_measureScalarPowerDcQ) \
     SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
-    SCPI_COMMAND("MEASure:DIGital[:BYTE]?", scpi_cmd_measureDigitalByteQ) \
     SCPI_COMMAND("MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_measureScalarTemperatureThermistorDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
@@ -322,8 +321,6 @@
     SCPI_COMMAND("SOURce:PWM:DUTY?", scpi_cmd_sourcePwmDutyQ) \
     SCPI_COMMAND("SOURce:PWM:FREQuency", scpi_cmd_sourcePwmFrequency) \
     SCPI_COMMAND("SOURce:PWM:FREQuency?", scpi_cmd_sourcePwmFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:DATA[:BYTE]", scpi_cmd_sourceDigitalDataByte) \
-    SCPI_COMMAND("SOURce:DIGital:DATA[:BYTE]?", scpi_cmd_sourceDigitalDataByteQ) \
     SCPI_COMMAND("SOURce:DIGital:MODE", scpi_cmd_sourceDigitalMode) \
     SCPI_COMMAND("SOURce:DIGital:MODE?", scpi_cmd_sourceDigitalModeQ) \
     SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe", scpi_cmd_sourceDigitalFunctionShape) \
@@ -632,7 +629,6 @@
     SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
     SCPI_COMMAND("MEASure[:SCALar]:POWer[:DC]?", scpi_cmd_measureScalarPowerDcQ) \
     SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
-    SCPI_COMMAND("MEASure:DIGital[:BYTE]?", scpi_cmd_measureDigitalByteQ) \
     SCPI_COMMAND("MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_measureScalarTemperatureThermistorDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
@@ -849,8 +845,6 @@
     SCPI_COMMAND("SOURce:PWM:DUTY?", scpi_cmd_sourcePwmDutyQ) \
     SCPI_COMMAND("SOURce:PWM:FREQuency", scpi_cmd_sourcePwmFrequency) \
     SCPI_COMMAND("SOURce:PWM:FREQuency?", scpi_cmd_sourcePwmFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:DATA[:BYTE]", scpi_cmd_sourceDigitalDataByte) \
-    SCPI_COMMAND("SOURce:DIGital:DATA[:BYTE]?", scpi_cmd_sourceDigitalDataByteQ) \
     SCPI_COMMAND("SOURce:DIGital:MODE", scpi_cmd_sourceDigitalMode) \
     SCPI_COMMAND("SOURce:DIGital:MODE?", scpi_cmd_sourceDigitalModeQ) \
     SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe", scpi_cmd_sourceDigitalFunctionShape) \

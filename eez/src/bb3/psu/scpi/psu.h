@@ -22,6 +22,7 @@
 
 #include <bb3/psu/scpi/params.h>
 #include <bb3/scpi/regs.h>
+#include <bb3/scpi/sequencing.h>
 
 namespace eez {
 namespace psu {
@@ -38,6 +39,9 @@ struct scpi_psu_t {
     char currentDirectory[MAX_PATH_LENGTH + 1];
     bool isBufferOverrun;
     uint32_t bufferOverrunTimeMs;
+
+    // one input at a time, see bb3/scpi/sequencing.h
+    eez::scpi::ContextLock contextLock;
 };
 
 void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *interface,
@@ -45,6 +49,9 @@ void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *
           int16_t error_queue_size);
 
 void input(scpi_t &scpi_context, const char *str, size_t size);
+
+// built-in SCPI commands (commands.h), terminated with SCPI_CMD_LIST_END
+const scpi_command_t *getBuiltinCommands();
 
 void emptyBuffer(scpi_t &context);
 void onBufferOverrun(scpi_t &context);

@@ -131,6 +131,7 @@ void boot() {
 #endif
     initHighPriorityMessageQueue();
     initLowPriorityMessageQueue();
+    initScpiMessageQueue();
 
     // INIT
     psu::init();
@@ -253,6 +254,7 @@ void boot() {
 
     startHighPriorityThread();
     startLowPriorityThread();
+    startScpiThread();
 
     scripting::initMessageQueue();
     scripting::startThread();

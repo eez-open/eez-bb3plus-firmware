@@ -141,6 +141,67 @@ struct DibCustomFieldsMetadata {
     AssetsPtr<const char> name;
 };
 
+////////////////////////////////////////////////////////////////////////////////
+// SCPI commands forwarded to the module, see BB3P_FIELD_TAG_SCPI_REQUEST in
+// bb3p-dib-module.h
+
+enum {
+    SCPI_PARAM_FLAG_OPTIONAL = 1 << 0,
+    SCPI_PARAM_FLAG_LIST = 1 << 1
+};
+
+enum {
+    SCPI_RESPONSE_ITEM_FLAG_LIST = 1 << 0
+};
+
+enum {
+    SCPI_COMMAND_FLAG_QUERY = 1 << 0
+};
+
+static const uint16_t SCPI_ENUM_INDEX_NONE = 0xFFFF;
+
+struct ScpiEnumMemberMetadata {
+    AssetsPtr<const char> name;
+    int32_t value;
+};
+
+struct ScpiEnumMetadata {
+    ListOfAssetsPtr<ScpiEnumMemberMetadata> members;
+};
+
+struct ScpiParamMetadata {
+    uint16_t wireTypeMask; // bit per BB3P_SCPI_WIRE_TYPE_..., more than one bit: any of them
+    uint16_t flags; // SCPI_PARAM_FLAG_...
+    uint16_t unit; // scpi_unit_t
+    uint16_t specialMask; // bit per scpi_special_number_t
+    uint16_t enumIndex; // index in scpiEnums or SCPI_ENUM_INDEX_NONE
+    uint16_t reserved;
+};
+
+struct ScpiResponseItemMetadata {
+    uint16_t wireTypeMask;
+    uint16_t flags; // SCPI_RESPONSE_ITEM_FLAG_...
+    uint16_t unit; // scpi_unit_t
+    uint16_t enumIndex;
+};
+
+struct ScpiAddressingMetadata {
+    uint8_t kind; // BB3P_SCPI_ADDRESSING_...
+    uint8_t index; // parameter or header suffix index, depends on kind
+    uint16_t reserved;
+};
+
+struct ScpiCommandMetadata {
+    AssetsPtr<const char> pattern; // libscpi pattern, '#' for header suffix
+    uint16_t flags; // SCPI_COMMAND_FLAG_...
+    uint16_t timeoutMs;
+    ScpiAddressingMetadata addressing;
+    ListOfAssetsPtr<ScpiParamMetadata> params;
+    ListOfAssetsPtr<ScpiResponseItemMetadata> response;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct Metadata {
     uint16_t version;
     uint16_t moduleType;
@@ -150,6 +211,9 @@ struct Metadata {
     AssetsPtr<const char> moduleBrand;
     ListOfAssetsPtr<DibChannelMetadata> channels;
     ListOfAssetsPtr<DibCustomFieldsMetadata> customFields;
+    uint32_t scpiMaxMessageSize;
+    ListOfAssetsPtr<ScpiCommandMetadata> scpiCommands; // index is command id on the wire
+    ListOfAssetsPtr<ScpiEnumMetadata> scpiEnums;
 };
 
 } // namespace dib_generic

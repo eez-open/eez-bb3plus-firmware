@@ -27,6 +27,7 @@
 
 #include <bb3/assets.h>
 #include <bb3/psu/event_queue.h>
+#include <bb3/scpi/registry.h>
 
 #include <bb3p-dib-module.h>
 
@@ -163,6 +164,9 @@ bool DibComm::reportTransmitResult(bool ok) {
             slotInError = true;
             psu::event_queue::pushEvent(psu::event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
             module->setTestResult(TEST_FAILED);
+            // module commands are not available while the slot is in error
+            eez::scpi::unregisterModuleCommands(module->slotIndex);
+            module->scpiTransport.cancel();
         }
         return false;
     }
@@ -402,6 +406,8 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             }
         } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
+        } else if (tag == BB3P_FIELD_TAG_SCPI_RESPONSE) {
+            module->scpiTransport.onResponseField(rxFrame + pos, length);
         } else if (tag >= BB3P_CUSTOM_FIELD_TAG_START) {
             module->onCustomFieldReceived(tag, rxFrame + pos, length);
         }

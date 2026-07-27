@@ -54,11 +54,19 @@
 
 #define MICROPY_MAKE_POINTER_CALLABLE(p) ((void*)((mp_uint_t)(p) | 1))
 
+// mp_int_t and mp_uint_t must be pointer size: 64-bit in the simulator and
+// on CM5 (with 32-bit types the bytecode constants are misaligned and the
+// pointers are truncated)
+#if defined(_WIN64)
+#define UINT_FMT "%llu"
+#define INT_FMT "%lld"
+#else
 #define UINT_FMT "%lu"
 #define INT_FMT "%ld"
+#endif
 
-typedef int32_t mp_int_t; // must be pointer size
-typedef uint32_t mp_uint_t; // must be pointer size
+typedef intptr_t mp_int_t; // must be pointer size
+typedef uintptr_t mp_uint_t; // must be pointer size
 typedef long mp_off_t;
 
 #define MP_PLAT_PRINT_STRN(str, len) ((void)mp_hal_stdout_tx_strn(str, len))

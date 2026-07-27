@@ -977,8 +977,16 @@ void doWriteDebuggerBuffer(const char *buffer, uint32_t length) {
 #endif // __EMSCRIPTEN__
 
 void oneIter() {
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+    // the sockets are polled in onIdle, when there is no message, so don't
+    // wait long for a message (it would delay every SCPI command)
+    static const uint32_t QUEUE_TIMEOUT_MS = 1;
+#else
+    static const uint32_t QUEUE_TIMEOUT_MS = 10;
+#endif
+
     ethernetMessageQueueObject obj;
-    if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, 10)) {
+    if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, QUEUE_TIMEOUT_MS)) {
         if (obj.type == QUEUE_MESSAGE_PUSH_EVENT) {
             mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.powerChannelIndex);
         } else if (obj.type == QUEUE_MESSAGE_NTP_STATE_TRANSITION) {

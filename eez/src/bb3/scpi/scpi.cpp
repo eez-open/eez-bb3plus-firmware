@@ -27,6 +27,7 @@
 #include <bb3/psu/ethernet_scpi.h>
 #endif
 #include <scpi/scpi.h>
+#include <bb3/scpi/sequencing.h>
 
 using namespace eez::psu;
 
@@ -65,13 +66,15 @@ void generateError(int error) {
     if (g_isBooted && !isLowPriorityThread()) {
         sendMessageToLowPriorityThread(THREAD_MESSAGE_GENERATE_ERROR, error);
     } else {
+        // the contexts can be executing a command in another thread, the
+        // error is pushed at their next input
         if (psu::serial::g_testResult == TEST_OK && psu::serial::isConnected()) {
-            SCPI_ErrorPush(&psu::serial::g_scpiContext, error);
+            eez::scpi::queueError(&psu::serial::g_scpiContext, (int16_t)error);
         }
 
 #if OPTION_ETHERNET
         if (psu::ethernet::g_testResult == TEST_OK && psu::ethernet::isConnected()) {
-            SCPI_ErrorPush(&psu::ethernet::g_scpiContext, error);
+            eez::scpi::queueError(&psu::ethernet::g_scpiContext, (int16_t)error);
         }
 #endif
 

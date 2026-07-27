@@ -28,6 +28,7 @@
 #include <bb3/system.h>
 
 #include <bb3/scpi/commands.h>
+#include <bb3/scpi/registry.h>
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/datetime.h>
@@ -46,6 +47,10 @@ SCPI_COMMANDS
 
 #define SCPI_COMMAND(P, C) { P, C },
 static const scpi_command_t scpi_commands[] = { SCPI_COMMANDS SCPI_CMD_LIST_END };
+
+const scpi_command_t *getBuiltinCommands() {
+    return scpi_commands;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -75,6 +80,9 @@ void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *
 
     scpi_context.user_context = &scpi_psu_context;
 
+    // command table with built-in and DIB module commands
+    eez::scpi::registerContext(&scpi_context);
+
     emptyBuffer(scpi_context);
 }
 
@@ -90,6 +98,9 @@ void onBufferOverrun(scpi_t &context) {
 }
 
 void input(scpi_t &context, const char *str, size_t size) {
+    // wait for the previous input of this context to finish
+    eez::scpi::ContextGuard contextGuard(&context);
+
     scpi_psu_t *psu_context = (scpi_psu_t *)context.user_context;
     if (psu_context->isBufferOverrun) {
         // wait for 500ms of idle input to declare buffer overrun finished
@@ -105,6 +116,12 @@ void input(scpi_t &context, const char *str, size_t size) {
 
     g_messageAvailable = false;
     g_stbQueryExecuted = false;
+
+    // use the latest command table if DIB module commands were changed
+    eez::scpi::beginInput(&context);
+
+    // errors generated since the last input (generateError)
+    eez::scpi::pushQueuedErrors(&context);
 
     int result = SCPI_Input(&context, str, (int)size);
     if (result == -1) {

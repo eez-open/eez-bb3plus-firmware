@@ -20,6 +20,8 @@
 
 #include <atomic>
 
+#include <eez/core/assets.h>
+
 #include "dib-bridge.h"
 
 namespace eez {

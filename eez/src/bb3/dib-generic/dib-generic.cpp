@@ -37,6 +37,7 @@
 #include <bb3/psu/trigger.h>
 
 #include <bb3/scpi/scpi.h>
+#include <bb3/scpi/registry.h>
 
 #include <bb3/gui/document.h>
 
@@ -210,8 +211,30 @@ void GenericModule::boot() {
 
         assets->reserved = slotIndex;
 
+        registerScpiCommands();
+
         eez::flow::start(assets);
     }
+}
+
+void GenericModule::registerScpiCommands() {
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    if (metadata->scpiCommands.count > 0) {
+        scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
+        eez::scpi::registerModuleCommands(slotIndex, metadata);
+    }
+}
+
+DibScpiTransport *getScpiTransport(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
+        return nullptr;
+    }
+    // module commands are registered only by GenericModule::boot
+    auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
+    if (!module || !module->assets || !module->comm.bridgeContext || module->comm.slotInError) {
+        return nullptr;
+    }
+    return &module->scpiTransport;
 }
 
 void GenericModule::resync() {
@@ -267,6 +290,9 @@ void GenericModule::tick() {
         // if communication fails again the slot is declared in error again
         comm.resync();
         setTestResult(TEST_OK);
+        if (assets) {
+            registerScpiCommands();
+        }
     }
 
     // exchange frames continuously, even without queued fields, so the
@@ -393,6 +419,8 @@ void GenericModule::queueFields() {
     for (uint32_t i = 0; i < numChannels; i++) {
         channels[i]->queueFields();
     }
+
+    scpiTransport.queueChunk(comm);
 
     if (!assets || !customFields || !customFieldsDirty) {
         return;

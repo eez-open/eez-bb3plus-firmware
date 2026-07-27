@@ -128,6 +128,12 @@ enum LowPriorityThreadMessage {
     THREAD_MESSAGE_AUTO_START_SCRIPT,
     THREAD_MESSAGE_AUTO_RECALL,
 
+    // runs the built-in SCPI command handlers (bb3/scpi/sequencing.h)
+    THREAD_MESSAGE_SCPI_RUN_BUILTIN,
+
+    // UART input in SCPI mode, handled in the SCPI thread
+    UART_SCPI_INPUT_AVAILABLE,
+
     // this must be at the end
     THREAD_MESSAGE_MODULE_SPECIFIC
 };
@@ -150,6 +156,13 @@ void startLowPriorityThread();
 bool isLowPriorityThreadAlive();
 bool isLowPriorityThread();
 
+// SCPI input (serial, Ethernet and UART) and the SCPI commands from scripting
+// and flow are executed in the SCPI thread: sendMessageToLowPriorityThread
+// sends these messages to the SCPI thread.
 void sendMessageToLowPriorityThread(LowPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
+
+void initScpiMessageQueue();
+void startScpiThread();
+bool isScpiThread();
 
 } // namespace eez

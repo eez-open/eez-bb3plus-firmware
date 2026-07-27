@@ -47,6 +47,7 @@
 #include <bb3/uart.h>
 #include <bb3/usb.h>
 #include <bb3/fs_driver.h>
+#include <bb3/scpi/sequencing.h>
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
@@ -134,6 +135,19 @@ EEZ_MESSAGE_QUEUE_DECLARE(lowPriority, {
 
 static bool g_shutingDown;
 static bool g_isLowPriorityThreadAlive;
+
+////////////////////////////////////////////////////////////////////////////////
+
+void scpiThreadMainLoop(void *);
+
+EEZ_THREAD_DECLARE(scpi, Normal, 16 * 1024);
+
+#define SCPI_THREAD_QUEUE_SIZE 50
+
+EEZ_MESSAGE_QUEUE_DECLARE(scpi, {
+	LowPriorityThreadMessage type;
+	uint32_t param;
+});
 
 char g_listFilePath[CH_MAX][MAX_PATH_LENGTH];
 bool g_screenshotGenerating;
@@ -350,6 +364,10 @@ void lowPriorityThreadOneIter() {
 
         else if (type == FLOW_FLUSH_TO_DEBUGGER_MESSAGE) {
             flow::flushToDebuggerMessage();
+        }
+
+        else if (type == THREAD_MESSAGE_SCPI_RUN_BUILTIN) {
+            eez::scpi::runPendingBuiltins();
         }
 
         else {
@@ -594,7 +612,86 @@ bool isLowPriorityThread() {
     return osThreadGetId() == g_lowPriorityTaskHandle;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// SCPI thread
+
+static bool isScpiThreadMessage(LowPriorityThreadMessage type) {
+#ifdef __EMSCRIPTEN__
+    // no threads, everything stays in the low priority thread
+    (void)type;
+    return false;
+#else
+    return
+        type < SERIAL_LAST_MESSAGE_TYPE ||
+        type == ETHERNET_CLIENT_CONNECTED ||
+        type == ETHERNET_CLIENT_DISCONNECTED ||
+        type == ETHERNET_INPUT_AVAILABLE ||
+        type == SCRIPTING_EXECUTE_SCPI ||
+        type == FLOW_EXECUTE_SCPI ||
+        type == UART_SCPI_INPUT_AVAILABLE;
+#endif
+}
+
+void initScpiMessageQueue() {
+#ifndef __EMSCRIPTEN__
+	EEZ_MESSAGE_QUEUE_CREATE(scpi, SCPI_THREAD_QUEUE_SIZE);
+#endif
+}
+
+void startScpiThread() {
+#ifndef __EMSCRIPTEN__
+	EEZ_THREAD_CREATE(scpi, scpiThreadMainLoop);
+#endif
+}
+
+bool isScpiThread() {
+    return osThreadGetId() == g_scpiTaskHandle;
+}
+
+void scpiThreadMainLoop(void *) {
+    using namespace psu;
+
+    g_scpiTaskHandle = osThreadGetId();
+
+    while (true) {
+        scpiMessageQueueObject obj;
+        if (!EEZ_MESSAGE_QUEUE_GET(scpi, obj, 100)) {
+            continue;
+        }
+
+        auto type = obj.type;
+        auto param = obj.param;
+
+
+        if (type < SERIAL_LAST_MESSAGE_TYPE) {
+            serial::onQueueMessage(type, param);
+        }
+#if OPTION_ETHERNET
+        else if (type < ETHERNET_LAST_MESSAGE_TYPE) {
+            ethernet::onQueueMessage(type, param);
+        }
+#endif
+        else if (type == SCRIPTING_EXECUTE_SCPI) {
+            scripting::onLowPriorityQueueMessage(type, param);
+        } else if (type == FLOW_EXECUTE_SCPI) {
+            flow::executeScpi();
+        } else if (type == UART_SCPI_INPUT_AVAILABLE) {
+            uart::onScpiInputAvailable();
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 void sendMessageToLowPriorityThread(LowPriorityThreadMessage messageType, uint32_t messageParam, uint32_t timeoutMillisec) {
+    if (isScpiThreadMessage(messageType) && g_scpiMessageQueueId) {
+        scpiMessageQueueObject obj;
+        obj.type = messageType;
+        obj.param = messageParam;
+        EEZ_MESSAGE_QUEUE_PUT(scpi, obj, timeoutMillisec);
+        return;
+    }
+
     if (!g_lowPriorityMessageQueueId) {
         return;
     }

@@ -20,6 +20,10 @@
 
 #include <stdio.h>
 
+#include <atomic>
+#include <mutex>
+#include <string>
+
 #include <bb3/firmware.h>
 #include <bb3/memory.h>
 #include <bb3/tasks.h>
@@ -220,6 +224,11 @@ static scpi_error_t g_errorQueueData[SCPI_PARSER_ERROR_QUEUE_SIZE + 1];
 
 scpi_t g_scpiContext;
 
+// SCPI input is executed in the SCPI thread (onScpiInputAvailable)
+static std::mutex g_scpiInputMutex;
+static std::string g_scpiInput;
+static std::atomic<bool> g_scpiInputPending(false);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void flushRxBuffer(uint16_t RxXferCount) {
@@ -240,6 +249,20 @@ static void flushRxBuffer(uint16_t RxXferCount) {
 
 void init() {
     g_inputBuffer.setBuffer(UART_BUFFER_MEMORY, UART_BUFFER_MEMORY_SIZE);
+}
+
+void onScpiInputAvailable() {
+	g_scpiInputPending = false;
+
+	std::string scpiInput;
+	{
+		std::lock_guard<std::mutex> lock(g_scpiInputMutex);
+		scpiInput.swap(g_scpiInput);
+	}
+
+	if (!scpiInput.empty()) {
+		input(g_scpiContext, scpiInput.data(), scpiInput.size());
+	}
 }
 
 void tick() {
@@ -273,9 +296,16 @@ void tick() {
 #endif
 
 		if (io_pins::g_uartMode == UART_MODE_SCPI) {
-			while (!g_inputBuffer.isEmpty()) {
-				auto ch = (char)g_inputBuffer.get();
-				input(g_scpiContext, &ch, 1);
+			if (!g_inputBuffer.isEmpty()) {
+				{
+					std::lock_guard<std::mutex> lock(g_scpiInputMutex);
+					while (!g_inputBuffer.isEmpty()) {
+						g_scpiInput += (char)g_inputBuffer.get();
+					}
+				}
+				if (!g_scpiInputPending.exchange(true)) {
+					sendMessageToLowPriorityThread(UART_SCPI_INPUT_AVAILABLE);
+				}
 			}
 		} else if (io_pins::g_uartMode == UART_MODE_BOOKMARK) {
 			static char bookmarkText[dlog_file::MAX_BOOKMARK_TEXT_LEN];

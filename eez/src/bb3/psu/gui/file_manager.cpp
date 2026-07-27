@@ -697,7 +697,7 @@ const char *getFileIcon(uint32_t fileIndex) {
     }
 
     if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-        return fileType == FILE_TYPE_APP ? "\x95" : "\x94";
+        return fileType == FILE_TYPE_APP ? "\u0095" : "\u0094";
     }
 
     if (fileType == FILE_TYPE_DIRECTORY) {

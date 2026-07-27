@@ -24,6 +24,7 @@
 
 #include "dib-comm.h"
 #include "dib-metadata.h"
+#include "dib-scpi.h"
 
 namespace eez {
 namespace dib_generic {
@@ -41,6 +42,9 @@ struct GenericModule : public Module {
     friend Module *createModule(uint16_t moduleType);
 
     DibComm comm;
+
+    // SCPI commands forwarded to the module (bb3/scpi/dispatch.cpp)
+    DibScpiTransport scpiTransport;
 
     Assets *assets;
 
@@ -73,6 +77,7 @@ public:
     // Queues channel field (tag, length, channel index, value) for sending to
     // the module. Length covers channel index and value.
     void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength);
+    void registerScpiCommands();
     void onPowerDown() override;
     void writeUnsavedData() override;
     int getSlotView() override;
@@ -342,6 +347,10 @@ public:
 
 Value getDibField(uint32_t dibFieldId);
 void setDibField(uint32_t dibFieldId, const Value &sourceValue);
+
+// Transport for the SCPI commands forwarded to the module in the slot,
+// nullptr if the module can't receive them now (no module, slot in error).
+DibScpiTransport *getScpiTransport(int slotIndex);
 
 } // namespace dib_generic
 } // namespace eez

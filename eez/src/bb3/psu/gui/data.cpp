@@ -268,12 +268,12 @@ EnumItem g_enumDefinition_USER_SWITCH_ACTION[] = {
 };
 
 EnumItem g_enumDefinition_FILE_MANAGER_SORT_BY[] = {
-	{ SORT_FILES_BY_NAME_ASC,  "\xaa Name" },
-    { SORT_FILES_BY_NAME_DESC, "\xab Name" },
-    { SORT_FILES_BY_SIZE_ASC,  "\xac Size" },
-    { SORT_FILES_BY_SIZE_DESC, "\xad Size" },
-    { SORT_FILES_BY_TIME_ASC,  "\xae Time" },
-    { SORT_FILES_BY_TIME_DESC, "\xaf Time" },
+	{ SORT_FILES_BY_NAME_ASC,  "\u00AA Name" },
+    { SORT_FILES_BY_NAME_DESC, "\u00AB Name" },
+    { SORT_FILES_BY_SIZE_ASC,  "\u00AC Size" },
+    { SORT_FILES_BY_SIZE_DESC, "\u00AD Size" },
+    { SORT_FILES_BY_TIME_ASC,  "\u00AE Time" },
+    { SORT_FILES_BY_TIME_DESC, "\u00AF Time" },
     { 0, 0 }
 };
 
@@ -1122,7 +1122,7 @@ void CHANNEL_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
     channel_dispatcher::getChannelAddressFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
     if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\xA2 %s", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}));
+        snprintf(text, count, "\u00A2 %s", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}));
     } else {
         snprintf(text, count, "%s", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}));
     }
@@ -1140,7 +1140,7 @@ void CHANNEL_SHORT_TITLE_value_to_text(const Value &value, char *text, int count
     int slotIndex, subchannelIndex;
     channel_dispatcher::getChannelAddressFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
     if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\xA2");
+        snprintf(text, count, "\u00A2");
     } else {
         snprintf(text, count, "#%d", value.getInt() + 1);
     }
@@ -1176,7 +1176,7 @@ void CHANNEL_LONG_TITLE_value_to_text(const Value &value, char *text, int count)
     auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
     auto channelParams = channel_dispatcher::getChannelParams(ChannelAddress{slotIndex, subchannelIndex});
     if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\xA2 %s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}),
+        snprintf(text, count, "\u00A2 %s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}),
             (int)floor(channelParams->U_MAX), (int)floor(channelParams->I_MAX),
             (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     } else {
@@ -1586,7 +1586,7 @@ bool compare_ZOOM_value(const Value &a, const Value &b) {
 }
 
 void ZOOM_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "\xb8 x%d", value.getInt());
+    snprintf(text, count, "\u00B8 x%d", value.getInt());
 }
 
 const char *ZOOM_value_type_name(const Value &value) {
