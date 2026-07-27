@@ -1,5 +1,7 @@
 #include "mio168.h"
 
+#include "dib_scpi.h"
+
 extern TIM_HandleTypeDef htim4;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -59,6 +61,8 @@ void mio168_init(void) {
     	HAL_Delay(1);
     }
 
+    dib_scpi_init();
+
     spi_init();
 
     adc_set_range(0, 0);
@@ -74,10 +78,11 @@ void mio168_tick(void) {
 
     update_measurements();
 
+    // execute the SCPI command received from BB3+, the response is sent in
+    // the next frame
+    dib_scpi_poll();
+
     spi_tick();
 
     usb_tick();
-
-    // blink DOUT
-    write_dout(HAL_GetTick() % 1000 < 500 ? 0xFF : 0x00);
 }

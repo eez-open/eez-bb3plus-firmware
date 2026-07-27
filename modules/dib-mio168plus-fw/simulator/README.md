@@ -12,6 +12,7 @@ firmware is reused unchanged, and the hardware is not emulated:
 |--------------------------------------|------------------------------------------------------|
 | `protocol.c` - frame parsing/building | `adc_set_range`, `adc_get_range`, `read_din`, `ainN_value` (made up values) |
 | `assets.c` - module assets           | SPI frame exchange (`transmit` = one frame)          |
+| `scpi.c`, `dib_scpi.c` - SCPI commands | `write_dout`, `get_dout` (DOUT state in memory)      |
 
 `mio168.c`, `spi.c`, `usb.c` and the drivers depend on the STM32 HAL, so they
 are not compiled. `mio168.h` skips `main.h` when `MIO168_SIMULATOR` is defined.

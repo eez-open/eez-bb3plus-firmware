@@ -107,6 +107,10 @@ bool adc_set_average_size(uint8_t channel, uint32_t size) {
     return true;
 }
 
+uint32_t adc_get_average_size(uint8_t channel) {
+    return channel < NUM_CHANNELS ? ain_average[channel].size : 0;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Ranges, see the table at the top. Full scale of each range is assumed to be
 // mapped by AFE to the ADC full scale (+-VREF / PGA_GAIN), values are not
@@ -251,6 +255,10 @@ bool adc_set_range(uint8_t channel, uint8_t range) {
 
 uint8_t adc_get_range(uint8_t channel) {
     return channel < NUM_CHANNELS ? channel_range[channel] : RANGE_NOT_SET;
+}
+
+uint8_t adc_get_num_ranges(uint8_t channel) {
+    return channel < NUM_CHANNELS ? channel_ranges[channel].num_ranges : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

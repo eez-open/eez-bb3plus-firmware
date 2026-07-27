@@ -41,6 +41,16 @@
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
           "fileName": "assets.c",
           "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+        },
+        {
+          "objID": "f5ee81f1-e1de-4d49-839e-e6c894587bb6",
+          "fileName": "dib_scpi.h",
+          "template": "#ifndef DIB_SCPI_H\n#define DIB_SCPI_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio DIB_SCPI_DECL}\n\n#endif // DIB_SCPI_H\n"
+        },
+        {
+          "objID": "38b282be-1f0e-46d3-9b4d-556fde7aed4d",
+          "fileName": "dib_scpi.c",
+          "template": "#include \"dib_scpi.h\"\n\n//${eez-studio DIB_SCPI_DEF}\n"
         }
       ],
       "destinationFolder": ".",
@@ -2521,7 +2531,32 @@
     "moduleType": "9999",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "channels": [],
+    "channels": [
+      {
+        "objID": "6541bd85-7845-4110-a363-a673466e5bac",
+        "type": "DigitalInput"
+      },
+      {
+        "objID": "5e8a9aad-0993-438c-8b97-367a7b8c20d5",
+        "type": "DigitalOutput"
+      },
+      {
+        "objID": "315b2982-c38c-4ae0-b6e1-b834c99caba5",
+        "type": "AnalogInput"
+      },
+      {
+        "objID": "84c08e55-45dc-4b0f-8ad2-6857ebd2614a",
+        "type": "AnalogInput"
+      },
+      {
+        "objID": "ea660eaa-d7bb-426c-9eef-10fe53e304e4",
+        "type": "AnalogInput"
+      },
+      {
+        "objID": "1c5b4a67-ca0c-4e00-9161-6e933c48239c",
+        "type": "AnalogInput"
+      }
+    ],
     "moduleDataItems": [
       {
         "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
@@ -2541,7 +2576,8 @@
         "type": "float",
         "direction": "input"
       }
-    ]
+    ],
+    "scpiMaxMessageSize": 1024
   },
   "bitmaps": [],
   "colors": [
@@ -2651,5 +2687,467 @@
       "name": "drop_down_list_active_background"
     }
   ],
-  "themes": []
+  "themes": [],
+  "scpi": {
+    "objID": "22a1cb66-463a-4503-a8f4-0083b4a20f17",
+    "subsystems": [
+      {
+        "objID": "ccab043a-7c73-43fb-aa61-6af33e135ed6",
+        "name": "Digital I/O",
+        "commands": [
+          {
+            "objID": "8f55b06e-ac04-4503-9863-9288214f74b1",
+            "name": "MEASure:DIGital[:BYTE]?",
+            "description": "Reads all eight digital inputs (bit 0 is DIN1).",
+            "parameters": [
+              {
+                "objID": "48173921-970a-4605-b9bb-d4e431058590",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "b52e0018-5c10-45a8-bdc1-236cc5c5b4e0",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "30e48df8-5cc9-45da-b0ae-a52144ac740a",
+              "type": [
+                {
+                  "objID": "bb048f61-50d3-4b39-a2f7-533d339e8219",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "c4f1fdcc-2f86-498e-bd10-c3a0c07a7ad0",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "b2450e9d-538c-4a5e-9771-132bba4adab8",
+            "name": "SOURce:DIGital:DATA[:BYTE]",
+            "description": "Sets all eight digital outputs (bit 0 is DOUT1) of the selected channel.",
+            "parameters": [
+              {
+                "objID": "227d7385-fd1d-449b-b49e-63953dac363d",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "ee6f58e8-f787-444e-a07e-a256b116bfb9",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "3680b6ff-ce5b-4af6-8fc4-ecb828ee80ea",
+              "type": []
+            },
+            "addressing": {
+              "objID": "13eabe8a-dc6c-4b9c-af33-9ea8931a6add",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a845f9c2-a0cc-4139-b7ca-d4603b828956",
+            "name": "SOURce:DIGital:DATA[:BYTE]?",
+            "description": "Returns the digital outputs of the selected channel.",
+            "parameters": [],
+            "response": {
+              "objID": "b802267b-ad9a-45b3-9f2e-0375691cecd1",
+              "type": [
+                {
+                  "objID": "478db51c-71f9-4c39-928f-8d2c27d9bb0a",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "d7897811-5104-4b77-9b10-ea347b83b15c",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
+        "objID": "0861534a-3a2e-4fee-be5e-e921f410836d",
+        "name": "Analog input",
+        "commands": [
+          {
+            "objID": "5513905a-12b4-485b-8f56-6ac70ce6ce5d",
+            "name": "MEASure[:SCALar][:VOLTage][:DC]?",
+            "description": "Measured voltage of each voltage input (AIN1, AIN3) in the channel list.",
+            "parameters": [
+              {
+                "objID": "b8eccb58-2da2-4b3a-9567-97a2f3690919",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "a13ffe35-231a-460e-be38-8ff878e5d00d",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "90c29237-1fc3-4882-b359-db32acafe5c7",
+              "type": [
+                {
+                  "objID": "3def34e9-e830-4673-aaf4-bbe04207b18e",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "68565a69-3050-4ebf-94d2-66ebcca8da8d",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "02cbffdd-ab62-4287-b890-4e60e658d577",
+            "name": "MEASure[:SCALar]:CURRent[:DC]?",
+            "description": "Measured current of each current input (AIN2, AIN4) in the channel list.",
+            "parameters": [
+              {
+                "objID": "f36dad32-1b72-4d15-a87a-e3c346fe98a0",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "90bc16ca-5723-4fde-b81f-9519e54db39a",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "211831cf-edef-4c98-8c57-48763acc1ad8",
+              "type": [
+                {
+                  "objID": "19d954a1-22b6-4c73-98ed-6b8ad0ce2d00",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper",
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "4abff444-0715-40ae-b19a-1a73915c1758",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "572bc932-7f36-4f17-8c52-73534320a3d0",
+            "name": "SENSe:FUNCtion[:ON]",
+            "description": "Measurement function. It is fixed for each input (AIN1, AIN3: VOLTage, AIN2, AIN4: CURRent), so only that function is accepted.",
+            "parameters": [
+              {
+                "objID": "94ea0ee1-fccf-45c1-b886-d0136ebc1499",
+                "name": "function",
+                "type": [
+                  {
+                    "objID": "cc2177d7-83a3-4ccd-a457-725fa4338022",
+                    "type": "discrete",
+                    "enumeration": "SenseFunction"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "f08e956c-da56-4d8f-9101-0b6e04c7c2e8",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "8c9b0848-c562-4ca4-9fc0-b23c37399fc5",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "4f9e804f-a4c1-4d04-a314-f999436de5db",
+              "type": []
+            },
+            "addressing": {
+              "objID": "1d3083c3-2877-4006-a2e0-03a3092e8bb8",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "3ca19aa2-067c-4732-99f0-58fdf31b2cd1",
+            "name": "SENSe:FUNCtion[:ON]?",
+            "description": "Measurement function of the input.",
+            "parameters": [
+              {
+                "objID": "384ea7d7-5404-473b-b1ef-4e65bc494712",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "78e7a93a-e0d5-4f2d-a242-371cd274f94a",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "e2b5d7ef-b6af-4f3f-970f-e52a24dce914",
+              "type": [
+                {
+                  "objID": "aba96e5a-11c4-4d77-8eaf-440d97afa6c8",
+                  "type": "discrete",
+                  "enumeration": "SenseFunction"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "1f218dc1-d7d6-4c4e-b84e-b5ab4e62c183",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "d25c5b6c-be3b-4bf0-ab53-914af0e88fca",
+            "name": "SENSe:VOLTage[:DC]:RANGe",
+            "description": "Range of the voltage input: AIN1 0: +-50 V, 1: +-450 V; AIN3 0: +-2.4 V, 1: +-48 V, 2: +-240 V.",
+            "parameters": [
+              {
+                "objID": "b9d364c6-126f-48ca-9fff-c03a8031e6d3",
+                "name": "range",
+                "type": [
+                  {
+                    "objID": "cb893d1f-b786-4c3e-a841-82c4d7af1473",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "788bebaa-46d5-48f9-93cd-5f5ce76b0464",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "54323de3-3123-4467-9c4c-69bd0133b823",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "0e443a17-6669-4aaa-b8d9-7f05eeb4ab9a",
+              "type": []
+            },
+            "addressing": {
+              "objID": "5e573cdd-dfe2-40ee-86ae-3bfd6cee0439",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "8b23fcb7-9b75-4030-a03a-ae4fb5787c4f",
+            "name": "SENSe:VOLTage[:DC]:RANGe?",
+            "description": "Range of the voltage input.",
+            "parameters": [
+              {
+                "objID": "e4c47744-b1fc-40cd-afe7-e91438a57977",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "7463b849-a913-4381-9116-edd4ace26b32",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "c39a0752-1947-4022-8279-3aa065123e9d",
+              "type": [
+                {
+                  "objID": "ac67e06a-76f7-4d46-a0f6-553d84460d43",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "ebb07da9-825c-48c4-b204-67d36f2efd3d",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "9d87b751-d139-4396-97a3-bcb8116fe29a",
+            "name": "SENSe:CURRent[:DC]:RANGe",
+            "description": "Range of the current input: AIN2 0: +-1 A, 1: +-5 A; AIN4 0: +-24 mA, 1: +-1 A, 2: +-5 A.",
+            "parameters": [
+              {
+                "objID": "5531fe03-8c3b-4f2d-976a-ac5f330ec2ea",
+                "name": "range",
+                "type": [
+                  {
+                    "objID": "7c886668-c237-422f-b0b9-4e9f5598e50c",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "faed8823-e8ae-4a30-bff5-9165ad628952",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "025a0d02-40ce-475c-8d01-e6ea3a94d3a8",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "34b4e42f-bb35-46a7-9e0d-60bce21001f8",
+              "type": []
+            },
+            "addressing": {
+              "objID": "7ba54cbb-35aa-47fd-b859-65fddf320503",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "fce27107-8eba-4b6e-8f75-1e7811babea0",
+            "name": "SENSe:CURRent[:DC]:RANGe?",
+            "description": "Range of the current input.",
+            "parameters": [
+              {
+                "objID": "f09daa1d-70a5-4595-88e0-643e60c5e07e",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "f4fb8a47-2d22-4169-822f-47938f7260e1",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "2ccd9225-fc9c-4337-940c-c377ced4a573",
+              "type": [
+                {
+                  "objID": "6999c755-5846-416f-a559-20a0911d94ed",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "327c5379-e0c8-4d7a-93ae-f2a3568845c9",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "6f954e9f-03db-4c3f-922e-51120012ec0a",
+            "name": "SENSe:AVERage:COUNt",
+            "description": "Number of ADC samples in the moving average of the input (1 - 64, 1 means no averaging).",
+            "parameters": [
+              {
+                "objID": "a8ce7ee7-361a-4ddb-b6f0-85b066cc0bc5",
+                "name": "count",
+                "type": [
+                  {
+                    "objID": "9bb86e02-0e26-4627-9f7a-387bacf29d90",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "d4a94fcb-a4d2-40fa-bd69-c966f1dc7c72",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "a380848e-913f-4915-a59d-03befa34d817",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "2607f7e1-1403-4c8a-9175-d556e0914e55",
+              "type": []
+            },
+            "addressing": {
+              "objID": "ff43c39b-1dbb-435e-a121-9f5125a81f41",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "81b42017-31dd-4b12-9d13-2bcc2f41e086",
+            "name": "SENSe:AVERage:COUNt?",
+            "description": "Number of ADC samples in the moving average of the input.",
+            "parameters": [
+              {
+                "objID": "bf59a010-6d72-4c47-9cc8-49326a680c8d",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "48a70a40-d4a5-4c00-a1a3-62a748867eb2",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "4bc050bd-d126-47d5-8211-bc16b833363a",
+              "type": [
+                {
+                  "objID": "7b2fa28b-f243-46e9-9a03-02f59f88e011",
+                  "type": "nr1"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "bb4485ee-7a35-4d1a-a2c0-f854751cba20",
+              "kind": "auto"
+            }
+          }
+        ]
+      }
+    ],
+    "enums": [
+      {
+        "objID": "f61d3751-0fb8-4307-9ebd-27210b5d16c8",
+        "name": "SenseFunction",
+        "members": [
+          {
+            "objID": "878dd530-6e3c-40b6-be2a-3991ad27682c",
+            "name": "VOLTage",
+            "value": "0"
+          },
+          {
+            "objID": "f4e41e65-0060-485a-a994-9857fcec2854",
+            "name": "CURRent",
+            "value": "1"
+          }
+        ]
+      }
+    ]
+  }
 }

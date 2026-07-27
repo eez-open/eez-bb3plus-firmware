@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "assets.h"
+#include "dib_scpi.h"
 
 #define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
@@ -30,7 +31,9 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
             break;
         }
 
-        if (tag == BB3P_FIELD_TAG_ASSETS) {
+        if (dib_scpi_on_field(tag, frame + pos, length)) {
+            // SCPI request chunk, executed in dib_scpi_poll()
+        } else if (tag == BB3P_FIELD_TAG_ASSETS) {
             // Assets request, the assets are sent over the same link starting
             // in the next frame. (Re)start from the beginning even if already
             // sending.
@@ -146,6 +149,9 @@ uint32_t build_frame(mio168_link_t *link, uint8_t *frame, uint32_t frame_size) {
     if (link->assets_sending) {
         put_assets(&writer, link);
     } else {
+        // SCPI response before the state fields, which are sent in every
+        // frame anyway
+        writer.pos += dib_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
         put_state(&writer, link);
     }
     return writer.pos;

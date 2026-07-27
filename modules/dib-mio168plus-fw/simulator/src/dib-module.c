@@ -25,6 +25,7 @@ response to the assets request frame.
 #endif
 
 #include "../../Core/Src/mio168/mio168.h"
+#include "../../Core/Src/mio168/dib_scpi.h"
 
 // BB3+ has its own MIO168 module with type 168, so the simulated one gets a
 // different type.
@@ -68,6 +69,7 @@ float ain4_value;
 
 static uint8_t channel_range[NUM_CHANNELS] = { RANGE_NOT_SET, RANGE_NOT_SET, RANGE_NOT_SET, RANGE_NOT_SET };
 static uint8_t din_state;
+static uint8_t dout_state;
 
 bool adc_set_range(uint8_t channel, uint8_t range) {
     if (channel >= NUM_CHANNELS || range >= 4 || full_scale[channel][range] == 0) {
@@ -81,9 +83,44 @@ uint8_t adc_get_range(uint8_t channel) {
     return channel < NUM_CHANNELS ? channel_range[channel] : RANGE_NOT_SET;
 }
 
+uint8_t adc_get_num_ranges(uint8_t channel) {
+    uint8_t n = 0;
+    if (channel < NUM_CHANNELS) {
+        while (n < 4 && full_scale[channel][n] != 0) {
+            n++;
+        }
+    }
+    return n;
+}
+
+// the simulated inputs are not averaged, only the window size is stored
+static uint32_t average_size[NUM_CHANNELS] = { 16, 16, 16, 16 };
+
+bool adc_set_average_size(uint8_t channel, uint32_t size) {
+    if (channel >= NUM_CHANNELS || size < 1 || size > ADC_MOVING_AVERAGE_MAX_SIZE) {
+        return false;
+    }
+    average_size[channel] = size;
+    return true;
+}
+
+uint32_t adc_get_average_size(uint8_t channel) {
+    return channel < NUM_CHANNELS ? average_size[channel] : 0;
+}
+
 bool read_din(uint8_t *state) {
     *state = din_state;
     return true;
+}
+
+// replaces dout.c
+bool write_dout(uint8_t state) {
+    dout_state = state;
+    return true;
+}
+
+uint8_t get_dout(void) {
+    return dout_state;
 }
 
 // Made up inputs: AINx is a sine wave of 0.2 * x Hz with the amplitude of a
@@ -124,6 +161,7 @@ static void *create_module_context(void) {
     }
 
     // same as in mio168_init()
+    dib_scpi_init();
     for (uint8_t channel = 0; channel < NUM_CHANNELS; channel++) {
         adc_set_range(channel, 0);
     }
@@ -158,6 +196,9 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     memcpy(out_data, module_context->tx_frame, (size_t)data_length);
 
     on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
+
+    // same as in mio168_tick(), the response goes in the next frame
+    dib_scpi_poll();
 
     // build the frame for the next exchange, the rest of the frame after the
     // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c

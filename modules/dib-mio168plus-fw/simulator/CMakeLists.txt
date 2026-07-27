@@ -13,6 +13,8 @@ add_library(${PROJECT_NAME} SHARED
     src/dib-module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/assets.c
+    ${FW_DIR}/scpi.c
+    ${FW_DIR}/dib_scpi.c
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR)
