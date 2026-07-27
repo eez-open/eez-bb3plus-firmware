@@ -21,6 +21,97 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_DIB_SYNC_ACK 3 /* uint32_t, sequence number from DIB_SYNC */
 
 /*
+    SCPI command forwarded by BB3+ to the module and its response. These are
+    module fields, i.e. channel index is not sent. The command definitions
+    (patterns, parameters, response) are in the module metadata (assets).
+
+    Message (request or response body) can be larger than the frame, so it is
+    sent in one or more chunks, each chunk is one field:
+        u16 request_id
+        u8  chunk_flags   BB3P_SCPI_CHUNK_FIRST | BB3P_SCPI_CHUNK_LAST
+        u8  reserved
+        u32 total_length  length of the whole message body
+        u32 offset        offset of this chunk in the message body
+        u8  data[]        chunk of the message body
+
+    Request body:
+        u16 command_id    index in the module metadata scpiCommands
+        u8  local_channel module channel index, BB3P_SCPI_NO_CHANNEL if none
+        u8  num_suffixes  header suffixes not used for addressing
+        i32 suffixes[num_suffixes]
+        u8  num_params
+        params[num_params]
+
+    Response body:
+        u8  num_errors
+        i16 errors[num_errors]   SCPI error codes, pushed in this order
+        u16 num_items
+        items[num_items]
+
+    Each param and item is: u8 wire type (BB3P_SCPI_WIRE_TYPE_...) + value:
+        NONE          no value, optional parameter not given
+        INT32         i32
+        NUMBER        u8 special (BB3P_SCPI_NUMBER_...), f64 value in base unit
+        BOOL          u8
+        CHOICE        i32 enum member value
+        STRING, RAW   u16 length + bytes (not NUL terminated)
+        BLOCK         u32 length + bytes
+        CHANNEL_LIST  u8 count + count x u8 module channel index
+        LIST          u16 count + count x (u8 wire type + value), params only
+
+    BB3+ translates the addressing of the command into module channel indexes:
+    with POWER_CHANNEL_PARAM addressing that parameter is sent as NONE and the
+    channel is in local_channel, with POWER_CHANNEL_SUFFIX and SLOT_SUFFIX
+    addressing that suffix is not sent, with SELECTED addressing the selected
+    channel is in local_channel, and a CHANNEL_LIST parameter contains module
+    channel indexes.
+
+    All values are little endian. BB3+ sends one request per module at a time
+    and waits for the response, so module needs only one request and one
+    response buffer (scpiMaxMessageSize from the metadata).
+*/
+#define BB3P_FIELD_TAG_SCPI_REQUEST  4
+#define BB3P_FIELD_TAG_SCPI_RESPONSE 5
+
+#define BB3P_SCPI_CHUNK_HEADER_SIZE 12
+#define BB3P_SCPI_CHUNK_FIRST (1U << 0)
+#define BB3P_SCPI_CHUNK_LAST  (1U << 1)
+
+#define BB3P_SCPI_NO_CHANNEL 0xFF
+
+#define BB3P_SCPI_WIRE_TYPE_NONE         0
+#define BB3P_SCPI_WIRE_TYPE_INT32        1
+#define BB3P_SCPI_WIRE_TYPE_NUMBER       2
+#define BB3P_SCPI_WIRE_TYPE_BOOL         3
+#define BB3P_SCPI_WIRE_TYPE_CHOICE       4
+#define BB3P_SCPI_WIRE_TYPE_STRING       5
+#define BB3P_SCPI_WIRE_TYPE_BLOCK        6
+#define BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST 7
+#define BB3P_SCPI_WIRE_TYPE_RAW          8
+#define BB3P_SCPI_WIRE_TYPE_LIST         9
+
+/* same values as scpi_special_number_t in libscpi */
+#define BB3P_SCPI_NUMBER_VALUE 0
+#define BB3P_SCPI_NUMBER_MIN   1
+#define BB3P_SCPI_NUMBER_MAX   2
+#define BB3P_SCPI_NUMBER_DEF   3
+#define BB3P_SCPI_NUMBER_UP    4
+#define BB3P_SCPI_NUMBER_DOWN  5
+#define BB3P_SCPI_NUMBER_NAN   6
+#define BB3P_SCPI_NUMBER_INF   7
+#define BB3P_SCPI_NUMBER_NINF  8
+#define BB3P_SCPI_NUMBER_AUTO  9
+
+/* SCPI command addressing kinds, see ScpiAddressingMetadata */
+#define BB3P_SCPI_ADDRESSING_BB3                  0
+#define BB3P_SCPI_ADDRESSING_CHANNEL_LIST_PARAM   1
+#define BB3P_SCPI_ADDRESSING_POWER_CHANNEL_PARAM  2
+#define BB3P_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX 3
+#define BB3P_SCPI_ADDRESSING_SLOT_SUFFIX          4
+#define BB3P_SCPI_ADDRESSING_SELECTED             5
+#define BB3P_SCPI_ADDRESSING_MODULE               6
+
+/*
     Power channel fields.
     When sending channel fields, channel index (u8) is sent after field tag and before field value.
 */
