@@ -72,7 +72,6 @@ void resetChannelList(ChannelAddress channelAddress);
 void executionStartList(ChannelAddress channelAddress);
 int maxListsSize(ChannelAddress channelAddress);
 bool setListValue(ChannelAddress channelAddress, int16_t it, int *err);
-bool isListActive(ChannelAddress channelAddress);
 bool getCurrentDwellTime(ChannelAddress channelAddress, int32_t &remaining, uint32_t &total);
 const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex);
 bool isRouteOpen(ChannelAddress channelAddress, int *err);
@@ -183,8 +182,6 @@ void setVoltageInPsuThread(int powerChannelIndex);
 void setCurrentInPsuThread(int powerChannelIndex);
 void setVoltageLimitInPsuThread(int powerChannelIndex);
 void setCurrentLimitInPsuThread(int powerChannelIndex);
-bool getSourcePwmState(ChannelAddress channelAddress, bool &enabled, int *err);
-bool setSourcePwmState(ChannelAddress channelAddress, bool enabled, int *err);
 int getPowerChannelIndex(ChannelAddress channelAddress);
 const ChannelParams *getChannelParams(ChannelAddress channelAddress);
 bool isRemoteProgrammingEnabled(ChannelAddress channelAddress);
@@ -242,10 +239,8 @@ uint8_t getChannelColor(ChannelAddress channelAddress);
 eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
 void getPowerStepValues(ChannelAddress channelAddress, StepValues *stepValues);
 void setPowerEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode);
-void resetChannelHistory(ChannelAddress channelAddress);
 uint32_t getCurrentHistoryValuePosition(ChannelAddress channelAddress);
 void setChannelOperBits(ChannelAddress channelAddress, int bitMask, bool on);
-void setChannelQuesBits(ChannelAddress channelAddress, int bitMask, bool on);
 
 #ifdef EEZ_PLATFORM_SIMULATOR
 bool getLoadEnabled(ChannelAddress channelAddress);
@@ -266,28 +261,14 @@ bool getDigitalInputData(ChannelAddress channelAddress, uint8_t &data, int *err)
 #ifdef EEZ_PLATFORM_SIMULATOR
 bool setDigitalInputData(ChannelAddress channelAddress, uint8_t data, int *err);
 #endif
-bool getDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t &range, int *err);
-bool setDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t range, int *err);
-bool getDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t &speed, int *err);
-bool setDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t speed, int *err);
-bool getDigitalOutputData(ChannelAddress channelAddress, uint8_t &data, int *err);
-bool setDigitalOutputData(ChannelAddress channelAddress, uint8_t data, int *err);
 bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err);
 bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err);
-bool getSourceCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err);
-bool setSourceCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err);
-bool getSourceVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err);
-bool setSourceVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err);
 bool getMeasureMode(ChannelAddress channelAddress, MeasureMode &mode, int *err);
 bool setMeasureMode(ChannelAddress channelAddress, MeasureMode mode, int *err);
 bool getMeasureCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err);
 bool setMeasureCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err);
 bool getMeasureVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err);
 bool setMeasureVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err);
-bool getMeasureNPLC(ChannelAddress channelAddress, float &nplc, int *err);
-bool setMeasureNPLC(ChannelAddress channelAddress, float nplc, int *err);
-bool getMeasureAperture(ChannelAddress channelAddress, float &aperture, int *err);
-bool setMeasureAperture(ChannelAddress channelAddress, float aperture, int *err);
 bool getCurrent(ChannelAddress channelAddress, float &value, int *err);
 bool setCurrent(ChannelAddress channelAddress, float value, int *err);
 void getCurrentStepValues(ChannelAddress channelAddress, StepValues *stepValues, bool calibrationMode);
@@ -331,10 +312,6 @@ void setVoltageEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMod
 float getVoltageResolution(ChannelAddress channelAddress);  // MIO168 and SMX46
 float getVoltageMinValue(ChannelAddress channelAddress);  // MIO168 and SMX46
 float getVoltageMaxValue(ChannelAddress channelAddress);  // MIO168 and SMX46
-bool getSourcePwmFrequency(ChannelAddress channelAddress, float &frequency, int *err);  // DCM224 and MIO168
-bool setSourcePwmFrequency(ChannelAddress channelAddress, float frequency, int *err);  // DCM224 and MIO168
-bool getSourcePwmDuty(ChannelAddress channelAddress, float &duty, int *err);  // DCM224 and MIO168
-bool setSourcePwmDuty(ChannelAddress channelAddress, float duty, int *err);  // DCM224 and MIO168
 bool isOutputEnabled(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405 and MIO168
 bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err);
 bool isVoltageCalibrationExists(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168 and SMX46
@@ -366,7 +343,6 @@ FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress ch
 // Calibration (per subchannel).
 ////////////////////////////////////////////////////////////////////////////////
 
-bool loadChannelCalibration(ChannelAddress channelAddress, int *err);
 bool saveChannelCalibration(ChannelAddress channelAddress, int *err);
 void enableVoltageCalibration(ChannelAddress channelAddress, bool enable);
 void enableCurrentCalibration(ChannelAddress channelAddress, bool enable);
@@ -466,10 +442,7 @@ uint32_t getIdw2(int slotIndex);
 uint8_t getFirmwareMajorVersion(int slotIndex);
 uint8_t getFirmwareMinorVersion(int slotIndex);
 bool isFirmwareVersionAcquired(int slotIndex);
-void setFirmwareVersionAcquired(int slotIndex, bool value);
 bool isFirmwareBasedModule(int slotIndex);
-void setFirmwareMajorVersion(int slotIndex, uint8_t value);
-void setFirmwareMinorVersion(int slotIndex, uint8_t value);
 void resetProfileToDefaults(int slotIndex, uint8_t *buffer);
 void getProfileParameters(int slotIndex, uint8_t *buffer);
 void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int recallOptions);

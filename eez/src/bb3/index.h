@@ -270,23 +270,8 @@ struct Module {
     virtual bool setDigitalInputData(int subchannelIndex, uint8_t data, int *err);
 #endif
 
-    virtual bool getDigitalInputRange(int subchannelIndex, uint8_t pin, uint8_t &range, int *err);
-    virtual bool setDigitalInputRange(int subchannelIndex, uint8_t pin, uint8_t range, int *err);
-
-    virtual bool getDigitalInputSpeed(int subchannelIndex, uint8_t pin, uint8_t &speed, int *err);
-    virtual bool setDigitalInputSpeed(int subchannelIndex, uint8_t pin, uint8_t speed, int *err);
-
-    virtual bool getDigitalOutputData(int subchannelIndex, uint8_t &data, int *err);
-    virtual bool setDigitalOutputData(int subchannelIndex, uint8_t data, int *err);
-
     virtual bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err);
     virtual bool setSourceMode(int subchannelIndex, SourceMode mode, int *err);
-
-    virtual bool getSourceCurrentRange(int subchannelIndex, uint8_t &range, int *err);
-    virtual bool setSourceCurrentRange(int subchannelIndex, uint8_t range, int *err);
-
-    virtual bool getSourceVoltageRange(int subchannelIndex, uint8_t &range, int *err);
-    virtual bool setSourceVoltageRange(int subchannelIndex, uint8_t range, int *err);
 
     virtual bool getMeasureMode(int subchannelIndex, MeasureMode &mode, int *err);
     virtual bool setMeasureMode(int subchannelIndex, MeasureMode mode, int *err);
@@ -296,11 +281,6 @@ struct Module {
 
     virtual bool getMeasureVoltageRange(int subchannelIndex, uint8_t &range, int *err);
     virtual bool setMeasureVoltageRange(int subchannelIndex, uint8_t range, int *err);
-
-    virtual bool getMeasureNPLC(int subchannelIndex, float &nplc, int *err);
-    virtual bool setMeasureNPLC(int subchannelIndex, float nplc, int *err);
-    virtual bool getMeasureAperture(int subchannelIndex, float &aperture, int *err);
-    virtual bool setMeasureAperture(int subchannelIndex, float aperture, int *err);
 
     virtual bool isRouteOpen(int subchannelIndex, bool &isRouteOpen, int *err);
     virtual bool routeOpen(ChannelList channelList, int *err);
@@ -345,7 +325,6 @@ struct Module {
     virtual bool isCurrentCalibrationEnabled(int subchannelIndex);
     virtual void enableCurrentCalibration(int subchannelIndex, bool enable);
 
-    virtual bool loadChannelCalibration(int subchannelIndex, int *err);
     virtual bool saveChannelCalibration(int subchannelIndex, int *err);
     virtual void initChannelCalibration(int subchannelIndex);
     virtual void startChannelCalibration(int subchannelIndex);
@@ -386,15 +365,6 @@ struct Module {
     virtual int diskDriveRead(uint8_t *buff, uint32_t sector);
     virtual int diskDriveWrite(uint8_t *buff, uint32_t sector);
     virtual int diskDriveIoctl(uint8_t cmd, void *buff);
-
-    virtual bool getSourcePwmState(int subchannelIndex, bool &enabled, int *err);
-    virtual bool setSourcePwmState(int subchannelIndex, bool enabled, int *err);
-
-    virtual bool getSourcePwmFrequency(int subchannelIndex, float &frequency, int *err);
-    virtual bool setSourcePwmFrequency(int subchannelIndex, float frequency, int *err);
-
-    virtual bool getSourcePwmDuty(int subchannelIndex, float &duty, int *err);
-    virtual bool setSourcePwmDuty(int subchannelIndex, float duty, int *err);
 
     virtual const char *getPinoutFile();
 
@@ -595,10 +565,8 @@ struct Module {
     virtual float getYtViewRate(int subchannelIndex) { return 0; }
     virtual void getPowerStepValues(int subchannelIndex, StepValues *stepValues) {}
     virtual void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) {}
-    virtual void resetChannelHistory(int subchannelIndex) {}
     virtual uint32_t getCurrentHistoryValuePosition(int subchannelIndex) { return 0; }
     virtual void setChannelOperBits(int subchannelIndex, int bitMask, bool on) {}
-    virtual void setChannelQuesBits(int subchannelIndex, int bitMask, bool on) {}
 
 #ifdef EEZ_PLATFORM_SIMULATOR
     virtual void setLoadEnabled(int subchannelIndex, bool state) {}

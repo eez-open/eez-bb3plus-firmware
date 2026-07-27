@@ -27,6 +27,9 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/ramp.h>
 #include <bb3/function_generator.h>
+#include <bb3/dib-generic/dib-generic.h>
+
+#include <bb3p-dib-module.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/system.h>
@@ -47,6 +50,19 @@ static uint32_t g_triggeredTime;
 
 bool g_triggerInProgress[CH_MAX];
 
+// DIB modules have outputs in a non-fixed trigger mode that were started by
+// this trigger. Like the function generator, they run until ABORt.
+static bool g_dibModulesActive;
+
+static uint8_t toDibTriggerState(State state) {
+    switch (state) {
+    case STATE_INITIATED: return BB3P_TRIGGER_STATE_INITIATED;
+    case STATE_TRIGGERED: return BB3P_TRIGGER_STATE_TRIGGERED;
+    case STATE_EXECUTING: return BB3P_TRIGGER_STATE_EXECUTING;
+    default: return BB3P_TRIGGER_STATE_IDLE;
+    }
+}
+
 void setState(State newState) {
     if (g_state != newState) {
         if (newState == STATE_INITIATED) {
@@ -66,6 +82,8 @@ void setState(State newState) {
         }
 
         g_state = newState;
+
+        dib_generic::setTriggerState(toDibTriggerState(newState));
     }
 }
 
@@ -223,7 +241,7 @@ void setTriggerFinished(ChannelAddress channelAddress) {
 
     onTriggerFinished(channelAddress);
 
-    if (isTriggerFinishedOnAllChannels() && !function_generator::isActive()) {
+    if (isTriggerFinishedOnAllChannels() && !function_generator::isActive() && !g_dibModulesActive) {
         triggerFinished();
     }
 }
@@ -318,6 +336,10 @@ int checkTrigger() {
         onlyFixed = false;
     }
 
+    if (dib_generic::isTriggerArmed()) {
+        onlyFixed = false;
+    }
+
     if (onlyFixed) {
         return SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE;
     }
@@ -331,6 +353,7 @@ int startImmediately() {
         return err;
     }
 
+    g_dibModulesActive = dib_generic::isTriggerArmed();
     setState(STATE_EXECUTING);
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
@@ -441,7 +464,7 @@ bool isTriggered() {
 }
 
 bool isActive() {
-    return list::isActive() || ramp::isActive() || function_generator::isActive();
+    return list::isActive() || ramp::isActive() || function_generator::isActive() || g_dibModulesActive;
 }
 
 void abort() {
@@ -451,6 +474,7 @@ void abort() {
         list::abort();
         ramp::abort();
         function_generator::abort();
+        g_dibModulesActive = false;
 
         bool sync = false;
         for (int i = 0; i < CH_NUM; ++i) {

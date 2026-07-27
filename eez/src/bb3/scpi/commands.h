@@ -179,10 +179,6 @@
     SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe?", scpi_cmd_senseCurrentDcRangeQ) \
     SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe", scpi_cmd_senseVoltageDcRange) \
     SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe?", scpi_cmd_senseVoltageDcRangeQ) \
-    SCPI_COMMAND("SENSe:NPLCycles", scpi_cmd_senseNplcycles) \
-    SCPI_COMMAND("SENSe:NPLCycles?", scpi_cmd_senseNplcyclesQ) \
-    SCPI_COMMAND("SENSe:APERture", scpi_cmd_senseAperture) \
-    SCPI_COMMAND("SENSe:APERture?", scpi_cmd_senseApertureQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
@@ -222,10 +218,6 @@
     SCPI_COMMAND("SENSe:DLOG:TRACe[:DATA]", scpi_cmd_senseDlogTraceData) \
     SCPI_COMMAND("SENSe:DLOG:TRACe:BOOKmark", scpi_cmd_senseDlogTraceBookmark) \
     SCPI_COMMAND("SENSe:DLOG:CLEar", scpi_cmd_senseDlogClear) \
-    SCPI_COMMAND("SENSe:DIGital:RANGe", scpi_cmd_senseDigitalRange) \
-    SCPI_COMMAND("SENSe:DIGital:RANGe?", scpi_cmd_senseDigitalRangeQ) \
-    SCPI_COMMAND("SENSe:DIGital:SPEed", scpi_cmd_senseDigitalSpeed) \
-    SCPI_COMMAND("SENSe:DIGital:SPEed?", scpi_cmd_senseDigitalSpeedQ) \
     SCPI_COMMAND("[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]", scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitude) \
     SCPI_COMMAND("[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?", scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ) \
     SCPI_COMMAND("[SOURce#]:CURRent:MODE", scpi_cmd_sourceCurrentMode) \
@@ -309,28 +301,6 @@
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet?", scpi_cmd_sourceVoltageFunctionOffsetQ) \
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY", scpi_cmd_sourceVoltageFunctionDuty) \
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY?", scpi_cmd_sourceVoltageFunctionDutyQ) \
-    SCPI_COMMAND("SOURce:FUNCtion[:ON]", scpi_cmd_sourceFunctionOn) \
-    SCPI_COMMAND("SOURce:FUNCtion[:ON]?", scpi_cmd_sourceFunctionOnQ) \
-    SCPI_COMMAND("SOURce:CURRent[:DC]:RANGe", scpi_cmd_sourceCurrentDcRange) \
-    SCPI_COMMAND("SOURce:CURRent[:DC]:RANGe?", scpi_cmd_sourceCurrentDcRangeQ) \
-    SCPI_COMMAND("SOURce:VOLTage[:DC]:RANGe", scpi_cmd_sourceVoltageDcRange) \
-    SCPI_COMMAND("SOURce:VOLTage[:DC]:RANGe?", scpi_cmd_sourceVoltageDcRangeQ) \
-    SCPI_COMMAND("SOURce:PWM:STATe", scpi_cmd_sourcePwmState) \
-    SCPI_COMMAND("SOURce:PWM:STATe?", scpi_cmd_sourcePwmStateQ) \
-    SCPI_COMMAND("SOURce:PWM:DUTY", scpi_cmd_sourcePwmDuty) \
-    SCPI_COMMAND("SOURce:PWM:DUTY?", scpi_cmd_sourcePwmDutyQ) \
-    SCPI_COMMAND("SOURce:PWM:FREQuency", scpi_cmd_sourcePwmFrequency) \
-    SCPI_COMMAND("SOURce:PWM:FREQuency?", scpi_cmd_sourcePwmFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:MODE", scpi_cmd_sourceDigitalMode) \
-    SCPI_COMMAND("SOURce:DIGital:MODE?", scpi_cmd_sourceDigitalModeQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe", scpi_cmd_sourceDigitalFunctionShape) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe?", scpi_cmd_sourceDigitalFunctionShapeQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:FREQuency", scpi_cmd_sourceDigitalFunctionFrequency) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:FREQuency?", scpi_cmd_sourceDigitalFunctionFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:PHASeshift", scpi_cmd_sourceDigitalFunctionPhaseshift) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:PHASeshift?", scpi_cmd_sourceDigitalFunctionPhaseshiftQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:DUTY", scpi_cmd_sourceDigitalFunctionDuty) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:DUTY?", scpi_cmd_sourceDigitalFunctionDutyQ) \
     SCPI_COMMAND("STATus:OPERation:CONDition?", scpi_cmd_statusOperationConditionQ) \
     SCPI_COMMAND("STATus:OPERation:ENABle", scpi_cmd_statusOperationEnable) \
     SCPI_COMMAND("STATus:OPERation:ENABle?", scpi_cmd_statusOperationEnableQ) \
@@ -703,10 +673,6 @@
     SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe?", scpi_cmd_senseCurrentDcRangeQ) \
     SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe", scpi_cmd_senseVoltageDcRange) \
     SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe?", scpi_cmd_senseVoltageDcRangeQ) \
-    SCPI_COMMAND("SENSe:NPLCycles", scpi_cmd_senseNplcycles) \
-    SCPI_COMMAND("SENSe:NPLCycles?", scpi_cmd_senseNplcyclesQ) \
-    SCPI_COMMAND("SENSe:APERture", scpi_cmd_senseAperture) \
-    SCPI_COMMAND("SENSe:APERture?", scpi_cmd_senseApertureQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
@@ -746,10 +712,6 @@
     SCPI_COMMAND("SENSe:DLOG:TRACe[:DATA]", scpi_cmd_senseDlogTraceData) \
     SCPI_COMMAND("SENSe:DLOG:TRACe:BOOKmark", scpi_cmd_senseDlogTraceBookmark) \
     SCPI_COMMAND("SENSe:DLOG:CLEar", scpi_cmd_senseDlogClear) \
-    SCPI_COMMAND("SENSe:DIGital:RANGe", scpi_cmd_senseDigitalRange) \
-    SCPI_COMMAND("SENSe:DIGital:RANGe?", scpi_cmd_senseDigitalRangeQ) \
-    SCPI_COMMAND("SENSe:DIGital:SPEed", scpi_cmd_senseDigitalSpeed) \
-    SCPI_COMMAND("SENSe:DIGital:SPEed?", scpi_cmd_senseDigitalSpeedQ) \
     SCPI_COMMAND("[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]", scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitude) \
     SCPI_COMMAND("[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?", scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ) \
     SCPI_COMMAND("[SOURce#]:CURRent:MODE", scpi_cmd_sourceCurrentMode) \
@@ -833,28 +795,6 @@
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet?", scpi_cmd_sourceVoltageFunctionOffsetQ) \
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY", scpi_cmd_sourceVoltageFunctionDuty) \
     SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY?", scpi_cmd_sourceVoltageFunctionDutyQ) \
-    SCPI_COMMAND("SOURce:FUNCtion[:ON]", scpi_cmd_sourceFunctionOn) \
-    SCPI_COMMAND("SOURce:FUNCtion[:ON]?", scpi_cmd_sourceFunctionOnQ) \
-    SCPI_COMMAND("SOURce:CURRent[:DC]:RANGe", scpi_cmd_sourceCurrentDcRange) \
-    SCPI_COMMAND("SOURce:CURRent[:DC]:RANGe?", scpi_cmd_sourceCurrentDcRangeQ) \
-    SCPI_COMMAND("SOURce:VOLTage[:DC]:RANGe", scpi_cmd_sourceVoltageDcRange) \
-    SCPI_COMMAND("SOURce:VOLTage[:DC]:RANGe?", scpi_cmd_sourceVoltageDcRangeQ) \
-    SCPI_COMMAND("SOURce:PWM:STATe", scpi_cmd_sourcePwmState) \
-    SCPI_COMMAND("SOURce:PWM:STATe?", scpi_cmd_sourcePwmStateQ) \
-    SCPI_COMMAND("SOURce:PWM:DUTY", scpi_cmd_sourcePwmDuty) \
-    SCPI_COMMAND("SOURce:PWM:DUTY?", scpi_cmd_sourcePwmDutyQ) \
-    SCPI_COMMAND("SOURce:PWM:FREQuency", scpi_cmd_sourcePwmFrequency) \
-    SCPI_COMMAND("SOURce:PWM:FREQuency?", scpi_cmd_sourcePwmFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:MODE", scpi_cmd_sourceDigitalMode) \
-    SCPI_COMMAND("SOURce:DIGital:MODE?", scpi_cmd_sourceDigitalModeQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe", scpi_cmd_sourceDigitalFunctionShape) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:SHAPe?", scpi_cmd_sourceDigitalFunctionShapeQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:FREQuency", scpi_cmd_sourceDigitalFunctionFrequency) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:FREQuency?", scpi_cmd_sourceDigitalFunctionFrequencyQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:PHASeshift", scpi_cmd_sourceDigitalFunctionPhaseshift) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:PHASeshift?", scpi_cmd_sourceDigitalFunctionPhaseshiftQ) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:DUTY", scpi_cmd_sourceDigitalFunctionDuty) \
-    SCPI_COMMAND("SOURce:DIGital:FUNCtion:DUTY?", scpi_cmd_sourceDigitalFunctionDutyQ) \
     SCPI_COMMAND("STATus:OPERation:CONDition?", scpi_cmd_statusOperationConditionQ) \
     SCPI_COMMAND("STATus:OPERation:ENABle", scpi_cmd_statusOperationEnable) \
     SCPI_COMMAND("STATus:OPERation:ENABle?", scpi_cmd_statusOperationEnableQ) \

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 
 #include <bb3/index.h>
@@ -61,6 +62,16 @@ struct GenericModule : public Module {
     // customFields and customFieldsDirty.
     bool *customFieldsDirty;
     std::mutex customFieldsMutex;
+
+    // BB3P_FIELD_TAG_TRIGGER_STATE last sent to the module, 0xFF - not sent
+    // yet (sent again after resync)
+    uint8_t triggerStateSent = 0xFF;
+    // BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS received from the module
+    std::atomic<uint8_t> triggerModuleFlags{0};
+
+    // BB3P_FIELD_TAG_DATETIME last sent (datetime::now), 0 - not sent yet
+    // (sent again after resync)
+    uint32_t datetimeSent = 0;
 
 public:
     GenericModule();
@@ -312,10 +323,8 @@ public:
     float getYtViewRate(int subchannelIndex) override;
     void getPowerStepValues(int subchannelIndex, StepValues *stepValues) override;
     void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) override;
-    void resetChannelHistory(int subchannelIndex) override;
     uint32_t getCurrentHistoryValuePosition(int subchannelIndex) override;
     void setChannelOperBits(int subchannelIndex, int bitMask, bool on) override;
-    void setChannelQuesBits(int subchannelIndex, int bitMask, bool on) override;
 
 #ifdef EEZ_PLATFORM_SIMULATOR
     void setLoadEnabled(int subchannelIndex, bool state) override;
@@ -351,6 +360,13 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 // Transport for the SCPI commands forwarded to the module in the slot,
 // nullptr if the module can't receive them now (no module, slot in error).
 DibScpiTransport *getScpiTransport(int slotIndex);
+
+// Trigger subsystem state (BB3P_TRIGGER_STATE_...), called by psu/trigger.cpp
+// when it changes, from any thread. It is sent to all the modules.
+void setTriggerState(uint8_t state);
+// true if some module has outputs in a non-fixed trigger mode
+// (BB3P_TRIGGER_ARMED), i.e. INITiate has something to start
+bool isTriggerArmed();
 
 } // namespace dib_generic
 } // namespace eez

@@ -35,6 +35,7 @@
 #include <bb3/index.h>
 #include <bb3/tasks.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/persist_conf.h>
 #include <bb3/psu/scpi/psu.h>
 #include <bb3/psu/scpi/params.h>
 #include <bb3/dib-generic/dib-generic.h>
@@ -294,8 +295,14 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
                 SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
                 return RESOLVE_ERROR;
             }
-        } else if (!psu::scpi::getSelectedPowerChannel(context, channelAddress)) {
-            return RESOLVE_NO_TARGET;
+        } else {
+            // without the suffix, the selected channel of any type (e.g.
+            // analog output), as in the built-in commands
+            ChannelAddress *selectedChannel = psu::scpi::getSelectedChannel(context);
+            if (!selectedChannel) {
+                return RESOLVE_NO_TARGET;
+            }
+            channelAddress = *selectedChannel;
         }
 
         targets.push_back(Target{ channelAddress.slotIndex, channelAddress.subchannelIndex, {}, false });
@@ -562,6 +569,15 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
             // the channel is in local_channel
             scpi_parameter_t param;
             if (!SCPI_Parameter(context, &param, FALSE) && SCPI_ParamErrorOccurred(context)) {
+                return false;
+            }
+            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            continue;
+        }
+
+        if (paramMeta.flags & dib_generic::SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
+            // the module gets only the result of the check
+            if (!psu::scpi::checkPassword(context, psu::persist_conf::devConf.calibrationPassword)) {
                 return false;
             }
             w.u8(BB3P_SCPI_WIRE_TYPE_NONE);

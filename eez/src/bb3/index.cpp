@@ -309,48 +309,6 @@ bool Module::setDigitalInputData(int subchannelIndex, uint8_t data, int *err) {
 }
 #endif
 
-bool Module::getDigitalInputRange(int subchannelIndex, uint8_t pin, uint8_t &range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setDigitalInputRange(int subchannelIndex, uint8_t pin, uint8_t range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getDigitalInputSpeed(int subchannelIndex, uint8_t pin, uint8_t &speed, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setDigitalInputSpeed(int subchannelIndex, uint8_t pin, uint8_t speed, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getDigitalOutputData(int subchannelIndex, uint8_t &data, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setDigitalOutputData(int subchannelIndex, uint8_t data, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 bool Module::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -359,34 +317,6 @@ bool Module::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
 }
 
 bool Module::setSourceMode(int subchannelIndex, SourceMode mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSourceCurrentRange(int subchannelIndex, uint8_t &range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourceCurrentRange(int subchannelIndex, uint8_t range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSourceVoltageRange(int subchannelIndex, uint8_t &range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourceVoltageRange(int subchannelIndex, uint8_t range, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
     }
@@ -429,34 +359,6 @@ bool Module::getMeasureVoltageRange(int subchannelIndex, uint8_t &range, int *er
 }
 
 bool Module::setMeasureVoltageRange(int subchannelIndex, uint8_t range, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::getMeasureNPLC(int subchannelIndex, float &nplc, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::setMeasureNPLC(int subchannelIndex, float nplc, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::getMeasureAperture(int subchannelIndex, float &nplc, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::setMeasureAperture(int subchannelIndex, float nplc, int *err) {
 	if (err) {
 		*err = SCPI_ERROR_HARDWARE_MISSING;
 	}
@@ -677,10 +579,6 @@ bool Module::isCurrentCalibrationEnabled(int subchannelIndex) {
 void Module::enableCurrentCalibration(int subchannelIndex, bool enable) {
 }
 
-bool Module::loadChannelCalibration(int subchannelIndex, int *err) {
-    return true;
-}
-
 bool Module::saveChannelCalibration(int subchannelIndex, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -850,48 +748,6 @@ int Module::diskDriveWrite(uint8_t *buff, uint32_t sector) {
 
 int Module::diskDriveIoctl(uint8_t cmd, void *buff) {
     return 1; // RES_ERROR
-}
-
-bool Module::getSourcePwmState(int subchannelIndex, bool &enabled, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourcePwmState(int subchannelIndex, bool enabled, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSourcePwmFrequency(int subchannelIndex, float &frequency, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourcePwmFrequency(int subchannelIndex, float frequency, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSourcePwmDuty(int subchannelIndex, float &duty, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourcePwmDuty(int subchannelIndex, float duty, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
 }
 
 const char *Module::getPinoutFile() {

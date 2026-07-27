@@ -289,10 +289,8 @@ public:
     float getYtViewRate(int subchannelIndex) override;
     void getPowerStepValues(int subchannelIndex, StepValues *stepValues) override;
     void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) override;
-    void resetChannelHistory(int subchannelIndex) override;
     uint32_t getCurrentHistoryValuePosition(int subchannelIndex) override;
     void setChannelOperBits(int subchannelIndex, int bitMask, bool on) override;
-    void setChannelQuesBits(int subchannelIndex, int bitMask, bool on) override;
 
 #ifdef EEZ_PLATFORM_SIMULATOR
     void setLoadEnabled(int subchannelIndex, bool state) override;

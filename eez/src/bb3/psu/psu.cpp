@@ -2637,20 +2637,12 @@ void PsuModule::setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode
     PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setPowerEncoderMode(encoderMode);
 }
 
-void PsuModule::resetChannelHistory(int subchannelIndex) {
-    PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->resetHistory();
-}
-
 uint32_t PsuModule::getCurrentHistoryValuePosition(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getCurrentHistoryValuePosition();
 }
 
 void PsuModule::setChannelOperBits(int subchannelIndex, int bitMask, bool on) {
     PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setOperBits(bitMask, on);
-}
-
-void PsuModule::setChannelQuesBits(int subchannelIndex, int bitMask, bool on) {
-    PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setQuesBits(bitMask, on);
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR

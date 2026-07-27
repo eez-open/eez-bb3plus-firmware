@@ -28,6 +28,7 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/channel_dispatcher.h>
+#include <bb3/psu/datetime.h>
 #include <bb3/psu/calibration.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/io_pins.h>
@@ -237,6 +238,25 @@ DibScpiTransport *getScpiTransport(int slotIndex) {
     return &module->scpiTransport;
 }
 
+static std::atomic<uint8_t> g_triggerState{BB3P_TRIGGER_STATE_IDLE};
+
+void setTriggerState(uint8_t state) {
+    // queued to each module in GenericModule::queueFields
+    g_triggerState = state;
+}
+
+bool isTriggerArmed() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
+        if (module && module->assets && module->comm.bridgeContext && !module->comm.slotInError &&
+            (module->triggerModuleFlags & BB3P_TRIGGER_ARMED)
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void GenericModule::resync() {
     // called from the GUI thread, the reset is done in tick() (PSU thread)
     if (comm.bridgeContext) {
@@ -289,6 +309,8 @@ void GenericModule::tick() {
     if (comm.resyncRequested.exchange(false) && comm.slotInError) {
         // if communication fails again the slot is declared in error again
         comm.resync();
+        triggerStateSent = 0xFF;
+        datetimeSent = 0;
         setTestResult(TEST_OK);
         if (assets) {
             registerScpiCommands();
@@ -421,6 +443,20 @@ void GenericModule::queueFields() {
     }
 
     scpiTransport.queueChunk(comm);
+
+    uint8_t triggerState = g_triggerState;
+    if (triggerState != triggerStateSent) {
+        triggerStateSent = triggerState;
+        comm.queueField(BB3P_FIELD_TAG_TRIGGER_STATE, nullptr, &triggerState, sizeof(triggerState));
+    }
+
+    // every minute, at once if the clock was set back
+    static const uint32_t DATETIME_PERIOD = 60;
+    uint32_t now = psu::datetime::now();
+    if (datetimeSent == 0 || now < datetimeSent || now - datetimeSent >= DATETIME_PERIOD) {
+        datetimeSent = now;
+        comm.queueField(BB3P_FIELD_TAG_DATETIME, nullptr, &now, sizeof(now));
+    }
 
     if (!assets || !customFields || !customFieldsDirty) {
         return;
@@ -3218,20 +3254,12 @@ void GenericModule::setPowerEncoderMode(int subchannelIndex, EncoderMode encoder
     PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setPowerEncoderMode(encoderMode);
 }
 
-void GenericModule::resetChannelHistory(int subchannelIndex) {
-    PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->resetHistory();
-}
-
 uint32_t GenericModule::getCurrentHistoryValuePosition(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getCurrentHistoryValuePosition();
 }
 
 void GenericModule::setChannelOperBits(int subchannelIndex, int bitMask, bool on) {
     PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setOperBits(bitMask, on);
-}
-
-void GenericModule::setChannelQuesBits(int subchannelIndex, int bitMask, bool on) {
-    PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->setQuesBits(bitMask, on);
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR

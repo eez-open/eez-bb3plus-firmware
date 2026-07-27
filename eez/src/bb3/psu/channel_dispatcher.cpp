@@ -651,10 +651,6 @@ bool setListValue(ChannelAddress channelAddress, int16_t it, int *err) {
     return list::setListValue(*PowerChannel::getBySlotIndex(channelAddress), it, err);
 }
 
-bool isListActive(ChannelAddress channelAddress) {
-    return list::isActive(*PowerChannel::getBySlotIndex(channelAddress));
-}
-
 bool getCurrentDwellTime(ChannelAddress channelAddress, int32_t &remaining, uint32_t &total) {
     return list::getCurrentDwellTime(*PowerChannel::getBySlotIndex(channelAddress), remaining, total);
 }
@@ -1444,18 +1440,6 @@ void enableAutoSelectCurrentRange(ChannelAddress channelAddress, bool enable) {
     g_slots[slotIndex]->enableAutoSelectCurrentRange(subchannelIndex, enable);
 }
 
-bool getSourcePwmState(ChannelAddress channelAddress, bool &enabled, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getSourcePwmState(subchannelIndex, enabled, err);
-}
-
-bool setSourcePwmState(ChannelAddress channelAddress, bool enabled, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	return g_slots[slotIndex]->setSourcePwmState(subchannelIndex, enabled, err);
-}
-
 int getPowerChannelIndex(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -1780,12 +1764,6 @@ void setPowerEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode)
     g_slots[slotIndex]->setPowerEncoderMode(subchannelIndex, encoderMode);
 }
 
-void resetChannelHistory(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    g_slots[slotIndex]->resetChannelHistory(subchannelIndex);
-}
-
 uint32_t getCurrentHistoryValuePosition(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -1796,12 +1774,6 @@ void setChannelOperBits(ChannelAddress channelAddress, int bitMask, bool on) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     g_slots[slotIndex]->setChannelOperBits(subchannelIndex, bitMask, on);
-}
-
-void setChannelQuesBits(ChannelAddress channelAddress, int bitMask, bool on) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    g_slots[slotIndex]->setChannelQuesBits(subchannelIndex, bitMask, on);
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR
@@ -1862,42 +1834,6 @@ bool setDigitalInputData(ChannelAddress channelAddress, uint8_t data, int *err) 
 }
 #endif
 
-bool getDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t &range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDigitalInputRange(subchannelIndex, pin, range, err);
-}
-
-bool setDigitalInputRange(ChannelAddress channelAddress, uint8_t pin, uint8_t range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setDigitalInputRange(subchannelIndex, pin, range, err);
-}
-
-bool getDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t &speed, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDigitalInputSpeed(subchannelIndex, pin, speed, err);
-}
-
-bool setDigitalInputSpeed(ChannelAddress channelAddress, uint8_t pin, uint8_t speed, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setDigitalInputSpeed(subchannelIndex, pin, speed, err);
-}
-
-bool getDigitalOutputData(ChannelAddress channelAddress, uint8_t &data, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDigitalOutputData(subchannelIndex, data, err);
-}
-
-bool setDigitalOutputData(ChannelAddress channelAddress, uint8_t data, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setDigitalOutputData(subchannelIndex, data, err);
-}
-
 bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -1908,30 +1844,6 @@ bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setSourceMode(subchannelIndex, mode, err);
-}
-
-bool getSourceCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getSourceCurrentRange(subchannelIndex, range, err);
-}
-
-bool setSourceCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setSourceCurrentRange(subchannelIndex, range, err);
-}
-
-bool getSourceVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getSourceVoltageRange(subchannelIndex, range, err);
-}
-
-bool setSourceVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setSourceVoltageRange(subchannelIndex, range, err);
 }
 
 bool getMeasureMode(ChannelAddress channelAddress, MeasureMode &mode, int *err) {
@@ -1968,30 +1880,6 @@ bool setMeasureVoltageRange(ChannelAddress channelAddress, uint8_t range, int *e
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setMeasureVoltageRange(subchannelIndex, range, err);
-}
-
-bool getMeasureNPLC(ChannelAddress channelAddress, float &nplc, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getMeasureNPLC(subchannelIndex, nplc, err);
-}
-
-bool setMeasureNPLC(ChannelAddress channelAddress, float nplc, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setMeasureNPLC(subchannelIndex, nplc, err);
-}
-
-bool getMeasureAperture(ChannelAddress channelAddress, float &aperture, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getMeasureAperture(subchannelIndex, aperture, err);
-}
-
-bool setMeasureAperture(ChannelAddress channelAddress, float aperture, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setMeasureAperture(subchannelIndex, aperture, err);
 }
 
 bool getCurrent(ChannelAddress channelAddress, float &value, int *err) {
@@ -2221,30 +2109,6 @@ float getVoltageMaxValue(ChannelAddress channelAddress) {  // MIO168 and SMX46
     return g_slots[slotIndex]->getVoltageMaxValue(subchannelIndex);
 }
 
-bool getSourcePwmFrequency(ChannelAddress channelAddress, float &frequency, int *err) {  // DCM224 and MIO168
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	return g_slots[slotIndex]->getSourcePwmFrequency(subchannelIndex, frequency, err);
-}
-
-bool setSourcePwmFrequency(ChannelAddress channelAddress, float frequency, int *err) {  // DCM224 and MIO168
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	return g_slots[slotIndex]->setSourcePwmFrequency(subchannelIndex, frequency, err);
-}
-
-bool getSourcePwmDuty(ChannelAddress channelAddress, float &duty, int *err) {  // DCM224 and MIO168
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	return g_slots[slotIndex]->getSourcePwmDuty(subchannelIndex, duty, err);
-}
-
-bool setSourcePwmDuty(ChannelAddress channelAddress, float duty, int *err) {  // DCM224 and MIO168
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	return g_slots[slotIndex]->setSourcePwmDuty(subchannelIndex, duty, err);
-}
-
 bool isOutputEnabled(ChannelAddress channelAddress) {  // DCM220, DCM224, DCP405 and MIO168
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -2373,12 +2237,6 @@ FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress ch
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration (per subchannel).
 ////////////////////////////////////////////////////////////////////////////////
-
-bool loadChannelCalibration(ChannelAddress channelAddress, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->loadChannelCalibration(subchannelIndex, err);
-}
 
 bool saveChannelCalibration(ChannelAddress channelAddress, int *err) {
     int slotIndex = channelAddress.slotIndex;
@@ -2768,20 +2626,8 @@ bool isFirmwareVersionAcquired(int slotIndex) {
     return g_slots[slotIndex]->firmwareVersionAcquired;
 }
 
-void setFirmwareVersionAcquired(int slotIndex, bool value) {
-    g_slots[slotIndex]->firmwareVersionAcquired = value;
-}
-
 bool isFirmwareBasedModule(int slotIndex) {
     return g_slots[slotIndex]->firmareBasedModule;
-}
-
-void setFirmwareMajorVersion(int slotIndex, uint8_t value) {
-    g_slots[slotIndex]->firmwareMajorVersion = value;
-}
-
-void setFirmwareMinorVersion(int slotIndex, uint8_t value) {
-    g_slots[slotIndex]->firmwareMinorVersion = value;
 }
 
 void resetProfileToDefaults(int slotIndex, uint8_t *buffer) {

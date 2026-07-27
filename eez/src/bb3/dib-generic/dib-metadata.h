@@ -147,7 +147,9 @@ struct DibCustomFieldsMetadata {
 
 enum {
     SCPI_PARAM_FLAG_OPTIONAL = 1 << 0,
-    SCPI_PARAM_FLAG_LIST = 1 << 1
+    SCPI_PARAM_FLAG_LIST = 1 << 1,
+    // checked against the BB3+ calibration password, not sent to the module
+    SCPI_PARAM_FLAG_CALIBRATION_PASSWORD = 1 << 2
 };
 
 enum {
