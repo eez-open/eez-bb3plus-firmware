@@ -112,6 +112,36 @@ All predefined BB3+ field tags.
 #define BB3P_SCPI_ADDRESSING_MODULE               6
 
 /*
+    Trigger subsystem (INITiate, TRIGger, ABORt), module fields.
+
+    TRIGGER_STATE: BB3+ sends its trigger state when it changes (and after
+    (re)connect). Module outputs in a non-fixed trigger mode (e.g. function
+    generator) run while the state is EXECUTING and return to their fixed
+    values in the other states. While the state is not IDLE the trigger modes
+    can't be changed (as in BB3, SCPI error 308).
+
+    TRIGGER_MODULE_FLAGS: module sends it in every frame. BB3P_TRIGGER_ARMED:
+    module has outputs in a non-fixed trigger mode, BB3+ needs it to accept
+    INITiate when its own channels are all in the fixed mode.
+*/
+#define BB3P_FIELD_TAG_TRIGGER_STATE        6 /* u8, BB3P_TRIGGER_STATE_... */
+#define BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS 7 /* u8, bitfield BB3P_TRIGGER_... */
+
+#define BB3P_TRIGGER_STATE_IDLE      0
+#define BB3P_TRIGGER_STATE_INITIATED 1
+#define BB3P_TRIGGER_STATE_TRIGGERED 2
+#define BB3P_TRIGGER_STATE_EXECUTING 3
+
+#define BB3P_TRIGGER_ARMED (1U << 0)
+
+/*
+    DATETIME: BB3+ date and time (u32, seconds since 1970-01-01, local time as
+    in BB3 datetime::now), module field. Sent after (re)connect and then every
+    minute, so the module can keep time from it (e.g. calibration date).
+*/
+#define BB3P_FIELD_TAG_DATETIME 8 /* u32 */
+
+/*
     Power channel fields.
     When sending channel fields, channel index (u8) is sent after field tag and before field value.
 */
