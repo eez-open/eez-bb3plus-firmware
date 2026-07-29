@@ -15,4 +15,4 @@ enum DataEnum {
     BB3P_CUSTOM_FIELD_TAG_DIN = BB3P_CUSTOM_FIELD_TAG_START + 9
 };
 
-extern const uint8_t assets[7048];
+extern const uint8_t assets[34176];
