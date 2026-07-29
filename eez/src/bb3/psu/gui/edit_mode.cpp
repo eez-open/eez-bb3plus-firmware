@@ -83,6 +83,15 @@ void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
     g_undoValue = g_editValue;
 }
 
+void getChannelAddress(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex) {
+	Value value;
+	DATA_OPERATION_FUNCTION(id, DATA_OPERATION_GET_SLOT_AND_SUBCHANNEL_INDEX, widgetCursor, value);
+	if (value.getType() == VALUE_TYPE_UINT32) {
+		slotIndex = value.getFirstInt16();
+		subchannelIndex = value.getSecondInt16();
+	}
+}
+
 void enter(int tabIndex, bool setFocus) {
 #if OPTION_ENCODER
     if (setFocus && !isActive(&g_psuAppContext)) {

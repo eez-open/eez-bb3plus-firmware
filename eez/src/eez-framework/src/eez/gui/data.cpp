@@ -456,15 +456,6 @@ int getXScroll(const WidgetCursor &widgetCursor) {
     return value.getType() == VALUE_TYPE_INT32 ? value.getInt() : 0;
 }
 
-void getChannelAddress(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex) {
-	Value value;
-	DATA_OPERATION_FUNCTION(id, DATA_OPERATION_GET_SLOT_AND_SUBCHANNEL_INDEX, widgetCursor, value);
-	if (value.getType() == VALUE_TYPE_UINT32) {
-		slotIndex = value.getFirstInt16();
-		subchannelIndex = value.getSecondInt16();
-	}
-}
-
 bool isMicroAmperAllowed(const WidgetCursor &widgetCursor, int16_t id) {
 	Value value;
 	DATA_OPERATION_FUNCTION(id, DATA_OPERATION_IS_MICRO_AMPER_ALLOWED, widgetCursor, value);

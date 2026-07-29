@@ -489,6 +489,7 @@
       },
       {
         "objID": "4c965d65-57eb-1276-b3d5-78b32b5b7b87",
+        "id": 10,
         "name": "channel_on_time_total",
         "description": "",
         "type": "string",
@@ -497,6 +498,7 @@
       },
       {
         "objID": "cc05ea6a-e414-367d-fd6d-bccafd37faef",
+        "id": 11,
         "name": "channel_on_time_last",
         "description": "",
         "type": "string",
@@ -995,6 +997,7 @@
       },
       {
         "objID": "7f4746d4-d1c8-13fb-9318-5d4eb1a85cec",
+        "id": 3,
         "name": "set_page_dirty",
         "type": "boolean",
         "defaultValue": "0",
@@ -1552,6 +1555,7 @@
       },
       {
         "objID": "372f3293-44a2-3032-5035-341e833106bf",
+        "id": 4,
         "name": "trigger_state",
         "description": "1",
         "type": "enum:Trigger_state",
@@ -1560,6 +1564,7 @@
       },
       {
         "objID": "e8ce1100-9225-29b5-156e-a8c4de884ac1",
+        "id": 5,
         "name": "trigger_is_manual",
         "type": "boolean",
         "defaultValue": "1",
@@ -1768,6 +1773,7 @@
       },
       {
         "objID": "42214abc-ba56-5d40-4fe9-b3ed6737850a",
+        "id": 7,
         "name": "slot_info",
         "type": "string",
         "defaultValue": "\"DCP405 r2B5\"",
@@ -2502,6 +2508,7 @@
       },
       {
         "objID": "062b8335-5163-b7a8-77e0-2ab10b281f7e",
+        "id": 8,
         "name": "channel_info_brand",
         "type": "string",
         "defaultValue": "\"Envox\"",
@@ -2774,6 +2781,7 @@
       },
       {
         "objID": "2a01fc8d-3671-eb80-70a2-3bff48352332",
+        "id": 13,
         "name": "slot_title_max",
         "type": "string",
         "defaultValue": "\"MIO168\"",
@@ -2789,6 +2797,7 @@
       },
       {
         "objID": "a1faa860-cb14-4a26-24e5-a7b9391da2d4",
+        "id": 12,
         "name": "slot_short_title",
         "type": "string",
         "defaultValue": "\"#1\"",
@@ -2863,6 +2872,7 @@
       },
       {
         "objID": "06d809af-9974-ef0f-28c4-3a618e4cb457",
+        "id": 9,
         "name": "slot_serial_info",
         "type": "string",
         "defaultValue": "\"012345678901234567890123\"",
@@ -2970,6 +2980,7 @@
       },
       {
         "objID": "bc28893e-6ab2-7f25-3b8b-d6afcd4fec1d",
+        "id": 6,
         "name": "labels_and_colors_page_slot_title",
         "type": "string",
         "defaultValue": "\"MIO168\"",
@@ -6483,6 +6494,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 2,
       "name": "edit",
       "description": "enter edit modal mode",
       "implementationType": "native"
@@ -6679,6 +6691,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 4,
       "name": "show_previous_page",
       "implementationType": "native"
     },
@@ -7030,6 +7043,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 3,
       "name": "set",
       "implementationType": "native"
     },
@@ -7040,6 +7054,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 5,
       "name": "discard",
       "implementationType": "native"
     },
@@ -7600,6 +7615,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 9,
       "name": "trigger_generate_manual",
       "implementationType": "native"
     },
@@ -7610,6 +7626,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 6,
       "name": "trigger_show_general_settings",
       "implementationType": "native"
     },
@@ -8310,6 +8327,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 7,
       "name": "edit_no_focus",
       "implementationType": "native"
     },
@@ -8540,6 +8558,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 11,
       "name": "change_slot_label",
       "implementationType": "native"
     },
@@ -8590,6 +8609,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 12,
       "name": "show_slot_color_picker",
       "implementationType": "native"
     },
@@ -8800,6 +8820,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 10,
       "name": "show_pinout",
       "implementationType": "native"
     },
@@ -8880,6 +8901,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 8,
       "name": "trigger_manually",
       "implementationType": "native"
     },
@@ -89331,6 +89353,7 @@
                   "childStyles": [
                     {
                       "objID": "1869c67f-1e44-0be4-490a-e42baa5ff775",
+                      "id": 57,
                       "name": "value_M_left",
                       "conditionalStyles": [],
                       "childStyles": [],
@@ -89684,6 +89707,7 @@
         },
         {
           "objID": "c991ac5a-c13f-3622-91ef-c719d6ca5bbe",
+          "id": 62,
           "name": "edit_S",
           "conditionalStyles": [],
           "childStyles": [],
@@ -89764,6 +89788,7 @@
           "childStyles": [
             {
               "objID": "b227802a-185a-f072-c647-23ee296cf229",
+              "id": 59,
               "name": "mon_value_48_right",
               "conditionalStyles": [],
               "childStyles": [],
@@ -89788,6 +89813,7 @@
             },
             {
               "objID": "7c6d7ac6-1f2a-4d11-a6fd-d4861b8b9a58",
+              "id": 63,
               "name": "mon_value_14_center",
               "conditionalStyles": [],
               "childStyles": [],
@@ -89795,6 +89821,7 @@
             },
             {
               "objID": "65b6a9df-e744-34c6-091e-90648ba9f923",
+              "id": 60,
               "name": "mon_value_20_left",
               "conditionalStyles": [],
               "childStyles": [],
@@ -90244,6 +90271,7 @@
             },
             {
               "objID": "4666eda7-6bcd-54f0-4857-58dbb11ac79f",
+              "id": 61,
               "name": "trigger_button_14",
               "conditionalStyles": [],
               "childStyles": [],
@@ -90259,6 +90287,7 @@
         },
         {
           "objID": "3aea0e44-0fc1-d697-b97d-fb5c2fe5f679",
+          "id": 55,
           "name": "edit_value_M_left",
           "conditionalStyles": [],
           "childStyles": [],
@@ -90385,6 +90414,7 @@
         },
         {
           "objID": "84ab0084-4fab-4f83-f0c0-363ecc67844a",
+          "id": 56,
           "name": "default_M",
           "conditionalStyles": [],
           "childStyles": [],
@@ -90437,6 +90467,7 @@
           "childStyles": [
             {
               "objID": "cdbbc1d2-1f47-f48c-766d-aaa8bd9f25fb",
+              "id": 64,
               "name": "labels_and_colors_slot",
               "conditionalStyles": [],
               "childStyles": [],
@@ -90540,6 +90571,7 @@
     },
     {
       "objID": "8e5ef32b-3ddf-d1ce-9b0c-00a2c39ec144",
+      "id": 58,
       "name": "button_S",
       "conditionalStyles": [],
       "childStyles": [
