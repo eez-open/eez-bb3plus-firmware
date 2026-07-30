@@ -124,6 +124,18 @@ static void put_field(frame_writer_t *writer, uint16_t tag, const void *value, u
     writer->pos += FIELD_HEADER_SIZE + value_length;
 }
 
+// Puts BB3P_FIELD_TAG_CHANNEL_VALUE (channel index, f32 value, f32 min, f32 max,
+// u8 unit) in the frame.
+static void put_channel_value(frame_writer_t *writer, uint8_t channel, float value, float min, float max, uint8_t unit) {
+    uint8_t data[1 + 3 * sizeof(float) + 1];
+    data[0] = channel;
+    memcpy(data + 1, &value, sizeof(float));
+    memcpy(data + 5, &min, sizeof(float));
+    memcpy(data + 9, &max, sizeof(float));
+    data[13] = unit;
+    put_field(writer, BB3P_FIELD_TAG_CHANNEL_VALUE, data, sizeof(data));
+}
+
 // Puts module state fields in the frame.
 static void put_state(frame_writer_t *writer, mio168_link_t *link) {
     // transfer rate of the link this frame is sent over
@@ -146,6 +158,18 @@ static void put_state(frame_writer_t *writer, mio168_link_t *link) {
     read_din(&din);
     int32_t din_value = din;
     put_field(writer, BB3P_CUSTOM_FIELD_TAG_DIN, &din_value, sizeof(din_value));
+
+    // channel values for the BB3+ data logging (BB3P_FIELD_TAG_CHANNEL_VALUE)
+    put_channel_value(writer, CHANNEL_DIN, din, 0, 255, BB3P_UNIT_NONE);
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        uint8_t range = ain_get_range(ain);
+        if (range != AIN_RANGE_NOT_SET) {
+            float full_scale = ain_get_full_scale(ain, range);
+            // AIN2 and AIN4 measure the current
+            uint8_t unit = ain == 1 || ain == 3 ? BB3P_UNIT_AMPER : BB3P_UNIT_VOLT;
+            put_channel_value(writer, CHANNEL_AIN1 + ain, ain_get_value(ain), -full_scale, full_scale, unit);
+        }
+    }
 }
 
 uint32_t build_frame(mio168_link_t *link, uint8_t *frame, uint32_t frame_size) {
