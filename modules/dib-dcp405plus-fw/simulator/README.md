@@ -4,23 +4,27 @@ Builds the DCP405+ firmware as a dynamic library (`dib-module-dcp405plus.dll`,
 `.so` or `.dylib`) that is loaded by the BB3+ simulator
 (`eez-bb3plus-cm5-firmware`, `dib-generic/dib-bridge-local.cpp`).
 
-The scope is to test and debug the communication protocol between BB3+ and
-DCP405+, not to emulate the hardware. So the protocol part of the STM32
-firmware is reused unchanged, and the hardware is not emulated:
+The STM32 firmware part that doesn't depend on the STM32 HAL is reused
+unchanged, the hardware is replaced by a simple model:
 
 | Reused from `Core/Src/dcp405`                                   | Replaced in `src/dib-module.c`                     |
 |-----------------------------------------------------------------|----------------------------------------------------|
-| `protocol.c` - frame parsing/building, output flags (CURR_RANGE, OVP, RSENSE, RPROG) | `oe_on`, `oe_off`, `ioexp_update`, `adc_read_samples` |
-| `dac_output.c` - FIXED / RAMP / WAVEFORM execution               | DAC tick timer (done in `transmit`), IOEXP inputs  |
-| `assets.c` - module assets                                      | power channel model, SPI frame exchange (`transmit` = one frame) |
+| `protocol.c` - frame parsing/building, power state and settings fields | `hw_...` functions of `channel.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
+| `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
+| `cal.c` - calibration (EEPROM storage and procedure)            | power stage model, `adc_read_samples`              |
+| `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
+| `scpi.c`, `dib_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
+| `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `assets.c` - module assets | |
 
-`dcp405.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the drivers depend
-on the STM32 HAL, so they are not compiled. `dcp405.h` skips `main.h` when
-`DCP405_SIMULATOR` is defined.
+`dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the
+drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
+`main.h` when `DCP405_SIMULATOR` is defined.
 
-Power channel model (see the top of `src/dib-module.c`): 40 V / 5 A, 10 ohm
-resistive load, so CV/CC is decided by the load and the current limit. ADC
-samples are sent at 10 kSPS with the current U_mon and I_mon.
+Power stage model (see `update_model` in `src/dib-module.c`): 40 V / 5 A,
+10 ohm resistive load, so CV/CC is decided by the load and the current limit,
+I_MON is on the scale of the current range in use. ADC samples are sent at
+10 kSPS with the current U_mon and I_mon. The EEPROM (calibration) is kept in
+`dcp405plus-eeprom.bin` in the BB3+ simulator directory.
 
 Only one simulated DCP405+ is supported (the simulated state is global).
 Module type is `10405` (the built-in DCP405 is `405`). It replaces the former

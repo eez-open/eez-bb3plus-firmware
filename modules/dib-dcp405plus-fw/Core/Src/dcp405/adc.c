@@ -53,6 +53,11 @@ static uint8_t adc_tx_zero[ADS_FRAME_BYTES];
 static volatile uint32_t adc_write_seq;
 static volatile bool adc_capture_busy;
 
+// Sums of the U_mon and I_mon values captured since the last adc_read_mon(),
+// for the measurement of the power channel core (channel.c).
+static int64_t adc_mon_sum[2];
+static uint32_t adc_mon_count;
+
 static void adc_capture_init(void) {
     memset(adc_ring, 0, sizeof(adc_ring));
     memset(adc_tx_zero, 0, sizeof(adc_tx_zero));
@@ -97,6 +102,10 @@ static void adc_store_sample(void) {
     *sample++ = value[0];
     *sample++ = value[1];
     *sample++ = value[2];
+
+    adc_mon_sum[0] += frame->ch[0];
+    adc_mon_sum[1] += frame->ch[1];
+    adc_mon_count++;
 
     // sample must be stored before adc_write_seq is bumped
     __DMB();
@@ -189,6 +198,27 @@ uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uin
 
     *seq = read_seq + n;
     return n;
+}
+
+// Average of the U_mon and I_mon values captured since the last call, returns
+// false if there are none.
+bool adc_read_mon(float *u_mon, float *i_mon) {
+    HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
+    int64_t u_sum = adc_mon_sum[0];
+    int64_t i_sum = adc_mon_sum[1];
+    uint32_t count = adc_mon_count;
+    adc_mon_sum[0] = 0;
+    adc_mon_sum[1] = 0;
+    adc_mon_count = 0;
+    HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
+
+    if (count == 0) {
+        return false;
+    }
+
+    *u_mon = (float)u_sum / count;
+    *i_mon = (float)i_sum / count;
+    return true;
 }
 
 // Number of frames captured so far (wraps around), used for the ADC sample

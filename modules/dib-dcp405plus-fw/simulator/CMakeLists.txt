@@ -9,13 +9,19 @@ set(CMAKE_C_STANDARD 11)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
 
-# Only the part of the firmware that doesn't depend on the STM32 HAL:
-# the comm protocol with the master, the DAC output execution (FIXED, RAMP,
-# WAVEFORM) and the assets. Everything else (IOEXP, DAC, ADC, SPI, USB, ...) is
-# replaced by src/dib-module.c.
+# Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
+# protocol with the master, the power channel core, the calibration, the SCPI
+# commands, the DAC output execution (FIXED, RAMP, WAVEFORM) and the assets.
+# The hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by
+# src/dib-module.c.
 add_library(${PROJECT_NAME} SHARED
     src/dib-module.c
     ${FW_DIR}/protocol.c
+    ${FW_DIR}/channel.c
+    ${FW_DIR}/cal.c
+    ${FW_DIR}/transient.c
+    ${FW_DIR}/scpi.c
+    ${FW_DIR}/dib_scpi.c
     ${FW_DIR}/dac_output.c
     ${FW_DIR}/assets.c
 )

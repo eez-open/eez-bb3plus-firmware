@@ -135,6 +135,10 @@ typedef struct {
     // next frame
     bool dib_sync_ack_pending;
     uint32_t dib_sync_seq;
+
+    // versions of the custom fields sent over this link, see protocol.c
+    uint8_t field_versions[64];
+    uint8_t field_round_robin;
 } dcp405_link_t;
 
 typedef struct {
@@ -159,12 +163,6 @@ typedef struct {
     bool oe_enabled;
     uint32_t switch_dp_off_start_tick;
 
-    // channel flags
-    unsigned curr_range;
-    bool ovp_enabled;
-    bool rsense_enabled;
-    bool rprog_enabled;
-
     // DAC
     uint16_t u_dac;
     uint16_t i_dac;
@@ -181,14 +179,8 @@ typedef struct {
     dcp405_link_t spi_link;
     dcp405_link_t usb_link;
 
-    // last values reported to the master
-    int32_t u_mon;
-    int32_t i_mon;
+    // measured ADC sample rate reported to the master
     uint32_t adc_sps_rate;
-
-    // ADC: last ADC write sequence consumed by update_measurements(), see
-    // adc_get_latest().
-    uint32_t adc_last_seq;
 } dcp405_global_vars_t;
 
 extern dcp405_global_vars_t global_vars;
@@ -234,6 +226,8 @@ void adc_init(void);
 bool adc_get_latest(ADS131_Frame *out, uint32_t *seq);
 #endif
 uint32_t adc_get_write_seq(void);
+// average of the ADC values (signed 24-bit full scale)
+bool adc_read_mon(float *u_mon, float *i_mon);
 uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped);
 void adc_capture_complete(void);
 void adc_capture_error(void);

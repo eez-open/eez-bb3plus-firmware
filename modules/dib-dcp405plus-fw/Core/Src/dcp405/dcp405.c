@@ -1,5 +1,8 @@
 #include "dcp405.h"
 
+#include "channel.h"
+#include "dib_scpi.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // GLOBAL VARIABLES
@@ -71,48 +74,9 @@ void active_led_tick(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// EEPROM
 
-#define EEPROM_ADDRESS 0b10100000 // 0xA0
-#define EEPROM_PAGE_SIZE 32
-#define NRETRIES 10
-
-bool eeprom_write(uint16_t mem_address, uint8_t *buffer, uint16_t buffer_size) {
-	for (int i = 0; i < NRETRIES; i++) {
-		if (HAL_I2C_Mem_Write(&hi2c1, EEPROM_ADDRESS, mem_address, I2C_MEMADD_SIZE_16BIT, buffer, buffer_size, HAL_MAX_DELAY) == HAL_OK) {
-			return true;
-		}
-		HAL_Delay(1);
-	}
-	return false;
-}
-
-bool eeprom_read(uint16_t mem_address, uint8_t *buffer, uint16_t buffer_size) {
-	for (int i = 0; i < NRETRIES; i++) {
-		if (HAL_I2C_Mem_Read(&hi2c1, EEPROM_ADDRESS, mem_address, I2C_MEMADD_SIZE_16BIT, buffer, buffer_size, HAL_MAX_DELAY) == HAL_OK) {
-			return true;
-		}
-		HAL_Delay(1);
-	}
-	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-
-// Picks up the latest ADC frame and updates the measured rates.
+// Updates the measured rates (the power channel measurement is in channel.c).
 static void update_measurements(void) {
-	// ADC: pick up the latest frame captured by the DRDY-triggered SPI2
-	// DMA transfer (see "Continuous ADC capture" in adc.c). This never
-	// blocks and never touches SPI2 - if no new frame arrived since the
-	// last call, the previous values are left in place.
-	ADS131_Frame adc_frame;
-	if (adc_get_latest(&adc_frame, &global_vars.adc_last_seq)) {
-		global_vars.u_mon = adc_frame.ch[0];
-		global_vars.i_mon = adc_frame.ch[1];
-	}
-
 	// adc_sps_rate / link transfer_rate: the real measured ADC sample rate
 	// and frames per second sent over each link, averaged over a rolling
 	// ~1 s window so the reported values don't jitter. Between updates the
@@ -157,6 +121,9 @@ void dcp405_init(void) {
     spi_init();
 
     dac_start();
+
+    ch_init();
+    ch.test_ok = global_vars.testResult_ioexp;
 }
 
 void dcp405_tick(void) {
@@ -165,6 +132,10 @@ void dcp405_tick(void) {
     ioexp_tick();
 
     update_measurements();
+
+    ch_tick();
+
+    dib_scpi_poll();
 
     spi_tick();
 

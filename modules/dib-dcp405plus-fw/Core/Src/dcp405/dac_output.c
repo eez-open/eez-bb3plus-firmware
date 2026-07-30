@@ -210,3 +210,49 @@ uint16_t dac_compute_u_value(void) {
 uint16_t dac_compute_i_value(void) {
     return dac_compute_value(&g_iDacState);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// Ramp and waveform of the power channel core transient modes (channel.h)
+
+#include "channel.h"
+
+static void apply_resource_command(uint8_t resource, const BB3P_OutputValue *command) {
+    if (resource == CH_RESOURCE_U) {
+        dac_apply_u_command(command);
+    } else {
+        dac_apply_i_command(command);
+    }
+}
+
+void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value) {
+    BB3P_OutputValue command;
+    memset(&command, 0, sizeof(command));
+    command.mode = BB3P_OUTPUT_VALUE_MODE_RAMP;
+    command.ramp.delay = delay;
+    command.ramp.duration = duration;
+    command.ramp.value_dac = value;
+    apply_resource_command(resource, &command);
+}
+
+static uint32_t dac_code(float value) {
+    if (value < 0) {
+        return 0;
+    }
+    if (value > 0xFFFF) {
+        return 0xFFFF;
+    }
+    return (uint32_t)(value + 0.5f);
+}
+
+void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, float phase_shift, float amplitude_dac, float offset_dac, float duty) {
+    BB3P_OutputValue command;
+    memset(&command, 0, sizeof(command));
+    command.mode = BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
+    command.waveform.waveform = waveform;
+    command.waveform.frequency = frequency;
+    command.waveform.phaseShift = phase_shift;
+    command.waveform.amplitude_dac = dac_code(amplitude_dac);
+    command.waveform.offset_dac = dac_code(offset_dac);
+    command.waveform.dutyCycle = duty;
+    apply_resource_command(resource, &command);
+}

@@ -1,0 +1,208 @@
+#include "dcp405.h"
+
+#include <string.h>
+
+#include "channel.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// Hardware of the power channel core (channel.h) on the STM32: DAC (through
+// the DAC tick, dac_output.c), IOEXP outputs and inputs, ADC, EEPROM.
+
+uint32_t hw_tick_ms(void) {
+    return HAL_GetTick();
+}
+
+// DWT cycle counter, accumulated (it wraps around in seconds)
+uint32_t hw_tick_us(void) {
+    static bool initialized;
+    static uint32_t last_cycles;
+    static uint32_t remainder;
+    static uint32_t us;
+
+    if (!initialized) {
+        initialized = true;
+        CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+        DWT->CYCCNT = 0;
+        DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+        last_cycles = DWT->CYCCNT;
+    }
+
+    uint32_t cycles = DWT->CYCCNT;
+    uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+    remainder += cycles - last_cycles;
+    last_cycles = cycles;
+    us += remainder / cycles_per_us;
+    remainder %= cycles_per_us;
+    return us;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// DAC
+
+void hw_set_u_dac(uint16_t value) {
+    BB3P_OutputValue command;
+    memset(&command, 0, sizeof(command));
+    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.fixed.value_dac = value;
+    dac_apply_u_command(&command);
+}
+
+void hw_set_i_dac(uint16_t value) {
+    BB3P_OutputValue command;
+    memset(&command, 0, sizeof(command));
+    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.fixed.value_dac = value;
+    dac_apply_i_command(&command);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// IOEXP outputs
+
+void hw_set_output_enable(bool enable) {
+    if (enable) {
+        oe_on();
+    } else {
+        oe_off();
+    }
+}
+
+void hw_set_current_range(uint8_t range) {
+    if (range == CH_CURRENT_RANGE_LOW) {
+        global_vars.ioexp_outputs_0 &= ~OUTPUT_CURR_HI;
+        global_vars.ioexp_outputs_0 |= OUTPUT_CURR_LO;
+    } else {
+        global_vars.ioexp_outputs_0 |= OUTPUT_CURR_HI;
+        global_vars.ioexp_outputs_0 &= ~OUTPUT_CURR_LO;
+    }
+    ioexp_update();
+}
+
+void hw_set_ovp_enable(bool enable) {
+    if (enable) {
+        global_vars.ioexp_outputs_1 |= OUTPUT_OVP_EN;
+    } else {
+        global_vars.ioexp_outputs_1 &= ~OUTPUT_OVP_EN;
+    }
+    ioexp_update();
+}
+
+void hw_set_remote_sense(bool enable) {
+    if (enable) {
+        global_vars.ioexp_outputs_0 |= OUTPUT_RSENSE;
+    } else {
+        global_vars.ioexp_outputs_0 &= ~OUTPUT_RSENSE;
+    }
+    ioexp_update();
+}
+
+void hw_set_remote_programming(bool enable) {
+    if (enable) {
+        global_vars.ioexp_outputs_0 |= OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW;
+    } else {
+        global_vars.ioexp_outputs_0 &= ~(OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW);
+    }
+    ioexp_update();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// IOEXP inputs, read by ioexp_tick()
+
+bool hw_is_cc_active(void) {
+    return (global_vars.ioexp_inputs_2 & INPUT_CC_ACTIVE) != 0;
+}
+
+bool hw_is_cv_active(void) {
+    return (global_vars.ioexp_inputs_2 & INPUT_CV_ACTIVE) != 0;
+}
+
+bool hw_is_power_good(void) {
+    return (global_vars.ioexp_inputs_2 & INPUT_PWRGOOD) != 0;
+}
+
+// active low
+bool hw_is_rsense_error(void) {
+    return (global_vars.ioexp_inputs_2 & INPUT_RSENSE_ERR) == 0;
+}
+
+// active low
+bool hw_is_ovp_fault(void) {
+    return (global_vars.ioexp_inputs_2 & INPUT_OVP_FAULT) == 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// ADC, see adc_read_mon() in adc.c
+
+// U_mon and I_mon ADC full scale (signed 24-bit)
+#define MON_MAX ((1 << 23) - 1)
+
+bool hw_read_mon(float *u_mon, float *i_mon) {
+    float u, i;
+    if (!adc_read_mon(&u, &i)) {
+        return false;
+    }
+    *u_mon = u / MON_MAX;
+    *i_mon = i / MON_MAX;
+    return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Temperature
+
+bool hw_read_temperature(float *temperature) {
+    // TODO TMP126 (TEMP_CS) driver
+    (void)temperature;
+    return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// EEPROM (M24C32 on I2C1)
+
+#define EEPROM_ADDRESS 0b10100000 // 0xA0
+#define EEPROM_PAGE_SIZE 32
+#define EEPROM_NRETRIES 10
+#define EEPROM_WRITE_TIMEOUT_MS 10
+
+bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
+    for (int i = 0; i < EEPROM_NRETRIES; i++) {
+        if (HAL_I2C_Mem_Read(&hi2c1, EEPROM_ADDRESS, address, I2C_MEMADD_SIZE_16BIT, (uint8_t *)data, size, HAL_MAX_DELAY) == HAL_OK) {
+            return true;
+        }
+        HAL_Delay(1);
+    }
+    return false;
+}
+
+// Writes within one page, waits for the write cycle to finish.
+static bool eeprom_write_page(uint16_t address, const uint8_t *data, uint16_t size) {
+    bool written = false;
+    for (int i = 0; i < EEPROM_NRETRIES && !written; i++) {
+        if (HAL_I2C_Mem_Write(&hi2c1, EEPROM_ADDRESS, address, I2C_MEMADD_SIZE_16BIT, (uint8_t *)data, size, HAL_MAX_DELAY) == HAL_OK) {
+            written = true;
+        } else {
+            HAL_Delay(1);
+        }
+    }
+    if (!written) {
+        return false;
+    }
+
+    // the device doesn't acknowledge its address during the write cycle
+    return HAL_I2C_IsDeviceReady(&hi2c1, EEPROM_ADDRESS, EEPROM_WRITE_TIMEOUT_MS, EEPROM_WRITE_TIMEOUT_MS) == HAL_OK;
+}
+
+bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
+    const uint8_t *p = (const uint8_t *)data;
+    while (size > 0) {
+        uint16_t n = EEPROM_PAGE_SIZE - address % EEPROM_PAGE_SIZE;
+        if (n > size) {
+            n = size;
+        }
+        if (!eeprom_write_page(address, p, n)) {
+            return false;
+        }
+        address += n;
+        p += n;
+        size -= n;
+    }
+    return true;
+}
