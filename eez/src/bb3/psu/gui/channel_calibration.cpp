@@ -313,11 +313,7 @@ void ChSettingsCalibrationEditPage::onStartPasswordOk() {
 	removePageFromStack(PAGE_ID_KEYPAD);
     removePageFromStack(PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW);
 
-    if (g_powerChannel) {
-        calibration::g_editor.start(g_powerChannel->channelAddress);
-    } else {
-        calibration::g_editor.start(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
-    }
+    calibration::g_editor.start(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
 
     pushPage(PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT);
 }
@@ -831,7 +827,7 @@ void ChSettingsCalibrationViewPage::zoomChart() {
 }
 
 bool ChSettingsCalibrationViewPage::isCalibrationValueTypeSelectable() {
-    return g_powerChannel != nullptr;
+    return false;
 }
 
 CalibrationValueType ChSettingsCalibrationViewPage::getCalibrationValueType() {
@@ -961,17 +957,6 @@ void data_channel_calibration_chart_zoom(DataOperationEnum operation, const Widg
     }
 }
 
-void action_ch_settings_calibration_start_calibration() {
-    ChSettingsCalibrationEditPage::start();
-}
-
-void action_ch_settings_calibration_view_points() {
-	if (g_powerChannel) {
-		hmi::g_selectedSubchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
-	}
-    ChSettingsCalibrationViewPage::start();
-}
-
 void onSetChannelCalibrationValueType(uint16_t value) {
     popPage();
 
@@ -1045,7 +1030,7 @@ void action_channel_calibration_chart_zoom() {
 #define PAGE_ID_CH_SETTINGS_CALIBRATION 0
 
 void action_show_ch_settings_cal() {
-    calibration::g_viewer.start(ChannelAddress{hmi::g_selectedSlotIndex, g_powerChannel->channelAddress.subchannelIndex});
+    calibration::g_viewer.start(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
     pushPage(PAGE_ID_CH_SETTINGS_CALIBRATION);
 }
 

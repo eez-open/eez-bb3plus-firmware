@@ -5779,76 +5779,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "703e7eef-1548-5673-e368-2fd66fd07637",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_calibration_start_calibration",
-      "implementationType": "native"
-    },
-    {
-      "objID": "495b9864-8f2b-5e01-60d5-be90e83b7d61",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_calibration_toggle_enable",
-      "implementationType": "native"
-    },
-    {
-      "objID": "d6181382-0c00-5a61-c626-895cb0b7415d",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_prot_clear",
-      "implementationType": "native"
-    },
-    {
-      "objID": "701db785-c3e4-9112-f21a-dc121ebb3be5",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_prot_toggle_state",
-      "implementationType": "native"
-    },
-    {
-      "objID": "30b2e2f7-4cbe-3f34-fb7d-08fe9885a8c7",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_prot_edit_limit",
-      "implementationType": "native"
-    },
-    {
-      "objID": "90cc59c7-2f30-eb49-5807-0cd999b7a4c6",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_prot_edit_level",
-      "implementationType": "native"
-    },
-    {
-      "objID": "3871b949-2610-4293-7f58-970e2064d505",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_prot_edit_delay",
-      "implementationType": "native"
-    },
-    {
       "objID": "ffc231c1-9f6b-661b-77c5-225e3790e0ab",
       "components": [],
       "connectionLines": [],
@@ -5878,26 +5808,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "edit_field",
-      "implementationType": "native"
-    },
-    {
-      "objID": "e1ef420d-ab25-202e-8e0b-f65b26d004d3",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_remote_toggle_sense",
-      "implementationType": "native"
-    },
-    {
-      "objID": "e3153753-eff8-d810-e8e6-c5f8fe853cfd",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_remote_toggle_programming",
       "implementationType": "native"
     },
     {
@@ -6221,16 +6131,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "9c8cdf03-c04d-2d77-0a37-7c50ac78c500",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_view_edit",
-      "implementationType": "native"
-    },
-    {
       "objID": "2819a582-a873-1a45-e734-40c5f66a5ccb",
       "components": [],
       "connectionLines": [],
@@ -6248,36 +6148,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "turn_display_off",
-      "implementationType": "native"
-    },
-    {
-      "objID": "790afbd1-cdd5-4ed8-cfbf-e3667281ee19",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_trigger_edit_trigger_mode",
-      "implementationType": "native"
-    },
-    {
-      "objID": "3e225e3f-312c-5ce2-4e60-4e81994abad1",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_lists_edit_list_count",
-      "implementationType": "native"
-    },
-    {
-      "objID": "0f320b25-7469-511f-866c-b4d7052c5cd4",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_lists_edit_on_list_stop",
       "implementationType": "native"
     },
     {
@@ -6460,26 +6330,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "reset",
-      "implementationType": "native"
-    },
-    {
-      "objID": "773e80ff-2365-bac9-d585-2b75988f092f",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_ranges_select_mode",
-      "implementationType": "native"
-    },
-    {
-      "objID": "e9b39570-69f3-eeb2-0695-3cc6de36e5ec",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_ranges_toggle_auto_ranging",
       "implementationType": "native"
     },
     {
@@ -7154,16 +7004,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "5d917b37-1525-1d1d-77df-c7771acf1ebb",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_copy",
-      "implementationType": "native"
-    },
-    {
       "objID": "dfc736a1-06d9-8b04-7cf4-ec1326dd0d5c",
       "components": [],
       "connectionLines": [],
@@ -7271,16 +7111,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "channel_calibration_chart_zoom",
-      "implementationType": "native"
-    },
-    {
-      "objID": "8de8f971-6f92-95dd-5114-b11a77687e86",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_calibration_view_points",
       "implementationType": "native"
     },
     {
@@ -7483,46 +7313,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "select_ac_mains",
-      "implementationType": "native"
-    },
-    {
-      "objID": "f1bca54c-7aaa-863f-a97e-05c2a229dd97",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_ovp_prot_clear",
-      "implementationType": "native"
-    },
-    {
-      "objID": "daaf8b74-b713-3efc-c6c8-1a0662e25bab",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_ocp_prot_clear",
-      "implementationType": "native"
-    },
-    {
-      "objID": "5220fe8c-c6d7-4057-5e26-49e941d9dbf1",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_opp_prot_clear",
-      "implementationType": "native"
-    },
-    {
-      "objID": "759db39b-407f-3506-05d3-f1c06f64f14f",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_otp_prot_clear",
       "implementationType": "native"
     },
     {

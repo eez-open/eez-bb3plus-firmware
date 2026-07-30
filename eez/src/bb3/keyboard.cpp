@@ -94,9 +94,6 @@ void onKeyDown(uint16_t param) {
                         if (getActivePageId() == PAGE_ID_MAIN) {
                             int powerChannelIndex = key - KEY_1_EXCLAMATION_MARK;
                             if (powerChannelIndex < CH_MAX) {
-                                using namespace psu;
-                                auto &channel = PowerChannel::get(powerChannelIndex);
-                                selectChannel(&channel);
                                 clearFoundWidgetAtDown();
                                 channelToggleOutput();
                             }

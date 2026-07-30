@@ -38,18 +38,10 @@ Assets *g_scriptExternalAssets;
 static const int EXTERNAL_ASSETS_ARRAY_SIZE = 32;
 static Assets *g_externalAssetsArray[EXTERNAL_ASSETS_ARRAY_SIZE];
 
-void convertV2toV3(Assets *assetsV2, Assets *assetsV3);
-
 Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *err) {
 	auto header = (Header *)assetsData;
 
-	uint32_t decompressedSize;
-	if (header->tag == HEADER_TAG_COMPRESSED) {
-		decompressedSize = header->decompressedSize;
-	} else {
-		// PROJECT_VERSION_V2
-		decompressedSize = header->tag;
-	}
+	uint32_t decompressedSize = header->decompressedSize;
 
 // disable warning: offsetof within non-standard-layout type ... is conditionally-supported [-Winvalid-offsetof]
 #ifdef __GNUC__
@@ -77,34 +69,11 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 
 	assets->external = true;
 
-	auto result = decompressAssetsData(assetsData, assetsDataSize, assets, assetsSize, err);
+	auto result = decompressAssetsData(assetsData, assetsDataSize, assets, (uint32_t)assetsSize, err);
 
 	if (!result) {
 		free(assets);
 		return nullptr;
-	}
-
-	if (assets->projectMajorVersion == PROJECT_VERSION_V2) {
-		static const size_t MAX_SIZE_DIFF_BETWEEN_V2_AND_V3_ASSETS = 32 * 1000;
-
-		auto assetsV3 = (Assets *)alloc(assetsSize + MAX_SIZE_DIFF_BETWEEN_V2_AND_V3_ASSETS, 302);
-		if (!assetsV3) {
-			free(assets);
-
-			if (err) {
-				*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
-			}
-
-			return nullptr;
-		}
-
-        memset((uint8_t *)assetsV3, 0, assetsSize + MAX_SIZE_DIFF_BETWEEN_V2_AND_V3_ASSETS);
-
-		DebugTrace("V2 size: %d\n", assetsSize);
-		convertV2toV3(assets, assetsV3);
-
-		free(assets);
-		assets = assetsV3;
 	}
 
 	return assets;
@@ -125,7 +94,7 @@ bool loadScriptExternalAssets(const char *filePath, int *err) {
         return false;
     }
 
-    uint32_t fileSize = file.size();
+    uint32_t fileSize = (uint32_t)file.size();
 
     if (fileSize == 0) {
         if (err) {
@@ -142,7 +111,7 @@ bool loadScriptExternalAssets(const char *filePath, int *err) {
         return false;
     }
 
-    uint32_t bytesRead = file.read(fileData, fileSize);
+    uint32_t bytesRead = (uint32_t)file.read(fileData, fileSize);
     file.close();
 
     if (bytesRead != fileSize) {

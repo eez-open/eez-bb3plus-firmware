@@ -198,12 +198,10 @@ void action_show_slot_settings() {
 }
 
 void action_show_sys_settings_tracking() {
-    selectChannelByCursor();
     pushPage(PAGE_ID_SYS_SETTINGS_TRACKING);
 }
 
 void action_show_sys_settings_coupling() {
-    selectChannelByCursor();
     pushPage(PAGE_ID_SYS_SETTINGS_COUPLING);
 }
 
@@ -213,109 +211,7 @@ void action_edit_calibration_password() {
 
 void onChannelCopyDestinationSelected(uint16_t value) {
     popPage();
-
-    if (g_powerChannel) {
-        const char *err = channel_dispatcher::copyChannelToChannel(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress), value);
-        if (err) {
-            char message[100];
-            stringCopy(message, sizeof(message), "Copying is not possible!");
-            stringAppendString(message, sizeof(message), "\n");
-            stringAppendString(message, sizeof(message), err);
-			g_psuAppContext.errorMessage(message);
-        }
-    } else {
-        channel_dispatcher::copyTo(hmi::g_selectedSlotIndex, value);
-    }
-}
-
-void channelsEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (g_powerChannel) {
-        int powerChannelIndex = cursor < channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress) ? cursor : cursor + 1;
-
-        if (operation == DATA_OPERATION_GET_VALUE) {
-            value = (uint8_t)powerChannelIndex;
-        } else if (operation == DATA_OPERATION_GET_LABEL) {
-            if (powerChannelIndex < CH_NUM) {
-                value = Value(powerChannelIndex, VALUE_TYPE_CHANNEL_TITLE);
-            }
-        }
-    } else {
-        int slotIndex;
-        for (slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (channel_dispatcher::getModuleType(slotIndex) == channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex)) {
-                if (slotIndex != hmi::g_selectedSlotIndex) {
-                    if (cursor == 0) {
-                        break;
-                    }
-					cursor--;
-                }
-            }
-        }
-
-        if (operation == DATA_OPERATION_GET_VALUE) {
-            value = (uint8_t)slotIndex;
-        } else if (operation == DATA_OPERATION_GET_LABEL) {
-            if (slotIndex < NUM_SLOTS) {
-                value = Value(slotIndex, VALUE_TYPE_SLOT_TITLE);
-            }
-        }
-    }
-}
-
-void action_ch_settings_copy() {
-	pushSelectFromEnumPage(channelsEnumDefinition, -1, nullptr, onChannelCopyDestinationSelected, false, false);
-}
-
-void action_ch_settings_calibration_toggle_enable() {
-    if (g_powerChannel) {
-        channel_dispatcher::calibrationEnable(g_powerChannel->channelAddress, !channel_dispatcher::isCalibrationEnabled(g_powerChannel->channelAddress));
-    } else {
-        ChannelAddress channelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex};
-        bool enable = !(
-            channel_dispatcher::isVoltageCalibrationEnabled(channelAddress) ||
-            channel_dispatcher::isCurrentCalibrationEnabled(channelAddress)
-        );
-        channel_dispatcher::enableVoltageCalibration(channelAddress, enable);
-        channel_dispatcher::enableCurrentCalibration(channelAddress, enable);
-    }
-}
-
-void action_ch_settings_prot_clear() {
-    channel_dispatcher::clearProtection(g_powerChannel->channelAddress);
-	g_psuAppContext.infoMessage("Cleared!");
-}
-
-void action_ch_settings_ovp_prot_clear() {
-    channel_dispatcher::clearOvpProtection(g_powerChannel->channelAddress);
-	g_psuAppContext.infoMessage("Cleared!");
-}
-
-void action_ch_settings_ocp_prot_clear() {
-    channel_dispatcher::clearOcpProtection(g_powerChannel->channelAddress);
-	g_psuAppContext.infoMessage("Cleared!");
-}
-
-void action_ch_settings_opp_prot_clear() {
-    channel_dispatcher::clearOppProtection(g_powerChannel->channelAddress);
-	g_psuAppContext.infoMessage("Cleared!");
-}
-
-void action_ch_settings_otp_prot_clear() {
-    channel_dispatcher::clearOtpProtection(g_powerChannel->channelAddress);
-	g_psuAppContext.infoMessage("Cleared!");
-}
-
-void action_ch_settings_prot_toggle_state() {
-}
-
-void action_ch_settings_prot_edit_limit() {
-}
-
-void action_ch_settings_prot_edit_level() {
-}
-
-void action_ch_settings_prot_edit_delay() {
+    channel_dispatcher::copyTo(hmi::g_selectedSlotIndex, value);
 }
 
 void action_set() {
@@ -339,12 +235,6 @@ void action_discard() {
 
 void action_edit_field() {
     ((SetPage *)getActivePage())->edit();
-}
-
-void action_ch_settings_adv_remote_toggle_sense() {
-}
-
-void action_ch_settings_adv_remote_toggle_programming() {
 }
 
 void action_date_time_select_dst_rule() {
@@ -501,9 +391,6 @@ void action_toggle_enable_tracking_mode_in_coupling() {
 }
 
 void action_toggle_channel_tracking() {
-    selectChannelByCursor();
-    auto page = (SysSettingsTrackingPage *)getActivePage();
-    page->toggleChannelTracking(channel_dispatcher::getPowerChannelIndex(g_powerChannel->channelAddress));
 }
 
 void action_untrack_all() {
@@ -575,22 +462,10 @@ void action_sys_settings_sound_toggle_click() {
     ((SysSettingsSoundPage *)getActivePage())->toggleClickSound();
 }
 
-void action_ch_settings_adv_view_edit() {
-}
-
 void action_sys_settings_encoder_toggle_confirmation_mode() {
 #if OPTION_ENCODER
     ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
 #endif
-}
-
-void action_ch_settings_trigger_edit_trigger_mode() {
-}
-
-void action_ch_settings_lists_edit_list_count() {
-}
-
-void action_ch_settings_lists_edit_on_list_stop() {
 }
 
 void action_channel_lists_previous_page() {
@@ -692,17 +567,6 @@ void action_turn_display_off() {
     psu::persist_conf::setDisplayState(0);
 }
 
-void onModeSet(uint16_t value) {
-	popPage();
-	channel_dispatcher::setCurrentRangeSelectionMode(g_powerChannel->channelAddress, (CurrentRangeSelectionMode)value);
-}
-
-void action_ch_settings_adv_ranges_select_mode() {
-}
-
-void action_ch_settings_adv_ranges_toggle_auto_ranging() {
-}
-
 void action_io_pin_toggle_polarity() {
     ((SysSettingsIOPinsPage *)getActivePage())->togglePolarity();
 }
@@ -747,27 +611,9 @@ void action_ntp_edit_server() {
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 
 void onSimulatorLoadSet(float value) {
-	g_frontPanelAppContext.popPage();
-	channel_dispatcher::setLoadEnabled(g_powerChannel->channelAddress, true);
-	channel_dispatcher::setLoad(g_powerChannel->channelAddress, value);
 }
 
 void selectSimulatorLoad() {
-    NumericKeypadOptions options;
-
-    options.pageId = PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD;
-
-    options.editValueUnit = UNIT_OHM;
-
-    options.min = 0;
-
-    options.flags.signButtonEnabled = false;
-    options.flags.dotButtonEnabled = true;
-
-	options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_SIMULATOR_DISCONNECT_LOAD;
-	options.option1ButtonText = "Off";
-
-    startNumericKeypad(&g_frontPanelAppContext, 0, MakeValue(channel_dispatcher::getLoad(g_powerChannel->channelAddress), UNIT_OHM), options, onSimulatorLoadSet, 0, 0);
 }
 
 void action_simulator_load() {

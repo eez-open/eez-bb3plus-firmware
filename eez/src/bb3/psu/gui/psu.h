@@ -44,8 +44,6 @@ void triggerManually();
 
 void selectChannel(PowerChannel *channel);
 void selectChannelByCursor();
-extern PowerChannel *g_powerChannel;
-extern int g_powerChannelIndex;
 
 extern WidgetCursor g_focusCursor;
 extern int16_t g_focusDataId;

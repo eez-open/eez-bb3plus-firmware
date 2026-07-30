@@ -305,11 +305,7 @@ void data_labels_and_colors_page_slot_title(DataOperationEnum operation, const W
 
 void data_labels_and_colors_is_color_modified(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        if (g_powerChannel) {
-            value = LabelsAndColorsPage::isChannelColorModified(g_powerChannel->channelAddress);
-        } else {
-            value = LabelsAndColorsPage::isSlotColorModified(hmi::g_selectedSlotIndex);
-        }
+        value = LabelsAndColorsPage::isSlotColorModified(hmi::g_selectedSlotIndex);
     }
 }
 
@@ -336,8 +332,6 @@ void action_change_slot_label() {
 }
 
 void action_change_channel_label() {
-    selectChannelByCursor();
-    LabelsAndColorsPage::editChannelLabel(g_powerChannel->channelAddress);
 }
 
 void action_show_channel_color_picker() {
@@ -353,20 +347,12 @@ void action_show_slot_color_picker() {
 }
 
 void action_pick_color() {
-    if (g_powerChannel) {
-        LabelsAndColorsPage::setChannelColor(g_powerChannel->channelAddress, 1 + getFoundWidgetAtDown().cursor);
-    } else {
-        LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 1 + getFoundWidgetAtDown().cursor);
-    }
+    LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 1 + getFoundWidgetAtDown().cursor);
     popPage();
 }
 
 void action_pick_default_color() {
-    if (g_powerChannel) {
-        LabelsAndColorsPage::setChannelColor(g_powerChannel->channelAddress, 0);
-    } else {
-        LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 0);
-    }
+    LabelsAndColorsPage::setSlotColor(hmi::g_selectedSlotIndex, 0);
     popPage();
 }
 

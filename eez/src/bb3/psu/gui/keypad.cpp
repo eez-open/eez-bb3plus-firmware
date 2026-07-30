@@ -202,12 +202,6 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE) {
 			onSetInfinityValue();
 		}
-#if defined(EEZ_PLATFORM_SIMULATOR)	
-		else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SIMULATOR_DISCONNECT_LOAD) {
-			g_frontPanelAppContext.popPage();
-			psu::channel_dispatcher::setLoadEnabled(g_powerChannel->channelAddress, false);
-		} 
-#endif
 	}
 }
 

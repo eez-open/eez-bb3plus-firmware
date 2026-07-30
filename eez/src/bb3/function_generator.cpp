@@ -350,10 +350,8 @@ public:
 	void pageAlloc() {
 		m_savedSlotIndex = hmi::g_selectedSlotIndex;
 		m_savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
-		m_savedChannel = g_powerChannel;
 
 		hmi::selectSlot(-1);
-		selectChannel(nullptr);
 
 		init();
 	}
@@ -586,14 +584,11 @@ public:
 		float upper;
 		channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, lower, upper);
 
-		auto tmpChannelIndex = g_powerChannelIndex;
 		auto tmpSlotIndex = hmi::g_selectedSlotIndex;
 		auto tmpSubchannelIndex = hmi::g_selectedSubchannelIndex;
-		g_powerChannelIndex = -1;
 		hmi::g_selectedSlotIndex = slotIndex;
 		hmi::g_selectedSubchannelIndex = subchannelIndex;
 		display::setColor(COLOR_ID_CHANNEL1);
-		g_powerChannelIndex = tmpChannelIndex;
 		hmi::g_selectedSlotIndex = tmpSlotIndex;
 		hmi::g_selectedSubchannelIndex = tmpSubchannelIndex;
 
@@ -2044,16 +2039,6 @@ void action_show_sys_settings_function_generator() {
 }
 
 void action_show_sys_settings_function_generator_select_channel() {
-	Page *page = getActivePage();
-	if (page && page->getDirty()) {
-		page->set();
-	}
-
-	PowerChannel *powerChannel = g_powerChannel;
-	
-	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
-
-	selectWaveformParametersForChannel(powerChannel->channelAddress, -1);
 }
 
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

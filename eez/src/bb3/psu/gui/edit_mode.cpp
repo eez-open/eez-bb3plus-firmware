@@ -50,11 +50,7 @@ namespace psu {
 namespace gui {
 
 WidgetCursor getFocusCursor() {
-	WidgetCursor widgetCursor = g_focusCursor;
-	if (widgetCursor.cursor == -1 && g_powerChannel) {
-		widgetCursor.cursor = g_powerChannel->powerChannelIndex;
-	}
-    return widgetCursor;
+	return g_focusCursor;
 }
 
 namespace edit_mode {
@@ -123,16 +119,7 @@ void enter(int tabIndex, bool setFocus) {
     if (g_tabIndex == PAGE_ID_EDIT_MODE_KEYPAD) {
         int slotIndex = -1;
         int subchannelIndex = -1;
-        if (isChannelData(widgetCursor, g_focusDataId)) {
-            if (widgetCursor.cursor >= 0) {
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
-            } else {
-                slotIndex = g_powerChannel->channelAddress.slotIndex;
-                subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
-            }
-		} else {
-			getChannelAddress(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
-		}
+        getChannelAddress(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
         edit_mode_keypad::enter(slotIndex, subchannelIndex, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
     } else {
         edit_mode_keypad::exit();

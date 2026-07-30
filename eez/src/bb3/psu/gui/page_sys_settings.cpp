@@ -1473,10 +1473,7 @@ void SysSettingsRampAndDelayPage::drawRamp(const WidgetCursor &widgetCursor, int
     char label[20];
     snprintf(label, sizeof(label), "Ch%d %s", powerChannelIndex + 1, (drawVoltageRamps ? "U" : "I"));
 
-    auto tmp = g_powerChannelIndex;
-    g_powerChannelIndex = powerChannelIndex;
     display::setColor(COLOR_ID_CHANNEL1);
-    g_powerChannelIndex = tmp;
 
     display::drawHLine(x1, y1, x2 - x1);
     drawLine(x2, y1, x3, y2);

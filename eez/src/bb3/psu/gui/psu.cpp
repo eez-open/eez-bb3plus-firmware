@@ -109,8 +109,6 @@ static unsigned g_skipDateTimeSetup;
 static unsigned g_skipEthernetSetup;
 
 static bool g_showSetupWizardQuestionCalled;
-PowerChannel *g_powerChannel = nullptr;
-int g_powerChannelIndex = -1;
 static WidgetCursor g_toggleOutputWidgetCursor;
 
 static mcu::Button g_userSwitch1;
@@ -675,8 +673,7 @@ bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
         if (
             action == ACTION_ID_EDIT ||
             action == ACTION_ID_SCROLL ||
-            action == ACTION_ID_EDIT_NO_FOCUS ||
-            action == ACTION_ID_CH_SETTINGS_PROT_EDIT_LIMIT
+            action == ACTION_ID_EDIT_NO_FOCUS
         ) {
             return isEditEnabled(widgetCursor);
         }
@@ -1385,36 +1382,7 @@ void show_otp_settings(int iChannel) {
 }
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
-    if (value.getType() == VALUE_TYPE_SCPI_ERROR) {
-        int iChannel = cursor >= 0 ? cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
-        int slotIndex, subchannelIndex;
-        psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-        if (value.getScpiError() == SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED) {
-            if (psu::channel_dispatcher::getULimit(ChannelAddress{slotIndex, subchannelIndex}) < psu::channel_dispatcher::getUMaxLimit(ChannelAddress{slotIndex, subchannelIndex})) {
-                if (ok_callback) {
-                    ok_callback();
-                }
-				g_psuAppContext.errorMessageWithAction(value, changeVoltageLimit, "Change voltage limit", iChannel);
-                return;
-            }
-        } else if (value.getScpiError() == SCPI_ERROR_CURRENT_LIMIT_EXCEEDED) {
-            if (psu::channel_dispatcher::getILimit(ChannelAddress{slotIndex, subchannelIndex}) < psu::channel_dispatcher::getIMaxLimit(ChannelAddress{slotIndex, subchannelIndex})) {
-                if (ok_callback) {
-                    ok_callback();
-                }
-				g_psuAppContext.errorMessageWithAction(value, changeCurrentLimit, "Change current limit", iChannel);
-                return;
-            }
-        } else if (value.getScpiError() == SCPI_ERROR_POWER_LIMIT_EXCEEDED || value.getScpiError() == SCPI_ERROR_MODULE_TOTAL_POWER_LIMIT_EXCEEDED) {
-            if (psu::channel_dispatcher::getPowerLimit(ChannelAddress{slotIndex, subchannelIndex}) < psu::channel_dispatcher::getPowerMaxLimit(ChannelAddress{slotIndex, subchannelIndex})) {
-                if (ok_callback) {
-                    ok_callback();
-                }
-				g_psuAppContext.errorMessageWithAction(value, changePowerLimit, "Change power limit", iChannel);
-                return;
-            }
-        }
-	} else if (value.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
+    if (value.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
 		if (value.getFirstInt16() == event_queue::EVENT_ERROR_CH_OVP_TRIPPED) {
 			if (ok_callback) {
 				ok_callback();
@@ -1884,43 +1852,6 @@ void channelReinitiateTrigger() {
 }
 
 void doChannelToggleOutput() {
-    int slotIndex = g_powerChannel->channelAddress.slotIndex;
-    int subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
-    int powerChannelIndex = g_powerChannel->powerChannelIndex;
-    bool triggerModeEnabled =
-        (psu::channel_dispatcher::getVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) != TRIGGER_MODE_FIXED ||
-        psu::channel_dispatcher::getCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) != TRIGGER_MODE_FIXED) && !psu::channel_dispatcher::isRemoteProgrammingEnabled(ChannelAddress{slotIndex, subchannelIndex});
-
-    if (psu::channel_dispatcher::isOutputEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        if (triggerModeEnabled) {
-            trigger::abort();
-        }
-
-        int err;
-        if (!psu::channel_dispatcher::outputEnable(ChannelAddress{slotIndex, subchannelIndex}, false, &err)) {
-            psuErrorMessage(powerChannelIndex, MakeScpiErrorValue(err));
-        }
-    } else {
-        if (triggerModeEnabled) {
-            if (trigger::isIdle()) {
-                g_toggleOutputWidgetCursor = getFoundWidgetAtDown();
-                channelInitiateTrigger();
-            } else if (trigger::isInitiated()) {
-                trigger::abort();
-            } else {
-				g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_L, "Trigger is active. Re-initiate trigger?", channelReinitiateTrigger, 0, 0);
-            }
-        } else {
-            int err;
-            if (!psu::channel_dispatcher::outputEnable(ChannelAddress{slotIndex, subchannelIndex}, true, &err)) {
-                if (err >= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED && err <= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED && persist_conf::isOutputProtectionMeasureEnabled()) {
-                    // do not show error
-                } else {
-                    psuErrorMessage(powerChannelIndex, MakeScpiErrorValue(err));
-                }
-            }
-        }
-    }
 }
 
 void triggerManually() {
@@ -1935,51 +1866,15 @@ void channelCalibrationsYes() {
 }
 
 void channelCalibrationsNo() {
-    persist_conf::setSkipChannelCalibrations(persist_conf::devConf.skipChannelCalibrations | (1 << g_powerChannel->powerChannelIndex));
-    doChannelToggleOutput();
 }
 
 void channelToggleOutput() {
-    selectChannelByCursor();
-    int slotIndex = g_powerChannel->channelAddress.slotIndex;
-    int subchannelIndex = g_powerChannel->channelAddress.subchannelIndex;
-    int powerChannelIndex;
-    if (psu::channel_dispatcher::isTripped(ChannelAddress{slotIndex, subchannelIndex}, powerChannelIndex)) {
-        if (temperature::sensors[temp_sensor::AUX].isTripped()) {
-			g_psuAppContext.errorMessage("AUX temp. sensor is tripped!");
-        } else {
-            // errorMessageWithAction("Channel is tripped!", clearTrip, "Clear", powerChannelIndex);
-			g_psuAppContext.errorMessage("Channel is tripped!");
-        }
-    } else {
-#if defined(EEZ_PLATFORM_STM32)
-        if (!psu::channel_dispatcher::isOutputEnabled(ChannelAddress{slotIndex, subchannelIndex}) && !psu::channel_dispatcher::isCalibrationExists(ChannelAddress{slotIndex, subchannelIndex})) {
-            if (!(g_skipChannelCalibrations & (1 << g_channel->powerChannelIndex))) {
-                g_skipChannelCalibrations |= 1 << g_channel->powerChannelIndex;
-                yesNoLater("Do you want to calibrate channel?", channelCalibrationsYes, channelCalibrationsNo, doChannelToggleOutput);
-                return;
-            }
-        }
-#endif // EEZ_PLATFORM_STM32
-        doChannelToggleOutput();
-    }
 }
 
 void selectChannelByCursor() {
-	auto cursor = getFoundWidgetAtDown().cursor;
-    if (cursor >= 0 && cursor < CH_NUM) {
-        selectChannel(&PowerChannel::get(cursor));
-    }
 }
 
 void selectChannel(PowerChannel *channel) {
-    g_powerChannel = channel;
-    if (g_powerChannel) {
-        hmi::selectSlot(g_powerChannel->channelAddress.slotIndex);
-        g_powerChannelIndex = g_powerChannel->powerChannelIndex;
-    } else {
-        g_powerChannelIndex = -1;
-    }
 }
 
 bool isExternalPageOnStack() {
@@ -2187,16 +2082,7 @@ uint16_t overrideActiveStyleColorHook(const WidgetCursor &widgetCursor, const St
 
 uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
-        if (g_powerChannelIndex >= 0 && g_powerChannelIndex < psu::CH_NUM) {
-            int slotIndex, subchannelIndex;
-            psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_powerChannelIndex, slotIndex, subchannelIndex);
-            uint8_t channelColor = psu::channel_dispatcher::getChannelColor(ChannelAddress{slotIndex, subchannelIndex});
-            if (channelColor) {
-                return color + channelColor - 1;
-            } else {
-                return color + g_powerChannelIndex;
-            }
-        } else if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
+        if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
             if (hmi::g_selectedSubchannelIndex >= 0) {
                 if (psu::channel_dispatcher::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
                     uint8_t channelColor = psu::channel_dispatcher::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
@@ -2227,24 +2113,6 @@ uint16_t transformColorHook(uint16_t color) {
             return COLOR_ID_CHANNEL1_TEXT + color - 1;
         } else {
             return COLOR_ID_CHANNEL1_TEXT + psu::CH_NUM + hmi::g_selectedSlotIndex;
-        }
-    } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_CHANNEL_COLOR) {
-        int slotIndex, subchannelIndex;
-        psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_powerChannelIndex, slotIndex, subchannelIndex);
-        uint8_t color = LabelsAndColorsPage::getChannelColor(ChannelAddress{slotIndex, subchannelIndex});
-        if (color) {
-            return COLOR_ID_CHANNEL1 + color - 1;
-        } else {
-            return COLOR_ID_CHANNEL1 + g_powerChannelIndex;
-        }
-    } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_CHANNEL_COLOR_TEXT) {
-        int slotIndex, subchannelIndex;
-        psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_powerChannelIndex, slotIndex, subchannelIndex);
-        uint8_t color = LabelsAndColorsPage::getChannelColor(ChannelAddress{slotIndex, subchannelIndex});
-        if (color) {
-            return COLOR_ID_CHANNEL1_TEXT + color - 1;
-        } else {
-            return COLOR_ID_CHANNEL1_TEXT + g_powerChannelIndex;
         }
     } else if (color == COLOR_ID_PICK_COLOR) {
         return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::g_colorIndex;
