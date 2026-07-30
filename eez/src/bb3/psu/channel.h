@@ -726,8 +726,6 @@ public:
 
     virtual float readTemperature() = 0;
 
-    virtual int getAdvancedOptionsPageId();
-
     const char *getLabel();
     const char *getDefaultLabel();
     const char *getLabelOrDefault() { return *label ? label : getDefaultLabel(); }

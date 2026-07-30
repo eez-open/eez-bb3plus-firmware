@@ -165,7 +165,6 @@ struct GenericPowerChannel : public PowerChannel {
     void setPowerEncoderMode(EncoderMode encoderMode) override;
 	bool isPowerLimitExceeded(float u, float i, int *err) override;
 	float readTemperature();
-	int getAdvancedOptionsPageId() override;
 	void dumpDebugVariables(scpi_t *context) override;
     bool isSignificantInputVoltageDetectedWhenChannellIsOff() override;
     bool isErrorInputVoltageDetectedWhenChannellIsOff() override;

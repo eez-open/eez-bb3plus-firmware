@@ -39,6 +39,12 @@
 #include <bb3/gui/document.h>
 
 namespace eez {
+
+namespace gui {
+static const int PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT = 0;
+static const int PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW = 0;
+}
+
 namespace psu {
 namespace calibration {
 

@@ -1668,12 +1668,6 @@ const char *getModeStr(ChannelAddress channelAddress) {
     return g_slots[slotIndex]->getModeStr(subchannelIndex);
 }
 
-int getAdvancedOptionsPageId(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getAdvancedOptionsPageId(subchannelIndex);
-}
-
 int getOvpState(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;

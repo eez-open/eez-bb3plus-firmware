@@ -30,7 +30,6 @@
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/edit_mode.h>
 #include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/page_ch_settings.h>
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/front_panel.h>
@@ -200,9 +199,6 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 			numericKeypad->setMinValue();
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_DEF) {
 			numericKeypad->setDefValue();
-		}
-		else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_LIST_COUNT_SET_TO_INFINITY) {
-			ChSettingsListsPage::onListCountSetToInfinity();
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE) {
 			onSetInfinityValue();
 		}

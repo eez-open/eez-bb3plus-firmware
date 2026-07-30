@@ -1936,14 +1936,6 @@ void data_recording_ready(DataOperationEnum operation, const WidgetCursor &widge
     }
 }
 
-void data_dlog_items_num_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value.type = VALUE_TYPE_NUM_SELECTED;
-        value.pairOfUint16Value.first = DlogParamsPage::g_parameters.numDlogItems;
-        value.pairOfUint16Value.second = DlogParamsPage::getNumDlogResources();
-    }
-}
-
 void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_COUNT) {

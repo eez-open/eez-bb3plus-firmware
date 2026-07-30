@@ -1487,10 +1487,6 @@ float PowerChannel::getISet() const {
     return i.set;
 }
 
-int PowerChannel::getAdvancedOptionsPageId() {
-    return eez::gui::PAGE_ID_NONE;
-}
-
 const char *PowerChannel::getLabel() {
     return label;
 }

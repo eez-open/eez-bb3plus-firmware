@@ -47,7 +47,6 @@
 #include <bb3/psu/gui/animations.h>
 #include <bb3/psu/gui/edit_mode.h>
 #include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/page_ch_settings.h>
 #include <bb3/psu/gui/page_sys_settings.h>
 #include <bb3/psu/gui/page_user_profiles.h>
 #include <bb3/psu/gui/password.h>
@@ -198,49 +197,6 @@ void action_show_slot_settings() {
     showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
 }
 
-void action_show_ch_settings_prot_ocp() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_PROT_OCP);
-}
-
-void action_show_ch_settings_prot_ovp() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_PROT_OVP);
-}
-
-void action_show_ch_settings_prot_opp() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_PROT_OPP);
-}
-
-void action_show_ch_settings_prot_otp() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_PROT_OTP);
-}
-
-void action_show_ch_settings_trigger() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_TRIGGER);
-}
-
-void action_show_ch_settings_lists() {
-    Page *page = getActivePage();
-    if (page && page->getDirty()) {
-        page->set();
-    }
-    pushPage(PAGE_ID_CH_SETTINGS_LISTS);
-}
-
-void action_show_ch_settings_adv_options() {
-    selectChannelByCursor();
-    pushPage(channel_dispatcher::getAdvancedOptionsPageId(g_powerChannel->channelAddress));
-}
-
-void action_show_ch_settings_adv_ranges() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_ADV_RANGES);
-}
-
 void action_show_sys_settings_tracking() {
     selectChannelByCursor();
     pushPage(PAGE_ID_SYS_SETTINGS_TRACKING);
@@ -249,16 +205,6 @@ void action_show_sys_settings_tracking() {
 void action_show_sys_settings_coupling() {
     selectChannelByCursor();
     pushPage(PAGE_ID_SYS_SETTINGS_COUPLING);
-}
-
-void action_show_ch_settings_adv_view() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_ADV_VIEW);
-}
-
-void action_show_ch_settings_info() {
-    selectChannelByCursor();
-    pushPage(PAGE_ID_CH_SETTINGS_INFO);
 }
 
 void action_edit_calibration_password() {
@@ -361,28 +307,15 @@ void action_ch_settings_otp_prot_clear() {
 }
 
 void action_ch_settings_prot_toggle_state() {
-    ((ChSettingsProtectionSetPage *)getActivePage())->toggleState();
-}
-
-void action_ch_settings_prot_toggle_type() {
-    if (getActivePageId() == PAGE_ID_CH_SETTINGS_PROT_OVP) {
-        ((ChSettingsProtectionSetPage *)getActivePage())->toggleType();
-    } else {
-        selectChannelByCursor();
-        channel_dispatcher::setOvpType(g_powerChannel->channelAddress, channel_dispatcher::getOvpType(g_powerChannel->channelAddress) ? 0 : 1);
-    }
 }
 
 void action_ch_settings_prot_edit_limit() {
-    ((ChSettingsProtectionSetPage *)getActivePage())->editLimit();
 }
 
 void action_ch_settings_prot_edit_level() {
-    ((ChSettingsProtectionSetPage *)getActivePage())->editLevel();
 }
 
 void action_ch_settings_prot_edit_delay() {
-    ((ChSettingsProtectionSetPage *)getActivePage())->editDelay();
 }
 
 void action_set() {
@@ -409,11 +342,9 @@ void action_edit_field() {
 }
 
 void action_ch_settings_adv_remote_toggle_sense() {
-    ((ChSettingsAdvOptionsPage *)getActivePage())->toggleSense();
 }
 
 void action_ch_settings_adv_remote_toggle_programming() {
-    ((ChSettingsAdvOptionsPage *)getActivePage())->toggleProgramming();
 }
 
 void action_date_time_select_dst_rule() {
@@ -645,7 +576,6 @@ void action_sys_settings_sound_toggle_click() {
 }
 
 void action_ch_settings_adv_view_edit() {
-    ((ChSettingsAdvViewPage *)getActivePage())->edit();
 }
 
 void action_sys_settings_encoder_toggle_confirmation_mode() {
@@ -655,79 +585,54 @@ void action_sys_settings_encoder_toggle_confirmation_mode() {
 }
 
 void action_ch_settings_trigger_edit_trigger_mode() {
-    ((ChSettingsTriggerPage *)getActivePage())->editTriggerMode();
 }
 
 void action_ch_settings_lists_edit_list_count() {
-    ((ChSettingsListsPage *)getActivePage())->editListCount();
 }
 
 void action_ch_settings_lists_edit_on_list_stop() {
-    ((ChSettingsListsPage *)getActivePage())->editTriggerOnListStop();
 }
 
 void action_channel_lists_previous_page() {
-    ((ChSettingsListsPage *)getActivePage())->previousPage();
 }
 
 void action_channel_lists_next_page() {
-    ((ChSettingsListsPage *)getActivePage())->nextPage();
 }
 
 void action_channel_lists_edit() {
-    ((ChSettingsListsPage *)getActivePage())->edit();
 }
 
 void action_show_channel_lists_insert_menu() {
-    ((ChSettingsListsPage *)getActivePage())->showInsertMenu();
 }
 
 void action_channel_lists_insert_row_above() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->insertRowAbove();
 }
 
 void action_channel_lists_insert_row_below() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->insertRowBelow();
 }
 
 void action_show_channel_lists_delete_menu() {
-    ((ChSettingsListsPage *)getActivePage())->showDeleteMenu();
 }
 
 void action_channel_lists_delete_row() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->deleteRow();
 }
 
 void action_channel_lists_clear_column() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->clearColumn();
 }
 
 void action_channel_lists_delete_rows() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->deleteRows();
 }
 
 void action_channel_lists_delete_all() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->deleteAll();
 }
 
 void action_show_channel_lists_file_menu() {
-    ((ChSettingsListsPage *)getActivePage())->showFileMenu();
 }
 
 void action_channel_lists_file_import() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->fileImport();
 }
 
 void action_channel_lists_file_export() {
-    popPage();
-    ((ChSettingsListsPage *)getActivePage())->fileExport();
 }
 
 void action_trigger_select_source() {
@@ -793,18 +698,9 @@ void onModeSet(uint16_t value) {
 }
 
 void action_ch_settings_adv_ranges_select_mode() {
-	auto page = (ChSettingsAdvRangesPage *)getActivePage();
-	if (page) {
-		page->selectMode();
-	} else {
-		int powerChannelIndex = getFoundWidgetAtDown().cursor;
-		selectChannel(&PowerChannel::get(powerChannelIndex));
-		pushSelectFromEnumPage(ENUM_DEFINITION_CHANNEL_CURRENT_RANGE_SELECTION_MODE, channel_dispatcher::getCurrentRangeSelectionMode(g_powerChannel->channelAddress), 0, onModeSet);
-	}
 }
 
 void action_ch_settings_adv_ranges_toggle_auto_ranging() {
-    ((ChSettingsAdvRangesPage *)getActivePage())->toggleAutoRanging();
 }
 
 void action_io_pin_toggle_polarity() {

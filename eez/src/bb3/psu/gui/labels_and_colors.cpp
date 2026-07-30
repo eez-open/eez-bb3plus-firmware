@@ -303,14 +303,6 @@ void data_labels_and_colors_page_slot_title(DataOperationEnum operation, const W
     }
 }
 
-void data_labels_and_colors_page_channel_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        auto &channel = psu::PowerChannel::get(cursor);
-        value = LabelsAndColorsPage::getChannelLabelOrDefault(channel.channelAddress);
-    }
-}
-
 void data_labels_and_colors_is_color_modified(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         if (g_powerChannel) {

@@ -551,7 +551,6 @@ struct Module {
     virtual float getOutputDelayDuration(int subchannelIndex) { return 0; }
     virtual int getMode(int subchannelIndex) { return 0; }
     virtual const char *getModeStr(int subchannelIndex) { return ""; }
-    virtual int getAdvancedOptionsPageId(int subchannelIndex) { return -1; }
     virtual int getOvpState(int subchannelIndex) { return 0; }
     virtual int getOvpType(int subchannelIndex) { return 0; }
     virtual float getOvpDelay(int subchannelIndex) { return 0; }

@@ -246,7 +246,7 @@ void PsuModule::setEnabled(bool value) {
 }
 
 int PsuModule::getSlotSettingsPageId() {
-    return eez::gui::PAGE_ID_CH_SETTINGS;
+    return EEZ_PAGE_ID_NONE;
 }
 
 void PsuModule::resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer) {
@@ -2574,10 +2574,6 @@ int PsuModule::getMode(int subchannelIndex) {
 
 const char *PsuModule::getModeStr(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getModeStr();
-}
-
-int PsuModule::getAdvancedOptionsPageId(int subchannelIndex) {
-    return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getAdvancedOptionsPageId();
 }
 
 int PsuModule::getOvpState(int subchannelIndex) {

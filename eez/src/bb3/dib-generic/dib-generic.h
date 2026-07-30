@@ -309,7 +309,6 @@ public:
     float getOutputDelayDuration(int subchannelIndex) override;
     int getMode(int subchannelIndex) override;
     const char *getModeStr(int subchannelIndex) override;
-    int getAdvancedOptionsPageId(int subchannelIndex) override;
     int getOvpState(int subchannelIndex) override;
     int getOvpType(int subchannelIndex) override;
     float getOvpDelay(int subchannelIndex) override;

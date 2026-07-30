@@ -223,7 +223,6 @@ float getCurrentRampDuration(ChannelAddress channelAddress);
 float getOutputDelayDuration(ChannelAddress channelAddress);
 ChannelMode getMode(ChannelAddress channelAddress);
 const char *getModeStr(ChannelAddress channelAddress);
-int getAdvancedOptionsPageId(ChannelAddress channelAddress);
 int getOvpState(ChannelAddress channelAddress);
 int getOvpType(ChannelAddress channelAddress);
 float getOvpDelay(ChannelAddress channelAddress);

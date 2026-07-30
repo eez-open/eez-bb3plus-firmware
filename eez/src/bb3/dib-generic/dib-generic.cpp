@@ -69,6 +69,10 @@
 
 namespace eez {
 
+namespace gui {
+static const int PAGE_ID_POWER_CHANNEL_LABELS_AND_COLORS = 0;
+}
+
 using namespace psu;
 
 namespace dib_generic {
@@ -352,54 +356,12 @@ int GenericModule::getSlotView() {
         }
     }
 
-    if (hasOnlyPowerChannels() && numPowerChannels == 1) {
-        PowerChannel *channel = PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, 0});
-
-        if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES && channel->powerChannelIndex == 1) {
-            if (isVert) {
-                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_SERIES;
-            } else {
-                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_SERIES;
-            }
-        } else if (channel_dispatcher::getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL && channel->powerChannelIndex == 1) {
-            if (isVert) {
-                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_COUPLED_PARALLEL;
-            } else {
-                return PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_COUPLED_PARALLEL;
-            }
-        }
-
-        if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX) {
-            return PAGE_ID_POWER_CHANNEL_SLOT_MAX;
-        }
-
-        if (isVert) {
-            if (persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC) {
-                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_NUM_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
-            } else {
-                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_VERT_OFF;
-            }
-        } else {
-            if (
-                persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ||
-                persist_conf::getSlotViewConfigurationDisplayMode() == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR
-            ) {
-                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HBAR_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
-            } else {
-                return channel->isOutputEnabled() ? PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_YT_ON : PAGE_ID_POWER_CHANNEL_SLOT_DEF_1CH_HORZ_OFF;
-            }
-        }
-    }
 
     return EEZ_PAGE_ID_NONE;
 }
 
 int GenericModule::getSlotSettingsPageId() {
     if (assets) {
-        if (hasOnlyPowerChannels()) {
-            return eez::gui::PAGE_ID_CH_SETTINGS;
-        }
-
         int pageId = getExternalAssetsPageId(assets, 3);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
@@ -3191,10 +3153,6 @@ int GenericModule::getMode(int subchannelIndex) {
 
 const char *GenericModule::getModeStr(int subchannelIndex) {
     return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getModeStr();
-}
-
-int GenericModule::getAdvancedOptionsPageId(int subchannelIndex) {
-    return PowerChannel::getBySlotIndex(ChannelAddress{slotIndex, subchannelIndex})->getAdvancedOptionsPageId();
 }
 
 int GenericModule::getOvpState(int subchannelIndex) {

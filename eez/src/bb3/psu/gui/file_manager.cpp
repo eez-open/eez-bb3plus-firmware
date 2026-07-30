@@ -1207,13 +1207,6 @@ void data_file_manager_files(DataOperationEnum operation, const WidgetCursor &wi
     }
 }
 
-void data_file_manager_file_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getFileType(cursor);
-    }
-}
-
 void data_file_manager_file_icon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {

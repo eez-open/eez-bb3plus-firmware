@@ -58,7 +58,6 @@
 #include <bb3/psu/gui/edit_mode.h>
 #include <bb3/psu/gui/keypad.h>
 #include <bb3/psu/gui/channel_calibration.h>
-#include <bb3/psu/gui/page_ch_settings.h>
 #include <bb3/psu/gui/page_event_queue.h>
 #include <bb3/psu/gui/page_sys_settings.h>
 #include <bb3/psu/gui/page_user_profiles.h>
@@ -453,20 +452,6 @@ bool isSysSettingsSubPage(int pageId) {
 		pageId == PAGE_ID_SYS_SETTINGS_SCRIPTING;
 }
 
-bool isChSettingsSubPage(int pageId) {
-    return
-    	pageId == PAGE_ID_CH_SETTINGS_PROT_OVP ||
-        pageId == PAGE_ID_CH_SETTINGS_PROT_OCP ||
-        pageId == PAGE_ID_CH_SETTINGS_PROT_OPP ||
-        pageId == PAGE_ID_CH_SETTINGS_PROT_OTP ||
-        pageId == PAGE_ID_CH_SETTINGS_TRIGGER ||
-        pageId == PAGE_ID_CH_SETTINGS_LISTS ||
-        pageId == PAGE_ID_CH_SETTINGS_ADV_OPTIONS ||
-        pageId == PAGE_ID_CH_SETTINGS_ADV_RANGES ||
-        pageId == PAGE_ID_CH_SETTINGS_ADV_VIEW ||
-        pageId == PAGE_ID_CH_SETTINGS_INFO;
-}
-
 void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
 
@@ -492,11 +477,7 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
 			animateSlideDown();
 		} else if (isSysSettingsSubPage(activePageId)) {
 			animateSlideDown();
-		} else if (activePageId == PAGE_ID_CH_SETTINGS) {
-            animateSlideDown();
-        } else if (isChSettingsSubPage(activePageId)) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_EVENT_QUEUE) {
+		} else if (activePageId == PAGE_ID_EVENT_QUEUE) {
             animateSlideDown();
         } else if (activePageId == PAGE_ID_DLOG_PARAMS) {
             animateSlideDown();
@@ -552,9 +533,7 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
     } else if (previousPageId == PAGE_ID_SYS_SETTINGS_TRIGGER || previousPageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY || previousPageId == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
         if (activePageId == PAGE_ID_MAIN) {
 			animateSlideUp();
-		} else if (activePageId == PAGE_ID_CH_SETTINGS_TRIGGER) {
-            animateSlideUp();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS) {
+		} else if (activePageId == PAGE_ID_SYS_SETTINGS) {
             animateSlideRight();
         }
     } else if (isSysSettingsSubPage(previousPageId)) {
@@ -566,32 +545,6 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
             animateSlideLeft();
         } else if (activePageId == PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS) {
             animateSlideLeft();
-        }
-    } else if (previousPageId == PAGE_ID_CH_SETTINGS) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        } else if (isChSettingsSubPage(activePageId)) {
-            animateSlideLeft();
-        }
-    } else if (previousPageId == PAGE_ID_CH_SETTINGS_TRIGGER) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_TRIGGER || activePageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY || activePageId == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_CH_SETTINGS_LISTS) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_CH_SETTINGS) {
-            animateSlideRight();
-        }
-    } else if (previousPageId == PAGE_ID_CH_SETTINGS_LISTS) {
-        if (activePageId == PAGE_ID_CH_SETTINGS_TRIGGER) {
-            animateSlideUp();
-        }
-    } else if (isChSettingsSubPage(previousPageId)) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        } else if (activePageId == PAGE_ID_CH_SETTINGS) {
-            animateSlideRight();
         }
     } else if (previousPageId == PAGE_ID_DLOG_VIEW) {
         if (activePageId == PAGE_ID_MAIN) {
@@ -632,10 +585,6 @@ void PsuAppContext::onBeforeShowPage(int pageId) {
 }
 
 bool PsuAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
-    if (isPageOnStack(PAGE_ID_CH_SETTINGS_LISTS)) {
-        return ((ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS))->isFocusWidget(widgetCursor);
-    }
-
     auto action = getWidgetAction(widgetCursor);        
     return (widgetCursor.cursor == -1 || widgetCursor == g_focusCursor) && widgetCursor.widget->data == g_focusDataId && action != ACTION_ID_EDIT_NO_FOCUS && isEncoderEnabledInActivePage();
 }
@@ -693,17 +642,6 @@ bool isEditEnabled(const WidgetCursor &widgetCursor) {
         ) {
             return false;
         }
-    } else if (
-        widgetCursor.widget->data == DATA_ID_CHANNEL_PROTECTION_OVP_LIMIT ||
-        widgetCursor.widget->data == DATA_ID_CHANNEL_PROTECTION_OPP_LIMIT
-    ) {
-		using namespace psu::gui;
-		auto cursor = widgetCursor.cursor;
-		int iChannel = cursor >= 0 ? cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
-        auto &channel = PowerChannel::get(iChannel);
-        if (channel.flags.rprogEnabled) {
-            return false;
-        }
     }
 
     return true;
@@ -740,10 +678,6 @@ bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
             action == ACTION_ID_EDIT_NO_FOCUS ||
             action == ACTION_ID_CH_SETTINGS_PROT_EDIT_LIMIT
         ) {
-            if (widgetCursor.widget->data == DATA_ID_CALIBRATION_POINT_MEASURED_VALUE) {
-                auto page = (ChSettingsCalibrationEditPage *)getPage(PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT);
-                return page->canEditMeasuredValue();
-            }
             return isEditEnabled(widgetCursor);
         }
     }
@@ -1193,18 +1127,6 @@ void PsuAppContext::doShowSelect() {
 }
 
 bool PsuAppContext::canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) {
-    if (pageId == PAGE_ID_CH_SETTINGS_LISTS_INSERT_MENU) {
-        return action == ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU || action == ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU;
-    }
-
-    if (pageId == PAGE_ID_CH_SETTINGS_LISTS_DELETE_MENU) {
-        return action == ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU || action == ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU;
-    }
-
-    if (pageId == PAGE_ID_CH_SETTINGS_LISTS_FILE_MENU) {
-        return action == ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU || action == ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU;
-    }
-
     return false;
 }
 
@@ -1451,23 +1373,15 @@ void changeTemperatureTripDelay(int iChannel) {
 }
 
 void show_ovp_settings(int iChannel) {
-	selectChannel(&PowerChannel::get(iChannel));
-	pushPage(PAGE_ID_CH_SETTINGS_PROT_OVP);
 }
 
 void show_ocp_settings(int iChannel) {
-	selectChannel(&PowerChannel::get(iChannel));
-	pushPage(PAGE_ID_CH_SETTINGS_PROT_OCP);
 }
 
 void show_opp_settings(int iChannel) {
-	selectChannel(&PowerChannel::get(iChannel));
-	pushPage(PAGE_ID_CH_SETTINGS_PROT_OPP);
 }
 
 void show_otp_settings(int iChannel) {
-	selectChannel(&PowerChannel::get(iChannel));
-	pushPage(PAGE_ID_CH_SETTINGS_PROT_OTP);
 }
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
@@ -2018,8 +1932,6 @@ void triggerManually() {
 }
 
 void channelCalibrationsYes() {
-	WidgetCursor widgetCursor;
-	executeAction(widgetCursor, ACTION_ID_SHOW_CH_SETTINGS_CAL);
 }
 
 void channelCalibrationsNo() {
@@ -2120,15 +2032,6 @@ static bool styleGetSmallerFontHook(font::Font &font) {
 using namespace eez::psu::gui;
 
 static EventQueuePage g_EventQueuePage;
-static ChSettingsOvpProtectionPage g_ChSettingsOvpProtectionPage;
-static ChSettingsOcpProtectionPage g_ChSettingsOcpProtectionPage;
-static ChSettingsOppProtectionPage g_ChSettingsOppProtectionPage;
-static ChSettingsOtpProtectionPage g_ChSettingsOtpProtectionPage;
-static ChSettingsAdvOptionsPage g_ChSettingsAdvOptionPage;
-static ChSettingsAdvRangesPage g_ChSettingsAdvRangesPage;
-static ChSettingsAdvViewPage g_ChSettingsAdvViewPage;
-static ChSettingsTriggerPage g_ChSettingsTriggerPage;
-static ChSettingsListsPage g_ChSettingsListsPage;
 static ChSettingsCalibrationEditPage g_ChSettingsCalibrationEditPage;
 static ChSettingsCalibrationViewPage g_ChSettingsCalibrationViewPage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
@@ -2160,44 +2063,11 @@ Page *getPageFromIdHook(int pageId) {
     case PAGE_ID_EVENT_QUEUE:
         page = &g_EventQueuePage;
         break;
-    case PAGE_ID_CH_SETTINGS_PROT_OVP:
-        page = &g_ChSettingsOvpProtectionPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_PROT_OCP:
-        page = &g_ChSettingsOcpProtectionPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_PROT_OPP:
-        page = &g_ChSettingsOppProtectionPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_PROT_OTP:
-        page = &g_ChSettingsOtpProtectionPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_ADV_OPTIONS:
-        page = &g_ChSettingsAdvOptionPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_ADV_RANGES:
-        page = &g_ChSettingsAdvRangesPage;
-        break;
     case PAGE_ID_SYS_SETTINGS_TRACKING:
         page = &g_sysSettingsTrackingPage;
         break;
     case PAGE_ID_SYS_SETTINGS_COUPLING:
         page = &g_sysSettingsCouplingPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_ADV_VIEW:
-        page = &g_ChSettingsAdvViewPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_TRIGGER:
-        page = &g_ChSettingsTriggerPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_LISTS:
-        page = &g_ChSettingsListsPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT:
-        page = &g_ChSettingsCalibrationEditPage;
-        break;
-    case PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW:
-        page = &g_ChSettingsCalibrationViewPage;
         break;
     case PAGE_ID_SYS_SETTINGS_DATE_TIME:
         page = &g_SysSettingsDateTimePage;
@@ -2279,51 +2149,7 @@ int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
 
     auto action = getWidgetAction(widgetCursor);        
 
-    if (widgetCursor.widget->data == DATA_ID_CHANNEL_DISPLAY_VALUE1 || widgetCursor.widget->data == DATA_ID_CHANNEL_DISPLAY_VALUE2) {
-        if (styleId == STYLE_ID_YT_GRAPH_U_DEFAULT || styleId == STYLE_ID_YT_GRAPH_I_DEFAULT) {
-            int iChannel = widgetCursor.cursor >= 0 ? widgetCursor.cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
-            int slotIndex, subchannelIndex;
-            psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-            DisplayValue channelDisplayValues[2];
-            psu::channel_dispatcher::getDisplayValues(ChannelAddress{slotIndex, subchannelIndex}, channelDisplayValues);
-            if (widgetCursor.widget->data == DATA_ID_CHANNEL_DISPLAY_VALUE1) {
-                if (channelDisplayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
-                    return STYLE_ID_YT_GRAPH_U_DEFAULT;
-                } else if (channelDisplayValues[0].type == DISPLAY_VALUE_CURRENT) {
-                    return STYLE_ID_YT_GRAPH_I_DEFAULT;
-                }
-            } else {
-                if (channelDisplayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
-                    return STYLE_ID_YT_GRAPH_U_DEFAULT;
-                } else if (channelDisplayValues[1].type == DISPLAY_VALUE_CURRENT) {
-                    return STYLE_ID_YT_GRAPH_I_DEFAULT;
-                }
-            }
-            return STYLE_ID_YT_GRAPH_P_DEFAULT;
-        } else if (styleId == STYLE_ID_BAR_GRAPH_U_DEFAULT || styleId == STYLE_ID_BAR_GRAPH_I_DEFAULT) {
-            using namespace psu;
-            using namespace psu::gui;
-            int iChannel = widgetCursor.cursor >= 0 ? widgetCursor.cursor : (g_powerChannel ? g_powerChannel->powerChannelIndex : 0);
-            int slotIndex, subchannelIndex;
-            psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-            DisplayValue channelDisplayValues[2];
-            psu::channel_dispatcher::getDisplayValues(ChannelAddress{slotIndex, subchannelIndex}, channelDisplayValues);
-            if (widgetCursor.widget->data == DATA_ID_CHANNEL_DISPLAY_VALUE1) {
-                if (channelDisplayValues[0].type == DISPLAY_VALUE_VOLTAGE) {
-                    return STYLE_ID_BAR_GRAPH_U_DEFAULT;
-                } else if (channelDisplayValues[0].type == DISPLAY_VALUE_CURRENT) {
-                    return STYLE_ID_BAR_GRAPH_I_DEFAULT;
-                }
-            } else {
-                if (channelDisplayValues[1].type == DISPLAY_VALUE_VOLTAGE) {
-                    return STYLE_ID_BAR_GRAPH_U_DEFAULT;
-                } else if (channelDisplayValues[1].type == DISPLAY_VALUE_CURRENT) {
-                    return STYLE_ID_BAR_GRAPH_I_DEFAULT;
-                }
-            }
-            return STYLE_ID_BAR_GRAPH_P_DEFAULT;
-        }
-    } else if (action != ACTION_ID_NONE && !g_psuAppContext.isWidgetActionEnabled(widgetCursor)) {
+    if (action != ACTION_ID_NONE && !g_psuAppContext.isWidgetActionEnabled(widgetCursor)) {
         if (styleId == STYLE_ID_ENCODER_CURSOR_14_ENABLED) {
             return STYLE_ID_ENCODER_CURSOR_14_DISABLED;
         } else if (styleId == STYLE_ID_ENCODER_CURSOR_14_RIGHT_ENABLED) {
@@ -2449,10 +2275,6 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
 		scripting::stopFlowScript();
 	} else if (type == GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS) {
         unloadScriptExternalAssets();
-    } else if (type == GUI_QUEUE_MESSAGE_TYPE_LISTS_PAGE_IMPORT_LIST_FINISHED) {
-        g_ChSettingsListsPage.onImportListFinished(param);
-    } else if (type == GUI_QUEUE_MESSAGE_TYPE_LISTS_PAGE_EXPORT_LIST_FINISHED) {
-        g_ChSettingsListsPage.onExportListFinished(param);
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED) {
         g_UserProfilesPage.onAsyncOperationFinished(param);
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_TEXT_INPUT) {

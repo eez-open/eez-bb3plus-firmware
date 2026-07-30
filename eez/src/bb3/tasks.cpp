@@ -68,7 +68,6 @@
 
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/file_manager.h>
-#include <bb3/psu/gui/page_ch_settings.h>
 #include <bb3/psu/gui/page_user_profiles.h>
 
 #include <bb3/bp3c/flash_slave.h>
@@ -497,10 +496,6 @@ void lowPriorityThreadOneIter() {
                 if (!profile::recallFromLocation(param, 0, false, &err)) {
                     generateError(err);
                 }
-            } else if (type == THREAD_MESSAGE_LISTS_PAGE_IMPORT_LIST) {
-                psu::gui::ChSettingsListsPage::doImportList();
-            } else if (type == THREAD_MESSAGE_LISTS_PAGE_EXPORT_LIST) {
-                psu::gui::ChSettingsListsPage::doExportList();
             } else if (type == THREAD_MESSAGE_LOAD_PROFILE) {
                 profile::loadProfileParametersToCache(param);
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_SAVE) {

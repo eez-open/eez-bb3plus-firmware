@@ -837,10 +837,6 @@ float GenericPowerChannel::readTemperature() {
     return 25.0f;
 }
 
-int GenericPowerChannel::getAdvancedOptionsPageId() {
-    return eez::gui::PAGE_ID_CH_SETTINGS_ADV_OPTIONS;
-}
-
 void GenericPowerChannel::dumpDebugVariables(scpi_t *context) {
     char buffer[100];
 

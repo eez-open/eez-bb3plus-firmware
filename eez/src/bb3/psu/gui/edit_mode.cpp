@@ -40,7 +40,6 @@
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/edit_mode.h>
 #include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/page_ch_settings.h>
 
 #include <bb3/gui/document.h>
 
@@ -330,19 +329,15 @@ void setStepIndex(int value) {
     g_stepIndex = value;
 }
 
+#define PAGE_ID_CH_SETTINGS_LISTS 0
+
 void getStepValues(StepValues &stepValues) {
 	stepValues.count = 0;
 
 	WidgetCursor widgetCursor;
 
-    ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
-    if (page) {
-		widgetCursor.cursor = g_powerChannel->powerChannelIndex;
-        getEncoderStepValues(widgetCursor, page->getDataIdAtCursor(), stepValues);
-    } else {
-		widgetCursor = getFocusCursor();
-		getEncoderStepValues(widgetCursor, g_focusDataId, stepValues);
-    }
+    widgetCursor = getFocusCursor();
+    getEncoderStepValues(widgetCursor, g_focusDataId, stepValues);
 }
 
 void switchToNextStepIndex() {
@@ -501,15 +496,9 @@ void switchToNextEncoderMode() {
 			encoderMode = ENCODER_MODE_AUTO;
 		}
 
-		ChSettingsListsPage *page = (ChSettingsListsPage *)getPage(PAGE_ID_CH_SETTINGS_LISTS);
 		WidgetCursor widgetCursor;
-		if (page) {
-			widgetCursor.cursor = g_powerChannel->powerChannelIndex;
-			setEncoderMode(widgetCursor, page->getDataIdAtCursor(), encoderMode);
-		} else {
-			widgetCursor = getFocusCursor();
-			setEncoderMode(widgetCursor, g_focusDataId, encoderMode);
-		}
+        widgetCursor = getFocusCursor();
+        setEncoderMode(widgetCursor, g_focusDataId, encoderMode);
 
 		if (encoderMode == ENCODER_MODE_AUTO) {
 			g_psuAppContext.infoMessage("Auto");
