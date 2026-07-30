@@ -123,9 +123,26 @@ All predefined BB3+ field tags.
     TRIGGER_MODULE_FLAGS: module sends it in every frame. BB3P_TRIGGER_ARMED:
     module has outputs in a non-fixed trigger mode, BB3+ needs it to accept
     INITiate when its own channels are all in the fixed mode.
+
+    TRIGGER_EXECUTION: BB3+ sends it before TRIGGER_STATE, the number of the
+    trigger execution, incremented each time the state becomes EXECUTING.
+
+    TRIGGER_FINISHED: module sends it in every frame, the number of the last
+    execution in which all the module outputs finished (e.g. lists, ramps), 0
+    if none. While a module that was armed when the execution started didn't
+    finish it, the BB3+ trigger stays EXECUTING. Outputs that run until ABORt
+    (function generator) never finish, a module that doesn't send the field
+    never finishes.
+
+    TRIGGER_ERROR: module sends it in every frame, the SCPI error INITiate
+    would give because of the module (e.g. tripped protection, incompatible
+    transient modes), 0 if none.
 */
 #define BB3P_FIELD_TAG_TRIGGER_STATE        6 /* u8, BB3P_TRIGGER_STATE_... */
 #define BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS 7 /* u8, bitfield BB3P_TRIGGER_... */
+#define BB3P_FIELD_TAG_TRIGGER_EXECUTION    9 /* u32 */
+#define BB3P_FIELD_TAG_TRIGGER_FINISHED     10 /* u32 */
+#define BB3P_FIELD_TAG_TRIGGER_ERROR        11 /* i16 */
 
 #define BB3P_TRIGGER_STATE_IDLE      0
 #define BB3P_TRIGGER_STATE_INITIATED 1
@@ -140,6 +157,33 @@ All predefined BB3+ field tags.
     minute, so the module can keep time from it (e.g. calibration date).
 */
 #define BB3P_FIELD_TAG_DATETIME 8 /* u32 */
+
+/*
+    RESET: BB3+ sends it on *RST (no value), module field. The module resets
+    the settings of its channels to the defaults, as BB3 *RST does.
+*/
+#define BB3P_FIELD_TAG_RESET 12
+
+/*
+    DIB_SYNC_REQUEST: module sends it (no value) when it changed its outputs on
+    its own (e.g. protection trip, end of the list, trigger output state), BB3+
+    sends DIB SYNC to it, so the change is applied (e.g. the output enable is
+    latched by the DIB SYNC pulse). The commands marked "apply on DIB SYNC"
+    (e.g. OUTPut) are followed by one DIB SYNC to all the target modules, the
+    requests received while such a command is executed are joined to it.
+*/
+#define BB3P_FIELD_TAG_DIB_SYNC_REQUEST 13
+
+/*
+    INHIBIT: BB3+ sends it (u8, 1 - inhibited) when the inhibit input changes
+    and after (re)connect. While inhibited, the module outputs are disabled and
+    they are enabled again (if they were enabled) when the inhibit is released.
+
+    ALL_OUTPUTS_OFF: BB3+ sends it (no value) e.g. on the system OTP and power
+    down, the module disables all its outputs.
+*/
+#define BB3P_FIELD_TAG_INHIBIT 14
+#define BB3P_FIELD_TAG_ALL_OUTPUTS_OFF 15
 
 /*
     Power channel fields.
@@ -165,6 +209,62 @@ All predefined BB3+ field tags.
 */
 #define BB3P_FIELD_TAG_POWER_U_SET_DAC 1009 /* uint32_t */
 #define BB3P_FIELD_TAG_POWER_I_SET_DAC 1010 /* uint32_t */
+/*
+   State of a power channel run by the module (the module does the
+   calibration, the protections, ...), sent by the module in every frame,
+   struct BB3P_PowerState. The channel settings are the module custom fields.
+*/
+#define BB3P_FIELD_TAG_POWER_STATE 1011
+/*
+   Absolute channel index (u8, CH1 is 0) of a power channel, sent by BB3+ when
+   the channel is created. The module uses it in the errors, e.g. CHn fault
+   detected.
+*/
+#define BB3P_FIELD_TAG_POWER_CHANNEL_INDEX 1012
+/*
+   Lists (trigger mode LIST) are kept on BB3+ and streamed to the module, which
+   executes them. While its output is in the LIST mode and the trigger state is
+   not IDLE, the module requests the points it has room for:
+
+     LIST_REQUEST (module): u32 first step, u8 number of points
+
+   and BB3+ sends (zero or more points, the module takes only the next steps it
+   needs, so the same points can be sent more than once):
+
+     LIST_POINTS (BB3+): u32 number of steps (0: infinite, list count 0),
+       f32 max current (of all the steps, for the current range selection),
+       f32 first step voltage, f32 first step current,
+       f32 last step voltage, f32 last step current (for the list stop),
+       u32 first step, u8 number of points N,
+       N x (f32 voltage, f32 current, f32 dwell time in seconds)
+
+   Step k is the point k % (longest list length) of the lists, a shorter list
+   repeats, as in BB3. The module starts again from step 0 in the next trigger
+   execution.
+*/
+#define BB3P_FIELD_TAG_POWER_LIST_REQUEST 1013
+#define BB3P_FIELD_TAG_POWER_LIST_POINTS 1014
+/*
+   Event of a power channel (module): u16 BB3P_POWER_EVENT_..., for the BB3+
+   event queue (and the beeper).
+*/
+#define BB3P_FIELD_TAG_POWER_EVENT 1015
+/*
+   Measured value of a non-power channel (module), e.g. analog or digital
+   input, used by BB3+ for the data logging: f32 value, f32 min, f32 max (the
+   range), u8 unit (BB3P_UNIT_...). For the digital inputs the value is the
+   pins state (bit 0 is the first pin).
+*/
+#define BB3P_FIELD_TAG_CHANNEL_VALUE 1016
+
+#define BB3P_POWER_EVENT_OVP_TRIPPED 1
+#define BB3P_POWER_EVENT_OCP_TRIPPED 2
+#define BB3P_POWER_EVENT_OPP_TRIPPED 3
+#define BB3P_POWER_EVENT_REMOTE_SENSE_REVERSE_POLARITY 4
+
+#define BB3P_UNIT_NONE  0
+#define BB3P_UNIT_VOLT  1
+#define BB3P_UNIT_AMPER 2
 
 /*
     Diagnostic fields, sent by the module.
@@ -237,6 +337,37 @@ typedef struct {
         } waveform;
     };
 } BB3P_OutputValue;
+
+/* BB3P_PowerState flags */
+#define BB3P_POWER_STATE_OUTPUT_ENABLED    (1U << 0)
+#define BB3P_POWER_STATE_CV                (1U << 1)
+#define BB3P_POWER_STATE_CC                (1U << 2)
+#define BB3P_POWER_STATE_OVP_TRIPPED       (1U << 3)
+#define BB3P_POWER_STATE_OCP_TRIPPED       (1U << 4)
+#define BB3P_POWER_STATE_OPP_TRIPPED       (1U << 5)
+#define BB3P_POWER_STATE_CURRENT_RANGE_LOW (1U << 6) /* current range in use */
+#define BB3P_POWER_STATE_RPOL              (1U << 7) /* remote sense reverse polarity */
+#define BB3P_POWER_STATE_POWER_OK          (1U << 8)
+#define BB3P_POWER_STATE_TEST_OK           (1U << 9)
+#define BB3P_POWER_STATE_CALIBRATING       (1U << 10)
+#define BB3P_POWER_STATE_U_CAL_EXISTS      (1U << 11)
+#define BB3P_POWER_STATE_I_CAL_EXISTS      (1U << 12) /* high current range */
+#define BB3P_POWER_STATE_I_LOW_CAL_EXISTS  (1U << 13) /* low current range */
+#define BB3P_POWER_STATE_INHIBITED         (1U << 14) /* output off by the BB3+ inhibit */
+#define BB3P_POWER_STATE_TEMPERATURE_VALID (1U << 15) /* temperature is measured */
+
+typedef struct {
+    float u_set;       /* set values, follow the ramps */
+    float i_set;
+    float u_mon;       /* measured, calibrated and averaged (displayed) */
+    float i_mon;
+    float u_mon_last;  /* measured, calibrated, last measurement window */
+    float i_mon_last;
+    float temperature; /* C, NAN if not measured */
+    uint32_t flags;    /* BB3P_POWER_STATE_... */
+    uint16_t ques_bits; /* QUEStionable INSTrument summary bits, as BB3 */
+    uint16_t oper_bits; /* OPERation INSTrument summary bits, as BB3 */
+} BB3P_PowerState;
 
 /*
 In-process communication using dynamic linking mechanisms.
