@@ -27,6 +27,8 @@
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/io_pins.h>
 
+#include <eez/platform/simulator/events.h>
+
 // SIMULATOR SPECIFC CONFIG
 #define SIM_LOAD_MIN 0
 #define SIM_LOAD_DEF 1000.0f
@@ -337,6 +339,24 @@ scpi_result_t scpi_cmd_simulatorExit(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// touch at the simulator window coordinates (the display is at 179, 99), for
+// the GUI tests
+scpi_result_t scpi_cmd_simulatorTouch(scpi_t *context) {
+    int32_t x;
+    if (!SCPI_ParamInt(context, &x, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    int32_t y;
+    if (!SCPI_ParamInt(context, &y, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    eez::platform::simulator::simulateTouch(x, y, 150);
+
+    return SCPI_RES_OK;
+}
+
 scpi_result_t scpi_cmd_simulatorQuit(scpi_t *context) {
     return scpi_cmd_simulatorExit(context);
 }
@@ -487,6 +507,11 @@ scpi_result_t scpi_cmd_simulatorGui(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorExit(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorTouch(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

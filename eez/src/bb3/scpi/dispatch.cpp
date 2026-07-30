@@ -371,7 +371,15 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
     }
     present = true;
 
-    if (param.type == SCPI_TOKEN_PROGRAM_EXPRESSION && hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST)) {
+    // (@...) channel list or, as in the built-in commands, CHn or ALL power
+    // channel mnemonic
+    if (
+        hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST) &&
+        (
+            param.type == SCPI_TOKEN_PROGRAM_EXPRESSION ||
+            (param.type == SCPI_TOKEN_PROGRAM_MNEMONIC && (isAddressingChannelList || !hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHOICE)))
+        )
+    ) {
         std::vector<uint8_t> channels;
         if (isAddressingChannelList) {
             channels = target.channels;
@@ -830,6 +838,26 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     }
 
     bool ok = true;
+
+    // the command is applied by all the target modules at the same time, on
+    // the DIB SYNC sent after it
+    struct DibSyncGroup {
+        bool active;
+        bool slots[NUM_SLOTS] = {};
+        explicit DibSyncGroup(bool active_) : active(active_) {
+            if (active) {
+                dib_generic::beginDibSyncGroup();
+            }
+        }
+        ~DibSyncGroup() {
+            if (active) {
+                dib_generic::endDibSyncGroup(slots);
+            }
+        }
+    } dibSyncGroup((providers[0]->meta->flags & dib_generic::SCPI_COMMAND_FLAG_APPLY_ON_DIB_SYNC) != 0);
+    for (const auto &target : targets) {
+        dibSyncGroup.slots[target.slotIndex] = true;
+    }
 
     for (size_t i = 0; i < targets.size(); i++) {
         const ScpiModuleProvider &provider = *providers[i];

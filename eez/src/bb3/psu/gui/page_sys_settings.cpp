@@ -43,6 +43,7 @@
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/keypad.h>
 #include <bb3/psu/gui/page_sys_settings.h>
+#include <bb3/dib-generic/dib-channel.h>
 
 #include <bb3/fan.h>
 
@@ -1200,12 +1201,46 @@ void SysSettingsCouplingPage::set() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// the channel of a DIB module that owns the power supply logic: the trigger
+// modes are in GenericPowerChannel::moduleTriggerMode
+static dib_generic::GenericPowerChannel *getModuleOwnedChannel(int powerChannelIndex) {
+    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    return channel.isModuleOwned() ? (dib_generic::GenericPowerChannel *)&channel : nullptr;
+}
+
+static bool isRampStep(int powerChannelIndex, ChannelAddress channelAddress) {
+    auto moduleOwnedChannel = getModuleOwnedChannel(powerChannelIndex);
+    if (moduleOwnedChannel) {
+        return moduleOwnedChannel->moduleTriggerMode[0] == TRIGGER_MODE_STEP || moduleOwnedChannel->moduleTriggerMode[1] == TRIGGER_MODE_STEP;
+    }
+    return channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(channelAddress) == TRIGGER_MODE_STEP;
+}
+
+static bool isRampStepForBothResources(int powerChannelIndex, ChannelAddress channelAddress) {
+    auto moduleOwnedChannel = getModuleOwnedChannel(powerChannelIndex);
+    if (moduleOwnedChannel) {
+        return moduleOwnedChannel->moduleTriggerMode[0] == TRIGGER_MODE_STEP && moduleOwnedChannel->moduleTriggerMode[1] == TRIGGER_MODE_STEP;
+    }
+    return channel_dispatcher::getVoltageTriggerMode(channelAddress) == TRIGGER_MODE_STEP && channel_dispatcher::getCurrentTriggerMode(channelAddress) == TRIGGER_MODE_STEP;
+}
+
+static void setRampTriggerMode(int powerChannelIndex, ChannelAddress channelAddress, TriggerMode mode) {
+    auto moduleOwnedChannel = getModuleOwnedChannel(powerChannelIndex);
+    if (moduleOwnedChannel) {
+        moduleOwnedChannel->setModuleTriggerMode(0, mode);
+        moduleOwnedChannel->setModuleTriggerMode(1, mode);
+    } else {
+        channel_dispatcher::setVoltageTriggerMode(channelAddress, mode);
+        channel_dispatcher::setCurrentTriggerMode(channelAddress, mode);
+    }
+}
+
 void SysSettingsRampAndDelayPage::pageAlloc() {
     for (int i = 0; i < CH_NUM; i++) {
         int slotIndex, subchannelIndex;
         channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
 
-        rampState[i] = rampStateOrig[i] = channel_dispatcher::getVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP;
+        rampState[i] = rampStateOrig[i] = isRampStep(i, ChannelAddress{slotIndex, subchannelIndex});
 
         triggerVoltage[i] = triggerVoltageOrig[i] = channel_dispatcher::getTriggerVoltage(ChannelAddress{slotIndex, subchannelIndex});
         triggerCurrent[i] = triggerCurrentOrig[i] = channel_dispatcher::getTriggerCurrent(ChannelAddress{slotIndex, subchannelIndex});
@@ -1253,23 +1288,21 @@ void SysSettingsRampAndDelayPage::set() {
             channel_dispatcher::setCurrentRampDuration(ChannelAddress{slotIndex, subchannelIndex}, currentRampDuration[i]);
             channel_dispatcher::setOutputDelayDuration(ChannelAddress{slotIndex, subchannelIndex}, outputDelayDuration[i]);
 
-            if (channel_dispatcher::getVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) != TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) != TRIGGER_MODE_STEP) {
+            if (!isRampStepForBothResources(i, ChannelAddress{slotIndex, subchannelIndex})) {
                 if (!triggerAborted) {
                     trigger::abort();
                     triggerAborted = true;
                 }
-                channel_dispatcher::setVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_STEP);
-                channel_dispatcher::setCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_STEP);
+                setRampTriggerMode(i, ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_STEP);
                 channel_dispatcher::setTriggerOutputState(ChannelAddress{slotIndex, subchannelIndex}, true);
             }
         } else {
-            if (channel_dispatcher::getVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP || channel_dispatcher::getCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}) == TRIGGER_MODE_STEP) {
+            if (isRampStep(i, ChannelAddress{slotIndex, subchannelIndex})) {
                 if (!triggerAborted) {
                     trigger::abort();
                     triggerAborted = true;
                 }
-                channel_dispatcher::setVoltageTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_FIXED);
-                channel_dispatcher::setCurrentTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_FIXED);
+                setRampTriggerMode(i, ChannelAddress{slotIndex, subchannelIndex}, TRIGGER_MODE_FIXED);
             }
         }
     }

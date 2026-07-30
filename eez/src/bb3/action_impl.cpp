@@ -51,6 +51,7 @@
 #include <bb3/psu/gui/page_user_profiles.h>
 #include <bb3/psu/gui/password.h>
 #include <bb3/psu/gui/file_manager.h>
+#include <bb3/psu/list_program.h>
 
 #include <eez/gui/touch_calibration.h>
 
@@ -504,10 +505,44 @@ void action_channel_lists_delete_all() {
 void action_show_channel_lists_file_menu() {
 }
 
+// Lists of the power channel of the selected slot (e.g. from the list editor of
+// a DIB module, see data_channel_lists_* and data_channel_lists_version)
+
+static int getSelectedSlotPowerChannelIndex() {
+    auto channel = PowerChannel::getBySlotIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
+    return channel ? channel->powerChannelIndex : -1;
+}
+
+static uint32_t g_listsVersion;
+
+uint32_t getListsVersion() {
+    return g_listsVersion;
+}
+
+static void onListFileImport(const char *filePath) {
+    int iChannel = getSelectedSlotPowerChannelIndex();
+    int err;
+    if (iChannel != -1 && list::loadList(iChannel, filePath, &err)) {
+        g_listsVersion++;
+    } else {
+        g_psuAppContext.errorMessage("List import failed!");
+    }
+}
+
+static void onListFileExport(const char *filePath) {
+    int iChannel = getSelectedSlotPowerChannelIndex();
+    int err;
+    if (iChannel == -1 || !list::saveList(iChannel, filePath, &err)) {
+        g_psuAppContext.errorMessage("List export failed!");
+    }
+}
+
 void action_channel_lists_file_import() {
+    file_manager::browseForFile("Import list", LISTS_DIR, FILE_TYPE_LIST, file_manager::DIALOG_TYPE_OPEN, onListFileImport);
 }
 
 void action_channel_lists_file_export() {
+    file_manager::browseForFile("Export list as", LISTS_DIR, FILE_TYPE_LIST, file_manager::DIALOG_TYPE_SAVE, onListFileExport);
 }
 
 void action_trigger_select_source() {

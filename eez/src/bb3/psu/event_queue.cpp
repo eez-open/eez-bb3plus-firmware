@@ -854,7 +854,12 @@ static void toggleSelectedEvent(int eventIndex) {
 }
 
 static Event *getSelectedEvent() {
-    return &g_events[g_selectedEventIndex - g_displayFromPosition];
+    auto eventIndex = g_selectedEventIndex - g_displayFromPosition;
+    if (eventIndex >= 0 && eventIndex < EVENTS_BUFFER_SIZE) {
+        return &g_events[eventIndex];
+    } else {
+        return nullptr;
+    }
 }
 
 } // namespace event_queue

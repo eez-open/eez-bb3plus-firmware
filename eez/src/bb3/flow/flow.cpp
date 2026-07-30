@@ -21,6 +21,10 @@
 #include <eez/flow/hooks.h>
 #include <eez/flow/components.h>
 #include <eez/flow/flow.h>
+#include <eez/flow/private.h>
+
+#include <bb3/assets.h>
+#include <bb3/psu/gui/psu.h>
 
 namespace eez {
 
@@ -44,6 +48,36 @@ void writeDebuggerBuffer(const char *buffer, uint32_t length);
 void finishToDebuggerMessage();
 void onDebuggerInputAvailable();
 
+// ShowPage in the flow of a DIB module (external assets): the page id is the
+// index of the page in the module assets, it is converted to the external page
+// id and pushed (the module pages go back with show_previous_page). If the
+// page is already on the stack, the pages above it are popped.
+static void executeShowPageComponent(FlowState *flowState, unsigned componentIndex) {
+    struct ShowPageActionComponent : public Component {
+        int16_t page;
+    };
+    auto component = (ShowPageActionComponent *)flowState->flow->components[componentIndex];
+
+    if (flowState->assets->external) {
+        int pageId = component->page < 0 ? -component->page : component->page;
+        int externalPageId = getExternalAssetsPageId(flowState->assets, pageId);
+        if (externalPageId != EEZ_PAGE_ID_NONE) {
+            auto &appContext = psu::gui::g_psuAppContext;
+            if (appContext.isPageOnStack(externalPageId)) {
+                while (appContext.getActivePageId() != externalPageId) {
+                    appContext.popPage();
+                }
+            } else {
+                appContext.pushPage(externalPageId);
+            }
+        }
+    } else {
+        replacePageHook(component->page, 0, 0, 0);
+    }
+
+    propagateValueThroughSeqout(flowState, componentIndex);
+}
+
 void init() {
     replacePageHook = replacePage;
     showKeyboardHook = showKeyboard;
@@ -52,6 +86,7 @@ void init() {
 
     scpiComponentInitHook = scpiComponentInit;
     registerComponent(defs_v3::COMPONENT_TYPE_SCPI_ACTION, executeScpiComponent);
+    registerComponent(defs_v3::COMPONENT_TYPE_SHOW_PAGE_ACTION, executeShowPageComponent);
 
     startToDebuggerMessageHook = startToDebuggerMessage;
     writeDebuggerBufferHook = writeDebuggerBuffer;

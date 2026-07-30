@@ -641,7 +641,9 @@ void PowerChannel::tick() {
         channelHistory->update();
     }
 
-    doAutoSelectCurrentRange();
+    if (!isModuleOwned()) {
+        doAutoSelectCurrentRange();
+    }
 }
 
 float PowerChannel::getValuePrecision(Unit unit, float value) const {
@@ -908,6 +910,8 @@ void PowerChannel::syncOutputEnable() {
 }
 
 void PowerChannel::onInhibitedChanged(bool inhibited) {
+    dib_generic::setInhibited(inhibited);
+
     int err = 0;
     int errPowerChannelIndex = -1;
 

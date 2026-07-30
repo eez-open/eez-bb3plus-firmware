@@ -1746,7 +1746,8 @@ static void data_channel_index(PowerChannel &channel, DataOperationEnum operatio
         selectChannel(&channel);
     } else if (operation == DATA_OPERATION_GET_CONTEXT) {
     } else if (operation == DATA_OPERATION_GET_CONTEXT_CURSOR) {
-        value = -1;
+        // slot index, as in data_no_channel_index (e.g. for action_show_slot_settings)
+        value = (int)channel.channelAddress.slotIndex;
     } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
         // restore channel and slot index
         auto slotIndex = value.pairOfInt16Value.second;
@@ -1845,6 +1846,10 @@ void data_channel_short_label(DataOperationEnum operation, const WidgetCursor &w
 }
 
 void data_channel_short_title_without_tracking_icon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(cursor >= 0 ? cursor : 0, VALUE_TYPE_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON);
+    }
 }
 
 void data_channel_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -3995,7 +4000,18 @@ void data_alert_message_is_set(DataOperationEnum operation, const WidgetCursor &
 }
 
 void data_ramp_and_delay_list(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+    if (!page) {
+        return;
+    }
 
+    if (operation == DATA_OPERATION_COUNT) {
+        value = CH_NUM;
+    } else if (operation == DATA_OPERATION_GET) {
+        value = Value((void *)SysSettingsRampAndDelayPage::draw, VALUE_TYPE_POINTER);
+    } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
+        value = page->getRefreshState();
+    }
 }
 
 void data_channel_ramp_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -4026,9 +4042,71 @@ void getRampAndDelayDurationStepValues(Value &value) {
 }
 
 void data_channel_voltage_ramp_duration(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET || operation == DATA_OPERATION_GET_EDIT_VALUE) {
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            value = MakeValue(page->voltageRampDuration[cursor], UNIT_SECOND);
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            page->setVoltageRampDuration(cursor, value.getFloat());
+        }
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "U ramp dur.";
+    } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
+        value = 0;
+    } else if (operation == DATA_OPERATION_GET_MIN) {
+        value = MakeValue(cursor >= 0 && cursor < CH_NUM ? PowerChannel::get(cursor).params.U_RAMP_DURATION_MIN_VALUE : RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_MAX) {
+        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_LIMIT) {
+        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_UNIT) {
+        value = UNIT_SECOND;
+    } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
+        value = 1;
+    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
+        getRampAndDelayDurationStepValues(value);
+        value = 1;
+    } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
+        edit_mode_step::g_rampAndDelayDurationEncoderMode = (EncoderMode)value.getInt();
+    }
 }
 
 void data_channel_current_ramp_duration(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET || operation == DATA_OPERATION_GET_EDIT_VALUE) {
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            value = MakeValue(page->currentRampDuration[cursor], UNIT_SECOND);
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            page->setCurrentRampDuration(cursor, value.getFloat());
+        }
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "I ramp dur.";
+    } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
+        value = 1;
+    } else if (operation == DATA_OPERATION_GET_MIN) {
+        value = MakeValue(RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_MAX) {
+        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_LIMIT) {
+        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_UNIT) {
+        value = UNIT_SECOND;
+    } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
+        value = 1;
+    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
+        getRampAndDelayDurationStepValues(value);
+        value = 1;
+    } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
+        edit_mode_step::g_rampAndDelayDurationEncoderMode = (EncoderMode)value.getInt();
+    }
 }
 
 void data_channel_output_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -5259,6 +5337,80 @@ void data_slot_view_configuration_layout(DataOperationEnum operation, const Widg
 
 void data_slot_view_configuration_display_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     value = persist_conf::getSlotViewConfigurationDisplayMode();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Lists of the power channel of the selected slot, as flow arrays (e.g. for the
+// list editor of a DIB module, which edits a copy and sets the whole list)
+
+static ChannelAddress getSelectedSlotPowerChannelAddress() {
+    return ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 };
+}
+
+static void listDataOperation(
+    float *(*getList)(ChannelAddress, uint16_t *),
+    void (*setList)(ChannelAddress, float *, uint16_t),
+    DataOperationEnum operation, Value &value
+) {
+    auto channelAddress = getSelectedSlotPowerChannelAddress();
+    if (!PowerChannel::getBySlotIndex(channelAddress)) {
+        return;
+    }
+
+    if (operation == DATA_OPERATION_GET) {
+        uint16_t listLength;
+        float *list = getList(channelAddress, &listLength);
+        value = Value::makeArrayRef(listLength, flow::defs_v3::ARRAY_TYPE_FLOAT, 0x3b9f6c21);
+        auto array = value.getArray();
+        for (uint16_t i = 0; i < listLength; i++) {
+            array->values[i] = Value(list[i], VALUE_TYPE_FLOAT);
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        if (!value.isArray()) {
+            return;
+        }
+        auto array = value.getArray();
+        static float list[MAX_LIST_LENGTH];
+        uint16_t listLength = 0;
+        for (; listLength < array->arraySize && listLength < MAX_LIST_LENGTH; listLength++) {
+            list[listLength] = array->values[listLength].toFloat();
+        }
+        setList(channelAddress, list, listLength);
+    }
+}
+
+void data_channel_lists_dwell(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    listDataOperation(channel_dispatcher::getDwellList, channel_dispatcher::setDwellList, operation, value);
+}
+
+void data_channel_lists_voltage(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    listDataOperation(channel_dispatcher::getVoltageList, channel_dispatcher::setVoltageList, operation, value);
+}
+
+void data_channel_lists_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    listDataOperation(channel_dispatcher::getCurrentList, channel_dispatcher::setCurrentList, operation, value);
+}
+
+uint32_t getListsVersion();
+
+void data_channel_lists_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)getListsVersion();
+    }
+}
+
+void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto channelAddress = getSelectedSlotPowerChannelAddress();
+    if (!PowerChannel::getBySlotIndex(channelAddress)) {
+        return;
+    }
+
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)channel_dispatcher::getListCount(channelAddress);
+    } else if (operation == DATA_OPERATION_SET) {
+        int count = value.toInt32();
+        channel_dispatcher::setListCount(channelAddress, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
+    }
 }
 
 } // namespace gui

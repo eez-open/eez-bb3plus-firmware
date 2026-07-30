@@ -110,7 +110,9 @@ void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *
     if (channelIndex) {
         *p++ = *channelIndex;
     }
-    memcpy(p, value, valueLength);
+    if (valueLength > 0) {
+        memcpy(p, value, valueLength);
+    }
 
     txFramePos += FIELD_HEADER_SIZE + length;
 }
@@ -356,7 +358,7 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
 }
 
 bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
-    return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_I_SET_DAC;
+    return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_EVENT;
 }
 
 // Received frame contains fields (tag, length, data) until
@@ -411,6 +413,25 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
         } else if (tag == BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS) {
             if (length == sizeof(uint8_t)) {
                 module->triggerModuleFlags = rxFrame[pos];
+            }
+        } else if (tag == BB3P_FIELD_TAG_CHANNEL_VALUE) {
+            // channel index (u8) is before the field value
+            if (length >= sizeof(uint8_t)) {
+                module->onChannelValueReceived(rxFrame[pos], rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
+            }
+        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_REQUEST) {
+            module->dibSyncRequested = true;
+        } else if (tag == BB3P_FIELD_TAG_TRIGGER_FINISHED) {
+            uint32_t execution;
+            if (length == sizeof(execution)) {
+                memcpy(&execution, rxFrame + pos, sizeof(execution));
+                module->triggerFinishedExecution = execution;
+            }
+        } else if (tag == BB3P_FIELD_TAG_TRIGGER_ERROR) {
+            int16_t error;
+            if (length == sizeof(error)) {
+                memcpy(&error, rxFrame + pos, sizeof(error));
+                module->triggerError = error;
             }
         } else if (tag >= BB3P_CUSTOM_FIELD_TAG_START) {
             module->onCustomFieldReceived(tag, rxFrame + pos, length);

@@ -1374,9 +1374,46 @@
       },
       {
         "objID": "d7a8c640-066e-9d81-d4de-d94f272c5651",
+        "id": 15,
         "name": "channel_off_label",
         "type": "string",
         "defaultValue": "\"OFF\"",
+        "native": true
+      },
+      {
+        "objID": "b0312592-30f9-4559-a966-1a6ff71089ec",
+        "id": 16,
+        "name": "channel_lists_dwell",
+        "description": "dwell list of the power channel of the selected slot (BB3+ list storage)",
+        "type": "array:float",
+        "defaultValue": "[]",
+        "native": true
+      },
+      {
+        "objID": "90f174f5-7339-4432-ab35-c9b294ad2baa",
+        "id": 17,
+        "name": "channel_lists_voltage",
+        "description": "voltage list of the power channel of the selected slot",
+        "type": "array:float",
+        "defaultValue": "[]",
+        "native": true
+      },
+      {
+        "objID": "a943587c-855f-46dc-81f6-cb6b080050f9",
+        "id": 18,
+        "name": "channel_lists_current",
+        "description": "current list of the power channel of the selected slot",
+        "type": "array:float",
+        "defaultValue": "[]",
+        "native": true
+      },
+      {
+        "objID": "46ec4719-4661-4448-b029-a93f7d2947be",
+        "id": 19,
+        "name": "channel_lists_count",
+        "description": "list count (repetitions) of the power channel of the selected slot",
+        "type": "integer",
+        "defaultValue": "0",
         "native": true
       },
       {
@@ -1576,6 +1613,7 @@
       },
       {
         "objID": "e0e0310a-e24e-3951-ec17-677c6a632aea",
+        "id": 20,
         "name": "channel_firmware_version",
         "type": "string",
         "defaultValue": "\"v0.5\"",
@@ -1938,6 +1976,7 @@
       },
       {
         "objID": "8cb27e9d-22e9-bedb-76f2-12821755a74d",
+        "id": 21,
         "name": "channel_has_firmware_update",
         "type": "boolean",
         "defaultValue": "1",
@@ -2620,6 +2659,7 @@
       },
       {
         "objID": "a0540756-e2c9-4105-ec64-089d30472990",
+        "id": 14,
         "name": "slot_view_configuration_display_mode",
         "type": "enum:SlotViewConfigurationDisplayMode",
         "defaultValue": "SlotViewConfigurationDisplayMode.Numeric",
@@ -2665,6 +2705,15 @@
         "defaultValue": "null",
         "persistent": false,
         "native": true
+      },
+      {
+        "objID": "bd0710c0-1856-421f-b37e-b7a8fc830399",
+        "id": 22,
+        "description": "incremented when the lists of the selected slot are imported from a file",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true,
+        "name": "channel_lists_version"
       }
     ],
     "structures": [
@@ -6864,6 +6913,7 @@
     },
     {
       "objID": "da56a62c-dfa3-f728-66e1-a200239e0960",
+      "id": 13,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -6894,6 +6944,7 @@
     },
     {
       "objID": "f3968993-feaa-641e-bf8a-f8caebe2679e",
+      "id": 16,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -6904,6 +6955,7 @@
     },
     {
       "objID": "054b288c-9aac-372a-0d71-f3475ba106bc",
+      "id": 17,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -7025,6 +7077,7 @@
     },
     {
       "objID": "ca6cc838-9aaf-21ba-cfc5-3aead2177a8e",
+      "id": 14,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -7428,6 +7481,7 @@
     },
     {
       "objID": "fa57e76f-fa49-c791-dd75-41c783ee8bff",
+      "id": 15,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -7488,6 +7542,7 @@
     },
     {
       "objID": "cbf3df19-3d52-725e-e2dd-5a0053ecaa8e",
+      "id": 18,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
@@ -61665,6 +61720,7 @@
         },
         {
           "objID": "7b7422b5-10ef-709d-1bbb-6574b28a29e7",
+          "id": 66,
           "name": "default_disabled_S_left",
           "description": "",
           "conditionalStyles": [],
@@ -61788,6 +61844,7 @@
               "childStyles": [
                 {
                   "objID": "a2debc47-2cc4-6922-e9d1-51b4a97ca181",
+                  "id": 70,
                   "name": "event_error",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -61857,6 +61914,7 @@
             },
             {
               "objID": "c80dfc8e-f6e9-0dd0-dceb-4f42e1a41274",
+              "id": 75,
               "name": "max_current_limit_cause",
               "conditionalStyles": [],
               "childStyles": [],
@@ -62250,6 +62308,7 @@
         },
         {
           "objID": "34ba01e3-1b50-3dca-fd3d-6b97ea4f3fca",
+          "id": 65,
           "name": "edit_value_S_centered",
           "conditionalStyles": [],
           "childStyles": [
@@ -62452,6 +62511,7 @@
         },
         {
           "objID": "b487a574-ddc5-d071-63f3-a6e954a80df0",
+          "id": 73,
           "name": "yt_graph_U_default_label",
           "description": "",
           "conditionalStyles": [],
@@ -62478,6 +62538,7 @@
         },
         {
           "objID": "3c8db0ff-8d6c-d9fd-caa6-afff334a9529",
+          "id": 74,
           "name": "yt_graph_I_default_label",
           "description": "",
           "conditionalStyles": [],
@@ -62630,6 +62691,7 @@
         },
         {
           "objID": "7037396e-ef8e-8103-1658-6b25fb15b659",
+          "id": 72,
           "name": "list_graph_cursor",
           "description": "",
           "conditionalStyles": [],
@@ -62664,6 +62726,7 @@
             },
             {
               "objID": "2b103e1b-4535-9c40-9839-627808bc7f16",
+              "id": 68,
               "name": "encoder_cursor_17_enabled",
               "conditionalStyles": [],
               "childStyles": [],
@@ -62831,6 +62894,7 @@
         },
         {
           "objID": "1146b1c5-8e9b-a15f-41a5-8d54157309c7",
+          "id": 71,
           "name": "default_disabled_M_left",
           "description": "",
           "conditionalStyles": [],
@@ -62843,6 +62907,7 @@
         },
         {
           "objID": "07b99874-4096-a5fc-eeb4-0d5102584b0f",
+          "id": 67,
           "name": "edit_value_M_centered",
           "conditionalStyles": [],
           "childStyles": [],
@@ -62878,6 +62943,7 @@
                 },
                 {
                   "objID": "47adbab6-ccbd-3290-5061-bb1b3d7d7644",
+                  "id": 76,
                   "name": "icon_and_text_S",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -62955,6 +63021,7 @@
         },
         {
           "objID": "8e152587-4cf3-3d01-cf75-010b6306c496",
+          "id": 69,
           "name": "default_M_warning",
           "conditionalStyles": [],
           "childStyles": [],
@@ -104174,6 +104241,52 @@
             },
             "addressing": {
               "objID": "ff0c97a7-3f78-4a75-f303-88aa4e358ed4",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "bb8400b0-bf54-44c9-9620-784a1ab936dd",
+            "name": "SIMUlator:TOUCH",
+            "description": "Touch at the simulator window coordinates (for the GUI tests).",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "8169019f-63c8-4045-8872-bc7e7b50b5e3",
+                "name": "x",
+                "type": [
+                  {
+                    "objID": "cd0043ca-2478-4cf2-9716-99fb79d10c9d",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "2acd27fa-1878-4e9d-bf94-968466d029da",
+                "name": "y",
+                "type": [
+                  {
+                    "objID": "cfcae428-0613-412b-83dd-91dd1848b998",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "24285c5d-9080-483a-a1b4-71b17180b171",
+              "type": [
+                {
+                  "objID": "4b9ddea6-8756-4e42-9bab-cc060496a5e8",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "5b4df7a5-8f1a-4ea2-bc5f-a22e8f63cfa1",
               "kind": "auto"
             }
           },

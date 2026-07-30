@@ -732,6 +732,10 @@ public:
 
     virtual void dumpDebugVariables(scpi_t *context) = 0;
 
+    // The module runs the channel (calibration, protections, current range,
+    // ...) and BB3+ only mirrors its state, see GenericPowerChannel.
+    virtual bool isModuleOwned() { return false; }
+
     virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff();
     virtual bool isErrorInputVoltageDetectedWhenChannellIsOff();
 
@@ -744,6 +748,7 @@ protected:
     void doRemoteProgrammingEnable(bool enable);
     float getITrip();
     void protectionEnter(ProtectionValue &cpv, bool hwOvp);
+    void executeOutputEnable(bool enable);
 
     ChannelHistory *channelHistory;
 
@@ -771,7 +776,6 @@ private:
     void setCcMode(bool cc_mode);
     void setCvMode(bool cv_mode);
 
-    void executeOutputEnable(bool enable);
     static void executeOutputEnableForAllPowerChannels(bool inhibited);
 
     uint32_t autoRangeCheckLastTickCountMs;

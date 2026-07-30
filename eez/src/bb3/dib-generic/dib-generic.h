@@ -66,12 +66,44 @@ struct GenericModule : public Module {
     // BB3P_FIELD_TAG_TRIGGER_STATE last sent to the module, 0xFF - not sent
     // yet (sent again after resync)
     uint8_t triggerStateSent = 0xFF;
+    // BB3P_FIELD_TAG_TRIGGER_EXECUTION last sent to the module
+    uint32_t triggerExecutionSent = 0;
     // BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS received from the module
     std::atomic<uint8_t> triggerModuleFlags{0};
+    // trigger execution the module was armed for when it started, 0 if not
+    // armed
+    std::atomic<uint32_t> triggerStartedExecution{0};
+    // BB3P_FIELD_TAG_TRIGGER_FINISHED received from the module
+    std::atomic<uint32_t> triggerFinishedExecution{0};
+    // BB3P_FIELD_TAG_TRIGGER_ERROR received from the module
+    std::atomic<int16_t> triggerError{0};
 
     // BB3P_FIELD_TAG_DATETIME last sent (datetime::now), 0 - not sent yet
     // (sent again after resync)
     uint32_t datetimeSent = 0;
+
+    // BB3P_FIELD_TAG_DIB_SYNC_REQUEST received, DIB SYNC is sent from tick()
+    std::atomic<bool> dibSyncRequested{false};
+
+    // BB3P_FIELD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
+    // resync)
+    uint8_t inhibitSent = 0xFF;
+    // BB3P_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
+    std::atomic<bool> allOutputsOffPending{false};
+
+    // BB3P_FIELD_TAG_CHANNEL_VALUE of the non-power channels, by subchannel
+    // index
+    struct ChannelValue {
+        bool received;
+        float value;
+        float min;
+        float max;
+        uint8_t unit;
+    };
+    static const int MAX_CHANNEL_VALUES = 32;
+    ChannelValue channelValues[MAX_CHANNEL_VALUES] = {};
+    const ChannelValue *getChannelValue(int subchannelIndex);
+    void onChannelValueReceived(uint8_t subchannelIndex, const uint8_t *value, uint32_t valueLength);
 
 public:
     GenericModule();
@@ -337,6 +369,32 @@ public:
     void dumpDebugVariables(int subchannelIndex, void *context) override;
 
     void queueFields();
+    // *RST, BB3P_FIELD_TAG_RESET is sent to the module
+    void resetConfiguration() override;
+
+    // profile: label, color and the persistent custom fields (D7)
+    void resetProfileToDefaults(uint8_t *buffer) override;
+    void getProfileParameters(uint8_t *buffer) override;
+    void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) override;
+    bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) override;
+    bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) override;
+
+    // non-power channels values (BB3P_FIELD_TAG_CHANNEL_VALUE)
+    bool getMeasuredVoltage(int subchannelIndex, float &value, int *err) override;
+    bool getMeasuredCurrent(int subchannelIndex, float &value, int *err) override;
+    float getVoltageMinValue(int subchannelIndex) override;
+    float getVoltageMaxValue(int subchannelIndex) override;
+    float getCurrentMinValue(int subchannelIndex) override;
+    float getCurrentMaxValue(int subchannelIndex) override;
+    bool getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) override;
+    std::atomic<bool> resetPending{false};
+    // index of the custom field with the name, -1 if not found (or the assets
+    // are not received yet)
+    int findDibField(const char *name);
+
+    // external page id of the module page with the name, if not found of the
+    // page with the fallbackPageId, EEZ_PAGE_ID_NONE if none
+    int findPage(const char *name, int fallbackPageId);
     Value getDibField(int fieldIndex);
     void setDibField(int fieldIndex, const Value &sourceValue);
     void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
@@ -360,12 +418,29 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 // nullptr if the module can't receive them now (no module, slot in error).
 DibScpiTransport *getScpiTransport(int slotIndex);
 
+// SCPI command marked "apply on DIB SYNC" is executed (bb3/scpi/dispatch.cpp):
+// the DIB SYNC requests of the modules wait until the end, then one DIB SYNC is
+// sent to the requesting and the target modules.
+void beginDibSyncGroup();
+void endDibSyncGroup(const bool *targetSlots);
+
+// BB3+ inhibit input changed, sent to all the modules (BB3P_FIELD_TAG_INHIBIT)
+void setInhibited(bool inhibited);
+// all the module outputs off (BB3P_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down
+void allOutputsOff();
+
 // Trigger subsystem state (BB3P_TRIGGER_STATE_...), called by psu/trigger.cpp
 // when it changes, from any thread. It is sent to all the modules.
 void setTriggerState(uint8_t state);
 // true if some module has outputs in a non-fixed trigger mode
 // (BB3P_TRIGGER_ARMED), i.e. INITiate has something to start
 bool isTriggerArmed();
+// true if all the modules that were armed when the trigger execution started
+// finished it (BB3P_FIELD_TAG_TRIGGER_FINISHED)
+bool isTriggerExecutionFinished();
+// SCPI error INITiate gives because of a module (BB3P_FIELD_TAG_TRIGGER_ERROR),
+// 0 if none
+int getTriggerError();
 
 } // namespace dib_generic
 } // namespace eez

@@ -2038,7 +2038,11 @@ void action_show_sys_settings_function_generator() {
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 }
 
+// the function generator with the power channel of the selected slot selected
+// (e.g. from the trigger settings of a DIB module)
 void action_show_sys_settings_function_generator_select_channel() {
+	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
+	selectWaveformParametersForChannel(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 }, -1);
 }
 
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

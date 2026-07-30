@@ -28,6 +28,7 @@
 #include <bb3/psu/ramp.h>
 #include <bb3/function_generator.h>
 #include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-channel.h>
 
 #include <bb3p-dib-module.h>
 #include <bb3/psu/trigger.h>
@@ -260,6 +261,29 @@ int checkTrigger() {
             continue;
         }
 
+        PowerChannel &powerChannel = PowerChannel::get(i);
+        if (powerChannel.isModuleOwned()) {
+            // the module checks its channel (dib_generic::getTriggerError),
+            // except the lists, they are kept on BB3+
+            auto &genericChannel = (dib_generic::GenericPowerChannel &)powerChannel;
+            if (genericChannel.moduleTriggerMode[0] == TRIGGER_MODE_LIST) {
+                if (channel_dispatcher::isListEmpty(channelAddress)) {
+                    g_errorPowerChannelIndex = i;
+                    return SCPI_ERROR_LIST_IS_EMPTY;
+                }
+
+                if (!channel_dispatcher::areListLengthsEquivalent(channelAddress)) {
+                    return SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
+                }
+
+                int err = list::checkLimits(i);
+                if (err) {
+                    return err;
+                }
+            }
+            continue;
+        }
+
         if (channel_dispatcher::isTripped(channelAddress, g_errorPowerChannelIndex)) {
             return SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
@@ -332,6 +356,11 @@ int checkTrigger() {
         }
     }
 
+    int dibErr = dib_generic::getTriggerError();
+    if (dibErr) {
+        return dibErr;
+    }
+
     if (function_generator::getNumChannelsInFunctionGeneratorTriggerMode() > 0) {
         onlyFixed = false;
     }
@@ -359,7 +388,8 @@ int startImmediately() {
         int slotIndex, subchannelIndex;
         channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         ChannelAddress channelAddress{slotIndex, subchannelIndex};
-        if (channel_dispatcher::isChannelOk(channelAddress)) {
+        // the module owned channels are executed by the module
+        if (channel_dispatcher::isChannelOk(channelAddress) && !PowerChannel::get(i).isModuleOwned()) {
             g_triggerInProgress[i] = true;
         }
     }
@@ -385,7 +415,7 @@ void startImmediatelyInPsuThread() {
         channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
         ChannelAddress channelAddress{slotIndex, subchannelIndex};
 
-        if (!channel_dispatcher::isChannelOk(channelAddress)) {
+        if (!channel_dispatcher::isChannelOk(channelAddress) || PowerChannel::get(i).isModuleOwned()) {
             continue;
         }
 
@@ -494,9 +524,32 @@ void abort() {
     }
 }
 
+// The modules finished the execution: the list stop STANDBY of the module
+// owned channels is done by BB3+.
+static void onDibModulesFinished() {
+    for (int i = 0; i < CH_NUM; ++i) {
+        PowerChannel &powerChannel = PowerChannel::get(i);
+        if (powerChannel.isModuleOwned()) {
+            auto &genericChannel = (dib_generic::GenericPowerChannel &)powerChannel;
+            if (genericChannel.moduleTriggerMode[0] == TRIGGER_MODE_LIST && powerChannel.flags.triggerOnListStop == TRIGGER_ON_LIST_STOP_STANDBY) {
+                changePowerState(false);
+                return;
+            }
+        }
+    }
+}
+
 void tick() {
     if (g_state == STATE_TRIGGERED) {
         check(millis());
+    }
+
+    if (g_state == STATE_EXECUTING && g_dibModulesActive && dib_generic::isTriggerExecutionFinished()) {
+        g_dibModulesActive = false;
+        onDibModulesFinished();
+        if (isTriggerFinishedOnAllChannels() && !function_generator::isActive()) {
+            triggerFinished();
+        }
     }
 }
 

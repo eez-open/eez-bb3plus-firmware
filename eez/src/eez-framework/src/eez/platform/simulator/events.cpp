@@ -41,6 +41,20 @@ int g_mouseX;
 int g_mouseY;
 bool g_mouseButton1IsPressed;
 
+static int g_simulatedTouchX;
+static int g_simulatedTouchY;
+static uint32_t g_simulatedTouchStart;
+static uint32_t g_simulatedTouchDuration;
+static volatile bool g_simulatedTouch;
+
+void simulateTouch(int x, int y, uint32_t durationMs) {
+    g_simulatedTouchX = x;
+    g_simulatedTouchY = y;
+    g_simulatedTouchStart = millis();
+    g_simulatedTouchDuration = durationMs;
+    g_simulatedTouch = true;
+}
+
 void readEvents() {
 #if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
     eez::cm5::pollLayerShellDisplay();
@@ -79,6 +93,16 @@ void readEvents() {
     }
 
     SDL_GetMouseState(&g_mouseX, &g_mouseY);
+
+    // simulated touch: pressed for the given duration, then released
+    if (g_simulatedTouch) {
+        g_mouseX = g_simulatedTouchX;
+        g_mouseY = g_simulatedTouchY;
+        g_mouseButton1IsPressed = millis() - g_simulatedTouchStart < g_simulatedTouchDuration;
+        if (!g_mouseButton1IsPressed) {
+            g_simulatedTouch = false;
+        }
+    }
 
     // for web simulator
     if (yMouseWheel >= 100 || yMouseWheel <= -100) {

@@ -132,13 +132,21 @@ enum {
     DIB_FIELD_DIRECTION_INPUT_OUTPUT
 };
 
+// DibCustomFieldsMetadata flags
+enum {
+    // saved in the profile
+    DIB_FIELD_FLAG_PERSISTENT = 1 << 0
+};
+
 struct DibCustomFieldsMetadata {
     uint16_t valueType;
     uint8_t direction;
-    uint8_t reserved;
+    uint8_t flags; // DIB_FIELD_FLAG_...
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
+    uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
+    uint16_t reserved;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -157,7 +165,9 @@ enum {
 };
 
 enum {
-    SCPI_COMMAND_FLAG_QUERY = 1 << 0
+    SCPI_COMMAND_FLAG_QUERY = 1 << 0,
+    // DIB SYNC is sent to the target modules after the command is executed
+    SCPI_COMMAND_FLAG_APPLY_ON_DIB_SYNC = 1 << 1
 };
 
 static const uint16_t SCPI_ENUM_INDEX_NONE = 0xFFFF;
@@ -216,6 +226,9 @@ struct Metadata {
     uint32_t scpiMaxMessageSize;
     ListOfAssetsPtr<ScpiCommandMetadata> scpiCommands; // index is command id on the wire
     ListOfAssetsPtr<ScpiEnumMetadata> scpiEnums;
+    // names of the pages, index is page id - 1 (empty for a page without
+    // name)
+    ListOfAssetsPtr<const char> pageNames;
 };
 
 } // namespace dib_generic

@@ -18,6 +18,10 @@
 
 #pragma once
 
+#include <atomic>
+
+#include <bb3p-dib-module.h>
+
 #include <bb3/index.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel.h>
@@ -168,6 +172,122 @@ struct GenericPowerChannel : public PowerChannel {
 	void dumpDebugVariables(scpi_t *context) override;
     bool isSignificantInputVoltageDetectedWhenChannellIsOff() override;
     bool isErrorInputVoltageDetectedWhenChannellIsOff() override;
+
+    ////////////////////////////////////////////////////////////////////////
+    // Module owned channel (DCP405+): the module runs the channel and has
+    // the SCPI commands, it sends its state in BB3P_FIELD_TAG_POWER_STATE
+    // and its settings are custom fields (ch_u_set, ...). Until the BB3+
+    // GUI is bound to the module (and PowerChannel is removed), the state
+    // is mirrored to PowerChannel and the settings are synchronized both
+    // ways: changed by the module (e.g. SCPI) - copied to PowerChannel,
+    // changed in PowerChannel (e.g. GUI, profile, *RST) - sent to the
+    // module.
+
+    enum ModuleField {
+        MF_U_SET,
+        MF_I_SET,
+        MF_U_STEP,
+        MF_I_STEP,
+        MF_U_LIMIT,
+        MF_I_LIMIT,
+        MF_P_LIMIT,
+        MF_OVP_STATE,
+        MF_OVP_TYPE,
+        MF_OVP_LEVEL,
+        MF_OVP_DELAY,
+        MF_OCP_STATE,
+        MF_OCP_DELAY,
+        MF_OPP_STATE,
+        MF_OPP_LEVEL,
+        MF_OPP_DELAY,
+        MF_OUTPUT_ENABLE,
+        MF_RSENSE,
+        MF_RPROG,
+        MF_CURRENT_RANGE_SELECTION,
+        MF_AUTO_RANGE,
+        MF_CAL_ENABLED,
+        MF_U_TRIGGER_MODE,
+        MF_I_TRIGGER_MODE,
+        MF_U_TRIGGER_LEVEL,
+        MF_I_TRIGGER_LEVEL,
+        MF_U_RAMP_DURATION,
+        MF_I_RAMP_DURATION,
+        MF_OUTPUT_DELAY,
+        MF_TRIGGER_OUTPUT_STATE,
+        MF_TRIGGER_ON_LIST_STOP,
+        // function generator waveform parameters of the U and I resources:
+        // the BB3+ function generator (page, SCPI) edits them, the module
+        // executes the waveforms
+        MF_U_FUNC_WAVEFORM,
+        MF_U_FUNC_FREQUENCY,
+        MF_U_FUNC_PHASE_SHIFT,
+        MF_U_FUNC_AMPLITUDE,
+        MF_U_FUNC_OFFSET,
+        MF_U_FUNC_DUTY,
+        MF_I_FUNC_WAVEFORM,
+        MF_I_FUNC_FREQUENCY,
+        MF_I_FUNC_PHASE_SHIFT,
+        MF_I_FUNC_AMPLITUDE,
+        MF_I_FUNC_OFFSET,
+        MF_I_FUNC_DUTY,
+        // not synchronized, BB3+ sets it to clear the protections
+        MF_CLEAR_PROTECTION,
+        MF_COUNT
+    };
+
+    // the resource (0 U, 1 I) is in the function generator (it has the
+    // waveform parameters), the parameters are loaded from the module when
+    // it is added
+    bool funcResourcePresent[2] = { false, false };
+    void loadFunctionGeneratorParameters(int resourceIndex);
+
+    bool moduleOwnedChecked = false;
+    bool moduleOwned = false;
+    int moduleFieldIndex[MF_COUNT];
+    // value last received from or sent to the module
+    float moduleFieldLast[MF_COUNT];
+    // sent to the module, its old value can still be received until then
+    uint32_t moduleFieldPendingUntil[MF_COUNT];
+
+    BB3P_PowerState moduleState;
+    bool moduleStateReceived = false;
+
+    uint32_t moduleChannelIndexSentMs = 0;
+
+    // tripped protections (bit 0 - OVP, 1 - OCP, 2 - OPP) applied from the
+    // module
+    uint8_t moduleTripped = 0;
+    uint32_t clearProtectionPendingUntil = 0;
+
+    // trigger modes of the module (U, I), not in flags.voltageTriggerMode and
+    // flags.currentTriggerMode, so the BB3+ trigger, list and function
+    // generator code doesn't run the channel
+    TriggerMode moduleTriggerMode[2] = { TRIGGER_MODE_FIXED, TRIGGER_MODE_FIXED };
+    // trigger mode changed by BB3+ (e.g. the ramp and delay page), sent to the
+    // module
+    void setModuleTriggerMode(int resourceIndex, TriggerMode mode);
+
+    // BB3P_FIELD_TAG_POWER_EVENT received (comm thread), handled in
+    // moduleOwnedTick() (PSU thread)
+    static const int MODULE_EVENTS_SIZE = 8;
+    uint16_t moduleEvents[MODULE_EVENTS_SIZE];
+    std::atomic<uint32_t> moduleEventsWrite{0};
+    uint32_t moduleEventsRead = 0;
+
+    // QUES and OPER bits of the module applied to the BB3+ registers
+    uint16_t moduleQuesBits = 0;
+    uint16_t moduleOperBits = 0;
+
+    // BB3P_FIELD_TAG_POWER_LIST_REQUEST, answered in queueFields()
+    std::atomic<bool> listRequestPending{false};
+    std::atomic<uint32_t> listRequestFirstStep{0};
+    std::atomic<uint8_t> listRequestNumPoints{0};
+    void sendListPoints();
+
+    bool isModuleOwned() override;
+    void moduleOwnedTick();
+    float getModuleFieldLocalValue(int field);
+    void setModuleFieldLocalValue(int field, float value);
 };
 
 ////////////////////////////////////////////////////////////////////////////////

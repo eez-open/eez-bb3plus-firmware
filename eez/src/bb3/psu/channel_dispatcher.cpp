@@ -24,6 +24,7 @@
 #include <bb3/psu/psu.h>
 #include <bb3/psu/calibration.h>
 #include <bb3/psu/channel_dispatcher.h>
+#include <bb3/dib-generic/dib-generic.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/list_program.h>
 #include <bb3/psu/gui/psu.h>
@@ -504,6 +505,9 @@ bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err) {
 }
 
 void disableOutputForAllChannels() {
+    // module owned outputs, e.g. on the power down and the system OTP
+    dib_generic::allOutputsOff();
+
     for (int i = 0; i < CH_NUM; i++) {
         PowerChannel &channel = PowerChannel::get(i);
         if (channel.isOutputEnabled()) {
