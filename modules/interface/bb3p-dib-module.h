@@ -188,27 +188,13 @@ All predefined BB3+ field tags.
 /*
     Power channel fields.
     When sending channel fields, channel index (u8) is sent after field tag and before field value.
+    The power channel is run by the module (tags 1000 - 1007, 1009 and 1010 were used when BB3+ ran it).
 */
-#define BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT 1000 /* u8, bitfield POWER_FLAG_OUTPUT_... */
-#define BB3P_FIELD_TAG_POWER_FLAGS_INPUT 1001 /* u8, bitfield POWER_FLAG_INPUT_... */
-#define BB3P_FIELD_TAG_POWER_U_OUTPUT 1002 /* struct OutputValue */
-#define BB3P_FIELD_TAG_POWER_I_OUTPUT 1003 /* struct OutputValue */
-#define BB3P_FIELD_TAG_POWER_U_MON 1004 /* int32_t, signed ADC value */
-#define BB3P_FIELD_TAG_POWER_I_MON 1005 /* int32_t, signed ADC value */
-#define BB3P_FIELD_TAG_POWER_U_MON_DAC 1006 /* int32_t, signed ADC value */
-#define BB3P_FIELD_TAG_POWER_I_MON_DAC 1007 /* int32_t, signed ADC value */
 /* 
    ADC values: <uint16_t: number of U_mon and I_mon values N><U_mon1><I_mon1><U_mon2><I_mon2>...<U_monN><I_monN>.
    Each U_mon, I_mon value data size (16bit, 24bit, 32bit, signed/usigned) depends on DIB Module.
 */
 #define BB3P_FIELD_TAG_POWER_ADC_VALUES 1008
-/*
-   DAC values currently set by the module, sent by the module (uint32_t, raw DAC code, same scale as
-   OutputValue value_dac). They differ from the last U_OUTPUT/I_OUTPUT value when the module executes a
-   RAMP or WAVEFORM, so BB3+ uses them to update U set and I set while a ramp/waveform is active.
-*/
-#define BB3P_FIELD_TAG_POWER_U_SET_DAC 1009 /* uint32_t */
-#define BB3P_FIELD_TAG_POWER_I_SET_DAC 1010 /* uint32_t */
 /*
    State of a power channel run by the module (the module does the
    calibration, the protections, ...), sent by the module in every frame,
@@ -283,18 +269,8 @@ Custom flags starts from here.
 Power channel specific section.
 */
 
-#define BB3P_POWER_FLAG_OUTPUT_OE                 (1U << 0)
-#define BB3P_POWER_FLAG_OUTPUT_CURRENT_RANGE      (1U << 1)  // 0: HI, 1: LOW
-#define BB3P_POWER_FLAG_OUTPUT_OVP_EN             (1U << 2)
-#define BB3P_POWER_FLAG_OUTPUT_REMOTE_SENSE       (1U << 3)
-#define BB3P_POWER_FLAG_OUTPUT_REMOTE_PROGRAMMING (1U << 4)
-
-#define BB3P_POWER_FLAG_INPUT_RSENSE_ERR  (1U << 0) /* active high: set means remote sense reverse polarity error */
-#define BB3P_POWER_FLAG_INPUT_PWRGOOD     (1U << 1)
-#define BB3P_POWER_FLAG_INPUT_CC_ACTIVE   (1U << 2)
-#define BB3P_POWER_FLAG_INPUT_CV_ACTIVE   (1U << 3)
-#define BB3P_POWER_FLAG_INPUT_OVP_FAULT   (1U << 4)
-
+/* DAC output value of a power channel output (fixed, ramp or waveform), used
+   by the power modules between the power core and the DAC driver */
 enum {
 	BB3P_OUTPUT_VALUE_MODE_FIXED,
 	BB3P_OUTPUT_VALUE_MODE_RAMP,
