@@ -85,8 +85,8 @@ void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t manda
             return;
         }
         if (!skip_channel_check) {
-            if (channel_dispatcher::isPowerChannel(*selectedChannel)) {
-                if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(*selectedChannel))) {
+            if (power_channels::isPowerChannel(*selectedChannel)) {
+                if (!checkPowerChannel(context, power_channels::getPowerChannelIndex(*selectedChannel))) {
                     return;
                 }
             }
@@ -129,7 +129,7 @@ bool absoluteChannelIndexToChannelAddress(int absoluteChannelIndex, ChannelAddre
         
     if (absoluteChannelIndex < CH_NUM) {
         int slotIndex, subchannelIndex;
-        if (!channel_dispatcher::getChannelAddressFromPowerChannelIndex(absoluteChannelIndex, slotIndex, subchannelIndex)) {
+        if (!power_channels::getChannelAddress(absoluteChannelIndex, slotIndex, subchannelIndex)) {
             return false;
         }
         channelAddress.slotIndex = slotIndex;
@@ -220,7 +220,7 @@ void param_channels(scpi_t *context, scpi_parameter_t *parameter, ChannelList &c
             // all power channels
             for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
                 int slotIndex, subchannelIndex;
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
+                power_channels::getChannelAddress(powerChannelIndex, slotIndex, subchannelIndex);
                 channelList.channels[powerChannelIndex].slotIndex = slotIndex;
                 channelList.channels[powerChannelIndex].subchannelIndex = subchannelIndex;
             }
@@ -230,8 +230,8 @@ void param_channels(scpi_t *context, scpi_parameter_t *parameter, ChannelList &c
 
     if (!skip_channel_check) {
         for (int i = 0; i < channelList.numChannels; i++) {
-            if (channel_dispatcher::isPowerChannel(channelList.channels[i])) {
-                if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(channelList.channels[i]))) {
+            if (power_channels::isPowerChannel(channelList.channels[i])) {
+                if (!checkPowerChannel(context, power_channels::getPowerChannelIndex(channelList.channels[i]))) {
                     channelList.numChannels = 0;
                     return;
                 }
@@ -274,7 +274,7 @@ bool getChannelFromCommandNumber(scpi_t *context, ChannelAddress &channelAddress
 
 bool getSelectedPowerChannel(scpi_t *context, ChannelAddress &channelAddress) {
     auto selectedChannel = getSelectedChannel(context);
-    if (selectedChannel && channel_dispatcher::isPowerChannel(*selectedChannel)) {
+    if (selectedChannel && power_channels::isPowerChannel(*selectedChannel)) {
         channelAddress = *selectedChannel;
         return true;
     }
@@ -284,7 +284,7 @@ bool getSelectedPowerChannel(scpi_t *context, ChannelAddress &channelAddress) {
 bool getPowerChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, scpi_bool_t mandatory, scpi_bool_t skip_channel_check) {
     ChannelList channelList;
     param_channels(context, channelList, mandatory, skip_channel_check);
-    if (channelList.numChannels == 1 && channel_dispatcher::isPowerChannel(channelList.channels[0])) {
+    if (channelList.numChannels == 1 && power_channels::isPowerChannel(channelList.channels[0])) {
         channelAddress = channelList.channels[0];
         return true;
     }
@@ -307,12 +307,12 @@ bool getPowerChannelFromCommandNumber(scpi_t *context, ChannelAddress &channelAd
         }
     }
 
-    if (!channel_dispatcher::isPowerChannel(channelAddress)) {
+    if (!power_channels::isPowerChannel(channelAddress)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
         return false;
     }
 
-    if (!checkPowerChannel(context, channel_dispatcher::getPowerChannelIndex(channelAddress))) {
+    if (!checkPowerChannel(context, power_channels::getPowerChannelIndex(channelAddress))) {
         return false;
     }
 
@@ -330,26 +330,8 @@ bool checkPowerChannel(scpi_t *context, int powerChannelIndex) {
         return false;
     }
 
-    int slotIndex, subchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
-
-    if (channel_dispatcher::isTestFailed(ChannelAddress{slotIndex, subchannelIndex})) {
+    if (!power_channels::isOk(powerChannelIndex)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
-        return false;
-    }
-
-    if (!channel_dispatcher::isPowerOk(ChannelAddress{slotIndex, subchannelIndex})) {
-        if (powerChannelIndex < 6) {
-            SCPI_ErrorPush(context, SCPI_ERROR_CH1_FAULT_DETECTED - powerChannelIndex);
-        } else {
-            // TODO !!??
-            SCPI_ErrorPush(context, SCPI_ERROR_CH1_FAULT_DETECTED);
-        }
-        return false;
-    }
-
-    if (!channel_dispatcher::isChannelOk(ChannelAddress{slotIndex, subchannelIndex})) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return false;
     }
 
@@ -377,33 +359,6 @@ bool param_temp_sensor(scpi_t *context, int32_t &sensor) {
     return true;
 }
 
-bool get_voltage_param(scpi_t *context, float &value, ChannelAddress channelAddress, const PowerChannel::Value *cv) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_voltage_from_param(context, param, value, channelAddress, cv);
-}
-
-bool get_voltage_protection_level_param(scpi_t *context, float &value, float min, float max, float def) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_voltage_protection_level_from_param(context, param, value, min, max, def);
-}
-
-bool get_current_param(scpi_t *context, float &value, ChannelAddress channelAddress, const PowerChannel::Value *cv) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_current_from_param(context, param, value, channelAddress, cv);
-}
-
 bool get_power_param(scpi_t *context, float &value, float min, float max, float def) {
     scpi_number_t param;
     if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
@@ -429,108 +384,6 @@ bool get_duration_param(scpi_t *context, float &value, float min, float max, flo
     }
 
     return get_duration_from_param(context, param, value, min, max, def);
-}
-
-bool get_voltage_from_param(scpi_t *context, const scpi_number_t &param, float &value, ChannelAddress channelAddress, const PowerChannel::Value *cv) {
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = channel_dispatcher::getUMax(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = channel_dispatcher::getUMin(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = channel_dispatcher::getUDef(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_UP && cv) {
-            value = channel_dispatcher::getUSet(channelAddress) + cv->step;
-            if (value > channel_dispatcher::getUMax(channelAddress))
-                value = channel_dispatcher::getUMax(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DOWN && cv) {
-            value = channel_dispatcher::getUSet(channelAddress) - cv->step;
-            if (value < channel_dispatcher::getUMin(channelAddress))
-                value = channel_dispatcher::getUMin(channelAddress);
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_VOLT) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-
-        if (value < channel_dispatcher::getUMin(channelAddress) || value > channel_dispatcher::getUMax(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool get_voltage_protection_level_from_param(scpi_t *context, const scpi_number_t &param,
-                                             float &value, float min, float max, float def) {
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = max;
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = min;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = def;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_VOLT) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-        if (value < min || value > max) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-    return true;
-}
-
-bool get_current_from_param(scpi_t *context, const scpi_number_t &param, float &value, ChannelAddress channelAddress, const PowerChannel::Value *cv) {
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = channel_dispatcher::getIMax(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = channel_dispatcher::getIMin(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = channel_dispatcher::getIDef(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_UP && cv) {
-            value = channel_dispatcher::getISet(channelAddress) + cv->step;
-            if (value > channel_dispatcher::getIMax(channelAddress))
-                value = channel_dispatcher::getIMax(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DOWN && cv) {
-            value = channel_dispatcher::getISet(channelAddress) - cv->step;
-            if (value < channel_dispatcher::getIMin(channelAddress))
-                value = channel_dispatcher::getIMin(channelAddress);
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_AMPER) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-        if (value < channel_dispatcher::getIMin(channelAddress) ||
-            value > channel_dispatcher::getIMax(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-
-    return true;
 }
 
 bool get_power_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min,
@@ -611,135 +464,6 @@ bool get_duration_from_param(scpi_t *context, const scpi_number_t &param, float 
 
         value = (float)param.content.value;
         if (value < min || value > max) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool get_voltage_limit_param(scpi_t *context, float &value, ChannelAddress channelAddress) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_voltage_limit_from_param(context, param, value, channelAddress);
-}
-
-bool get_current_limit_param(scpi_t *context, float &value, ChannelAddress channelAddress) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_current_limit_from_param(context, param, value, channelAddress);
-}
-
-bool get_power_limit_param(scpi_t *context, float &value, ChannelAddress channelAddress) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_power_limit_from_param(context, param, value, channelAddress);
-}
-
-bool get_voltage_limit_from_param(scpi_t *context, const scpi_number_t &param, float &value,
-                                  ChannelAddress channelAddress) {
-    if (context == NULL || !channel_dispatcher::isPowerChannel(channelAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return false;
-    }
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = channel_dispatcher::getUMaxLimit(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = channel_dispatcher::getUMin(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = channel_dispatcher::getUMaxLimit(channelAddress);
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_VOLT) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-
-        if (value < channel_dispatcher::getUMin(channelAddress) ||
-            value > channel_dispatcher::getUMaxLimit(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool get_current_limit_from_param(scpi_t *context, const scpi_number_t &param, float &value,
-                                  ChannelAddress channelAddress) {
-    if (context == NULL || !channel_dispatcher::isPowerChannel(channelAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return false;
-    }
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = channel_dispatcher::getIMaxLimit(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = channel_dispatcher::getIMin(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = channel_dispatcher::getIMaxLimit(channelAddress);
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_AMPER) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-
-        if (value < channel_dispatcher::getIMin(channelAddress) ||
-            value > channel_dispatcher::getIMaxLimit(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-
-    return true;
-}
-
-bool get_power_limit_from_param(scpi_t *context, const scpi_number_t &param, float &value,
-                                ChannelAddress channelAddress) {
-    if (context == NULL || !channel_dispatcher::isPowerChannel(channelAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return false;
-    }
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = channel_dispatcher::getPowerMaxLimit(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = channel_dispatcher::getPowerMinLimit(channelAddress);
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = channel_dispatcher::getPowerMaxLimit(channelAddress);
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_WATT) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-
-        if (value < channel_dispatcher::getPowerMinLimit(channelAddress) ||
-            value > channel_dispatcher::getPowerMaxLimit(channelAddress)) {
             SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
             return false;
         }

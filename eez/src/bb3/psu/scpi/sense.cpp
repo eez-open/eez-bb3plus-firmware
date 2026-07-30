@@ -72,16 +72,8 @@ scpi_result_t scpi_cmd_senseFunctionOnQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static scpi_choice_def_t currentRangeSelection[] = {
-    { "LOW",  CURRENT_RANGE_SELECTION_ALWAYS_LOW },
-    { "HIGH", CURRENT_RANGE_SELECTION_ALWAYS_HIGH },
-    { "BEST", CURRENT_RANGE_SELECTION_USE_BOTH },
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
 
 scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
-    CurrentRangeSelectionMode mode;
-
     scpi_parameter_t parameter;
     if (!SCPI_Parameter(context, &parameter, true)) {
         return SCPI_RES_ERR;
@@ -92,51 +84,16 @@ scpi_result_t scpi_cmd_senseCurrentDcRange(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::isPowerChannel(channelAddress)) {
-        if (SCPI_ParamIsNumber(&parameter, true)) {
-            float value;
-            if (!SCPI_ParamToFloat(context, &parameter, &value)) {
-                return SCPI_RES_ERR;
-            }
-            if (value == channel_dispatcher::getLowRangeMaxCurrent(channelAddress)) {
-                mode = CURRENT_RANGE_SELECTION_ALWAYS_LOW;
-            } else if (value == channel_dispatcher::getHighRangeMaxCurrent(channelAddress)) {
-                mode = CURRENT_RANGE_SELECTION_ALWAYS_HIGH;
-            } else {
-                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-                return SCPI_RES_ERR;
-            }
-        } else {
-            int32_t modeInt;
-            if (!SCPI_ParamToChoice(context, &parameter, currentRangeSelection, &modeInt)) {
-                return SCPI_RES_ERR;
-            }
-            mode = (CurrentRangeSelectionMode)modeInt;
-        }
-
-        if (!channel_dispatcher::hasSupportForCurrentDualRange(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-            return SCPI_RES_ERR;
-        }
-
-        if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-
-        channel_dispatcher::setCurrentRangeSelectionMode(channelAddress, mode);
-    } else {
-        int32_t range;
-        if (!SCPI_ParamToInt32(context, &parameter, &range)) {
+    int32_t range;
+    if (!SCPI_ParamToInt32(context, &parameter, &range)) {
 			SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
+        return SCPI_RES_ERR;
+    }
 
-        int err;
-        if (!channel_dispatcher::setMeasureCurrentRange(channelAddress, range, &err)) {
-            SCPI_ErrorPush(context, err);
-            return SCPI_RES_ERR;
-        }
+    int err;
+    if (!channel_dispatcher::setMeasureCurrentRange(channelAddress, range, &err)) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
     }
 
     return SCPI_RES_OK;
@@ -148,36 +105,14 @@ scpi_result_t scpi_cmd_senseCurrentDcRangeQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (channel_dispatcher::isPowerChannel(channelAddress)) {
-        if (!channel_dispatcher::hasSupportForCurrentDualRange(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-            return SCPI_RES_ERR;
-        }
-
-        if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-            return SCPI_RES_ERR;
-        }
-
-        CurrentRangeSelectionMode mode = channel_dispatcher::getCurrentRangeSelectionMode(channelAddress);
-
-        if (mode == CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
-            SCPI_ResultFloat(context, channel_dispatcher::getLowRangeMaxCurrent(channelAddress));
-        } else if (mode == CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
-            SCPI_ResultFloat(context, channel_dispatcher::getHighRangeMaxCurrent(channelAddress));
-        } else {
-            SCPI_ResultText(context, "BEST");
-        }
-    } else {
-        uint8_t range;
-        int err;
-        if (!channel_dispatcher::getMeasureCurrentRange(channelAddress, range, &err)) {
-            SCPI_ErrorPush(context, err);
-            return SCPI_RES_ERR;
-        }
-
-        SCPI_ResultUInt8(context, range);
+    uint8_t range;
+    int err;
+    if (!channel_dispatcher::getMeasureCurrentRange(channelAddress, range, &err)) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
     }
+
+    SCPI_ResultUInt8(context, range);
 
     return SCPI_RES_OK;
 }

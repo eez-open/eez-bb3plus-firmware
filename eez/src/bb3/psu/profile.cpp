@@ -62,7 +62,7 @@ struct List {
     uint16_t currentListLength;
 };
 
-   
+
 static bool g_freeze;
 static EXTRAM_DATA Parameters g_profilesCache[NUM_PROFILE_LOCATIONS];
 static EXTRAM_DATA List g_listsProfile0[CH_MAX];
@@ -164,27 +164,23 @@ bool recallFromLocation(int location, int recallOptions, bool showProgress, int 
 
         bool forceDisableOutput = false;
 
-        if (recallProfile->flags.couplingType != defaultProfile->flags.couplingType) {
-            forceDisableOutput = true;
-        } else {
-            for (int i = 0; i < CH_NUM; ++i) {
-                PowerChannel &channel = PowerChannel::get(i);
-                if (
-                    !(
-                        recallProfile->channels[i].parametersAreValid && defaultProfile->channels[i].parametersAreValid &&
-                        recallProfile->channels[i].moduleType == defaultProfile->channels[i].moduleType &&
-                        channel_dispatcher::testAutoRecallValuesMatch(
-                            channel.channelAddress,
-                            (uint8_t *)recallProfile->channels[i].parameters,
-                            (uint8_t *)defaultProfile->channels[i].parameters
-                        )
-                    )
-                ) {
-                    forceDisableOutput = true;
-                    break;
-                }
+        // the settings of the power channels (the module fields in the slot
+        // parameters) are different
+        for (int i = 0; i < NUM_SLOTS; ++i) {
+            if (channel_dispatcher::getNumPowerChannels(i) == 0) {
+                continue;
             }
-        }                
+            if (
+                !(
+                    recallProfile->slots[i].parametersAreValid && defaultProfile->slots[i].parametersAreValid &&
+                    recallProfile->slots[i].moduleType == defaultProfile->slots[i].moduleType &&
+                    memcmp(recallProfile->slots[i].parameters, defaultProfile->slots[i].parameters, sizeof(recallProfile->slots[i].parameters)) == 0
+                )
+            ) {
+                forceDisableOutput = true;
+                break;
+            }
+        }
 
         if (forceDisableOutput) {
             recallOptions |= profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT;
@@ -209,7 +205,7 @@ bool recallFromLocation(int location, int recallOptions, bool showProgress, int 
 
         if (isAutoSaveAllowed()) {
             saveStateToProfile0(false);
-        }        
+        }
     }
 
     return true;
@@ -441,9 +437,9 @@ void loadProfileParametersToCache(int location) {
         if (g_profilesCache[location].loadStatus == LOAD_STATUS_LOADING) {
             return;
         }
-       
+
         g_profilesCache[location].loadStatus = LOAD_STATUS_LOADING;
-        
+
         sendMessageToLowPriorityThread(THREAD_MESSAGE_LOAD_PROFILE, location);
     } else {
         char filePath[MAX_PATH_LENGTH];
@@ -497,25 +493,14 @@ static void getProfileFilePath(int location, char *filePath, size_t filePathStrL
 static void resetProfileToDefaults(Parameters &profile) {
     memset(&profile, 0, sizeof(Parameters));
 
-    for (int i = 0; i < CH_NUM; ++i) {
-        PowerChannel &channel = PowerChannel::get(i);
-        channel_dispatcher::resetPowerChannelProfileToDefaults(channel.channelAddress, channel.channelAddress.subchannelIndex, (uint8_t *)profile.channels[i].parameters);
-    }
-
     for (int i = 0; i < NUM_SLOTS; i++) {
         channel_dispatcher::resetProfileToDefaults(i, (uint8_t *)profile.slots[i].parameters);
     }
 
     for (int i = 0; i < temp_sensor::MAX_NUM_TEMP_SENSORS; ++i) {
-        if (i == temp_sensor::AUX) {
-            profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
-            profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
-            profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
-        } else {
-            profile.tempProt[i].delay = OTP_CH_DEFAULT_DELAY;
-            profile.tempProt[i].level = OTP_CH_DEFAULT_LEVEL;
-            profile.tempProt[i].state = OTP_CH_DEFAULT_STATE;
-        }
+        profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
+        profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
+        profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
     }
 
     profile.uartMode = uart::UART_MODE_BUFFER;
@@ -602,9 +587,9 @@ static bool repositionSlotsInProfileToMatchCurrentSlotsConfiguration(Parameters 
                     int b = slotsMap[j];
 
                     SlotParameters slotParameters;
-                    memcpy(&slotParameters, &profile.slots[a], sizeof(ChannelParameters));
-                    memcpy(&profile.slots[a], &profile.slots[b], sizeof(ChannelParameters));
-                    memcpy(&profile.slots[b], &slotParameters, sizeof(ChannelParameters));
+                    memcpy(&slotParameters, &profile.slots[a], sizeof(SlotParameters));
+                    memcpy(&profile.slots[a], &profile.slots[b], sizeof(SlotParameters));
+                    memcpy(&profile.slots[b], &slotParameters, sizeof(SlotParameters));
 
                     slotsMap[j] = slotsMap[i];
                     slotsMap[i] = i;
@@ -617,109 +602,9 @@ static bool repositionSlotsInProfileToMatchCurrentSlotsConfiguration(Parameters 
     return mismatch;
 }
 
-static bool repositionChannelsInProfileToMatchCurrentChannelConfiguration(Parameters &profile, List *lists) {
-    bool profileChannelAlreadyUsed[CH_MAX];
-    int channelsMap[CH_MAX];
-    for (int i = 0; i < CH_MAX; i++) {
-        profileChannelAlreadyUsed[i] = false;
-        channelsMap[i] = -1;
-    }
-
-    for (int i = 0; i < CH_NUM; i++) {
-        PowerChannel &channel = PowerChannel::get(i);
-        if (
-            profile.channels[i].parametersAreValid &&
-            profile.channels[i].moduleType == channel_dispatcher::getModuleType(channel.channelAddress.slotIndex)
-        ) {
-            profileChannelAlreadyUsed[i] = true;
-            channelsMap[i] = i;
-        } else {
-            break;
-        }
-    }
-
-    for (int i = 0; i < CH_NUM; i++) {
-        if (channelsMap[i] == -1) {
-            PowerChannel &channel = PowerChannel::get(i);
-            for (int j = 0; j < CH_MAX; j++) {
-                if (
-                    !profileChannelAlreadyUsed[j] &&
-                    profile.channels[j].parametersAreValid &&
-                    profile.channels[j].moduleType == channel_dispatcher::getModuleType(channel.channelAddress.slotIndex)
-                ) {
-                    profileChannelAlreadyUsed[j] = true;
-                    channelsMap[i] = j;
-                    break;
-                }
-            }
-        }
-    }
-
-    for (int i = 0; i < CH_NUM; i++) {
-        if (channelsMap[i] == -1) {
-            for (int j = 0; j < CH_MAX; j++) {
-                if (!profileChannelAlreadyUsed[j] && !profile.channels[j].parametersAreValid) {
-                    profileChannelAlreadyUsed[j] = true;
-                    channelsMap[i] = j;
-                    break;
-                }
-            }
-        }
-    }
-
-    for (int i = 0; i < CH_MAX; i++) {
-        if (channelsMap[i] == -1) {
-            for (int j = 0; j < CH_MAX; j++) {
-                if (!profileChannelAlreadyUsed[j]) {
-                    profileChannelAlreadyUsed[j] = true;
-                    channelsMap[i] = j;
-                    break;
-                }
-            }
-        }
-    }
-
-    bool mismatch = false;
-
-    for (int i = 0; i < CH_MAX - 1; i++) {
-        if (channelsMap[i] != i) {
-            for (int j = i + 1; j < CH_MAX; j++) {
-                if (channelsMap[j] == i) {
-                    mismatch = true;
-
-                    int a = channelsMap[i];
-                    int b = channelsMap[j];
-
-                    ChannelParameters channelParameters;
-                    memcpy(&channelParameters, &profile.channels[a], sizeof(ChannelParameters));
-                    memcpy(&profile.channels[a], &profile.channels[b], sizeof(ChannelParameters));
-                    memcpy(&profile.channels[b], &channelParameters, sizeof(ChannelParameters));
-
-                    temperature::ProtectionConfiguration tempProt;
-                    memcpy(&tempProt, &profile.tempProt[temp_sensor::CH1 + a], sizeof(temperature::ProtectionConfiguration));
-                    memcpy(&profile.tempProt[temp_sensor::CH1 + a], &profile.tempProt[temp_sensor::CH1 + b], sizeof(temperature::ProtectionConfiguration));
-                    memcpy(&profile.tempProt[temp_sensor::CH1 + b], &tempProt, sizeof(temperature::ProtectionConfiguration));
-
-                    List list;
-                    memcpy(&list, &lists[a], sizeof(List));
-                    memcpy(&lists[a], &lists[b], sizeof(List));
-                    memcpy(&lists[b], &list, sizeof(List));
-
-                    channelsMap[j] = channelsMap[i];
-                    channelsMap[i] = i;
-                    break;
-                }
-            }
-        }
-    }
-
-    return mismatch;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void saveState(Parameters &profile, List *lists) {
-    profile.flags.couplingType = channel_dispatcher::getCouplingType();
     profile.flags.powerIsUp = g_powerIsUp;
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
@@ -729,21 +614,12 @@ static void saveState(Parameters &profile, List *lists) {
         channel_dispatcher::getProfileParameters(i, (uint8_t *)profile.slots[i].parameters);
     }
 
-    for (int i = 0; i < CH_NUM; ++i) {
-        PowerChannel &channel = PowerChannel::get(i);
-
-        profile.channels[i].moduleType = channel_dispatcher::getModuleType(channel.channelAddress.slotIndex);
-        profile.channels[i].moduleRevision = channel_dispatcher::getModuleRevision(channel.channelAddress.slotIndex);
-        
-        profile.channels[i].parametersAreValid = 1;
-        
-        channel_dispatcher::getPowerChannelProfileParameters(channel.channelAddress, i, (uint8_t *)profile.channels[i].parameters);
-
-        if (lists) {
+    if (lists) {
+        for (int i = 0; i < CH_NUM; ++i) {
             auto &list = lists[i];
-            memcpy(list.dwellList, list::getDwellList(channel, &list.dwellListLength), sizeof(list.dwellList));
-            memcpy(list.voltageList, list::getVoltageList(channel, &list.voltageListLength), sizeof(list.voltageList));
-            memcpy(list.currentList, list::getCurrentList(channel, &list.currentListLength), sizeof(list.currentList));
+            memcpy(list.dwellList, list::getDwellList(i, &list.dwellListLength), sizeof(list.dwellList));
+            memcpy(list.voltageList, list::getVoltageList(i, &list.voltageListLength), sizeof(list.voltageList));
+            memcpy(list.currentList, list::getCurrentList(i, &list.currentListLength), sizeof(list.currentList));
         }
     }
 
@@ -751,15 +627,9 @@ static void saveState(Parameters &profile, List *lists) {
         if (i < temp_sensor::NUM_TEMP_SENSORS) {
             memcpy(profile.tempProt + i, &temperature::sensors[i].prot_conf, sizeof(temperature::ProtectionConfiguration));
         } else {
-            if (i == temp_sensor::AUX) {
-                profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
-                profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
-                profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
-            } else {
-                profile.tempProt[i].delay = OTP_CH_DEFAULT_DELAY;
-                profile.tempProt[i].level = OTP_CH_DEFAULT_LEVEL;
-                profile.tempProt[i].state = OTP_CH_DEFAULT_STATE;
-            }
+            profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
+            profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
+            profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
         }
     }
 
@@ -842,43 +712,17 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
     trigger::abort();
 
-    if (!channel_dispatcher::setCouplingType((channel_dispatcher::CouplingType)profile.flags.couplingType, err)) {
-        return false;
-    }
-
-    mismatch = repositionChannelsInProfileToMatchCurrentChannelConfiguration(profile, lists);
-
-    int numTrackingChannels = 0;
-
     for (int i = 0; i < CH_NUM; ++i) {
-        PowerChannel &channel = PowerChannel::get(i);
-
-        if (profile.channels[i].parametersAreValid) {
-            channel_dispatcher::setPowerChannelProfileParameters(channel.channelAddress, i, (uint8_t *)profile.channels[i].parameters, mismatch, recallOptions, numTrackingChannels);
-
-            auto &list = lists[i];
-            channel_dispatcher::setDwellList(channel.channelAddress, list.dwellList, list.dwellListLength);
-            channel_dispatcher::setVoltageList(channel.channelAddress, list.voltageList, list.voltageListLength);
-            channel_dispatcher::setCurrentList(channel.channelAddress, list.currentList, list.currentListLength);
-        }
-    }
-
-    if (numTrackingChannels == 1) {
-        for (int i = 0; i < CH_NUM; ++i) {
-            PowerChannel &channel = PowerChannel::get(i);
-            if (channel.flags.trackingEnabled) {
-                channel.flags.trackingEnabled = 0;
-                break;
-            }
-        }
+        auto &list = lists[i];
+        list::setDwellList(i, list.dwellList, list.dwellListLength);
+        list::setVoltageList(i, list.voltageList, list.voltageListLength);
+        list::setCurrentList(i, list.currentList, list.currentListLength);
     }
 
     trigger::g_triggerContinuousInitializationEnabled = profile.flags.triggerContinuousInitializationEnabled;
     trigger::g_triggerInitiateAll = profile.flags.triggerInitiateAll;
     trigger::g_triggerSource = (trigger::Source)profile.triggerSource;
     trigger::g_triggerDelay = profile.triggerDelay;
-
-    PowerChannel::updateAllChannels();
 
     memcpy(io_pins::g_ioPins, profile.ioPins, sizeof(profile.ioPins));
     memcpy(io_pins::g_pwmFrequency, profile.ioPinsPwmFrequency, sizeof(profile.ioPinsPwmFrequency));
@@ -1032,9 +876,6 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
         }
     }
 
-    ctx.group("dcpsupply");
-    WRITE_PROPERTY("couplingType", parameters.flags.couplingType);
-
 #if OPTION_DISPLAY
     if (showProgress) {
         processedSoFar++;
@@ -1042,53 +883,40 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     }
 #endif
 
-    for (int powerChannelIndex = 0; powerChannelIndex < CH_MAX; powerChannelIndex++) {
-        auto &channel = parameters.channels[powerChannelIndex];
-        if (channel.parametersAreValid) {
-            ctx.group("ch", powerChannelIndex + 1);
+    // the lists of the power channels
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
+        ctx.group("ch", powerChannelIndex + 1);
 
-            WRITE_PROPERTY("moduleType", channel.moduleType);
-            WRITE_PROPERTY("moduleRevision", channel.moduleRevision);
+        if (lists) {
+            WRITE_LIST_PROPERTY(
+                "list",
+                lists[powerChannelIndex].dwellList,
+                lists[powerChannelIndex].dwellListLength,
+                lists[powerChannelIndex].voltageList,
+                lists[powerChannelIndex].voltageListLength,
+                lists[powerChannelIndex].currentList,
+                lists[powerChannelIndex].currentListLength
+            );
+        } else {
+            uint16_t dwellListLength;
+            float *dwellList = list::getDwellList(powerChannelIndex, &dwellListLength);
 
-            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).channelAddress.slotIndex;
-            if (!channel_dispatcher::writePowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
-                return false;
-            }
+            uint16_t voltageListLength;
+            float *voltageList = list::getVoltageList(powerChannelIndex, &voltageListLength);
 
-            if (lists) {
-                WRITE_LIST_PROPERTY(
-                    "list",
-                    lists[powerChannelIndex].dwellList,
-                    lists[powerChannelIndex].dwellListLength,
-                    lists[powerChannelIndex].voltageList,
-                    lists[powerChannelIndex].voltageListLength,
-                    lists[powerChannelIndex].currentList,
-                    lists[powerChannelIndex].currentListLength
-                );
+            uint16_t currentListLength;
+            float *currentList = list::getCurrentList(powerChannelIndex, &currentListLength);
 
-            } else {
-                auto &channel = PowerChannel::get(powerChannelIndex);
-
-                uint16_t dwellListLength;
-                float *dwellList = list::getDwellList(channel, &dwellListLength);
-
-                uint16_t voltageListLength;
-                float *voltageList = list::getVoltageList(channel, &voltageListLength);
-
-                uint16_t currentListLength;
-                float *currentList = list::getCurrentList(channel, &currentListLength);
-
-                WRITE_LIST_PROPERTY(
-                    "list",
-                    dwellList,
-                    dwellListLength,
-                    voltageList,
-                    voltageListLength,
-                    currentList,
-                    currentListLength
-                );
-            }
-       }
+            WRITE_LIST_PROPERTY(
+                "list",
+                dwellList,
+                dwellListLength,
+                voltageList,
+                voltageListLength,
+                currentList,
+                currentListLength
+            );
+        }
 
 #if OPTION_DISPLAY
         if (showProgress) {
@@ -1135,7 +963,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("pwmDuty", parameters.ioPinsPwmDuty[i - DOUT1]);
         }
     }
-    
+
     ctx.group("uart");
     WRITE_PROPERTY("mode", parameters.uartMode);
     WRITE_PROPERTY("baudRate", parameters.uartBaudRate);
@@ -1265,7 +1093,7 @@ bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &paramete
             }
         }
     }
-    
+
     parameters.flags.isValid = 1;
 
     return true;
@@ -1313,7 +1141,7 @@ bool ReadContext::property(const char *name, unsigned int &value) {
     } else {
         result = false;
     }
-       
+
     return true;
 }
 
@@ -1435,7 +1263,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         --slotIndex;
 
         auto &slot = parameters.slots[slotIndex];
-        
+
         slot.parametersAreValid = 1;
 
         READ_PROPERTY("moduleType", slot.moduleType);
@@ -1448,30 +1276,13 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         }
     }
 
-    if (ctx.matchGroup("dcpsupply")) {
-        READ_FLAG("couplingType", parameters.flags.couplingType);
-    }
-
+    // the lists of the power channels
     int powerChannelIndex;
     if (ctx.matchGroup("dcpsupply.ch", powerChannelIndex) || ctx.matchGroup("ch", powerChannelIndex)) {
         --powerChannelIndex;
 
-        if (powerChannelIndex < CH_NUM) {
-            auto &channel = parameters.channels[powerChannelIndex];
-        
-            channel.parametersAreValid = 1;
-
-            READ_PROPERTY("moduleType", channel.moduleType);
-            READ_PROPERTY("moduleRevision", channel.moduleRevision);
-
-            uint8_t slotIndex = PowerChannel::get(powerChannelIndex).channelAddress.slotIndex;
-            if (channel_dispatcher::readPowerChannelProfileProperties(slotIndex, ctx, (uint8_t *)channel.parameters)) {
-                return true;
-            }
-
-            if (lists) {
-                READ_LIST_PROPERTY("list", powerChannelIndex, lists);
-            }
+        if (powerChannelIndex < CH_NUM && lists) {
+            READ_LIST_PROPERTY("list", powerChannelIndex, lists);
         }
     }
 
@@ -1597,7 +1408,7 @@ static bool isProfile0Dirty() {
     if (!g_autoRecallFinished) {
         return false;
     }
-    
+
     Parameters profile;
     memcpy(&profile, &g_profilesCache[0], sizeof(profile));
     saveState(profile, nullptr);
@@ -1607,24 +1418,22 @@ static bool isProfile0Dirty() {
     }
 
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
-        auto &channel = PowerChannel::get(powerChannelIndex);
-
         auto &list = g_listsProfile0[powerChannelIndex];
 
         uint16_t dwellListLength;
-        float *dwellList = list::getDwellList(channel, &dwellListLength);
+        float *dwellList = list::getDwellList(powerChannelIndex, &dwellListLength);
         if (dwellListLength != list.dwellListLength || memcmp(dwellList, list.dwellList, sizeof(list.dwellList)) != 0) {
             return true;
         }
 
         uint16_t voltageListLength;
-        float *voltageList = list::getVoltageList(channel, &voltageListLength);
+        float *voltageList = list::getVoltageList(powerChannelIndex, &voltageListLength);
         if (voltageListLength != list.voltageListLength || memcmp(voltageList, list.voltageList, sizeof(list.voltageList)) != 0) {
             return true;
         }
 
         uint16_t currentListLength;
-        float *currentList = list::getCurrentList(channel, &currentListLength);
+        float *currentList = list::getCurrentList(powerChannelIndex, &currentListLength);
         if (currentListLength != list.currentListLength || memcmp(currentList, list.currentList, sizeof(list.currentList)) != 0) {
             return true;
         }

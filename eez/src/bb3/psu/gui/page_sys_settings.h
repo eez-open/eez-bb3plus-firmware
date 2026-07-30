@@ -365,45 +365,6 @@ class SysSettingsIOPinsPage : public SetPage {
     static void onUartParitySet(uint16_t value);
 };
 
-class SysSettingsTrackingPage : public SetPage {
-    friend class SysSettingsCouplingPage;
-
-public:
-    void pageAlloc();
-
-    int getDirty();
-    void set();
-
-    int getNumTrackingChannels();
-    
-    void toggleChannelTracking(int powerChannelIndex);
-    void untrackAll();
-
-    uint16_t m_trackingEnabled;
-    channel_dispatcher::CouplingType m_couplingType;
-
-private:
-    uint16_t m_trackingEnabledOrig;
-    channel_dispatcher::CouplingType m_couplingTypeOrig;
-};
-
-extern SysSettingsTrackingPage g_sysSettingsTrackingPage;
-
-class SysSettingsCouplingPage : public SetPage {
-public:
-    void pageAlloc();
-
-    int getDirty();
-    void set();
-
-    channel_dispatcher::CouplingType m_couplingType;
-    bool m_enableTrackingMode;
-
-private:
-    channel_dispatcher::CouplingType m_couplingTypeOrig;
-    bool m_enableTrackingModeOrig;
-};
-
 class SysSettingsRampAndDelayPage : public SetPage {
 public:
     void pageAlloc();

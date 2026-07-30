@@ -55,19 +55,9 @@ bool TempSensor::isInstalled() {
 #else
         return false;
 #endif
-    } else if (type >= CH1 && type <= CH6) {
-        int powerChannelIndex = type - CH1;
-        return powerChannelIndex < CH_NUM;
     } else {
         return false;
     }
-}
-
-PowerChannel *TempSensor::getChannel() {
-    if (type >= CH1 && type < CH1 + CH_NUM) {
-        return &PowerChannel::get(type - CH1);
-    }
-    return nullptr;
 }
 
 void TempSensor::init() {
@@ -93,36 +83,19 @@ float TempSensor::doRead() {
     }
 #endif
 
-	if (type >= CH1 && type <= CH6) {
-        return Channel::get(type - CH1).readTemperature();
-	}
-
     return NAN;
 #endif
 }
 
 void TempSensor::testTemperatureValidity(float& value) {
-    PowerChannel *channel = getChannel();
-    if (!channel || channel->isOk()) {
-        bool isTemperatureValueInvalid = isNaN(value) || value < TEMP_SENSOR_MIN_VALID_TEMPERATURE || value > TEMP_SENSOR_MAX_VALID_TEMPERATURE;
-        if (isTemperatureValueInvalid) {
-            if (g_testResult == TEST_OK) {
-                g_testResult = TEST_FAILED;
-
-                if (channel) {
-                    // set channel current max. limit to ERR_MAX_CURRENT if sensor is faulty
-                    channel->limitMaxCurrent(MAX_CURRENT_LIMIT_CAUSE_TEMPERATURE);
-                }
-
-                generateError(scpi_error);
-            }
-        } else {
-            g_testResult = TEST_OK;
-
-            if (channel) {
-                channel->unlimitMaxCurrent();
-            }
+    bool isTemperatureValueInvalid = isNaN(value) || value < TEMP_SENSOR_MIN_VALID_TEMPERATURE || value > TEMP_SENSOR_MAX_VALID_TEMPERATURE;
+    if (isTemperatureValueInvalid) {
+        if (g_testResult == TEST_OK) {
+            g_testResult = TEST_FAILED;
+            generateError(scpi_error);
         }
+    } else {
+        g_testResult = TEST_OK;
     }
 }
 

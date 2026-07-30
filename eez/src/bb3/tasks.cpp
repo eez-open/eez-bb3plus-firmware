@@ -63,7 +63,6 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/sd_card.h>
 #include <bb3/psu/serial_psu.h>
-#include <bb3/psu/ramp.h>
 #include <bb3/function_generator.h>
 
 #include <bb3/psu/gui/psu.h>

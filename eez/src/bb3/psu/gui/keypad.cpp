@@ -65,20 +65,12 @@ bool NumericKeypad::getText(char *text, size_t count) {
 }
 
 bool NumericKeypad::isMicroAmperAllowed() {
-	if (m_options.slotIndex != -1 && m_options.subchannelIndex != -1) {
-		return psu::channel_dispatcher::isMicroAmperAllowedChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex});
-	}
-
 	WidgetCursor widgetCursor;
 	widgetCursor = g_focusCursor;
 	return eez::gui::isMicroAmperAllowed(widgetCursor, g_focusDataId);
 }
 
 bool NumericKeypad::isAmperAllowed() {
-	if (m_options.slotIndex != -1 && m_options.subchannelIndex != -1) {
-		return psu::channel_dispatcher::isAmperAllowedChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex});
-	}
-
 	WidgetCursor widgetCursor;
 	widgetCursor = g_focusCursor;
 	return eez::gui::isAmperAllowed(widgetCursor, g_focusDataId);
@@ -105,9 +97,6 @@ void NumericKeypad::onEncoderClicked() {
 }
 
 float NumericKeypad::getPrecision() {
-	if (psu::channel_dispatcher::isPowerChannel(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex})) {
-		return psu::channel_dispatcher::getValuePrecision(ChannelAddress{m_options.slotIndex, m_options.subchannelIndex}, m_startValue.getUnit(), m_startValue.getFloat());
-	}
 	return m_options.encoderPrecision;
 }
 

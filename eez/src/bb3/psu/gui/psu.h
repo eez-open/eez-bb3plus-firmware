@@ -36,27 +36,16 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param);
 } // namespace gui
 
 namespace psu {
-struct PowerChannel;
 namespace gui {
 
 void channelToggleOutput();
 void triggerManually();
 
-void selectChannel(PowerChannel *channel);
-void selectChannelByCursor();
 
 extern WidgetCursor g_focusCursor;
 extern int16_t g_focusDataId;
 extern Value g_focusEditValue;
 bool isFocusChanged();
-
-void changeVoltageLimit(int iChannel);
-void changeCurrentLimit(int iChannel);
-void changePowerLimit(int iChannel);
-void changePowerTripLevel(int iChannel);
-void changePowerTripDelay(int iChannel);
-void changeTemperatureTripLevel(int iChannel);
-void changeTemperatureTripDelay(int iChannel);
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)() = 0);
 

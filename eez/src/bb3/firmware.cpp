@@ -37,6 +37,7 @@
 
 #include <bb3/memory.h>
 #include <bb3/firmware.h>
+#include <bb3/dib-generic/dib-generic.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/scripting/scripting.h>
@@ -204,7 +205,6 @@ void boot() {
         psu::channel_dispatcher::boot(slotIndex);
     }
 
-    psu::persist_conf::initChannels();
 
     psu::gui::showWelcomePage();
 
@@ -337,8 +337,6 @@ bool doTest() {
     testResult &= testMaster();
 
     psu::initChannels();
-    osDelay(100);
-    testResult &= psu::testChannels();
 
     psu::profile::recallFromLocation(10);
 
@@ -435,7 +433,7 @@ void shutdown() {
 
     profile::saveIfDirty();
 
-    psu::channel_dispatcher::disableOutputForAllChannels();
+    dib_generic::allOutputsOff();
     psu::tick();
 
     if (psu::g_powerIsUp) {

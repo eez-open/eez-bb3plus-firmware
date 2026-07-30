@@ -335,7 +335,6 @@ void action_change_channel_label() {
 }
 
 void action_show_channel_color_picker() {
-    selectChannelByCursor();
 	LabelsAndColorsPage::g_colorDataId = COLOR_ID_LABELS_AND_COLORS_PAGE_CHANNEL_COLOR;
 	pushPage(PAGE_ID_COLOR_PICKER);
 }

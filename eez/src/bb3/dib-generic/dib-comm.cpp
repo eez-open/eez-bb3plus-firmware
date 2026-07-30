@@ -358,7 +358,7 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
 }
 
 bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
-    return tag >= BB3P_FIELD_TAG_POWER_FLAGS_OUTPUT && tag <= BB3P_FIELD_TAG_POWER_EVENT;
+    return tag >= BB3P_FIELD_TAG_POWER_ADC_VALUES && tag <= BB3P_FIELD_TAG_POWER_EVENT;
 }
 
 // Received frame contains fields (tag, length, data) until
@@ -389,13 +389,12 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             // channel index (u8) is before the field value
             if (length >= sizeof(uint8_t)) {
                 uint8_t channelIndex = rxFrame[pos];
-                psu::DibChannel *channel = module->findChannel(channelIndex);
+                DibChannel *channel = module->findChannel(channelIndex);
                 if (channel && channel->channelType == DIB_CHANNEL_TYPE_POWER) {
                     if (tag == BB3P_FIELD_TAG_POWER_ADC_VALUES) {
                         onAdcValuesReceived(rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                     }
-                    static_cast<GenericPowerChannel *>(channel)->onFieldReceived(
-                        tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
+                    channel->onFieldReceived(tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                 }
             }
         } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_ACK) {

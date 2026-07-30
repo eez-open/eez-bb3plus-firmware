@@ -63,20 +63,6 @@ void Module::setTestResult(TestResult testResult) {
 }
 
 void Module::boot() {
-    using namespace psu;
-
-    if (numPowerChannels > 0) {
-        for (int subchannelIndex = 0; subchannelIndex < numPowerChannels; subchannelIndex++) {
-            PowerChannel::g_channelAddress[CH_NUM] = ChannelAddress{slotIndex, subchannelIndex};
-            PowerChannel::g_channels[CH_NUM] = createPowerChannel(slotIndex, CH_NUM, subchannelIndex);
-            PowerChannel::g_channels[CH_NUM]->initParams(moduleRevision);
-            CH_NUM++;
-        }
-    }
-}
-
-psu::PowerChannel *Module::createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex) {
-    return nullptr;
 }
 
 void Module::initChannels() {
@@ -114,39 +100,6 @@ void Module::onLowPriorityThreadMessage(uint8_t type, uint32_t param) {
 }
 
 void Module::onHighPriorityThreadMessage(uint8_t type, uint32_t param) {
-}
-
-void Module::resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer) {
-}
-
-void Module::getPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer) {
-}
-
-void Module::setPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels) {
-}
-
-bool Module::writePowerChannelProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) {
-    return true; 
-}
-
-bool Module::readPowerChannelProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) {
-    return false;
-}
-
-bool Module::getProfileOutputEnable(uint8_t *buffer) {
-    return false;
-}
-
-float Module::getProfileUSet(uint8_t *buffer) {
-    return NAN;
-}
-
-float Module::getProfileISet(uint8_t *buffer) {
-    return NAN;
-}
-
-bool Module::testAutoRecallValuesMatch(uint8_t *bufferRecall, uint8_t *bufferDefault) {
-    return true;
 }
 
 void Module::resetProfileToDefaults(uint8_t *buffer) {
@@ -508,17 +461,6 @@ bool Module::isConstantVoltageMode(int subchannelIndex) {
     return false;
 }
 
-bool Module::isVoltageCalibrationExists(int subchannelIndex) {
-    return false;
-}
-
-bool Module::isVoltageCalibrationEnabled(int subchannelIndex) {
-    return false;
-}
-
-void Module::enableVoltageCalibration(int subchannelIndex, bool enable) {
-}
-
 bool Module::getCurrent(int subchannelIndex, float &value, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
@@ -566,94 +508,6 @@ float Module::getCurrentMinValue(int subchannelIndex) {
 
 float Module::getCurrentMaxValue(int subchannelIndex) {
     return NAN;
-}
-
-bool Module::isCurrentCalibrationExists(int subchannelIndex) {
-    return false;
-}
-
-bool Module::isCurrentCalibrationEnabled(int subchannelIndex) {
-    return false;
-}
-
-void Module::enableCurrentCalibration(int subchannelIndex, bool enable) {
-}
-
-bool Module::saveChannelCalibration(int subchannelIndex, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-void Module::initChannelCalibration(int subchannelIndex) {
-}
-
-void Module::startChannelCalibration(int subchannelIndex) {
-}
-
-bool Module::calibrationReadAdcValue(int subchannelIndex, float &adcValue, int *err) {
-    adcValue = 0.0f;
-    return true;
-}
-
-bool Module::calibrationMeasure(int subchannelIndex, float &measuredValue, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-    return false;
-}
-
-void Module::stopChannelCalibration(int subchannelIndex) {
-}
-
-unsigned int Module::getMaxCalibrationPoints(int m_subchannelIndex) {
-    return MAX_CALIBRATION_POINTS;
-}
-
-CalibrationValueType Module::getCalibrationValueType(int subchannelIndex) {
-    return CALIBRATION_VALUE_U;
-}
-
-const char *Module::getCalibrationValueRangeDescription(int subchannelIndex) {
-    return nullptr;
-}
-
-bool Module::isCalibrationValueSource(int subchannelIndex) {
-    return true;
-}
-
-void Module::getDefaultCalibrationPoints(int subchannelIndex, CalibrationValueType type, unsigned int &numPoints, float *&points) {
-    numPoints = 0;
-    points = nullptr;
-}
-
-bool Module::getCalibrationConfiguration(int subchannelIndex, CalibrationConfiguration &calConf, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setCalibrationConfiguration(int subchannelIndex, const CalibrationConfiguration &calConf, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getCalibrationRemark(int subchannelIndex, const char *&calibrationRemark, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getCalibrationDate(int subchannelIndex, uint32_t &calibrationDate, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
 }
 
 int Module::getNumDlogResources(int subchannelIndex) {
@@ -766,14 +620,6 @@ bool Module::isCopyToAvailable() {
 }
 
 void Module::copyTo(int slotIndex) {
-}
-
-bool Module::isMicroAmperAllowed(int subchannelIndex) {
-	return false;
-}
-
-bool Module::isAmperAllowed(int subchannelIndex) {
-	return false;
 }
 
 float Module::getMaxTemperature() {

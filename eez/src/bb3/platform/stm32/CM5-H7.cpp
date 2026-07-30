@@ -15,7 +15,7 @@
 #include <bb3/sysmcu.h>
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/channel.h>
+#include <bb3/psu/power_channels.h>
 
 #include "CM5-H7.h"
 

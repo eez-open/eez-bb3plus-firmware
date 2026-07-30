@@ -93,39 +93,6 @@ static scpi_choice_def_t triggerOnListStopChoice[] = {
     SCPI_CHOICE_LIST_END /* termination of option list */
 };
 
-scpi_result_t scpi_cmd_triggerSequenceExitCondition(scpi_t *context) {
-    int32_t triggerOnListStop;
-    if (!SCPI_ParamChoice(context, triggerOnListStopChoice, &triggerOnListStop, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelAddress channelAddress;
-    if (!getPowerChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (!trigger::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    channel_dispatcher::setTriggerOnListStop(channelAddress, (TriggerOnListStop)triggerOnListStop);
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_triggerSequenceExitConditionQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getPowerChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    resultChoiceName(context, triggerOnListStopChoice,
-                     channel_dispatcher::getTriggerOnListStop(channelAddress));
-
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_initiateImmediate(scpi_t *context) {
     int result = trigger::initiate();
     if (result != SCPI_RES_OK) {

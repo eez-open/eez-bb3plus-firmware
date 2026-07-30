@@ -33,33 +33,36 @@ class BufferedFileRead;
 class BufferedFileWrite;
 }
 
+// The lists (trigger mode LIST) of the power channels are kept on BB3+ and
+// streamed to the module during the execution, see
+// dib_generic::ModulePowerChannel::sendListPoints.
 namespace list {
 
 void init();
 
-void resetChannelList(PowerChannel &channel);
+void resetChannelList(int iChannel);
 void reset();
 
-void setDwellList(PowerChannel &channel, float *list, uint16_t listLength);
-float *getDwellList(PowerChannel &channel, uint16_t *listLength);
+void setDwellList(int iChannel, float *list, uint16_t listLength);
+float *getDwellList(int iChannel, uint16_t *listLength);
 
-void setVoltageList(PowerChannel &channel, float *list, uint16_t listLength);
-float *getVoltageList(PowerChannel &channel, uint16_t *listLength);
+void setVoltageList(int iChannel, float *list, uint16_t listLength);
+float *getVoltageList(int iChannel, uint16_t *listLength);
 
-void setCurrentList(PowerChannel &channel, float *list, uint16_t listLength);
-float *getCurrentList(PowerChannel &channel, uint16_t *listLength);
+void setCurrentList(int iChannel, float *list, uint16_t listLength);
+float *getCurrentList(int iChannel, uint16_t *listLength);
 
-uint16_t getListCount(PowerChannel &channel);
-void setListCount(PowerChannel &channel, uint16_t value);
+uint16_t getListCount(int iChannel);
+void setListCount(int iChannel, uint16_t value);
 
-bool isListEmpty(PowerChannel &channel);
+bool isListEmpty(int iChannel);
 
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2);
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
-bool areListLengthsEquivalent(PowerChannel &channel);
-bool areVoltageAndDwellListLengthsEquivalent(PowerChannel &channel);
-bool areCurrentAndDwellListLengthsEquivalent(PowerChannel &channel);
-bool areVoltageAndCurrentListLengthsEquivalent(PowerChannel &channel);
+bool areListLengthsEquivalent(int iChannel);
+bool areVoltageAndDwellListLengthsEquivalent(int iChannel);
+bool areCurrentAndDwellListLengthsEquivalent(int iChannel);
+bool areVoltageAndCurrentListLengthsEquivalent(int iChannel);
 
 int checkLimits(int iChannel);
 
@@ -98,23 +101,6 @@ bool saveList(
     int *err
 );
 bool saveList(int iChannel, const char *filePath, int *err);
-
-void executionStart(PowerChannel &channel);
-
-int maxListsSize(PowerChannel &channel);
-
-bool setListValue(PowerChannel &channel, int16_t it, int *err);
-
-void tick();
-
-bool isActive();
-bool isActive(PowerChannel &channel);
-
-extern int g_numChannelsWithVisibleCounters;
-extern int g_channelsWithVisibleCounters[CH_MAX];
-bool getCurrentDwellTime(PowerChannel &channel, int32_t &remaining, uint32_t &total);
-
-void abort();
 
 }
 }

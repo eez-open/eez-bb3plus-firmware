@@ -18,239 +18,21 @@
 
 #pragma once
 
-
 #include <bb3/psu/psu.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temp_sensor.h>
-#include <bb3/psu/channel.h>
 #include <bb3/index.h>
 
 namespace eez {
 
 namespace psu {
+// Dispatches the channel operations to the module in the slot (see struct
+// Module in bb3/index.h). The power channels are run by the modules, see
+// psu::power_channels.
 namespace channel_dispatcher {
 
-enum CouplingType { COUPLING_TYPE_NONE, COUPLING_TYPE_PARALLEL, COUPLING_TYPE_SERIES, COUPLING_TYPE_COMMON_GND, COUPLING_TYPE_SPLIT_RAILS };
-
-////////////////////////////////////////////////////////////////////////////////
-// Helper functions - not implemented in any Module.
-////////////////////////////////////////////////////////////////////////////////
-
-bool isCouplingTypeAllowed(CouplingType couplingType, int *err);
-bool setCouplingType(CouplingType couplingType, int *err);
-void setCouplingTypeInPsuThread(CouplingType couplingType);
-CouplingType getCouplingType();
-void setTrackingChannels(uint16_t trackingEnabled);
-
-// Internal helpers, also used by psu::PsuModule power channel dispatch implementations.
-float getTrackingValuePrecision(Unit unit, float value);
-float roundTrackingValuePrecision(Unit unit, float value);
-
-bool testOutputEnable(PowerChannel &channel, bool enable, bool &callTriggerAbort, int *err);
-void syncOutputEnable();
-bool outputEnable(int numChannels, uint8_t *channels, bool enable, int *err);
-void disableOutputForAllChannels();
-void disableOutputForAllTrackingChannels();
-
-float getPowerMinLimit(ChannelAddress channelAddress);
-
-void clearOtpProtection(int sensor);
-void setOtpState(int sensor, int state);
-void setOtpLevel(int sensor, float level);
-void setOtpDelay(int sensor, float delay);
-
-float *getDwellList(ChannelAddress channelAddress, uint16_t *listLength);
-float *getVoltageList(ChannelAddress channelAddress, uint16_t *listLength);
-float *getCurrentList(ChannelAddress channelAddress, uint16_t *listLength);
-uint16_t getListCount(ChannelAddress channelAddress);
-bool isListEmpty(ChannelAddress channelAddress);
-bool areListLengthsEquivalent(ChannelAddress channelAddress);
-bool areVoltageAndDwellListLengthsEquivalent(ChannelAddress channelAddress);
-bool areCurrentAndDwellListLengthsEquivalent(ChannelAddress channelAddress);
-bool areVoltageAndCurrentListLengthsEquivalent(ChannelAddress channelAddress);
-void resetChannelList(ChannelAddress channelAddress);
-void executionStartList(ChannelAddress channelAddress);
-int maxListsSize(ChannelAddress channelAddress);
-bool setListValue(ChannelAddress channelAddress, int16_t it, int *err);
-bool getCurrentDwellTime(ChannelAddress channelAddress, int32_t &remaining, uint32_t &total);
-const char *copyChannelToChannel(int srcChannelIndex, int dstChannelIndex);
-bool isRouteOpen(ChannelAddress channelAddress, int *err);
-bool isRouteOpen(ChannelAddress channelAddress, bool &isRouteOpen, int *err);
-bool isPowerChannel(ChannelAddress channelAddress);
-bool getChannelAddressFromPowerChannelIndex(int powerChannelIndex, int &slotIndex, int &subchannelIndex);
-
-////////////////////////////////////////////////////////////////////////////////
-// Implemented in the power modules (DCM220, DCM224, DCP405) but not in any other module.
-////////////////////////////////////////////////////////////////////////////////
-
-bool isTrackingAllowed(ChannelAddress channelAddress, CouplingType couplingType, int *err);
-float getValuePrecision(ChannelAddress channelAddress, Unit unit, float value);
-float roundChannelValue(ChannelAddress channelAddress, Unit unit, float value);
-float getUSet(ChannelAddress channelAddress);
-float getUMon(ChannelAddress channelAddress);
-float getUMonLast(ChannelAddress channelAddress);
-float getUMonDac(ChannelAddress channelAddress);
-float getUMonDacLast(ChannelAddress channelAddress);
-float getUMonAdc(ChannelAddress channelAddress);
-float getIMonAdc(ChannelAddress channelAddress);
-float getULimit(ChannelAddress channelAddress);
-float getUMaxLimit(ChannelAddress channelAddress);
-float getUMin(ChannelAddress channelAddress);
-float getUDef(ChannelAddress channelAddress);
-float getUMax(ChannelAddress channelAddress);
-float getUMaxOvpLimit(ChannelAddress channelAddress);
-float getUMaxOvpLevel(ChannelAddress channelAddress);
-float getUProtectionLevel(ChannelAddress channelAddress);
-void setVoltage(ChannelAddress channelAddress, float voltage);
-void setVoltageStep(ChannelAddress channelAddress, float voltageStep);
-void setVoltageLimit(ChannelAddress channelAddress, float limit);
-void setOvpParameters(ChannelAddress channelAddress, int state, int type, float level, float delay);
-void setOvpState(ChannelAddress channelAddress, int state);
-void setOvpType(ChannelAddress channelAddress, int type);
-void setOvpLevel(ChannelAddress channelAddress, float level);
-void setOvpDelay(ChannelAddress channelAddress, float delay);
-float getISet(ChannelAddress channelAddress);
-float getIMon(ChannelAddress channelAddress);
-float getIMonLast(ChannelAddress channelAddress);
-float getIMonDac(ChannelAddress channelAddress);
-float getILimit(ChannelAddress channelAddress);
-float getIMaxLimit(ChannelAddress channelAddress);
-float getIMin(ChannelAddress channelAddress);
-float getIDef(ChannelAddress channelAddress);
-float getIMax(ChannelAddress channelAddress);
-void setCurrent(ChannelAddress channelAddress, float current);
-void setCurrentStep(ChannelAddress channelAddress, float currentStep);
-void setCurrentLimit(ChannelAddress channelAddress, float limit);
-float getCurrentLimit(ChannelAddress channelAddress);
-void setOcpParameters(ChannelAddress channelAddress, int state, float delay);
-void setOcpState(ChannelAddress channelAddress, int state);
-void setOcpDelay(ChannelAddress channelAddress, float delay);
-float getPowerLimit(ChannelAddress channelAddress);
-float getPowerMaxLimit(ChannelAddress channelAddress);
-float getPowerDefaultLimit(ChannelAddress channelAddress);
-float getPowerProtectionLevel(ChannelAddress channelAddress);
-void setPowerLimit(ChannelAddress channelAddress, float limit);
-float getOppLevel(ChannelAddress channelAddress);
-float getOppMinLevel(ChannelAddress channelAddress);
-float getOppMaxLevel(ChannelAddress channelAddress);
-float getOppDefaultLevel(ChannelAddress channelAddress);
-void setOppParameters(ChannelAddress channelAddress, int state, float level, float delay);
-void setOppState(ChannelAddress channelAddress, int state);
-void setOppLevel(ChannelAddress channelAddress, float level);
-void setOppDelay(ChannelAddress channelAddress, float delay);
-void setVoltageRampDuration(ChannelAddress channelAddress, float duration);
-void setCurrentRampDuration(ChannelAddress channelAddress, float duration);
-void setOutputDelayDuration(ChannelAddress channelAddress, float duration);
-void outputEnableOnNextSync(ChannelAddress channelAddress, bool enable);
-void calibrationEnable(ChannelAddress channelAddress, bool enable);
-void remoteSensingEnable(ChannelAddress channelAddress, bool enable);
-void remoteProgrammingEnable(ChannelAddress channelAddress, bool enable);
-bool isTripped(ChannelAddress channelAddress, int &powerChannelIndex);
-bool isSignificantInputVoltageDetectedWhenChannellIsOff(ChannelAddress channelAddress, int &powerChannelIndex);
-bool isErrorInputVoltageDetectedWhenChannellIsOff(ChannelAddress channelAddress, int &powerChannelIndex);
-void clearProtection(ChannelAddress channelAddress);
-void clearOvpProtection(ChannelAddress channelAddress);
-void clearOcpProtection(ChannelAddress channelAddress);
-void clearOppProtection(ChannelAddress channelAddress);
-void clearOtpProtection(ChannelAddress channelAddress);
-void disableProtection(ChannelAddress channelAddress);
-bool isOvpTripped(ChannelAddress channelAddress);
-bool isOcpTripped(ChannelAddress channelAddress);
-bool isOppTripped(ChannelAddress channelAddress);
-bool isOtpTripped(ChannelAddress channelAddress);
-void setOtpParameters(ChannelAddress channelAddress, int state, float level, float delay);
-void setDisplayViewSettings(ChannelAddress channelAddress, DisplayValue *displayValues, float ytViewRate);
-TriggerMode getVoltageTriggerMode(ChannelAddress channelAddress);
-void setVoltageTriggerMode(ChannelAddress channelAddress, TriggerMode mode);
-TriggerMode getCurrentTriggerMode(ChannelAddress channelAddress);
-void setCurrentTriggerMode(ChannelAddress channelAddress, TriggerMode mode);
-bool getTriggerOutputState(ChannelAddress channelAddress);
-void setTriggerOutputState(ChannelAddress channelAddress, bool enable);
-TriggerOnListStop getTriggerOnListStop(ChannelAddress channelAddress);
-void setTriggerOnListStop(ChannelAddress channelAddress, TriggerOnListStop value);
-float getTriggerVoltage(ChannelAddress channelAddress);
-void setTriggerVoltage(ChannelAddress channelAddress, float value);
-float getTriggerCurrent(ChannelAddress channelAddress);
-void setTriggerCurrent(ChannelAddress channelAddress, float value);
-void setDwellList(ChannelAddress channelAddress, float *list, uint16_t listLength);
-void setVoltageList(ChannelAddress channelAddress, float *list, uint16_t listLength);
-void setCurrentList(ChannelAddress channelAddress, float *list, uint16_t listLength);
-void setListCount(ChannelAddress channelAddress, uint16_t value);
-void setCurrentRangeSelectionMode(ChannelAddress channelAddress, CurrentRangeSelectionMode mode);
-void enableAutoSelectCurrentRange(ChannelAddress channelAddress, bool enable);
-void setVoltageInPsuThread(int powerChannelIndex);
-void setCurrentInPsuThread(int powerChannelIndex);
-void setVoltageLimitInPsuThread(int powerChannelIndex);
-void setCurrentLimitInPsuThread(int powerChannelIndex);
-int getPowerChannelIndex(ChannelAddress channelAddress);
-const ChannelParams *getChannelParams(ChannelAddress channelAddress);
-bool isRemoteProgrammingEnabled(ChannelAddress channelAddress);
-bool isRemoteSensingEnabled(ChannelAddress channelAddress);
-bool isCalibrationEnabled(ChannelAddress channelAddress);
-bool isCalibrationExists(ChannelAddress channelAddress);
-bool isTrackingEnabled(ChannelAddress channelAddress);
-bool isTestFailed(ChannelAddress channelAddress);
-bool isChannelOk(ChannelAddress channelAddress);
-bool isChannelTripped(ChannelAddress channelAddress);
-bool isPowerOk(ChannelAddress channelAddress);
-bool hasSupportForCurrentDualRange(ChannelAddress channelAddress);
-float getLowRangeMaxCurrent(ChannelAddress channelAddress);
-float getHighRangeMaxCurrent(ChannelAddress channelAddress);
-bool isAutoSelectCurrentRangeEnabled(ChannelAddress channelAddress);
-CurrentRangeSelectionMode getCurrentRangeSelectionMode(ChannelAddress channelAddress);
-uint8_t getCurrentCurrentRange(ChannelAddress channelAddress);
-float getDualRangeMax(ChannelAddress channelAddress);
-void setCurrentRange(ChannelAddress channelAddress, uint8_t currentRange);
-bool isVoltageWithinRange(ChannelAddress channelAddress, float u);
-bool isVoltageLimitExceeded(ChannelAddress channelAddress, float u);
-bool isCurrentWithinRange(ChannelAddress channelAddress, float i);
-bool isCurrentLimitExceeded(ChannelAddress channelAddress, float i);
-bool isPowerLimitExceeded(ChannelAddress channelAddress, float u, float i, int *err);
-bool isMaxCurrentLimited(ChannelAddress channelAddress);
-MaxCurrentLimitCause getMaxCurrentLimitCause(ChannelAddress channelAddress);
-const PowerChannel::Value *getUValue(ChannelAddress channelAddress);
-const PowerChannel::Value *getIValue(ChannelAddress channelAddress);
-float getVoltageStep(ChannelAddress channelAddress);
-float getCurrentStep(ChannelAddress channelAddress);
-// Raw (non-coupling/tracking-aware) setters, matching the pre-existing behavior of
-// the SCPI SOUR:VOLT:STEP/SOUR:CURR:STEP commands, which write the step value for
-// only the addressed channel. Prefer setVoltageStep/setCurrentStep (coupling/tracking
-// aware) unless this exact narrower behavior is required.
-void setVoltageStepRaw(ChannelAddress channelAddress, float step);
-void setCurrentStepRaw(ChannelAddress channelAddress, float step);
-float getVoltageRampDuration(ChannelAddress channelAddress);
-float getCurrentRampDuration(ChannelAddress channelAddress);
-float getOutputDelayDuration(ChannelAddress channelAddress);
-ChannelMode getMode(ChannelAddress channelAddress);
-const char *getModeStr(ChannelAddress channelAddress);
-int getOvpState(ChannelAddress channelAddress);
-int getOvpType(ChannelAddress channelAddress);
-float getOvpDelay(ChannelAddress channelAddress);
-int getOcpState(ChannelAddress channelAddress);
-float getOcpDelay(ChannelAddress channelAddress);
-int getOppState(ChannelAddress channelAddress);
-float getOppDelay(ChannelAddress channelAddress);
-void getDisplayValues(ChannelAddress channelAddress, DisplayValue outDisplayValues[2]);
-float getDisplayValueRange(ChannelAddress channelAddress, int displayValueIndex);
-float getDisplayValueMaxRange(ChannelAddress channelAddress, int displayValueIndex);
-float getYtViewRate(ChannelAddress channelAddress);
 uint8_t getChannelColor(ChannelAddress channelAddress);
 eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
-void getPowerStepValues(ChannelAddress channelAddress, StepValues *stepValues);
-void setPowerEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode);
-uint32_t getCurrentHistoryValuePosition(ChannelAddress channelAddress);
-void setChannelOperBits(ChannelAddress channelAddress, int bitMask, bool on);
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-bool getLoadEnabled(ChannelAddress channelAddress);
-void setLoadEnabled(ChannelAddress channelAddress, bool state);
-float getLoad(ChannelAddress channelAddress);
-void setLoad(ChannelAddress channelAddress, float load);
-float getVoltProgExt(ChannelAddress channelAddress);
-void setVoltProgExt(ChannelAddress channelAddress, float value);
-#endif
-
-void dumpDebugVariables(ChannelAddress channelAddress, scpi_t *context);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Implemented only by MIO168.
@@ -282,16 +64,13 @@ bool getMeasuredCurrent(ChannelAddress channelAddress, float &value, int *err);
 // Implemented only by MUX14D.
 ////////////////////////////////////////////////////////////////////////////////
 
-
 ////////////////////////////////////////////////////////////////////////////////
 // Implemented only by PREL6.
 ////////////////////////////////////////////////////////////////////////////////
 
-
 ////////////////////////////////////////////////////////////////////////////////
 // Implemented only by SMX46.
 ////////////////////////////////////////////////////////////////////////////////
-
 
 ////////////////////////////////////////////////////////////////////////////////
 // Implemented in multiple modules. The specific modules are noted at the end of each declaration.
@@ -311,21 +90,12 @@ void setVoltageEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMod
 float getVoltageResolution(ChannelAddress channelAddress);  // MIO168 and SMX46
 float getVoltageMinValue(ChannelAddress channelAddress);  // MIO168 and SMX46
 float getVoltageMaxValue(ChannelAddress channelAddress);  // MIO168 and SMX46
-bool isOutputEnabled(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405 and MIO168
 bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err);
-bool isVoltageCalibrationExists(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool isCurrentCalibrationExists(ChannelAddress channelAddress);  // general existence check (no current range)
-bool isCurrentCalibrationExists(ChannelAddress channelAddress, uint8_t currentRange);  // DCM220, DCM224, DCP405 and MIO168
+bool isRouteOpen(ChannelAddress channelAddress, bool &isRouteOpen, int *err);
 const char *getChannelLabel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
 const char *getChannelLabelOrDefault(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
 const char *getDefaultChannelLabel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
 eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-bool getCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool setCalibrationConfiguration(ChannelAddress channelAddress, const CalibrationConfiguration &calConf, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool getCalibrationRemark(ChannelAddress channelAddress, const char *&remark, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool getCalibrationDate(ChannelAddress channelAddress, uint32_t &date, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool isMicroAmperAllowedChannel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405 and MIO168
-bool isAmperAllowedChannel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405 and MIO168
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator resource info (not per-resource trigger mode - see getTriggerMode/
@@ -339,25 +109,6 @@ const char *getFunctionGeneratorResourceLabel(ChannelAddress channelAddress, int
 FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress channelAddress, int resourceIndex);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration (per subchannel).
-////////////////////////////////////////////////////////////////////////////////
-
-bool saveChannelCalibration(ChannelAddress channelAddress, int *err);
-void enableVoltageCalibration(ChannelAddress channelAddress, bool enable);
-void enableCurrentCalibration(ChannelAddress channelAddress, bool enable);
-bool isVoltageCalibrationEnabled(ChannelAddress channelAddress);
-bool isCurrentCalibrationEnabled(ChannelAddress channelAddress);
-void getDefaultCalibrationPoints(ChannelAddress channelAddress, CalibrationValueType type, unsigned int &numPoints, float *&points);
-bool calibrationReadAdcValue(ChannelAddress channelAddress, float &adcValue, int *err);
-bool calibrationMeasure(ChannelAddress channelAddress, float &measuredValue, int *err);
-CalibrationValueType getCalibrationValueType(ChannelAddress channelAddress);
-bool isCalibrationValueSource(ChannelAddress channelAddress);
-void initChannelCalibration(ChannelAddress channelAddress);
-void startChannelCalibration(ChannelAddress channelAddress);
-void stopChannelCalibration(ChannelAddress channelAddress);
-unsigned int getMaxCalibrationPoints(ChannelAddress channelAddress);
-bool isConstantVoltageMode(ChannelAddress channelAddress);
-const char *getCalibrationValueRangeDescription(ChannelAddress channelAddress);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Dlog resources (per subchannel) and dlog start/stop (per slot).
@@ -445,13 +196,6 @@ bool isFirmwareBasedModule(int slotIndex);
 void resetProfileToDefaults(int slotIndex, uint8_t *buffer);
 void getProfileParameters(int slotIndex, uint8_t *buffer);
 void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int recallOptions);
-bool getProfileOutputEnable(int slotIndex, uint8_t *buffer);
-float getProfileUSet(int slotIndex, uint8_t *buffer);
-float getProfileISet(int slotIndex, uint8_t *buffer);
-void resetPowerChannelProfileToDefaults(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer);
-void getPowerChannelProfileParameters(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer);
-void setPowerChannelProfileParameters(ChannelAddress channelAddress, int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
-bool testAutoRecallValuesMatch(ChannelAddress channelAddress, uint8_t *bufferRecall, uint8_t *bufferDefault);
 float getMaxTemperature(int slotIndex);
 bool measureTemperature(ChannelAddress channelAddress, float &temperature, int *err);
 int diskDriveInitialize(int slotIndex);
@@ -473,8 +217,6 @@ const char *getPinoutFile(int slotIndex);
 void copyTo(int slotIndex, int destSlotIndex);
 bool isCopyToAvailable(int slotIndex);
 
-bool writePowerChannelProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer);
-bool readPowerChannelProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer);
 bool writeProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer);
 bool readProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer);
 

@@ -7,7 +7,6 @@
 namespace eez {
 
 namespace psu {
-struct PowerChannel;
 }
 
 namespace gui {

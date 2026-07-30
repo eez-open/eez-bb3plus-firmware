@@ -258,14 +258,6 @@ scpi_result_t scpi_cmd_debugOntimeQ(scpi_t *context) {
 #endif // DEBUG
 }
 
-scpi_result_t scpi_cmd_debugVoltage(scpi_t *context) {
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugCurrent(scpi_t *context) {
-    return SCPI_RES_ERR;
-}
-
 scpi_result_t scpi_cmd_debugCsvQ(scpi_t *context) {
     const int count = 1000;
     double *arr = (double *)malloc(count * sizeof(double));
@@ -283,40 +275,9 @@ scpi_result_t scpi_cmd_debugIoexp(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
-#if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    ChannelAddress channelAddress;
-    if (!getSelectedPowerChannel(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t bit;
-    if (!SCPI_ParamInt(context, &bit, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-    if (bit < 0 || bit > 15) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t direction;
-    if (!SCPI_ParamInt(context, &direction, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (direction != channel_dispatcher::getIoExpBitDirection(channelAddress, bit)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    bool state = channel_dispatcher::testIoExpBit(channelAddress, bit);
-
-    SCPI_ResultBool(context, state);
-
-    return SCPI_RES_OK;
-#else
+    // the IO expanders of the power channels are in the modules
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;
-#endif // DEBUG
 }
 
 scpi_result_t scpi_cmd_debugDownloadFirmware(scpi_t *context) {

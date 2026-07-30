@@ -28,17 +28,13 @@
 #include <bb3/firmware.h>
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/list_program.h>
-#include <bb3/psu/trigger.h>
 #include <bb3/psu/sd_card.h>
-#include <bb3/psu/io_pins.h>
 
 #include <bb3/psu/gui/psu.h>
 
 #include <eez/fs/fs.h>
 
-#define CONF_COUNTER_THRESHOLD_IN_SECONDS 5
 #define CONF_SAVE_LIST_TIMEOUT_MS 2000
 
 namespace eez {
@@ -61,86 +57,68 @@ static EXTRAM_DATA struct {
     uint16_t count;
 } g_channelsLists[CH_MAX];
 
-static EXTRAM_DATA struct {
-    int32_t counter;
-    int16_t it;
-    uint32_t nextPointTime;
-    int32_t currentRemainingDwellTime;
-    float currentTotalDwellTime;
-    uint32_t lastTickCount;
-} g_execution[CH_MAX];
-
-static bool g_active;
-
-bool g_currentRangeModified[CH_MAX];
-float g_savedCurrentLimit[CH_MAX];
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
     reset();
 }
 
-void resetChannelList(PowerChannel &channel) {
-    int i = channel.powerChannelIndex;
-
+void resetChannelList(int i) {
     g_channelsLists[i].voltageListLength = 0;
     g_channelsLists[i].currentListLength = 0;
     g_channelsLists[i].dwellListLength = 0;
 
     g_channelsLists[i].count = 1;
-
-    g_execution[i].counter = -1;
 }
 
 void reset() {
     for (int i = 0; i < CH_NUM; ++i) {
-        resetChannelList(PowerChannel::get(i));
+        resetChannelList(i);
     }
 }
 
-void setDwellList(PowerChannel &channel, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[channel.powerChannelIndex].dwellList, list, listLength * sizeof(float));
-    g_channelsLists[channel.powerChannelIndex].dwellListLength = listLength;
+void setDwellList(int i, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[i].dwellList, list, listLength * sizeof(float));
+    g_channelsLists[i].dwellListLength = listLength;
 }
 
-float *getDwellList(PowerChannel &channel, uint16_t *listLength) {
-    *listLength = g_channelsLists[channel.powerChannelIndex].dwellListLength;
-    return g_channelsLists[channel.powerChannelIndex].dwellList;
+float *getDwellList(int i, uint16_t *listLength) {
+    *listLength = g_channelsLists[i].dwellListLength;
+    return g_channelsLists[i].dwellList;
 }
 
-void setVoltageList(PowerChannel &channel, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[channel.powerChannelIndex].voltageList, list, listLength * sizeof(float));
-    g_channelsLists[channel.powerChannelIndex].voltageListLength = listLength;
+void setVoltageList(int i, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[i].voltageList, list, listLength * sizeof(float));
+    g_channelsLists[i].voltageListLength = listLength;
 }
 
-float *getVoltageList(PowerChannel &channel, uint16_t *listLength) {
-    *listLength = g_channelsLists[channel.powerChannelIndex].voltageListLength;
-    return g_channelsLists[channel.powerChannelIndex].voltageList;
+float *getVoltageList(int i, uint16_t *listLength) {
+    *listLength = g_channelsLists[i].voltageListLength;
+    return g_channelsLists[i].voltageList;
 }
 
-void setCurrentList(PowerChannel &channel, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[channel.powerChannelIndex].currentList, list, listLength * sizeof(float));
-    g_channelsLists[channel.powerChannelIndex].currentListLength = listLength;
+void setCurrentList(int i, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[i].currentList, list, listLength * sizeof(float));
+    g_channelsLists[i].currentListLength = listLength;
 }
 
-float *getCurrentList(PowerChannel &channel, uint16_t *listLength) {
-    *listLength = g_channelsLists[channel.powerChannelIndex].currentListLength;
-    return g_channelsLists[channel.powerChannelIndex].currentList;
+float *getCurrentList(int i, uint16_t *listLength) {
+    *listLength = g_channelsLists[i].currentListLength;
+    return g_channelsLists[i].currentList;
 }
 
-uint16_t getListCount(PowerChannel &channel) {
-    return g_channelsLists[channel.powerChannelIndex].count;
+uint16_t getListCount(int i) {
+    return g_channelsLists[i].count;
 }
 
-void setListCount(PowerChannel &channel, uint16_t value) {
-    g_channelsLists[channel.powerChannelIndex].count = value;
+void setListCount(int i, uint16_t value) {
+    g_channelsLists[i].count = value;
 }
 
-bool isListEmpty(PowerChannel &channel) {
-    return g_channelsLists[channel.powerChannelIndex].dwellListLength == 0 &&
-           g_channelsLists[channel.powerChannelIndex].voltageListLength == 0 &&
-           g_channelsLists[channel.powerChannelIndex].currentListLength == 0;
+bool isListEmpty(int i) {
+    return g_channelsLists[i].dwellListLength == 0 &&
+           g_channelsLists[i].voltageListLength == 0 &&
+           g_channelsLists[i].currentListLength == 0;
 }
 
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2) {
@@ -153,29 +131,31 @@ bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3) {
            list::areListLengthsEquivalent(size2, size3);
 }
 
-bool areListLengthsEquivalent(PowerChannel &channel) {
-    return list::areListLengthsEquivalent(g_channelsLists[channel.powerChannelIndex].dwellListLength,
-                                          g_channelsLists[channel.powerChannelIndex].voltageListLength,
-                                          g_channelsLists[channel.powerChannelIndex].currentListLength);
+bool areListLengthsEquivalent(int i) {
+    return list::areListLengthsEquivalent(g_channelsLists[i].dwellListLength,
+                                          g_channelsLists[i].voltageListLength,
+                                          g_channelsLists[i].currentListLength);
 }
 
-bool areVoltageAndDwellListLengthsEquivalent(PowerChannel &channel) {
-    return areListLengthsEquivalent(g_channelsLists[channel.powerChannelIndex].voltageListLength,
-                                    g_channelsLists[channel.powerChannelIndex].dwellListLength);
+bool areVoltageAndDwellListLengthsEquivalent(int i) {
+    return areListLengthsEquivalent(g_channelsLists[i].voltageListLength,
+                                    g_channelsLists[i].dwellListLength);
 }
 
-bool areCurrentAndDwellListLengthsEquivalent(PowerChannel &channel) {
-    return areListLengthsEquivalent(g_channelsLists[channel.powerChannelIndex].currentListLength,
-                                    g_channelsLists[channel.powerChannelIndex].dwellListLength);
+bool areCurrentAndDwellListLengthsEquivalent(int i) {
+    return areListLengthsEquivalent(g_channelsLists[i].currentListLength,
+                                    g_channelsLists[i].dwellListLength);
 }
 
-bool areVoltageAndCurrentListLengthsEquivalent(PowerChannel &channel) {
-    return areListLengthsEquivalent(g_channelsLists[channel.powerChannelIndex].voltageListLength,
-                                    g_channelsLists[channel.powerChannelIndex].currentListLength);
+bool areVoltageAndCurrentListLengthsEquivalent(int i) {
+    return areListLengthsEquivalent(g_channelsLists[i].voltageListLength,
+                                    g_channelsLists[i].currentListLength);
 }
 
 int checkLimits(int iChannel) {
-    PowerChannel &channel = PowerChannel::get(iChannel);
+    float uLimit = power_channels::get(iChannel, power_channels::SETTING_U_LIMIT);
+    float iLimit = power_channels::get(iChannel, power_channels::SETTING_I_LIMIT);
+    float pLimit = power_channels::get(iChannel, power_channels::SETTING_P_LIMIT);
 
     uint16_t voltageListLength = g_channelsLists[iChannel].voltageListLength;
     uint16_t currentListLength = g_channelsLists[iChannel].currentListLength;
@@ -184,7 +164,7 @@ int checkLimits(int iChannel) {
         float voltage = g_channelsLists[iChannel].voltageList[j % voltageListLength];
 
         if (j < voltageListLength) {
-            float roundedValue = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_VOLT, voltage);
+            float roundedValue = power_channels::roundValue(iChannel, UNIT_VOLT, voltage);
             float diff = fabsf(roundedValue - voltage);
             if (diff > 5E-6f) {
                 return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
@@ -195,7 +175,7 @@ int checkLimits(int iChannel) {
         float current = g_channelsLists[iChannel].currentList[j % currentListLength];
 
         if (j < currentListLength) {
-            float roundedValue = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_AMPER, current);
+            float roundedValue = power_channels::roundValue(iChannel, UNIT_AMPER, current);
             float diff = fabsf(roundedValue - current);
             if (diff > 5E-6f) {
                 return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
@@ -203,21 +183,19 @@ int checkLimits(int iChannel) {
             current = roundedValue;
         }
 
-        
-        if (channel.isVoltageLimitExceeded(voltage)) {
-            g_errorPowerChannelIndex = channel.powerChannelIndex;
+                if (voltage > uLimit) {
+            g_errorPowerChannelIndex = iChannel;
             return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         }
 
-        if (channel.isCurrentLimitExceeded(current)) {
-            g_errorPowerChannelIndex = channel.powerChannelIndex;
+        if (current > iLimit) {
+            g_errorPowerChannelIndex = iChannel;
             return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
         }
 
-        int err;
-        if (channel.isPowerLimitExceeded(voltage, current, &err)) {
-            g_errorPowerChannelIndex = channel.powerChannelIndex;
-            return err;
+        if (voltage * current > pLimit) {
+            g_errorPowerChannelIndex = iChannel;
+            return SCPI_ERROR_POWER_LIMIT_EXCEEDED;
         }
     }
 
@@ -375,10 +353,9 @@ bool loadList(int iChannel, const char *filePath, int *err) {
     uint16_t currentListLength = 0;
     
     if (loadList(filePath, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, false, err)) {
-        PowerChannel &channel = PowerChannel::get(iChannel);
-        channel_dispatcher::setDwellList(channel.channelAddress, dwellList, dwellListLength);
-        channel_dispatcher::setVoltageList(channel.channelAddress, voltageList, voltageListLength);
-        channel_dispatcher::setCurrentList(channel.channelAddress, currentList, currentListLength);
+        setDwellList(iChannel, dwellList, dwellListLength);
+        setVoltageList(iChannel, voltageList, voltageListLength);
+        setCurrentList(iChannel, currentList, currentListLength);
         return true;
     }
 
@@ -510,268 +487,6 @@ bool saveList(int iChannel, const char *filePath, int *err) {
         false,
         err
     );
-}
-
-void updateChannelsWithVisibleCountersList();
-
-void setActive(bool active, bool forceUpdate = false) {
-    if (g_active != active) {
-        if (g_active) {
-            for (int i = 0; i < CH_NUM; i++) {
-                if (g_currentRangeModified[i]) {
-                	PowerChannel &channel = PowerChannel::get(i);
-                    channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_USE_BOTH);
-                    channel_dispatcher::setCurrentLimit(channel.channelAddress, g_savedCurrentLimit[i]);
-                }
-            }
-        }
-
-        g_active = active;
-        updateChannelsWithVisibleCountersList();
-    } else {
-        if (forceUpdate) {
-            updateChannelsWithVisibleCountersList();
-        }
-    }
-}
-
-void executionStart(PowerChannel &channel) {
-    g_execution[channel.powerChannelIndex].it = -1;
-    g_execution[channel.powerChannelIndex].counter = g_channelsLists[channel.powerChannelIndex].count;
-
-    channel_dispatcher::setVoltage(channel.channelAddress, 0);
-
-    g_currentRangeModified[channel.powerChannelIndex] = false;
-    if (channel_dispatcher::hasSupportForCurrentDualRange(channel.channelAddress)) {
-        if (channel.getCurrentRangeSelectionMode() == CURRENT_RANGE_SELECTION_USE_BOTH) {
-            float max = 0.0f;
-            
-            uint16_t currentListLength = g_channelsLists[channel.powerChannelIndex].currentListLength;
-            for (int j = 0; j < currentListLength; ++j) {
-                float current = g_channelsLists[channel.powerChannelIndex].currentList[j];
-                if (j == 0 || current > max) {
-                    max = current;
-                }
-            }
-
-            g_savedCurrentLimit[channel.powerChannelIndex] = channel.getCurrentLimit();
-
-            if (max > 0.05f) {
-                channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
-            } else {
-                channel_dispatcher::setCurrentRangeSelectionMode(channel.channelAddress, CURRENT_RANGE_SELECTION_ALWAYS_LOW);
-            }
-            
-            g_currentRangeModified[channel.powerChannelIndex] = true;
-        }
-    }
-
-    channel_dispatcher::setCurrent(channel.channelAddress, 0);
-
-    setActive(true, true);
-}
-
-int maxListsSize(PowerChannel &channel) {
-    uint16_t maxSize = 0;
-
-    if (g_channelsLists[channel.powerChannelIndex].voltageListLength > maxSize) {
-        maxSize = g_channelsLists[channel.powerChannelIndex].voltageListLength;
-    }
-
-    if (g_channelsLists[channel.powerChannelIndex].currentListLength > maxSize) {
-        maxSize = g_channelsLists[channel.powerChannelIndex].currentListLength;
-    }
-
-    if (g_channelsLists[channel.powerChannelIndex].dwellListLength > maxSize) {
-        maxSize = g_channelsLists[channel.powerChannelIndex].dwellListLength;
-    }
-
-    return maxSize;
-}
-
-bool setListValue(PowerChannel &channel, int16_t it, int *err) {
-    float voltage = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_VOLT, g_channelsLists[channel.powerChannelIndex].voltageList[it % g_channelsLists[channel.powerChannelIndex].voltageListLength]);
-    if (channel.isVoltageLimitExceeded(voltage)) {
-        g_errorPowerChannelIndex = channel.powerChannelIndex;
-        *err = SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
-        return false;
-    }
-
-    float current = channel_dispatcher::roundChannelValue(channel.channelAddress, UNIT_AMPER, g_channelsLists[channel.powerChannelIndex].currentList[it % g_channelsLists[channel.powerChannelIndex].currentListLength]);
-    if (channel.isCurrentLimitExceeded(current)) {
-        g_errorPowerChannelIndex = channel.powerChannelIndex;
-        *err = SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
-        return false;
-    }
-
-    if (channel.isPowerLimitExceeded(voltage, current, err)) {
-        g_errorPowerChannelIndex = channel.powerChannelIndex;
-        return false;
-    }
-
-    if (channel_dispatcher::getUSet(channel.channelAddress) != voltage) {
-        channel_dispatcher::setVoltage(channel.channelAddress, voltage);
-    }
-
-    if (channel_dispatcher::getISet(channel.channelAddress) != current) {
-        channel_dispatcher::setCurrent(channel.channelAddress, current);
-    }
-
-    return true;
-}
-
-void tick() {
-    bool active = false;
-
-    for (int i = 0; i < CH_NUM; ++i) {
-        PowerChannel &channel = PowerChannel::get(i);
-        if (g_execution[i].counter >= 0) {
-            int powerChannelIndex;
-            if (channel_dispatcher::isTripped(channel.channelAddress, powerChannelIndex)) {
-                setActive(false);
-                trigger::abort();
-                return;
-            }
-
-            active = true;
-
-            uint32_t tickCount;
-            bool tickCountInMillis = g_execution[i].currentTotalDwellTime > CONF_COUNTER_THRESHOLD_IN_SECONDS;
-            if (tickCountInMillis) {
-                tickCount = millis();
-            } else {
-                tickCount = millis() * 1000;
-            }
-
-            if (io_pins::isInhibited()) {
-                if (g_execution[i].it != -1) {
-                    g_execution[i].nextPointTime += tickCount - g_execution[i].lastTickCount;
-                }
-            } else {
-                bool set = false;
-
-                if (g_execution[i].it == -1) {
-                    set = true;
-                } else {
-                    g_execution[i].currentRemainingDwellTime = g_execution[i].nextPointTime - tickCount;
-                    if (g_execution[i].currentRemainingDwellTime <= 0) {
-                        set = true;
-                    }
-                }
-
-                if (set) {
-                    if (++g_execution[i].it == maxListsSize(channel)) {
-                        if (g_execution[i].counter > 0) {
-                            if (--g_execution[i].counter == 0) {
-                                g_execution[i].counter = -1;
-                                trigger::setTriggerFinished(channel.channelAddress);
-                                return;
-                            }
-                        }
-
-                        g_execution[i].it = 0;
-                    }
-
-                    int err;
-                    if (!setListValue(channel, g_execution[i].it, &err)) {
-						psu::gui::psuErrorMessage(powerChannelIndex, MakeScpiErrorValue(err));
-                        setActive(false);
-                        trigger::abort();
-                        return;
-                    }
-
-                    g_execution[i].currentTotalDwellTime = g_channelsLists[i] .dwellList[g_execution[i].it % g_channelsLists[i].dwellListLength];
-                    // if dwell time is greater then CONF_COUNTER_THRESHOLD_IN_SECONDS ...
-                    if (g_execution[i].currentTotalDwellTime > CONF_COUNTER_THRESHOLD_IN_SECONDS) {
-                        // ... then count in milliseconds
-                        g_execution[i].currentRemainingDwellTime = (uint32_t)round(g_execution[i].currentTotalDwellTime * 1000L);
-                        if (!tickCountInMillis) {
-                            tickCount /= 1000;
-                        }
-                    } else {
-                        // ... else count in microseconds
-                        g_execution[i].currentRemainingDwellTime = (uint32_t)round(g_execution[i].currentTotalDwellTime * 1000000L);
-                        if (tickCountInMillis) {
-                            tickCount *= 1000;
-                        }
-                    }
-                    g_execution[i].nextPointTime = tickCount + g_execution[i].currentRemainingDwellTime;
-                }
-            }
-
-            g_execution[i].lastTickCount = tickCount;
-        }
-    }
-
-    if (active != g_active) {
-        setActive(active);
-    }
-}
-
-bool isActive() {
-    return g_active;
-}
-
-bool isActive(PowerChannel &channel) {
-    return g_execution[channel.powerChannelIndex].counter >= 0;
-}
-
-int g_numChannelsWithVisibleCounters;
-int g_channelsWithVisibleCounters[CH_MAX];
-
-int getFirstTrackingChannel() {
-    for (int i = 0; i < CH_NUM; i++) {
-        if (PowerChannel::get(i).flags.trackingEnabled) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-int32_t getCounter(int powerChannelIndex) {
-    if (PowerChannel::get(powerChannelIndex).flags.trackingEnabled) {
-        powerChannelIndex = getFirstTrackingChannel();
-    }
-    return g_execution[powerChannelIndex].counter;
-}
-
-void updateChannelsWithVisibleCountersList() {
-    g_numChannelsWithVisibleCounters = 0;
-    for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
-        if (getCounter(powerChannelIndex) >= 0) {
-            auto &channelLists = g_channelsLists[powerChannelIndex];
-            for (int j = 0; j < channelLists.dwellListLength; j++) {
-                if (channelLists.dwellList[j] >= CONF_LIST_COUNDOWN_DISPLAY_THRESHOLD) {
-                    g_channelsWithVisibleCounters[g_numChannelsWithVisibleCounters++] = powerChannelIndex;
-                    break;
-                }
-            }
-        }
-    }
-}
-
-bool getCurrentDwellTime(PowerChannel &channel, int32_t &remaining, uint32_t &total) {
-    int i = channel.flags.trackingEnabled ? getFirstTrackingChannel() : channel.powerChannelIndex;
-    if (g_execution[i].counter >= 0) {
-        total = (uint32_t)ceilf(g_execution[i].currentTotalDwellTime);
-        if (g_execution[i].currentTotalDwellTime > CONF_COUNTER_THRESHOLD_IN_SECONDS) {
-            remaining = (uint32_t)ceil(g_execution[i].currentRemainingDwellTime / 1000L);
-        } else {
-            remaining = (uint32_t)ceil(g_execution[i].currentRemainingDwellTime / 1000000L);
-        }
-        return true;
-    }
-    return false;
-}
-
-void abort() {
-    for (int i = 0; i < CH_NUM; ++i) {
-        if (g_execution[i].counter >= 0) {
-            g_execution[i].counter = -1;
-        }
-    }
-    
-    setActive(false, true);
 }
 
 } // namespace list

@@ -177,11 +177,11 @@ static int getSelectedpowerChannelIndexFromCommandNumberOrContext(scpi_t *contex
     } 
 
     auto selectedChannel = getSelectedChannel(context);
-    if (!selectedChannel || !channel_dispatcher::isPowerChannel(*selectedChannel)) {
+    if (!selectedChannel || !power_channels::isPowerChannel(*selectedChannel)) {
         return -1;
     }
 
-    return channel_dispatcher::getPowerChannelIndex(*selectedChannel);
+    return power_channels::getPowerChannelIndex(*selectedChannel);
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *context) {

@@ -30,7 +30,7 @@
 #include <bb3/psu/ethernet_scpi.h>
 #endif
 
-#include <bb3/psu/channel_dispatcher.h>
+#include <bb3/dib-generic/dib-generic.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temperature.h>
@@ -69,25 +69,16 @@ void tick() {
             sensors[i].tick(tickCountMs);
         }
 
-        // find max. channel temperature
+        // find max. channel temperature (measured by the modules)
         float maxChannelTemperature = FLT_MIN;
         int maxChannelTemperatureIndex = 0;
 
-        for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-            temp_sensor::TempSensor &sensor = temp_sensor::sensors[i];
-            if (sensor.getChannel()) {
-                if (sensor.g_testResult == TEST_OK) {
-                    temperature::TempSensorTemperature &sensorTemperature = temperature::sensors[i];
-                    if (sensorTemperature.temperature > maxChannelTemperature) {
-                        maxChannelTemperature = sensorTemperature.temperature;
-                        maxChannelTemperatureIndex = sensor.getChannel()->powerChannelIndex;
-                    }
-                }
+        for (int i = 0; i < CH_NUM; ++i) {
+            float channelTemperature = power_channels::getTemperature(i);
+            if (!isNaN(channelTemperature) && channelTemperature > maxChannelTemperature) {
+                maxChannelTemperature = channelTemperature;
+                maxChannelTemperatureIndex = i;
             }
-        }
-
-        for (int i = 0; i < NUM_SLOTS; ++i) {
-            maxChannelTemperature = MAX(maxChannelTemperature, channel_dispatcher::getMaxTemperature(i));
         }
 
         // check if max_channel_temperature is too high
@@ -106,48 +97,6 @@ void tick() {
         }
 
         g_lastMaxChannelTemperature = maxChannelTemperature;
-    }
-}
-
-bool isChannelSensorInstalled(PowerChannel *channel) {
-    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].isInstalled();
-}
-
-bool getChannelSensorState(PowerChannel *channel) {
-    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.state;
-}
-
-float getChannelSensorLevel(PowerChannel *channel) {
-    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.level;
-}
-
-float getChannelSensorDelay(PowerChannel *channel) {
-    return sensors[temp_sensor::CH1 + channel->powerChannelIndex].prot_conf.delay;
-}
-
-bool isAnySensorTripped(PowerChannel *channel) {
-    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-        if (sensors[i].isTripped()) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void clearChannelProtection(PowerChannel *channel) {
-    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-        if (sensors[i].getChannel() == channel) {
-            sensors[i].clearProtection();
-        }
-    }
-}
-
-void disableChannelProtection(PowerChannel *channel) {
-    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-        if (sensors[i].getChannel() == channel) {
-            sensors[i].prot_conf.state = 0;
-        }
     }
 }
 
@@ -182,10 +131,6 @@ void TempSensorTemperature::tick(uint32_t tickMs) {
     }
 }
 
-PowerChannel *TempSensorTemperature::getChannel() {
-    return temp_sensor::sensors[sensorIndex].isInstalled() ? temp_sensor::sensors[sensorIndex].getChannel() : nullptr;
-}
-
 float TempSensorTemperature::measure() {
     float newTemperature = temp_sensor::sensors[sensorIndex].read();
     if (!isNaN(newTemperature)) {
@@ -212,12 +157,7 @@ bool TempSensorTemperature::isTripped() {
 }
 
 void TempSensorTemperature::set_otp_reg(bool on) {
-    PowerChannel *channel = temp_sensor::sensors[sensorIndex].getChannel();
-    if (channel) {
-        channel->setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on);
-    } else {
-        setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on);
-    }
+    setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on);
 }
 
 void TempSensorTemperature::protection_check(uint32_t tickMs) {
@@ -244,30 +184,7 @@ void TempSensorTemperature::protection_check(uint32_t tickMs) {
 }
 
 void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
-    PowerChannel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
-    if (channel) {
-        if (channel->powerChannelIndex < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
-            for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-                TempSensorTemperature &sensor = sensors[i];
-                PowerChannel *channel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
-                if (channel && (channel->powerChannelIndex == 0 || channel->powerChannelIndex == 1)) {
-                    sensor.protection_enter();
-                }
-            }
-        } else if (channel->flags.trackingEnabled) {
-            for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-                TempSensorTemperature &sensor = sensors[i];
-                PowerChannel *trackingChannel = temp_sensor::sensors[sensor.sensorIndex].getChannel();
-                if (trackingChannel && trackingChannel->flags.trackingEnabled) {
-                    sensor.protection_enter();
-                }
-            }
-        } else {
-            sensor.protection_enter();
-        }
-    } else {
-        sensor.protection_enter();
-    }
+    sensor.protection_enter();
 
     onProtectionTripped();
 }
@@ -275,16 +192,9 @@ void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
 void TempSensorTemperature::protection_enter() {
     otp_tripped = true;
 
-    PowerChannel *channel = temp_sensor::sensors[sensorIndex].getChannel();
-    if (channel) {
-        channel_dispatcher::outputEnable(channel->channelAddress, false, nullptr);
+    dib_generic::allOutputsOff();
 
-        event_queue::pushChannelEvent(event_queue::EVENT_ERROR_CH_OTP_TRIPPED, channel->powerChannelIndex);
-    } else {
-        channel_dispatcher::disableOutputForAllChannels();
-
-        event_queue::pushEvent(event_queue::EVENT_ERROR_AUX_OTP_TRIPPED);
-    }
+    event_queue::pushEvent(event_queue::EVENT_ERROR_AUX_OTP_TRIPPED);
 
     set_otp_reg(true);
 }

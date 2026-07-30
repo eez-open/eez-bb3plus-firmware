@@ -29,18 +29,10 @@ namespace psu {
 /// PSU configuration profiles (save, recall, ...).
 namespace profile {
 
-#define MAX_CHANNEL_PARAMETERS_SIZE 300
 #define MAX_SLOT_PARAMETERS_SIZE 320
 
-/// Channel parameters stored in profile.
-struct ChannelParameters {
-    uint16_t moduleType;
-    uint16_t moduleRevision;
-    bool parametersAreValid;
-    uint32_t parameters[MAX_CHANNEL_PARAMETERS_SIZE  / 4];
-};
-
-/// Channel parameters stored in profile.
+/// Slot (module) parameters stored in profile. The settings of the power
+/// channels are the module fields saved here.
 struct SlotParameters {
     uint16_t moduleType;
     uint16_t moduleRevision;
@@ -53,10 +45,9 @@ struct SlotParameters {
 struct ProfileFlags {
     unsigned isValid: 1;
     unsigned powerIsUp: 1;
-    unsigned couplingType : 3;
     unsigned triggerContinuousInitializationEnabled: 1;
     unsigned triggerInitiateAll: 1;
-    unsigned reserverd : 9;
+    unsigned reserverd : 12;
 };
 
 enum LoadStatus {
@@ -151,7 +142,6 @@ struct Parameters {
     LoadStatus loadStatus;
     ProfileFlags flags;
     char name[PROFILE_NAME_MAX_LENGTH + 1];
-    ChannelParameters channels[CH_MAX];
     SlotParameters slots[NUM_SLOTS];
     temperature::ProtectionConfiguration tempProt[temp_sensor::MAX_NUM_TEMP_SENSORS];
     uint16_t triggerSource;

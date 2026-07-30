@@ -38,7 +38,6 @@
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/serial_psu.h>
-#include <bb3/psu/calibration.h>
 #include <bb3/psu/ntp.h>
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>
@@ -241,17 +240,6 @@ void init() {
         setSlotViewConfigurationLayout(getSlotViewConfigurationLayout());
     }
     g_persistConfInitialized = true;
-}
-
-void initChannels() {
-    // load channels calibration parameters
-    for (int i = 0; i < CH_NUM; ++i) {
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        CalibrationConfiguration calConf = {};
-        loadChannelCalibrationConfiguration(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf);
-        channel_dispatcher::setCalibrationConfiguration(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, calConf, nullptr);
-    }
 }
 
 bool isSystemPasswordValid(const char *new_password, size_t new_password_len, int16_t &err) {
@@ -1029,25 +1017,6 @@ bool saveModuleConf(int slotIndex) {
     return false;
 }
 
-bool isChannelCalibrationEnabled(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
-    return moduleConf.chCalEnabled & (1 << subchannelIndex);
-}
-
-void saveCalibrationEnabledFlag(ChannelAddress channelAddress, bool enabled) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
-    if (enabled) {
-        moduleConf.chCalEnabled |= 1 << subchannelIndex;
-    } else {
-        moduleConf.chCalEnabled &= ~(1 << subchannelIndex);
-    }
-    saveModuleConf(slotIndex);
-}
-
 uint8_t getAfeVersion(int slotIndex) {
     ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
     return moduleConf.afeVersion;
@@ -1057,35 +1026,6 @@ void setAfeVersion(int slotIndex, uint8_t afeVersion) {
     ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
     moduleConf.afeVersion = afeVersion;
     saveModuleConf(slotIndex);
-}
-
-bool loadChannelCalibrationConfiguration(ChannelAddress channelAddress, BlockHeader *calConf, uint32_t calConfSize, int version) {
-    return false;
-}
-
-void loadChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf) {
-}
-
-bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, const BlockHeader *calConf, uint32_t calConfSize, int version) {
-    return false;
-}
-
-bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf) {
-    calConf.header.checksum = crc32(((const uint8_t *)&calConf) + sizeof(uint32_t), sizeof(calConf) - sizeof(uint32_t));
-
-    return true;
-}
-
-bool saveChannelCalibration(ChannelAddress channelAddress) {
-    if (channel_dispatcher::isPowerChannel(channelAddress)) {
-        CalibrationConfiguration calConf;
-        channel_dispatcher::getCalibrationConfiguration(channelAddress, calConf, nullptr);
-        bool result = saveChannelCalibrationConfiguration(channelAddress, calConf);
-        channel_dispatcher::setCalibrationConfiguration(channelAddress, calConf, nullptr);
-        return result;
-    }
-
-    return channel_dispatcher::saveChannelCalibration(channelAddress, nullptr);
 }
 
 uint32_t readCounter(int slotIndex, int counterIndex) {

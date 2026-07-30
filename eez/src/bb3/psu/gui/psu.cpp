@@ -57,7 +57,6 @@
 #include <bb3/psu/gui/animations.h>
 #include <bb3/psu/gui/edit_mode.h>
 #include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/channel_calibration.h>
 #include <bb3/psu/gui/page_event_queue.h>
 #include <bb3/psu/gui/page_sys_settings.h>
 #include <bb3/psu/gui/page_user_profiles.h>
@@ -320,12 +319,6 @@ void PsuAppContext::stateManagment() {
     }
 #endif
 
-    //
-    if (g_rprogAlarm) {
-        g_rprogAlarm = false;
-        errorMessage("Max. remote prog. voltage exceeded.\nPlease remove it immediately!");
-    }
-
     // show startup wizard
     if (!isFrontPanelLocked() && activePageId == PAGE_ID_MAIN && int32_t(millis() - m_showPageTime) >= 250L) {
         if (showSetupWizardQuestion()) {
@@ -380,16 +373,16 @@ void PsuAppContext::stateManagment() {
             int16_t eventId = page->messageValue.getFirstInt16();
             int powerChannelIndex = page->messageValue.getSecondInt16();
             int slotIndex, subchannelIndex;
-            psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, slotIndex, subchannelIndex);
+            psu::power_channels::getChannelAddress(powerChannelIndex, slotIndex, subchannelIndex);
 
             bool dismissPage = false;
 
             if (eventId == event_queue::EVENT_ERROR_CH_OVP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OVP) || !psu::channel_dispatcher::isChannelTripped(ChannelAddress{slotIndex, subchannelIndex});
+                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OVP) || !psu::power_channels::isTripped(powerChannelIndex);
             } else if (eventId == event_queue::EVENT_ERROR_CH_OCP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OCP) || !psu::channel_dispatcher::isChannelTripped(ChannelAddress{slotIndex, subchannelIndex});
+                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OCP) || !psu::power_channels::isTripped(powerChannelIndex);
             } else if (eventId == event_queue::EVENT_ERROR_CH_OPP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OPP) || !psu::channel_dispatcher::isChannelTripped(ChannelAddress{slotIndex, subchannelIndex});
+                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OPP) || !psu::power_channels::isTripped(powerChannelIndex);
             } else if (eventId == event_queue::EVENT_ERROR_CH_REMOTE_SENSE_REVERSE_POLARITY_DETECTED) {
                 dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_RPOL);
             } else if (
@@ -441,7 +434,6 @@ bool isSysSettingsSubPage(int pageId) {
         pageId == PAGE_ID_SYS_SETTINGS_ETHERNET ||
         pageId == PAGE_ID_SYS_SETTINGS_TRIGGER ||
         pageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY ||
-        pageId == PAGE_ID_SYS_SETTINGS_TRACKING ||
         pageId == PAGE_ID_SYS_SETTINGS_DISPLAY ||
         pageId == PAGE_ID_SYS_SETTINGS_SOUND ||
         pageId == PAGE_ID_SYS_SETTINGS_MQTT ||
@@ -512,16 +504,6 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
 		if (activePageId == PAGE_ID_MAIN) {
 			animateSlideUp();
 		}
-	} else if (previousPageId == PAGE_ID_SYS_SETTINGS_TRACKING) {
-        if (activePageId == PAGE_ID_SYS_SETTINGS_COUPLING) {
-            animateSlideLeft();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS) {
-			animateSlideRight();
-		}
-    } else if (previousPageId == PAGE_ID_SYS_SETTINGS_COUPLING) {
-        if (activePageId == PAGE_ID_SYS_SETTINGS_TRACKING) {
-            animateSlideRight();
-        }
     } else if (previousPageId == PAGE_ID_SYS_SETTINGS) {
         if (activePageId == PAGE_ID_MAIN) {
 			animateSlideUp();
@@ -626,25 +608,6 @@ bool PsuAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
     return AppContext::isBlinking(widgetCursor, id);
 }
 
-bool isEditEnabled(const WidgetCursor &widgetCursor) {
-    if (widgetCursor.widget->data == DATA_ID_CHANNEL_U_EDIT || widgetCursor.widget->data == DATA_ID_CHANNEL_I_EDIT) {
-        auto &channel = PowerChannel::get(widgetCursor.cursor);
-
-        if (channel.flags.rprogEnabled && widgetCursor.widget->data == DATA_ID_CHANNEL_U_EDIT) {
-            return false;
-        }
-
-        if (
-            psu::channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED ||
-            psu::channel_dispatcher::getCurrentTriggerMode(channel.channelAddress) != TRIGGER_MODE_FIXED
-        ) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 bool PsuAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
     // same rule as for the scroll bars (ACTION_ID_SCROLL)
     return !isFrontPanelLocked();
@@ -675,7 +638,7 @@ bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
             action == ACTION_ID_SCROLL ||
             action == ACTION_ID_EDIT_NO_FOCUS
         ) {
-            return isEditEnabled(widgetCursor);
+            return true;
         }
     }
 
@@ -1135,8 +1098,8 @@ void PsuAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 bool isChannelCalibrationsDone() {
     for (int i = 0; i < CH_NUM; ++i) {
         int slotIndex, subchannelIndex;
-        psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-        if (psu::channel_dispatcher::isChannelOk(ChannelAddress{slotIndex, subchannelIndex}) && !psu::channel_dispatcher::isCalibrationExists(ChannelAddress{slotIndex, subchannelIndex})) {
+        psu::power_channels::getChannelAddress(i, slotIndex, subchannelIndex);
+        if (psu::power_channels::isOk(i) && !psu::power_channels::isCalibrated(i)) {
             return false;
         }
     }
@@ -1200,185 +1163,27 @@ bool showSetupWizardQuestion() {
     return false;
 }
 
-static int g_iChannelSetValue;
-
-void changeValue(ChannelAddress channelAddress, const Value &value, float minValue, float maxValue, float defValue, void (*onSetValue)(float)) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    NumericKeypadOptions options;
-
-	options.slotIndex = slotIndex;
-	options.subchannelIndex = subchannelIndex;
-
-    options.editValueUnit = value.getUnit();
-
-    options.min = minValue;
-    options.max = maxValue;
-    options.def = defValue;
-
-    options.enableMaxButton();
-    options.enableDefButton();
-    options.flags.signButtonEnabled = true;
-    options.flags.dotButtonEnabled = true;
-
-    startNumericKeypad(0, value, options, onSetValue, 0, 0);
+// protection tripped message action: the settings page of the module
+static void showChannelSettings(int iChannel) {
+    auto channelAddress = power_channels::getChannelAddress(iChannel);
+    hmi::selectSlot(channelAddress.slotIndex);
+    showPage(channel_dispatcher::getSlotSettingsPageId(channelAddress.slotIndex));
 }
 
-void onSetVoltageLimit(float limit) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    psu::channel_dispatcher::setVoltageLimit(ChannelAddress{slotIndex, subchannelIndex}, limit);
-    popPage();
-    g_psuAppContext.infoMessage("Voltage limit changed!");
+static void show_ovp_settings(int iChannel) {
+    showChannelSettings(iChannel);
 }
 
-void changeVoltageLimit(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    float minLimit = psu::channel_dispatcher::getUMin(ChannelAddress{slotIndex, subchannelIndex});
-    float maxLimit = psu::channel_dispatcher::getUMax(ChannelAddress{slotIndex, subchannelIndex});
-    float defLimit = psu::channel_dispatcher::getUMax(ChannelAddress{slotIndex, subchannelIndex});
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-                MakeValue(psu::channel_dispatcher::getULimit(ChannelAddress{slotIndex, subchannelIndex}), UNIT_VOLT),
-                minLimit, maxLimit, defLimit, onSetVoltageLimit);
+static void show_ocp_settings(int iChannel) {
+    showChannelSettings(iChannel);
 }
 
-void onSetCurrentLimit(float limit) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    psu::channel_dispatcher::setCurrentLimit(ChannelAddress{slotIndex, subchannelIndex}, limit);
-    popPage();
-	g_psuAppContext.infoMessage("Current limit changed!");
+static void show_opp_settings(int iChannel) {
+    showChannelSettings(iChannel);
 }
 
-void changeCurrentLimit(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    float minLimit = psu::channel_dispatcher::getIMin(ChannelAddress{slotIndex, subchannelIndex});
-    float maxLimit = psu::channel_dispatcher::getIMax(ChannelAddress{slotIndex, subchannelIndex});
-    float defLimit = psu::channel_dispatcher::getIMax(ChannelAddress{slotIndex, subchannelIndex});
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-                MakeValue(psu::channel_dispatcher::getILimit(ChannelAddress{slotIndex, subchannelIndex}), UNIT_AMPER),
-                minLimit, maxLimit, defLimit, onSetCurrentLimit);
-}
-
-void onSetPowerLimit(float limit) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    psu::channel_dispatcher::setPowerLimit(ChannelAddress{slotIndex, subchannelIndex}, limit);
-    popPage();
-	g_psuAppContext.infoMessage("Power limit changed!");
-}
-
-void changePowerLimit(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    float minLimit = psu::channel_dispatcher::getPowerMinLimit(ChannelAddress{slotIndex, subchannelIndex});
-    float maxLimit = psu::channel_dispatcher::getPowerMaxLimit(ChannelAddress{slotIndex, subchannelIndex});
-    float defLimit = psu::channel_dispatcher::getPowerDefaultLimit(ChannelAddress{slotIndex, subchannelIndex});
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-                MakeValue(psu::channel_dispatcher::getPowerLimit(ChannelAddress{slotIndex, subchannelIndex}), UNIT_WATT),
-                minLimit, maxLimit, defLimit, onSetPowerLimit);
-}
-
-void onSetPowerTripLevel(float level) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    psu::channel_dispatcher::setOppParameters(ChannelAddress{slotIndex, subchannelIndex}, psu::channel_dispatcher::getOppState(ChannelAddress{slotIndex, subchannelIndex}) ? 1 : 0, level, psu::channel_dispatcher::getOppDelay(ChannelAddress{slotIndex, subchannelIndex}));
-    popPage();
-	g_psuAppContext.infoMessage("Power protection level changed!");
-}
-
-void changePowerTripLevel(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    float minLevel = psu::channel_dispatcher::getOppMinLevel(ChannelAddress{slotIndex, subchannelIndex});
-    float maxLevel = psu::channel_dispatcher::getOppMaxLevel(ChannelAddress{slotIndex, subchannelIndex});
-    float defLevel = psu::channel_dispatcher::getOppDefaultLevel(ChannelAddress{slotIndex, subchannelIndex});
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-        MakeValue(psu::channel_dispatcher::getPowerProtectionLevel(ChannelAddress{slotIndex, subchannelIndex}), UNIT_WATT),
-        minLevel, maxLevel, defLevel, onSetPowerTripLevel);
-}
-
-void onSetPowerTripDelay(float delay) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    psu::channel_dispatcher::setOppParameters(ChannelAddress{slotIndex, subchannelIndex}, psu::channel_dispatcher::getOppState(ChannelAddress{slotIndex, subchannelIndex}) ? 1 : 0, psu::channel_dispatcher::getPowerProtectionLevel(ChannelAddress{slotIndex, subchannelIndex}), delay);
-    popPage();
-	g_psuAppContext.infoMessage("Power protection delay changed!");
-}
-
-void changePowerTripDelay(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    const ChannelParams *params = psu::channel_dispatcher::getChannelParams(ChannelAddress{slotIndex, subchannelIndex});
-    float minDelay = params->OPP_MIN_DELAY;
-    float maxDelay = params->OPP_MAX_DELAY;
-    float defaultDelay = params->OPP_DEFAULT_DELAY;
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-        MakeValue(psu::channel_dispatcher::getOppDelay(ChannelAddress{slotIndex, subchannelIndex}), UNIT_SECOND),
-        minDelay, maxDelay, defaultDelay, onSetPowerTripDelay);
-}
-
-void onSetTemperatureTripLevel(float level) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    PowerChannel &channel = PowerChannel::get(g_iChannelSetValue);
-    psu::channel_dispatcher::setOtpParameters(ChannelAddress{slotIndex, subchannelIndex}, temperature::getChannelSensorState(&channel) ? 1 : 0, level, temperature::getChannelSensorDelay(&channel));
-    popPage();
-	g_psuAppContext.infoMessage("Temperature protection level changed!");
-}
-
-void changeTemperatureTripLevel(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    PowerChannel &channel = PowerChannel::get(iChannel);
-    float minLevel = OTP_AUX_MIN_LEVEL;
-    float maxLevel = OTP_AUX_MAX_LEVEL;
-    float defLevel = OTP_AUX_DEFAULT_LEVEL;
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-        MakeValue(temperature::getChannelSensorLevel(&channel), UNIT_CELSIUS),
-        minLevel, maxLevel, defLevel, onSetTemperatureTripLevel);
-}
-
-void onSetTemperatureTripDelay(float delay) {
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(g_iChannelSetValue, slotIndex, subchannelIndex);
-    PowerChannel &channel = PowerChannel::get(g_iChannelSetValue);
-    psu::channel_dispatcher::setOtpParameters(ChannelAddress{slotIndex, subchannelIndex}, temperature::getChannelSensorState(&channel) ? 1 : 0, temperature::getChannelSensorLevel(&channel), delay);
-    popPage();
-	g_psuAppContext.infoMessage("Temperature protection delay changed!");
-}
-
-void changeTemperatureTripDelay(int iChannel) {
-    g_iChannelSetValue = iChannel;
-    int slotIndex, subchannelIndex;
-    psu::channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-    PowerChannel &channel = PowerChannel::get(iChannel);
-    float minDelay = OTP_AUX_MIN_DELAY;
-    float maxDelay = OTP_AUX_MAX_DELAY;
-    float defaultDelay = OTP_CH_DEFAULT_DELAY;
-    changeValue(ChannelAddress{slotIndex, subchannelIndex},
-        MakeValue(temperature::getChannelSensorDelay(&channel), UNIT_SECOND),
-        minDelay, maxDelay, defaultDelay, onSetTemperatureTripDelay);
-}
-
-void show_ovp_settings(int iChannel) {
-}
-
-void show_ocp_settings(int iChannel) {
-}
-
-void show_opp_settings(int iChannel) {
-}
-
-void show_otp_settings(int iChannel) {
+static void show_otp_settings(int iChannel) {
+    showChannelSettings(iChannel);
 }
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
@@ -1423,7 +1228,7 @@ void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
 ////////////////////////////////////////////////////////////////////////////////
 
 WidgetCursor g_focusCursor;
-int16_t g_focusDataId = DATA_ID_CHANNEL_U_EDIT;
+int16_t g_focusDataId = DATA_ID_NONE;
 Value g_focusEditValue;
 
 } // gui
@@ -1658,7 +1463,7 @@ void takeScreenshot() {
 
 static int g_findNextFocusCursorState = 0; 
 static WidgetCursor g_nextFocusCursor = 0;
-static uint16_t g_nextFocusDataId = DATA_ID_CHANNEL_U_EDIT;
+static uint16_t g_nextFocusDataId = DATA_ID_NONE;
 
 void findNextFocusCursor() {
     const WidgetCursor& widgetCursor = g_widgetCursor;
@@ -1871,12 +1676,6 @@ void channelCalibrationsNo() {
 void channelToggleOutput() {
 }
 
-void selectChannelByCursor() {
-}
-
-void selectChannel(PowerChannel *channel) {
-}
-
 bool isExternalPageOnStack() {
 	return g_psuAppContext.isExternalPageOnStack();
 }
@@ -1927,8 +1726,6 @@ static bool styleGetSmallerFontHook(font::Font &font) {
 using namespace eez::psu::gui;
 
 static EventQueuePage g_EventQueuePage;
-static ChSettingsCalibrationEditPage g_ChSettingsCalibrationEditPage;
-static ChSettingsCalibrationViewPage g_ChSettingsCalibrationViewPage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
 #if OPTION_ETHERNET
 static SysSettingsEthernetPage g_SysSettingsEthernetPage;
@@ -1943,7 +1740,6 @@ static SysSettingsSoundPage g_SysSettingsSoundPage;
 #if OPTION_ENCODER
 static SysSettingsEncoderPage g_SysSettingsEncoderPage;
 #endif
-static SysSettingsCouplingPage g_sysSettingsCouplingPage;
 static UserProfilesPage g_UserProfilesPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
 static SysSettingsRampAndDelayPage g_sysSettingsRampAndDelayPage;
@@ -1957,12 +1753,6 @@ Page *getPageFromIdHook(int pageId) {
     switch (pageId) {
     case PAGE_ID_EVENT_QUEUE:
         page = &g_EventQueuePage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_TRACKING:
-        page = &g_sysSettingsTrackingPage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_COUPLING:
-        page = &g_sysSettingsCouplingPage;
         break;
     case PAGE_ID_SYS_SETTINGS_DATE_TIME:
         page = &g_SysSettingsDateTimePage;
@@ -2084,12 +1874,12 @@ uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
         if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
             if (hmi::g_selectedSubchannelIndex >= 0) {
-                if (psu::channel_dispatcher::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
+                if (psu::power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
                     uint8_t channelColor = psu::channel_dispatcher::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
                     if (channelColor) {
                         return color + channelColor - 1;
                     } else {
-                        return color + psu::channel_dispatcher::getPowerChannelIndex(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
+                        return color + psu::power_channels::getPowerChannelIndex(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
                     }
                 }
             }

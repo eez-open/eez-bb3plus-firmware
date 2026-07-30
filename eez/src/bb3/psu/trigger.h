@@ -55,7 +55,6 @@ void startImmediatelyInPsuThread();
 int initiate();
 int enableInitiateContinuous(bool enable);
 void enableInitiateAll(bool enable);
-void setTriggerFinished(ChannelAddress channelAddress);
 bool isIdle();
 bool isInitiated();
 bool isTriggered();

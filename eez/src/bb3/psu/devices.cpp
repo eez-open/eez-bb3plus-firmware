@@ -152,7 +152,7 @@ bool getDevice(int deviceIndex, Device &device) {
             snprintf(device.name, sizeof(device.name), "CH%d temp", powerChannelIndex + 1);
             if (powerChannelIndex < CH_NUM) {
                 device.installed = true;
-                device.testResult = temp_sensor::sensors[temp_sensor::CH1 + powerChannelIndex].g_testResult;
+                device.testResult = !isNaN(power_channels::getTemperature(powerChannelIndex)) ? TEST_OK : TEST_NONE;
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;
@@ -167,7 +167,7 @@ bool getDevice(int deviceIndex, Device &device) {
             snprintf(device.name, sizeof(device.name), "CH%d", powerChannelIndex + 1);
             if (powerChannelIndex < CH_NUM) {
                 device.installed = true;
-                device.testResult = PowerChannel::get(powerChannelIndex).getTestResult();
+                device.testResult = power_channels::isOk(powerChannelIndex) ? TEST_OK : TEST_FAILED;
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;

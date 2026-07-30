@@ -304,7 +304,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighClear(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::clearOtpProtection(sensor);
+    temperature::sensors[sensor].clearProtection();
 
     return SCPI_RES_OK;
 }
@@ -321,7 +321,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOtpLevel(sensor, level);
+    temperature::sensors[sensor].prot_conf.level = level;
 
     return SCPI_RES_OK;
 }
@@ -346,7 +346,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOtpState(sensor, state);
+    temperature::sensors[sensor].prot_conf.state = state;
 
     return SCPI_RES_OK;
 }
@@ -374,7 +374,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighDelayTime(scpi_t *context)
         return SCPI_RES_ERR;
     }
 
-    channel_dispatcher::setOtpDelay(sensor, delay);
+    temperature::sensors[sensor].prot_conf.delay = delay;
 
     return SCPI_RES_OK;
 }
@@ -543,7 +543,7 @@ scpi_result_t scpi_cmd_systemChannelInformationCurrentQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getIMax(channelAddress));
+    SCPI_ResultFloat(context, power_channels::getIMax(power_channels::getPowerChannelIndex(channelAddress)));
 
     return SCPI_RES_OK;
 }
@@ -554,7 +554,7 @@ scpi_result_t scpi_cmd_systemChannelInformationPowerQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getChannelParams(channelAddress)->PTOT);
+    SCPI_ResultFloat(context, power_channels::getPMax(power_channels::getPowerChannelIndex(channelAddress)));
 
     return SCPI_RES_OK;
 }
@@ -565,7 +565,7 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    uint16_t features = channel_dispatcher::getChannelParams(channelAddress)->features;
+    uint32_t features = power_channels::getFeatures(power_channels::getPowerChannelIndex(channelAddress));
 
     if (features & CH_FEATURE_VOLT) {
         SCPI_ResultText(context, "Volt");
@@ -612,7 +612,7 @@ scpi_result_t scpi_cmd_systemChannelInformationVoltageQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, channel_dispatcher::getUMax(channelAddress));
+    SCPI_ResultFloat(context, power_channels::getUMax(power_channels::getPowerChannelIndex(channelAddress)));
 
     return SCPI_RES_OK;
 }
@@ -2010,12 +2010,6 @@ scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *conte
 
     if (!temperature::sensors[sensor].isTestOK()) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    PowerChannel *channel = temperature::sensors[sensor].getChannel();
-    if (channel && (!g_powerIsUp || !channel->flags.powerOk)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
 

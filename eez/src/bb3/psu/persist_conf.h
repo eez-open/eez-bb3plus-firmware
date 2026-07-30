@@ -37,7 +37,6 @@
 namespace eez {
 namespace psu {
 
-struct PowerChannel;
 
 } // namespace psu
 } // namespace eez
@@ -191,7 +190,6 @@ void setPersistConf(const uint8_t *buffer, size_t buffer_size);
 void getPersistConf(uint8_t *buffer, size_t buffer_size);
 
 void init();
-void initChannels();
 
 bool isSystemPasswordValid(const char *new_password, size_t new_password_len, int16_t &err);
 void changeSystemPassword(const char *new_password, size_t new_password_len);
@@ -358,18 +356,11 @@ bool saveSerialNo(int slotIndex);
 void loadModuleConf(int slotIndex);
 bool saveModuleConf(int slotIndex);
 
-bool isChannelCalibrationEnabled(ChannelAddress channelAddress);
-void saveCalibrationEnabledFlag(ChannelAddress channelAddress, bool enabled);
 
 uint8_t getAfeVersion(int slotIndex);
 void setAfeVersion(int slotIndex, uint8_t afeVersion);
 
-bool loadChannelCalibrationConfiguration(ChannelAddress channelAddress, BlockHeader *calConf, uint32_t calConfSize, int version);
-void loadChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf);
 
-bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, const BlockHeader *calConf, uint32_t calConfSize, int version);
-bool saveChannelCalibrationConfiguration(ChannelAddress channelAddress, CalibrationConfiguration &calConf);
-bool saveChannelCalibration(ChannelAddress channelAddress);
 
 uint32_t readCounter(int slotIndex, int counterIndex);
 bool writeCounter(int slotIndex, int counterIndex, uint32_t counter);

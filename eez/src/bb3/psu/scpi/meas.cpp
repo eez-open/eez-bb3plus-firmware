@@ -49,32 +49,6 @@ scpi_result_t scpi_cmd_measureScalarCurrentDcQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_measureScalarPowerDcQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    int err;
-    float voltage;
-    if (!channel_dispatcher::getMeasuredVoltage(channelAddress, voltage, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    float current;
-    if (!channel_dispatcher::getMeasuredCurrent(channelAddress, current, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    char buffer[256] = { 0 };
-    stringAppendFloat(buffer, sizeof(buffer), voltage * current);
-    SCPI_ResultCharacters(context, buffer, strlen(buffer));
-
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_measureScalarVoltageDcQ(scpi_t *context) {
     ChannelAddress channelAddress;
     if (!getChannelFromParam(context, channelAddress)) {

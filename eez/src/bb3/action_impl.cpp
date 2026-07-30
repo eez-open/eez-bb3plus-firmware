@@ -52,6 +52,7 @@
 #include <bb3/psu/gui/password.h>
 #include <bb3/psu/gui/file_manager.h>
 #include <bb3/psu/list_program.h>
+#include <bb3/dib-generic/dib-generic.h>
 
 #include <eez/gui/touch_calibration.h>
 
@@ -193,17 +194,7 @@ int getSlotSettingsPageId(int slotIndex) {
 void action_show_slot_settings() {
     hmi::selectSlot(getFoundWidgetAtDown().cursor);
 
-    selectChannel(PowerChannel::getBySlotIndex(ChannelAddress{hmi::g_selectedSlotIndex, 0}));
-
     showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
-}
-
-void action_show_sys_settings_tracking() {
-    pushPage(PAGE_ID_SYS_SETTINGS_TRACKING);
-}
-
-void action_show_sys_settings_coupling() {
-    pushPage(PAGE_ID_SYS_SETTINGS_COUPLING);
 }
 
 void action_edit_calibration_password() {
@@ -366,39 +357,6 @@ void action_ethernet_edit_scpi_port() {
     #endif
 }
 
-void action_set_coupling_uncoupled() {
-    ((SysSettingsCouplingPage *)getActivePage())->m_couplingType = channel_dispatcher::COUPLING_TYPE_NONE;
-}
-
-void action_set_coupling_parallel() {
-    ((SysSettingsCouplingPage *)getActivePage())->m_couplingType = channel_dispatcher::COUPLING_TYPE_PARALLEL;
-}
-
-void action_set_coupling_series() {
-    ((SysSettingsCouplingPage *)getActivePage())->m_couplingType = channel_dispatcher::COUPLING_TYPE_SERIES;
-}
-
-void action_set_coupling_common_gnd() {
-    ((SysSettingsCouplingPage *)getActivePage())->m_couplingType = channel_dispatcher::COUPLING_TYPE_COMMON_GND;
-}
-
-void action_set_coupling_split_rails() {
-    ((SysSettingsCouplingPage *)getActivePage())->m_couplingType = channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS;
-}
-
-void action_toggle_enable_tracking_mode_in_coupling() {
-    auto page = (SysSettingsCouplingPage *)getActivePage();
-    page->m_enableTrackingMode = !page->m_enableTrackingMode;
-}
-
-void action_toggle_channel_tracking() {
-}
-
-void action_untrack_all() {
-    auto page = (SysSettingsTrackingPage *)getActivePage();
-    page->untrackAll();
-}
-
 void action_sys_settings_protections_toggle_output_protection_couple() {
     SysSettingsProtectionsPage::toggleOutputProtectionCouple();
 }
@@ -475,9 +433,6 @@ void action_channel_lists_previous_page() {
 void action_channel_lists_next_page() {
 }
 
-void action_channel_lists_edit() {
-}
-
 void action_show_channel_lists_insert_menu() {
 }
 
@@ -509,8 +464,7 @@ void action_show_channel_lists_file_menu() {
 // a DIB module, see data_channel_lists_* and data_channel_lists_version)
 
 static int getSelectedSlotPowerChannelIndex() {
-    auto channel = PowerChannel::getBySlotIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
-    return channel ? channel->powerChannelIndex : -1;
+    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
 }
 
 static uint32_t g_listsVersion;
@@ -644,22 +598,9 @@ void action_ntp_edit_server() {
 }
 
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
-
-void onSimulatorLoadSet(float value) {
-}
-
-void selectSimulatorLoad() {
-}
-
 void action_simulator_load() {
-    int powerChannelIndex = getFoundWidgetAtDown().cursor;
-    if (getFoundWidgetAtDown().widget->data == DATA_ID_SIMULATOR_LOAD_STATE2) {
-        powerChannelIndex++;
-    }
-    selectChannel(&PowerChannel::get(powerChannelIndex));
-    selectSimulatorLoad();
+    // the load of the power channels is simulated by the modules
 }
-
 #endif
 
 void themesEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -794,19 +735,20 @@ void action_user_switch4_clicked() {
         break;
 
     case persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE:
-        for (int i = 0; i < CH_NUM; ++i) {
-            int slotIndex, subchannelIndex;
-            channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-            ChannelAddress channelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex};
-            if (channel_dispatcher::isTrackingEnabled(channelAddress)) {
-                int err;
-                if (!channel_dispatcher::outputEnable(channelAddress, !channel_dispatcher::isOutputEnabled(channelAddress), &err)) {
-                    psuErrorMessage(i, MakeScpiErrorValue(err));
+        // all the power channels off if any is on, otherwise all on
+        {
+            bool anyEnabled = false;
+            for (int i = 0; i < CH_NUM; ++i) {
+                if (power_channels::isOutputEnabled(i)) {
+                    anyEnabled = true;
                 }
-                return;
+            }
+            for (int i = 0; i < CH_NUM; ++i) {
+                if (power_channels::isOk(i)) {
+                    power_channels::outputEnable(i, !anyEnabled);
+                }
             }
         }
-		g_psuAppContext.infoMessage("Tracking is not enabled.");
         break;
 
     case persist_conf::USER_SWITCH_ACTION_HOME:
@@ -827,7 +769,7 @@ void onSetUserSwitchAction(uint16_t value) {
     popPage();
     persist_conf::setUserSwitchAction((persist_conf::UserSwitchAction)value);
     if (value != persist_conf::USER_SWITCH_ACTION_INHIBIT) {
-		channel_dispatcher::disableOutputForAllChannels();
+		dib_generic::allOutputsOff();
         io_pins::setIsInhibitedByUser(false);
     }
 }

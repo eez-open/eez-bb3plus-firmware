@@ -36,6 +36,7 @@
 #endif
 
 #include <bb3/psu/io_pins.h>
+#include <bb3/dib-generic/dib-generic.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/psu/dlog_record.h>
@@ -131,8 +132,7 @@ uint8_t isOutputFault() {
 #endif
 
     for (int i = 0; i < CH_NUM; ++i) {
-        PowerChannel &channel = PowerChannel::get(i);
-        if (channel.isTripped() || !channel.isTestOk()) {
+        if (power_channels::isTripped(i) || !power_channels::isOk(i)) {
             return 1;
         }
     }
@@ -142,7 +142,7 @@ uint8_t isOutputFault() {
 
 uint8_t isOutputEnabled() {
     for (int i = 0; i < CH_NUM; ++i) {
-        if (PowerChannel::get(i).isOutputEnabled() && !isInhibited()) {
+        if (power_channels::isOutputEnabled(i) && !isInhibited()) {
             return 1;
         }
     }
@@ -325,7 +325,8 @@ void tick() {
 
     if (inhibited != g_lastState.inhibited) {
         g_lastState.inhibited = inhibited;
-        PowerChannel::onInhibitedChanged(inhibited);
+        // the modules disable their outputs while inhibited
+        dib_generic::setInhibited(inhibited);
     }
 
     if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[0].state) {

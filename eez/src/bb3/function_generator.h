@@ -23,7 +23,7 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/channel.h>
+#include <bb3/psu/power_channels.h>
 #include <bb3/psu/profile.h>
 
 namespace eez {
@@ -99,7 +99,6 @@ void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstS
 void reset();
 
 bool isActive();
-int checkLimits(int iChannel);
 void executionStart();
 void tick();
 void abort();

@@ -71,92 +71,75 @@ mp_obj_t modeez_scpi(mp_obj_t commandOrQueryText) {
     return mp_obj_new_str(resultText, resultTextLen);
 }
 
-mp_obj_t modeez_getU(mp_obj_t channelIndexObj) {
+// The power channels are run by the modules, the settings are the module
+// fields (see eez::psu::power_channels).
+
+static int getPowerChannelIndex(mp_obj_t channelIndexObj) {
     int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
     if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         mp_raise_ValueError("Invalid channel index");
     }
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    return powerChannelIndex;
+}
 
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getUMonLast(channel.channelAddress));
+mp_obj_t modeez_getU(mp_obj_t channelIndexObj) {
+    int powerChannelIndex = getPowerChannelIndex(channelIndexObj);
+    return mp_obj_new_float(power_channels::getUMonLast(powerChannelIndex));
 }
 
 mp_obj_t modeez_setU(mp_obj_t channelIndexObj, mp_obj_t value) {
-    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        mp_raise_ValueError("Invalid channel index");
-    }
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    int powerChannelIndex = getPowerChannelIndex(channelIndexObj);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (power_channels::getTriggerMode(powerChannelIndex, 0) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
-    }
-
-    if (channel_dispatcher::isRemoteProgrammingEnabled(channel.channelAddress)) {
-        mp_raise_ValueError("Remote programming enabled");
     }
 
     float voltage = (float)mp_obj_get_float(value);
 
-    if (voltage > channel_dispatcher::getULimit(channel.channelAddress)) {
+    if (voltage > power_channels::get(powerChannelIndex, power_channels::SETTING_U_LIMIT)) {
         mp_raise_ValueError("Voltage limit exceeded");
     }
 
-    int err;
-    if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, voltage, channel_dispatcher::getISet(channel.channelAddress), &err)) {
-        mp_raise_ValueError(SCPI_ErrorTranslate(err));
+    if (voltage * power_channels::get(powerChannelIndex, power_channels::SETTING_I_SET) > power_channels::get(powerChannelIndex, power_channels::SETTING_P_LIMIT)) {
+        mp_raise_ValueError(SCPI_ErrorTranslate(SCPI_ERROR_POWER_LIMIT_EXCEEDED));
     }
 
-    channel_dispatcher::setVoltage(channel.channelAddress, voltage);
+    power_channels::set(powerChannelIndex, power_channels::SETTING_U_SET, voltage);
 
     return mp_const_none;
 }
 
 mp_obj_t modeez_getI(mp_obj_t channelIndexObj) {
-    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        mp_raise_ValueError("Invalid channel index");
-    }
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-
-    return mp_obj_new_float(eez::psu::channel_dispatcher::getIMonLast(channel.channelAddress));
+    int powerChannelIndex = getPowerChannelIndex(channelIndexObj);
+    return mp_obj_new_float(power_channels::getIMonLast(powerChannelIndex));
 }
 
 mp_obj_t modeez_setI(mp_obj_t channelIndexObj, mp_obj_t value) {
-    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        mp_raise_ValueError("Invalid channel index");
-    }
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    int powerChannelIndex = getPowerChannelIndex(channelIndexObj);
 
-    if (channel_dispatcher::getVoltageTriggerMode(channel.channelAddress) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+    if (power_channels::getTriggerMode(powerChannelIndex, 1) != eez::TRIGGER_MODE_FIXED && !trigger::isIdle()) {
         mp_raise_ValueError("Can not change transient trigger");
     }
 
     float current = (float)mp_obj_get_float(value);
 
-    if (current > channel_dispatcher::getILimit(channel.channelAddress)) {
+    if (current > power_channels::get(powerChannelIndex, power_channels::SETTING_I_LIMIT)) {
         mp_raise_ValueError("Current limit exceeded");
     }
 
-    int err;
-    if (channel_dispatcher::isPowerLimitExceeded(channel.channelAddress, channel_dispatcher::getUSet(channel.channelAddress), current, &err)) {
-        mp_raise_ValueError(SCPI_ErrorTranslate(err));
+    if (power_channels::get(powerChannelIndex, power_channels::SETTING_U_SET) * current > power_channels::get(powerChannelIndex, power_channels::SETTING_P_LIMIT)) {
+        mp_raise_ValueError(SCPI_ErrorTranslate(SCPI_ERROR_POWER_LIMIT_EXCEEDED));
     }
 
-    channel_dispatcher::setCurrent(channel.channelAddress, current);
+    power_channels::set(powerChannelIndex, power_channels::SETTING_I_SET, current);
 
     return mp_const_none;
 }
 
 mp_obj_t modeez_getOutputMode(mp_obj_t channelIndexObj) {
-    int powerChannelIndex = mp_obj_get_int(channelIndexObj) - 1;
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        mp_raise_ValueError("Invalid channel index");
-    }
-    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
+    int powerChannelIndex = getPowerChannelIndex(channelIndexObj);
 
-    const char *modeStr = channel_dispatcher::getModeStr(channel.channelAddress);
+    const char *modeStr = power_channels::isCcMode(powerChannelIndex) ? "CC" : power_channels::isCvMode(powerChannelIndex) ? "CV" : "UR";
 
     return mp_obj_new_str(modeStr, strlen(modeStr));
 }

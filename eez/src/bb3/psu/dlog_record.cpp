@@ -57,6 +57,58 @@ using namespace scpi;
 namespace psu {
 namespace dlog_record {
 
+// Values of the power channels are from the module state, of the other
+// channels from the module channel values (BB3P_FIELD_TAG_CHANNEL_VALUE).
+
+static float getUValue(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    if (powerChannelIndex != -1) {
+        return power_channels::getUMonLast(powerChannelIndex);
+    }
+    float value = 0;
+    channel_dispatcher::getMeasuredVoltage(channelAddress, value, nullptr);
+    return value;
+}
+
+static float getIValue(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    if (powerChannelIndex != -1) {
+        return power_channels::getIMonLast(powerChannelIndex);
+    }
+    float value = 0;
+    channel_dispatcher::getMeasuredCurrent(channelAddress, value, nullptr);
+    return value;
+}
+
+static float getUMin(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    return powerChannelIndex != -1 ? power_channels::getUMin(powerChannelIndex) : channel_dispatcher::getVoltageMinValue(channelAddress);
+}
+
+static float getUMax(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    return powerChannelIndex != -1 ? power_channels::getUMax(powerChannelIndex) : channel_dispatcher::getVoltageMaxValue(channelAddress);
+}
+
+static float getIMin(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    return powerChannelIndex != -1 ? power_channels::getIMin(powerChannelIndex) : channel_dispatcher::getCurrentMinValue(channelAddress);
+}
+
+static float getIMax(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    return powerChannelIndex != -1 ? power_channels::getIMax(powerChannelIndex) : channel_dispatcher::getCurrentMaxValue(channelAddress);
+}
+
+static float getPMin(ChannelAddress channelAddress) {
+    return 0;
+}
+
+static float getPMax(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    return powerChannelIndex != -1 ? power_channels::getPMax(powerChannelIndex) : 0;
+}
+
 #define CHUNK_SIZE (64 * 1024)
 
 #define CONF_DLOG_SYNC_FILE_TIME_MS 10000
@@ -339,15 +391,15 @@ static void log() {
             auto &dlogItem = g_activeRecording.parameters.dlogItems[i];
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 g_writer.flushBits();
-                g_writer.writeFloat(channel_dispatcher::getUMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
+                g_writer.writeFloat(getUValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 g_writer.flushBits();
-                g_writer.writeFloat(channel_dispatcher::getIMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
+                g_writer.writeFloat(getIValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P)  {
                 g_writer.flushBits();
                 g_writer.writeFloat(
-                    channel_dispatcher::getUMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) *
-                    channel_dispatcher::getIMonLast(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})
+                    getUValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) *
+                    getIValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})
                 );
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 uint8_t data;
@@ -425,19 +477,19 @@ static int doStartImmediately() {
 
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 yAxis.unit = UNIT_VOLT;
-                yAxis.range.min = channel_dispatcher::getUMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getUMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.range.min = getUMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = getUMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 yAxis.unit = UNIT_AMPER;
-                yAxis.range.min = channel_dispatcher::getIMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getIMaxLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
+                yAxis.range.min = getIMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = getIMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
             } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
                 yAxis.unit = UNIT_WATT;
-                yAxis.range.min = channel_dispatcher::getPowerMinLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = channel_dispatcher::getPowerMaxLimit(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = channel_dispatcher::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.min = getPMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.range.max = getPMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+                yAxis.dlogChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 yAxis.unit = UNIT_NONE;
                 yAxis.range.min = 0;
@@ -472,9 +524,9 @@ static int doStartImmediately() {
 
 	for (uint8_t powerChannelIndex = 0; powerChannelIndex < dlog_file::MAX_NUM_OF_CHANNELS; powerChannelIndex++) {
         if (powerChannelIndex < CH_NUM) {
-		    PowerChannel &channel = PowerChannel::get(powerChannelIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channel.channelAddress.slotIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channel.channelAddress.slotIndex);
+		    auto channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channelAddress.slotIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channelAddress.slotIndex);
         } else {
 			g_recordingParameters.channels[powerChannelIndex].moduleType = 0;
 			g_recordingParameters.channels[powerChannelIndex].moduleRevision = 0;

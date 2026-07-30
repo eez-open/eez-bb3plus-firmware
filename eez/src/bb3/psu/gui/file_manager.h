@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <bb3/file_type.h>
+
 namespace eez {
 namespace gui {
 namespace file_manager {

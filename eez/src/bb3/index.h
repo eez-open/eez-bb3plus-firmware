@@ -31,7 +31,6 @@
 namespace eez {
 
 namespace psu {
-    struct PowerChannel;
     namespace profile {
         class WriteContext;
         class ReadContext;
@@ -73,11 +72,6 @@ struct ChannelList {
     ChannelAddress channels[MAX_NUM_CH_IN_CH_LIST];
 };
 
-enum CalibrationValueType {
-    CALIBRATION_VALUE_U,
-    CALIBRATION_VALUE_I_HI_RANGE,
-    CALIBRATION_VALUE_I_LOW_RANGE
-};
 
 /// Header of the every block stored in EEPROM. It contains checksum and version.
 struct BlockHeader {
@@ -85,50 +79,6 @@ struct BlockHeader {
     uint16_t version;
 };
 
-/// Calibration parameters for the single point.
-struct CalibrationValuePointConfiguration {
-    /// Value set on DAC by the calibration module.
-    float dac;
-    /// Real value, in volts, set by the user who reads it on the instrument (voltmeter and ampermeter).
-    float value;
-    /// Value read from ADC.
-    float adc;
-};
-
-#define MAX_CALIBRATION_POINTS 20
-/// Calibration remark maximum length.
-#define CALIBRATION_REMARK_MAX_LENGTH 32
-
-/// Calibration parameters for the voltage and current.
-/// There are three points defined: `min`, `mid` and `max`.
-/// Only `min` and `max` are used in actual calculations -
-/// `mid` is only used for the validity checking.
-/// Here is how `DAC` value is calculated from the `real_value` set by user:
-/// `DAC = min.dac + (real_value - min.val) * (max.dac - min.dac) / (max.val - min.val);`
-/// And here is how `real_value` is calculated from the `ADC` value:
-/// `real_value = min.val + (ADC - min.adc) * (max.val - min.val) / (max.adc - min.adc);`
-struct CalibrationValueConfiguration {
-    unsigned int numPoints;
-    CalibrationValuePointConfiguration points[MAX_CALIBRATION_POINTS];
-};
-
-/// A structure where calibration parameters for the channel are stored.
-struct CalibrationConfiguration {
-    /// Used by the persist_conf.
-    BlockHeader header;
-
-    /// Calibration parameters for the voltage.
-    CalibrationValueConfiguration u;
-
-    /// Calibration parameters for the currents in both ranges.
-    CalibrationValueConfiguration i[2];
-
-    /// Date when calibration is saved.
-    uint32_t calibrationDate;
-
-    /// Remark about calibration set by user.
-    char calibrationRemark[CALIBRATION_REMARK_MAX_LENGTH + 1];
-};
 
 static const size_t SLOT_LABEL_MAX_LENGTH = 10;
 
@@ -197,7 +147,6 @@ struct Module {
 
     virtual void boot();
     virtual void resync() {}
-    virtual psu::PowerChannel *createPowerChannel(int slotIndex, int powerChannelIndex, int subchannelIndex);
     virtual void initChannels();
     virtual void tick();
     virtual void writeUnsavedData();
@@ -212,15 +161,6 @@ struct Module {
     virtual void onLowPriorityThreadMessage(uint8_t type, uint32_t param);
     virtual void onHighPriorityThreadMessage(uint8_t type, uint32_t param);
 
-    virtual void resetPowerChannelProfileToDefaults(int powerChannelIndex, uint8_t *buffer);
-    virtual void getPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer);
-    virtual void setPowerChannelProfileParameters(int powerChannelIndex, uint8_t *buffer, bool mismatch, int recallOptions, int &numTrackingChannels);
-    virtual bool writePowerChannelProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer);
-    virtual bool readPowerChannelProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer);
-    virtual bool getProfileOutputEnable(uint8_t *buffer);
-    virtual float getProfileUSet(uint8_t *buffer);
-    virtual float getProfileISet(uint8_t *buffer);
-    virtual bool testAutoRecallValuesMatch(uint8_t *bufferRecall, uint8_t *bufferDefault);
 
     struct ProfileParameters {
         char label[SLOT_LABEL_MAX_LENGTH + 1];
@@ -309,9 +249,6 @@ struct Module {
     virtual float getVoltageMinValue(int subchannelIndex);
     virtual float getVoltageMaxValue(int subchannelIndex);
     virtual bool isConstantVoltageMode(int subchannelIndex);
-    virtual bool isVoltageCalibrationExists(int subchannelIndex);
-    virtual bool isVoltageCalibrationEnabled(int subchannelIndex);
-    virtual void enableVoltageCalibration(int subchannelIndex, bool enable);
 
     virtual bool getCurrent(int subchannelIndex, float &value, int *err);
     virtual bool setCurrent(int subchannelIndex, float value, int *err);
@@ -321,25 +258,7 @@ struct Module {
     virtual float getCurrentResolution(int subchannelIndex);
     virtual float getCurrentMinValue(int subchannelIndex);
     virtual float getCurrentMaxValue(int subchannelIndex);
-    virtual bool isCurrentCalibrationExists(int subchannelIndex);
-    virtual bool isCurrentCalibrationEnabled(int subchannelIndex);
-    virtual void enableCurrentCalibration(int subchannelIndex, bool enable);
 
-    virtual bool saveChannelCalibration(int subchannelIndex, int *err);
-    virtual void initChannelCalibration(int subchannelIndex);
-    virtual void startChannelCalibration(int subchannelIndex);
-    virtual bool calibrationReadAdcValue(int subchannelIndex, float &adcValue, int *err);
-    virtual bool calibrationMeasure(int subchannelIndex, float &measuredValue, int *err);
-    virtual void stopChannelCalibration(int subchannelIndex);
-    virtual unsigned int getMaxCalibrationPoints(int m_subchannelIndex);
-    virtual CalibrationValueType getCalibrationValueType(int subchannelIndex);
-    virtual const char *getCalibrationValueRangeDescription(int subchannelIndex);
-    virtual bool isCalibrationValueSource(int subchannelIndex);
-    virtual void getDefaultCalibrationPoints(int subchannelIndex, CalibrationValueType type, unsigned int &numPoints, float *&points);
-    virtual bool getCalibrationConfiguration(int subchannelIndex, CalibrationConfiguration &calConf, int *err);
-    virtual bool setCalibrationConfiguration(int subchannelIndex, const CalibrationConfiguration &calConf, int *err);
-    virtual bool getCalibrationRemark(int subchannelIndex, const char *&calibrationRemark, int *err);
-    virtual bool getCalibrationDate(int subchannelIndex, uint32_t &calibrationDate, int *err);
 
     virtual int getNumDlogResources(int subchannelIndex);
     virtual DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex);
@@ -373,210 +292,9 @@ struct Module {
     virtual bool isCopyToAvailable();
     virtual void copyTo(int slotIndex);
 
-	virtual bool isMicroAmperAllowed(int subchannelIndex);
-	virtual bool isAmperAllowed(int subchannelIndex);
 
     virtual float getMaxTemperature();
 
-    ////////////////////////////////////////////////////////////////////////////
-    // Power channel operations dispatched from psu::channel_dispatcher.
-    // Base implementations are safe no-ops/defaults for modules without power
-    // channels (e.g. DIO/relay modules). PsuModule overrides these with the
-    // real behaviour, forwarding to the Channel found via
-    // Channel::getBySlotIndex(slotIndex, subchannelIndex).
-    // Types that live in bb3/psu/channel.h (DisplayValue, TriggerOnListStop,
-    // CurrentRangeSelectionMode, channel_dispatcher::CouplingType) are passed
-    // as void*/int here to avoid a header dependency from index.h onto those
-    // power-channel-specific headers; callers/overriders cast as needed.
-    ////////////////////////////////////////////////////////////////////////////
-
-    virtual bool isTrackingAllowed(int subchannelIndex, int couplingType, int *err) { return false; }
-
-    virtual float getValuePrecision(int subchannelIndex, Unit unit, float value) { return 0; }
-    virtual float roundChannelValue(int subchannelIndex, Unit unit, float value) { return value; }
-
-    virtual float getUSet(int subchannelIndex) { float value = 0; getVoltage(subchannelIndex, value, nullptr); return value; }
-    virtual float getUMon(int subchannelIndex) { return 0; }
-    virtual float getUMonLast(int subchannelIndex) { float value = 0; getMeasuredVoltage(subchannelIndex, value, nullptr); return value; }
-    virtual float getUMonDac(int subchannelIndex) { return 0; }
-    virtual float getUMonDacLast(int subchannelIndex) { return 0; }
-    virtual float getULimit(int subchannelIndex) { return 0; }
-    virtual float getUMaxLimit(int subchannelIndex) { return 0; }
-    virtual float getUMin(int subchannelIndex) { return getVoltageMinValue(subchannelIndex); }
-    virtual float getUDef(int subchannelIndex) { return getVoltageMinValue(subchannelIndex); }
-    virtual float getUMax(int subchannelIndex) { return getVoltageMaxValue(subchannelIndex); }
-    virtual float getUMaxOvpLimit(int subchannelIndex) { return 0; }
-    virtual float getUMaxOvpLevel(int subchannelIndex) { return 0; }
-    virtual float getUProtectionLevel(int subchannelIndex) { return 0; }
-    virtual void setVoltageEx(int subchannelIndex, float voltage) {}
-    virtual void setVoltageStep(int subchannelIndex, float voltageStep) {}
-    virtual void setVoltageLimit(int subchannelIndex, float limit) {}
-    virtual void setOvpParameters(int subchannelIndex, int state, int type, float level, float delay) {}
-    virtual void setOvpState(int subchannelIndex, int state) {}
-    virtual void setOvpType(int subchannelIndex, int type) {}
-    virtual void setOvpLevel(int subchannelIndex, float level) {}
-    virtual void setOvpDelay(int subchannelIndex, float delay) {}
-
-    virtual float getISet(int subchannelIndex) { float value = 0; getCurrent(subchannelIndex, value, nullptr); return value; }
-    virtual float getIMon(int subchannelIndex) { return 0; }
-    virtual float getIMonLast(int subchannelIndex) { float value = 0; getMeasuredCurrent(subchannelIndex, value, nullptr); return value; }
-    virtual float getIMonDac(int subchannelIndex) { return 0; }
-    virtual float getILimit(int subchannelIndex) { return 0; }
-    virtual float getIMaxLimit(int subchannelIndex) { return getCurrentMaxValue(subchannelIndex); }
-    virtual float getIMin(int subchannelIndex) { return getCurrentMinValue(subchannelIndex); }
-    virtual float getIDef(int subchannelIndex) { return getCurrentMinValue(subchannelIndex); }
-    virtual float getIMax(int subchannelIndex) { return getCurrentMaxValue(subchannelIndex); }
-    virtual void setCurrentEx(int subchannelIndex, float current) {}
-    virtual void setCurrentStep(int subchannelIndex, float currentStep) {}
-    virtual void setCurrentLimit(int subchannelIndex, float limit) {}
-    virtual void setOcpParameters(int subchannelIndex, int state, float delay) {}
-    virtual void setOcpState(int subchannelIndex, int state) {}
-    virtual void setOcpDelay(int subchannelIndex, float delay) {}
-
-    virtual float getPowerLimit(int subchannelIndex) { return 0; }
-    virtual float getPowerMinLimit(int subchannelIndex) { return 0; }
-    virtual float getPowerMaxLimit(int subchannelIndex) { return 0; }
-    virtual float getPowerDefaultLimit(int subchannelIndex) { return 0; }
-    virtual float getPowerProtectionLevel(int subchannelIndex) { return 0; }
-    virtual void setPowerLimit(int subchannelIndex, float limit) {}
-
-    virtual float getOppLevel(int subchannelIndex) { return 0; }
-    virtual float getOppMinLevel(int subchannelIndex) { return 0; }
-    virtual float getOppMaxLevel(int subchannelIndex) { return 0; }
-    virtual float getOppDefaultLevel(int subchannelIndex) { return 0; }
-    virtual void setOppParameters(int subchannelIndex, int state, float level, float delay) {}
-    virtual void setOppState(int subchannelIndex, int state) {}
-    virtual void setOppLevel(int subchannelIndex, float level) {}
-    virtual void setOppDelay(int subchannelIndex, float delay) {}
-
-    virtual void setVoltageRampDuration(int subchannelIndex, float duration) {}
-    virtual void setCurrentRampDuration(int subchannelIndex, float duration) {}
-    virtual void setOutputDelayDuration(int subchannelIndex, float duration) {}
-
-    virtual void outputEnableOnNextSync(int subchannelIndex, bool enable) {}
-
-    virtual void calibrationEnable(int subchannelIndex, bool enable) {}
-    virtual void remoteSensingEnable(int subchannelIndex, bool enable) {}
-
-    virtual bool isTripped(int subchannelIndex, int &powerChannelIndex) { return false; }
-    virtual bool isSignificantInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) { return false; }
-    virtual bool isErrorInputVoltageDetectedWhenChannellIsOff(int subchannelIndex, int &powerChannelIndex) { return false; }
-    virtual void clearProtection(int subchannelIndex) {}
-    virtual void clearOvpProtection(int subchannelIndex) {}
-    virtual void clearOcpProtection(int subchannelIndex) {}
-    virtual void clearOppProtection(int subchannelIndex) {}
-    virtual void clearOtpProtection(int subchannelIndex) {}
-    virtual void disableProtection(int subchannelIndex) {}
-
-    virtual bool isOvpTripped(int subchannelIndex) { return false; }
-    virtual bool isOcpTripped(int subchannelIndex) { return false; }
-    virtual bool isOppTripped(int subchannelIndex) { return false; }
-    virtual bool isOtpTripped(int subchannelIndex) { return false; }
-
-    virtual void setOtpParameters(int subchannelIndex, int state, float level, float delay) {}
-
-    virtual void setDisplayViewSettings(int subchannelIndex, void *displayValues, float ytViewRate) {}
-
-    virtual TriggerMode getVoltageTriggerMode(int subchannelIndex) { return TRIGGER_MODE_FIXED; }
-    virtual void setVoltageTriggerMode(int subchannelIndex, TriggerMode mode) {}
-    virtual TriggerMode getCurrentTriggerMode(int subchannelIndex) { return TRIGGER_MODE_FIXED; }
-    virtual void setCurrentTriggerMode(int subchannelIndex, TriggerMode mode) {}
-
-    virtual bool getTriggerOutputState(int subchannelIndex) { return false; }
-    virtual void setTriggerOutputState(int subchannelIndex, bool enable) {}
-
-    virtual int getTriggerOnListStop(int subchannelIndex) { return 0; }
-    virtual void setTriggerOnListStop(int subchannelIndex, int value) {}
-
-    virtual float getTriggerVoltage(int subchannelIndex) { return 0; }
-    virtual void setTriggerVoltage(int subchannelIndex, float value) {}
-    virtual float getTriggerCurrent(int subchannelIndex) { return 0; }
-    virtual void setTriggerCurrent(int subchannelIndex, float value) {}
-
-    virtual void setDwellList(int subchannelIndex, float *list, uint16_t listLength) {}
-    virtual void setVoltageList(int subchannelIndex, float *list, uint16_t listLength) {}
-    virtual void setCurrentList(int subchannelIndex, float *list, uint16_t listLength) {}
-    virtual void setListCount(int subchannelIndex, uint16_t value) {}
-
-    virtual void setCurrentRangeSelectionMode(int subchannelIndex, int mode) {}
-    virtual void enableAutoSelectCurrentRange(int subchannelIndex, bool enable) {}
-
-    // The following are thin dispatch points for direct read/write accessors on
-    // psu::Channel state (used by psu::channel_dispatcher). Base implementations are
-    // safe no-ops/defaults for modules without power channels; PsuModule overrides
-    // these with the real behaviour. Types living in bb3/psu/channel.h (ChannelParams,
-    // Channel::Value, ChannelMode, MaxCurrentLimitCause, DisplayValue) are
-    // passed as void*/int here for the same header-dependency reason noted above.
-
-    virtual int getPowerChannelIndex(int subchannelIndex) { return -1; }
-    virtual const void *getChannelParams(int subchannelIndex) { return nullptr; }
-    virtual float getUMonAdc(int subchannelIndex) { return 0; }
-    virtual float getIMonAdc(int subchannelIndex) { return 0; }
-    virtual bool isOutputEnabled(int subchannelIndex) { return false; }
-    virtual void remoteProgrammingEnable(int subchannelIndex, bool enable) {}
-    virtual bool isRemoteProgrammingEnabled(int subchannelIndex) { return false; }
-    virtual bool isRemoteSensingEnabled(int subchannelIndex) { return false; }
-    virtual bool isCalibrationEnabled(int subchannelIndex) { return false; }
-    virtual bool isCalibrationExists(int subchannelIndex) { return false; }
-    virtual bool isCurrentCalibrationExists(int subchannelIndex, uint8_t currentRange) { return false; }
-    virtual bool isTrackingEnabled(int subchannelIndex) { return false; }
-    virtual bool isTestFailed(int subchannelIndex) { return false; }
-    virtual bool isChannelOk(int subchannelIndex) { return false; }
-    virtual bool isChannelTripped(int subchannelIndex) { return false; }
-    virtual bool isPowerOk(int subchannelIndex) { return false; }
-    virtual bool hasSupportForCurrentDualRange(int subchannelIndex) { return false; }
-    virtual float getLowRangeMaxCurrent(int subchannelIndex) { return 0; }
-    virtual float getHighRangeMaxCurrent(int subchannelIndex) { return 0; }
-    virtual bool isAutoSelectCurrentRangeEnabled(int subchannelIndex) { return false; }
-    virtual int getCurrentRangeSelectionMode(int subchannelIndex) { return 0; }
-    virtual uint8_t getCurrentCurrentRange(int subchannelIndex) { return 0; }
-    virtual float getDualRangeMax(int subchannelIndex) { return 0; }
-    virtual void setCurrentRange(int subchannelIndex, uint8_t currentRange) {}
-    virtual bool isVoltageWithinRange(int subchannelIndex, float u) { return false; }
-    virtual bool isVoltageLimitExceeded(int subchannelIndex, float u) { return false; }
-    virtual bool isCurrentWithinRange(int subchannelIndex, float i) { return false; }
-    virtual bool isCurrentLimitExceeded(int subchannelIndex, float i) { return false; }
-    virtual bool isPowerLimitExceeded(int subchannelIndex, float u, float i, int *err) { return false; }
-    virtual bool isMaxCurrentLimited(int subchannelIndex) { return false; }
-    virtual int getMaxCurrentLimitCause(int subchannelIndex) { return 0; }
-    virtual const void *getUValue(int subchannelIndex) { return nullptr; }
-    virtual const void *getIValue(int subchannelIndex) { return nullptr; }
-    virtual float getCurrentLimit(int subchannelIndex) { return 0; }
-    virtual float getVoltageStep(int subchannelIndex) { return 0; }
-    virtual float getCurrentStep(int subchannelIndex) { return 0; }
-    virtual void setVoltageStepRaw(int subchannelIndex, float step) {}
-    virtual void setCurrentStepRaw(int subchannelIndex, float step) {}
-    virtual float getVoltageRampDuration(int subchannelIndex) { return 0; }
-    virtual float getCurrentRampDuration(int subchannelIndex) { return 0; }
-    virtual float getOutputDelayDuration(int subchannelIndex) { return 0; }
-    virtual int getMode(int subchannelIndex) { return 0; }
-    virtual const char *getModeStr(int subchannelIndex) { return ""; }
-    virtual int getOvpState(int subchannelIndex) { return 0; }
-    virtual int getOvpType(int subchannelIndex) { return 0; }
-    virtual float getOvpDelay(int subchannelIndex) { return 0; }
-    virtual int getOcpState(int subchannelIndex) { return 0; }
-    virtual float getOcpDelay(int subchannelIndex) { return 0; }
-    virtual int getOppState(int subchannelIndex) { return 0; }
-    virtual float getOppDelay(int subchannelIndex) { return 0; }
-    virtual void getDisplayValues(int subchannelIndex, void *outDisplayValues) {}
-    virtual float getDisplayValueRange(int subchannelIndex, int displayValueIndex) { return 0; }
-    virtual float getDisplayValueMaxRange(int subchannelIndex, int displayValueIndex) { return 0; }
-    virtual float getYtViewRate(int subchannelIndex) { return 0; }
-    virtual void getPowerStepValues(int subchannelIndex, StepValues *stepValues) {}
-    virtual void setPowerEncoderMode(int subchannelIndex, EncoderMode encoderMode) {}
-    virtual uint32_t getCurrentHistoryValuePosition(int subchannelIndex) { return 0; }
-    virtual void setChannelOperBits(int subchannelIndex, int bitMask, bool on) {}
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-    virtual void setLoadEnabled(int subchannelIndex, bool state) {}
-    virtual void setLoad(int subchannelIndex, float load) {}
-    virtual bool getLoadEnabled(int subchannelIndex) { return false; }
-    virtual float getLoad(int subchannelIndex) { return 0; }
-    virtual float getVoltProgExt(int subchannelIndex) { return 0; }
-    virtual void setVoltProgExt(int subchannelIndex, float value) {}
-#endif
-
-    virtual void dumpDebugVariables(int subchannelIndex, void *context) {}
 };
 
 static const int NUM_SLOTS = 5;

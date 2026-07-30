@@ -64,7 +64,6 @@
 #include <bb3/bp3c/flash_slave.h>
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/calibration.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/dlog_view.h>
@@ -78,7 +77,6 @@
 #endif
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/list_program.h>
-#include <bb3/psu/ramp.h>
 #include <bb3/psu/serial_psu.h>
 #include <bb3/psu/temperature.h>
 #include <bb3/psu/trigger.h>
@@ -92,7 +90,6 @@
 #include <bb3/psu/gui/keypad.h>
 #include <bb3/psu/gui/page_sys_settings.h>
 #include <bb3/psu/gui/page_user_profiles.h>
-#include <bb3/psu/gui/channel_calibration.h>
 
 #include <bb3/gui/document.h>
 #include <eez/flow/flow_defs_v3.h>
@@ -121,18 +118,20 @@ const EnumItem *g_enumDefinitions[] = {
 };
 #undef ENUM_DEFINITION
 
+// the power channel enums (values of the module fields)
+
 EnumItem g_enumDefinition_CHANNEL_DISPLAY_VALUE[] = {
-    { DISPLAY_VALUE_VOLTAGE, "Voltage (V)" },
-    { DISPLAY_VALUE_CURRENT, "Current (A)" },
-    { DISPLAY_VALUE_POWER, "Power (W)" },
+    { 0, "Voltage (V)" },
+    { 1, "Current (A)" },
+    { 2, "Power (W)" },
     { 0, 0 }
 };
 
 EnumItem g_enumDefinition_CHANNEL_DISPLAY_VALUE_SCALE[] = {
-    { DISPLAY_VALUE_SCALE_MAXIMUM, "Maximum" },
-    { DISPLAY_VALUE_SCALE_LIMIT, "Limit" },
-    { DISPLAY_VALUE_SCALE_AUTO, "Auto" },
-    { DISPLAY_VALUE_SCALE_CUSTOM, "Custom" },
+    { 2, "Maximum" },
+    { 1, "Limit" },
+    { 0, "Auto" },
+    { 3, "Custom" },
     { 0, 0 }
 };
 
@@ -154,17 +153,17 @@ EnumItem g_enumDefinition_TRIGGER_SOURCE[] = {
 };
 
 EnumItem g_enumDefinition_CHANNEL_CURRENT_RANGE_SELECTION_MODE[] = {
-    { CURRENT_RANGE_SELECTION_USE_BOTH, "Best" },
-    { CURRENT_RANGE_SELECTION_ALWAYS_HIGH, "High (5A)" },
-    { CURRENT_RANGE_SELECTION_ALWAYS_LOW, "Low (50mA)" },
+    { 0, "Best" },
+    { 1, "High (5A)" },
+    { 2, "Low (50mA)" },
     { 0, 0 }
 };
 
 EnumItem g_enumDefinition_CHANNEL_CURRENT_RANGE[] = {
-    { CURRENT_RANGE_HIGH, "High" },
-    { CURRENT_RANGE_LOW, "Low" },
-    { CURRENT_RANGE_HIGH + 2, "High*" },
-    { CURRENT_RANGE_LOW + 2, "Low*" },
+    { 0, "High" },
+    { 1, "Low" },
+    { 2, "High*" },
+    { 3, "Low*" },
     { 0, 0 }
 };
 
@@ -353,15 +352,15 @@ EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
 };
 
 EnumItem g_enumDefinition_CALIBRATION_VALUE_TYPE_DUAL_RANGE[] = {
-    { CALIBRATION_VALUE_U, "Voltage" },
-    { CALIBRATION_VALUE_I_LOW_RANGE, "Current [0 - 50 mA]" },
-    { CALIBRATION_VALUE_I_HI_RANGE, "Current [0 - 5 A]" },
+    { 0, "Voltage" },
+    { 2, "Current [0 - 50 mA]" },
+    { 1, "Current [0 - 5 A]" },
     { 0, 0 }
 };
 
 EnumItem g_enumDefinition_CALIBRATION_VALUE_TYPE[] = {
-    { CALIBRATION_VALUE_U, "Voltage" },
-    { CALIBRATION_VALUE_I_HI_RANGE, "Current" },
+    { 0, "Voltage" },
+    { 1, "Current" },
     { 0, 0 }
 };
 
@@ -1043,13 +1042,7 @@ bool compare_CHANNEL_TITLE_value(const Value &a, const Value &b) {
 }
 
 void CHANNEL_TITLE_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex, subchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
-    if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\u00A2 %s", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}));
-    } else {
-        snprintf(text, count, "%s", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}));
-    }
+    snprintf(text, count, "%s", power_channels::getLabelOrDefault(value.getInt()));
 }
 
 const char *CHANNEL_TITLE_value_type_name(const Value &value) {
@@ -1061,13 +1054,7 @@ bool compare_CHANNEL_SHORT_TITLE_value(const Value &a, const Value &b) {
 }
 
 void CHANNEL_SHORT_TITLE_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex, subchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
-    if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\u00A2");
-    } else {
-        snprintf(text, count, "#%d", value.getInt() + 1);
-    }
+    snprintf(text, count, "#%d", value.getInt() + 1);
 }
 
 const char *CHANNEL_SHORT_TITLE_value_type_name(const Value &value) {
@@ -1087,27 +1074,16 @@ const char *CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_type_name(const Valu
 }
 
 bool compare_CHANNEL_LONG_TITLE_value(const Value &a, const Value &b) {
-    int aSlotIndex, aSubchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(a.getInt(), aSlotIndex, aSubchannelIndex);
-    int bSlotIndex, bSubchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(b.getInt(), bSlotIndex, bSubchannelIndex);
-    return a.getInt() == b.getInt() && channel_dispatcher::isTrackingEnabled(ChannelAddress{aSlotIndex, aSubchannelIndex}) == channel_dispatcher::isTrackingEnabled(ChannelAddress{bSlotIndex, bSubchannelIndex});
+    return a.getInt() == b.getInt();
 }
 
 void CHANNEL_LONG_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex, subchannelIndex;
-    channel_dispatcher::getChannelAddressFromPowerChannelIndex(value.getInt(), slotIndex, subchannelIndex);
+    power_channels::getChannelAddress(value.getInt(), slotIndex, subchannelIndex);
     auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
-    auto channelParams = channel_dispatcher::getChannelParams(ChannelAddress{slotIndex, subchannelIndex});
-    if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-        snprintf(text, count, "\u00A2 %s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}),
-            (int)floor(channelParams->U_MAX), (int)floor(channelParams->I_MAX),
-            (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
-    } else {
-        snprintf(text, count, "%s: %dV/%dA, R%dB%d", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{slotIndex, subchannelIndex}),
-            (int)floor(channelParams->U_MAX), (int)floor(channelParams->I_MAX),
-            (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
-    }
+    snprintf(text, count, "%s: %dV/%dA, R%dB%d", power_channels::getLabelOrDefault(value.getInt()),
+        (int)floor(power_channels::getUMax(value.getInt())), (int)floor(power_channels::getIMax(value.getInt())),
+        (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
 }
 
 const char *CHANNEL_LONG_TITLE_value_type_name(const Value &value) {
@@ -1318,7 +1294,7 @@ void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count
     int powerChannelIndex = value.getInt() >> 8;
     if (powerChannelIndex != -1) {
         int chSlotIndex, chSubchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(powerChannelIndex, chSlotIndex, chSubchannelIndex);
+        power_channels::getChannelAddress(powerChannelIndex, chSlotIndex, chSubchannelIndex);
         snprintf(text, count, "%s:", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{chSlotIndex, chSubchannelIndex}));
     } else {
         snprintf(text, count, "%s #%d:", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
@@ -1475,7 +1451,8 @@ bool compare_CALIBRATION_VALUE_TYPE_INFO_value(const Value &a, const Value &b) {
 }
 
 void CALIBRATION_VALUE_TYPE_INFO_value_to_text(const Value &value, char *text, int count) {
-    getCalibrationValueTypeInfo(text, count);
+    // the calibration is done by the modules
+    *text = 0;
 }
 
 const char *CALIBRATION_VALUE_TYPE_INFO_value_type_name(const Value &value) {
@@ -1678,16 +1655,6 @@ void editValue(int16_t dataId) {
 void data_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 }
 
-void data_channel_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_channel_u_edit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_channel_i_edit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-
-}
-
 void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
 		int slotIndex = hmi::g_selectedSlotIndex;
@@ -1736,54 +1703,23 @@ static int getVisibleSlotIndex(int visibleIndex) {
     return -1;
 }
 
-static void data_channel_index(PowerChannel &channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+static void data_slot_channel_index(int slotIndex, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	// TODO without this it crashes when going back from max view to normal view
+	if (slotIndex == -1) return;
+
     if (operation == DATA_OPERATION_SET_CONTEXT) {
-        // save currently selected channel and slot index
+        // save currently selected slot index
         value.pairOfInt16Value.first = -1;
         value.pairOfInt16Value.second = hmi::g_selectedSlotIndex;
         value.type = VALUE_TYPE_UINT32;
 
-        selectChannel(&channel);
-    } else if (operation == DATA_OPERATION_GET_CONTEXT) {
-    } else if (operation == DATA_OPERATION_GET_CONTEXT_CURSOR) {
-        // slot index, as in data_no_channel_index (e.g. for action_show_slot_settings)
-        value = (int)channel.channelAddress.slotIndex;
-    } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
-        // restore channel and slot index
-        auto slotIndex = value.pairOfInt16Value.second;
-        hmi::selectSlot(slotIndex);
-    }
-}
-
-static void data_no_channel_index(int slotIndex, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_SET_CONTEXT) {
-        // save currently selected channel and slot index
-        value.pairOfInt16Value.first = -1;
-        value.pairOfInt16Value.second = hmi::g_selectedSlotIndex;
-        value.type = VALUE_TYPE_UINT32;
-
-        selectChannel(nullptr);
         hmi::g_selectedSlotIndex = slotIndex;
     } else if (operation == DATA_OPERATION_GET_CONTEXT) {
     } else if (operation == DATA_OPERATION_GET_CONTEXT_CURSOR) {
         value = slotIndex;
     } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
-        // restore channel and slot index
-        auto powerChannelIndex = value.pairOfInt16Value.first;
-        auto slotIndex = value.pairOfInt16Value.second;
-        selectChannel(powerChannelIndex != -1 ? &PowerChannel::get(powerChannelIndex) : nullptr);
-        hmi::selectSlot(slotIndex);
-    }
-}
-
-static void data_slot_channel_index(int slotIndex, PowerChannel *channel, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	// TODO without this it crashes when going back from max view to normal view
-	if (slotIndex == -1) return;
-
-    if (channel && channel_dispatcher::isModuleEnabled(slotIndex)) {
-        data_channel_index(*channel, operation, widgetCursor, value);
-    } else {
-        data_no_channel_index(slotIndex, operation, widgetCursor, value);
+        // restore slot index
+        hmi::selectSlot(value.pairOfInt16Value.second);
     }
 }
 
@@ -1792,19 +1728,19 @@ void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCurso
     if (slotIndex == -1) {
         return;
     }
-    data_slot_channel_index(slotIndex, PowerChannel::getBySlotIndex(ChannelAddress{slotIndex}), operation, widgetCursor, value);
+    data_slot_channel_index(slotIndex, operation, widgetCursor, value);
 }
 
 void data_slot1_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(0, PowerChannel::getBySlotIndex(ChannelAddress{0}), operation, widgetCursor, value);
+	data_slot_channel_index(0, operation, widgetCursor, value);
 }
 
 void data_slot2_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(1, PowerChannel::getBySlotIndex(ChannelAddress{1}), operation, widgetCursor, value);
+	data_slot_channel_index(1, operation, widgetCursor, value);
 }
 
 void data_slot3_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_slot_channel_index(2, PowerChannel::getBySlotIndex(ChannelAddress{2}), operation, widgetCursor, value);
+	data_slot_channel_index(2, operation, widgetCursor, value);
 }
 
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1906,150 +1842,6 @@ void data_channel_firmware_version(DataOperationEnum operation, const WidgetCurs
     }
 }
 
-void data_is_coupled_or_tracked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        if (channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) {
-            value = 1;
-        } else {
-            for (int i = 0; i < CH_NUM; i++) {
-                int slotIndex, subchannelIndex;
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-                if (channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-                    value = 1;
-                    return;
-                }
-            }
-            value = 0;
-        }
-    }
-}
-
-void data_is_tracking_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        int n = 0;
-        for (int i = 0; i < CH_NUM; i++) {
-            int slotIndex, subchannelIndex;
-            channel_dispatcher::getChannelAddressFromPowerChannelIndex(i, slotIndex, subchannelIndex);
-            if (channel_dispatcher::isChannelOk(ChannelAddress{slotIndex, subchannelIndex})) {
-                ++n;
-            }
-        }
-        value = n >= 2 ? 1 : 0;
-    }
-}
-
-void data_channel_tracking_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_channel_tracking_is_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        auto page = (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
-        if (page) {
-            int slotIndex, subchannelIndex;
-            channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-            value = channel_dispatcher::isTrackingAllowed(ChannelAddress{slotIndex, subchannelIndex}, page->m_couplingType, nullptr) ? 1 : 0;
-        } else {
-            value = 0;
-        }
-    }
-}
-
-void data_is_multi_tracking(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
-        if (page) {
-            value = page->getNumTrackingChannels() >= 2 ? 1 : 0;
-        }
-    }
-}
-
-void data_is_any_coupling_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_PARALLEL, nullptr) ||
-                channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_SERIES, nullptr) ||
-                channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_COMMON_GND, nullptr) ||
-                channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS, nullptr) ? 1 : 0;
-    }
-}
-
-void data_is_coupling_parallel_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_PARALLEL, nullptr) ? 1 : 0;
-    }
-}
-
-void data_is_coupling_split_rails_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS, nullptr) ? 1 : 0;
-    }
-}
-
-
-void data_is_coupling_series_allowed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::isCouplingTypeAllowed(channel_dispatcher::COUPLING_TYPE_SERIES, nullptr) ? 1 : 0;
-    }
-}
-
-channel_dispatcher::CouplingType getCouplingType() {
-    auto page = (SysSettingsCouplingPage *)getPage(PAGE_ID_SYS_SETTINGS_COUPLING);
-    if (page) {
-        return page->m_couplingType;
-	} else {
-		auto page = (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
-		if (page) {
-			return page->m_couplingType;
-		}
-
-		return channel_dispatcher::getCouplingType();
-	}
-}
-
-void data_coupling_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = (int)getCouplingType();
-    }
-}
-
-void data_is_coupling_type_uncoupled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getCouplingType() == channel_dispatcher::COUPLING_TYPE_NONE ? 1 : 0;
-    }
-}
-
-void data_is_coupling_type_series(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getCouplingType() == channel_dispatcher::COUPLING_TYPE_SERIES ? 1 : 0;
-    }
-}
-
-void data_is_coupling_type_parallel(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getCouplingType() == channel_dispatcher::COUPLING_TYPE_PARALLEL ? 1 : 0;
-    }
-}
-
-void data_is_coupling_type_common_gnd(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getCouplingType() == channel_dispatcher::COUPLING_TYPE_COMMON_GND ? 1 : 0;
-    }
-}
-
-void data_is_coupling_type_split_rails(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getCouplingType() == channel_dispatcher::COUPLING_TYPE_SPLIT_RAILS ? 1 : 0;
-    }
-}
-
-void data_channel_coupling_enable_tracking_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = (SysSettingsCouplingPage *)getPage(PAGE_ID_SYS_SETTINGS_COUPLING);
-        if (page) {
-            value = page->m_enableTrackingMode ? 1 : 0;
-        }
-    }
-}
 
 void data_sys_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -2491,48 +2283,12 @@ void data_profile_is_auto_recall_location(DataOperationEnum operation, const Wid
 }
 
 void data_profile_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
-        if (selectedProfileLocation != -1 && (cursor >= 0 && cursor < CH_MAX)) {
-            profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
-            if (profile) {
-                int slotIndex, subchannelIndex;
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = MakeValue(channel_dispatcher::getProfileUSet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_VOLT);
-            }
-        }
-    }
 }
 
 void data_profile_channel_i_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
-        if (selectedProfileLocation != -1 && (cursor >= 0 && cursor < CH_MAX)) {
-            profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
-            if (profile) {
-                int slotIndex, subchannelIndex;
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = MakeValue(channel_dispatcher::getProfileISet(slotIndex, (uint8_t *)profile->channels[cursor].parameters), UNIT_AMPER);
-            }
-        }
-    }
 }
 
 void data_profile_channel_output_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
-        if (selectedProfileLocation != -1 && (cursor >= 0 && cursor < CH_MAX)) {
-            profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
-            if (profile) {
-                int slotIndex, subchannelIndex;
-                channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-                value = (int)channel_dispatcher::getProfileOutputEnable(slotIndex, (uint8_t *)profile->channels[cursor].parameters);
-            }
-        }
-    }
 }
 
 void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2839,7 +2595,18 @@ void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor
     }
 }
 
-void data_channel_coupling_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// min, max, ... of the trigger level of the power channel (cursor)
+static void triggerValueOperation(Unit unit, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET_MIN) {
+        value = MakeValue(unit == UNIT_VOLT ? power_channels::getUMin(cursor) : power_channels::getIMin(cursor), unit);
+    } else if (operation == DATA_OPERATION_GET_MAX || operation == DATA_OPERATION_GET_LIMIT) {
+        value = MakeValue(unit == UNIT_VOLT ? power_channels::getUMax(cursor) : power_channels::getIMax(cursor), unit);
+    } else if (operation == DATA_OPERATION_GET_UNIT) {
+        value = unit;
+    } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
+        value = 1;
+    }
 }
 
 void data_channel_u_trigger_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2857,7 +2624,7 @@ void data_channel_u_trigger_value(DataOperationEnum operation, const WidgetCurso
     } else if (operation == DATA_OPERATION_GET_NAME) {
         value = "Voltage step";
     } else {
-        data_channel_u_edit(operation, widgetCursor, value);
+        triggerValueOperation(UNIT_VOLT, operation, widgetCursor, value);
     }
 }
 
@@ -2876,7 +2643,7 @@ void data_channel_i_trigger_value(DataOperationEnum operation, const WidgetCurso
     } else if (operation == DATA_OPERATION_GET_NAME) {
         value = "Current step";
     } else {
-        data_channel_i_edit(operation, widgetCursor, value);
+        triggerValueOperation(UNIT_AMPER, operation, widgetCursor, value);
     }
 }
 
@@ -3243,112 +3010,27 @@ void data_sys_display_background_luminosity_step(DataOperationEnum operation, co
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 
+// the load of the power channels is simulated by the module (DCP405+ simulator)
+
 void data_simulator_load_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
 	if (operation == DATA_OPERATION_GET) {
-		if (cursor >= 0 && cursor < CH_NUM) {
-			int slotIndex, subchannelIndex;
-			channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-			value = channel_dispatcher::getLoadEnabled(ChannelAddress{slotIndex, subchannelIndex}) ? 1 : 0;
-		} else {
-			value = 0;
-		}
+		value = 0;
 	}
 }
 
 void data_simulator_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor, slotIndex, subchannelIndex);
-        value = MakeValue(channel_dispatcher::getLoad(ChannelAddress{slotIndex, subchannelIndex}), UNIT_OHM);
-	}
 }
 
 void data_simulator_load_state2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-		if (cursor + 1 < CH_NUM) {
-			int slotIndex, subchannelIndex;
-			channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor + 1, slotIndex, subchannelIndex);
-			value = channel_dispatcher::getLoadEnabled(ChannelAddress{slotIndex, subchannelIndex}) ? 1 : 0;
-		}
+        value = 0;
     }
 }
 
 void data_simulator_load2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(cursor + 1, slotIndex, subchannelIndex);
-        value = MakeValue(channel_dispatcher::getLoad(ChannelAddress{slotIndex, subchannelIndex}), UNIT_OHM);
-    }
 }
 
 #endif
-
-void data_channels_with_list_counter_visible(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_COUNT) {
-        value = list::g_numChannelsWithVisibleCounters;
-    }
-}
-
-void data_list_counter_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        if (cursor >= 0 && cursor < list::g_numChannelsWithVisibleCounters) {
-            int iChannel = list::g_channelsWithVisibleCounters[cursor];
-            value = Value(iChannel, VALUE_TYPE_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON);
-        }
-    }
-}
-
-void data_channel_list_countdown(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        if (cursor >= 0 && cursor < list::g_numChannelsWithVisibleCounters) {
-            int iChannel = list::g_channelsWithVisibleCounters[cursor];
-            int slotIndex, subchannelIndex;
-            channel_dispatcher::getChannelAddressFromPowerChannelIndex(iChannel, slotIndex, subchannelIndex);
-            int32_t remaining;
-            uint32_t total;
-            if (channel_dispatcher::getCurrentDwellTime(ChannelAddress{slotIndex, subchannelIndex}, remaining, total) && total >= CONF_LIST_COUNDOWN_DISPLAY_THRESHOLD) {
-                value = Value((uint32_t)remaining, VALUE_TYPE_COUNTDOWN);
-            }
-        }
-    }
-}
-
-void data_channels_with_ramp_counter_visible(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_COUNT) {
-        value = ramp::g_numChannelsWithVisibleCounters;
-    }
-}
-
-void data_ramp_counter_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        if (cursor >= 0 && cursor < ramp::g_numChannelsWithVisibleCounters) {
-            int iChannel = ramp::g_channelsWithVisibleCounters[cursor];
-            value = Value(iChannel, VALUE_TYPE_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON);
-        }
-    }
-}
-
-void data_channel_ramp_countdown(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        if (cursor >= 0 && cursor < ramp::g_numChannelsWithVisibleCounters) {
-            int iChannel = ramp::g_channelsWithVisibleCounters[cursor];
-            uint32_t remaining;
-            uint32_t total;
-            ramp::getCountdownTime(iChannel, remaining, total);
-            if (total >= CONF_RAMP_COUNDOWN_DISPLAY_THRESHOLD) {
-                value = Value(remaining, VALUE_TYPE_COUNTDOWN);
-            }
-        }
-    }
-}
 
 void data_overlay_hidden(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
@@ -3366,10 +3048,6 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 		TITLE_MIN_ICON_WIDGET,
 		TITLE_MAX_ICON_WIDGET,
 		TITLE_HIDE_ICON_WIDGET,
-        LIST_ICON_WIDGET,
-        LIST_GRID_WIDGET,
-        RAMP_ICON_WIDGET,
-        RAMP_GRID_WIDGET,
         DLOG_INFO_WIDGET,
         SCRIPT_INFO_WIDGET,
         FUNCGEN_WIDGET,
@@ -3394,8 +3072,6 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 
         overlay.widgetOverrides = widgetOverrides;
 
-        bool areListCountersVisible = list::g_numChannelsWithVisibleCounters > 0;
-        bool areRampCountersVisible = ramp::g_numChannelsWithVisibleCounters > 0;
         bool isDlogVisible = !dlog_record::isIdle();
         bool isScriptVisible = !scripting::isIdle();
         bool isFunctionGeneratorVisible = function_generator::isActive();
@@ -3408,32 +3084,8 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 		auto hasDutyCycle = get(widgetCursor, DATA_ID_FUNCTION_GENERATOR_HAS_DUTY_CYCLE).getInt();
 
         int state = 0;
-        if (!isHidden && (areListCountersVisible || areRampCountersVisible || isDlogVisible || isScriptVisible || isFunctionGeneratorVisible)) {
+        if (!isHidden && (isDlogVisible || isScriptVisible || isFunctionGeneratorVisible)) {
             state = 0;
-
-            if (list::g_numChannelsWithVisibleCounters > 0) {
-                if (list::g_numChannelsWithVisibleCounters > 4) {
-                    state |= 1;
-                } else if (list::g_numChannelsWithVisibleCounters > 2) {
-                    state |= 2;
-                } else if (list::g_numChannelsWithVisibleCounters == 2) {
-                    state |= 3;
-                } else {
-                    state |= 4;
-                }
-            }
-
-            if (ramp::g_numChannelsWithVisibleCounters > 0) {
-                if (ramp::g_numChannelsWithVisibleCounters > 4) {
-                    state |= 1 << 4;
-                } else if (ramp::g_numChannelsWithVisibleCounters > 2) {
-                    state |= 2 << 4;
-                } else if (ramp::g_numChannelsWithVisibleCounters == 2) {
-                    state |= 3 << 4;
-                } else {
-                    state |= 4 << 4;
-                }
-            }
 
             if (isDlogVisible) {
                 state |= 1 << 8;
@@ -3480,10 +3132,6 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 				const Widget *titleMaxIconWidget = containerWidget->widgets[TITLE_MAX_ICON_WIDGET];
 				const Widget *titleHideIconWidget = containerWidget->widgets[TITLE_HIDE_ICON_WIDGET];
 
-				const Widget *listIconWidget = containerWidget->widgets[LIST_ICON_WIDGET];
-				const Widget *listGridWidget = containerWidget->widgets[LIST_GRID_WIDGET];
-				const Widget *rampIconWidget = containerWidget->widgets[RAMP_ICON_WIDGET];
-				const Widget *rampGridWidget = containerWidget->widgets[RAMP_GRID_WIDGET];
 				const Widget *dlogInfoWidget = containerWidget->widgets[DLOG_INFO_WIDGET];
 				const Widget *scriptInfoWidget = containerWidget->widgets[SCRIPT_INFO_WIDGET];
 				const Widget *funcgenWidget = containerWidget->widgets[FUNCGEN_WIDGET];
@@ -3491,31 +3139,9 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 				if (overlay.visibility == OVERLAY_MINIMIZED) {
 					auto x = titleListIconWidget->x;
 
-					if (list::g_numChannelsWithVisibleCounters > 0) {
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].isVisible = true;
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].x = x;
-						x += titleListIconWidget->width;
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].y = titleListIconWidget->y;
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].w = titleListIconWidget->width;
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].h = titleListIconWidget->height;
-
-						overlay.width += titleListIconWidget->width;
-					} else {
-						widgetOverrides[TITLE_LIST_ICON_WIDGET].isVisible = true;
-					}
-
-					if (ramp::g_numChannelsWithVisibleCounters > 0) {
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].isVisible = true;
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].x = x;
-						x += titleRampIconWidget->width;
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].y = titleRampIconWidget->y;
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].w = titleRampIconWidget->width;
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].h = titleRampIconWidget->height;
-
-						overlay.width += titleRampIconWidget->width;
-					} else {
-						widgetOverrides[TITLE_RAMP_ICON_WIDGET].isVisible = false;
-					}
+					// the lists and ramps are executed by the modules
+					widgetOverrides[TITLE_LIST_ICON_WIDGET].isVisible = false;
+					widgetOverrides[TITLE_RAMP_ICON_WIDGET].isVisible = false;
 
 					if (isDlogVisible) {
 						widgetOverrides[TITLE_DLOG_ICON_WIDGET].isVisible = true;
@@ -3597,70 +3223,6 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 
 					overlay.width = widgetCursor.widget->width;
 					overlay.height = widgetCursor.widget->height;
-				}
-
-				if (!isMinimized && list::g_numChannelsWithVisibleCounters <= 1 && ramp::g_numChannelsWithVisibleCounters <= 1 && !isDlogVisible && !isScriptVisible && !isFunctionGeneratorVisible) {
-					overlay.width -= listGridWidget->width / 2;
-				}
-
-				if (!isMinimized && list::g_numChannelsWithVisibleCounters > 0) {
-					widgetOverrides[LIST_ICON_WIDGET].isVisible = true;
-					widgetOverrides[LIST_ICON_WIDGET].x = listIconWidget->x;
-					widgetOverrides[LIST_ICON_WIDGET].y = listIconWidget->y;
-					widgetOverrides[LIST_ICON_WIDGET].w = listIconWidget->width;
-					widgetOverrides[LIST_ICON_WIDGET].h = listIconWidget->height;
-
-					widgetOverrides[LIST_GRID_WIDGET].isVisible = true;
-					widgetOverrides[LIST_GRID_WIDGET].x = listGridWidget->x;
-					widgetOverrides[LIST_GRID_WIDGET].y = listGridWidget->y;
-					widgetOverrides[LIST_GRID_WIDGET].w = listGridWidget->width;
-
-					if (list::g_numChannelsWithVisibleCounters > 4) {
-						widgetOverrides[LIST_GRID_WIDGET].h = 3 * listGridWidget->height;
-						overlay.height += 2 * listGridWidget->height;
-					} else if (list::g_numChannelsWithVisibleCounters > 2) {
-						widgetOverrides[LIST_GRID_WIDGET].h = 2 * listGridWidget->height;
-						overlay.height += listGridWidget->height;
-					} else {
-						widgetOverrides[LIST_GRID_WIDGET].h = listGridWidget->height;
-						if (ramp::g_numChannelsWithVisibleCounters == 1) {
-							widgetOverrides[LIST_GRID_WIDGET].w = listGridWidget->width / 2;
-						}
-					}
-				} else {
-					widgetOverrides[LIST_ICON_WIDGET].isVisible = false;
-					widgetOverrides[LIST_GRID_WIDGET].isVisible = false;
-					overlay.height -= listGridWidget->height;
-				}
-
-				if (!isMinimized && ramp::g_numChannelsWithVisibleCounters > 0) {
-					widgetOverrides[RAMP_ICON_WIDGET].isVisible = true;
-					widgetOverrides[RAMP_ICON_WIDGET].x = rampIconWidget->x;
-					widgetOverrides[RAMP_ICON_WIDGET].y = overlay.height - (widgetCursor.widget->height - rampIconWidget->y);
-					widgetOverrides[RAMP_ICON_WIDGET].w = rampIconWidget->width;
-					widgetOverrides[RAMP_ICON_WIDGET].h = rampIconWidget->height;
-
-					widgetOverrides[RAMP_GRID_WIDGET].isVisible = true;
-					widgetOverrides[RAMP_GRID_WIDGET].x = rampGridWidget->x;
-					widgetOverrides[RAMP_GRID_WIDGET].y = overlay.height - (widgetCursor.widget->height - rampGridWidget->y);
-					widgetOverrides[RAMP_GRID_WIDGET].w = rampGridWidget->width;
-
-					if (ramp::g_numChannelsWithVisibleCounters > 4) {
-						widgetOverrides[RAMP_GRID_WIDGET].h = 3 * rampGridWidget->height;
-						overlay.height += 2 * rampGridWidget->height;
-					} else if (ramp::g_numChannelsWithVisibleCounters > 2) {
-						widgetOverrides[RAMP_GRID_WIDGET].h = 2 * rampGridWidget->height;
-						overlay.height += rampGridWidget->height;
-					} else {
-						widgetOverrides[RAMP_GRID_WIDGET].h = rampGridWidget->height;
-						if (ramp::g_numChannelsWithVisibleCounters == 1) {
-							widgetOverrides[RAMP_GRID_WIDGET].w = rampGridWidget->width / 2;
-						}
-					}
-				} else {
-					widgetOverrides[RAMP_ICON_WIDGET].isVisible = false;
-					widgetOverrides[RAMP_GRID_WIDGET].isVisible = false;
-					overlay.height -= rampGridWidget->height;
 				}
 
 				if (!isMinimized && isDlogVisible) {
@@ -4058,7 +3620,7 @@ void data_channel_voltage_ramp_duration(DataOperationEnum operation, const Widge
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
         value = 0;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(cursor >= 0 && cursor < CH_NUM ? PowerChannel::get(cursor).params.U_RAMP_DURATION_MIN_VALUE : RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
+        value = MakeValue(power_channels::getURampDurationMin(cursor), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
         value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_LIMIT) {
@@ -5343,23 +4905,24 @@ void data_slot_view_configuration_display_mode(DataOperationEnum operation, cons
 // Lists of the power channel of the selected slot, as flow arrays (e.g. for the
 // list editor of a DIB module, which edits a copy and sets the whole list)
 
-static ChannelAddress getSelectedSlotPowerChannelAddress() {
-    return ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 };
+// power channel of the selected slot, -1 if none
+static int getSelectedSlotPowerChannelIndex() {
+    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
 }
 
 static void listDataOperation(
-    float *(*getList)(ChannelAddress, uint16_t *),
-    void (*setList)(ChannelAddress, float *, uint16_t),
+    float *(*getList)(int, uint16_t *),
+    void (*setList)(int, float *, uint16_t),
     DataOperationEnum operation, Value &value
 ) {
-    auto channelAddress = getSelectedSlotPowerChannelAddress();
-    if (!PowerChannel::getBySlotIndex(channelAddress)) {
+    int iChannel = getSelectedSlotPowerChannelIndex();
+    if (iChannel == -1) {
         return;
     }
 
     if (operation == DATA_OPERATION_GET) {
         uint16_t listLength;
-        float *list = getList(channelAddress, &listLength);
+        float *list = getList(iChannel, &listLength);
         value = Value::makeArrayRef(listLength, flow::defs_v3::ARRAY_TYPE_FLOAT, 0x3b9f6c21);
         auto array = value.getArray();
         for (uint16_t i = 0; i < listLength; i++) {
@@ -5375,20 +4938,20 @@ static void listDataOperation(
         for (; listLength < array->arraySize && listLength < MAX_LIST_LENGTH; listLength++) {
             list[listLength] = array->values[listLength].toFloat();
         }
-        setList(channelAddress, list, listLength);
+        setList(iChannel, list, listLength);
     }
 }
 
 void data_channel_lists_dwell(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(channel_dispatcher::getDwellList, channel_dispatcher::setDwellList, operation, value);
+    listDataOperation(list::getDwellList, list::setDwellList, operation, value);
 }
 
 void data_channel_lists_voltage(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(channel_dispatcher::getVoltageList, channel_dispatcher::setVoltageList, operation, value);
+    listDataOperation(list::getVoltageList, list::setVoltageList, operation, value);
 }
 
 void data_channel_lists_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(channel_dispatcher::getCurrentList, channel_dispatcher::setCurrentList, operation, value);
+    listDataOperation(list::getCurrentList, list::setCurrentList, operation, value);
 }
 
 uint32_t getListsVersion();
@@ -5400,16 +4963,16 @@ void data_channel_lists_version(DataOperationEnum operation, const WidgetCursor 
 }
 
 void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto channelAddress = getSelectedSlotPowerChannelAddress();
-    if (!PowerChannel::getBySlotIndex(channelAddress)) {
+    int iChannel = getSelectedSlotPowerChannelIndex();
+    if (iChannel == -1) {
         return;
     }
 
     if (operation == DATA_OPERATION_GET) {
-        value = (int)channel_dispatcher::getListCount(channelAddress);
+        value = (int)list::getListCount(iChannel);
     } else if (operation == DATA_OPERATION_SET) {
         int count = value.toInt32();
-        channel_dispatcher::setListCount(channelAddress, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
+        list::setListCount(iChannel, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
     }
 }
 

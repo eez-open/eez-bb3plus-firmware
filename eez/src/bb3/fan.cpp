@@ -23,7 +23,7 @@
 #include <bb3/fan.h>
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/channel.h>
+#include <bb3/psu/power_channels.h>
 #include <bb3/psu/scpi/psu.h>
 #include <bb3/psu/temperature.h>
 #include <bb3/psu/persist_conf.h>
@@ -65,14 +65,13 @@ void getIMonMax(float &iMonMax, float &iMax) {
     iMonMax = 0;
     iMax = 0;
 	for (int i = 0; i < CH_NUM; ++i) {
-		PowerChannel& channel = PowerChannel::get(i);
-        if (channel.isOutputEnabled()) {
-            if (channel.i.mon_last > iMonMax) {
-                iMonMax = channel.i.mon_last;
+        if (power_channels::isOutputEnabled(i)) {
+            if (power_channels::getIMonLast(i) > iMonMax) {
+                iMonMax = power_channels::getIMonLast(i);
             }
         }
-        if (channel.params.I_MAX > iMax) {
-            iMax = channel.params.I_MAX;
+        if (power_channels::getIMax(i) > iMax) {
+            iMax = power_channels::getIMax(i);
         }
 	}
 }

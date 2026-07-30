@@ -100,7 +100,6 @@ void enter(int tabIndex, bool setFocus) {
 	WidgetCursor widgetCursor;
 
     if (tabIndex == -1) {
-        gui::selectChannelByCursor();
         widgetCursor = getFoundWidgetAtDown();
         int16_t newDataId = widgetCursor.widget->data;
 		g_hooks.setFocusCursor(widgetCursor, newDataId);
@@ -184,9 +183,7 @@ Unit getUnit() {
 bool setValue(float floatValue) {
 	WidgetCursor widgetCursor = getFocusCursor();
 	if (isChannelData(widgetCursor, g_focusDataId)) {
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
-        floatValue = channel_dispatcher::roundChannelValue(ChannelAddress{slotIndex, subchannelIndex}, getUnit(), floatValue);
+        floatValue = power_channels::roundValue(widgetCursor.cursor, getUnit(), floatValue);
     }
 
     Value value = MakeValue(floatValue, getUnit());
@@ -211,17 +208,10 @@ void getInfoText(char *infoText, int count) {
     }
 
     Value minValue = eez::gui::getMin(widgetCursor, g_focusDataId);
-    Value maxValue = (g_focusDataId == DATA_ID_CHANNEL_U_EDIT || g_focusDataId == DATA_ID_CHANNEL_I_EDIT) ?
-        getLimit(widgetCursor, g_focusDataId) : eez::gui::getMax(widgetCursor, g_focusDataId);
+    Value maxValue = eez::gui::getMax(widgetCursor, g_focusDataId);
 
     if (isChannelData(widgetCursor, g_focusDataId)) {
-        int slotIndex, subchannelIndex;
-        channel_dispatcher::getChannelAddressFromPowerChannelIndex(widgetCursor.cursor, slotIndex, subchannelIndex);
-        if ((widgetCursor.cursor < 2 && channel_dispatcher::getCouplingType() != channel_dispatcher::COUPLING_TYPE_NONE) || channel_dispatcher::isTrackingEnabled(ChannelAddress{slotIndex, subchannelIndex})) {
-            stringCopy(infoText, count, "Set ");
-        } else {
-            snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
-        }
+        snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
         
         stringAppendString(infoText, count, dataName);
     } else {

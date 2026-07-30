@@ -18,14 +18,10 @@
  
 #pragma once
 
+// the temperatures of the power channels are measured by the modules (see
+// psu::power_channels::getTemperature)
 #define TEMP_SENSORS \
-    TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED), \
-    TEMP_SENSOR(CH1, QUES_ISUM_TEMP, SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED), \
-    TEMP_SENSOR(CH2, QUES_ISUM_TEMP, SCPI_ERROR_CH2_TEMP_SENSOR_TEST_FAILED), \
-	TEMP_SENSOR(CH3, QUES_ISUM_TEMP, SCPI_ERROR_CH3_TEMP_SENSOR_TEST_FAILED), \
-	TEMP_SENSOR(CH4, QUES_ISUM_TEMP, SCPI_ERROR_CH4_TEMP_SENSOR_TEST_FAILED), \
-	TEMP_SENSOR(CH5, QUES_ISUM_TEMP, SCPI_ERROR_CH5_TEMP_SENSOR_TEST_FAILED), \
-	TEMP_SENSOR(CH6, QUES_ISUM_TEMP, SCPI_ERROR_CH6_TEMP_SENSOR_TEST_FAILED)
+    TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED)
 
 namespace eez {
 namespace psu {
@@ -58,8 +54,6 @@ public:
 	TestResult g_testResult;
 
 	bool isInstalled();
-	
-	PowerChannel *getChannel();
 
 	void init();
 	bool test();
