@@ -33,12 +33,16 @@ namespace eez {
 namespace gui {
 void initHooks();
 void onGuiQueueMessageHook(uint8_t type, int16_t param);
+// slot of the module whose page the widget is on (the flow of the module
+// assets), otherwise the selected slot
+int getModuleSlotIndex(const WidgetCursor &widgetCursor);
 } // namespace gui
 
 namespace psu {
 namespace gui {
 
-void channelToggleOutput();
+// output on/off or trigger initiate/abort, see the implementation
+void channelToggleOutput(int powerChannelIndex);
 void triggerManually();
 
 

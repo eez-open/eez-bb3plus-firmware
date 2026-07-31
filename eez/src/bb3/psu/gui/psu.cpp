@@ -108,7 +108,8 @@ static unsigned g_skipDateTimeSetup;
 static unsigned g_skipEthernetSetup;
 
 static bool g_showSetupWizardQuestionCalled;
-static WidgetCursor g_toggleOutputWidgetCursor;
+// power channel of the last output toggle (for the error messages)
+static int g_toggleOutputChannelIndex;
 
 static mcu::Button g_userSwitch1;
 static mcu::Button g_userSwitch2;
@@ -1639,7 +1640,7 @@ static void channelInitiateTrigger() {
     int err = trigger::initiate();
     if (err != SCPI_RES_OK) {
         if (!(err >= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED && err <= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED)) {
-            psuErrorMessage(g_toggleOutputWidgetCursor.cursor, MakeScpiErrorValue(err));
+            psuErrorMessage(g_toggleOutputChannelIndex, MakeScpiErrorValue(err));
         }
     }
 }
@@ -1647,9 +1648,6 @@ static void channelInitiateTrigger() {
 void channelReinitiateTrigger() {
     trigger::abort();
     channelInitiateTrigger();
-}
-
-void doChannelToggleOutput() {
 }
 
 void triggerManually() {
@@ -1660,13 +1658,40 @@ void triggerManually() {
     }
 }
 
-void channelCalibrationsYes() {
-}
+// Output on/off of the power channel (the output button of the module slot
+// view, the keys 1 .. 6 on the main page). With a voltage or current trigger
+// mode other than fixed the trigger is initiated or aborted instead, as in BB3:
+// the module switches the output on when the transient starts (trigger output
+// state) and runs the list or the function generator.
+void channelToggleOutput(int powerChannelIndex) {
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+        return;
+    }
 
-void channelCalibrationsNo() {
-}
+    g_toggleOutputChannelIndex = powerChannelIndex;
 
-void channelToggleOutput() {
+    bool triggerModeEnabled =
+        power_channels::getTriggerMode(powerChannelIndex, 0) != TRIGGER_MODE_FIXED ||
+        power_channels::getTriggerMode(powerChannelIndex, 1) != TRIGGER_MODE_FIXED;
+
+    if (power_channels::isOutputEnabled(powerChannelIndex)) {
+        if (triggerModeEnabled) {
+            trigger::abort();
+        }
+        power_channels::outputEnable(powerChannelIndex, false);
+    } else if (power_channels::isTripped(powerChannelIndex)) {
+        g_psuAppContext.errorMessage("Channel is tripped!");
+    } else if (triggerModeEnabled) {
+        if (trigger::isIdle()) {
+            channelInitiateTrigger();
+        } else if (trigger::isInitiated()) {
+            trigger::abort();
+        } else {
+            g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_L, "Trigger is active. Re-initiate trigger?", channelReinitiateTrigger, 0, 0);
+        }
+    } else {
+        power_channels::outputEnable(powerChannelIndex, true);
+    }
 }
 
 bool isExternalPageOnStack() {

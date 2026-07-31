@@ -4708,7 +4708,7 @@ void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &w
 // the slot of the module whose flow uses the variable (GenericModule::boot sets
 // reserved of the module assets to the slot index), otherwise the selected
 // slot
-static int getModuleSlotIndex(const WidgetCursor &widgetCursor) {
+int getModuleSlotIndex(const WidgetCursor &widgetCursor) {
     Assets *assets = widgetCursor.flowState ? widgetCursor.flowState->assets : widgetCursor.assets;
     if (assets && assets->external && assets->reserved < NUM_SLOTS) {
         return assets->reserved;

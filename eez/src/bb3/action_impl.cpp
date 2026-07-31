@@ -79,8 +79,10 @@ namespace gui {
 
 const char *g_discardMessage = "All changes will be lost.";
 
+// output button of the power channel on the page of the module
 void action_channel_toggle_output() {
-    channelToggleOutput();
+    int slotIndex = getModuleSlotIndex(getFoundWidgetAtDown());
+    channelToggleOutput(power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)slotIndex, 0 }));
 }
 
 void action_edit() {

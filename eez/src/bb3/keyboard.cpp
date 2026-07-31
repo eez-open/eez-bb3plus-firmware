@@ -93,10 +93,8 @@ void onKeyDown(uint16_t param) {
                     if (key >= KEY_1_EXCLAMATION_MARK && key <= KEY_0_CPARENTHESIS) {
                         if (getActivePageId() == PAGE_ID_MAIN) {
                             int powerChannelIndex = key - KEY_1_EXCLAMATION_MARK;
-                            if (powerChannelIndex < CH_MAX) {
-                                clearFoundWidgetAtDown();
-                                channelToggleOutput();
-                            }
+                            clearFoundWidgetAtDown();
+                            channelToggleOutput(powerChannelIndex);
                         }
                     } else if (key == KEY_HOME) {
                         goBack();

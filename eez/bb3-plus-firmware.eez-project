@@ -5258,8 +5258,9 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "channel_toggle_output",
-      "description": "turn channel on/off",
-      "implementationType": "native"
+      "description": "output on/off of the power channel of the module page (or trigger initiate/abort when the trigger mode is not fixed)",
+      "implementationType": "native",
+      "id": 19
     },
     {
       "objID": "61b6227f-f3d0-cbf6-549d-cae5987f02e6",
