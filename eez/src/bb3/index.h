@@ -50,11 +50,6 @@ enum SourceMode {
     SOURCE_MODE_VOLTAGE
 };
 
-enum MeasureMode {
-    MEASURE_MODE_CURRENT,
-    MEASURE_MODE_VOLTAGE
-};
-
 static const int MAX_NUM_CH_IN_CH_LIST = 32;
 
 struct ChannelAddress {
@@ -72,13 +67,11 @@ struct ChannelList {
     ChannelAddress channels[MAX_NUM_CH_IN_CH_LIST];
 };
 
-
 /// Header of the every block stored in EEPROM. It contains checksum and version.
 struct BlockHeader {
     uint32_t checksum;
     uint16_t version;
 };
-
 
 static const size_t SLOT_LABEL_MAX_LENGTH = 10;
 
@@ -152,15 +145,9 @@ struct Module {
     virtual void writeUnsavedData();
     virtual void onPowerDown();
 
-    virtual gui::Page *getPageFromId(int pageId);
-    virtual void animatePageAppearance(int previousPageId, int activePageId);
     virtual int getSlotView();
     virtual int getSlotSettingsPageId();
     virtual int getLabelsAndColorsPageId();
-
-    virtual void onLowPriorityThreadMessage(uint8_t type, uint32_t param);
-    virtual void onHighPriorityThreadMessage(uint8_t type, uint32_t param);
-
 
     struct ProfileParameters {
         char label[SLOT_LABEL_MAX_LENGTH + 1];
@@ -206,70 +193,25 @@ struct Module {
     virtual eez_err_t setChannelColor(int subchannelIndex, uint8_t color);
 
     virtual bool getDigitalInputData(int subchannelIndex, uint8_t &data, int *err);
-#ifdef EEZ_PLATFORM_SIMULATOR
-    virtual bool setDigitalInputData(int subchannelIndex, uint8_t data, int *err);
-#endif
 
     virtual bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err);
     virtual bool setSourceMode(int subchannelIndex, SourceMode mode, int *err);
 
-    virtual bool getMeasureMode(int subchannelIndex, MeasureMode &mode, int *err);
-    virtual bool setMeasureMode(int subchannelIndex, MeasureMode mode, int *err);
-
-    virtual bool getMeasureCurrentRange(int subchannelIndex, uint8_t &range, int *err);
-    virtual bool setMeasureCurrentRange(int subchannelIndex, uint8_t range, int *err);
-
-    virtual bool getMeasureVoltageRange(int subchannelIndex, uint8_t &range, int *err);
-    virtual bool setMeasureVoltageRange(int subchannelIndex, uint8_t range, int *err);
-
-    virtual bool isRouteOpen(int subchannelIndex, bool &isRouteOpen, int *err);
-    virtual bool routeOpen(ChannelList channelList, int *err);
-    virtual bool routeClose(ChannelList channelList, int *err);
-    virtual bool routeCloseExclusive(ChannelList channelList, int *err);
-
-    virtual bool getSwitchMatrixNumRows(int &numRows, int *err);
-    virtual bool getSwitchMatrixNumColumns(int &numColumns, int *err);
-    static const int MAX_SWITCH_MATRIX_LABEL_LENGTH = 5;
-    virtual bool setSwitchMatrixRowLabel(int rowIndex, const char *label, int *err);
-    virtual bool getSwitchMatrixRowLabel(int columnIndex, char *label, size_t labelLength, int *err);
-    virtual bool setSwitchMatrixColumnLabel(int rowIndex, const char *label, int *err);
-    virtual bool getSwitchMatrixColumnLabel(int columnIndex, char *label, size_t labelLength, int *err);
-
-    virtual bool getRelayCycles(int subchannelIndex, uint32_t &relayCycles, int *err);
     
     virtual bool outputEnable(int subchannelIndex, bool enable, int *err);
     virtual bool isOutputEnabled(int subchannelIndex, bool &enabled, int *err);
 
-    virtual bool getVoltage(int subchannelIndex, float &value, int *err);
-    virtual bool setVoltage(int subchannelIndex, float value, int *err);
     virtual bool getMeasuredVoltage(int subchannelIndex, float &value, int *err);
-    virtual void getVoltageStepValues(int subchannelIndex, StepValues *stepValues, bool calibrationMode);
-    virtual void setVoltageEncoderMode(int subchannelIndex, EncoderMode encoderMode);
-    virtual float getVoltageResolution(int subchannelIndex);
     virtual float getVoltageMinValue(int subchannelIndex);
     virtual float getVoltageMaxValue(int subchannelIndex);
-    virtual bool isConstantVoltageMode(int subchannelIndex);
 
-    virtual bool getCurrent(int subchannelIndex, float &value, int *err);
-    virtual bool setCurrent(int subchannelIndex, float value, int *err);
     virtual bool getMeasuredCurrent(int subchannelIndex, float &value, int *err);
-    virtual void getCurrentStepValues(int subchannelIndex, StepValues *stepValues, bool calibrationMode, bool highRange = false);
-    virtual void setCurrentEncoderMode(int subchannelIndex, EncoderMode encoderMode);
-    virtual float getCurrentResolution(int subchannelIndex);
     virtual float getCurrentMinValue(int subchannelIndex);
     virtual float getCurrentMaxValue(int subchannelIndex);
 
-
     virtual int getNumDlogResources(int subchannelIndex);
     virtual DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex);
-    virtual dlog_file::DataType getDlogResourceDataType(int subchannelIndex, int resourceIndex);
-    virtual double getDlogResourceTransformOffset(int subchannelIndex, int resourceIndex);
-    virtual double getDlogResourceTransformScale(int subchannelIndex, int resourceIndex);
     virtual const char *getDlogResourceLabel(int subchannelIndex, int resourceIndex);
-    virtual float getDlogResourceMinPeriod(int subchannelIndex, int resourceIndex);
-    virtual bool isDlogPeriodAllowed(int subchannelIndex, int resourceIndex, float period);
-    virtual void onStartDlog();
-    virtual void onStopDlog();
 
     virtual int getNumFunctionGeneratorResources(int subchannelIndex);
     virtual FunctionGeneratorResourceType getFunctionGeneratorResourceType(int subchannelIndex, int resourceIndex);
@@ -279,19 +221,7 @@ struct Module {
 	virtual void getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues = nullptr);
 	virtual void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues = nullptr);
 
-    virtual int diskDriveInitialize();
-    virtual int diskDriveStatus();
-    virtual int diskDriveRead(uint8_t *buff, uint32_t sector);
-    virtual int diskDriveWrite(uint8_t *buff, uint32_t sector);
-    virtual int diskDriveIoctl(uint8_t cmd, void *buff);
-
     virtual const char *getPinoutFile();
-
-	virtual bool measureTemperature(int subchannelIndex, float &temperature, int *err);
-
-    virtual bool isCopyToAvailable();
-    virtual void copyTo(int slotIndex);
-
 
     virtual float getMaxTemperature();
 

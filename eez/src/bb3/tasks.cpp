@@ -46,7 +46,6 @@
 #include <bb3/hmi.h>
 #include <bb3/uart.h>
 #include <bb3/usb.h>
-#include <bb3/fs_driver.h>
 #include <bb3/scpi/sequencing.h>
 
 #include <bb3/psu/psu.h>
@@ -118,7 +117,6 @@ EEZ_MESSAGE_QUEUE_DECLARE(highPriority, {
 	HighPriorityThreadMessage type;
 	uint32_t param;
 });
-
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -515,8 +513,6 @@ void lowPriorityThreadOneIter() {
                 usb::selectUsbMode(param, g_otgMode);
             } else if (type == THREAD_MESSAGE_SELECT_USB_DEVICE_CLASS) {
                 usb::selectUsbDeviceClass(param);
-            } else if (type == THREAD_MESSAGE_SELECT_USB_MASS_STORAGE_DEVICE) {
-                usb::selectMassStorageDevice(param);
             } 
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
             else if (type == THREAD_MESSAGE_USBD_MSC_DATAIN) {
@@ -529,14 +525,6 @@ void lowPriorityThreadOneIter() {
                 generateError(param);
             } else if (type == THREAD_MESSAGE_LOAD_CUSTOM_LOGO) {
                 psu::gui::loadCustomLogo();
-            } else if (type >= THREAD_MESSAGE_MODULE_SPECIFIC) {
-                int slotIndex = param & 0xff;
-                psu::channel_dispatcher::onLowPriorityThreadMessage(slotIndex, type, param);
-            }
-            else if (type == THREAD_MESSAGE_FS_DRIVER_LINK) {
-                fs_driver::LinkDriver(param);
-            } else if (type == THREAD_MESSAGE_FS_DRIVER_UNLINK) {
-                fs_driver::UnLinkDriver(param);
             } else if (type == THREAD_MESSAGE_AUTO_START_SCRIPT) {
             	scripting::autoStart();
             } else if (type == THREAD_MESSAGE_AUTO_RECALL) {
@@ -655,7 +643,6 @@ void scpiThreadMainLoop(void *) {
 
         auto type = obj.type;
         auto param = obj.param;
-
 
         if (type < SERIAL_LAST_MESSAGE_TYPE) {
             serial::onQueueMessage(type, param);

@@ -37,8 +37,7 @@ static const char *fileTypeExtension[] = {
     ".py", // FILE_TYPE_MICROPYTHON
     ".app", // FILE_TYPE_APP
     ".hex", // FILE_TYPE_HEX
-    nullptr, // FILE_TYPE_OTHER
-    nullptr // FILE_TYPE_DISK_DRIVE
+    nullptr // FILE_TYPE_OTHER
 };
 
 static const char *scpiFileTypeNames[] = {
@@ -51,8 +50,7 @@ static const char *scpiFileTypeNames[] = {
     "MP", // FILE_TYPE_MICROPYTHON
     "APP", // FILE_TYPE_APP
     "HEX", // FILE_TYPE_HEX
-    "BIN", // FILE_TYPE_OTHER
-    nullptr // FILE_TYPE_DISK_DRIVE
+    "BIN" // FILE_TYPE_OTHER
 };
 
 static const char *smallIcons[] = {
@@ -66,7 +64,6 @@ static const char *smallIcons[] = {
     "\u0092", // FILE_TYPE_APP
     "\x6a", // FILE_TYPE_HEX
     "\x6a", // FILE_TYPE_OTHER
-    "\u0089", // FILE_TYPE_DISK_DRIVE
 };
 
 static const char *largeIcons[] = {
@@ -80,7 +77,6 @@ static const char *largeIcons[] = {
     "\u008F", // FILE_TYPE_APP
     "\u0086", // FILE_TYPE_HEX
     "\u0086", // FILE_TYPE_OTHER
-    "\u008E", // FILE_TYPE_DISK_DRIVE
 };
 
 static const char *rootDirectoryIcons[] = {
@@ -127,6 +123,5 @@ const char *getFileTypeLargeIcon(FileType fileType) {
 const char *getRootDirectoryIcon(RootDirectoryType fileType) {
     return rootDirectoryIcons[fileType];
 }
-
 
 } // eez

@@ -447,10 +447,6 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
 
     g_focusEditValue = Value();
 
-    for (int i = 0; i < NUM_SLOTS; i++) {
-        psu::channel_dispatcher::animatePageAppearance(i, previousPageId, activePageId);
-    }
-
     if (previousPageId == activePageId) {
     } else if (previousPageId == PAGE_ID_NONE) {
         if (activePageId == PAGE_ID_WELCOME) {
@@ -931,7 +927,6 @@ DialogActionResult PsuAppContext::dialogAction(uint32_t timeoutMs, const char *&
     return isExternalPageOnStack() ? DIALOG_ACTION_RESULT_TIMEOUT : DIALOG_ACTION_RESULT_EXIT;
 }
 
-
 void PsuAppContext::dialogResetDataItemValues() {
     for (uint32_t i = 0; i < MAX_NUM_EXTERNAL_DATA_ITEM_VALUES; i++) {
         g_externalDataItemValues[i].value = Value();
@@ -1136,7 +1131,6 @@ bool showSetupWizardQuestion() {
         g_skipDateTimeSetup = persist_conf::devConf.skipDateTimeSetup;
         g_skipEthernetSetup = persist_conf::devConf.skipEthernetSetup;
     }
-
 
 #if defined(EEZ_PLATFORM_STM32)
 
@@ -1437,7 +1431,6 @@ void pushSelectFromEnumPage(
 ) {
 	SelectFromEnumPage::pushSelectFromEnumPage(appContext, g_enumDefinitions[enumDefinition], currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
 }
-
 
 void showMainPage() {
     showPage(PAGE_ID_MAIN);
@@ -1811,13 +1804,7 @@ Page *getPageFromIdHook(int pageId) {
 	case PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS:
 		page = function_generator::g_pFunctionGeneratorSelectChannelsPage;
 		break;
-	default :
-        for (int i = 0; i < NUM_SLOTS; i++) {
-            page = psu::channel_dispatcher::getPageFromId(i, pageId);
-            if (page) {
-                break;
-            }
-        }
+	default:
         break;
     }
 

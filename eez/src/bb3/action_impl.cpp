@@ -32,8 +32,6 @@
 #include <bb3/hmi.h>
 #include <bb3/usb.h>
 
-#include <bb3/fs_driver.h>
-
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
 #include <bb3/psu/event_queue.h>
@@ -199,11 +197,6 @@ void action_show_slot_settings() {
 
 void action_edit_calibration_password() {
     editCalibrationPassword();
-}
-
-void onChannelCopyDestinationSelected(uint16_t value) {
-    popPage();
-    channel_dispatcher::copyTo(hmi::g_selectedSlotIndex, value);
 }
 
 void action_set() {
@@ -597,12 +590,6 @@ void action_ntp_edit_server() {
     ((SysSettingsDateTimePage *)getActivePage())->editNtpServer();
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
-void action_simulator_load() {
-    // the load of the power channels is simulated by the modules
-}
-#endif
-
 void themesEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET_VALUE) {
@@ -939,38 +926,6 @@ void action_select_usb_device_class() {
     };
 
 	pushSelectFromEnumPage(ENUM_DEFINITION_USB_DEVICE_CLASS, g_usbDeviceClass, isUsbDeviceClassDisabled, onSetUsbDeviceClass);
-}
-
-void action_select_mass_storage_device() {
-	auto onSelectMassStorageDevice = [] (uint16_t value) {
-	    popPage();
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_SELECT_USB_MASS_STORAGE_DEVICE, value);
-	};
-
-	auto massStorageDeviceEnumDefinition = [] (DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-		int massStorageDevice = fs_driver::getDiskDriveIndex(widgetCursor.cursor, true);
-		if (massStorageDevice >= 0) {
-			if (operation == DATA_OPERATION_GET_VALUE) {
-				value = (uint8_t)massStorageDevice;
-			} else if (operation == DATA_OPERATION_GET_LABEL) {
-				value = Value(massStorageDevice, VALUE_TYPE_MASS_STORAGE_DEVICE_LABEL);
-			}
-		}
-	};
-
-	auto massStorageDeviceIsDisabledCallback = [] (uint16_t massStorageDevice) {
-		if (massStorageDevice == g_selectedMassStorageDevice) {
-			return false;
-		}
-
-		if (massStorageDevice == 0) {
-			return !sd_card::isMounted(nullptr, nullptr);
-		} else {
-			return !fs_driver::isDriverLinked(massStorageDevice - 1);
-		}
-	};
-
-	pushSelectFromEnumPage(massStorageDeviceEnumDefinition, g_selectedMassStorageDevice, massStorageDeviceIsDisabledCallback, onSelectMassStorageDevice, false, true);
 }
 
 void action_show_display_test_page() {

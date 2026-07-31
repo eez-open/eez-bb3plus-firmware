@@ -1321,9 +1321,6 @@ void uploadFile() {
 bool Parameters::isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
-    if (getResourceMinPeriod(channelAddress, resourceIndex) > period) {
-        return false;
-    }
 
 	if (isDlogItemEnabled(channelAddress, resourceIndex)) {
 		return true;
@@ -1331,18 +1328,6 @@ bool Parameters::isDlogItemAvailable(ChannelAddress channelAddress, int resource
 
 	if (numDlogItems >= MAX_NUM_OF_Y_AXES) {
 		return false;
-	}
-
-	// If period is less then PERIOD_MIN (in which case, logging is controlled by the module)
-	// then do not allow logging from different modules.
-	if (period < PERIOD_MIN) {
-		if (!channel_dispatcher::isDlogPeriodAllowed(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, period)) {
-			return false;
-		}
-
-		if (numDlogItems > 0 && dlogItems[0].slotIndex != slotIndex) {
-			return false;
-		}
 	}
 
 	return true;
@@ -1495,37 +1480,8 @@ bool Parameters::findDlogItemIndex(ChannelAddress channelAddress, DlogResourceTy
 	return false;
 }
 
-float Parameters::getResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	float minPeriod = channel_dispatcher::getDlogResourceMinPeriod(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-	if (isNaN(minPeriod)) {
-		return PERIOD_MIN;
-	}
-	return minPeriod;
-}
-
-unsigned Parameters::setPeriod(float value) {
+void Parameters::setPeriod(float value) {
 	period = value;
-
-	int numDisabled = 0;
-
-	for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-		int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
-		for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-			int numResources = channel_dispatcher::getNumDlogResources(ChannelAddress{slotIndex, subchannelIndex});
-			for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-				if (isDlogItemEnabled(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
-					if (!isDlogItemAvailable(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)) {
-						enableDlogItem(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex, false);
-						numDisabled++;
-					}
-				}
-			}
-		}
-	}
-
-	return numDisabled;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1535,15 +1491,12 @@ public:
     static Parameters g_parameters;
     static const int ITEMS_PER_PAGE = 6;
     static int g_scrollPosition;
-	static float g_minPeriod;
 
     void pageAlloc() {
         g_numDlogResources = countDlogResources();
 
         memcpy(&g_parameters, &dlog_record::g_recordingParameters, sizeof(Parameters));
         memcpy(&g_parametersOrig, &dlog_record::g_recordingParameters, sizeof(Parameters));
-
-		g_minPeriod = getMinPeriod();
     }
 
     int getDirty() {
@@ -1559,8 +1512,6 @@ public:
     void start() {
         char filePath[MAX_PATH_LENGTH + 1];
 
-        int slotIndex = getModuleLocalRecordingSlotIndex();
-
         int n;
 
         if (isStringEmpty(DlogParamsPage::g_parameters.filePath)) {
@@ -1568,78 +1519,37 @@ public:
             datetime::getDateTime(year, month, day, hour, minute, second);
 
             if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24) {
-                if (slotIndex != -1) {
-                    n = snprintf(filePath, sizeof(filePath), "%d:%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                        slotIndex + 1,
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)day, (int)month, (int)year,
-                        (int)hour, (int)minute, (int)second);
-                } else {
-                    n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)day, (int)month, (int)year,
-                        (int)hour, (int)minute, (int)second);
-                }
+                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
+                    RECORDINGS_DIR,
+                    DlogParamsPage::g_parameters.filePath,
+                    (int)day, (int)month, (int)year,
+                    (int)hour, (int)minute, (int)second);
             } else if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
-                if (slotIndex != -1) {
-                    n = snprintf(filePath, sizeof(filePath), "%d:%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                        slotIndex + 1,
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)month, (int)day, (int)year,
-                        (int)hour, (int)minute, (int)second);
-                } else {
-                    n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)month, (int)day, (int)year,
-                        (int)hour, (int)minute, (int)second);
-                }
+                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
+                    RECORDINGS_DIR,
+                    DlogParamsPage::g_parameters.filePath,
+                    (int)month, (int)day, (int)year,
+                    (int)hour, (int)minute, (int)second);
             } else if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12) {
                 bool am;
                 datetime::convertTime24to12(hour, am);
-                if (slotIndex != -1) {
-                    n = snprintf(filePath, sizeof(filePath), "%d:%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                        slotIndex + 1,
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)day, (int)month, (int)year,
-                        (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-                } else {
-                    n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)day, (int)month, (int)year,
-                        (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-                }
+                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
+                    RECORDINGS_DIR,
+                    DlogParamsPage::g_parameters.filePath,
+                    (int)day, (int)month, (int)year,
+                    (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
             } else {
 				// persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_12
                 bool am;
                 datetime::convertTime24to12(hour, am);
-                if (slotIndex != -1) {
-                    n = snprintf(filePath, sizeof(filePath), "%d:%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                        slotIndex + 1,
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)month, (int)day, (int)year,
-                        (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-                } else {
-                    n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                        RECORDINGS_DIR,
-                        DlogParamsPage::g_parameters.filePath,
-                        (int)month, (int)day, (int)year,
-                        (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-                }
+                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
+                    RECORDINGS_DIR,
+                    DlogParamsPage::g_parameters.filePath,
+                    (int)month, (int)day, (int)year,
+                    (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
             }
         } else {
-            int slotIndex = getModuleLocalRecordingSlotIndex();
-            if (slotIndex != -1) {
-                n = snprintf(filePath, sizeof(filePath), "%d:%s/%s.dlog", slotIndex + 1, RECORDINGS_DIR, DlogParamsPage::g_parameters.filePath);
-            } else {
-                n = snprintf(filePath, sizeof(filePath), "%s/%s.dlog", RECORDINGS_DIR, DlogParamsPage::g_parameters.filePath);
-            }
+            n = snprintf(filePath, sizeof(filePath), "%s/%s.dlog", RECORDINGS_DIR, DlogParamsPage::g_parameters.filePath);
         }
 
         if (n >= MAX_PATH_LENGTH + 1) {
@@ -1711,16 +1621,8 @@ public:
         return false;
     }
 
-	static float getResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex) {
-		return Parameters::getResourceMinPeriod(channelAddress, resourceIndex);
-	}
-
 	static void setPeriod(float value) {
-		g_parameters.period = value;
-		int numUnchecked = g_parameters.setPeriod(value);
-		if (numUnchecked > 0) {
-			psu::gui::g_psuAppContext.infoMessage("Some resources unchecked.");
-		}
+		g_parameters.setPeriod(value);
 	}
 
     static void editFileName() {
@@ -1730,21 +1632,6 @@ public:
     static void selectTriggerSource() {
         psu::gui::pushSelectFromEnumPage(ENUM_DEFINITION_TRIGGER_SOURCE, g_parameters.triggerSource, 0, onSelectTriggerSource);
     }
-
-    static bool isModuleLocalRecording() {
-        // TODO not supported for now
-        return false;
-    }
-
-	static int getModuleLocalRecordingSlotIndex() {
-		if (isModuleLocalRecording()) {
-			if (g_parameters.numDlogItems > 0) {
-				return g_parameters.dlogItems[0].slotIndex;
-			}
-		}
-		
-		return -1;
-	}
 
 private:
     static Parameters g_parametersOrig;
@@ -1771,27 +1658,12 @@ private:
         g_parameters.triggerSource = (trigger::Source)value;
     }
 
-	static float getMinPeriod() {
-		float minMinPeriod = PERIOD_MIN;
-		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
-			for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-				int numResources = channel_dispatcher::getNumDlogResources(ChannelAddress{slotIndex, subchannelIndex});
-				for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-					minMinPeriod = MIN(getResourceMinPeriod(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex), minMinPeriod);
-				}
-			}
-		}
-
-		return minMinPeriod;
-	}
 };
 
 Parameters DlogParamsPage::g_parameters;
 Parameters DlogParamsPage::g_parametersOrig;
 int DlogParamsPage::g_numDlogResources = -1;
 int DlogParamsPage::g_scrollPosition;
-float DlogParamsPage::g_minPeriod;
 
 static DlogParamsPage g_dlogParamsPage;
 
@@ -1833,59 +1705,18 @@ void data_dlog_toggle_state(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
-static EnumItem g_predefinedDlogPeriodsEnumDefinition[] = {
-    { 0, "2 KSPS (24-bit)", "2 KSPS" },
-    { 1, "4 KSPS (24-bit)", "4 KSPS" },
-    { 2, "8 KSPS (24-bit)", "8 KSPS" },
-    { 3, "16 KSPS (24-bit)", "16 KSPS" },
-    { 4, "32 KSPS (16-bit)", "32 KSPS" },
-    { 0, 0 }
-};
-
-float g_predefinedDlogPeriods[] = {
-    1.0f / 2000,
-    1.0f / 4000,
-    1.0f / 8000,
-    1.0f / 16000,
-    1.0f / 32000
-};
-
 void data_dlog_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = MakeValue(DlogParamsPage::g_parameters.period, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_SECOND;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(DlogParamsPage::g_minPeriod, UNIT_SECOND);
+        value = MakeValue(PERIOD_MIN, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
         value = MakeValue(MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::setPeriod(value.getFloat());
     }
-}
-
-void data_dlog_period_spec(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	data_dlog_period(operation, widgetCursor, value);
-    if (operation == DATA_OPERATION_GET) {
-        for (size_t i = 0; i < sizeof(g_predefinedDlogPeriods) / sizeof(float); i++) {
-            if (DlogParamsPage::g_parameters.period == g_predefinedDlogPeriods[i]) {
-                value = g_predefinedDlogPeriodsEnumDefinition[i].widgetLabel;
-            }
-        }
-    }
-}
-
-void data_dlog_period_has_predefined_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = DlogParamsPage::g_minPeriod < PERIOD_MIN;
-    }
-}
-
-void action_dlog_period_select_predefined_value() {
-	pushSelectFromEnumPage(g_predefinedDlogPeriodsEnumDefinition, 0, nullptr, [] (uint16_t value) {
-		popPage();
-		DlogParamsPage::setPeriod(g_predefinedDlogPeriods[value]);
-    }, true, false);
 }
 
 void data_dlog_duration(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1904,17 +1735,7 @@ void data_dlog_duration(DataOperationEnum operation, const WidgetCursor &widgetC
 
 void data_dlog_file_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        static char filePath[MAX_PATH_LENGTH + 1 + 12];
-
-        const char *fileName = *DlogParamsPage::g_parameters.filePath ? DlogParamsPage::g_parameters.filePath : "<time>";
-
-        int slotIndex = DlogParamsPage::getModuleLocalRecordingSlotIndex();
-        if (slotIndex != -1) {
-            snprintf(filePath, sizeof(filePath), "%d:%s", slotIndex + 1, fileName);
-			value = filePath;
-		} else {
-            value = fileName;
-        }
+        value = *DlogParamsPage::g_parameters.filePath ? DlogParamsPage::g_parameters.filePath : "<time>";
     }
 }
 
@@ -1992,11 +1813,7 @@ void data_dlog_item_is_checked(DataOperationEnum operation, const WidgetCursor &
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, subchannelIndex, resourceIndex)) {
             bool enabled = DlogParamsPage::g_parameters.isDlogItemEnabled(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex);
-            if (!enabled && (
-				DlogParamsPage::g_parameters.numDlogItems >= MAX_NUM_OF_Y_AXES || 
-				DlogParamsPage::getResourceMinPeriod(ChannelAddress{(uint8_t)slotIndex, (uint8_t)subchannelIndex}, resourceIndex)
-					> DlogParamsPage::g_parameters.period
-			)) {
+            if (!enabled && DlogParamsPage::g_parameters.numDlogItems >= MAX_NUM_OF_Y_AXES) {
                 value = 0;
             } else {
                 value = enabled;
@@ -2847,27 +2664,6 @@ void data_dlog_view_legend_view_option(DataOperationEnum operation, const Widget
 void data_dlog_view_show_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = (int)persist_conf::devConf.viewFlags.dlogViewShowLabels;
-    }
-}
-
-void data_dlog_preview_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static Overlay overlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        overlay.state = dlog_record::isExecuting() && (
-                dlog_record::isModuleLocalRecording() || dlog_record::isModuleControlledRecording()
-            ) ? 1 : 0;
-        
-        WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-        overlay.width = widgetCursor.widget->width;
-        overlay.height = widgetCursor.widget->height;
-        
-        overlay.x = widgetCursor.widget->x;
-        overlay.y = widgetCursor.widget->y;
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
     }
 }
 

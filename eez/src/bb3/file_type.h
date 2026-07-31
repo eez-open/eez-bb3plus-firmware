@@ -31,7 +31,6 @@ enum FileType {
     FILE_TYPE_APP,
     FILE_TYPE_HEX,
     FILE_TYPE_OTHER,
-    FILE_TYPE_DISK_DRIVE,
 };
 
 enum SortFilesOption {

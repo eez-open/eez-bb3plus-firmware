@@ -45,14 +45,9 @@ inline bool isExecuting() { return g_state == STATE_EXECUTING; }
 inline bool isTraceExecuting() { return g_state == STATE_EXECUTING && g_traceInitiated; }
 inline bool isInStateTransition() { return g_inStateTransition; }
 
-bool isModuleLocalRecording();
-bool isModuleControlledRecording();
-int getModuleLocalRecordingSlotIndex();
 bool isModuleAtSlotRecording(int slotIndex);
 double getCurrentTime();
 uint32_t getFileLength();
-void setFileLength(uint32_t fileLength);
-void setNumSamples(uint32_t numSamples);
 
 void setTriggerSource(trigger::Source source);
 

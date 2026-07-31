@@ -52,8 +52,6 @@
 #include <bb3/usb.h>
 #include <bb3/function_generator.h>
 
-#include <bb3/fs_driver.h>
-
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 #include <eez/gui/widgets/yt_graph.h>
@@ -106,8 +104,6 @@
 using namespace eez::psu;
 using namespace eez::psu::gui;
 
-static const char *RPROG_LABEL = "RP";
-
 namespace eez {
 namespace gui {
 
@@ -121,58 +117,12 @@ const EnumItem *g_enumDefinitions[] = {
 
 // the power channel enums (values of the module fields)
 
-EnumItem g_enumDefinition_CHANNEL_DISPLAY_VALUE[] = {
-    { 0, "Voltage (V)" },
-    { 1, "Current (A)" },
-    { 2, "Power (W)" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CHANNEL_DISPLAY_VALUE_SCALE[] = {
-    { 2, "Maximum" },
-    { 1, "Limit" },
-    { 0, "Auto" },
-    { 3, "Custom" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CHANNEL_TRIGGER_MODE[] = {
-    { TRIGGER_MODE_FIXED, "Fixed" },
-    { TRIGGER_MODE_LIST, "List" },
-    { TRIGGER_MODE_STEP, "Step" },
-    { TRIGGER_MODE_FUNCTION_GENERATOR, "Function generator" },
-    { 0, 0 } 
-};
-
 EnumItem g_enumDefinition_TRIGGER_SOURCE[] = {
     { trigger::SOURCE_BUS, "Bus" },
     { trigger::SOURCE_IMMEDIATE, "Immediate" },
     { trigger::SOURCE_MANUAL, "Manual" },
     { trigger::SOURCE_PIN1, "Pin1" },
     { trigger::SOURCE_PIN2, "Pin2" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CHANNEL_CURRENT_RANGE_SELECTION_MODE[] = {
-    { 0, "Best" },
-    { 1, "High (5A)" },
-    { 2, "Low (50mA)" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CHANNEL_CURRENT_RANGE[] = {
-    { 0, "High" },
-    { 1, "Low" },
-    { 2, "High*" },
-    { 3, "Low*" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CHANNEL_TRIGGER_ON_LIST_STOP[] = {
-    { TRIGGER_ON_LIST_STOP_OUTPUT_OFF, "Output OFF" },
-    { TRIGGER_ON_LIST_STOP_SET_TO_FIRST_STEP, "Set to first step" },
-    { TRIGGER_ON_LIST_STOP_SET_TO_LAST_STEP, "Set to last step" },
-    { TRIGGER_ON_LIST_STOP_STANDBY, "Standby" },
     { 0, 0 }
 };
 
@@ -349,19 +299,6 @@ EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
     { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, "Hidden" },
     { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT, "Float" },
     { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK, "Dock" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CALIBRATION_VALUE_TYPE_DUAL_RANGE[] = {
-    { 0, "Voltage" },
-    { 2, "Current [0 - 50 mA]" },
-    { 1, "Current [0 - 5 A]" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_CALIBRATION_VALUE_TYPE[] = {
-    { 0, "Voltage" },
-    { 1, "Current" },
     { 0, 0 }
 };
 
@@ -603,24 +540,6 @@ const char *SIZE_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_TIME_SECONDS_value(const Value &a, const Value &b) {
-    return a.getUInt32() == b.getUInt32();
-}
-
-void TIME_SECONDS_value_to_text(const Value &value, char *text, int count) {
-    uint32_t totalSeconds = (uint32_t)value.getFloat();
-    uint32_t hours = totalSeconds / 3600;
-    uint32_t totalMinutes = totalSeconds - hours * 3600;
-    uint32_t minutes = totalMinutes / 60;
-    uint32_t seconds = totalMinutes % 60;
-    snprintf(text, count - 1, "%02d:%02d:%02d", (int)hours, (int)minutes, (int)seconds);
-    text[count - 1] = 0;
-}
-
-const char *TIME_SECONDS_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_LESS_THEN_MIN_FLOAT_value(const Value &a, const Value &b) {
     return a.getUnit() == b.getUnit() && a.getFloat() == b.getFloat();
 }
@@ -686,18 +605,6 @@ void CHANNEL_SHORT_LABEL_WITHOUT_COLUMN_value_to_text(const Value &value, char *
 }
 
 const char *CHANNEL_SHORT_LABEL_WITHOUT_COLUMN_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_BOARD_INFO_LABEL_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void CHANNEL_BOARD_INFO_LABEL_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "CH%d board:", value.getInt() + 1);
-}
-
-const char *CHANNEL_BOARD_INFO_LABEL_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -782,18 +689,6 @@ void ON_TIME_COUNTER_value_to_text(const Value &value, char *text, int count) {
 }
 
 const char *ON_TIME_COUNTER_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_COUNTDOWN_value(const Value &a, const Value &b) {
-    return a.getUInt32() == b.getUInt32();
-}
-
-void COUNTDOWN_value_to_text(const Value &value, char *text, int count) {
-    printTime(value.getUInt32(), text, count);
-}
-
-const char *COUNTDOWN_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -1038,30 +933,6 @@ const char *FLOAT_LIST_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_CHANNEL_TITLE_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt() && a.getOptions() == b.getOptions();
-}
-
-void CHANNEL_TITLE_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "%s", power_channels::getLabelOrDefault(value.getInt()));
-}
-
-const char *CHANNEL_TITLE_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_SHORT_TITLE_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt() && a.getOptions() == b.getOptions();
-}
-
-void CHANNEL_SHORT_TITLE_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "#%d", value.getInt() + 1);
-}
-
-const char *CHANNEL_SHORT_TITLE_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
@@ -1071,23 +942,6 @@ void CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_to_text(const Value &value,
 }
 
 const char *CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_LONG_TITLE_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void CHANNEL_LONG_TITLE_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex, subchannelIndex;
-    power_channels::getChannelAddress(value.getInt(), slotIndex, subchannelIndex);
-    auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
-    snprintf(text, count, "%s: %dV/%dA, R%dB%d", power_channels::getLabelOrDefault(value.getInt()),
-        (int)floor(power_channels::getUMax(value.getInt())), (int)floor(power_channels::getIMax(value.getInt())),
-        (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
-}
-
-const char *CHANNEL_LONG_TITLE_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -1247,19 +1101,6 @@ const char *SLOT_INFO_WITH_FW_VER_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_SLOT_TITLE_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void SLOT_TITLE_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex = value.getInt() & 0xFF;
-    snprintf(text, count, "%s #%d", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
-}
-
-const char *SLOT_TITLE_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_SLOT_TITLE_DEF_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
@@ -1390,11 +1231,9 @@ bool compare_STORAGE_INFO_value(const Value &a, const Value &b) {
 }
 
 void STORAGE_INFO_value_to_text(const Value &value, char *text, int count) {
-    int diskDriveIndex = value.getUInt32() & 0xFFFF;
-
     uint64_t usedSpace;
     uint64_t freeSpace;
-    if (sd_card::getInfo(diskDriveIndex, usedSpace, freeSpace, true)) { // "true" means get storage info from cache
+    if (sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
         auto totalSpace = usedSpace + freeSpace;
 
         formatBytes(freeSpace, text, count -1);
@@ -1447,54 +1286,6 @@ const char *MODULE_SERIAL_INFO_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_CALIBRATION_VALUE_TYPE_INFO_value(const Value &a, const Value &b) {
-    return true;
-}
-
-void CALIBRATION_VALUE_TYPE_INFO_value_to_text(const Value &value, char *text, int count) {
-    // the calibration is done by the modules
-    *text = 0;
-}
-
-const char *CALIBRATION_VALUE_TYPE_INFO_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CALIBRATION_POINT_INFO_value(const Value &a, const Value &b) {
-    return a.getUInt32() == b.getUInt32();
-}
-
-void CALIBRATION_POINT_INFO_value_to_text(const Value &value, char *text, int count) {
-    int currentPointIndex = value.getFirstInt16();
-    int numPoints = value.getSecondInt16();
-
-    if (currentPointIndex != -1) {
-        snprintf(text, count, "%d of %d", currentPointIndex + 1, numPoints);
-    } else {
-        if (numPoints == 1) {
-            stringCopy(text, count, "1 point");
-        } else {
-            snprintf(text, count, "%d points", numPoints);
-        }
-    }
-}
-
-const char *CALIBRATION_POINT_INFO_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_ZOOM_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void ZOOM_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "\u00B8 x%d", value.getInt());
-}
-
-const char *ZOOM_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_NUM_SELECTED_value(const Value &a, const Value &b) {
 	return a.getUInt32() == b.getUInt32();
 }
@@ -1516,36 +1307,6 @@ void CURRENT_DIRECTORY_TITLE_value_to_text(const Value &value, char *text, int c
 }
 
 const char *CURRENT_DIRECTORY_TITLE_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_MASS_STORAGE_DEVICE_LABEL_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void MASS_STORAGE_DEVICE_LABEL_value_to_text(const Value &value, char *text, int count) {
-	int massStorageDevice = value.getInt();
-	if (massStorageDevice == 0) {
-		stringCopy(text, count, "Master (0:)");
-	} else {
-		int slotIndex = massStorageDevice - 1;
-		snprintf(text, count, "%s (%d:)", channel_dispatcher::getLabelOrDefault(slotIndex), massStorageDevice);
-	}
-}
-
-const char *MASS_STORAGE_DEVICE_LABEL_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_OCP_TRIP_LEVEL_INFO_value(const Value &a, const Value &b) {
-    return a.getFloat() == b.getFloat();
-}
-
-void OCP_TRIP_LEVEL_INFO_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "Trip level = %g%% of Iset", value.getFloat());
-}
-
-const char *OCP_TRIP_LEVEL_INFO_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -1831,8 +1592,6 @@ void getProtectionDelayStepValues(StepValues *stepValues) {
 
 void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        // auto modulType = channel_dispatcher::getModuleType(hmi::g_selectedSlotIndex);
-        // value = modulType != MODULE_TYPE_DCP405 ? 1 : 0;
         value = 1;
     }
 }
@@ -1842,7 +1601,6 @@ void data_channel_firmware_version(DataOperationEnum operation, const WidgetCurs
         value = MakeFirmwareVersionValue(channel_dispatcher::getFirmwareMajorVersion(hmi::g_selectedSlotIndex), channel_dispatcher::getFirmwareMinorVersion(hmi::g_selectedSlotIndex));
     }
 }
-
 
 void data_sys_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -2000,11 +1758,7 @@ void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor
                 value = 1; // present
             }
         } else if (err == SCPI_ERROR_MISSING_MASS_MEDIA) {
-            if (fs_driver::getDiskDrivesNum() > 0) {
-                value = 6; // slot present
-            } else {
-                value = 2; // not present
-            }
+            value = 2; // not present
         } else if (err == SCPI_ERROR_MASS_MEDIA_NO_FILESYSTEM) {
         	value = 3; // no FAT
 		} else {
@@ -2012,7 +1766,6 @@ void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor
 		}
     }
 }
-
 
 void data_sys_info_fan_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -2688,7 +2441,6 @@ void data_trigger_initiate_all(DataOperationEnum operation, const WidgetCursor &
     }
 }
 
-
 void data_trigger_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = trigger::getState();
@@ -3010,26 +2762,6 @@ void data_sys_display_background_luminosity_step(DataOperationEnum operation, co
 }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-
-// the load of the power channels is simulated by the module (DCP405+ simulator)
-
-void data_simulator_load_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = 0;
-	}
-}
-
-void data_simulator_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_simulator_load_state2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = 0;
-    }
-}
-
-void data_simulator_load2(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
 
 #endif
 
@@ -3777,18 +3509,6 @@ void data_custom_bitmap(DataOperationEnum operation, const WidgetCursor &widgetC
         if (g_customLogo.pixels) {
             value = Value(&g_customLogo, VALUE_TYPE_POINTER);
         }
-    }
-}
-
-void data_has_multiple_disk_drives(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = fs_driver::getDiskDrivesNum(true) > 1;
-    }
-}
-
-void data_selected_mass_storage_device(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(g_selectedMassStorageDevice, VALUE_TYPE_MASS_STORAGE_DEVICE_LABEL);
     }
 }
 

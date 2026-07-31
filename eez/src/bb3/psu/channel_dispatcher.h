@@ -31,128 +31,64 @@ namespace psu {
 // psu::power_channels.
 namespace channel_dispatcher {
 
-uint8_t getChannelColor(ChannelAddress channelAddress);
-eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
-
 ////////////////////////////////////////////////////////////////////////////////
-// Implemented only by MIO168.
+// Channel values, output, source mode
 ////////////////////////////////////////////////////////////////////////////////
 
 bool getDigitalInputData(ChannelAddress channelAddress, uint8_t &data, int *err);
-#ifdef EEZ_PLATFORM_SIMULATOR
-bool setDigitalInputData(ChannelAddress channelAddress, uint8_t data, int *err);
-#endif
 bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err);
 bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err);
-bool getMeasureMode(ChannelAddress channelAddress, MeasureMode &mode, int *err);
-bool setMeasureMode(ChannelAddress channelAddress, MeasureMode mode, int *err);
-bool getMeasureCurrentRange(ChannelAddress channelAddress, uint8_t &range, int *err);
-bool setMeasureCurrentRange(ChannelAddress channelAddress, uint8_t range, int *err);
-bool getMeasureVoltageRange(ChannelAddress channelAddress, uint8_t &range, int *err);
-bool setMeasureVoltageRange(ChannelAddress channelAddress, uint8_t range, int *err);
-bool getCurrent(ChannelAddress channelAddress, float &value, int *err);
-bool setCurrent(ChannelAddress channelAddress, float value, int *err);
-void getCurrentStepValues(ChannelAddress channelAddress, StepValues *stepValues, bool calibrationMode);
-void setCurrentEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode);
-float getCurrentResolution(ChannelAddress channelAddress);
-float getCurrentMinValue(ChannelAddress channelAddress);
-float getCurrentMaxValue(ChannelAddress channelAddress);
 bool getMeasuredVoltage(ChannelAddress channelAddress, float &value, int *err);
 bool getMeasuredCurrent(ChannelAddress channelAddress, float &value, int *err);
-
-////////////////////////////////////////////////////////////////////////////////
-// Implemented only by MUX14D.
-////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-// Implemented only by PREL6.
-////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-// Implemented only by SMX46.
-////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-// Implemented in multiple modules. The specific modules are noted at the end of each declaration.
-////////////////////////////////////////////////////////////////////////////////
-
-bool outputEnable(ChannelAddress channelAddress, bool enable, int *err);  // DCM220, DCM224, DCP405 and MIO168
-int getNumFunctionGeneratorResources(ChannelAddress channelAddress); // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool getTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode &mode, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool setTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode mode, int *err);  // DCM220, DCM224, DCP405, MIO168 and SMX46
-bool routeOpen(ChannelList channelList, int *err);  // MUX14D, PREL6 and SMX46
-bool routeClose(ChannelList channelList, int *err);  // MUX14D, PREL6 and SMX46
-bool routeCloseExclusive(ChannelList channelList, int *err);  // MUX14D and PREL6
-bool getVoltage(ChannelAddress channelAddress, float &value, int *err);  // MIO168 and SMX46
-bool setVoltage(ChannelAddress channelAddress, float value, int *err);  // MIO168 and SMX46
-void getVoltageStepValues(ChannelAddress channelAddress, StepValues *stepValues, bool calibrationMode);  // MIO168 and SMX46
-void setVoltageEncoderMode(ChannelAddress channelAddress, EncoderMode encoderMode);  // MIO168 and SMX46
-float getVoltageResolution(ChannelAddress channelAddress);  // MIO168 and SMX46
-float getVoltageMinValue(ChannelAddress channelAddress);  // MIO168 and SMX46
-float getVoltageMaxValue(ChannelAddress channelAddress);  // MIO168 and SMX46
+float getVoltageMinValue(ChannelAddress channelAddress);
+float getVoltageMaxValue(ChannelAddress channelAddress);
+float getCurrentMinValue(ChannelAddress channelAddress);
+float getCurrentMaxValue(ChannelAddress channelAddress);
+bool outputEnable(ChannelAddress channelAddress, bool enable, int *err);
 bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err);
-bool isRouteOpen(ChannelAddress channelAddress, bool &isRouteOpen, int *err);
-const char *getChannelLabel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-const char *getChannelLabelOrDefault(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-const char *getDefaultChannelLabel(ChannelAddress channelAddress);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
-eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);  // DCM220, DCM224, DCP405, MIO168, MUX14D, PREL6 and SMX46
 
 ////////////////////////////////////////////////////////////////////////////////
-// Function generator resource info (not per-resource trigger mode - see getTriggerMode/
-// setTriggerMode above, which already forward to
-// getFunctionGeneratorResourceTriggerMode/setFunctionGeneratorResourceTriggerMode).
+// Function generator resources
 ////////////////////////////////////////////////////////////////////////////////
 
+int getNumFunctionGeneratorResources(ChannelAddress channelAddress);
+bool getTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode &mode, int *err);
+bool setTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode mode, int *err);
 void getFunctionGeneratorAmplitudeInfo(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues = nullptr);
 void getFunctionGeneratorFrequencyInfo(ChannelAddress channelAddress, int resourceIndex, float &min, float &max, StepValues *stepValues = nullptr);
 const char *getFunctionGeneratorResourceLabel(ChannelAddress channelAddress, int resourceIndex);
 FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress channelAddress, int resourceIndex);
 
 ////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-// Dlog resources (per subchannel) and dlog start/stop (per slot).
+// Dlog resources
 ////////////////////////////////////////////////////////////////////////////////
 
 int getNumDlogResources(ChannelAddress channelAddress);
 DlogResourceType getDlogResourceType(ChannelAddress channelAddress, int resourceIndex);
-dlog_file::DataType getDlogResourceDataType(ChannelAddress channelAddress, int resourceIndex);
-double getDlogResourceTransformOffset(ChannelAddress channelAddress, int resourceIndex);
-double getDlogResourceTransformScale(ChannelAddress channelAddress, int resourceIndex);
 const char *getDlogResourceLabel(ChannelAddress channelAddress, int resourceIndex);
-float getDlogResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex);
-bool isDlogPeriodAllowed(ChannelAddress channelAddress, int resourceIndex, float period);
-void onStartDlog(int slotIndex);
-void onStopDlog(int slotIndex);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Subchannel addressing/labels (per subchannel).
+// Subchannel addressing, labels and colors
 ////////////////////////////////////////////////////////////////////////////////
 
-size_t getChannelLabelMaxLength(ChannelAddress channelAddress);
 bool isValidSubchannelIndex(ChannelAddress channelAddress);
+size_t getChannelLabelMaxLength(ChannelAddress channelAddress);
+const char *getChannelLabel(ChannelAddress channelAddress);
+const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
+const char *getDefaultChannelLabel(ChannelAddress channelAddress);
 eez_err_t getChannelLabel(ChannelAddress channelAddress, const char *&label);
-eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color);
-bool getRelayCycles(ChannelAddress channelAddress, uint32_t &relayCycles, int *err);
+eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);
 size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin);
 const char *getDefaultChannelPinLabel(ChannelAddress channelAddress, int pin);
 eez_err_t getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label);
 eez_err_t setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length = -1);
-
-////////////////////////////////////////////////////////////////////////////////
-// Switch matrix (implemented only by SMX46; row/column index, not subchannel-addressed).
-////////////////////////////////////////////////////////////////////////////////
-
-bool getSwitchMatrixNumRows(int slotIndex, int &numRows, int *err);
-bool setSwitchMatrixRowLabel(int slotIndex, int rowIndex, const char *label, int *err);
-bool getSwitchMatrixRowLabel(int slotIndex, int rowIndex, char *label, size_t labelLength, int *err);
-bool getSwitchMatrixNumColumns(int slotIndex, int &numColumns, int *err);
-bool setSwitchMatrixColumnLabel(int slotIndex, int columnIndex, const char *label, int *err);
-bool getSwitchMatrixColumnLabel(int slotIndex, int columnIndex, char *label, size_t labelLength, int *err);
+uint8_t getChannelColor(ChannelAddress channelAddress);
+eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color);
+eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Slot-level (module) operations - no subchannel involved. These cover module
-// identity/lifecycle, GUI, profile, disk driver glue, and bootloader/transport
+// identity/lifecycle, GUI, profile, and bootloader/transport
 // plumbing that used to reach directly into g_slots[slotIndex] from outside
 // channel_dispatcher.
 ////////////////////////////////////////////////////////////////////////////////
@@ -176,10 +112,6 @@ void writeUnsavedData(int slotIndex);
 void onPowerDown(int slotIndex);
 void initChannels(int slotIndex);
 void resetConfiguration(int slotIndex);
-void onLowPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
-void onHighPriorityThreadMessage(int slotIndex, uint8_t type, uint32_t param);
-eez::gui::Page *getPageFromId(int slotIndex, int pageId);
-void animatePageAppearance(int slotIndex, int previousPageId, int activePageId);
 int getSlotView(int slotIndex);
 int getSlotSettingsPageId(int slotIndex);
 int getLabelsAndColorsPageId(int slotIndex);
@@ -197,12 +129,6 @@ void resetProfileToDefaults(int slotIndex, uint8_t *buffer);
 void getProfileParameters(int slotIndex, uint8_t *buffer);
 void setProfileParameters(int slotIndex, uint8_t *buffer, bool mismatch, int recallOptions);
 float getMaxTemperature(int slotIndex);
-bool measureTemperature(ChannelAddress channelAddress, float &temperature, int *err);
-int diskDriveInitialize(int slotIndex);
-int diskDriveStatus(int slotIndex);
-int diskDriveRead(int slotIndex, uint8_t *buff, uint32_t sector);
-int diskDriveWrite(int slotIndex, uint8_t *buff, uint32_t sector);
-int diskDriveIoctl(int slotIndex, uint8_t cmd, void *buff);
 const char *getLabelOrDefault(int slotIndex);
 const char *getDefaultLabel(int slotIndex);
 const char *getLabel(int slotIndex);
@@ -214,8 +140,6 @@ eez_err_t setColor(int slotIndex, uint8_t color);
 int getNumSubchannels(int slotIndex);
 int getSubchannelIndexFromRelativeChannelIndex(int slotIndex, int relativeChannelIndex);
 const char *getPinoutFile(int slotIndex);
-void copyTo(int slotIndex, int destSlotIndex);
-bool isCopyToAvailable(int slotIndex);
 
 bool writeProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer);
 bool readProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer);

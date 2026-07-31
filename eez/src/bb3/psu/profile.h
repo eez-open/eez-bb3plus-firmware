@@ -42,7 +42,6 @@ struct SlotParameters {
     uint32_t parameters[MAX_SLOT_PARAMETERS_SIZE  / 4];
 };
 
-
 /// Channel binary flags stored in profile.
 struct ProfileFlags {
     unsigned isValid: 1;
@@ -84,14 +83,6 @@ struct EncoderModes {
     unsigned visibleValueOffset: 3;
     unsigned xAxisOffset: 3;
     unsigned xAxisDiv: 3;
-
-    unsigned smx46Dac: 3;
-
-    unsigned mio168Nplc: 3;
-    unsigned mio168AinVoltage: 3;
-    unsigned mio168AinCurrent: 3;
-    unsigned mio168AoutVoltage: 3;
-    unsigned mio168AoutCurrent: 3;
 
     unsigned scrollBar: 3;    
 

@@ -29,7 +29,6 @@
 
 #include <bb3/firmware.h>
 #include <bb3/usb.h>
-#include <bb3/fs_driver.h>
 
 #include <bb3/psu/psu.h>
 
@@ -87,7 +86,7 @@ static File g_downloadFile;
 static uint32_t g_downloadedFileOffset;
 static char g_downloadFilePath[MAX_PATH_LENGTH + 1];
 
-static uint16_t g_getInfoVersion[1 + NUM_SLOTS];
+static uint16_t g_getInfoVersion;
 
 static uint32_t g_debounceTimeout;
 
@@ -106,7 +105,7 @@ void init() {
 #else
     g_sdCardIsPresent = false;
 #endif
-    stateTransition(!(usb::isMassStorageActive() && g_selectedMassStorageDevice == 0) && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
+    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
@@ -126,7 +125,7 @@ bool test() {
 void tick() {
 #if defined(EEZ_PLATFORM_STM32)
 	g_sdCardIsPresent = HAL_GPIO_ReadPin(SD_DETECT_GPIO_Port, SD_DETECT_Pin) == GPIO_PIN_RESET ? 1 : 0;
-    stateTransition(!(usb::isMassStorageActive() && g_selectedMassStorageDevice == 0) && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
+    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
     testTimeoutEvent(g_debounceTimeout, EVENT_DEBOUNCE_TIMEOUT);
 #endif
 }
@@ -139,7 +138,7 @@ void onSdDetectInterrupt() {
 
 void onSdDetectInterruptHandler() {
     g_sdCardIsPresent = HAL_GPIO_ReadPin(SD_DETECT_GPIO_Port, SD_DETECT_Pin) == GPIO_PIN_RESET ? 1 : 0;
-    stateTransition(!(usb::isMassStorageActive() && g_selectedMassStorageDevice == 0) && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
+    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
 }
 #endif
 
@@ -172,10 +171,6 @@ bool isMounted(const char *filePath, int *err) {
         }
         return false;
     } else {
-        if (fs_driver::isDriverLinked(diskDriveIndex - 1)) {
-            return true;
-        }
-
         if (err != nullptr) {
             *err = SCPI_ERROR_MISSING_MASS_MEDIA;
         }
@@ -638,23 +633,23 @@ bool getTime(const char *filePath, uint8_t &hour, uint8_t &minute, uint8_t &seco
     return true;
 }
 
-uint16_t getInfoVersion(int diskDriveIndex) {
-	return g_getInfoVersion[diskDriveIndex];
+uint16_t getInfoVersion() {
+	return g_getInfoVersion;
 }
 
-bool getInfo(int diskDriveIndex, uint64_t &usedSpace, uint64_t &freeSpace, bool fromCache) {
-    static bool g_result[1 + NUM_SLOTS];
-    static uint64_t g_usedSpace[1 + NUM_SLOTS];
-    static uint64_t g_freeSpace[1 + NUM_SLOTS];
+bool getInfo(uint64_t &usedSpace, uint64_t &freeSpace, bool fromCache) {
+    static bool g_result;
+    static uint64_t g_usedSpace;
+    static uint64_t g_freeSpace;
 
-    if (!g_result[diskDriveIndex] || !fromCache) {
-        g_result[diskDriveIndex] = SD.getInfo(diskDriveIndex, g_usedSpace[diskDriveIndex], g_freeSpace[diskDriveIndex]);
-        ++g_getInfoVersion[diskDriveIndex];
+    if (!g_result || !fromCache) {
+        g_result = SD.getInfo(0, g_usedSpace, g_freeSpace);
+        ++g_getInfoVersion;
     }
 
-    usedSpace = g_usedSpace[diskDriveIndex];
-    freeSpace = g_freeSpace[diskDriveIndex];
-    return g_result[diskDriveIndex];
+    usedSpace = g_usedSpace;
+    freeSpace = g_freeSpace;
+    return g_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1004,7 +999,6 @@ bool match(BufferedFileRead &file, float &result) {
     }
 }
 
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void setState(State state) {
@@ -1017,7 +1011,7 @@ static void setState(State state) {
 
             uint64_t usedSpace;
             uint64_t freeSpace;
-            getInfo(0, usedSpace, freeSpace, false); // "false" means **do not** get storage info from cache
+            getInfo(usedSpace, freeSpace, false); // "false" means **do not** get storage info from cache
 
             if (g_isBooted) {
                 profile::onAfterSdCardMounted();

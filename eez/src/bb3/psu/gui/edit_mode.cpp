@@ -410,14 +410,6 @@ EncoderMode g_visibleValueOffsetEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_xAxisOffsetEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_xAxisDivEncoderMode = ENCODER_MODE_AUTO;
 
-EncoderMode g_smx46DacEncoderMode = ENCODER_MODE_AUTO;
-
-EncoderMode g_mio168NplcEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_mio168AinVoltageEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_mio168AinCurrentEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_mio168AoutVoltageEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_mio168AoutCurrentEncoderMode = ENCODER_MODE_AUTO;
-
 EncoderMode g_scrollBarEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_functionGeneratorFrequencyEncoderMode = ENCODER_MODE_AUTO;
@@ -512,14 +504,6 @@ void getProfileParameters(profile::Parameters &parameters) {
     parameters.encoderModes.xAxisOffset = g_xAxisOffsetEncoderMode;
     parameters.encoderModes.xAxisDiv = g_xAxisDivEncoderMode;
 
-    parameters.encoderModes.smx46Dac = g_smx46DacEncoderMode;
-
-    parameters.encoderModes.mio168Nplc = g_mio168NplcEncoderMode;
-    parameters.encoderModes.mio168AinVoltage = g_mio168AinVoltageEncoderMode;
-    parameters.encoderModes.mio168AinCurrent = g_mio168AinCurrentEncoderMode;
-    parameters.encoderModes.mio168AoutVoltage = g_mio168AoutVoltageEncoderMode;
-    parameters.encoderModes.mio168AoutCurrent = g_mio168AoutCurrentEncoderMode;
-
     parameters.encoderModes.scrollBar = g_scrollBarEncoderMode;
 
     parameters.encoderModes.functionGeneratorFrequency = g_functionGeneratorFrequencyEncoderMode;
@@ -556,14 +540,6 @@ void setProfileParameters(const profile::Parameters &parameters) {
     g_visibleValueOffsetEncoderMode = (EncoderMode)parameters.encoderModes.visibleValueOffset;
     g_xAxisOffsetEncoderMode = (EncoderMode)parameters.encoderModes.xAxisOffset;
     g_xAxisDivEncoderMode = (EncoderMode)parameters.encoderModes.xAxisDiv;
-
-    g_smx46DacEncoderMode = (EncoderMode)parameters.encoderModes.smx46Dac;
-
-    g_mio168NplcEncoderMode = (EncoderMode)parameters.encoderModes.mio168Nplc;
-    g_mio168AinVoltageEncoderMode = (EncoderMode)parameters.encoderModes.mio168AinVoltage;
-    g_mio168AinCurrentEncoderMode = (EncoderMode)parameters.encoderModes.mio168AinCurrent;
-    g_mio168AoutVoltageEncoderMode = (EncoderMode)parameters.encoderModes.mio168AoutVoltage;
-    g_mio168AoutCurrentEncoderMode = (EncoderMode)parameters.encoderModes.mio168AoutCurrent;
 
     g_scrollBarEncoderMode = (EncoderMode)parameters.encoderModes.scrollBar;
 
@@ -603,14 +579,6 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
     if (parameters.encoderModes.visibleValueOffset) WRITE_PROPERTY("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
     if (parameters.encoderModes.xAxisOffset) WRITE_PROPERTY("xAxisOffset", parameters.encoderModes.xAxisOffset);
     if (parameters.encoderModes.xAxisDiv) WRITE_PROPERTY("xAxisDiv", parameters.encoderModes.xAxisDiv);
-
-    if (parameters.encoderModes.smx46Dac) WRITE_PROPERTY("smx46Dac", parameters.encoderModes.smx46Dac);
-
-    if (parameters.encoderModes.mio168Nplc) WRITE_PROPERTY("mio168Nplc", parameters.encoderModes.mio168Nplc);
-    if (parameters.encoderModes.mio168AinVoltage) WRITE_PROPERTY("mio168AinVoltage", parameters.encoderModes.mio168AinVoltage);
-    if (parameters.encoderModes.mio168AinCurrent) WRITE_PROPERTY("mio168AinCurrent", parameters.encoderModes.mio168AinCurrent);
-    if (parameters.encoderModes.mio168AoutVoltage) WRITE_PROPERTY("mio168AoutVoltage", parameters.encoderModes.mio168AoutVoltage);
-    if (parameters.encoderModes.mio168AoutCurrent) WRITE_PROPERTY("mio168AoutCurrent", parameters.encoderModes.mio168AoutCurrent);
 
     if (parameters.encoderModes.scrollBar) WRITE_PROPERTY("scrollBar", parameters.encoderModes.scrollBar);
 
@@ -654,14 +622,6 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
     READ_FLAG("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
     READ_FLAG("xAxisOffset", parameters.encoderModes.xAxisOffset);
     READ_FLAG("xAxisDiv", parameters.encoderModes.xAxisDiv);
-
-    READ_FLAG("smx46Dac", parameters.encoderModes.smx46Dac);
-
-    READ_FLAG("mio168Nplc", parameters.encoderModes.mio168Nplc);
-    READ_FLAG("mio168AinVoltage", parameters.encoderModes.mio168AinVoltage);
-    READ_FLAG("mio168AinCurrent", parameters.encoderModes.mio168AinCurrent);
-    READ_FLAG("mio168AoutVoltage", parameters.encoderModes.mio168AoutVoltage);
-    READ_FLAG("mio168AoutCurrent", parameters.encoderModes.mio168AoutCurrent);
 
     READ_FLAG("scrollBar", parameters.encoderModes.scrollBar);
 

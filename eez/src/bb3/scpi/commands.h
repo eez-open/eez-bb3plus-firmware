@@ -75,7 +75,6 @@
     SCPI_COMMAND("INSTrument[:SELect]?", scpi_cmd_instrumentSelectQ) \
     SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
     SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
-    SCPI_COMMAND("MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_measureScalarTemperatureThermistorDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
     SCPI_COMMAND("MEMory:STATe:DELete", scpi_cmd_memoryStateDelete) \
@@ -116,15 +115,6 @@
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
     SCPI_COMMAND("OUTPut[:STATe]", scpi_cmd_outputState) \
     SCPI_COMMAND("OUTPut[:STATe]?", scpi_cmd_outputStateQ) \
-    SCPI_COMMAND("ROUTe:CLOSe", scpi_cmd_routeClose) \
-    SCPI_COMMAND("ROUTe:CLOSe:EXCLusive", scpi_cmd_routeCloseExclusive) \
-    SCPI_COMMAND("ROUTe:CLOSe?", scpi_cmd_routeCloseQ) \
-    SCPI_COMMAND("ROUTe:OPEN", scpi_cmd_routeOpen) \
-    SCPI_COMMAND("ROUTe:OPEN?", scpi_cmd_routeOpenQ) \
-    SCPI_COMMAND("ROUTe:LABel:ROW", scpi_cmd_routeLabelRow) \
-    SCPI_COMMAND("ROUTe:LABel:ROW?", scpi_cmd_routeLabelRowQ) \
-    SCPI_COMMAND("ROUTe:LABel:COLumn", scpi_cmd_routeLabelColumn) \
-    SCPI_COMMAND("ROUTe:LABel:COLumn?", scpi_cmd_routeLabelColumnQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
@@ -133,12 +123,6 @@
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation", scpi_cmd_scriptRecallConfirmation) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation?", scpi_cmd_scriptRecallConfirmationQ) \
-    SCPI_COMMAND("SENSe:FUNCtion[:ON]", scpi_cmd_senseFunctionOn) \
-    SCPI_COMMAND("SENSe:FUNCtion[:ON]?", scpi_cmd_senseFunctionOnQ) \
-    SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe", scpi_cmd_senseCurrentDcRange) \
-    SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe?", scpi_cmd_senseCurrentDcRangeQ) \
-    SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe", scpi_cmd_senseVoltageDcRange) \
-    SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe?", scpi_cmd_senseVoltageDcRangeQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
@@ -337,7 +321,6 @@
     SCPI_COMMAND("SYSTem:POWer:PROTection:TRIP", scpi_cmd_systemPowerProtectionTrip) \
     SCPI_COMMAND("SYSTem:POWer:PROTection:TRIP?", scpi_cmd_systemPowerProtectionTripQ) \
     SCPI_COMMAND("SYSTem:POWer?", scpi_cmd_systemPowerQ) \
-    SCPI_COMMAND("SYSTem:RELay:CYCLes?", scpi_cmd_systemRelayCyclesQ) \
     SCPI_COMMAND("SYSTem:REMote", scpi_cmd_systemRemote) \
     SCPI_COMMAND("SYSTem:REStart", scpi_cmd_systemRestart) \
     SCPI_COMMAND("SYSTem:RWLock", scpi_cmd_systemRwlock) \
@@ -397,7 +380,6 @@
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
-    SCPI_COMMAND("SIMUlator:DIGital:DATA[:BYTE]", scpi_cmd_simulatorDigitalDataByte) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
     SCPI_COMMAND("DEBUg", scpi_cmd_debug) \
     SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \
@@ -467,7 +449,6 @@
     SCPI_COMMAND("INSTrument[:SELect]?", scpi_cmd_instrumentSelectQ) \
     SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
     SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
-    SCPI_COMMAND("MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_measureScalarTemperatureThermistorDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
     SCPI_COMMAND("MEMory:STATe:DELete", scpi_cmd_memoryStateDelete) \
@@ -508,15 +489,6 @@
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
     SCPI_COMMAND("OUTPut[:STATe]", scpi_cmd_outputState) \
     SCPI_COMMAND("OUTPut[:STATe]?", scpi_cmd_outputStateQ) \
-    SCPI_COMMAND("ROUTe:CLOSe", scpi_cmd_routeClose) \
-    SCPI_COMMAND("ROUTe:CLOSe:EXCLusive", scpi_cmd_routeCloseExclusive) \
-    SCPI_COMMAND("ROUTe:CLOSe?", scpi_cmd_routeCloseQ) \
-    SCPI_COMMAND("ROUTe:OPEN", scpi_cmd_routeOpen) \
-    SCPI_COMMAND("ROUTe:OPEN?", scpi_cmd_routeOpenQ) \
-    SCPI_COMMAND("ROUTe:LABel:ROW", scpi_cmd_routeLabelRow) \
-    SCPI_COMMAND("ROUTe:LABel:ROW?", scpi_cmd_routeLabelRowQ) \
-    SCPI_COMMAND("ROUTe:LABel:COLumn", scpi_cmd_routeLabelColumn) \
-    SCPI_COMMAND("ROUTe:LABel:COLumn?", scpi_cmd_routeLabelColumnQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
@@ -525,12 +497,6 @@
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation", scpi_cmd_scriptRecallConfirmation) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation?", scpi_cmd_scriptRecallConfirmationQ) \
-    SCPI_COMMAND("SENSe:FUNCtion[:ON]", scpi_cmd_senseFunctionOn) \
-    SCPI_COMMAND("SENSe:FUNCtion[:ON]?", scpi_cmd_senseFunctionOnQ) \
-    SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe", scpi_cmd_senseCurrentDcRange) \
-    SCPI_COMMAND("SENSe:CURRent[:DC]:RANGe?", scpi_cmd_senseCurrentDcRangeQ) \
-    SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe", scpi_cmd_senseVoltageDcRange) \
-    SCPI_COMMAND("SENSe:VOLTage[:DC]:RANGe?", scpi_cmd_senseVoltageDcRangeQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
     SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
@@ -729,7 +695,6 @@
     SCPI_COMMAND("SYSTem:POWer:PROTection:TRIP", scpi_cmd_systemPowerProtectionTrip) \
     SCPI_COMMAND("SYSTem:POWer:PROTection:TRIP?", scpi_cmd_systemPowerProtectionTripQ) \
     SCPI_COMMAND("SYSTem:POWer?", scpi_cmd_systemPowerQ) \
-    SCPI_COMMAND("SYSTem:RELay:CYCLes?", scpi_cmd_systemRelayCyclesQ) \
     SCPI_COMMAND("SYSTem:REMote", scpi_cmd_systemRemote) \
     SCPI_COMMAND("SYSTem:REStart", scpi_cmd_systemRestart) \
     SCPI_COMMAND("SYSTem:RWLock", scpi_cmd_systemRwlock) \
@@ -789,7 +754,6 @@
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
-    SCPI_COMMAND("SIMUlator:DIGital:DATA[:BYTE]", scpi_cmd_simulatorDigitalDataByte) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
     SCPI_COMMAND("DEBUg", scpi_cmd_debug) \
     SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \

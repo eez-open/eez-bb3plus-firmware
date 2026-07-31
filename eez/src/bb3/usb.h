@@ -28,7 +28,6 @@ void tick();
 
 void selectUsbMode(int usbMode, int otgMode);
 void selectUsbDeviceClass(int usbDeviceClass);
-void selectMassStorageDevice(int massStorageDevice);
 
 bool isVirtualComPortActive();
 bool isMassStorageActive();
@@ -50,4 +49,3 @@ bool isOtgHostModeDetected();
 extern "C" int g_usbDeviceClass;
 extern "C" int g_usbMode;
 extern "C" int g_otgMode;
-extern "C" int g_selectedMassStorageDevice;

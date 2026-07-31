@@ -152,9 +152,6 @@ static uint32_t g_lastSavedBufferTickCount;
 
 dlog_file::Writer g_writer;
 
-static uint32_t g_fileLength;
-static uint32_t g_numSamples;
-
 static uint8_t *g_saveBuffer;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -245,10 +242,6 @@ bool getNextWriteBuffer(const uint8_t *&buffer, uint32_t &bufferSize, bool flush
 // returns true if there is more data to write
 void fileWrite(bool flush) {
     if (!flush && g_state != STATE_EXECUTING) {
-        return;
-    }
-
-    if (isModuleLocalRecording()) {
         return;
     }
 
@@ -373,14 +366,6 @@ static void log() {
         return;
     }
 
-    if (isModuleControlledRecording()) {
-        // data is logged by module
-        if (g_currentTime >= g_activeRecording.parameters.duration) {
-            stateTransition(EVENT_FINISH);
-        }
-        return;
-    }
-
     while (g_currentTime >= g_nextTime) {
         if (g_activeRecording.parameters.dataContainsSampleValidityBit) {
             g_writer.writeBit(1); // mark as valid sample
@@ -433,11 +418,9 @@ static int doStartImmediately() {
         return err;
     }
 
-    if (!isModuleLocalRecording()) {
-        err = fileOpen();
-        if (err != SCPI_RES_OK) {
-            return err;
-        }
+    err = fileOpen();
+    if (err != SCPI_RES_OK) {
+        return err;
     }
 
     g_countingStarted = false;
@@ -446,10 +429,6 @@ static int doStartImmediately() {
     g_lastSavedBufferIndex = 0;
 
     memcpy(&g_activeRecording.parameters, &g_recordingParameters, sizeof(dlog_view::Parameters));
-
-    //if (isModuleLocalRecording() || isModuleControlledRecording()) {
-    //    g_activeRecording.parameters.period = dlog_view::PERIOD_MIN;
-    //}
 
     g_activeRecording.size = 0;
 
@@ -471,9 +450,9 @@ static int doStartImmediately() {
             auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
             auto &yAxis = g_activeRecording.parameters.yAxes[dlogItemIndex];
 
-            yAxis.dataType = channel_dispatcher::getDlogResourceDataType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
-            yAxis.transformOffset = channel_dispatcher::getDlogResourceTransformOffset(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
-			yAxis.transformScale = channel_dispatcher::getDlogResourceTransformScale(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+            yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
+            yAxis.transformOffset = 0.0;
+            yAxis.transformScale = 1.0;
 
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
                 yAxis.unit = UNIT_VOLT;
@@ -536,14 +515,8 @@ static int doStartImmediately() {
     g_activeRecording.parameters.startTime = datetime::nowUtc();
     g_activeRecording.parameters.finalDuration = 0;
 
-    if (!isModuleLocalRecording()) {
-        g_writer.writeFileHeaderAndMetaFields(g_activeRecording.parameters);
-        fileWrite(true);
-    }
-
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        channel_dispatcher::onStartDlog(slotIndex);
-    }
+    g_writer.writeFileHeaderAndMetaFields(g_activeRecording.parameters);
+    fileWrite(true);
 
     g_activeRecording.dataOffset = g_writer.getDataOffset();
 
@@ -609,10 +582,8 @@ static void doFinish(bool afterError) {
     setState(STATE_IDLE);
 
     if (!afterError) {
-        if (!isModuleLocalRecording()) {        
-            flushData();
-            onSdCardFileChangeHook(g_recordingParameters.filePath);
-        }
+        flushData();
+        onSdCardFileChangeHook(g_recordingParameters.filePath);
     }
 
     // write final duration
@@ -638,32 +609,9 @@ static void doFinish(bool afterError) {
     g_file.close();
 
     resetFilePath();
-
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        channel_dispatcher::onStopDlog(slotIndex);
-    }
 }
-
 
 ////////////////////////////////////////////////////////////////////////////////
-
-bool isModuleLocalRecording() {
-    // TODO not supported for now
-    return false;
-}
-
-bool isModuleControlledRecording() {
-    return !g_traceInitiated && g_recordingParameters.period < dlog_view::PERIOD_MIN;
-}
-
-int getModuleLocalRecordingSlotIndex() {
-    if (isModuleLocalRecording()) {
-        if (g_recordingParameters.numDlogItems > 0) {
-            return g_recordingParameters.dlogItems[0].slotIndex;
-        }
-    }
-    return -1;
-}
 
 bool isModuleAtSlotRecording(int slotIndex) {
 	for (int i = 0; i < g_recordingParameters.numDlogItems; i++) {
@@ -675,19 +623,11 @@ bool isModuleAtSlotRecording(int slotIndex) {
 }
 
 double getCurrentTime() {
-    return isModuleLocalRecording() ? (g_numSamples - 1) * g_recordingParameters.period * 1.0 : g_currentTime;
+    return g_currentTime;
 }
 
 uint32_t getFileLength() {
-	return isModuleLocalRecording() ? g_fileLength : g_writer.getFileLength();
-}
-
-void setFileLength(uint32_t fileLength) {
-    g_fileLength = fileLength;
-}
-
-void setNumSamples(uint32_t numSamples) {
-    g_numSamples = numSamples;
+	return g_writer.getFileLength();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1018,11 +958,6 @@ void logInvalid() {
 }
 
 void logBookmark(const char *text, size_t textLen) {
-    if (isModuleLocalRecording()) {
-        // TODO report error
-        return;
-    }
-
     if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
         if (!g_bookmarksFileOpened) {
             char filePath[MAX_PATH_LENGTH];

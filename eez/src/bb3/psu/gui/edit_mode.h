@@ -111,14 +111,6 @@ extern EncoderMode g_visibleValueOffsetEncoderMode;
 extern EncoderMode g_xAxisOffsetEncoderMode;
 extern EncoderMode g_xAxisDivEncoderMode;
 
-extern EncoderMode g_smx46DacEncoderMode;
-
-extern EncoderMode g_mio168NplcEncoderMode;
-extern EncoderMode g_mio168AinVoltageEncoderMode;
-extern EncoderMode g_mio168AinCurrentEncoderMode;
-extern EncoderMode g_mio168AoutVoltageEncoderMode;
-extern EncoderMode g_mio168AoutCurrentEncoderMode;
-
 extern EncoderMode g_scrollBarEncoderMode;
 
 extern EncoderMode g_functionGeneratorFrequencyEncoderMode;

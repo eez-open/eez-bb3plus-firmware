@@ -242,9 +242,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
 #ifdef EEZ_PLATFORM_STM32
         test_sysmcu_bootloader();
 #endif
-    } else if (type >= PSU_MESSAGE_MODULE_SPECIFIC) {
-        int slotIndex = param & 0xff;
-        channel_dispatcher::onHighPriorityThreadMessage(slotIndex, type, param);
     }
 }
 

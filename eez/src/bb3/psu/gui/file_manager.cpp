@@ -28,7 +28,6 @@
 #include <bb3/system.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/memory.h>
-#include <bb3/fs_driver.h>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -71,18 +70,15 @@ static const size_t MAX_FILE_DESCRIPTION_LENGTH = 80;
 static State g_state;
 static uint32_t g_loadingStartTickCount;
 
-static int g_currentDiskDrive;
 static char g_currentDirectory[MAX_PATH_LENGTH + 1];
 
 static uint32_t g_currentDiskDriveTitleVersion;
-
-static bool g_showDiskDrives;
 
 struct FileItem {
     FileType type;
     const char *name;
     uint32_t size;
-    uint32_t dateTime; // if type is FILE_TYPE_DISK_DRIVE this field containes disk drive index
+    uint32_t dateTime;
     const char *description;
 };
 
@@ -115,13 +111,7 @@ bool makeAbsolutePath(const char *relativePath, char *dest) {
         return false;
     }
 
-	if (fs_driver::getDiskDrivesNum() > 1) {
-		dest[0] = '0' + g_currentDiskDrive;
-		dest[1] = ':';
-		stringCopy(dest + 2, MAX_PATH_LENGTH - 2, g_currentDirectory);
-	} else {
-		stringCopy(dest, MAX_PATH_LENGTH, g_currentDirectory);
-	}
+	stringCopy(dest, MAX_PATH_LENGTH, g_currentDirectory);
 
     if (relativePath) {
     	stringAppendString(dest, MAX_PATH_LENGTH, "/");
@@ -311,7 +301,6 @@ int compareFunc(const void *p1, const void *p2, SortFilesOption sortFilesOption)
     }
 } 
 
-
 int compareFunc(const void *p1, const void *p2) {
     int result = compareFunc(p1, p2, psu::persist_conf::devConf.sortFilesOption);
     if (result != 0) {
@@ -377,77 +366,25 @@ void doLoadDirectory() {
     int numFiles;
     int err;
 
-    if (g_showDiskDrives) {
-        int diskDrivesNum = fs_driver::getDiskDrivesNum();
-
-        for (int iterationIndex = 0; iterationIndex < diskDrivesNum; iterationIndex++) {
-			int diskDriveIndex = fs_driver::getDiskDriveIndex(iterationIndex);
-			Value value = Value(diskDriveIndex, VALUE_TYPE_MASS_STORAGE_DEVICE_LABEL);
-
-            char name[MAX_PATH_LENGTH + 1];
-            value.toText(name, sizeof(name));
-
-            size_t nameLen = strlen(name);
-            size_t nameLenWithPadding = 4 * ((nameLen + 1 + 3) / 4);
-
-            if (g_frontBufferPosition + sizeof(FileItem) > g_backBufferPosition - nameLenWithPadding) {
-                break;
-            }
-
-            auto fileItem = (FileItem *)g_frontBufferPosition;
-            g_frontBufferPosition += sizeof(FileItem);
-
-            fileItem->type = FILE_TYPE_DISK_DRIVE;
-
-            g_backBufferPosition -= nameLenWithPadding;
-            stringCopy((char *)g_backBufferPosition, nameLen + 1, name);
-            fileItem->name = (const char *)g_backBufferPosition;
-
-            fileItem->description = nullptr;
-            fileItem->size = 0;
-            fileItem->dateTime = diskDriveIndex;
-
-            g_filesCount++;
-        }
-
-        setFilesStartPosition(0);
+    static char g_loadDirectoryPath[MAX_PATH_LENGTH + 1];
+    if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && psu::sd_card::catalog(g_loadDirectoryPath, 0, catalogCallback, &numFiles, &err)) {
+        sort();
+        setFilesStartPosition(g_savedFilesStartPosition);
         g_state = STATE_READY;
     } else {
-        static char g_loadDirectoryPath[MAX_PATH_LENGTH + 1];
-        if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && psu::sd_card::catalog(g_loadDirectoryPath, 0, catalogCallback, &numFiles, &err)) {
-            sort();
-            setFilesStartPosition(g_savedFilesStartPosition);
-            g_state = STATE_READY;
-        } else {
-            g_state = STATE_NOT_PRESENT;
-        }
+        g_state = STATE_NOT_PRESENT;
     }
 }
 
 void onSdCardMountedChange() {
-    if (g_showDiskDrives) {
+    if (psu::sd_card::isMounted(nullptr, nullptr)) {
         g_state = STATE_STARTING;
     } else {
-        if (g_currentDiskDrive == 0) {
-            if (psu::sd_card::isMounted(nullptr, nullptr)) {
-                g_state = STATE_STARTING;
-            } else {
-                g_state = STATE_NOT_PRESENT;
-            }
-        } else {
-            if (fs_driver::isDriverLinked(g_currentDiskDrive - 1)) {
-                g_state = STATE_STARTING;
-            } else {
-                g_state = STATE_NOT_PRESENT;
-            }
-        }
+        g_state = STATE_NOT_PRESENT;
     }
 }
 
 ListViewOption getListViewOption() {
-    if (g_showDiskDrives) {
-        return LIST_VIEW_LARGE_ICONS;
-    }
     if (g_fileBrowserMode) {
         return LIST_VIEW_DETAILS;
     }
@@ -513,19 +450,7 @@ void setSortFilesOption(SortFilesOption sortFilesOption) {
 }
 
 void getCurrentDirectoryTitle(char *text, int count) {
-    if (g_showDiskDrives) {
-        stringCopy(text, count, "Mass Storage Devices");
-    } else {
-        const char *str = *g_currentDirectory == 0 ? "/<Root directory>" : g_currentDirectory;
-
-    	if (psu::sd_card::isMounted(nullptr, nullptr) && fs_driver::getDiskDrivesNum() == 1 && g_currentDiskDrive == 0) {
-            stringCopy(text, count, str);
-        } else {
-        	text[0] = '0' + g_currentDiskDrive;
-        	text[1] = ':';
-    		stringCopy(text + 2, count - 2, str);
-        }
-    }
+    stringCopy(text, count, *g_currentDirectory == 0 ? "/<Root directory>" : g_currentDirectory);
 }
 
 static FileItem *getFileItem(uint32_t fileIndex) {
@@ -557,15 +482,7 @@ State getState() {
 }
 
 static bool hasParent() {
-    if (g_showDiskDrives) {
-        return false;
-    }
-
-    if (!isRootDirectory()) {
-        return true;
-    }
-
-    return fs_driver::getDiskDrivesNum() > 1 || !psu::sd_card::isMounted(nullptr, nullptr) || g_currentDiskDrive != 0;
+    return !isRootDirectory();
 }
 
 bool isRootDirectory() {
@@ -588,9 +505,7 @@ static void goToParent() {
         return;
     }
 
-    if (isRootDirectory()) {
-        g_showDiskDrives = true;
-    } else {
+    if (!isRootDirectory()) {
         char *p = g_currentDirectory + strlen(g_currentDirectory);
 
         while (p != g_currentDirectory && *p != '/') {
@@ -742,14 +657,7 @@ void selectFile(uint32_t fileIndex) {
 
     if (fileIndex < g_filesCount) {
         auto fileItem = getFileItem(fileIndex);
-        if (fileItem && fileItem->type == FILE_TYPE_DISK_DRIVE) {
-            g_showDiskDrives = false;
-            g_currentDiskDrive = fileItem->dateTime;
-            *g_currentDirectory = 0;
-            g_filesStartPosition = 0;
-            loadDirectory();
-            animateLoadDirectory();
-        } else if (fileItem && fileItem->type == FILE_TYPE_DIRECTORY) {
+        if (fileItem && fileItem->type == FILE_TYPE_DIRECTORY) {
             if (2 + strlen(g_currentDirectory) + 1 + strlen(fileItem->name) <= MAX_PATH_LENGTH) {
                 stringAppendString(g_currentDirectory, MAX_PATH_LENGTH, "/");
                 stringAppendString(g_currentDirectory, MAX_PATH_LENGTH, fileItem->name);
@@ -1095,8 +1003,6 @@ void browseForFile(const char *title, const char *directory, FileType fileType, 
     g_fileBrowserNameFilter = nameFilter;
     g_fileBrowserOnFileSelected = onFileSelected;
 
-	g_showDiskDrives = false;
-	g_currentDiskDrive = 0;
     stringCopy(g_currentDirectory, sizeof(g_currentDirectory), directory);
     loadDirectory();
 
@@ -1143,7 +1049,7 @@ void newFile() {
 bool isStorageAlarm() {
     uint64_t usedSpace;
     uint64_t freeSpace;
-    if (psu::sd_card::getInfo(0, usedSpace, freeSpace, true)) { // "true" means get storage info from cache
+    if (psu::sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
         auto totalSpace = usedSpace + freeSpace;
         auto percent = (int)floor(100.0 * freeSpace / totalSpace);
         if (percent >= 10) {
@@ -1154,9 +1060,9 @@ bool isStorageAlarm() {
 }
 
 void getStorageInfo(Value& value) {
-    if (!g_fileBrowserMode && g_state == STATE_READY && !g_showDiskDrives) {
+    if (!g_fileBrowserMode && g_state == STATE_READY) {
         if (isStorageAlarm() || isRootDirectory()) {
-            value = Value(((uint32_t)psu::sd_card::getInfoVersion(g_currentDiskDrive) << 16) | g_currentDiskDrive, VALUE_TYPE_STORAGE_INFO);
+            value = Value((uint32_t)psu::sd_card::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
         } else {
             value = Value(g_filesCount, VALUE_TYPE_FOLDER_INFO);
         }
@@ -1273,7 +1179,6 @@ void data_file_manager_file_selected(DataOperationEnum operation, const WidgetCu
     }
 }
 
-
 void data_file_manager_open_file_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = isOpenFileEnabled();
@@ -1332,13 +1237,13 @@ void data_file_manager_storage_info(DataOperationEnum operation, const WidgetCur
 
 void data_file_manager_is_list_view_option_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = !g_showDiskDrives && (isRootDirectory() || isScriptsDirectory());
+        value = isRootDirectory() || isScriptsDirectory();
     }
 }
 
 void data_file_manager_is_sort_files_option_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = !g_showDiskDrives;
+        value = true;
     }
 }
 
@@ -1438,17 +1343,13 @@ void onSdCardFileChangeHook(const char *filePath1, const char *filePath2) {
 	char parentDirPath1[MAX_PATH_LENGTH + 1];
     getParentDir(filePath1, parentDirPath1);
 
-    int diskDrive = 0;
 	const char *dirPath = parentDirPath1;
-    
     if (parentDirPath1[0] >= '0' && parentDirPath1[0] <= '9' && parentDirPath1[1] == ':') {
-        diskDrive = parentDirPath1[0] - '0';
+        if (parentDirPath1[0] != '0') {
+            return;
+        }
 		dirPath += 2;
 	}
-
-    if (diskDrive != g_currentDiskDrive) {
-        return;
-    }
 
     if (strcmp(dirPath, g_currentDirectory) == 0) {
         loadDirectory();

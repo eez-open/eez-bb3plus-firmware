@@ -77,13 +77,6 @@ void Module::writeUnsavedData() {
 void Module::onPowerDown() {
 }
 
-gui::Page *Module::getPageFromId(int pageId) {
-    return nullptr;
-}
-
-void Module::animatePageAppearance(int previousPageId, int activePageId) {
-}
-
 int Module::getSlotView() {
     return PAGE_ID_SLOT_NOT_INSTALLED;
 }
@@ -94,12 +87,6 @@ int Module::getSlotSettingsPageId() {
 
 int Module::getLabelsAndColorsPageId() {
     return moduleType == MODULE_TYPE_NONE ? PAGE_ID_NONE : PAGE_ID_SLOT_LABELS_AND_COLORS;
-}
-
-void Module::onLowPriorityThreadMessage(uint8_t type, uint32_t param) {
-}
-
-void Module::onHighPriorityThreadMessage(uint8_t type, uint32_t param) {
 }
 
 void Module::resetProfileToDefaults(uint8_t *buffer) {
@@ -254,12 +241,6 @@ bool Module::getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) {
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR
-bool Module::setDigitalInputData(int subchannelIndex, uint8_t data, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;    
-}
 #endif
 
 bool Module::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
@@ -270,125 +251,6 @@ bool Module::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
 }
 
 bool Module::setSourceMode(int subchannelIndex, SourceMode mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getMeasureMode(int subchannelIndex, MeasureMode &mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setMeasureMode(int subchannelIndex, MeasureMode mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getMeasureCurrentRange(int subchannelIndex, uint8_t &range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setMeasureCurrentRange(int subchannelIndex, uint8_t range, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getMeasureVoltageRange(int subchannelIndex, uint8_t &range, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::setMeasureVoltageRange(int subchannelIndex, uint8_t range, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::isRouteOpen(int subchannelIndex, bool &isRouteOpen, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::routeOpen(ChannelList channelList, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::routeClose(ChannelList channelList, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::routeCloseExclusive(ChannelList channelList, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSwitchMatrixNumRows(int &numRows, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSwitchMatrixNumColumns(int &numColumns, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSwitchMatrixRowLabel(int subchannelIndex, const char *label, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSwitchMatrixRowLabel(int subchannelIndex, char *label, size_t labelLength, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSwitchMatrixColumnLabel(int subchannelIndex, const char *label, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getSwitchMatrixColumnLabel(int subchannelIndex, char *label, size_t labelLength, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getRelayCycles(int subchannelIndex, uint32_t &relayCycles, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
     }
@@ -409,44 +271,11 @@ bool Module::isOutputEnabled(int subchannelIndex, bool &enabled, int *err) {
     return false;
 }
 
-bool Module::getVoltage(int subchannelIndex, float &value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setVoltage(int subchannelIndex, float value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 bool Module::getMeasuredVoltage(int subchannelIndex, float &value, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
     }
     return false;
-}
-
-void Module::getVoltageStepValues(int subchannelIndex, StepValues *stepValues, bool calibrationMode) {
-    stepValues->values = nullptr;
-    stepValues->count = 0;
-    stepValues->unit = UNIT_VOLT;
-
-    stepValues->encoderSettings.accelerationEnabled = false;
-    stepValues->encoderSettings.range = 40.0f;
-    stepValues->encoderSettings.step = 0.005f;
-
-    stepValues->encoderSettings.mode = ENCODER_MODE_AUTO;
-}
-
-void Module::setVoltageEncoderMode(int subchannelIndex, EncoderMode encoderMode) {
-}
-
-float Module::getVoltageResolution(int subchannelIndex) {
-    return NAN;
 }
 
 float Module::getVoltageMinValue(int subchannelIndex) {
@@ -457,49 +286,11 @@ float Module::getVoltageMaxValue(int subchannelIndex) {
     return NAN;
 }
 
-bool Module::isConstantVoltageMode(int subchannelIndex) {
-    return false;
-}
-
-bool Module::getCurrent(int subchannelIndex, float &value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setCurrent(int subchannelIndex, float value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 bool Module::getMeasuredCurrent(int subchannelIndex, float &value, int *err) {
     if (err) {
         *err = SCPI_ERROR_HARDWARE_MISSING;
     }
     return false;
-}
-
-void Module::getCurrentStepValues(int subchannelIndex, StepValues *stepValues, bool calibrationMode, bool highRange) {
-    stepValues->values = nullptr;
-    stepValues->count = 0;
-    stepValues->unit = UNIT_AMPER;
-
-    stepValues->encoderSettings.accelerationEnabled = false;
-    stepValues->encoderSettings.range = 5.0f;
-    stepValues->encoderSettings.step = 0.0005f;
-    
-    stepValues->encoderSettings.mode = ENCODER_MODE_AUTO;
-}
-
-void Module::setCurrentEncoderMode(int subchannelIndex, EncoderMode encoderMode) {
-}
-
-
-float Module::getCurrentResolution(int subchannelIndex) {
-    return NAN;
 }
 
 float Module::getCurrentMinValue(int subchannelIndex) {
@@ -518,34 +309,8 @@ DlogResourceType Module::getDlogResourceType(int subchannelIndex, int resourceIn
     return DLOG_RESOURCE_TYPE_NONE;
 }
 
-dlog_file::DataType Module::getDlogResourceDataType(int subchannelIndex, int resourceIndex) {
-    return dlog_file::DATA_TYPE_FLOAT;
-}
-
-double Module::getDlogResourceTransformOffset(int subchannelIndex, int resourceIndex) {
-    return 0.0;
-}
-
-double Module::getDlogResourceTransformScale(int subchannelIndex, int resourceIndex) {
-    return 1.0;
-}
-
 const char *Module::getDlogResourceLabel(int subchannelIndex, int resourceIndex) {
     return "";
-}
-
-float Module::getDlogResourceMinPeriod(int subchannelIndex, int resourceIndex) {
-    return NAN;
-}
-
-bool Module::isDlogPeriodAllowed(int subchannelIndex, int resourceIndex, float period) {
-    return true;
-}
-
-void Module::onStartDlog() {
-}
-
-void Module::onStopDlog() {
 }
 
 int Module::getNumFunctionGeneratorResources(int subchannelIndex) {
@@ -584,42 +349,8 @@ void Module::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resource
 	max = 0;
 }
 
-int Module::diskDriveInitialize() {
-    return 1; // STA_NOINIT
-}
-
-int Module::diskDriveStatus() {
-    return 1; // STA_NOINIT
-}
-
-int Module::diskDriveRead(uint8_t *buff, uint32_t sector) {
-    return 1; // RES_ERROR
-}
-
-int Module::diskDriveWrite(uint8_t *buff, uint32_t sector) {
-    return 1; // RES_ERROR
-}
-
-int Module::diskDriveIoctl(uint8_t cmd, void *buff) {
-    return 1; // RES_ERROR
-}
-
 const char *Module::getPinoutFile() {
     return nullptr;
-}
-
-bool Module::measureTemperature(int subchannelIndex, float &temperature, int *err) {
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-}
-
-bool Module::isCopyToAvailable() {
-    return false;
-}
-
-void Module::copyTo(int slotIndex) {
 }
 
 float Module::getMaxTemperature() {
@@ -642,7 +373,6 @@ public:
 static NoneModule noneModule;
 
 Module *g_slots[NUM_SLOTS] = { &noneModule, &noneModule, &noneModule, &noneModule, &noneModule };
-
 
 ////////////////////////////////////////////////////////////////////////////////
 

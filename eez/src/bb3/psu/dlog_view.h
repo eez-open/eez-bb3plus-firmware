@@ -102,11 +102,9 @@ struct Parameters : public dlog_file::Parameters {
 
     trigger::Source triggerSource = trigger::SOURCE_IMMEDIATE;
 
-	static float getResourceMinPeriod(ChannelAddress channelAddress, int resourceIndex);
-
 	// returns the number of items that are disabled
 	// because period is below min. period
-	unsigned setPeriod(float value);
+	void setPeriod(float value);
 
 private:
     bool findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex);

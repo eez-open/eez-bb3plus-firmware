@@ -475,9 +475,16 @@ void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int r
         return;
     }
 
-    // TODO: get this from the metadata, these are DCP405 values
+    // the limit is the module field ch_u_func_freq_max or ch_i_func_freq_max
     min = 0.01f;
-    max = 200.0f;
+    max = 1000.0f;
+    int fieldIndex = findDibField(resourceIndex == 0 ? "ch_u_func_freq_max" : "ch_i_func_freq_max");
+    if (fieldIndex != -1) {
+        float fieldMax = getDibField(fieldIndex).toFloat();
+        if (fieldMax > min) {
+            max = fieldMax;
+        }
+    }
 
     if (stepValues) {
         static float values[] = { 0.01f, 0.1f, 1.0f, 10.0f };
@@ -487,8 +494,8 @@ void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int r
     }
 }
 
-// Queues output enable flags of the power channels that changed and the
-// custom fields set by setDibField.
+// *RST: the labels of the non-power channels are cleared, BB3P_FIELD_TAG_RESET
+// is sent to the module
 void GenericModule::resetConfiguration() {
     Module::resetConfiguration();
     for (unsigned i = 0; i < numChannels; i++) {

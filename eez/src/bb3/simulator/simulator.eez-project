@@ -70,50 +70,6 @@
         "native": true
       },
       {
-        "objID": "49e16f3f-7e06-0784-59ac-73e1a812c568",
-        "name": "simulator_load_state",
-        "description": "",
-        "type": "boolean",
-        "defaultValue": "1",
-        "usedIn": [
-          "simulator"
-        ],
-        "native": true
-      },
-      {
-        "objID": "3265a062-f6b2-0a58-0ba3-835831d9c8a7",
-        "name": "simulator_load_state2",
-        "description": "",
-        "type": "boolean",
-        "defaultValue": "0",
-        "usedIn": [
-          "simulator"
-        ],
-        "native": true
-      },
-      {
-        "objID": "b5131fba-83b0-289f-42da-c6dc8cf69991",
-        "name": "simulator_load",
-        "description": "10 ohm",
-        "type": "float",
-        "defaultValue": "0",
-        "usedIn": [
-          "simulator"
-        ],
-        "native": true
-      },
-      {
-        "objID": "074bd4cc-4ce1-99d0-65ee-1b4df52b37a9",
-        "name": "simulator_load2",
-        "description": "5 ohm",
-        "type": "float",
-        "defaultValue": "0",
-        "usedIn": [
-          "simulator"
-        ],
-        "native": true
-      },
-      {
         "objID": "3f746d8d-032c-3df6-f5f6-f27615a3665f",
         "name": "main_app_view",
         "type": "string",
@@ -233,19 +189,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "front_panel_select_slot3",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    },
-    {
-      "objID": "81269b72-9890-1a5b-24a5-407b7f304445",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "simulator_load",
       "implementationType": "native",
       "usedIn": [
         "simulator"
