@@ -74,6 +74,11 @@ typedef struct {
     // next frame
     bool dib_sync_ack_pending;
     uint32_t dib_sync_seq;
+
+    // custom field versions sent over this link and the next field sent
+    // round robin, see protocol.c
+    uint8_t field_versions[192];
+    uint16_t field_round_robin;
 } mio168_link_t;
 
 typedef struct {

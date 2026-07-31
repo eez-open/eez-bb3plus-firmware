@@ -4,6 +4,8 @@ set(PROJECT_NAME "dib-module-mio168plus")
 
 project(${PROJECT_NAME} C)
 
+set(CMAKE_C_STANDARD 11)
+
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 
 # Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
