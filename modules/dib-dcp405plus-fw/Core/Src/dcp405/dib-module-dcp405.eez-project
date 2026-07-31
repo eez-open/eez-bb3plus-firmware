@@ -783,6 +783,28 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false
+      },
+      {
+        "objID": "f89de635-4d46-4196-a4b4-fcff3cd35472",
+        "name": "ch_u_func_freq_max",
+        "description": "max. function generator frequency of the voltage (Hz)",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "dibField": "output",
+        "dibFieldUnit": "hertz"
+      },
+      {
+        "objID": "534fe846-8d3f-4966-80d7-ebabc4dae858",
+        "name": "ch_i_func_freq_max",
+        "description": "max. function generator frequency of the current (Hz)",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "dibField": "output",
+        "dibFieldUnit": "hertz"
       }
     ],
     "structures": [],

@@ -191,7 +191,7 @@ static void on_custom_field(uint16_t tag, int32_t i, float f) {
 }
 
 #define FIRST_FIELD_TAG BB3P_CUSTOM_FIELD_TAG_CH_U_SET
-#define LAST_FIELD_TAG BB3P_CUSTOM_FIELD_TAG_CH_CHANNEL_NUMBER
+#define LAST_FIELD_TAG BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQ_MAX
 #define NUM_FIELDS (LAST_FIELD_TAG - FIRST_FIELD_TAG + 1)
 
 _Static_assert(NUM_FIELDS <= sizeof(((dcp405_link_t *)0)->field_versions), "dcp405_link_t field_versions is too small");
@@ -262,6 +262,9 @@ static uint32_t get_custom_field(uint16_t tag) {
     case BB3P_CUSTOM_FIELD_TAG_CH_P_MON: f = ch.u_mon.avg * ch.i_mon.avg; break;
     case BB3P_CUSTOM_FIELD_TAG_CH_TEMPERATURE: f = ch.temperature; break;
     case BB3P_CUSTOM_FIELD_TAG_CH_I_MAX_LIMIT: f = ch_get_max_current_limit(); break;
+    // function generator frequency limit (BB3+ function generator page)
+    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_FREQ_MAX:
+    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQ_MAX: f = tr_get_frequency_max(); break;
     default:
         is_float = false;
         switch (tag) {

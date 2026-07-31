@@ -681,6 +681,10 @@ int tr_set_waveform(uint8_t resource, uint8_t waveform) {
     return 0;
 }
 
+float tr_get_frequency_max(void) {
+    return FUNCGEN_FREQUENCY_MAX;
+}
+
 int tr_set_frequency(uint8_t resource, float frequency) {
     if (!(frequency >= FUNCGEN_FREQUENCY_MIN - LIMIT_TOLERANCE && frequency <= FUNCGEN_FREQUENCY_MAX + LIMIT_TOLERANCE)) {
         return -222; // SCPI_ERROR_DATA_OUT_OF_RANGE

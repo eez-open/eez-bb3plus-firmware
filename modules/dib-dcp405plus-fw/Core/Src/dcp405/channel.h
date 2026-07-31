@@ -502,6 +502,8 @@ bool tr_is_running(void);
 // SCPI, return 0 or the SCPI error
 int tr_set_trigger_mode(uint8_t resource, uint8_t mode);
 int tr_set_waveform(uint8_t resource, uint8_t waveform);
+// max. function generator frequency (Hz)
+float tr_get_frequency_max(void);
 int tr_set_frequency(uint8_t resource, float frequency);
 int tr_set_phase_shift(uint8_t resource, float phase_shift);
 int tr_set_amplitude(uint8_t resource, float amplitude);
