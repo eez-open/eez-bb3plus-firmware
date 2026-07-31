@@ -36,6 +36,250 @@ namespace dib_generic {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+GenericModule *DibChannel::getModule() {
+    return (GenericModule *)g_slots[channelAddress.slotIndex];
+}
+
+static const char *getTypeLabel(DibChannelType channelType) {
+    switch (channelType) {
+    case DIB_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
+    case DIB_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";
+    case DIB_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
+    case DIB_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
+    case DIB_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
+    case DIB_CHANNEL_TYPE_RELAY: return "REL";
+    case DIB_CHANNEL_TYPE_ROUTE: return "RT";
+    case DIB_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
+    default: return "CH";
+    }
+}
+
+const char *DibChannel::getDefaultLabel() {
+    static char defaultLabel[CHANNEL_LABEL_MAX_LENGTH + 1];
+    if (typeCount > 1) {
+        snprintf(defaultLabel, sizeof(defaultLabel), "%s%d", getTypeLabel(channelType), typeIndex + 1);
+    } else {
+        snprintf(defaultLabel, sizeof(defaultLabel), "%s", getTypeLabel(channelType));
+    }
+    return defaultLabel;
+}
+
+const char *DibChannel::getDefaultPinLabel(int pin) {
+    static char defaultLabel[CHANNEL_LABEL_MAX_LENGTH + 1];
+    char channelLabel[CHANNEL_LABEL_MAX_LENGTH + 1];
+    snprintf(channelLabel, sizeof(channelLabel), "%s", getDefaultLabel());
+    snprintf(defaultLabel, sizeof(defaultLabel), "%s%d", channelLabel, pin);
+    return defaultLabel;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Function generator resources of the non-power channels (fields)
+
+static const char *g_funcgenFieldNames[1 + FieldFuncgenResource::NUM_PARAMETERS] = {
+    "trigger_mode",
+    "func_waveform",
+    "func_frequency",
+    "func_phase_shift",
+    "func_amplitude",
+    "func_offset",
+    "func_duty"
+};
+
+static int findField(GenericModule *module, const char *prefix, const char *name) {
+    char fieldName[64];
+    snprintf(fieldName, sizeof(fieldName), "%s_%s", prefix, name);
+    return module->findDibField(fieldName);
+}
+
+void FieldFuncgenResource::init(GenericModule *module, const char *prefix, const char *group) {
+    for (int i = 0; i < 1 + NUM_PARAMETERS; i++) {
+        fieldIndex[i] = findField(module, prefix, g_funcgenFieldNames[i]);
+    }
+    freqMaxFieldIndex = findField(module, prefix, "func_freq_max");
+    if (freqMaxFieldIndex == -1) {
+        freqMaxFieldIndex = findField(module, group, "func_freq_max");
+    }
+    ampMinFieldIndex = findField(module, prefix, "func_amp_min");
+    if (ampMinFieldIndex == -1) {
+        ampMinFieldIndex = findField(module, group, "func_amp_min");
+    }
+    ampMaxFieldIndex = findField(module, prefix, "func_amp_max");
+    if (ampMaxFieldIndex == -1) {
+        ampMaxFieldIndex = findField(module, group, "func_amp_max");
+    }
+}
+
+TriggerMode FieldFuncgenResource::getTriggerMode(GenericModule *module) {
+    if (fieldIndex[0] == -1) {
+        return TRIGGER_MODE_FIXED;
+    }
+    return (TriggerMode)module->getDibField(fieldIndex[0]).toInt32();
+}
+
+void FieldFuncgenResource::setTriggerMode(GenericModule *module, TriggerMode triggerMode) {
+    if (fieldIndex[0] != -1) {
+        module->setDibField(fieldIndex[0], Value((int)triggerMode, VALUE_TYPE_INT32));
+    }
+}
+
+void FieldFuncgenResource::getFrequencyInfo(GenericModule *module, float &min, float &max) {
+    min = 0.01f;
+    max = freqMaxFieldIndex != -1 ? module->getDibField(freqMaxFieldIndex).toFloat() : 1000.0f;
+    if (!(max > min)) {
+        max = 1000.0f;
+    }
+}
+
+void FieldFuncgenResource::getAmplitudeInfo(GenericModule *module, FunctionGeneratorResourceType resourceType, float &min, float &max) {
+    if (ampMinFieldIndex != -1 && ampMaxFieldIndex != -1) {
+        min = module->getDibField(ampMinFieldIndex).toFloat();
+        max = module->getDibField(ampMaxFieldIndex).toFloat();
+        if (max > min) {
+            return;
+        }
+    }
+    // digital: low (0) and high (1)
+    min = 0;
+    max = 1.0f;
+}
+
+static float getWaveformParameterValue(function_generator::WaveformParameters *waveformParameters, int parameterIndex);
+static void setWaveformParameterValue(function_generator::WaveformParameters *waveformParameters, int parameterIndex, float value);
+
+// The same as ModulePowerChannel::syncFunctionGeneratorParameters for one
+// resource.
+void FieldFuncgenResource::sync(GenericModule *module, ChannelAddress channelAddress, int resourceIndex) {
+    if (!exists()) {
+        return;
+    }
+
+    int triggerMode = (int)getTriggerMode(module);
+    if (triggerMode != triggerModeSeen) {
+        triggerModeSeen = triggerMode;
+        function_generator::onTriggerModeChanged(channelAddress, resourceIndex, (TriggerMode)triggerMode, nullptr);
+    }
+
+    auto waveformParameters = function_generator::getWaveformParameters(channelAddress, resourceIndex);
+    if (!waveformParameters) {
+        present = false;
+        return;
+    }
+
+    for (int parameterIndex = 0; parameterIndex < NUM_PARAMETERS; parameterIndex++) {
+        int index = fieldIndex[1 + parameterIndex];
+        if (index == -1) {
+            continue;
+        }
+
+        float moduleValue = module->getDibField(index).toFloat();
+
+        if (!present) {
+            setWaveformParameterValue(waveformParameters, parameterIndex, moduleValue);
+            parametersSent[parameterIndex] = moduleValue;
+            continue;
+        }
+
+        float localValue = getWaveformParameterValue(waveformParameters, parameterIndex);
+        if (localValue != parametersSent[parameterIndex]) {
+            parametersSent[parameterIndex] = localValue;
+            module->setDibField(index, Value(localValue, VALUE_TYPE_FLOAT));
+        } else if (moduleValue != parametersSent[parameterIndex]) {
+            parametersSent[parameterIndex] = moduleValue;
+            setWaveformParameterValue(waveformParameters, parameterIndex, moduleValue);
+        }
+    }
+
+    present = true;
+}
+
+void DigitalOutputChannel::findResources() {
+    GenericModule *module = getModule();
+    if (resourcesFound || !module->assets) {
+        return;
+    }
+    resourcesFound = true;
+    // the pins of the first digital output channel: dout1 .. dout8, of the
+    // others: dout<channel>_<pin>
+    char group[16];
+    if (typeIndex == 0) {
+        snprintf(group, sizeof(group), "dout");
+    } else {
+        snprintf(group, sizeof(group), "dout%d", typeIndex + 1);
+    }
+    for (int pin = 0; pin < NUM_DIGITAL_PINS; pin++) {
+        char prefix[24];
+        if (typeIndex == 0) {
+            snprintf(prefix, sizeof(prefix), "dout%d", pin + 1);
+        } else {
+            snprintf(prefix, sizeof(prefix), "dout%d_%d", typeIndex + 1, pin + 1);
+        }
+        resources[pin].init(module, prefix, group);
+        if (!resources[pin].exists()) {
+            break;
+        }
+        numResources = pin + 1;
+    }
+}
+
+int DigitalOutputChannel::getNumFuncgenResources() {
+    findResources();
+    return numResources;
+}
+
+FieldFuncgenResource *DigitalOutputChannel::getFuncgenResource(int resourceIndex) {
+    findResources();
+    return resourceIndex >= 0 && resourceIndex < numResources ? &resources[resourceIndex] : nullptr;
+}
+
+void DigitalOutputChannel::tick() {
+    findResources();
+    GenericModule *module = getModule();
+    if (!module->enabled) {
+        return;
+    }
+    for (int i = 0; i < numResources; i++) {
+        resources[i].sync(module, channelAddress, i);
+    }
+}
+
+void AnalogOutputChannel::findResource() {
+    GenericModule *module = getModule();
+    if (resourceFound || !module->assets) {
+        return;
+    }
+    resourceFound = true;
+    char prefix[16];
+    snprintf(prefix, sizeof(prefix), "aout%d", typeIndex + 1);
+    resource.init(module, prefix, "aout");
+    modeFieldIndex = findField(module, prefix, "mode");
+}
+
+int AnalogOutputChannel::getNumFuncgenResources() {
+    findResource();
+    return resource.exists() ? 1 : 0;
+}
+
+FieldFuncgenResource *AnalogOutputChannel::getFuncgenResource(int resourceIndex) {
+    findResource();
+    return resourceIndex == 0 && resource.exists() ? &resource : nullptr;
+}
+
+int AnalogOutputChannel::getModeFieldIndex() {
+    findResource();
+    return modeFieldIndex;
+}
+
+void AnalogOutputChannel::tick() {
+    findResource();
+    GenericModule *module = getModule();
+    if (!module->enabled) {
+        return;
+    }
+    resource.sync(module, channelAddress, 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static const char *g_settingFieldNames[power_channels::NUM_SETTINGS] = {
     "ch_u_set",
     "ch_i_set",
@@ -72,9 +316,6 @@ ModulePowerChannel::ModulePowerChannel(uint8_t slotIndex, uint8_t subchannelInde
     memset(&state, 0, sizeof(state));
 }
 
-GenericModule *ModulePowerChannel::getModule() {
-    return (GenericModule *)g_slots[channelAddress.slotIndex];
-}
 
 int ModulePowerChannel::getSettingFieldIndex(power_channels::Setting setting) {
     if (!settingFieldIndexFound) {

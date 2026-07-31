@@ -2516,6 +2516,33 @@
         "defaultValue": "0",
         "native": true,
         "name": "channel_lists_version"
+      },
+      {
+        "objID": "e15df2e7-1ad3-4e9b-8ecd-53ad74b35a56",
+        "id": 23,
+        "name": "slot_number",
+        "description": "number of the selected slot (1 .. 3), e.g. for the channel lists of the SCPI commands of the module GUI flows",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "9b20166c-0588-4136-b329-c98fb5f28a47",
+        "id": 24,
+        "name": "slot_channel_labels",
+        "description": "labels (or the default labels) of the channels of the module in the selected slot, by the subchannel index",
+        "type": "array:string",
+        "defaultValue": "[]",
+        "native": true
+      },
+      {
+        "objID": "b6175349-55d4-499e-b115-57782f937777",
+        "id": 25,
+        "name": "slot_pin_labels",
+        "description": "labels (or the default labels) of the pins of the digital channels of the module in the selected slot, index: subchannel index * 8 + pin - 1",
+        "type": "array:string",
+        "defaultValue": "[]",
+        "native": true
       }
     ],
     "structures": [

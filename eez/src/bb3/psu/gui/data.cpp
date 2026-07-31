@@ -17,6 +17,7 @@
 */
 
 #include <eez/conf-internal.h>
+#include <eez/flow/private.h>
 
 #include <eez/conf-internal.h>
 
@@ -3527,7 +3528,11 @@ void data_slot_title_max(DataOperationEnum operation, const WidgetCursor &widget
 
 void data_slot_title_settings(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE_SETTINGS);
+        // slot index and, in the upper bits, the power channel of the slot
+        // (-1 if none), see SLOT_TITLE_SETTINGS_value_to_text
+        int slotIndex = hmi::g_selectedSlotIndex;
+        int powerChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)slotIndex, 0 });
+        value = Value((int)(((unsigned)powerChannelIndex << 8) | (unsigned)slotIndex), VALUE_TYPE_SLOT_TITLE_SETTINGS);
     }
 }
 
@@ -4973,6 +4978,66 @@ void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &w
     } else if (operation == DATA_OPERATION_SET) {
         int count = value.toInt32();
         list::setListCount(iChannel, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Selected slot number and the labels of its channels, e.g. for the GUI flows
+// of a DIB module (the labels are changed with SYST:CHAN:LAB, SYST:CHAN:PIN:LAB)
+
+// the slot of the module whose flow uses the variable (GenericModule::boot sets
+// reserved of the module assets to the slot index), otherwise the selected
+// slot
+static int getModuleSlotIndex(const WidgetCursor &widgetCursor) {
+    Assets *assets = widgetCursor.flowState ? widgetCursor.flowState->assets : widgetCursor.assets;
+    if (assets && assets->external && assets->reserved < NUM_SLOTS) {
+        return assets->reserved;
+    }
+    return hmi::g_selectedSlotIndex;
+}
+
+void data_slot_number(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getModuleSlotIndex(widgetCursor) + 1;
+    }
+}
+
+void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int slotIndex = getModuleSlotIndex(widgetCursor);
+        int numChannels = channel_dispatcher::getNumSubchannels(slotIndex);
+        value = Value::makeArrayRef(numChannels, flow::defs_v3::ARRAY_TYPE_STRING, 0x6e1c0a5d);
+        auto array = value.getArray();
+        for (int i = 0; i < numChannels; i++) {
+            ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
+            const char *label = "";
+            if (channel_dispatcher::getChannelLabel(channelAddress, label) != SCPI_RES_OK || !label || !*label) {
+                label = channel_dispatcher::getDefaultChannelLabel(channelAddress);
+            }
+            array->values[i] = Value::makeStringRef(label ? label : "", -1, 0x2f7b91c4);
+        }
+    }
+}
+
+void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        static const int NUM_PINS = 8;
+        int slotIndex = getModuleSlotIndex(widgetCursor);
+        int numChannels = channel_dispatcher::getNumSubchannels(slotIndex);
+        value = Value::makeArrayRef(numChannels * NUM_PINS, flow::defs_v3::ARRAY_TYPE_STRING, 0x51d8e3a7);
+        auto array = value.getArray();
+        for (int i = 0; i < numChannels; i++) {
+            ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
+            for (int pin = 1; pin <= NUM_PINS; pin++) {
+                const char *label = "";
+                if (channel_dispatcher::getChannelPinLabel(channelAddress, pin, label) != SCPI_RES_OK || !label) {
+                    label = "";
+                } else if (!*label) {
+                    label = channel_dispatcher::getDefaultChannelPinLabel(channelAddress, pin);
+                }
+                array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label ? label : "", -1, 0x7c3a5e19);
+            }
+        }
     }
 }
 

@@ -45,12 +45,27 @@ enum DibChannelType {
     DIB_CHANNEL_TYPE_USER = 1000,
 };
 
+// max length of the labels of the non-power channels and of the pins of the
+// digital channels
+static const size_t CHANNEL_LABEL_MAX_LENGTH = 5;
+// pins of the digital input and output channels
+static const int NUM_DIGITAL_PINS = 8;
+
 /// Channel of a DIB module (from the module metadata).
 struct DibChannel {
     DibChannelType channelType;
     // Slot index starts from 0. The subchannel index is the index of the
     // channel in the module metadata.
     ChannelAddress channelAddress;
+    // index of the channel among the module channels of the same type and
+    // the number of them (e.g. AIN1 .. AIN4: 0 .. 3, 4)
+    uint8_t typeIndex = 0;
+    uint8_t typeCount = 1;
+
+    // label of the non-power channel and the labels of the pins of the
+    // digital channels, empty: the default label
+    char label[CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
+    char pinLabels[NUM_DIGITAL_PINS][CHANNEL_LABEL_MAX_LENGTH + 1] = {};
 
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
@@ -59,11 +74,64 @@ struct DibChannel {
         channelAddress.subchannelIndex = subchannelIndex;
     }
 
+    bool hasPins() {
+        return channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT || channelType == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT;
+    }
+    // e.g. "AIN1", "DIN" (the only digital input channel)
+    const char *getDefaultLabel();
+    // e.g. "DIN1" for the pin 1 (1 .. NUM_DIGITAL_PINS)
+    const char *getDefaultPinLabel(int pin);
+
+    // function generator resources of the channel run by the module, see
+    // FieldFuncgenResource
+    virtual int getNumFuncgenResources() { return 0; }
+    virtual struct FieldFuncgenResource *getFuncgenResource(int resourceIndex) { return nullptr; }
+
     virtual void queueFields() {}
     // value points to the field value, after the channel index
     virtual void onFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {}
     // PSU thread
     virtual void tick() {}
+
+protected:
+    GenericModule *getModule();
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+/// Function generator resource of a non-power channel run by the module: the
+/// trigger mode and the waveform parameters are the module fields
+/// <prefix>_trigger_mode (TriggerMode), <prefix>_func_waveform
+/// (function_generator::Waveform), <prefix>_func_frequency, _phase_shift,
+/// _amplitude, _offset and _duty (e.g. dout1_, aout1_), the limits are the
+/// optional output fields <prefix>_func_freq_max, <prefix>_func_amp_min and
+/// <prefix>_func_amp_max (or <group>_func_..., e.g. dout_func_freq_max).
+/// BB3+ function generator and the fields are kept in sync (see sync()).
+struct FieldFuncgenResource {
+    static const int NUM_PARAMETERS = 6;
+
+    // fields: trigger mode, waveform, frequency .. duty, -1 if missing
+    int fieldIndex[1 + NUM_PARAMETERS];
+    int freqMaxFieldIndex;
+    int ampMinFieldIndex;
+    int ampMaxFieldIndex;
+
+    void init(GenericModule *module, const char *prefix, const char *group);
+    bool exists() { return fieldIndex[0] != -1; }
+
+    TriggerMode getTriggerMode(GenericModule *module);
+    void setTriggerMode(GenericModule *module, TriggerMode triggerMode);
+    void getFrequencyInfo(GenericModule *module, float &min, float &max);
+    void getAmplitudeInfo(GenericModule *module, FunctionGeneratorResourceType resourceType, float &min, float &max);
+
+    // PSU thread: the trigger mode changes and the waveform parameters are
+    // synchronized with the function generator
+    void sync(GenericModule *module, ChannelAddress channelAddress, int resourceIndex);
+
+private:
+    bool present = false;
+    int triggerModeSeen = -1;
+    float parametersSent[NUM_PARAMETERS];
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -95,8 +163,6 @@ struct ModulePowerChannel : public DibChannel {
     void resetSentState();
 
 private:
-    GenericModule *getModule();
-
     int settingFieldIndex[psu::power_channels::NUM_SETTINGS];
     bool settingFieldIndexFound = false;
 
@@ -138,9 +204,20 @@ struct DigitalInputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_INPUT, slotIndex, subchannelIndex) {}
 };
 
+/// Function generator resources (pins): fields dout1_* .. dout8_*
 struct DigitalOutputChannel : public DibChannel {
     DigitalOutputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
         : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_OUTPUT, slotIndex, subchannelIndex) {}
+
+    int getNumFuncgenResources() override;
+    FieldFuncgenResource *getFuncgenResource(int resourceIndex) override;
+    void tick() override;
+
+private:
+    bool resourcesFound = false;
+    int numResources = 0;
+    FieldFuncgenResource resources[NUM_DIGITAL_PINS];
+    void findResources();
 };
 
 struct AnalogInputChannel : public DibChannel {
@@ -148,9 +225,25 @@ struct AnalogInputChannel : public DibChannel {
         : DibChannel(DIB_CHANNEL_TYPE_ANALOG_INPUT, slotIndex, subchannelIndex) {}
 };
 
+/// Function generator resource: fields aout<n>_* (n: AnalogOutput channel
+/// number), U or I by the source mode field aout<n>_mode (0 current, 1
+/// voltage) if the module has it, otherwise U
 struct AnalogOutputChannel : public DibChannel {
     AnalogOutputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
         : DibChannel(DIB_CHANNEL_TYPE_ANALOG_OUTPUT, slotIndex, subchannelIndex) {}
+
+    int getNumFuncgenResources() override;
+    FieldFuncgenResource *getFuncgenResource(int resourceIndex) override;
+    void tick() override;
+
+    // field index of aout<n>_mode, -1 if none
+    int getModeFieldIndex();
+
+private:
+    bool resourceFound = false;
+    int modeFieldIndex = -1;
+    FieldFuncgenResource resource;
+    void findResource();
 };
 
 struct PWMSourceChannel : public DibChannel {

@@ -24,6 +24,7 @@
 #include <eez/flow/private.h>
 
 #include <bb3/assets.h>
+#include <bb3/hmi.h>
 #include <bb3/psu/gui/psu.h>
 
 namespace eez {
@@ -52,6 +53,8 @@ void onDebuggerInputAvailable();
 // index of the page in the module assets, it is converted to the external page
 // id and pushed (the module pages go back with show_previous_page). If the
 // page is already on the stack, the pages above it are popped.
+// The slot of the module is selected (e.g. for the native variables of the
+// selected slot), the page can be shown from the slot view of the main page.
 static void executeShowPageComponent(FlowState *flowState, unsigned componentIndex) {
     struct ShowPageActionComponent : public Component {
         int16_t page;
@@ -62,6 +65,8 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
         int pageId = component->page < 0 ? -component->page : component->page;
         int externalPageId = getExternalAssetsPageId(flowState->assets, pageId);
         if (externalPageId != EEZ_PAGE_ID_NONE) {
+            // GenericModule::boot sets reserved to the slot index
+            hmi::selectSlot(flowState->assets->reserved);
             auto &appContext = psu::gui::g_psuAppContext;
             if (appContext.isPageOnStack(externalPageId)) {
                 while (appContext.getActivePageId() != externalPageId) {

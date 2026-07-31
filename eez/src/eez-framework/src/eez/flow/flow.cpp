@@ -659,7 +659,12 @@ void dataOperation(int16_t dataId, DataOperationEnum operation, const WidgetCurs
         }
 #if OPTION_KEYPAD
 		else if (operation == DATA_OPERATION_GET_TEXT_CURSOR_POSITION) {
-            getValue(flowDataId, operation, widgetCursor, value);
+            // only the Input widget has the text cursor, the value of the
+            // other widgets (e.g. a number in DisplayData) is not the cursor
+            // position
+            if (component->type == WIDGET_TYPE_INPUT) {
+                getValue(flowDataId, operation, widgetCursor, value);
+            }
 		}
 #endif
 #if EEZ_OPTION_GUI

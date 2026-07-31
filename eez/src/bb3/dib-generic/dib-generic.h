@@ -131,8 +131,9 @@ public:
     void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) override;
 
     ////////////////////////////////////////////////////////////////////////
-    // Power channels (ModulePowerChannel), the methods fall back to the
-    // Module implementation when subchannelIndex is not a power channel.
+    // Power channels (ModulePowerChannel) and the labels, function generator
+    // resources (FieldFuncgenResource) of the other channels. The methods
+    // fall back to the Module implementation for the channels without them.
     ////////////////////////////////////////////////////////////////////////
 
     size_t getChannelLabelMaxLength(int subchannelIndex) override;
@@ -141,6 +142,11 @@ public:
 
     eez_err_t getChannelLabel(int subchannelIndex, const char *&label) override;
     eez_err_t setChannelLabel(int subchannelIndex, const char *label, int length) override;
+
+    size_t getChannelPinLabelMaxLength(int subchannelIndex, int pin) override;
+    const char *getDefaultChannelPinLabel(int subchannelIndex, int pin) override;
+    eez_err_t getChannelPinLabel(int subchannelIndex, int pin, const char *&label) override;
+    eez_err_t setChannelPinLabel(int subchannelIndex, int pin, const char *label, int length) override;
 
     uint8_t getChannelColor(int subchannelIndex) override;
 
@@ -157,6 +163,11 @@ public:
     bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) override;
     const char *getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex) override;
     void getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) override;
+    FieldFuncgenResource *findFuncgenResource(int subchannelIndex, int resourceIndex);
+
+    // source mode of the analog outputs with the field aout<n>_mode
+    bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err) override;
+    bool setSourceMode(int subchannelIndex, SourceMode mode, int *err) override;
 
     bool outputEnable(int subchannelIndex, bool enable, int *err) override;
     bool isOutputEnabled(int subchannelIndex, bool &enabled, int *err) override;
