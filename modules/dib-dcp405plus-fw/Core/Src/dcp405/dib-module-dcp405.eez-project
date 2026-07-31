@@ -1402,53 +1402,6 @@
       "implementationType": "flow"
     },
     {
-      "objID": "1478ee49-0ebb-45fd-c0a9-58d6d30ab3d0",
-      "components": [
-        {
-          "objID": "7b63545c-6b29-4b72-a0a7-d14003227c1d",
-          "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "d24b2622-6583-45b3-9775-725b74e87534",
-          "type": "SetVariableActionComponent",
-          "left": 150,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "d1303589-9d77-4c8d-a508-09f3c2adc815",
-              "variable": "ch_output_enable",
-              "value": "(ch_status & 1) != 0 ? 0 : 1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "8b4fff30-a5fc-4c11-877a-8d399c66c4e6",
-          "source": "7b63545c-6b29-4b72-a0a7-d14003227c1d",
-          "output": "@seqout",
-          "target": "d24b2622-6583-45b3-9775-725b74e87534",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "channel_toggle_output",
-      "description": "turn channel on/off",
-      "implementationType": "flow"
-    },
-    {
       "objID": "79ad330d-1536-4492-ae8e-122635a59b10",
       "components": [
         {
