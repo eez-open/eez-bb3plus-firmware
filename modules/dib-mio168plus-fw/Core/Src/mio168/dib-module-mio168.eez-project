@@ -1852,14 +1852,6 @@
         "defaultValue": "\"\"",
         "persistent": false,
         "native": false
-      },
-      {
-        "objID": "4547f309-99d6-439d-a2a3-9d60f4ed22ab",
-        "name": "edit_value",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false
       }
     ],
     "structures": [],
@@ -5965,963 +5957,6 @@
           "output": "@error",
           "target": "6319cf9a-c3d8-4675-991f-8c0ae0791af4",
           "input": "message"
-        }
-      ],
-      "localVariables": [],
-      "userProperties": [],
-      "componentGroups": []
-    },
-    {
-      "objID": "29807a5b-e3b3-4fa0-9e00-7244c1e68801",
-      "name": "edit_ain_nplc",
-      "implementationType": "flow",
-      "components": [
-        {
-          "objID": "ebd9b0ec-7c19-4879-aec9-21244873349c",
-          "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "758bee5a-b246-4578-acb2-3e1c3503b244",
-          "type": "ShowKeypadActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 240,
-          "height": 110,
-          "customInputs": [],
-          "customOutputs": [],
-          "label": "\"NPLC\"",
-          "initalValue": "[ain1_nplc, ain2_nplc, ain3_nplc, ain4_nplc][Math.max(0, Math.min(3, sel_ch))]",
-          "min": "0",
-          "max": "25",
-          "precision": "0.001",
-          "unit": "\"\""
-        },
-        {
-          "objID": "4d9988ba-9e06-4a80-b527-669576565cd7",
-          "type": "SetVariableActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "b04d8d58-f6b0-46c8-b7da-eb59ead46eea",
-              "name": "value",
-              "type": "float"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "fa4a93d5-22e9-47d3-83e3-0b6d02926c7b",
-              "variable": "edit_value",
-              "value": "value"
-            }
-          ]
-        },
-        {
-          "objID": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "type": "SwitchActionComponent",
-          "left": 900,
-          "top": 0,
-          "width": 300,
-          "height": 136,
-          "customInputs": [],
-          "customOutputs": [],
-          "tests": [
-            {
-              "objID": "0ef5a614-3b09-4c5d-8260-9c6828bcdd93",
-              "condition": "sel_ch == 0",
-              "outputName": "case0",
-              "outputValue": ""
-            },
-            {
-              "objID": "bc447858-a7b2-430b-bbcb-4e9903a42edf",
-              "condition": "sel_ch == 1",
-              "outputName": "case1",
-              "outputValue": ""
-            },
-            {
-              "objID": "b8e088dd-3292-442f-bef8-cf81adcc499c",
-              "condition": "sel_ch == 2",
-              "outputName": "case2",
-              "outputValue": ""
-            },
-            {
-              "objID": "3a72a99e-9945-4e6e-b5a2-a5bb26abe93a",
-              "condition": "sel_ch == 3",
-              "outputName": "case3",
-              "outputValue": ""
-            }
-          ]
-        },
-        {
-          "objID": "ca8d93bd-5020-4d64-8922-1f0a9ff7c71c",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "db9570dc-6a9a-4eb6-bc1c-ae2f19f06185",
-              "variable": "ain1_nplc",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "3ebff00f-f507-4cd5-ac68-7ca00f8e0c1c",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 160,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "900c45a8-d97f-46d1-ba1a-36357896b6c7",
-              "variable": "ain2_nplc",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "e8dc11e1-5105-415b-af83-ccdb81f61eb8",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 320,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "24bd42ff-2f93-4679-be85-783e6e2f43a4",
-              "variable": "ain3_nplc",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "6b2bb583-94a0-4ca0-b2c3-9ab256f328c1",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 480,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "16943fad-b579-4875-9cbb-925e25378260",
-              "variable": "ain4_nplc",
-              "value": "edit_value"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "53e64645-d76b-4c44-9380-14fdd8df48b9",
-          "source": "ebd9b0ec-7c19-4879-aec9-21244873349c",
-          "output": "@seqout",
-          "target": "758bee5a-b246-4578-acb2-3e1c3503b244",
-          "input": "@seqin"
-        },
-        {
-          "objID": "2773dd9c-31cb-490d-bebf-04d93a0c5caf",
-          "source": "758bee5a-b246-4578-acb2-3e1c3503b244",
-          "output": "result",
-          "target": "4d9988ba-9e06-4a80-b527-669576565cd7",
-          "input": "@seqin"
-        },
-        {
-          "objID": "82ba8862-0afa-414a-a4a3-cd25e4a027a5",
-          "source": "758bee5a-b246-4578-acb2-3e1c3503b244",
-          "output": "result",
-          "target": "4d9988ba-9e06-4a80-b527-669576565cd7",
-          "input": "value"
-        },
-        {
-          "objID": "184b2506-4e36-4351-842f-2dbb298fbccc",
-          "source": "4d9988ba-9e06-4a80-b527-669576565cd7",
-          "output": "@seqout",
-          "target": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "input": "@seqin"
-        },
-        {
-          "objID": "f1f755cd-b412-44c8-976a-1de03150906a",
-          "source": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "output": "case0",
-          "target": "ca8d93bd-5020-4d64-8922-1f0a9ff7c71c",
-          "input": "@seqin"
-        },
-        {
-          "objID": "65585dc9-d13b-4625-a603-e6be9c77a361",
-          "source": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "output": "case1",
-          "target": "3ebff00f-f507-4cd5-ac68-7ca00f8e0c1c",
-          "input": "@seqin"
-        },
-        {
-          "objID": "78d2a01d-f76c-48dd-8228-c38b0d971b7c",
-          "source": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "output": "case2",
-          "target": "e8dc11e1-5105-415b-af83-ccdb81f61eb8",
-          "input": "@seqin"
-        },
-        {
-          "objID": "4ec95173-2476-45c7-ac9f-5bbf56a869b5",
-          "source": "3aa23a91-5be7-4604-933f-5a8e04206b73",
-          "output": "case3",
-          "target": "6b2bb583-94a0-4ca0-b2c3-9ab256f328c1",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "userProperties": [],
-      "componentGroups": []
-    },
-    {
-      "objID": "eae8f166-d30e-4208-9c29-bc2494b0199c",
-      "name": "edit_aout_value",
-      "implementationType": "flow",
-      "components": [
-        {
-          "objID": "eda9a2b5-71f2-42d2-b859-13455b0c23be",
-          "type": "InputActionComponent",
-          "left": 0,
-          "top": 0,
-          "width": 150,
-          "height": 40,
-          "customInputs": [],
-          "customOutputs": [],
-          "name": "event",
-          "inputType": "struct:$ClickEvent"
-        },
-        {
-          "objID": "dd64e0d9-322a-4830-bdb2-ca11b88e1183",
-          "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "042f9c86-fbb6-4767-9925-a75b14f101cd",
-              "name": "event",
-              "type": "struct:$ClickEvent"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "19504596-79ed-416b-8dc0-b7bcc8336017",
-              "variable": "sel_ch",
-              "value": "event.index"
-            }
-          ]
-        },
-        {
-          "objID": "a81b6de4-c2c7-4a65-884b-2dbcbf614759",
-          "type": "SwitchActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 300,
-          "height": 88,
-          "customInputs": [],
-          "customOutputs": [],
-          "tests": [
-            {
-              "objID": "60eabd71-bdbc-47f4-a98a-08c73017f996",
-              "condition": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, sel_ch))] == 0",
-              "outputName": "case0",
-              "outputValue": ""
-            },
-            {
-              "objID": "3dafa83e-4d65-4a9e-8b39-59c5cb759899",
-              "condition": "true",
-              "outputName": "case1",
-              "outputValue": ""
-            }
-          ]
-        },
-        {
-          "objID": "d9be53ab-3a03-4ab8-9f07-c01d84351afe",
-          "type": "ShowKeypadActionComponent",
-          "left": 900,
-          "top": 0,
-          "width": 240,
-          "height": 110,
-          "customInputs": [],
-          "customOutputs": [],
-          "label": "\"Current\"",
-          "initalValue": "[aout1_current, aout2_current][Math.max(0, Math.min(1, sel_ch))]",
-          "min": "[aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, sel_ch))]",
-          "max": "[aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, sel_ch))]",
-          "precision": "0.00001",
-          "unit": "\"A\""
-        },
-        {
-          "objID": "caaddd0d-396c-45e3-8c2c-8f52c1514695",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "6fa04958-efda-4a67-804e-897463a3a55c",
-              "name": "value",
-              "type": "float"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "77bf0887-8bbd-4d9e-bc4a-86c4ea690580",
-              "variable": "edit_value",
-              "value": "value"
-            }
-          ]
-        },
-        {
-          "objID": "8ff1c973-05b1-430c-8345-96f04aa0f2cb",
-          "type": "SwitchActionComponent",
-          "left": 1600,
-          "top": 0,
-          "width": 300,
-          "height": 88,
-          "customInputs": [],
-          "customOutputs": [],
-          "tests": [
-            {
-              "objID": "ba032196-e81b-448a-8e67-e1fd7eae63a5",
-              "condition": "sel_ch == 0",
-              "outputName": "case0",
-              "outputValue": ""
-            },
-            {
-              "objID": "1dd0eabc-7dd7-44e9-a888-affa4b652df9",
-              "condition": "sel_ch == 1",
-              "outputName": "case1",
-              "outputValue": ""
-            }
-          ]
-        },
-        {
-          "objID": "19660547-d353-4735-ba29-343a3694626a",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "22a86df9-a975-42aa-b4da-85bc9377bde2",
-              "variable": "aout1_current",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "cf5ae1ca-ab7d-4ddd-a2f1-fd8f3b68613b",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 160,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "02c8e8af-0cae-46b4-9c69-62a3fa1c0754",
-              "variable": "aout2_current",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "cb93aedc-3e47-46bf-a459-c9dd15a3423e",
-          "type": "ShowKeypadActionComponent",
-          "left": 900,
-          "top": 320,
-          "width": 240,
-          "height": 110,
-          "customInputs": [],
-          "customOutputs": [],
-          "label": "\"Voltage\"",
-          "initalValue": "[aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, sel_ch))]",
-          "min": "[aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, sel_ch))]",
-          "max": "[aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, sel_ch))]",
-          "precision": "0.001",
-          "unit": "\"V\""
-        },
-        {
-          "objID": "8ddd012f-49eb-49b7-9eec-10636fc8a05b",
-          "type": "SetVariableActionComponent",
-          "left": 1250,
-          "top": 320,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "2429a76c-df55-4e89-b654-ad73c0b720b8",
-              "name": "value",
-              "type": "float"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "48d70c5c-d1a0-43f7-9bfe-50a40ba99bc8",
-              "variable": "edit_value",
-              "value": "value"
-            }
-          ]
-        },
-        {
-          "objID": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "type": "SwitchActionComponent",
-          "left": 1600,
-          "top": 320,
-          "width": 300,
-          "height": 136,
-          "customInputs": [],
-          "customOutputs": [],
-          "tests": [
-            {
-              "objID": "bc98aac8-bcba-4973-bcd3-c70e35ccb49b",
-              "condition": "sel_ch == 0",
-              "outputName": "case0",
-              "outputValue": ""
-            },
-            {
-              "objID": "83f6f303-8fda-4aa4-89ea-34a92726daa1",
-              "condition": "sel_ch == 1",
-              "outputName": "case1",
-              "outputValue": ""
-            },
-            {
-              "objID": "2f5361ff-7844-4549-9ffc-ff0b7980f10a",
-              "condition": "sel_ch == 2",
-              "outputName": "case2",
-              "outputValue": ""
-            },
-            {
-              "objID": "fcf80e60-fe0b-4541-8d18-60d93024448b",
-              "condition": "sel_ch == 3",
-              "outputName": "case3",
-              "outputValue": ""
-            }
-          ]
-        },
-        {
-          "objID": "89fd05da-f444-4a55-aa28-5deb0529fe94",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 320,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "e0efae9d-87f9-4ab3-90aa-600ec191faa5",
-              "variable": "aout1_voltage",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "e6e5e5e1-7c17-4fc6-a59c-7f8a43f1464f",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 480,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "ef339b4a-1ebd-4bb8-9350-6c641a26caae",
-              "variable": "aout2_voltage",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "a8dd197b-5421-47c0-bb0f-d2a97b71cc16",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 640,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "5db2bad4-03e0-4bcc-a5c9-0c726c7e142d",
-              "variable": "aout3_voltage",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "920bb73f-bea4-4bbe-bfb1-b79391bd4987",
-          "type": "SetVariableActionComponent",
-          "left": 1950,
-          "top": 800,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "774628e4-bf34-48c7-b0aa-46e0a7cca24e",
-              "variable": "aout4_voltage",
-              "value": "edit_value"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "9f5edd21-d546-4c8f-a764-1e4bd6037f3a",
-          "source": "eda9a2b5-71f2-42d2-b859-13455b0c23be",
-          "output": "@seqout",
-          "target": "dd64e0d9-322a-4830-bdb2-ca11b88e1183",
-          "input": "@seqin"
-        },
-        {
-          "objID": "ad6e785a-5e47-4fa5-b755-4b29cfbb0781",
-          "source": "eda9a2b5-71f2-42d2-b859-13455b0c23be",
-          "output": "@seqout",
-          "target": "dd64e0d9-322a-4830-bdb2-ca11b88e1183",
-          "input": "event"
-        },
-        {
-          "objID": "cf4172df-c3c8-4832-bc21-85d4e5faed64",
-          "source": "dd64e0d9-322a-4830-bdb2-ca11b88e1183",
-          "output": "@seqout",
-          "target": "a81b6de4-c2c7-4a65-884b-2dbcbf614759",
-          "input": "@seqin"
-        },
-        {
-          "objID": "e0d33b03-f901-4f62-ab98-1722d6eaa69e",
-          "source": "a81b6de4-c2c7-4a65-884b-2dbcbf614759",
-          "output": "case0",
-          "target": "d9be53ab-3a03-4ab8-9f07-c01d84351afe",
-          "input": "@seqin"
-        },
-        {
-          "objID": "cbbba745-0f83-4d76-9204-7a3db1b88350",
-          "source": "d9be53ab-3a03-4ab8-9f07-c01d84351afe",
-          "output": "result",
-          "target": "caaddd0d-396c-45e3-8c2c-8f52c1514695",
-          "input": "@seqin"
-        },
-        {
-          "objID": "d4b8931d-ee2d-4bd4-a729-d1fa67cc677a",
-          "source": "d9be53ab-3a03-4ab8-9f07-c01d84351afe",
-          "output": "result",
-          "target": "caaddd0d-396c-45e3-8c2c-8f52c1514695",
-          "input": "value"
-        },
-        {
-          "objID": "93bc5a0d-b023-4a0b-8cf6-029dcebbc2ce",
-          "source": "caaddd0d-396c-45e3-8c2c-8f52c1514695",
-          "output": "@seqout",
-          "target": "8ff1c973-05b1-430c-8345-96f04aa0f2cb",
-          "input": "@seqin"
-        },
-        {
-          "objID": "7f8677d0-879c-4ee2-8b2b-e89b4f13a462",
-          "source": "8ff1c973-05b1-430c-8345-96f04aa0f2cb",
-          "output": "case0",
-          "target": "19660547-d353-4735-ba29-343a3694626a",
-          "input": "@seqin"
-        },
-        {
-          "objID": "8df14e49-d035-406a-a122-2e7eb115f4e4",
-          "source": "8ff1c973-05b1-430c-8345-96f04aa0f2cb",
-          "output": "case1",
-          "target": "cf5ae1ca-ab7d-4ddd-a2f1-fd8f3b68613b",
-          "input": "@seqin"
-        },
-        {
-          "objID": "62a09b5f-2f3d-49a1-b172-edbe716d20ce",
-          "source": "a81b6de4-c2c7-4a65-884b-2dbcbf614759",
-          "output": "case1",
-          "target": "cb93aedc-3e47-46bf-a459-c9dd15a3423e",
-          "input": "@seqin"
-        },
-        {
-          "objID": "0f3d8a9c-9140-4526-b5e5-6275fd71b72e",
-          "source": "cb93aedc-3e47-46bf-a459-c9dd15a3423e",
-          "output": "result",
-          "target": "8ddd012f-49eb-49b7-9eec-10636fc8a05b",
-          "input": "@seqin"
-        },
-        {
-          "objID": "cd0dd1a9-4f48-4b65-aec4-c94737c6d031",
-          "source": "cb93aedc-3e47-46bf-a459-c9dd15a3423e",
-          "output": "result",
-          "target": "8ddd012f-49eb-49b7-9eec-10636fc8a05b",
-          "input": "value"
-        },
-        {
-          "objID": "6b455ecc-988b-4e99-bf42-bcb4e10a4439",
-          "source": "8ddd012f-49eb-49b7-9eec-10636fc8a05b",
-          "output": "@seqout",
-          "target": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "input": "@seqin"
-        },
-        {
-          "objID": "9bd431a2-470d-4c17-af66-49db1557535c",
-          "source": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "output": "case0",
-          "target": "89fd05da-f444-4a55-aa28-5deb0529fe94",
-          "input": "@seqin"
-        },
-        {
-          "objID": "d17a55f0-40a8-430f-b494-304b4025a204",
-          "source": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "output": "case1",
-          "target": "e6e5e5e1-7c17-4fc6-a59c-7f8a43f1464f",
-          "input": "@seqin"
-        },
-        {
-          "objID": "fdd360db-b885-4f18-8e1c-bc623b06bbaa",
-          "source": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "output": "case2",
-          "target": "a8dd197b-5421-47c0-bb0f-d2a97b71cc16",
-          "input": "@seqin"
-        },
-        {
-          "objID": "d57cba2e-ef7f-47ec-ae60-0ae643f98d71",
-          "source": "9268dbec-d7d6-4f6a-abfe-11b6f3f39153",
-          "output": "case3",
-          "target": "920bb73f-bea4-4bbe-bfb1-b79391bd4987",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "userProperties": [],
-      "componentGroups": []
-    },
-    {
-      "objID": "754d232d-6d1c-4cdd-bc81-0d09db75c570",
-      "name": "edit_pwm_freq",
-      "implementationType": "flow",
-      "components": [
-        {
-          "objID": "1200818f-4946-49b0-adfd-1246ca68384e",
-          "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "91e85857-4434-4e7b-b2b9-0fbce4ecb050",
-          "type": "ShowKeypadActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 240,
-          "height": 110,
-          "customInputs": [],
-          "customOutputs": [],
-          "label": "\"Frequency\"",
-          "initalValue": "pwm_frequency",
-          "min": "0.1",
-          "max": "1000000",
-          "precision": "0.1",
-          "unit": "\"Hz\""
-        },
-        {
-          "objID": "8e9523f7-7d1e-4d88-83eb-2f1697ac9e35",
-          "type": "SetVariableActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "9dd350d0-5a19-48a9-bb64-4f21f6eca4fb",
-              "name": "value",
-              "type": "float"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "eea68362-042c-448e-bfb6-402912f56772",
-              "variable": "edit_value",
-              "value": "value"
-            }
-          ]
-        },
-        {
-          "objID": "2a0994ef-7ef9-4eea-9df0-4101cdac99c3",
-          "type": "SetVariableActionComponent",
-          "left": 900,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "bc581d5a-f90d-43c8-9e0c-a1ba770b3893",
-              "variable": "pwm_frequency",
-              "value": "edit_value"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "357746a2-d809-4bbc-88eb-95ae932f6222",
-          "source": "1200818f-4946-49b0-adfd-1246ca68384e",
-          "output": "@seqout",
-          "target": "91e85857-4434-4e7b-b2b9-0fbce4ecb050",
-          "input": "@seqin"
-        },
-        {
-          "objID": "76aa0a44-a33a-456f-b119-288fa69adb51",
-          "source": "91e85857-4434-4e7b-b2b9-0fbce4ecb050",
-          "output": "result",
-          "target": "8e9523f7-7d1e-4d88-83eb-2f1697ac9e35",
-          "input": "@seqin"
-        },
-        {
-          "objID": "e32b8d58-b041-48b2-926f-546c88e1ec6b",
-          "source": "91e85857-4434-4e7b-b2b9-0fbce4ecb050",
-          "output": "result",
-          "target": "8e9523f7-7d1e-4d88-83eb-2f1697ac9e35",
-          "input": "value"
-        },
-        {
-          "objID": "816c91e3-52a8-466d-a598-f1272c9336ce",
-          "source": "8e9523f7-7d1e-4d88-83eb-2f1697ac9e35",
-          "output": "@seqout",
-          "target": "2a0994ef-7ef9-4eea-9df0-4101cdac99c3",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "userProperties": [],
-      "componentGroups": []
-    },
-    {
-      "objID": "dc79b6b0-ea4c-45e2-9085-3f15de2f48b7",
-      "name": "edit_pwm_duty",
-      "implementationType": "flow",
-      "components": [
-        {
-          "objID": "a102d58c-9e43-47cf-bc4f-bdf614e2bb6d",
-          "type": "InputActionComponent",
-          "left": 0,
-          "top": 0,
-          "width": 150,
-          "height": 40,
-          "customInputs": [],
-          "customOutputs": [],
-          "name": "event",
-          "inputType": "struct:$ClickEvent"
-        },
-        {
-          "objID": "99c1a62b-f20b-449f-90be-c06b01fc16cc",
-          "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "db65c5ba-2562-426e-ab9a-988a7bff0ba6",
-              "name": "event",
-              "type": "struct:$ClickEvent"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "46720a97-f256-479a-a5ac-72113aba7d0c",
-              "variable": "sel_ch",
-              "value": "event.index"
-            }
-          ]
-        },
-        {
-          "objID": "5a5fb58b-5119-48c1-8643-28ff51066908",
-          "type": "ShowKeypadActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 240,
-          "height": 110,
-          "customInputs": [],
-          "customOutputs": [],
-          "label": "\"Duty cycle\"",
-          "initalValue": "[pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, sel_ch))]",
-          "min": "0",
-          "max": "100",
-          "precision": "0.01",
-          "unit": "\"%\""
-        },
-        {
-          "objID": "326b07f4-e958-438e-a92d-7fdd80e5debb",
-          "type": "SetVariableActionComponent",
-          "left": 900,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [
-            {
-              "objID": "5e09dbe4-28fc-408b-bc12-9c9814eda01a",
-              "name": "value",
-              "type": "float"
-            }
-          ],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "3cf75f35-eb83-4e81-8ae3-3a300e558704",
-              "variable": "edit_value",
-              "value": "value"
-            }
-          ]
-        },
-        {
-          "objID": "52f247c6-275b-442a-b262-46ce49cc4e0e",
-          "type": "SwitchActionComponent",
-          "left": 1250,
-          "top": 0,
-          "width": 300,
-          "height": 88,
-          "customInputs": [],
-          "customOutputs": [],
-          "tests": [
-            {
-              "objID": "6404276f-5c01-40a1-a9bb-d8133570fe1d",
-              "condition": "sel_ch == 0",
-              "outputName": "case0",
-              "outputValue": ""
-            },
-            {
-              "objID": "fd6ebbf7-513f-4922-b196-bde6672e99e8",
-              "condition": "sel_ch == 1",
-              "outputName": "case1",
-              "outputValue": ""
-            }
-          ]
-        },
-        {
-          "objID": "0d2e1c47-aa0b-46a1-85f7-b7736c61721e",
-          "type": "SetVariableActionComponent",
-          "left": 1600,
-          "top": 0,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "d15f243b-cc1c-4374-ab1f-4a766502bc3b",
-              "variable": "pwm1_duty",
-              "value": "edit_value"
-            }
-          ]
-        },
-        {
-          "objID": "05751249-f496-43ac-b582-1f902a1d22b3",
-          "type": "SetVariableActionComponent",
-          "left": 1600,
-          "top": 160,
-          "width": 240,
-          "height": 50,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "1e75f1d5-ed4a-4976-b3a4-ba9c4be670b0",
-              "variable": "pwm2_duty",
-              "value": "edit_value"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "74fa71b6-917a-497f-ae83-f4e440524055",
-          "source": "a102d58c-9e43-47cf-bc4f-bdf614e2bb6d",
-          "output": "@seqout",
-          "target": "99c1a62b-f20b-449f-90be-c06b01fc16cc",
-          "input": "@seqin"
-        },
-        {
-          "objID": "f188a266-6dbb-4987-ae4e-7909fc5add26",
-          "source": "a102d58c-9e43-47cf-bc4f-bdf614e2bb6d",
-          "output": "@seqout",
-          "target": "99c1a62b-f20b-449f-90be-c06b01fc16cc",
-          "input": "event"
-        },
-        {
-          "objID": "1cd0d79d-484b-4582-9a8e-4d0eb561f1a2",
-          "source": "99c1a62b-f20b-449f-90be-c06b01fc16cc",
-          "output": "@seqout",
-          "target": "5a5fb58b-5119-48c1-8643-28ff51066908",
-          "input": "@seqin"
-        },
-        {
-          "objID": "378ad983-8d24-4cde-8024-546a1ee413a6",
-          "source": "5a5fb58b-5119-48c1-8643-28ff51066908",
-          "output": "result",
-          "target": "326b07f4-e958-438e-a92d-7fdd80e5debb",
-          "input": "@seqin"
-        },
-        {
-          "objID": "310c9a4e-4d44-4cb3-bfa5-2585d5ff5367",
-          "source": "5a5fb58b-5119-48c1-8643-28ff51066908",
-          "output": "result",
-          "target": "326b07f4-e958-438e-a92d-7fdd80e5debb",
-          "input": "value"
-        },
-        {
-          "objID": "43f98351-d6f4-4345-943d-bacae1e960ac",
-          "source": "326b07f4-e958-438e-a92d-7fdd80e5debb",
-          "output": "@seqout",
-          "target": "52f247c6-275b-442a-b262-46ce49cc4e0e",
-          "input": "@seqin"
-        },
-        {
-          "objID": "6ab33cb9-fe2c-402f-8d30-d542daa529f0",
-          "source": "52f247c6-275b-442a-b262-46ce49cc4e0e",
-          "output": "case0",
-          "target": "0d2e1c47-aa0b-46a1-85f7-b7736c61721e",
-          "input": "@seqin"
-        },
-        {
-          "objID": "adc38d0d-9eb0-493c-890f-63720f9ddd9f",
-          "source": "52f247c6-275b-442a-b262-46ce49cc4e0e",
-          "output": "case1",
-          "target": "05751249-f496-43ac-b582-1f902a1d22b3",
-          "input": "@seqin"
         }
       ],
       "localVariables": [],
@@ -13805,14 +12840,14 @@
                 },
                 {
                   "objID": "d16af0b1-d112-42c0-8a2f-d179425ff145",
-                  "type": "Text",
+                  "type": "InputEmbeddedWidget",
                   "left": 130,
                   "top": 0,
                   "width": 166,
                   "height": 70,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(String.format(\"%g\", [ain1_nplc, ain2_nplc, ain3_nplc, ain4_nplc][Math.max(0, Math.min(3, sel_ch))]))",
+                  "data": "sel_ch == 0 ? ain1_nplc : sel_ch == 1 ? ain2_nplc : sel_ch == 2 ? ain3_nplc : ain4_nplc",
                   "style": {
                     "objID": "ab0428c7-04b6-47f3-cad6-54f31676fa92",
                     "useStyle": "edit_value_active_M_center",
@@ -13820,23 +12855,13 @@
                     "childStyles": []
                   },
                   "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "e25c2033-6ba1-4481-d8e0-d9ce42279dab",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "edit_ain_nplc",
-                      "userData": 0
-                    }
-                  ],
-                  "text": "",
-                  "focusStyle": {
-                    "objID": "bb205f9e-1698-4ce8-f0bc-e5c843325fdd",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "fitToContent": "none"
+                  "eventHandlers": [],
+                  "inputType": "number",
+                  "min": "0",
+                  "max": "25",
+                  "precision": "0.001",
+                  "unit": "\"\"",
+                  "info": "\"NPLC\""
                 },
                 {
                   "objID": "037cd1bf-fba9-4a70-848d-9688dd22969e",
@@ -17451,14 +16476,14 @@
                                       "widgets": [
                                         {
                                           "objID": "63b56847-2080-4862-9782-3e101ee6ce16",
-                                          "type": "DisplayData",
+                                          "type": "InputEmbeddedWidget",
                                           "left": 0,
                                           "top": 0,
                                           "width": 120,
                                           "height": 40,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                          "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                           "style": {
                                             "objID": "462c1142-c88d-45d6-c931-a2823a785812",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -17467,23 +16492,13 @@
                                             "font": "Oswald12"
                                           },
                                           "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "89b85c60-f32d-453a-cac3-fc3e5c2cc378",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "edit_aout_value",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "focusStyle": {
-                                            "objID": "e7ad6b1b-9da6-4f9b-e5dc-1784d7a8c489",
-                                            "useStyle": "default",
-                                            "conditionalStyles": [],
-                                            "childStyles": []
-                                          },
-                                          "displayOption": 0,
-                                          "refreshRate": "0"
+                                          "eventHandlers": [],
+                                          "inputType": "number",
+                                          "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                          "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                          "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                          "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                          "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                         },
                                         {
                                           "objID": "4df6cbc1-3fe4-4d02-c26f-b3bab2582bbb",
@@ -17806,7 +16821,7 @@
                             },
                             {
                               "objID": "9664a10e-b0a3-4b54-a460-f873d9d65a00",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 26,
                               "top": 0,
                               "width": 76,
@@ -17822,34 +16837,24 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "c6012ab0-ab6d-4c1e-a278-3940101d9075",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "f3f18d3d-5b7d-4b34-f541-2503eb21f968",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "f1a8d958-1b49-48b4-b823-cd10f5eb2274",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 105,
                               "top": 0,
                               "width": 55,
                               "height": 37,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "e481d1b4-75e6-4d33-9c3b-cad4fcc7935e",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -17858,23 +16863,13 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "2f727ac1-22c2-45d9-a481-35550fc15d2c",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "8282190e-8297-46e7-9474-d42aa4eb7d01",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"
@@ -20460,14 +19455,14 @@
                                   "widgets": [
                                     {
                                       "objID": "711232c9-43b6-4d3c-fbe4-fe17dd68cb9d",
-                                      "type": "DisplayData",
+                                      "type": "InputEmbeddedWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 131,
                                       "height": 58,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                       "style": {
                                         "objID": "aac53583-e02c-439f-d3d4-ecc3bd9028f5",
                                         "useStyle": "encoder_cursor_14_enabled",
@@ -20476,23 +19471,13 @@
                                         "font": "Oswald12"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [
-                                        {
-                                          "objID": "15c70cf2-7d61-4df9-d1a5-a9c7e5d695f4",
-                                          "eventName": "CLICKED",
-                                          "handlerType": "action",
-                                          "action": "edit_aout_value",
-                                          "userData": 0
-                                        }
-                                      ],
-                                      "focusStyle": {
-                                        "objID": "2fdbeb11-d139-4c37-eaef-443230fab66b",
-                                        "useStyle": "default",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "displayOption": 0,
-                                      "refreshRate": "0"
+                                      "eventHandlers": [],
+                                      "inputType": "number",
+                                      "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                     },
                                     {
                                       "objID": "bdc62c0d-7fc4-46bf-9c0d-e0297c5822e9",
@@ -21033,7 +20018,7 @@
                             },
                             {
                               "objID": "c5c6d2cc-2dd3-4800-f12d-5cbf9efbbe3b",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 0,
                               "top": 42,
                               "width": 256,
@@ -21049,34 +20034,24 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "e64e8b6d-8a42-44d8-a48d-eae093e279a5",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "576b6846-9548-4258-ce89-576aacc8fb2c",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "abc387c8-dbc2-4a58-eb83-b95bae092118",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 0,
                               "top": 111,
                               "width": 256,
                               "height": 67,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "21964739-9d73-49d6-b72f-1123cca68be4",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -21085,23 +20060,13 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "57737e19-7edb-4d1a-de7e-706218a8de25",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "d0563db9-cd76-487b-c0c7-25838cd1d334",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"
@@ -22162,14 +21127,14 @@
                                       "widgets": [
                                         {
                                           "objID": "c0be4b23-6816-431e-b620-fd5787e7e101",
-                                          "type": "DisplayData",
+                                          "type": "InputEmbeddedWidget",
                                           "left": 0,
                                           "top": 0,
                                           "width": 120,
                                           "height": 30,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                          "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                           "style": {
                                             "objID": "aebad8f2-251c-4f15-bff7-146b2bb762ae",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -22178,23 +21143,13 @@
                                             "font": "RobotoCondensed-Regular"
                                           },
                                           "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "a5852657-91ea-4f6e-e074-b5a70e6eb23b",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "edit_aout_value",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "focusStyle": {
-                                            "objID": "4a28742e-91c9-4a34-f98c-e5a8b91efe86",
-                                            "useStyle": "default",
-                                            "conditionalStyles": [],
-                                            "childStyles": []
-                                          },
-                                          "displayOption": 0,
-                                          "refreshRate": "0"
+                                          "eventHandlers": [],
+                                          "inputType": "number",
+                                          "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                          "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                          "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                          "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                          "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                         },
                                         {
                                           "objID": "0bdef146-093d-4cbc-de66-3f9e1076656b",
@@ -22526,7 +21481,7 @@
                             },
                             {
                               "objID": "f0ad8a65-323d-41a2-ce12-ecc1acf26991",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 1,
                               "top": 28,
                               "width": 86,
@@ -22542,34 +21497,24 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "a238a694-3803-45d7-e6f9-1b4ae25a89d2",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "742d1636-20d3-413e-87cf-9ce6522dc346",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "8ad1c458-3661-4f20-fb2f-3c6c7a3b1567",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 90,
                               "top": 28,
                               "width": 68,
                               "height": 35,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "540e50cc-9a02-4a57-f79d-e6f4af43f83f",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -22578,23 +21523,13 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "391be906-4a3d-4fff-af26-c37f82ad5fbe",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "3948b8c2-d1cf-4e73-bfd0-4b00617b03d0",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"
@@ -24989,14 +23924,14 @@
                                   "widgets": [
                                     {
                                       "objID": "0c5ac7b7-ecda-4bd6-9736-e0e3debe82e2",
-                                      "type": "DisplayData",
+                                      "type": "InputEmbeddedWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 175,
                                       "height": 49,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                       "style": {
                                         "objID": "8651e956-4a76-4486-d952-ed9aabf0212b",
                                         "useStyle": "encoder_cursor_14_enabled",
@@ -25005,23 +23940,13 @@
                                         "font": "Oswald12"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [
-                                        {
-                                          "objID": "2b78690e-e2f7-4661-efcb-a372b4c2f4ca",
-                                          "eventName": "CLICKED",
-                                          "handlerType": "action",
-                                          "action": "edit_aout_value",
-                                          "userData": 0
-                                        }
-                                      ],
-                                      "focusStyle": {
-                                        "objID": "3fb8cde7-a2b2-480b-d21b-6e2186e77048",
-                                        "useStyle": "default",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "displayOption": 0,
-                                      "refreshRate": "0"
+                                      "eventHandlers": [],
+                                      "inputType": "number",
+                                      "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                     },
                                     {
                                       "objID": "df77fa26-3378-42de-9aa2-20df94aacbfe",
@@ -25524,7 +24449,7 @@
                             },
                             {
                               "objID": "33ab9538-b67a-4bc4-a74c-1f2a2c88d492",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 0,
                               "top": 42,
                               "width": 216,
@@ -25540,34 +24465,24 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "bd4b7e9d-5f74-4f71-e232-7dce32f57920",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "338ba6e6-aa26-4b68-d3a6-cf93d192198c",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "a1754652-6188-440d-9875-fbb463e0781c",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 218,
                               "top": 42,
                               "width": 135,
                               "height": 88,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "6a2f1e9c-f23a-46da-a9e3-7b1b0f287056",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -25576,23 +24491,13 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "5dabc494-fe69-4ad3-ef28-6b23b6ce90ae",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "fca3b0fb-e697-4f92-f5b2-f43acc466e38",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"
@@ -27000,14 +25905,14 @@
                                   "widgets": [
                                     {
                                       "objID": "0ce4624b-8b7c-4a4a-e63d-ff9c7ce6a1ed",
-                                      "type": "DisplayData",
+                                      "type": "InputEmbeddedWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 156,
                                       "height": 60,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                       "style": {
                                         "objID": "1a88a947-c568-4811-a13c-e5ca50fcdfe5",
                                         "useStyle": "encoder_cursor_14_enabled",
@@ -27016,23 +25921,13 @@
                                         "font": "Oswald14"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [
-                                        {
-                                          "objID": "3a697bdb-b2ca-4dce-eb52-79530d325d38",
-                                          "eventName": "CLICKED",
-                                          "handlerType": "action",
-                                          "action": "edit_aout_value",
-                                          "userData": 0
-                                        }
-                                      ],
-                                      "focusStyle": {
-                                        "objID": "73f5eb15-3bf4-4f48-9845-6aae45cd2e30",
-                                        "useStyle": "default",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "displayOption": 0,
-                                      "refreshRate": "0"
+                                      "eventHandlers": [],
+                                      "inputType": "number",
+                                      "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                     },
                                     {
                                       "objID": "597f70e3-b3eb-49dc-d1e2-d963cad2946d",
@@ -27502,7 +26397,7 @@
                             },
                             {
                               "objID": "87783921-3558-46a3-daa8-faa665877cba",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 118,
                               "top": 1,
                               "width": 156,
@@ -27518,34 +26413,24 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "9c6f515d-657c-4050-dc7f-149912334fb9",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "c6690a34-9dde-404a-e1e9-6d532fdf89cb",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "010503df-9617-4f75-8444-5d3d5ecd58a1",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 278,
                               "top": 1,
                               "width": 121,
                               "height": 51,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "fc00d260-0798-4716-e96e-88b2d9cf35de",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -27554,23 +26439,13 @@
                                 "font": "RobotoCondensed-Regular"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "e854e816-6221-4d7c-8b24-6ffe858d2210",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "7a7cc790-2e31-4468-bd85-1a9dbeb2671e",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"
@@ -32342,14 +31217,14 @@
                                   "widgets": [
                                     {
                                       "objID": "51fb4a8f-9d35-42db-a254-d61fdebe2a9a",
-                                      "type": "DisplayData",
+                                      "type": "InputEmbeddedWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 226,
                                       "height": 70,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "([aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_current, aout2_current][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_voltage, aout2_voltage, aout3_voltage, aout4_voltage][Math.max(0, Math.min(3, Flow.index(0)))])",
+                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
                                       "style": {
                                         "objID": "bff7440d-9dbc-49d3-92c5-ecf7f31b0e0a",
                                         "useStyle": "encoder_cursor_14_enabled",
@@ -32358,23 +31233,13 @@
                                         "font": "Oswald17"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [
-                                        {
-                                          "objID": "7d071303-8611-4e8f-f3a9-42e80a1ff122",
-                                          "eventName": "CLICKED",
-                                          "handlerType": "action",
-                                          "action": "edit_aout_value",
-                                          "userData": 0
-                                        }
-                                      ],
-                                      "focusStyle": {
-                                        "objID": "9a67973f-b24c-4a12-b9e1-3a5dd0ea2383",
-                                        "useStyle": "default",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "displayOption": 0,
-                                      "refreshRate": "0"
+                                      "eventHandlers": [],
+                                      "inputType": "number",
+                                      "min": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_min, aout2_i_min][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "max": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? [aout1_i_max, aout2_i_max][Math.max(0, Math.min(1, Flow.index(0)))] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Math.max(0, Math.min(3, Flow.index(0)))]",
+                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout1_mode, aout2_mode, 1, 1][Math.max(0, Math.min(3, Flow.index(0)))] == 0 ? \"Current\" : \"Voltage\""
                                     },
                                     {
                                       "objID": "a15d3833-00bf-49c4-fcd3-b0063f7461d3",
@@ -32896,7 +31761,7 @@
                             },
                             {
                               "objID": "0a280ea6-be90-411f-beb1-5a4f231455e7",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 220,
                               "top": 0,
                               "width": 266,
@@ -32912,34 +31777,24 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "342fa720-4353-467c-a06e-84acb1870c72",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_freq",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "e47d5cc1-eae5-4dac-e003-77547c6a5b5c",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0.1",
+                              "max": "1000000",
+                              "precision": "0.1",
+                              "unit": "\"Hz\"",
+                              "info": "\"Frequency\""
                             },
                             {
                               "objID": "347beb47-1a10-49e7-f5f8-1febf97ad154",
-                              "type": "DisplayData",
+                              "type": "InputEmbeddedWidget",
                               "left": 500,
                               "top": 0,
                               "width": 253,
                               "height": 98,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([pwm1_duty, pwm2_duty][Math.max(0, Math.min(1, Flow.index(0)))])",
+                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
                               "style": {
                                 "objID": "bfb7bd2d-ccff-40aa-c5d7-46df38be11f8",
                                 "useStyle": "encoder_cursor_14_enabled",
@@ -32948,23 +31803,13 @@
                                 "font": "Oswald24"
                               },
                               "timeline": [],
-                              "eventHandlers": [
-                                {
-                                  "objID": "584c9a1e-fabe-4701-b1b7-68f610681e09",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "edit_pwm_duty",
-                                  "userData": 0
-                                }
-                              ],
-                              "focusStyle": {
-                                "objID": "7ae91115-413e-49e7-e331-1c1b1dc6b861",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "displayOption": 0,
-                              "refreshRate": "0"
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.01",
+                              "unit": "\"%\"",
+                              "info": "\"Duty cycle\""
                             }
                           ],
                           "layout": "static"

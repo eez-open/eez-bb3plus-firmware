@@ -177,4 +177,4 @@ enum DataEnum {
     BB3P_CUSTOM_FIELD_TAG_CAL_CHANNEL = BB3P_CUSTOM_FIELD_TAG_START + 171
 };
 
-extern const uint8_t assets[58755];
+extern const uint8_t assets[57256];
