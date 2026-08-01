@@ -25,6 +25,7 @@
 #include <math.h>
 
 #include <eez/core/sound.h>
+#include <eez/gui/widgets/input.h>
 
 #include <eez/gui/keypad.h>
 
@@ -33,8 +34,6 @@
 #endif
 
 #include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/dlog_record.h>
 #include <bb3/psu/profile.h>
 
 #include <bb3/psu/gui/psu.h>
@@ -43,25 +42,18 @@
 
 #include <bb3/gui/document.h>
 
-#define CONF_GUI_EDIT_MODE_STEP_THRESHOLD_PX 5
-
 namespace eez {
 namespace psu {
 namespace gui {
-
-WidgetCursor getFocusCursor() {
-	return g_focusCursor;
-}
-
 namespace edit_mode {
 
-static int g_tabIndex = PAGE_ID_EDIT_MODE_KEYPAD;
+WidgetCursor g_editValueWidgetCursor;
+int16_t g_editValueDataId = DATA_ID_NONE;
 
 static Value g_editValue;
 static Value g_undoValue;
 static Value g_minValue;
 static Value g_maxValue;
-static bool g_isInteractiveMode = true;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -70,7 +62,7 @@ static void update(WidgetCursor &cursor, int16_t dataId);
 ////////////////////////////////////////////////////////////////////////////////
 
 bool isActive(AppContext *appContext) {
-    return appContext->getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD;
+    return appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD;
 }
 
 void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
@@ -78,16 +70,7 @@ void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
     g_undoValue = g_editValue;
 }
 
-void getChannelAddress(const WidgetCursor &widgetCursor, int16_t id, int &slotIndex, int &subchannelIndex) {
-	Value value;
-	DATA_OPERATION_FUNCTION(id, DATA_OPERATION_GET_SLOT_AND_SUBCHANNEL_INDEX, widgetCursor, value);
-	if (value.getType() == VALUE_TYPE_UINT32) {
-		slotIndex = value.getFirstInt16();
-		subchannelIndex = value.getSecondInt16();
-	}
-}
-
-void enter(int tabIndex, bool setFocus) {
+void enter(bool setFocus) {
 #if OPTION_ENCODER
     if (setFocus && !isActive(&g_psuAppContext)) {
         if (!g_psuAppContext.isFocusWidget(getFoundWidgetAtDown()) || g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
@@ -99,61 +82,16 @@ void enter(int tabIndex, bool setFocus) {
 
 	WidgetCursor widgetCursor;
 
-    if (tabIndex == -1) {
-        widgetCursor = getFoundWidgetAtDown();
-        int16_t newDataId = widgetCursor.widget->data;
-		g_hooks.setFocusCursor(widgetCursor, newDataId);
-        update(widgetCursor, newDataId);
+    widgetCursor = getFoundWidgetAtDown();
+    int16_t newDataId = widgetCursor.widget->data;
+    g_hooks.setFocusCursor(widgetCursor, newDataId);
+    update(widgetCursor, newDataId);
 
-        if (!isActive(&g_psuAppContext)) {
-            pushPage(g_tabIndex);
-        }
-    } else {
-        g_tabIndex = tabIndex;
-        replacePage(g_tabIndex);
-
-		widgetCursor = getFocusCursor();
+    if (!isActive(&g_psuAppContext)) {
+        pushPage(PAGE_ID_NUMERIC_KEYPAD);
     }
 
-    if (g_tabIndex == PAGE_ID_EDIT_MODE_KEYPAD) {
-        int slotIndex = -1;
-        int subchannelIndex = -1;
-        getChannelAddress(widgetCursor, g_focusDataId, slotIndex, subchannelIndex);
-        edit_mode_keypad::enter(slotIndex, subchannelIndex, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
-    } else {
-        edit_mode_keypad::exit();
-    }
-}
-
-void exit() {
-    edit_mode_keypad::exit();
-    popPage();
-}
-
-void nonInteractiveSet() {
-	WidgetCursor widgetCursor = getFocusCursor();
-	Value result = set(widgetCursor, g_focusDataId, g_editValue);
-    if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-        psuErrorMessage(widgetCursor.cursor, result);
-    } else {
-        popPage();
-    }
-}
-
-void nonInteractiveDiscard() {
-    g_editValue = g_undoValue;
-	WidgetCursor widgetCursor = getFocusCursor();
-	set(widgetCursor, g_focusDataId, g_undoValue);
-}
-
-bool isInteractiveMode() {
-    return g_isInteractiveMode;
-}
-
-void toggleInteractiveMode() {
-    g_isInteractiveMode = !g_isInteractiveMode;
-	WidgetCursor widgetCursor = getFocusCursor();
-    initEditValue(widgetCursor, g_focusDataId);
+    edit_mode_keypad::enter(-1, -1, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
 }
 
 const Value &getEditValue() {
@@ -161,8 +99,10 @@ const Value &getEditValue() {
 }
 
 Value getCurrentValue() {
-	WidgetCursor widgetCursor = getFocusCursor();
-	return get(widgetCursor, g_focusDataId);
+    if (g_editValueDataId != DATA_ID_NONE) {
+        return get(g_editValueWidgetCursor, g_editValueDataId);
+    }
+    return get(g_focusCursor, g_focusDataId);
 }
 
 const Value &getMin() {
@@ -181,36 +121,50 @@ Unit getUnit() {
 }
 
 bool setValue(float floatValue) {
-	WidgetCursor widgetCursor = getFocusCursor();
-	if (isChannelData(widgetCursor, g_focusDataId)) {
+	WidgetCursor widgetCursor;
+    int16_t dataId;
+    if (g_editValueDataId != DATA_ID_NONE) {
+	    widgetCursor = g_editValueWidgetCursor;
+        dataId = g_editValueDataId;
+    } else {
+	    widgetCursor = g_focusCursor;
+        dataId = g_focusDataId;
+    }
+
+	if (isChannelData(widgetCursor, dataId)) {
         floatValue = power_channels::roundValue(widgetCursor.cursor, getUnit(), floatValue);
     }
 
     Value value = MakeValue(floatValue, getUnit());
-    if (g_isInteractiveMode || g_tabIndex == PAGE_ID_EDIT_MODE_KEYPAD) {
-        Value result = set(widgetCursor, g_focusDataId, value);
-        if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-            psuErrorMessage(widgetCursor.cursor, result);
-            return false;
-        }
+    Value result = set(widgetCursor, dataId, value);
+    if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
+        psuErrorMessage(widgetCursor.cursor, result);
+        return false;
     }
     g_editValue = value;
     return true;
 }
 
-#define NUM_PARTS 15
-
 void getInfoText(char *infoText, int count) {
-	WidgetCursor widgetCursor = getFocusCursor();
-	const char *dataName = getName(widgetCursor, g_focusDataId);
+	WidgetCursor widgetCursor;
+    int16_t dataId;
+    if (g_editValueDataId != DATA_ID_NONE) {
+	    widgetCursor = g_editValueWidgetCursor;
+        dataId = g_editValueDataId;
+    } else {
+	    widgetCursor = g_focusCursor;
+        dataId = g_focusDataId;
+    }
+
+    const char *dataName = getName(widgetCursor, dataId);
     if (!dataName) {
         dataName = "Unknown";
     }
 
-    Value minValue = eez::gui::getMin(widgetCursor, g_focusDataId);
-    Value maxValue = eez::gui::getMax(widgetCursor, g_focusDataId);
+    Value minValue = eez::gui::getMin(widgetCursor, dataId);
+    Value maxValue = eez::gui::getMax(widgetCursor, dataId);
 
-    if (isChannelData(widgetCursor, g_focusDataId)) {
+    if (isChannelData(widgetCursor, dataId)) {
         snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
         
         stringAppendString(infoText, count, dataName);
@@ -229,8 +183,112 @@ static void update(WidgetCursor &widgetCursor, int16_t dataId) {
     initEditValue(widgetCursor, dataId);
 	g_minValue = eez::gui::getMin(widgetCursor, dataId);
     g_maxValue = eez::gui::getMax(widgetCursor, dataId);
-    if (edit_mode_keypad::g_keypad) {
-        edit_mode_keypad::g_keypad->m_options.editValueUnit = g_editValue.getUnit();
+    g_numericKeypad.m_options.editValueUnit = g_editValue.getUnit();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static bool isEditValueWidgetTypeInput() {
+    return g_editValueWidgetCursor.widget->type == WIDGET_TYPE_INPUT;
+}
+
+static Value getEditValueMin() {
+    if (isEditValueWidgetTypeInput()) {
+        return getInputWidgetMin(g_editValueWidgetCursor);
+    }
+    return getMin(g_editValueWidgetCursor, g_editValueDataId);
+}
+
+static Value getEditValueMax() {
+    if (isEditValueWidgetTypeInput()) {
+        return getInputWidgetMax(g_editValueWidgetCursor);
+    }
+    return getMax(g_editValueWidgetCursor, g_editValueDataId);
+}
+
+static Value getEditValueDef() {
+    if (isEditValueWidgetTypeInput()) {
+        return getInputWidgetDefaultValue(g_editValueWidgetCursor);
+    }
+    return getDef(g_editValueWidgetCursor, g_editValueDataId);
+}
+
+static Unit getEditValueUnit() {
+    if (isEditValueWidgetTypeInput()) {
+        return getInputWidgetUnit(g_editValueWidgetCursor);
+    }
+    Value value = get(g_editValueWidgetCursor, g_editValueDataId);
+    return value.getUnit();
+}
+
+static void onSetFloatValue(float value) {
+    popPage();
+    set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(value, getEditValueUnit()));
+}
+
+void onSetInfinityValue() {
+    popPage();
+	set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(INFINITY, getEditValueUnit()));
+}
+
+static void onSetStringValue(char *value) {
+	const char *errMessage = isValidValue(g_editValueWidgetCursor, g_editValueDataId, value);
+    if (!errMessage) {
+        popPage();
+        set(g_editValueWidgetCursor, g_editValueDataId, value);
+    } else {
+		g_psuAppContext.errorMessage(errMessage);
+    }
+}
+
+static void onCancel() {
+    g_editValueWidgetCursor = WidgetCursor();
+    g_editValueDataId = DATA_ID_NONE;
+    popPage();
+}
+
+void editValue(int16_t dataId) {
+	g_editValueWidgetCursor = getFoundWidgetAtDown();
+    g_editValueDataId = dataId;
+
+    Value value = get(g_editValueWidgetCursor, g_editValueDataId);
+
+    if (value.isString()) {
+        bool isPassword = false;
+        if (isEditValueWidgetTypeInput()) {
+            isPassword = getInputWidgetIsPassword(g_editValueWidgetCursor);
+        }
+
+        startTextKeypad(0, value.getString(), getEditValueMin().toInt32(), getEditValueMax().toInt32(), isPassword, onSetStringValue, onCancel);
+    } else {
+        NumericKeypadOptions options;
+
+        options.editValueUnit = value.getUnit();
+
+        options.min = getEditValueMin().getFloat();
+		options.enableMinButton();
+
+        auto max = getEditValueMax();
+        if (max.getType() != VALUE_TYPE_UNDEFINED) {
+            if (isinf(max.getFloat())) {
+				options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE;
+				options.option1ButtonText = INFINITY_SYMBOL;
+            } else {
+                options.max = max.getFloat();
+                options.enableMaxButton();
+            }
+        }
+
+        auto def = getEditValueDef();
+        if (def.getType() != VALUE_TYPE_UNDEFINED) {
+            options.def = def.getFloat();
+            options.enableDefButton();
+        }
+
+        options.flags.signButtonEnabled = options.min < 0;
+        options.flags.dotButtonEnabled = true;
+
+        startNumericKeypad(0, value, options, onSetFloatValue, 0, onCancel);
     }
 }
 
@@ -238,20 +296,15 @@ static void update(WidgetCursor &widgetCursor, int16_t dataId) {
 
 namespace edit_mode_keypad {
 
-NumericKeypad g_theKeypad;
-NumericKeypad *g_keypad;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void onKeypadOk(float value) {
     if (edit_mode::setValue(value)) {
-        g_keypad->getAppContext()->popPage();
+        g_numericKeypad.getAppContext()->popPage();
     }
 }
 
 void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
-    g_keypad = &g_theKeypad;
-
     NumericKeypadOptions options;
 
     options.slotIndex = slotIndex;
@@ -273,13 +326,7 @@ void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allo
     options.flags.signButtonEnabled = options.min < 0;
     options.flags.dotButtonEnabled = true;
 
-    g_keypad->init(&g_psuAppContext, 0, editValue, options, onKeypadOk, 0, 0);
-}
-
-void exit() {
-    if (g_keypad) {
-        g_keypad = 0;
-    }
+    g_numericKeypad.init(&g_psuAppContext, 0, editValue, options, onKeypadOk, 0, 0);
 }
 
 } // namespace edit_mode_keypad
@@ -295,9 +342,6 @@ struct DataIdStepIndex {
 
 static int g_stepIndex;
 
-static bool g_changed;
-static int g_startPos;
-
 int getStepIndex() {
     return g_stepIndex;
 }
@@ -311,10 +355,7 @@ void setStepIndex(int value) {
 void getStepValues(StepValues &stepValues) {
 	stepValues.count = 0;
 
-	WidgetCursor widgetCursor;
-
-    widgetCursor = getFocusCursor();
-    getEncoderStepValues(widgetCursor, g_focusDataId, stepValues);
+    getEncoderStepValues(g_focusCursor, g_focusDataId, stepValues);
 }
 
 void switchToNextStepIndex() {
@@ -346,7 +387,6 @@ void increment(int counter, bool playClick) {
     }
 
     if (edit_mode::setValue(value)) {
-        g_changed = true;
         if (playClick) {
             sound::playClick();
         }
@@ -361,27 +401,6 @@ void onEncoder(int counter) {
 
 #endif
 
-static void test(Event &touchEvent) {
-    if (!g_changed) {
-        int d = touchEvent.x - g_startPos;
-        if (abs(d) >= CONF_GUI_EDIT_MODE_STEP_THRESHOLD_PX) {
-            increment(d > 0 ? 1 : -1, true);
-        }
-    }
-}
-
-void onTouchDown(Event &touchEvent) {
-    g_startPos = touchEvent.x;
-    g_changed = false;
-}
-
-void onTouchMove(Event &touchEvent) {
-    test(touchEvent);
-}
-
-void onTouchUp(Event &touchEvent) {
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 EncoderMode g_frequencyEncoderMode = ENCODER_MODE_AUTO;
@@ -395,14 +414,6 @@ EncoderMode g_otpLevelEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_listVoltageEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_listCurrentEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_listDwellEncoderMode = ENCODER_MODE_AUTO;
-
-EncoderMode g_dcpVoltageEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_dcpCurrentEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_dcpPowerEncoderMode = ENCODER_MODE_AUTO;
-
-EncoderMode g_dcmVoltageEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_dcmCurrentEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_dcmPowerEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_recordingEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_visibleValueDivEncoderMode = ENCODER_MODE_AUTO;
@@ -465,9 +476,7 @@ void switchToNextEncoderMode() {
 			encoderMode = ENCODER_MODE_AUTO;
 		}
 
-		WidgetCursor widgetCursor;
-        widgetCursor = getFocusCursor();
-        setEncoderMode(widgetCursor, g_focusDataId, encoderMode);
+        setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
 
 		if (encoderMode == ENCODER_MODE_AUTO) {
 			g_psuAppContext.infoMessage("Auto");
@@ -489,14 +498,6 @@ void getProfileParameters(profile::Parameters &parameters) {
     parameters.encoderModes.listVoltage = g_listVoltageEncoderMode;
     parameters.encoderModes.listCurrent = g_listCurrentEncoderMode;
     parameters.encoderModes.listDwell = g_listDwellEncoderMode;
-
-    parameters.encoderModes.dcpVoltage = g_dcpVoltageEncoderMode;
-    parameters.encoderModes.dcpCurrent = g_dcpCurrentEncoderMode;
-    parameters.encoderModes.dcpPower = g_dcpPowerEncoderMode;
-
-    parameters.encoderModes.dcmVoltage = g_dcmVoltageEncoderMode;
-    parameters.encoderModes.dcmCurrent = g_dcmCurrentEncoderMode;
-    parameters.encoderModes.dcmPower = g_dcmPowerEncoderMode;
 
     parameters.encoderModes.recording = g_recordingEncoderMode;
     parameters.encoderModes.visibleValueDiv = g_visibleValueDivEncoderMode;
@@ -526,14 +527,6 @@ void setProfileParameters(const profile::Parameters &parameters) {
     g_listVoltageEncoderMode = (EncoderMode)parameters.encoderModes.listVoltage;
     g_listCurrentEncoderMode = (EncoderMode)parameters.encoderModes.listCurrent;
     g_listDwellEncoderMode = (EncoderMode)parameters.encoderModes.listDwell;
-
-    g_dcpVoltageEncoderMode = (EncoderMode)parameters.encoderModes.dcpVoltage;
-    g_dcpCurrentEncoderMode = (EncoderMode)parameters.encoderModes.dcpCurrent;
-    g_dcpPowerEncoderMode = (EncoderMode)parameters.encoderModes.dcpPower;
-
-    g_dcmVoltageEncoderMode = (EncoderMode)parameters.encoderModes.dcmVoltage;
-    g_dcmCurrentEncoderMode = (EncoderMode)parameters.encoderModes.dcmCurrent;
-    g_dcmPowerEncoderMode = (EncoderMode)parameters.encoderModes.dcmPower;
 
     g_recordingEncoderMode = (EncoderMode)parameters.encoderModes.recording;
     g_visibleValueDivEncoderMode = (EncoderMode)parameters.encoderModes.visibleValueDiv;
@@ -636,61 +629,6 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
 }
 
 } // namespace edit_mode_step
-
-////////////////////////////////////////////////////////////////////////////////
-
-namespace edit_mode_slider {
-
-static const int TOP_BORDER = 51;
-static const int BOTTOM_BORDER = 255;
-
-static const int DX = 10;
-
-static float startValue;
-static int startX;
-static float stepValue;
-
-void onTouchDown(Event &touchEvent) {
-    startValue = edit_mode::getEditValue().getFloat();
-    startX = touchEvent.x;
-
-    int y = touchEvent.y - g_psuAppContext.rect.y;
-    if (y < TOP_BORDER) {
-        y = TOP_BORDER;
-    } else if (y > BOTTOM_BORDER) {
-        y = BOTTOM_BORDER;
-    }
-    y -= TOP_BORDER;
-
-    int stepIndex = edit_mode_step::NUM_STEPS * y / (BOTTOM_BORDER - TOP_BORDER);
-    stepIndex = edit_mode_step::NUM_STEPS - 1 - MAX(MIN(stepIndex, edit_mode_step::NUM_STEPS - 1), 0);
-    StepValues stepValues;
-    edit_mode_step::getStepValues(stepValues);
-    stepValue = stepValues.values[MIN(stepIndex, stepValues.count - 1)];
-}
-
-void onTouchMove(Event &touchEvent) {
-    float min = edit_mode::getMin().getFloat();
-    float max = edit_mode::getMax().getFloat();
-
-    int counter = (touchEvent.x - startX) / DX;
-
-    float value = roundPrec(startValue + counter * stepValue, stepValue);
-
-    if (value < min) {
-        value = min;
-    }
-    if (value > max) {
-        value = max;
-    }
-
-    edit_mode::setValue(value);
-}
-
-void onTouchUp(Event &touchEvent) {
-}
-
-} // namespace edit_mode_slider
 
 } // namespace gui
 } // namespace psu

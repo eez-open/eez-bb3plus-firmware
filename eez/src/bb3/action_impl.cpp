@@ -90,13 +90,12 @@ void action_edit() {
 }
 
 void action_edit_no_focus() {
-    edit_mode::enter(-1, false);
+    edit_mode::enter(false);
 }
 
-void action_exit_edit_mode() {
-    if (edit_mode::isActive(&g_psuAppContext)) {
-        edit_mode::exit();
-    }
+void action_edit_value() {
+    auto dataId = getFoundWidgetAtDown().widget->data;
+    edit_mode::editValue(dataId);
 }
 
 void action_show_previous_page() {
@@ -318,7 +317,7 @@ void action_ethernet_edit_static_address() {
 
 void action_ethernet_edit_host_name() {
 #if OPTION_ETHERNET
-    editValue(DATA_ID_ETHERNET_HOST_NAME);
+    edit_mode::editValue(DATA_ID_ETHERNET_HOST_NAME);
 #endif
 }
 
@@ -838,26 +837,6 @@ void action_mqtt_toggle() {
 #if OPTION_ETHERNET
     ((SysSettingsMqttPage *)getActivePage())->toggle();
 #endif
-}
-
-void action_mqtt_edit_host() {
-    editValue(DATA_ID_MQTT_HOST);
-}
-
-void action_mqtt_edit_port() {
-    editValue(DATA_ID_MQTT_PORT);
-}
-
-void action_mqtt_edit_username() {
-    editValue(DATA_ID_MQTT_USERNAME);
-}
-
-void action_mqtt_edit_password() {
-    editValue(DATA_ID_MQTT_PASSWORD);
-}
-
-void action_mqtt_edit_period() {
-    editValue(DATA_ID_MQTT_PERIOD);
 }
 
 void onFirmwareSelected(const char *filePath) {

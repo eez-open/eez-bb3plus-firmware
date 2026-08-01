@@ -1319,9 +1319,6 @@ void uploadFile() {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool Parameters::isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-
 	if (isDlogItemEnabled(channelAddress, resourceIndex)) {
 		return true;
 	}
@@ -1883,11 +1880,11 @@ void action_show_dlog_params() {
 }
 
 void action_dlog_edit_period() {
-    editValue(DATA_ID_DLOG_PERIOD);
+    edit_mode::editValue(DATA_ID_DLOG_PERIOD);
 }
 
 void action_dlog_edit_duration() {
-    editValue(DATA_ID_DLOG_DURATION);
+    edit_mode::editValue(DATA_ID_DLOG_DURATION);
 }
 
 void action_dlog_edit_file_name() {

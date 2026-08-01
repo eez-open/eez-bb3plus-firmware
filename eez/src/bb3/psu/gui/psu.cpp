@@ -1254,7 +1254,7 @@ uint32_t g_focusEditValueChangedTime;
 
 static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
-    return (g_psuAppContext.isWidgetActionEnabled(widgetCursor) && (action == ACTION_ID_EDIT || action == ACTION_ID_SCROLL)) || widgetCursor.widget->type == WIDGET_TYPE_INPUT;
+    return (g_psuAppContext.isWidgetActionEnabled(widgetCursor) && (action == ACTION_ID_EDIT || action == ACTION_ID_SCROLL)) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
 }
 
 static bool g_focusCursorIsEnabled;
@@ -1490,14 +1490,6 @@ static void moveToNextFocusCursor() {
     }
 }
 
-bool onEncoderConfirmation() {
-    if (edit_mode::isActive(&g_psuAppContext) && !edit_mode::isInteractiveMode() && edit_mode::getEditValue() != edit_mode::getCurrentValue()) {
-        edit_mode::nonInteractiveSet();
-        return true;
-    }
-    return false;
-}
-
 Unit getCurrentEncoderUnit() {
     Page *activePage = getActivePage();
     if (activePage) {
@@ -1576,7 +1568,7 @@ void onEncoder(int counter, bool clicked) {
             mcu::encoder::enableAcceleration(false);
         }
 
-        if (activePageId == PAGE_ID_EDIT_MODE_KEYPAD || activePageId == PAGE_ID_NUMERIC_KEYPAD) {
+        if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
             ((eez::psu::gui::NumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -1610,14 +1602,14 @@ void onEncoder(int counter, bool clicked) {
                 } else {
                     g_focusEditValue = Value();
                 }
-            } else if (!onEncoderConfirmation()) {
+            } else {
                 moveToNextFocusCursor();
             }
 
             sound::playClick();
         } else {
             int activePageId = getActivePageId();
-            if (activePageId == PAGE_ID_EDIT_MODE_KEYPAD || activePageId == PAGE_ID_NUMERIC_KEYPAD) {
+            if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
                 ((NumericKeypad *)getActiveKeypad())->onEncoderClicked();
             }
 #if defined(EEZ_PLATFORM_SIMULATOR)

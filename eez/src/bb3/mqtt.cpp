@@ -213,7 +213,7 @@ void onIncomingPublish(const char *topic, const char *payload) {
                 }
             }
         } else if (strcmp(p, "display/window/text") == 0) {
-            int length = strlen(payload);
+            int length = (int)strlen(payload);
             if (length > 0) {
                 psu::gui::setTextMessage(payload, length);
             }

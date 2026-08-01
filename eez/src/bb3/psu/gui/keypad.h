@@ -75,6 +75,9 @@ enum {
 #endif
 };
 
+extern Keypad g_keypad;
+extern NumericKeypad g_numericKeypad;
+
 } // namespace gui
 } // namespace psu
 } // namespace eez

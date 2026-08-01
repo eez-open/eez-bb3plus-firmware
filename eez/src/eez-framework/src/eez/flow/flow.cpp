@@ -533,8 +533,11 @@ void dataOperation(int16_t dataId, DataOperationEnum operation, const WidgetCurs
 			} else {
                 value = arrayValue;
             }
-		}
-		else if (operation == DATA_OPERATION_GET_MIN) {
+		} else if (operation == DATA_OPERATION_GET_NAME) {
+			if (component->type == WIDGET_TYPE_INPUT) {
+				value = getInputWidgetInfo(widgetCursor);
+			}
+		} else if (operation == DATA_OPERATION_GET_MIN) {
 			if (component->type == WIDGET_TYPE_INPUT) {
 				value = getInputWidgetMin(widgetCursor);
 			} else {

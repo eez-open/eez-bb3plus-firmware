@@ -2475,11 +2475,11 @@
       {
         "objID": "bd0710c0-1856-421f-b37e-b7a8fc830399",
         "id": 22,
+        "name": "channel_lists_version",
         "description": "incremented when the lists of the selected slot are imported from a file",
         "type": "integer",
         "defaultValue": "0",
-        "native": true,
-        "name": "channel_lists_version"
+        "native": true
       },
       {
         "objID": "e15df2e7-1ad3-4e9b-8ecd-53ad74b35a56",
@@ -4271,12 +4271,6 @@
             "name": "Busy",
             "automaticValue": false,
             "specificValue": 5
-          },
-          {
-            "objID": "db9c8cad-2f01-cb75-d6b8-96766b2ede82",
-            "name": "Slot present",
-            "automaticValue": false,
-            "specificValue": 6
           }
         ]
       },
@@ -5257,10 +5251,10 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 19,
       "name": "channel_toggle_output",
       "description": "output on/off of the power channel of the module page (or trigger initiate/abort when the trigger mode is not fixed)",
-      "implementationType": "native",
-      "id": 19
+      "implementationType": "native"
     },
     {
       "objID": "61b6227f-f3d0-cbf6-549d-cae5987f02e6",
@@ -5275,14 +5269,13 @@
       "implementationType": "native"
     },
     {
-      "objID": "9a4cd9d0-b925-bee3-90de-b0f4877b9a60",
+      "objID": "2687d181-f00c-4600-b6a5-dfea52b1cbb0",
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "exit_edit_mode",
-      "description": "exit from slider or any other modal mode",
+      "name": "edit_value",
       "implementationType": "native"
     },
     {
@@ -6516,56 +6509,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "4afbc617-d4f5-4681-1ddd-fab9576969f9",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "mqtt_edit_host",
-      "implementationType": "native"
-    },
-    {
-      "objID": "da352274-e3a0-c097-7f16-c949f588b3dc",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "mqtt_edit_port",
-      "implementationType": "native"
-    },
-    {
-      "objID": "7a63b23e-a4dc-ecb2-59f1-7aa0e1e5cc66",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "mqtt_edit_username",
-      "implementationType": "native"
-    },
-    {
-      "objID": "8ea9be97-5d06-3167-2e35-b898742d70e7",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "mqtt_edit_password",
-      "implementationType": "native"
-    },
-    {
-      "objID": "29415ea9-3133-fa9e-b15a-b947d49088dd",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "mqtt_edit_period",
-      "implementationType": "native"
-    },
-    {
       "objID": "b0c19ceb-b299-3893-4a18-b5b5f26b81b8",
       "components": [],
       "connectionLines": [],
@@ -6607,12 +6550,12 @@
     },
     {
       "objID": "da56a62c-dfa3-f728-66e1-a200239e0960",
-      "id": 13,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 13,
       "name": "channel_update_firmware",
       "implementationType": "native"
     },
@@ -6638,23 +6581,23 @@
     },
     {
       "objID": "f3968993-feaa-641e-bf8a-f8caebe2679e",
-      "id": 16,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 16,
       "name": "channel_lists_file_import",
       "implementationType": "native"
     },
     {
       "objID": "054b288c-9aac-372a-0d71-f3475ba106bc",
-      "id": 17,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 17,
       "name": "channel_lists_file_export",
       "implementationType": "native"
     },
@@ -6761,12 +6704,12 @@
     },
     {
       "objID": "ca6cc838-9aaf-21ba-cfc5-3aead2177a8e",
-      "id": 14,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 14,
       "name": "show_sys_settings_ramp_and_delay",
       "implementationType": "native"
     },
@@ -7085,12 +7028,12 @@
     },
     {
       "objID": "fa57e76f-fa49-c791-dd75-41c783ee8bff",
-      "id": 15,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 15,
       "name": "show_sys_settings_function_generator",
       "implementationType": "native"
     },
@@ -7146,12 +7089,12 @@
     },
     {
       "objID": "cbf3df19-3d52-725e-e2dd-5a0053ecaa8e",
-      "id": 18,
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
+      "id": 18,
       "name": "show_sys_settings_function_generator_select_channel",
       "implementationType": "native"
     },
@@ -13750,803 +13693,6 @@
       "deleteOnScreenUnload": false
     },
     {
-      "objID": "88383708-2327-90f2-6f4d-84a7f0de90d3",
-      "components": [
-        {
-          "objID": "5dbc119c-f8a3-470c-b232-a1543ee9d272",
-          "type": "DisplayData",
-          "left": 0,
-          "top": 0,
-          "width": 568,
-          "height": 42,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "edit_info",
-          "style": {
-            "objID": "6cdcf05e-3ec2-118d-c414-74231d544998",
-            "useStyle": "value_S_left",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "alignHorizontal": "center",
-            "backgroundColor": "text_enable_background"
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "focusStyle": {
-            "objID": "25c2ab71-e459-40b7-2706-2dc8633a560f",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "displayOption": 0,
-          "refreshRate": ""
-        },
-        {
-          "objID": "228b2f05-926f-46e5-8de9-b50ef934c956",
-          "type": "DisplayData",
-          "left": 0,
-          "top": 44,
-          "width": 340,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_text",
-          "style": {
-            "objID": "cdc6e122-8a49-0865-2ed3-1abbce1b50cb",
-            "useStyle": "edit_value_M_left",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "focusStyle": {
-            "objID": "92e8a6e9-f313-c9f8-fbcd-57357f90f107",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "displayOption": 0,
-          "refreshRate": ""
-        },
-        {
-          "objID": "6713feb2-f356-471b-e818-04a47148788f",
-          "type": "Text",
-          "left": 456,
-          "top": 44,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"<\"",
-          "style": {
-            "objID": "38875c38-c449-38ec-9b0f-ba78e81b2d48",
-            "useStyle": "key_icons",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "da5fe17e-eea2-759e-2584-a07e4e77cf89",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_back",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "92463245-ad34-3809-f65a-5d228c3523a4",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "e9232188-c896-40e1-d70f-1b2101e04d3d",
-          "type": "Text",
-          "left": 0,
-          "top": 120,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"7\"",
-          "style": {
-            "objID": "e72dedb7-3a08-9450-8916-605cf7dc55ed",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "7b3cdd35-f475-6a4d-f43f-8917df4ce7ff",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "2f955322-e175-09f6-c22a-082cd01b3f86",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "6cc10320-32af-4a05-9550-19c9f358457e",
-          "type": "Text",
-          "left": 114,
-          "top": 120,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"8\"",
-          "style": {
-            "objID": "52fa7b4b-6887-0fe3-7ae7-2eb0a3f78e0e",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "9369e5cb-acf8-8a69-0e24-c5d412f723f4",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "7da63f9f-2cb3-6cf2-213b-b9a145c7d86a",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "1590e76c-d104-4a4c-adb6-01a41d6fbbcd",
-          "type": "Text",
-          "left": 228,
-          "top": 120,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"9\"",
-          "style": {
-            "objID": "f51b6bcf-719d-f96f-fe51-9dbe80464f06",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "ded033e2-b222-0625-ece4-e1406ffc227b",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "d5d92dff-58f5-749b-1ad3-0f6cdc410630",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "3b5a6921-b951-4ad1-f080-3810e0d1a6e0",
-          "type": "DisplayData",
-          "left": 342,
-          "top": 120,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_edit_unit",
-          "style": {
-            "objID": "a98a23d4-4a6f-37a9-3e32-e25c07446543",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "2f4ca175-0871-3cd5-4786-c810df382bf5",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_unit",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "77b9c5b3-cb2a-080d-8c42-d2db65c9744d",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "displayOption": 0,
-          "refreshRate": ""
-        },
-        {
-          "objID": "1a922aaa-e119-4284-b349-98748e34fc3c",
-          "type": "Text",
-          "left": 0,
-          "top": 196,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"4\"",
-          "style": {
-            "objID": "4b8529a9-1d7d-058a-b334-c0ef6b2d882e",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "589244f1-efec-ac1e-c444-b3645c7624e8",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "f6fd0675-84ce-13d7-e8e5-7a7f3ebe0a49",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "c08d6ef7-9519-4930-bb32-536d7eafb34f",
-          "type": "Text",
-          "left": 114,
-          "top": 196,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"5\"",
-          "style": {
-            "objID": "0fbd8091-55fb-4e14-a553-6ad86c266a79",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "f01874ea-0350-738d-3123-9de40d17f865",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "cd327dd0-7f5c-fc5d-2ea5-c403c6e9068d",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "eef3fc96-a0c2-4758-99e6-23b7468e4054",
-          "type": "Text",
-          "left": 228,
-          "top": 196,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"6\"",
-          "style": {
-            "objID": "95c3dcb4-5c7f-2f03-06ab-60cc7b5ff78a",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "c1646d4f-10f7-55dd-c116-5f6f75489bb3",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "3ad4c477-575f-981a-6a36-16f855662570",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "151592eb-875e-4045-ebaf-415e7d0d6c3f",
-          "type": "Button",
-          "left": 342,
-          "top": 196,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option1_text",
-          "style": {
-            "objID": "e830af94-970c-b6ea-f62e-a5ec43afd787",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "58891032-7db5-8f88-e785-17f70257b049",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_option1",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "enabled": "keypad_option1_enabled",
-          "disabledStyle": {
-            "objID": "059965c2-3f52-f411-bcdb-298f2b899acc",
-            "useStyle": "key_disabled",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
-        },
-        {
-          "objID": "7003c8cd-b44c-4bda-9437-7464fd58b229",
-          "type": "Text",
-          "left": 0,
-          "top": 272,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"1\"",
-          "style": {
-            "objID": "b1e4ceb8-4692-24c1-8e81-f6040773ed40",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "35a31ed0-72fb-aeae-8f1b-20c9375305cb",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "f0c5d4ce-878b-44fc-fb16-1cf3b76d7aac",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "2424267c-3397-4d2e-b552-d9eb25f34ee7",
-          "type": "Text",
-          "left": 114,
-          "top": 272,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"2\"",
-          "style": {
-            "objID": "3b10c79a-f84d-37b4-1fa3-64b3e0b994dc",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "6c2f0420-015a-1d12-9d6d-8bd080dc775d",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "4af02b92-c197-b933-cbb8-c9693d230d99",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "8407aaea-130c-47b4-d9e8-8c73c362ae71",
-          "type": "Text",
-          "left": 228,
-          "top": 272,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"3\"",
-          "style": {
-            "objID": "a699fbc3-7237-6c80-1d75-f9fb9e077def",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "72f3aca8-59f5-f0d1-0a17-8289cd6a2d18",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "f58780b8-b710-ee56-ffba-4e428613c56d",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "6071d100-ea4e-4522-b7f5-859d6dff202d",
-          "type": "Button",
-          "left": 342,
-          "top": 272,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option2_text",
-          "style": {
-            "objID": "c38de0ce-20a6-6449-78d9-d2f29c51dee4",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "2674b34f-07c0-34f2-728e-aaac83ee87a1",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_option2",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "enabled": "keypad_option2_enabled",
-          "disabledStyle": {
-            "objID": "e4834506-e5fb-5b83-af7d-2c89295b327f",
-            "useStyle": "key_disabled",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
-        },
-        {
-          "objID": "0e5aa938-da71-4360-f5d1-46cd580f2338",
-          "type": "Text",
-          "left": 114,
-          "top": 348,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\".\"",
-          "style": {
-            "objID": "889ce3c0-3805-0d97-251b-bebf9a4b1186",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "5112b880-9a97-b5e5-0ed7-4168247d566b",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "8b513182-980e-c551-fb24-40efb0a76a12",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "4411a189-27ec-4047-8f9f-5953d3c11479",
-          "type": "Text",
-          "left": 0,
-          "top": 348,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"0\"",
-          "style": {
-            "objID": "8c6a68ed-c862-4dc7-3a4e-2e58983220be",
-            "useStyle": "key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "b1443155-d090-db51-0eb0-a50fc12f3880",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "83534eb8-9623-86cc-49b8-54e342a66fe0",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "3393cdc6-0108-427c-fc57-ba62c1d5d064",
-          "type": "Select",
-          "left": 228,
-          "top": 348,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_sign_enabled",
-          "style": {
-            "objID": "d94dff06-d3d7-d523-6094-ab20afb28e5a",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "00a8bc5d-360a-4c60-db6c-88e416b65963",
-              "type": "Text",
-              "left": 0,
-              "top": 0,
-              "width": 112,
-              "height": 74,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\"",
-              "style": {
-                "objID": "fb1ec4d6-f5c4-40d1-bba2-d9f2bcf20b5a",
-                "useStyle": "key_icons",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "focusStyle": {
-                "objID": "cc61c3b0-775b-4af6-a2fd-f9fe05131c80",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "6aa0f643-d154-4b5a-e43f-e377f8e93cbf",
-              "type": "Text",
-              "left": 0,
-              "top": 0,
-              "width": 112,
-              "height": 74,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"-\"",
-              "style": {
-                "objID": "fc15f1af-f094-56c5-c80f-0f17eadb9e66",
-                "useStyle": "key_icons",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignVertical": "top"
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "00fdb9da-c016-6c8a-c911-47ea0ee6f2f6",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "keypad_sign",
-                  "userData": 0
-                }
-              ],
-              "focusStyle": {
-                "objID": "40cb6b11-9f66-a920-84e4-4e5173a5ef15",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            }
-          ]
-        },
-        {
-          "objID": "977f7845-e731-4510-91a4-2af113bccb88",
-          "type": "Text",
-          "left": 342,
-          "top": 348,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\"",
-          "style": {
-            "objID": "da8fc716-e446-44ae-b348-36bfe1ba811e",
-            "useStyle": "key_icons",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "focusStyle": {
-            "objID": "3e9002e7-5d3c-4d09-ba7a-253a0f24e786",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "cd98795f-7159-475b-97f8-35053fb17a9c",
-          "type": "Text",
-          "left": 456,
-          "top": 120,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\"",
-          "style": {
-            "objID": "e81a664f-13ae-46b2-a51a-22d9c307477a",
-            "useStyle": "key_icons",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "focusStyle": {
-            "objID": "6c6639fd-9ac8-4e62-b328-2ae254682523",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "5682976e-9105-4ea9-a45f-225f0d4d526d",
-          "type": "Text",
-          "left": 456,
-          "top": 196,
-          "width": 112,
-          "height": 74,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\\u008F\"",
-          "style": {
-            "objID": "70138f97-e3cf-2f89-d2b3-bb6893ba0f49",
-            "useStyle": "key_icons",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "font": "Heydings14",
-            "color": "status_warning",
-            "activeBackgroundColor": "status_warning"
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "a8e7f944-1dd9-99a5-ae1a-160cfbd559c7",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "exit_edit_mode",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "4bdf8a2b-304e-65c6-4f8c-6463a0bf0be2",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "c6ed7027-14f6-48d7-a283-5dca7b2f18b9",
-          "type": "Text",
-          "left": 456,
-          "top": 272,
-          "width": 112,
-          "height": 150,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\\u004F\"",
-          "style": {
-            "objID": "0fa26d92-c339-e5e2-5156-bb158d298033",
-            "useStyle": "key_icons",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "font": "Heydings14",
-            "color": "confirm",
-            "backgroundColor": "text_enable_background",
-            "activeBackgroundColor": "confirm",
-            "borderColor": "#D3D3D3"
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "e0584485-d00e-56ab-3994-fd020660f385",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_ok",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "fbf0c2ad-6ec5-7688-235f-af0e26272f18",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "edit_mode_keypad",
-      "description": "Keypad value edit mode",
-      "style": "default",
-      "left": 116,
-      "top": 31,
-      "width": 568,
-      "height": 422,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
       "objID": "b324f59f-5db1-079f-044e-3bc3731ac919",
       "components": [
         {
@@ -20869,10 +20015,39 @@
       "objID": "95226fb4-690b-140a-f393-7e5d01950ad7",
       "components": [
         {
-          "objID": "9feac383-000f-4aec-8273-c5c7942e6bf7",
+          "objID": "248e40a1-4e13-48e6-9125-82ab711813c4",
           "type": "DisplayData",
           "left": 0,
           "top": 0,
+          "width": 400,
+          "height": 42,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "edit_info",
+          "style": {
+            "objID": "163e22e5-a8af-4d4b-fdac-03068c25d71d",
+            "useStyle": "value_S_left",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "alignHorizontal": "center",
+            "backgroundColor": "text_enable_background"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "eef5d183-1ede-47e1-b548-7e111eaf459f",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "displayOption": 0,
+          "refreshRate": ""
+        },
+        {
+          "objID": "9feac383-000f-4aec-8273-c5c7942e6bf7",
+          "type": "DisplayData",
+          "left": 0,
+          "top": 42,
           "width": 400,
           "height": 52,
           "customInputs": [],
@@ -20899,9 +20074,9 @@
           "objID": "7e714b1b-a6a0-4429-a119-14d43d801a77",
           "type": "Container",
           "left": 0,
-          "top": 52,
+          "top": 94,
           "width": 400,
-          "height": 307,
+          "height": 306,
           "customInputs": [],
           "customOutputs": [],
           "style": {
@@ -20917,7 +20092,7 @@
               "objID": "a5a42fd6-6254-4fad-ee2a-09c45e6b9d9d",
               "type": "Text",
               "left": 0,
-              "top": 3,
+              "top": 2,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -20951,7 +20126,7 @@
               "objID": "621a0291-0264-41cb-9b7d-3c9a329af212",
               "type": "Text",
               "left": 100,
-              "top": 3,
+              "top": 2,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -20985,7 +20160,7 @@
               "objID": "199c506e-eb0a-4275-cd2a-aefaf00d7a43",
               "type": "Text",
               "left": 200,
-              "top": 3,
+              "top": 2,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21019,7 +20194,7 @@
               "objID": "afb7b308-644f-42b5-a65d-5ebf9fb363c4",
               "type": "Text",
               "left": 300,
-              "top": 3,
+              "top": 2,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21053,7 +20228,7 @@
               "objID": "d0ef73b1-0746-47bf-adb0-490ebc89be09",
               "type": "Text",
               "left": 0,
-              "top": 79,
+              "top": 78,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21087,7 +20262,7 @@
               "objID": "b5913a56-3e27-45b8-920f-b31ffd511c80",
               "type": "Text",
               "left": 100,
-              "top": 79,
+              "top": 78,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21121,7 +20296,7 @@
               "objID": "0f347198-18d8-4107-c33e-8b5ccdb0246c",
               "type": "Text",
               "left": 200,
-              "top": 79,
+              "top": 78,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21155,7 +20330,7 @@
               "objID": "886efd5f-67eb-4662-cc76-c8a9914a8bd5",
               "type": "Select",
               "left": 300,
-              "top": 79,
+              "top": 78,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21245,7 +20420,7 @@
               "objID": "0b56d4e2-e5c6-42aa-e4cf-d716367b17d8",
               "type": "Text",
               "left": 0,
-              "top": 155,
+              "top": 154,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21279,7 +20454,7 @@
               "objID": "c95b40a3-0c18-4bfc-a1bc-7a0f73f10757",
               "type": "Text",
               "left": 100,
-              "top": 155,
+              "top": 154,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21313,7 +20488,7 @@
               "objID": "8a190c27-d6ca-400c-fa93-8cb6a344d4b6",
               "type": "Text",
               "left": 200,
-              "top": 155,
+              "top": 154,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21347,7 +20522,7 @@
               "objID": "242dcdc4-3340-4f9e-f6ca-1605e28392a5",
               "type": "Button",
               "left": 300,
-              "top": 155,
+              "top": 154,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21382,7 +20557,7 @@
               "objID": "35ce6a10-96de-48d0-b29e-e5f7647eb099",
               "type": "Text",
               "left": 0,
-              "top": 231,
+              "top": 230,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21416,7 +20591,7 @@
               "objID": "7967dc4c-6b77-4d77-cd90-0f8a50f751c0",
               "type": "Button",
               "left": 100,
-              "top": 231,
+              "top": 230,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21450,7 +20625,7 @@
               "objID": "840f53b3-1b1d-4a32-da9e-017307911ab3",
               "type": "Button",
               "left": 200,
-              "top": 231,
+              "top": 230,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21477,14 +20652,15 @@
                 "objID": "d89e4218-9252-0c48-5d83-4ca4336f8921",
                 "useStyle": "key_disabled",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "font": "WebHostingHub24"
               }
             },
             {
               "objID": "5bf69285-44d9-4604-9235-8cff90e9ab54",
               "type": "Button",
               "left": 300,
-              "top": 231,
+              "top": 230,
               "width": 98,
               "height": 74,
               "customInputs": [],
@@ -21522,9 +20698,9 @@
           "objID": "6a5f5bcb-87de-498d-ccac-c30103fefec8",
           "type": "Rectangle",
           "left": 0,
-          "top": 360,
+          "top": 400,
           "width": 240,
-          "height": 63,
+          "height": 64,
           "customInputs": [],
           "customOutputs": [],
           "style": {
@@ -21543,9 +20719,9 @@
           "objID": "4ddeb154-6190-4e06-d0d9-860fc3a79e14",
           "type": "Text",
           "left": 240,
-          "top": 360,
+          "top": 400,
           "width": 80,
-          "height": 63,
+          "height": 64,
           "customInputs": [],
           "customOutputs": [],
           "data": "\"\\u004f\"",
@@ -21581,9 +20757,9 @@
           "objID": "436b39c9-f310-4f20-be52-e28ef0b4781d",
           "type": "Text",
           "left": 320,
-          "top": 360,
+          "top": 400,
           "width": 80,
-          "height": 63,
+          "height": 64,
           "customInputs": [],
           "customOutputs": [],
           "data": "\"\\u0058\"",
@@ -21624,9 +20800,9 @@
       "description": "Enter generic numeric value",
       "style": "default",
       "left": 200,
-      "top": 28,
+      "top": 8,
       "width": 400,
-      "height": 423,
+      "height": 464,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -32596,8 +31772,8 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "dd33183e-2493-4a5d-9521-0e9bce67abf3",
-                      "type": "DisplayData",
+                      "objID": "c9b85d33-5bd7-46e6-946c-4ab8b1064dc7",
+                      "type": "InputEmbeddedWidget",
                       "left": 90,
                       "top": 84,
                       "width": 375,
@@ -32606,30 +31782,25 @@
                       "customOutputs": [],
                       "data": "mqtt_host",
                       "style": {
-                        "objID": "d91a6da4-c51d-e87e-9e73-87e5101e4fe1",
-                        "useStyle": "edit_value_active_M_left",
+                        "objID": "fe6d4686-7efb-4ee0-a907-f6308c81c9a6",
+                        "useStyle": "edit_value_active_M_center",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [
                         {
-                          "objID": "2f14f808-f41f-9a1b-e697-187da7fc2999",
+                          "objID": "07e05d53-4d01-477f-84dd-aaf09d2e14d2",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "mqtt_edit_host",
+                          "action": "edit_value",
                           "userData": 0
                         }
                       ],
-                      "focusStyle": {
-                        "objID": "5dad25ed-6008-8437-a7e5-e601851e54e3",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "displayOption": 0,
-                      "refreshRate": ""
+                      "inputType": "text",
+                      "password": false,
+                      "min": "1",
+                      "max": "64"
                     },
                     {
                       "objID": "46b47eff-b075-46b2-ee0c-e0a4382c4660",
@@ -32658,8 +31829,8 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "096160d4-e3de-48d2-b9f1-ee73b11f9faa",
-                      "type": "DisplayData",
+                      "objID": "b61186fd-caf4-4688-a347-3d4d5055a6d4",
+                      "type": "InputEmbeddedWidget",
                       "left": 600,
                       "top": 84,
                       "width": 166,
@@ -32668,30 +31839,29 @@
                       "customOutputs": [],
                       "data": "mqtt_port",
                       "style": {
-                        "objID": "33bfc875-60b6-7425-3414-7856ccc3682a",
-                        "useStyle": "edit_value_active_M_left",
+                        "objID": "e6b523e3-4cc4-42db-8bc5-60208d2028a0",
+                        "useStyle": "edit_value_active_M_center",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [
                         {
-                          "objID": "3c290244-0b16-3cb7-f244-b3487dcc9817",
+                          "objID": "c742b0f1-e71c-496c-c24d-dc89e2a4d18d",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "mqtt_edit_port",
+                          "action": "edit_value",
                           "userData": 0
                         }
                       ],
-                      "focusStyle": {
-                        "objID": "0f0f8e3c-d14b-14b8-71b8-b1f97fcac0f2",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "displayOption": 0,
-                      "refreshRate": ""
+                      "inputType": "number",
+                      "password": true,
+                      "min": "0",
+                      "max": "65535",
+                      "defaultValue": "1883",
+                      "precision": "1",
+                      "unit": "\"\"",
+                      "info": "\"MQTT Port\""
                     },
                     {
                       "objID": "740a4da8-a3c7-424b-f7da-03cbd2c51a1b",
@@ -32720,8 +31890,8 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "06e16cf7-dc61-415a-bf95-3c9a171b41c5",
-                      "type": "DisplayData",
+                      "objID": "8a6e5d97-a514-4e5c-c29a-3f93ed45d6ea",
+                      "type": "InputEmbeddedWidget",
                       "left": 170,
                       "top": 169,
                       "width": 295,
@@ -32730,30 +31900,25 @@
                       "customOutputs": [],
                       "data": "mqtt_username",
                       "style": {
-                        "objID": "3ed113ba-3db5-6fbd-51f7-699d3d507125",
-                        "useStyle": "edit_value_active_M_left",
+                        "objID": "69a150b0-e0d5-4e9a-daf8-246d7acfb069",
+                        "useStyle": "edit_value_active_M_center",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [
                         {
-                          "objID": "837fec4d-82cb-ba59-c011-0ef65771ab0c",
+                          "objID": "b988965d-f399-41e7-8926-23c77e7b5017",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "mqtt_edit_username",
+                          "action": "edit_value",
                           "userData": 0
                         }
                       ],
-                      "focusStyle": {
-                        "objID": "1cfcbb02-bc47-cf0c-c79b-435e10052a12",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "displayOption": 0,
-                      "refreshRate": ""
+                      "inputType": "text",
+                      "password": false,
+                      "min": "1",
+                      "max": "32"
                     },
                     {
                       "objID": "47748b99-397d-482e-b910-8d110677dd00",
@@ -32782,8 +31947,8 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "8273e187-5cad-4714-bf43-537a8b727cd5",
-                      "type": "DisplayData",
+                      "objID": "46244986-7887-408e-ebf5-decdf35cf29e",
+                      "type": "InputEmbeddedWidget",
                       "left": 170,
                       "top": 254,
                       "width": 295,
@@ -32792,30 +31957,25 @@
                       "customOutputs": [],
                       "data": "mqtt_password",
                       "style": {
-                        "objID": "80f4b26f-feeb-ffac-2089-daede8d1ceb4",
-                        "useStyle": "edit_value_active_M_left",
+                        "objID": "2d4587ff-9565-47b6-94da-6fe17c08a3d7",
+                        "useStyle": "edit_value_active_M_center",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [
                         {
-                          "objID": "6abc6b68-21dd-1395-260b-b606931c93ad",
+                          "objID": "b5b56b67-b7cc-441d-8440-6d16c9d28fd0",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "mqtt_edit_password",
+                          "action": "edit_value",
                           "userData": 0
                         }
                       ],
-                      "focusStyle": {
-                        "objID": "d1421a2d-6d40-3cf2-08cd-e63aa66fa574",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "displayOption": 0,
-                      "refreshRate": ""
+                      "inputType": "text",
+                      "password": true,
+                      "min": "1",
+                      "max": "32"
                     },
                     {
                       "objID": "34c984b8-f488-46f5-cce4-7c7262e33e93",
@@ -32844,8 +32004,8 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "10b76d35-1be7-41a5-8669-0d0fbf95dedf",
-                      "type": "DisplayData",
+                      "objID": "a8ac7df9-6e6d-4edd-f02e-b5ec42fd2f0a",
+                      "type": "InputEmbeddedWidget",
                       "left": 600,
                       "top": 254,
                       "width": 166,
@@ -32854,30 +32014,29 @@
                       "customOutputs": [],
                       "data": "mqtt_period",
                       "style": {
-                        "objID": "ea198359-52d0-01fc-7ac2-415a1c003e47",
-                        "useStyle": "edit_value_active_M_left",
+                        "objID": "3435d5f7-6268-422b-d815-a274b9cab652",
+                        "useStyle": "edit_value_active_M_center",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [
                         {
-                          "objID": "4f21b94e-9893-7bb2-8a4d-fb0c630b7d82",
+                          "objID": "82be8e31-fe53-4a72-b0a7-a23c0b30a226",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "mqtt_edit_period",
+                          "action": "edit_value",
                           "userData": 0
                         }
                       ],
-                      "focusStyle": {
-                        "objID": "3c241040-37ba-86c1-638d-12dbd2f06c05",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "displayOption": 0,
-                      "refreshRate": ""
+                      "inputType": "number",
+                      "password": true,
+                      "min": "0.1",
+                      "max": "120.0",
+                      "defaultValue": "0.1",
+                      "precision": "",
+                      "unit": "\"second\"",
+                      "info": "\"MQTT Period\""
                     }
                   ],
                   "layout": "static"

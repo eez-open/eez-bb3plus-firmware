@@ -57,7 +57,7 @@
 #define EEZ_DAMAGE_TRACKING 1
 // print composed damage rectangle (and its share of the screen) for every dirty frame
 #if !defined(__EMSCRIPTEN__)
-#define EEZ_DAMAGE_TRACKING_DEBUG 1
+#define EEZ_DAMAGE_TRACKING_DEBUG 0
 #endif
 #endif
 

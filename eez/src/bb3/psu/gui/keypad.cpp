@@ -41,8 +41,8 @@ namespace eez {
 namespace psu {
 namespace gui {
 
-static Keypad g_keypad;
-static NumericKeypad g_numericKeypad;
+Keypad g_keypad;
+NumericKeypad g_numericKeypad;
 
 void startTextKeypad(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)(), void(*setDefault)()) {
 	g_keypad.start(&g_psuAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
@@ -57,7 +57,7 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 ////////////////////////////////////////////////////////////////////////////////
 
 bool NumericKeypad::getText(char *text, size_t count) {
-	if (m_state == START && m_appContext->getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
+	if (m_state == START && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
 		edit_mode::getCurrentValue().toText(text, (int)count);
 		return false;
 	}
@@ -87,12 +87,6 @@ void NumericKeypad::showGreaterThanMaxErrorMessage() {
 #if OPTION_ENCODER
 
 void NumericKeypad::onEncoderClicked() {
-	if (m_state == START) {
-		if (m_appContext->getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
-			return;
-		}
-	}
-
 	ok();
 }
 
@@ -102,7 +96,7 @@ float NumericKeypad::getPrecision() {
 
 void NumericKeypad::onEncoder(int counter) {
 	if (m_state == START) {
-		if (m_appContext->getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
+		if (m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
 			return;
 		}
 
@@ -171,8 +165,6 @@ namespace gui {
 using namespace eez::psu;
 using namespace eez::psu::gui;
 
-extern void onSetInfinityValue();
-
 void executeNumericKeypadOptionHook(int optionActionIndex) {
 	auto numericKeypad = getActiveNumericKeypad();
 	if (numericKeypad) {
@@ -189,26 +181,20 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_DEF) {
 			numericKeypad->setDefValue();
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE) {
-			onSetInfinityValue();
+			edit_mode::onSetInfinityValue();
 		}
 	}
 }
 
 Keypad *getActiveKeypad() {
-    if (getActivePageId() == PAGE_ID_KEYPAD || getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
-        return (Keypad *)getActivePage();
+    if (getActivePageId() == PAGE_ID_KEYPAD) {
+        return &g_keypad;
     }
     
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    if (g_frontPanelAppContext.getActivePageId() == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD) {
-        return (Keypad *)g_frontPanelAppContext.getActivePage();
+    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+        return &g_numericKeypad;
     }
-#endif
 
-    if (getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
-        return edit_mode_keypad::g_keypad;
-    }
-    
     return 0;
 }
 
@@ -223,10 +209,7 @@ NumericKeypad *getActiveNumericKeypad() {
     }
 #endif
 
-    if (getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD) {
-        return edit_mode_keypad::g_keypad;
-    }
-    
+  
     return 0;
 }
 

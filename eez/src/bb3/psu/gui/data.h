@@ -51,8 +51,6 @@ Value MakeLessThenMinMessageValue(float float_, const Value &value_);
 Value MakeGreaterThenMaxMessageValue(float float_, const Value &value_);
 Value MakeScpiErrorValue(int16_t errorCode);
 
-void editValue(int16_t dataId);
-
 Value MakeLogEventValue(psu::event_queue::Event *e);
 void eventValueToText(const Value &value, char *text, int count);
 bool compareEventValues(const Value &a, const Value &b);

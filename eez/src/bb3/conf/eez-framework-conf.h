@@ -70,7 +70,6 @@ static const char *ICON = "eez.png";
 #define OPTION_MOUSE 1
 
 #define CUSTOM_VALUE_TYPES \
-    VALUE_TYPE(PASSWORD) \
     VALUE_TYPE(PERCENTAGE) \
     VALUE_TYPE(SIZE) \
     VALUE_TYPE(LESS_THEN_MIN_FLOAT) \

@@ -1287,7 +1287,7 @@ eez_err_t GenericModule::setChannelLabel(int subchannelIndex, const char *label,
         return SCPI_RES_OK;
     }
     if (length == -1) {
-        length = strlen(label);
+        length = (int)strlen(label);
     }
     if (length > (int)CHANNEL_LABEL_MAX_LENGTH) {
         length = CHANNEL_LABEL_MAX_LENGTH;
@@ -1336,7 +1336,7 @@ eez_err_t GenericModule::setChannelPinLabel(int subchannelIndex, int pin, const 
         return Module::setChannelPinLabel(subchannelIndex, pin, label, length);
     }
     if (length == -1) {
-        length = strlen(label);
+        length = (int)strlen(label);
     }
     if (length > (int)CHANNEL_LABEL_MAX_LENGTH) {
         length = CHANNEL_LABEL_MAX_LENGTH;

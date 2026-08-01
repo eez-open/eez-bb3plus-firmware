@@ -485,9 +485,11 @@ static void printTime(double time, char *text, int count) {
     }
 }
 
+/*
 static void printTime(uint32_t time, char *text, int count) {
     printTime((double)time, text, count);
 }
+*/
 
 #pragma endregion
 
@@ -498,14 +500,25 @@ static void printTime(uint32_t time, char *text, int count) {
 #pragma region Custom value types
 
 bool compare_PASSWORD_value(const Value &a, const Value &b) {
-    return strlen(a.getString()) == strlen(b.getString());
+    const char *astr = a.getString();
+    const char *bstr = b.getString();
+    if (!astr && !bstr) {
+        return true;
+    }
+    if ((!astr && bstr) || (astr && !bstr)) {
+        return false;
+    }
+    return strcmp(astr, bstr) == 0;
 }
 
 void PASSWORD_value_to_text(const Value &value, char *text, int count) {
-    size_t i;
-    size_t end = MIN(strlen(value.getString()), (size_t)count);
-    for (i = 0; i < end; i++) {
-        text[i] = '*';
+    const char *srcStr = value.getString();
+    size_t i = 0;
+    if (srcStr) {
+        size_t end = MIN(strlen(srcStr), (size_t)count);
+        for (; i < end; i++) {
+            text[i] = '*';
+        }
     }
     text[i] = 0;
 }
@@ -1324,92 +1337,6 @@ const char *AUTO_START_SCRIPT_CONFIRMATION_MESSAGE_value_type_name(const Value &
 
 namespace gui {
 
-static Cursor g_editValueCursor(-1);
-static int16_t g_editValueDataId;
-
-void onSetFloatValue(float value) {
-    popPage();
-	WidgetCursor widgetCursor;
-	widgetCursor.cursor = g_editValueCursor;
-    set(widgetCursor, g_editValueDataId, MakeValue(value, getUnit(widgetCursor, g_editValueDataId)));
-}
-
-void onSetInfinityValue() {
-    popPage();
-	WidgetCursor widgetCursor;
-	widgetCursor.cursor = g_editValueCursor;
-	set(widgetCursor, g_editValueDataId, MakeValue(INFINITY, getUnit(widgetCursor, g_editValueDataId)));
-}
-
-void onSetUInt16Value(float value) {
-    popPage();
-	WidgetCursor widgetCursor;
-	widgetCursor.cursor = g_editValueCursor;
-	set(widgetCursor, g_editValueDataId, Value((uint16_t)value, VALUE_TYPE_UINT16));
-}
-
-void onSetStringValue(char *value) {
-	WidgetCursor widgetCursor;
-	widgetCursor.cursor = g_editValueCursor;
-	const char *errMessage = isValidValue(widgetCursor, g_editValueDataId, value);
-    if (!errMessage) {
-        popPage();
-        set(widgetCursor, g_editValueDataId, value);
-    } else {
-		g_psuAppContext.errorMessage(errMessage);
-    }
-}
-
-void editValue(int16_t dataId) {
-    g_editValueDataId = dataId;
-	WidgetCursor widgetCursor;
-	widgetCursor.cursor = g_editValueCursor;
-	Value value = get(widgetCursor, g_editValueDataId);
-
-    if (value.getType() == VALUE_TYPE_FLOAT) {
-        NumericKeypadOptions options;
-
-        options.editValueUnit = value.getUnit();
-
-        options.min = getMin(widgetCursor, g_editValueDataId).getFloat();
-		options.enableMinButton();
-
-        auto max = getMax(widgetCursor, g_editValueDataId);
-        if (max.getType() != VALUE_TYPE_UNDEFINED) {
-            if (isinf(max.getFloat())) {
-				options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE;
-				options.option1ButtonText = INFINITY_SYMBOL;
-            } else {
-                options.max = max.getFloat();
-                options.enableMaxButton();
-            }
-        }
-
-        auto def = getDef(widgetCursor, g_editValueDataId);
-        if (def.getType() != VALUE_TYPE_UNDEFINED) {
-            options.def = def.getFloat();
-            options.enableDefButton();
-        }
-
-        options.flags.signButtonEnabled = options.min < 0;
-        options.flags.dotButtonEnabled = true;
-
-        startNumericKeypad(0, value, options, onSetFloatValue, 0, 0);
-    } else if (value.getType() == VALUE_TYPE_UINT16) {
-        NumericKeypadOptions options;
-
-        options.min = getMin(widgetCursor, g_editValueDataId).getUInt16();
-        options.max = getMax(widgetCursor, g_editValueDataId).getUInt16();
-        options.def = getDef(widgetCursor, g_editValueDataId).getUInt16();
-
-        options.enableDefButton();
-
-        startNumericKeypad(0, (int)value.getUInt16(), options, onSetUInt16Value, 0, 0);
-    } else {
-        startTextKeypad(0, value.getString(), 0, getMax(widgetCursor, g_editValueDataId).getUInt32(), value.getType() == VALUE_TYPE_PASSWORD, onSetStringValue, 0);
-    }
-}
-
 #pragma endregion
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1523,8 +1450,6 @@ void data_edit_value(DataOperationEnum operation, const WidgetCursor &widgetCurs
         value = edit_mode::getMin();
     } else if (operation == DATA_OPERATION_GET_MAX) {
         value = edit_mode::getMax();
-    } else if (operation == DATA_OPERATION_IS_BLINKING) {
-        value = !edit_mode::isInteractiveMode() && (edit_mode::getEditValue() != edit_mode::getCurrentValue());
     }
 }
 
@@ -2569,7 +2494,7 @@ void data_io_pin_pwm_frequency(DataOperationEnum operation, const WidgetCursor &
         bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_IO_PIN_PWM_FREQUENCY;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             value = g_focusEditValue;
-        } else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+        } else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
             data_keypad_text(operation, widgetCursor, value);
         } else {
             SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getPage(PAGE_ID_SYS_SETTINGS_IO);
@@ -2628,7 +2553,7 @@ void data_io_pin_pwm_duty(DataOperationEnum operation, const WidgetCursor &widge
         bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_IO_PIN_PWM_DUTY;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             value = g_focusEditValue;
-        } else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+        } else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
             data_keypad_text(operation, widgetCursor, value);
         } else {
             SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getPage(PAGE_ID_SYS_SETTINGS_IO);
@@ -2857,7 +2782,7 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 				auto containerWidget = (ContainerWidget *)widgetCursor.widget;
 
 				const Widget *titleListIconWidget = containerWidget->widgets[TITLE_LIST_ICON_WIDGET];
-				const Widget *titleRampIconWidget = containerWidget->widgets[TITLE_RAMP_ICON_WIDGET];
+				//const Widget *titleRampIconWidget = containerWidget->widgets[TITLE_RAMP_ICON_WIDGET];
 				const Widget *titleDlogIconWidget = containerWidget->widgets[TITLE_DLOG_ICON_WIDGET];
 				const Widget *titleMpIconWidget = containerWidget->widgets[TITLE_MP_ICON_WIDGET];
 				const Widget *titleFuncgenIconWidget = containerWidget->widgets[TITLE_FUNCGEN_ICON_WIDGET];
@@ -3079,8 +3004,6 @@ void data_mqtt_host(DataOperationEnum operation, const WidgetCursor &widgetCurso
         if (page) {
             stringCopy(page->m_host, sizeof(page->m_host), value.getString());
         }
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(64, VALUE_TYPE_UINT32);
     }
 #endif
 }
@@ -3090,22 +3013,14 @@ void data_mqtt_port(DataOperationEnum operation, const WidgetCursor &widgetCurso
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
-            value = Value(page->m_port, VALUE_TYPE_UINT16);
+            value = Value((int32_t)page->m_port, VALUE_TYPE_INT32);
         } else {
             value = Value(persist_conf::devConf.mqttPort, VALUE_TYPE_UINT16);
         }
-    } else if (operation == DATA_OPERATION_GET_UNIT) {
-        value = UNIT_SECOND;
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(0, VALUE_TYPE_UINT16);
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(65535, VALUE_TYPE_UINT16);
-    } else if (operation == DATA_OPERATION_GET_DEF) {
-        value = Value(1883, VALUE_TYPE_UINT16);
     } else if (operation == DATA_OPERATION_SET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
-            page->m_port = value.getUInt16();
+            page->m_port = (uint16_t)value.toInt32();
         }
     }
 
@@ -3126,8 +3041,6 @@ void data_mqtt_username(DataOperationEnum operation, const WidgetCursor &widgetC
         if (page) {
             stringCopy(page->m_username, sizeof(page->m_username), value.getString());
         }
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(32, VALUE_TYPE_UINT32);
     }
 #endif
 }
@@ -3136,18 +3049,10 @@ void data_mqtt_password(DataOperationEnum operation, const WidgetCursor &widgetC
 #if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
-        if (page) {
-            value = Value(page->m_password, VALUE_TYPE_PASSWORD);
-        } else {
-            value = Value(persist_conf::devConf.mqttPassword, VALUE_TYPE_PASSWORD);
-        }
+        value = page->m_password;
     } else if (operation == DATA_OPERATION_SET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
-        if (page) {
-            stringCopy(page->m_password, sizeof(page->m_password), value.getString());
-        }
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(32, VALUE_TYPE_UINT32);
+        stringCopy(page->m_password, sizeof(page->m_password), value.getString());
     }
 #endif
 }
@@ -3161,12 +3066,6 @@ void data_mqtt_period(DataOperationEnum operation, const WidgetCursor &widgetCur
         } else {
             value = Value(persist_conf::devConf.mqttPeriod, UNIT_SECOND);
         }
-    } else if (operation == DATA_OPERATION_GET_UNIT) {
-        value = UNIT_SECOND;
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(mqtt::PERIOD_MIN, UNIT_SECOND);
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(mqtt::PERIOD_MAX, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {

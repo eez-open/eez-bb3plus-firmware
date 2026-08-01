@@ -34,10 +34,8 @@ namespace gui {
 namespace edit_mode {
 
 bool isActive(eez::gui::AppContext *appContext);
-void enter(int tabIndex = -1, bool setFocus = true);
+void enter(bool setFocus = true);
 void exit();
-bool isInteractiveMode();
-void toggleInteractiveMode();
 
 const Value &getEditValue();
 Value getCurrentValue();
@@ -48,8 +46,8 @@ bool setValue(float value);
 
 void getInfoText(char *infoText, int count);
 
-void nonInteractiveSet();
-void nonInteractiveDiscard();
+void onSetInfinityValue();
+void editValue(int16_t dataId);
 
 } // namespace edit_mode
 
@@ -58,9 +56,6 @@ void nonInteractiveDiscard();
 namespace edit_mode_keypad {
 
 void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue);
-void exit();
-
-extern NumericKeypad *g_keypad;
 
 } // namespace edit_mode_keypad
 
@@ -79,10 +74,6 @@ void setStepIndex(int value);
 void onEncoder(int counter);
 #endif
 
-void onTouchDown(Event &touchEvent);
-void onTouchMove(Event &touchEvent);
-void onTouchUp(Event &touchEvent);
-
 void switchToNextStepIndex();
 
 extern EncoderMode g_frequencyEncoderMode;
@@ -96,14 +87,6 @@ extern EncoderMode g_otpLevelEncoderMode;
 extern EncoderMode g_listVoltageEncoderMode;
 extern EncoderMode g_listCurrentEncoderMode;
 extern EncoderMode g_listDwellEncoderMode;
-
-extern EncoderMode g_dcpVoltageEncoderMode;
-extern EncoderMode g_dcpCurrentEncoderMode;
-extern EncoderMode g_dcpPowerEncoderMode;
-
-extern EncoderMode g_dcmVoltageEncoderMode;
-extern EncoderMode g_dcmCurrentEncoderMode;
-extern EncoderMode g_dcmPowerEncoderMode;
 
 extern EncoderMode g_recordingEncoderMode;
 extern EncoderMode g_visibleValueDivEncoderMode;
@@ -129,16 +112,6 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
 bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profileParams);
 
 } // namespace edit_mode_step
-
-////////////////////////////////////////////////////////////////////////////////
-
-namespace edit_mode_slider {
-
-void onTouchDown(Event &touchEvent);
-void onTouchMove(Event &touchEvent);
-void onTouchUp(Event &touchEvent);
-
-}
 
 } // namespace gui
 } // namespace psu

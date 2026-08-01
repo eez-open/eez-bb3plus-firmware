@@ -2079,7 +2079,7 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
         bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_FREQUENCY;
         if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             value = g_focusEditValue;
-        } else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+        } else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
             data_keypad_text(operation, widgetCursor, value);
         } else {
             value = MakeValue(g_options.isFreq ? waveformParameters.frequency : (1.0f / waveformParameters.frequency), unit);
@@ -2140,7 +2140,7 @@ void data_function_generator_phase_shift(DataOperationEnum operation, const Widg
 		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
 			value = MakeValue(g_options.isFreq ? waveformParameters.phaseShift : (waveformParameters.phaseShift * max / 360.0f), unit);
@@ -2218,7 +2218,7 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_AMPLITUDE;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
 			if (waveformParameters.waveform == WAVEFORM_DC) {
@@ -2321,7 +2321,7 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_OFFSET;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
 			if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
@@ -2414,7 +2414,7 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 		bool focused = g_focusCursor == widgetCursor;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
 			value = MakeValue(g_options.isFreq ? waveformParameters.dutyCycle : (waveformParameters.dutyCycle * max / 100.0f), unit);
@@ -2621,7 +2621,7 @@ void data_function_generator_preview_period(DataOperationEnum operation, const W
 		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_EDIT_MODE_KEYPAD && edit_mode_keypad::g_keypad->isEditing()) {
+		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
 			value = MakeValue(g_previewPeriod, UNIT_SECOND);
