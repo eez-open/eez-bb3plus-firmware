@@ -512,6 +512,10 @@ int tr_set_duty(uint8_t resource, float duty);
 // the function generator parameters of the resource were changed directly
 // (BB3+ custom fields), applied if running
 void tr_funcgen_changed(uint8_t resource);
+// Value (V or A) the DAC outputs now while the function generator runs, it is
+// reported as the set value (as BB3 set it in the function generator tick),
+// false if the function generator doesn't drive the resource
+bool tr_get_funcgen_value(uint8_t resource, float *value);
 
 // Date and time from BB3+ (BB3P_FIELD_TAG_DATETIME), 0 if not received yet.
 void datetime_set(uint32_t now);
@@ -532,6 +536,9 @@ void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t val
 // waveform offset_dac + amplitude_dac * f(phi) / 2 (BB3P_OutputValue
 // WAVEFORM), executed by the DAC tick
 void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, float phase_shift, float amplitude_dac, float offset_dac, float duty);
+// f(phi) of the waveform value the DAC outputs now, false if the DAC doesn't
+// execute a waveform
+bool hw_get_dac_waveform_shape(uint8_t resource, float *shape);
 
 void hw_set_output_enable(bool enable);
 void hw_set_current_range(uint8_t range);

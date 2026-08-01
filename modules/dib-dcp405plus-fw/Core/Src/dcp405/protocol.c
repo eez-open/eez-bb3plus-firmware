@@ -198,7 +198,7 @@ _Static_assert(NUM_FIELDS <= sizeof(((dcp405_link_t *)0)->field_versions), "dcp4
 
 // output fields (sent by the module only) with the measured values, updated
 // at most every MON_FIELDS_PERIOD_MS
-#define MON_FIELDS_PERIOD_MS 200
+#define MON_FIELDS_PERIOD_MS 20
 
 static uint32_t power_state_flags(void) {
     return
@@ -220,6 +220,16 @@ static uint32_t power_state_flags(void) {
         (!isnan(ch.temperature) ? BB3P_POWER_STATE_TEMPERATURE_VALID : 0);
 }
 
+// Set value reported to BB3+: the value on the DAC while the function
+// generator runs
+static float reported_set_value(uint8_t resource) {
+    float value;
+    if (tr_get_funcgen_value(resource, &value)) {
+        return value;
+    }
+    return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
+}
+
 // Value (float or int32) of the field
 static uint32_t get_custom_field(uint16_t tag) {
     float f = 0;
@@ -227,8 +237,8 @@ static uint32_t get_custom_field(uint16_t tag) {
     bool is_float = true;
 
     switch (tag) {
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_SET: f = ch.u_set; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_SET: f = ch.i_set; break;
+    case BB3P_CUSTOM_FIELD_TAG_CH_U_SET: f = reported_set_value(CH_RESOURCE_U); break;
+    case BB3P_CUSTOM_FIELD_TAG_CH_I_SET: f = reported_set_value(CH_RESOURCE_I); break;
     case BB3P_CUSTOM_FIELD_TAG_CH_U_STEP: f = ch.u_step; break;
     case BB3P_CUSTOM_FIELD_TAG_CH_I_STEP: f = ch.i_step; break;
     case BB3P_CUSTOM_FIELD_TAG_CH_U_LIMIT: f = ch.u_limit; break;
@@ -574,8 +584,8 @@ static void put_adc_values(frame_writer_t *writer, dcp405_link_t *link) {
 // Puts the power channel state and settings fields in the frame.
 static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link) {
     BB3P_PowerState state;
-    state.u_set = ch.u_set;
-    state.i_set = ch.i_set;
+    state.u_set = reported_set_value(CH_RESOURCE_U);
+    state.i_set = reported_set_value(CH_RESOURCE_I);
     state.u_mon = ch.u_mon.avg;
     state.i_mon = ch.i_mon.avg;
     state.u_mon_last = ch.u_mon.last;

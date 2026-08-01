@@ -106,6 +106,8 @@ typedef struct {
     float waveformPhi0;
     float waveformDphi;
     uint32_t waveformTickCounter;
+    // waveformFunc(phi) of the last DAC value, read by the main loop
+    volatile float waveformShape;
 } DacChannelState;
 
 static DacChannelState g_uDacState;
@@ -152,6 +154,7 @@ static void dac_apply_command(DacChannelState *state, const BB3P_OutputValue *ne
         state->waveformPhi0 = 2.0f * M_PI_F * newCommand->waveform.phaseShift / 360.0f;
         state->waveformDphi = 2.0f * M_PI_F * newCommand->waveform.frequency * DAC_TICK_PERIOD_SEC;
         state->waveformTickCounter = 0;
+        state->waveformShape = state->waveformFunc(state->waveformPhi0);
     }
 
     DAC_COMMAND_UNLOCK();
@@ -193,6 +196,7 @@ static uint16_t dac_compute_value(DacChannelState *state) {
         float amplitude = (float)state->command.waveform.amplitude_dac;
         float offset = (float)state->command.waveform.offset_dac;
         float shape = state->waveformFunc ? state->waveformFunc(phi) : 0.0f;
+        state->waveformShape = shape;
 
         return clamp_dac((int32_t)(offset + amplitude * shape / 2.0f + 0.5f));
     }
@@ -255,4 +259,13 @@ void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, fl
     command.waveform.offset_dac = dac_code(offset_dac);
     command.waveform.dutyCycle = duty;
     apply_resource_command(resource, &command);
+}
+
+bool hw_get_dac_waveform_shape(uint8_t resource, float *shape) {
+    const DacChannelState *state = resource == CH_RESOURCE_U ? &g_uDacState : &g_iDacState;
+    if (state->command.mode != BB3P_OUTPUT_VALUE_MODE_WAVEFORM) {
+        return false;
+    }
+    *shape = state->waveformShape;
+    return true;
 }

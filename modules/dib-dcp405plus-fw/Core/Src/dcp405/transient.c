@@ -199,6 +199,28 @@ static void on_funcgen_changed(uint8_t resource) {
     }
 }
 
+bool tr_get_funcgen_value(uint8_t resource, float *value) {
+    if (!tr.running || tr.mode != CH_TRIGGER_MODE_FUNCGEN || !ch.transient_dac[resource]) {
+        return false;
+    }
+
+    float shape;
+    if (!hw_get_dac_waveform_shape(resource, &shape)) {
+        // e.g. inhibited
+        return false;
+    }
+
+    // as in funcgen_apply
+    const ch_funcgen_t *params = &ch.funcgen[resource];
+    if (params->waveform == CH_WAVEFORM_DC) {
+        *value = params->amplitude;
+    } else {
+        *value = params->offset + params->amplitude * shape / 2.0f;
+    }
+    *value = resource == CH_RESOURCE_U ? ch_round_voltage(*value) : ch_round_current(*value);
+    return true;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // STEP execution (BB3 ramp.cpp)
 

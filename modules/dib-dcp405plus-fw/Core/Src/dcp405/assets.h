@@ -65,4 +65,4 @@ enum DataEnum {
     BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQ_MAX = BB3P_CUSTOM_FIELD_TAG_START + 59
 };
 
-extern const uint8_t assets[43705];
+extern const uint8_t assets[44877];
