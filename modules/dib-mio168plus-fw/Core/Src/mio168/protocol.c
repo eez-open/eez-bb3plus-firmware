@@ -244,8 +244,14 @@ static void on_custom_field(uint16_t tag, int32_t i, float f) {
         set_ioexp1_output(IOEXP1_SLOW_DIN, i != 0);
         break;
     case TAG(DOUT):
-        if (i >= 0 && i <= 255 && i != dout_get_state()) {
-            dout_set_state((uint8_t)i);
+        if (i >= 0 && i <= 255) {
+            // the field has the function generator state of the pins it
+            // drives (dout_get_output_state), their fixed state is kept
+            uint8_t mask = funcgen_get_dout_mask();
+            uint8_t state = (uint8_t)(((uint8_t)i & ~mask) | (dout_get_state() & mask));
+            if (state != dout_get_state()) {
+                dout_set_state(state);
+            }
         }
         break;
     case TAG(AIN_LINE_FREQUENCY):
@@ -319,6 +325,17 @@ static bool is_mon_field(uint16_t tag) {
         (tag >= TAG(ACAN_VOLTAGE_RMS) && tag <= TAG(ACAN_EFFICIENCY));
 }
 
+// Set value reported to BB3+: the value written by the function generator
+// while it runs (the waveform is in the units of the source mode)
+static float aout_reported_value(uint8_t aout, uint8_t mode) {
+    float value;
+    uint8_t aout_mode = aout_is_dac7760(aout) ? aout_get_mode(aout) : AOUT_MODE_VOLTAGE;
+    if (aout_mode == mode && funcgen_get_value(FUNCGEN_RESOURCE_AOUT1 + aout, &value)) {
+        return value;
+    }
+    return mode == AOUT_MODE_VOLTAGE ? aout_get_voltage(aout) : aout_get_current(aout);
+}
+
 static float aout_field_value(const aout_field_info_t *info, bool *is_float, int32_t *i) {
     uint8_t aout = info->aout;
     float min, max;
@@ -329,8 +346,8 @@ static float aout_field_value(const aout_field_info_t *info, bool *is_float, int
     case AOUT_FIELD_VOLTAGE_RANGE: *is_float = false; *i = aout_get_voltage_range(aout); return 0;
     case AOUT_FIELD_CURRENT_RANGE: *is_float = false; *i = aout_get_current_range(aout); return 0;
     case AOUT_FIELD_OUTPUT_ENABLED: *is_float = false; *i = aout_is_output_enabled(aout); return 0;
-    case AOUT_FIELD_VOLTAGE: return aout_get_voltage(aout);
-    case AOUT_FIELD_CURRENT: return aout_get_current(aout);
+    case AOUT_FIELD_VOLTAGE: return aout_reported_value(aout, AOUT_MODE_VOLTAGE);
+    case AOUT_FIELD_CURRENT: return aout_reported_value(aout, AOUT_MODE_CURRENT);
     case AOUT_FIELD_U_MIN: aout_get_voltage_limits(aout, &min, &max); return min;
     case AOUT_FIELD_U_MAX: aout_get_voltage_limits(aout, &min, &max); return max;
     case AOUT_FIELD_I_MIN: aout_get_current_limits(aout, &min, &max); return min;
@@ -435,7 +452,8 @@ static uint32_t get_custom_field(uint16_t tag, const acan_results_t *acan) {
                 }
                 case TAG(DIN_RANGE): i = (ioexp1_get_outputs() & IOEXP1_LEVEL_DIN) != 0; break;
                 case TAG(DIN_SPEED): i = (ioexp1_get_outputs() & IOEXP1_SLOW_DIN) != 0; break;
-                case TAG(DOUT): i = dout_get_state(); break;
+                // with the pins driven by the function generator
+                case TAG(DOUT): i = dout_get_output_state(); break;
                 case TAG(FUNCGEN_RUNNING):
                     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
                         if (funcgen_is_running(resource)) {

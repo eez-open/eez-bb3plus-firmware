@@ -544,6 +544,16 @@ void funcgen_on_aout_mode_changed(uint8_t aout);
 bool dout_set_state(uint8_t state);
 uint8_t dout_get_state(void);
 
+// Value (V, A or 0/1) the function generator outputs now, false if the
+// resource is not running.
+bool funcgen_get_value(uint8_t resource, float *value);
+
+// Digital outputs driven by the function generator (bit 0 - DOUT1).
+uint8_t funcgen_get_dout_mask(void);
+
+// Digital outputs state with the pins driven by the function generator.
+uint8_t dout_get_output_state(void);
+
 // Called by the sample timer interrupt (or by the simulator), computes and
 // writes the next sample.
 void funcgen_on_sample(void);

@@ -66,6 +66,9 @@ static run_t *volatile current_run = &runs[0];
 // last DOUT bits computed by the interrupt (only the dout_mask bits)
 static volatile uint8_t dout_funcgen_bits;
 
+// last analog output values computed by the interrupt
+static volatile float aout_funcgen_values[AOUT_NUM_CHANNELS];
+
 ////////////////////////////////////////////////////////////////////////////////
 // Waveforms, t is the phase in cycles (0 .. 1), result is -1 .. 1 (the
 // rectified ones 0 .. 2)
@@ -96,14 +99,17 @@ static float waveform_value(const wave_t *wave, float t) {
     return 0.0f;
 }
 
+// Value at the current phase
+static float current_value(const wave_t *wave) {
+    if (wave->waveform == FUNCGEN_WAVEFORM_DC) {
+        return wave->amplitude;
+    }
+    return wave->offset + wave->amplitude * waveform_value(wave, wave->phase) / 2.0f;
+}
+
 // Value at the current phase, then the phase advances.
 static float next_value(wave_t *wave) {
-    float value;
-    if (wave->waveform == FUNCGEN_WAVEFORM_DC) {
-        value = wave->amplitude;
-    } else {
-        value = wave->offset + wave->amplitude * waveform_value(wave, wave->phase) / 2.0f;
-    }
+    float value = current_value(wave);
 
     float phase = wave->phase + wave->dphase;
     if (phase >= 1.0f) {
@@ -139,7 +145,9 @@ void funcgen_on_sample(void) {
         if (++run->next_aout >= run->num_aouts) {
             run->next_aout = 0;
         }
-        aout_funcgen_write(aout, next_value(&run->waves[FUNCGEN_RESOURCE_AOUT1 + aout]));
+        float value = next_value(&run->waves[FUNCGEN_RESOURCE_AOUT1 + aout]);
+        aout_funcgen_values[aout] = value;
+        aout_funcgen_write(aout, value);
     }
 }
 
@@ -291,6 +299,10 @@ static void update_run(void) {
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         if (new_run->running[resource] && old_run->running[resource]) {
             new_run->waves[resource].phase = old_run->waves[resource].phase;
+        }
+        if (new_run->running[resource] && !is_dout(resource)) {
+            // until the first sample is written
+            aout_funcgen_values[get_aout(resource)] = current_value(&new_run->waves[resource]);
         }
     }
     current_run = new_run;
@@ -521,4 +533,25 @@ bool dout_set_state(uint8_t state) {
 
 uint8_t dout_get_state(void) {
     return dout_fixed_state;
+}
+
+uint8_t funcgen_get_dout_mask(void) {
+    return current_run->dout_mask;
+}
+
+uint8_t dout_get_output_state(void) {
+    uint8_t mask = current_run->dout_mask;
+    return (uint8_t)((dout_fixed_state & ~mask) | (dout_funcgen_bits & mask));
+}
+
+bool funcgen_get_value(uint8_t resource, float *value) {
+    if (!funcgen_is_running(resource)) {
+        return false;
+    }
+    if (is_dout(resource)) {
+        *value = (dout_funcgen_bits >> resource) & 1 ? 1.0f : 0.0f;
+    } else {
+        *value = aout_funcgen_values[get_aout(resource)];
+    }
+    return true;
 }
