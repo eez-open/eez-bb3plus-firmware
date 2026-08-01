@@ -59,10 +59,11 @@ namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static int VIEW_WIDTH = 800;
-static int VIEW_HEIGHT = 424;
+// current YT graph size, see "dlog_view" page layout in dlog_view.h
+static int VIEW_WIDTH = MAX_VIEW_WIDTH;
+static int VIEW_HEIGHT = MAX_VIEW_HEIGHT;
 
-static int NUM_HORZ_DIVISIONS = 12;
+static int NUM_HORZ_DIVISIONS = MAX_VIEW_WIDTH / WIDTH_PER_DIVISION;
 static int NUM_VERT_DIVISIONS = 6;
 
 static State g_state;
@@ -143,8 +144,8 @@ void init() {
     g_bookmarksDataStart = g_rowDataStart + ROW_DATA_BUFFER_SIZE;
     g_bookmarks = (Bookmark *)g_bookmarksDataStart;
     g_visibleBookmarksBuffer = g_bookmarksDataStart + BOOKMARKS_DATA_SIZE;
-    g_visibleBookmarkIndexesBuffer = (uint32_t *)(g_visibleBookmarksBuffer + 2 * 480);
-    g_blockElements = (BlockElement *)(g_visibleBookmarkIndexesBuffer + 2 * 480);
+    g_visibleBookmarkIndexesBuffer = (uint32_t *)(g_visibleBookmarksBuffer + 2 * MAX_VIEW_WIDTH);
+    g_blockElements = (BlockElement *)(g_visibleBookmarkIndexesBuffer + 2 * MAX_VIEW_WIDTH);
 }
 
 void tick() {
@@ -208,7 +209,7 @@ State getState() {
 }
 
 void stateManagment() {
-    auto newViewWidth = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? 320 : 480;
+    auto newViewWidth = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_WIDTH_WITH_DRAWER : MAX_VIEW_WIDTH;
     if (newViewWidth != VIEW_WIDTH) {
         VIEW_WIDTH = newViewWidth;
         NUM_HORZ_DIVISIONS = VIEW_WIDTH / WIDTH_PER_DIVISION;
@@ -229,7 +230,7 @@ void stateManagment() {
         }
     }
 
-    auto newViewHeight = persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK && !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? 204 : 240;
+    auto newViewHeight = persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK && !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_HEIGHT_WITH_DOCKED_LEGEND : MAX_VIEW_HEIGHT;
     if (newViewHeight != VIEW_HEIGHT) {
         VIEW_HEIGHT = newViewHeight;
     }
@@ -334,7 +335,7 @@ static uint8_t *readMoreSamples(uint32_t rowIndex) {
 	return g_rowDataStart;
 }
 
-uint32_t g_liveBookmarkPoisition[480];
+uint32_t g_liveBookmarkPoisition[MAX_VIEW_WIDTH];
 
 void appendLiveBookmark(uint32_t position, const char *bookmarkText, size_t bookmarkTextLen) {
 	auto &recording = getRecording();
@@ -371,13 +372,13 @@ void appendLiveBookmark(uint32_t position, const char *bookmarkText, size_t book
 
 	g_bookmarks = bookmarks;
 
-    if (recording.parameters.bookmarksSize <= 480) {
+    if (recording.parameters.bookmarksSize <= MAX_VIEW_WIDTH) {
         g_liveBookmarkPoisition[recording.parameters.bookmarksSize - 1] = position;
     } else {
-        for (int i = 1; i < 480; i++) {
+        for (int i = 1; i < MAX_VIEW_WIDTH; i++) {
             g_liveBookmarkPoisition[i-1] = g_liveBookmarkPoisition[i];
         }
-        g_liveBookmarkPoisition[480 - 1] = position;
+        g_liveBookmarkPoisition[MAX_VIEW_WIDTH - 1] = position;
     }
 }
 
@@ -390,7 +391,7 @@ uint8_t *getLiveVisibleBookmarks() {
 		visibleBookmarks[i] = 0;
 	}
 
-    for (int i = MIN(480, recording.parameters.bookmarksSize) - 1; i >= 0; i--) {
+    for (int i = MIN(MAX_VIEW_WIDTH, recording.parameters.bookmarksSize) - 1; i >= 0; i--) {
         int x = MIN((uint32_t)VIEW_WIDTH, recording.size) - (recording.size - g_liveBookmarkPoisition[i]);
         if (x < 0) {
             break;
@@ -1025,8 +1026,8 @@ void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 		}
 	}
 
-	uint8_t *visibleBookmarks = g_visibleBookmarks == g_visibleBookmarksBuffer ? g_visibleBookmarksBuffer + 480 : g_visibleBookmarksBuffer;
-    uint32_t *visibleBookmarkIndexes = g_visibleBookmarkIndexes == g_visibleBookmarkIndexesBuffer ? g_visibleBookmarkIndexesBuffer + 480 : g_visibleBookmarkIndexesBuffer;
+	uint8_t *visibleBookmarks = g_visibleBookmarks == g_visibleBookmarksBuffer ? g_visibleBookmarksBuffer + MAX_VIEW_WIDTH : g_visibleBookmarksBuffer;
+    uint32_t *visibleBookmarkIndexes = g_visibleBookmarkIndexes == g_visibleBookmarkIndexesBuffer ? g_visibleBookmarkIndexesBuffer + MAX_VIEW_WIDTH : g_visibleBookmarkIndexesBuffer;
 
 	for (int i = 0; i < VIEW_WIDTH; i++) {
 		visibleBookmarks[i] = 0;
@@ -1052,7 +1053,7 @@ void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 
 		auto i = (int)roundf((position - positionStart) * recording.parameters.xAxis.step / recording.parameters.period);
 
-        if (i >= 0 && i < 480) {
+        if (i >= 0 && i < MAX_VIEW_WIDTH) {
 			visibleBookmarks[i] = 1;
             visibleBookmarkIndexes[i] = a;
         }
@@ -1068,12 +1069,12 @@ void findNearestBookmark() {
     auto &recording = getRecording();
     auto i =  (uint32_t)round(recording.cursorOffset / g_dlogFile.parameters.period);
     if (i < 0) i = 0;
-    if (i >= 480) i = 480 - 1;
+    if (i >= MAX_VIEW_WIDTH) i = MAX_VIEW_WIDTH - 1;
 	if (g_visibleBookmarks) {
 		uint32_t bookmarkIndex = 0;
 		bool found = false;
-		for (int j = i, k = i; j < 480 || k >= 0; j++, k--) {
-			if (j < 480 && g_visibleBookmarks[j]) {
+		for (int j = i, k = i; j < MAX_VIEW_WIDTH || k >= 0; j++, k--) {
+			if (j < MAX_VIEW_WIDTH && g_visibleBookmarks[j]) {
 				bookmarkIndex = g_visibleBookmarkIndexes[j];
 				found = true;
 				break;
@@ -1914,11 +1915,14 @@ bool isSingleValueOverlay(Recording recording) {
 	return persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && !dlog_view::isMulipleValuesOverlayHeuristic(recording);
 }
 
-static const Rect g_dockedLegend = { 0, 0, 800, 56 };
-static const Rect g_chartWithDockedLegend = { 0, 56, 800, 366 };
-static const Rect g_chartWithoutDockedLegend = { 0, 0, 533, 424 };
-static const Rect g_rightDrawerOpened = { 533, 0, 267, 480 };
-static const Rect g_rightDrawerClosed = { 800, 0, 267, 480 };
+static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
+static const int RIGHT_DRAWER_WIDTH = VIEW_PAGE_WIDTH - VIEW_WIDTH_WITH_DRAWER;
+
+static const Rect g_dockedLegend = { 0, 0, MAX_VIEW_WIDTH, DOCKED_LEGEND_HEIGHT };
+static const Rect g_chartWithDockedLegend = { 0, DOCKED_LEGEND_HEIGHT, MAX_VIEW_WIDTH, VIEW_HEIGHT_WITH_DOCKED_LEGEND };
+static const Rect g_chartWithoutDockedLegend = { 0, 0, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
+static const Rect g_rightDrawerOpened = { VIEW_WIDTH_WITH_DRAWER, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
+static const Rect g_rightDrawerClosed = { VIEW_PAGE_WIDTH, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
 static Rect g_overlayRect;
 
 void animateRightDrawerOpen() {
@@ -2119,16 +2123,14 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
 		WidgetCursor focusWidgetCursor = g_focusCursor;
 
 		if (touchDrag->type == EVENT_TYPE_TOUCH_DOWN) {
-			static const int CURSOR_REGION_SIZE_WIDTH = 80;
-			static const int CURSOR_REGION_SIZE_HEIGHT = 40;
 			auto cursorPosition = getCursorPosition(recording);
-			if (cursorPosition < CURSOR_REGION_SIZE_WIDTH / 2) {
-				cursorPosition = CURSOR_REGION_SIZE_WIDTH / 2;
-			} else if (cursorPosition >= (uint32_t)VIEW_WIDTH - CURSOR_REGION_SIZE_WIDTH / 2) {
-				cursorPosition = VIEW_WIDTH - CURSOR_REGION_SIZE_WIDTH / 2;
+			if (cursorPosition < CURSOR_DRAG_REGION_WIDTH / 2) {
+				cursorPosition = CURSOR_DRAG_REGION_WIDTH / 2;
+			} else if (cursorPosition >= (uint32_t)VIEW_WIDTH - CURSOR_DRAG_REGION_WIDTH / 2) {
+				cursorPosition = VIEW_WIDTH - CURSOR_DRAG_REGION_WIDTH / 2;
 			}
 			g_dragState.positionAtTouchDown = cursorPosition - touchDrag->x;
-			bool dragCursor = (abs((long)g_dragState.positionAtTouchDown) < CURSOR_REGION_SIZE_WIDTH / 2) && (touchDrag->y > (touchDrag->widgetCursor.widget->height - CURSOR_REGION_SIZE_HEIGHT));
+			bool dragCursor = (abs((long)g_dragState.positionAtTouchDown) < CURSOR_DRAG_REGION_WIDTH / 2) && (touchDrag->y > (touchDrag->widgetCursor.widget->height - CURSOR_DRAG_REGION_HEIGHT));
 			if (dragCursor) {
 				g_dragState.dragObject = DRAG_CURSOR;
 				g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_RECORDING);
@@ -2292,8 +2294,8 @@ void data_dlog_multiple_values_overlay(DataOperationEnum operation, const Widget
                 overlay.width = widgetCursor.widget->width;
                 overlay.height = widgetOverrides[LABELS_CONTAINER_WIDGET].h + widgetOverrides[DLOG_VALUES_LIST_WIDGET].h;
 
-                overlay.x = 40;
-                overlay.y = 8;
+                overlay.x = LEGEND_OVERLAY_X;
+                overlay.y = LEGEND_OVERLAY_Y;
             }
         }
 
@@ -2314,8 +2316,8 @@ void data_dlog_single_value_overlay(DataOperationEnum operation, const WidgetCur
         overlay.width = widgetCursor.widget->width;
         overlay.height = widgetCursor.widget->height;
         
-        overlay.x = 40;
-        overlay.y = 8;
+        overlay.x = LEGEND_OVERLAY_X;
+        overlay.y = LEGEND_OVERLAY_Y;
 
         value = Value(&overlay, VALUE_TYPE_POINTER);
     }

@@ -68,7 +68,37 @@ static const float DURATION_MIN = 1.0f;
 static const float DURATION_MAX = 86400000.0f;
 static const float DURATION_DEFAULT = 60.0f;
 
-static const uint32_t WIDTH_PER_DIVISION = 40;
+////////////////////////////////////////////////////////////////////////////////
+// Layout of the "dlog_view" page.
+//
+// These values must match the widget sizes of the "dlog_view" page in
+// bb3-plus-firmware.eez-project. When that page layout changes, update only
+// the values here: everything in dlog_view.cpp is derived from them.
+
+// page size
+static const int VIEW_PAGE_WIDTH = 800;
+static const int VIEW_PAGE_HEIGHT = 480;
+
+// YT graph size when the right drawer is closed and the legend is not docked
+static const int MAX_VIEW_WIDTH = 800;
+static const int MAX_VIEW_HEIGHT = 424;
+
+// YT graph width when the right drawer is open (drawer is on the right of the graph)
+static const int VIEW_WIDTH_WITH_DRAWER = 533;
+
+// YT graph height when the legend is docked (docked legend is above the graph)
+static const int VIEW_HEIGHT_WITH_DOCKED_LEGEND = 361;
+
+// initial position of the floating legend overlays
+static const int LEGEND_OVERLAY_X = 66;
+static const int LEGEND_OVERLAY_Y = 13;
+
+// touch region around the cursor, at the bottom of the YT graph, used to drag the cursor
+static const int CURSOR_DRAG_REGION_WIDTH = 133;
+static const int CURSOR_DRAG_REGION_HEIGHT = 66;
+
+// width of one horizontal grid division (12 divisions when the drawer is closed)
+static const uint32_t WIDTH_PER_DIVISION = MAX_VIEW_WIDTH / 12;
 
 ////////////////////////////////////////////////////////////////////////////////
 
