@@ -42,8 +42,6 @@ public:
 
 private:
 	bool getText(char *text, size_t count) override;
-	bool isMicroAmperAllowed() override;
-	bool isAmperAllowed() override;
 	void showLessThanMinErrorMessage() override;
 	void showGreaterThanMaxErrorMessage() override;
 };

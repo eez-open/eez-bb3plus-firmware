@@ -64,18 +64,6 @@ bool NumericKeypad::getText(char *text, size_t count) {
 	return eez::gui::NumericKeypad::getText(text, count);
 }
 
-bool NumericKeypad::isMicroAmperAllowed() {
-	WidgetCursor widgetCursor;
-	widgetCursor = g_focusCursor;
-	return eez::gui::isMicroAmperAllowed(widgetCursor, g_focusDataId);
-}
-
-bool NumericKeypad::isAmperAllowed() {
-	WidgetCursor widgetCursor;
-	widgetCursor = g_focusCursor;
-	return eez::gui::isAmperAllowed(widgetCursor, g_focusDataId);
-}
-
 void NumericKeypad::showLessThanMinErrorMessage() {
 	psuErrorMessage(0, MakeLessThenMinMessageValue(m_options.min, m_startValue));
 }

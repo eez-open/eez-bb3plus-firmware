@@ -397,12 +397,44 @@ Unit NumericKeypad::getEditUnit() {
 }
 
 
+// uA makes sense only if the value can be set with sub-mA resolution
+// or if the range itself goes below 1 mA
 bool NumericKeypad::isMicroAmperAllowed() {
-    return true;
+    float precision = getPrecision();
+    if (!isnan(precision) && precision > 0 && precision < 1E-3f) {
+        return true;
+    }
+
+    float min = fabsf(m_options.min);
+    if (!isnan(min) && min > 0 && min < 1E-3f) {
+        return true;
+    }
+
+    float max = fabsf(m_options.max);
+    if (!isnan(max) && max > 0 && max < 1E-3f) {
+        return true;
+    }
+
+    return false;
 }
 
+// A makes sense only if the range reaches 1 A (unknown range is treated as unlimited)
+// or if the value can't be set with sub-A resolution
 bool NumericKeypad::isAmperAllowed() {
-	return true;
+    if (isnan(m_options.min) || isnan(m_options.max)) {
+        return true;
+    }
+
+    if (fabsf(m_options.min) >= 1.0f || fabsf(m_options.max) >= 1.0f) {
+        return true;
+    }
+
+    float precision = getPrecision();
+    if (!isnan(precision) && precision >= 1.0f) {
+        return true;
+    }
+
+    return false;
 }
 
 float NumericKeypad::getPrecision() {
