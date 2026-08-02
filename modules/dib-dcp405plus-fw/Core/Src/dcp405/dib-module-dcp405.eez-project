@@ -18739,7 +18739,7 @@
           "height": 138,
           "customInputs": [],
           "customOutputs": [],
-          "data": "(ch_status & 1) == 0 ? 0 : slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ? 2 : 1",
+          "data": "(ch_status & 1) == 0 ? 0 : slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ? 2 : slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScroll || slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 3 : 1",
           "style": {
             "objID": "9ea2dd38-e850-492a-902f-1bd4e3c8aae4",
             "useStyle": "default",
@@ -18815,6 +18815,29 @@
               "userWidgetPageName": "power_channel_slot_def_1ch_hbar_on",
               "userPropertyValues": {
                 "objID": "e7d1b6a3-9c42-4f85-b0e9-5a3f2c8d1e74",
+                "values": {}
+              }
+            },
+            {
+              "objID": "557eaddc-1cf0-41e0-b56e-d698927a3f16",
+              "type": "UserWidgetWidget",
+              "left": 0,
+              "top": 0,
+              "width": 713,
+              "height": 138,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "5cde4bd1-00bb-4638-b49a-a985c26e0dcf",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "userWidgetPageName": "power_channel_slot_def_1ch_yt_on",
+              "userPropertyValues": {
+                "objID": "42e069af-bfc5-4508-a880-5cf301840761",
                 "values": {}
               }
             }
@@ -21627,14 +21650,13 @@
             },
             {
               "objID": "808dbb0a-7517-47b0-ed20-a3004fe6cae7",
-              "type": "YTGraph",
+              "type": "YTChart",
               "left": 126,
               "top": 0,
               "width": 450,
               "height": 130,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_history_values",
               "style": {
                 "objID": "14bd754e-dd36-48e7-be24-d4b50ebed7ba",
                 "useStyle": "yt_graph",
@@ -21651,19 +21673,33 @@
                   "userData": 0
                 }
               ],
-              "y1Style": {
-                "objID": "e26677ca-e503-4a47-cc52-777fdd592cd6",
-                "useStyle": "yt_graph_U_default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "y2Data": "ch_dv2_type == 0 ? ch_u_mon : ch_dv2_type == 1 ? ch_i_mon : ch_p_mon",
-              "y2Style": {
-                "objID": "e9958325-8631-42fd-b8fa-116732799fbb",
-                "useStyle": "yt_graph_I_default",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
+              "traces": [
+                {
+                  "objID": "3ced12c1-d4ea-4744-becf-5adc75c9c805",
+                  "field": "ch_u_mon",
+                  "color": "bar_graph_voltage",
+                  "min": "0",
+                  "max": "ch_dv1_type == 0 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit)",
+                  "visible": "ch_dv1_type == 0 || ch_dv2_type == 0"
+                },
+                {
+                  "objID": "570f62fc-97a0-48f8-a0a9-3f6df9c8d8b6",
+                  "field": "ch_i_mon",
+                  "color": "bar_graph_current",
+                  "min": "0",
+                  "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
+                  "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
+                },
+                {
+                  "objID": "6ba74428-9f55-4883-8232-5263991d0f27",
+                  "field": "ch_p_mon",
+                  "color": "bar_graph_power",
+                  "min": "0",
+                  "max": "ch_dv1_type == 2 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit)",
+                  "visible": "ch_dv1_type == 2 || ch_dv2_type == 2"
+                }
+              ],
+              "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
             }
           ],
           "layout": "static"
