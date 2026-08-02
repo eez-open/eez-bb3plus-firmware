@@ -186,15 +186,55 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_ALL_OUTPUTS_OFF 15
 
 /*
+    Field sample streams, module fields. A sampled custom field (flag
+    DIB_FIELD_FLAG_SAMPLED in the module metadata, with its max sample rate)
+    is streamed by the module at the period BB3+ asks for. The YT graphs and
+    the data logging read the same stream.
+
+    FIELD_STREAM (BB3+): sent when the period BB3+ needs changes and after
+    (re)connect:
+        u16 field index   custom field index (tag - BB3P_CUSTOM_FIELD_TAG_START)
+        u8  generation    incremented by BB3+ for every FIELD_STREAM of the field
+        u8  flags         reserved, 0
+        f32 period        seconds between the samples, 0 stops the stream
+    The module (re)starts the stream: it rounds the period to one it can
+    produce (not shorter than 1 / max sample rate), starts the sequence
+    numbers from 0 and drops the samples not sent yet.
+
+    FIELD_SAMPLES (module): consecutive samples of one field, as many as fit
+    in the frame (BB3P_FIELD_SAMPLES_HEADER_SIZE bytes of header):
+        u16 field index
+        u8  generation    of the FIELD_STREAM the samples belong to, BB3+
+                          ignores the chunks of the other generations
+        u8  format        BB3P_SAMPLE_FORMAT_...
+        u8  flags         reserved, 0
+        u8  reserved
+        u16 count         number of samples
+        u32 seq           sequence number of the first sample
+        f32 period        seconds between the samples, as produced
+        [raw formats only: f32 offset, f32 scale, value = offset + scale * raw]
+        count x sample, little endian
+    A sample is the average of the field value over its period (the value at
+    the end of the period for the fields that are not measured). A sequence
+    number jump means the samples in between were lost (the module buffer
+    overflowed). A chunk never spans a change of the raw transform (e.g. the
+    current range), the module starts a new chunk.
+*/
+#define BB3P_FIELD_TAG_FIELD_STREAM  16
+#define BB3P_FIELD_TAG_FIELD_SAMPLES 17
+
+#define BB3P_FIELD_SAMPLES_HEADER_SIZE 16
+
+#define BB3P_SAMPLE_FORMAT_FLOAT 0 /* f32 */
+#define BB3P_SAMPLE_FORMAT_INT16 1 /* i16 raw value, with the transform */
+#define BB3P_SAMPLE_FORMAT_INT24 2 /* i24 raw value, with the transform */
+
+/*
     Power channel fields.
     When sending channel fields, channel index (u8) is sent after field tag and before field value.
-    The power channel is run by the module (tags 1000 - 1007, 1009 and 1010 were used when BB3+ ran it).
+    The power channel is run by the module (tags 1000 - 1007, 1009 and 1010 were used when BB3+ ran it,
+    1008 by the raw ADC values benchmark, replaced by FIELD_SAMPLES).
 */
-/* 
-   ADC values: <uint16_t: number of U_mon and I_mon values N><U_mon1><I_mon1><U_mon2><I_mon2>...<U_monN><I_monN>.
-   Each U_mon, I_mon value data size (16bit, 24bit, 32bit, signed/usigned) depends on DIB Module.
-*/
-#define BB3P_FIELD_TAG_POWER_ADC_VALUES 1008
 /*
    State of a power channel run by the module (the module does the
    calibration, the protections, ...), sent by the module in every frame,
@@ -258,7 +298,6 @@ All predefined BB3+ field tags.
 */
 #define BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE 10000 /* uint32_t, measured ADC samples per second */
 #define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 /* uint32_t, measured SPI transfers per second */
-#define BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED 10002 /* uint32_t, total number of ADC samples skipped (not sent in POWER_ADC_VALUES) because the module fell too far behind, wraps around */
 
 /*
 Custom flags starts from here.
