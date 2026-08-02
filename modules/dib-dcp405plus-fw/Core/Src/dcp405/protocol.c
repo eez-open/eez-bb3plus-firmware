@@ -419,6 +419,8 @@ void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame
             if (length > sizeof(uint8_t) && value[0] == CHANNEL_INDEX) {
                 tr_on_list_points(value + 1, length - 1);
             }
+        } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
+            fs_on_stream_field(value, length);
         } else if (tag == BB3P_FIELD_TAG_POWER_CHANNEL_INDEX) {
             // channel index (u8) is before the field value
             if (length == 2 * sizeof(uint8_t) && value[0] == CHANNEL_INDEX) {
@@ -541,46 +543,6 @@ static void put_channel_field(frame_writer_t *writer, uint16_t tag, const void *
     writer->pos += FIELD_HEADER_SIZE + length;
 }
 
-// Puts BB3P_FIELD_TAG_POWER_ADC_VALUES channel field (tag, length, channel
-// index, u16 N, N x (i24 U_mon, i24 I_mon), little endian) in the frame with the ADC values
-// captured since the last time, as many as fit in the rest of the frame (the
-// others are sent in the next frame). The field is not put if there are no
-// new values.
-static void put_adc_values(frame_writer_t *writer, dcp405_link_t *link) {
-    const uint32_t value_header_size = sizeof(uint8_t) + sizeof(uint16_t); // channel index + N
-    const uint32_t sample_size = ADC_SAMPLE_SIZE;
-
-    if (writer->pos + FIELD_HEADER_SIZE + value_header_size + sample_size > writer->size) {
-        return;
-    }
-
-    uint32_t max_samples = (writer->size - writer->pos - FIELD_HEADER_SIZE - value_header_size) / sample_size;
-    if (max_samples > UINT16_MAX) {
-        max_samples = UINT16_MAX;
-    }
-
-    uint8_t *p = writer->buffer + writer->pos;
-    uint8_t *samples = p + FIELD_HEADER_SIZE + value_header_size;
-    uint16_t n = (uint16_t)adc_read_samples(&link->adc_values_seq, samples, max_samples, &link->adc_values_skipped);
-    if (n == 0) {
-        return;
-    }
-
-    uint16_t tag = BB3P_FIELD_TAG_POWER_ADC_VALUES;
-    uint32_t length = value_header_size + n * sample_size;
-    uint8_t channel_index = CHANNEL_INDEX;
-
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &length, sizeof(length));
-    p += sizeof(length);
-    memcpy(p, &channel_index, sizeof(channel_index));
-    p += sizeof(channel_index);
-    memcpy(p, &n, sizeof(n));
-
-    writer->pos += FIELD_HEADER_SIZE + length;
-}
-
 // Puts the power channel state and settings fields in the frame.
 static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link) {
     BB3P_PowerState state;
@@ -628,11 +590,10 @@ static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link)
     put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
     // transfer rate of the link this frame is sent over
     put_field(writer, BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
-    // ADC values skipped on this link, updated by put_adc_values() below, so
-    // this is the total before this frame
-    put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED, &link->adc_values_skipped, sizeof(link->adc_values_skipped));
 
-    put_adc_values(writer, link);
+    // the samples fill the rest of the frame, the others are sent in the
+    // next frames
+    writer->pos = fs_put_samples(&link->streams, writer->buffer, writer->pos, writer->size);
 }
 
 uint32_t build_frame(dcp405_link_t *link, uint8_t *frame, uint32_t frame_size) {

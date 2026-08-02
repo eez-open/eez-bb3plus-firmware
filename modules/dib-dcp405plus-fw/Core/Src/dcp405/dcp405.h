@@ -18,6 +18,8 @@
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
 
+#include "field_stream.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 // Configuration
 
@@ -123,13 +125,8 @@ typedef struct {
     // measured frames sent per second, see update_measurements()
     uint32_t transfer_rate;
 
-    // all captured ADC values are sent (BB3P_FIELD_TAG_POWER_ADC_VALUES),
-    // adc_values_seq is the ADC write sequence of the next value to send over
-    // this link, see adc_read_samples()
-    uint32_t adc_values_seq;
-    // total number of ADC values skipped because this link fell too far
-    // behind (BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED)
-    uint32_t adc_values_skipped;
+    // field sample streams sent over this link, see field_stream.c
+    fs_link_t streams;
 
     // DIB_SYNC received, DIB_SYNC_ACK with dib_sync_seq is to be sent in the
     // next frame
@@ -226,8 +223,8 @@ void adc_init(void);
 bool adc_get_latest(ADS131_Frame *out, uint32_t *seq);
 #endif
 uint32_t adc_get_write_seq(void);
-// average of the ADC values (signed 24-bit full scale)
-bool adc_read_mon(float *u_mon, float *i_mon);
+// average of the ADC values (signed 24-bit full scale) and their number
+bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count);
 uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped);
 void adc_capture_complete(void);
 void adc_capture_error(void);

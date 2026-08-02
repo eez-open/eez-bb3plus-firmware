@@ -597,7 +597,8 @@
         "persistent": false,
         "native": false,
         "dibField": "output",
-        "dibFieldUnit": "volt"
+        "dibFieldUnit": "volt",
+        "dibFieldMaxSampleRate": 128000
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -607,7 +608,8 @@
         "persistent": false,
         "native": false,
         "dibField": "output",
-        "dibFieldUnit": "amper"
+        "dibFieldUnit": "amper",
+        "dibFieldMaxSampleRate": 128000
       },
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
@@ -617,7 +619,8 @@
         "persistent": false,
         "native": false,
         "dibField": "output",
-        "dibFieldUnit": "watt"
+        "dibFieldUnit": "watt",
+        "dibFieldMaxSampleRate": 1000
       },
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
@@ -28452,7 +28455,8 @@
       }
     ],
     "moduleDataItems": [],
-    "scpiMaxMessageSize": 1024
+    "scpiMaxMessageSize": 1024,
+    "ytRateField": "ch_yt_view_rate"
   },
   "bitmaps": [
     {

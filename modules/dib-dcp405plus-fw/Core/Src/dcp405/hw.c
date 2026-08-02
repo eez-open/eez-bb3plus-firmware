@@ -135,14 +135,19 @@ bool hw_is_ovp_fault(void) {
 // U_mon and I_mon ADC full scale (signed 24-bit)
 #define MON_MAX ((1 << 23) - 1)
 
-bool hw_read_mon(float *u_mon, float *i_mon) {
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples) {
     float u, i;
-    if (!adc_read_mon(&u, &i)) {
+    if (!adc_read_mon(&u, &i, num_samples)) {
         return false;
     }
     *u_mon = u / MON_MAX;
     *i_mon = i / MON_MAX;
     return true;
+}
+
+// ADS131_SPS_128000 in adc_init()
+uint32_t hw_mon_sample_rate(void) {
+    return 128000;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

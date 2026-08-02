@@ -2,6 +2,8 @@
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
 
+#include "field_stream.h"
+
 #include <math.h>
 #include <string.h>
 
@@ -840,7 +842,8 @@ static void measure(void) {
     }
 
     float u_frac, i_frac;
-    if (!hw_read_mon(&u_frac, &i_frac)) {
+    uint32_t num_samples;
+    if (!hw_read_mon(&u_frac, &i_frac, &num_samples)) {
         return;
     }
     ch.last_mon_ms = now;
@@ -863,6 +866,9 @@ static void measure(void) {
         i = cal_remap_adc(i, current_cal_value(range));
     }
     add_mon_value(&ch.i_mon, i, ch_get_current_resolution_of_range());
+
+    // not rounded to the resolution
+    fs_on_measurement(u, i, num_samples);
 
     protections_check();
 }
@@ -1009,6 +1015,8 @@ void ch_init(void) {
     ch.yt_view_rate = 0.1f;
 
     tr_init();
+
+    fs_init(hw_mon_sample_rate());
 
     ch_reset();
 

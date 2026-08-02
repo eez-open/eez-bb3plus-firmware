@@ -11,10 +11,11 @@ unchanged, the hardware is replaced by a simple model:
 |-----------------------------------------------------------------|----------------------------------------------------|
 | `protocol.c` - frame parsing/building, power state and settings fields | `hw_...` functions of `channel.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
 | `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
-| `cal.c` - calibration (EEPROM storage and procedure)            | power stage model, `adc_read_samples`              |
+| `cal.c` - calibration (EEPROM storage and procedure)            | power stage model                                  |
 | `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
 | `scpi.c`, `dib_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `assets.c` - module assets | |
+| `field_stream.c` - field sample streams (YT graphs) | |
 
 `dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the
 drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
@@ -22,9 +23,10 @@ drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
 
 Power stage model (see `update_model` in `src/dib-module.c`): 40 V / 5 A,
 10 ohm resistive load, so CV/CC is decided by the load and the current limit,
-I_MON is on the scale of the current range in use. ADC samples are sent at
-10 kSPS with the current U_mon and I_mon. The EEPROM (calibration) is kept in
-`dcp405plus-eeprom.bin` in the BB3+ simulator directory.
+I_MON is on the scale of the current range in use. The ADC is simulated at
+10 kSPS, all the readings have the current U_mon and I_mon. The EEPROM
+(calibration) is kept in `dcp405plus-eeprom.bin` in the BB3+ simulator
+directory.
 
 Only one simulated DCP405+ is supported (the simulated state is global).
 Module type is `10405` (the built-in DCP405 is `405`). It replaces the former

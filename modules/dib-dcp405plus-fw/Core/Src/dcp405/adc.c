@@ -20,10 +20,11 @@
 // entry being read from being overwritten by the next capture.
 #define ADC_RING_SIZE 16 // power of two - see the % ADC_RING_SIZE wrapping below
 
-// All captured U_mon/I_mon values for adc_read_samples(), already in the
-// format they are sent to the master: signed 24-bit little endian U_mon,
-// followed by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 16 ms
-// at 64 kSPS.
+// All captured U_mon/I_mon values for adc_read_samples(): signed 24-bit little
+// endian U_mon, followed by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024
+// samples is 8 ms at 128 kSPS. Not sent to the master now (the raw ADC values
+// benchmark was removed), kept for the raw field samples of the data logging
+// above 1 kSPS.
 #define ADC_SAMPLE_RING_SIZE 1024 // power of two
 _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SAMPLE_RING_SIZE must be a power of 2");
 
@@ -200,24 +201,25 @@ uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uin
     return n;
 }
 
-// Average of the U_mon and I_mon values captured since the last call, returns
-// false if there are none.
-bool adc_read_mon(float *u_mon, float *i_mon) {
+// Average of the U_mon and I_mon values captured since the last call and
+// their number, returns false if there are none.
+bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count) {
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     int64_t u_sum = adc_mon_sum[0];
     int64_t i_sum = adc_mon_sum[1];
-    uint32_t count = adc_mon_count;
+    uint32_t n = adc_mon_count;
     adc_mon_sum[0] = 0;
     adc_mon_sum[1] = 0;
     adc_mon_count = 0;
     HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
 
-    if (count == 0) {
+    if (n == 0) {
         return false;
     }
 
-    *u_mon = (float)u_sum / count;
-    *i_mon = (float)i_sum / count;
+    *u_mon = (float)u_sum / n;
+    *i_mon = (float)i_sum / n;
+    *count = n;
     return true;
 }
 

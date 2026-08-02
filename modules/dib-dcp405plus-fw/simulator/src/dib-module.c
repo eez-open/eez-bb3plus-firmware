@@ -45,9 +45,6 @@ response to the assets request frame.
 
 #define DAC_MAX 65535.0f
 
-// Monitored values are sent as 24-bit ADC values (BB3P_FIELD_TAG_POWER_ADC_VALUES)
-#define MON_MAX ((1 << 23) - 1)
-
 ////////////////////////////////////////////////////////////////////////////////
 // Time
 
@@ -167,15 +164,22 @@ static uint32_t adc_get_write_seq(void) {
     return (uint32_t)((get_tick_us() - adc_start_us) * ADC_SPS / 1000000U);
 }
 
-bool hw_read_mon(float *u_mon, float *i_mon) {
+// The simulated ADC samples taken since the last call all have the current
+// output values (there is no history of the simulated values).
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples) {
     uint32_t seq = adc_get_write_seq();
     if (seq == mon_read_seq) {
         return false;
     }
+    *num_samples = seq - mon_read_seq;
     mon_read_seq = seq;
     *u_mon = hw.u_out / ch_params.U_MAX;
     *i_mon = hw.i_out / range_max(hw.current_range);
     return true;
+}
+
+uint32_t hw_mon_sample_rate(void) {
+    return ADC_SPS;
 }
 
 bool hw_read_temperature(float *temperature) {
@@ -229,54 +233,6 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
     size_t n = fwrite(eeprom_data, 1, sizeof(eeprom_data), fp);
     fclose(fp);
     return n == sizeof(eeprom_data);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// ADC samples (BB3P_FIELD_TAG_POWER_ADC_VALUES), same as in adc.c, but all
-// the captured samples have the current U_mon and I_mon values (there is no
-// history of the simulated values).
-
-#define ADC_SAMPLE_RING_SIZE 1024
-#define ADC_SAMPLE_READ_MARGIN 32
-
-static int32_t to_mon(float value, float full_scale) {
-    float mon = value * MON_MAX / full_scale;
-    if (mon < -MON_MAX - 1) {
-        return -MON_MAX - 1;
-    }
-    if (mon > MON_MAX) {
-        return MON_MAX;
-    }
-    return (int32_t)(mon + (mon < 0 ? -0.5f : 0.5f));
-}
-
-uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped) {
-    uint32_t write_seq = adc_get_write_seq();
-
-    uint32_t read_seq = *seq;
-    if (write_seq - read_seq > ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN) {
-        uint32_t oldest_seq = write_seq - (ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN);
-        *skipped += oldest_seq - read_seq;
-        read_seq = oldest_seq;
-    }
-
-    uint32_t n = write_seq - read_seq;
-    if (n > max_samples) {
-        n = max_samples;
-    }
-
-    // signed 24-bit little endian
-    int32_t u_mon = to_mon(hw.u_out, ch_params.U_MAX);
-    int32_t i_mon = to_mon(hw.i_out, range_max(hw.current_range));
-    uint8_t sample[ADC_SAMPLE_SIZE];
-    memcpy(sample, &u_mon, 3);
-    memcpy(sample + 3, &i_mon, 3);
-    for (uint32_t i = 0; i < n; i++) {
-        memcpy(out + i * ADC_SAMPLE_SIZE, sample, ADC_SAMPLE_SIZE);
-    }
-
-    *seq = read_seq + n;
-    return n;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -554,8 +554,12 @@ bool hw_is_rsense_error(void);
 bool hw_is_ovp_fault(void);
 
 // Average of the ADC samples taken since the last call, as a fraction of the
-// full scale (-1 .. 1), returns false if there are no new samples.
-bool hw_read_mon(float *u_mon, float *i_mon);
+// full scale (-1 .. 1), and the number of samples (field sample streams time
+// base), returns false if there are no new samples.
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples);
+
+// ADC samples per second of hw_read_mon
+uint32_t hw_mon_sample_rate(void);
 
 // Channel temperature in C, returns false if it can't be read.
 bool hw_read_temperature(float *temperature);
