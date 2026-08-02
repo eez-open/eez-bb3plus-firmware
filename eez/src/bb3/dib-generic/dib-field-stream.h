@@ -98,10 +98,11 @@ struct FieldStreams {
     // stream of the custom field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
 
-    // Copies the last count YT values of the field, the oldest first, NAN
-    // for the positions before the history start. Returns false if the
-    // field is not sampled.
-    bool getYtHistory(int fieldIndex, float *values, uint32_t count, uint32_t &position, float &period);
+    // Copies the count YT values of the field that end before endPosition
+    // (0xFFFFFFFF - up to the newest value), the oldest first, NAN where
+    // there is no value. Returns the YT position and period (see
+    // flow::getDibFieldYtHistoryHook), false if the field is not sampled.
+    bool getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 };
 
 } // namespace dib_generic

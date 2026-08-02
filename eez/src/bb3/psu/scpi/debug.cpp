@@ -443,7 +443,7 @@ scpi_result_t scpi_cmd_debugDibSamplesQ(scpi_t *context) {
     float values[dib_generic::FieldStream::YT_HISTORY_SIZE];
     uint32_t position;
     float period;
-    if (!genericModule->fieldStreams.getYtHistory(fieldIndex, values, count, position, period)) {
+    if (!genericModule->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, values, count, position, period)) {
         // not a sampled field
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;

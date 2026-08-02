@@ -32,6 +32,7 @@ namespace eez {
 namespace dib_generic {
 extern Value getDibField(uint32_t dibFieldId);
 extern void setDibField(uint32_t dibFieldId, const Value &sourceValue);
+extern bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 }
 
 namespace flow {
@@ -100,6 +101,7 @@ void init() {
 
     getDibFieldHook = dib_generic::getDibField;
     setDibFieldHook = dib_generic::setDibField;
+    getDibFieldYtHistoryHook = dib_generic::getDibFieldYtHistory;
 }
 
 } // namespace flow

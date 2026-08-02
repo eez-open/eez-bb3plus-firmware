@@ -292,7 +292,7 @@ FieldStream *FieldStreams::findStream(int fieldIndex) {
     return nullptr;
 }
 
-bool FieldStreams::getYtHistory(int fieldIndex, float *values, uint32_t count, uint32_t &position, float &period) {
+bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
     FieldStream *stream = findStream(fieldIndex);
     if (!stream) {
         return false;
@@ -303,10 +303,15 @@ bool FieldStreams::getYtHistory(int fieldIndex, float *values, uint32_t count, u
     position = stream->ytPosition;
     period = ytPeriod;
 
+    if (endPosition == 0xFFFFFFFF) {
+        endPosition = position;
+    }
+
     for (uint32_t i = 0; i < count; i++) {
-        // position of the value, oldest first
-        int64_t valuePosition = (int64_t)position - count + i;
-        if (valuePosition < 0 || position - valuePosition > FieldStream::YT_HISTORY_SIZE) {
+        // position of the value, oldest first, it must be written and not
+        // overwritten yet
+        int64_t valuePosition = (int64_t)endPosition - count + i;
+        if (valuePosition < 0 || valuePosition >= position || position - valuePosition > FieldStream::YT_HISTORY_SIZE) {
             values[i] = NAN;
         } else {
             values[i] = stream->ytHistory[valuePosition % FieldStream::YT_HISTORY_SIZE];

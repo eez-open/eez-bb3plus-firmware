@@ -1869,5 +1869,15 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
     module->setDibField(fieldIndex, sourceValue);
 }
 
+bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
+    uint16_t slotIndex = dibFieldId >> 16;
+    GenericModule *module = slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module) {
+        return false;
+    }
+    uint16_t fieldIndex = dibFieldId & 0xFFFF;
+    return module->fieldStreams.getYtHistory(fieldIndex, endPosition, values, count, position, period);
+}
+
 } // namespace dib_generic
 } // namespace eez

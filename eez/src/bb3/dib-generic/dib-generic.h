@@ -227,6 +227,8 @@ ModulePowerChannel *getPowerChannel(int powerChannelIndex);
 
 Value getDibField(uint32_t dibFieldId);
 void setDibField(uint32_t dibFieldId, const Value &sourceValue);
+// YT history of the DIB field, see flow::getDibFieldYtHistoryHook
+bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 
 // Transport for the SCPI commands forwarded to the module in the slot,
 // nullptr if the module can't receive them now (no module, slot in error).
