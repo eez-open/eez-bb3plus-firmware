@@ -221,6 +221,8 @@ void GenericModule::boot() {
         }
         numOtherChannels = (uint8_t)(numChannels - numPowerChannels);
 
+        fieldStreams.init(this, metadata);
+
         assets->reserved = slotIndex;
 
         registerScpiCommands();
@@ -369,6 +371,7 @@ void GenericModule::tick() {
                 ((ModulePowerChannel *)channels[i])->resetSentState();
             }
         }
+        fieldStreams.resetSentState();
         setTestResult(TEST_OK);
         if (assets) {
             registerScpiCommands();
@@ -939,6 +942,10 @@ void GenericModule::queueFields() {
     if (datetimeSent == 0 || now < datetimeSent || now - datetimeSent >= DATETIME_PERIOD) {
         datetimeSent = now;
         comm.queueField(BB3P_FIELD_TAG_DATETIME, nullptr, &now, sizeof(now));
+    }
+
+    if (assets) {
+        fieldStreams.queueFields(this);
     }
 
     if (!assets || !customFields || !customFieldsDirty) {

@@ -41,12 +41,20 @@ namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Debug commands defined here, not in the project (commands.h is generated
+// from the project).
+#define EXTRA_SCPI_COMMANDS \
+    SCPI_COMMAND("DEBUg:DIB:FIELd", scpi_cmd_debugDibField) \
+    SCPI_COMMAND("DEBUg:DIB:FIELd?", scpi_cmd_debugDibFieldQ) \
+    SCPI_COMMAND("DEBUg:DIB:SAMPles?", scpi_cmd_debugDibSamplesQ)
+
 #define SCPI_COMMAND(P, C) scpi_result_t C(scpi_t *context);
 SCPI_COMMANDS
+EXTRA_SCPI_COMMANDS
 #undef SCPI_COMMAND
 
 #define SCPI_COMMAND(P, C) { P, C },
-static const scpi_command_t scpi_commands[] = { SCPI_COMMANDS SCPI_CMD_LIST_END };
+static const scpi_command_t scpi_commands[] = { SCPI_COMMANDS EXTRA_SCPI_COMMANDS SCPI_CMD_LIST_END };
 
 const scpi_command_t *getBuiltinCommands() {
     return scpi_commands;

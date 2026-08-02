@@ -358,7 +358,7 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
 }
 
 bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
-    return tag >= BB3P_FIELD_TAG_POWER_ADC_VALUES && tag <= BB3P_FIELD_TAG_POWER_EVENT;
+    return tag >= BB3P_FIELD_TAG_POWER_STATE && tag <= BB3P_FIELD_TAG_POWER_EVENT;
 }
 
 // Received frame contains fields (tag, length, data) until
@@ -391,12 +391,11 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
                 uint8_t channelIndex = rxFrame[pos];
                 DibChannel *channel = module->findChannel(channelIndex);
                 if (channel && channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-                    if (tag == BB3P_FIELD_TAG_POWER_ADC_VALUES) {
-                        onAdcValuesReceived(rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
-                    }
                     channel->onFieldReceived(tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
                 }
             }
+        } else if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
+            onFieldSamplesReceived(rxFrame + pos, length);
         } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_ACK) {
             uint32_t seq;
             if (length == sizeof(seq)) {
@@ -405,7 +404,7 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
                     dibSyncAckReceived = true;
                 }
             }
-        } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE || tag == BB3P_FIELD_TAG_DIAG_ADC_SAMPLES_SKIPPED) {
+        } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
         } else if (tag == BB3P_FIELD_TAG_SCPI_RESPONSE) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
@@ -455,15 +454,11 @@ void DibComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t v
         return;
     }
     memcpy(&diagValue, value, sizeof(diagValue));
-    if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
-        g_debug_dib_adc_sps_rate[module->slotIndex] = diagValue;
-    } else {
-        g_debug_dib_adc_samples_skipped[module->slotIndex] = diagValue;
-    }
+    g_debug_dib_adc_sps_rate[module->slotIndex] = diagValue;
 }
 
 // Once per second stores the rate of data (frame bytes) received from the
-// module in KB/s and the rate of received U_MON and I_MON pairs per second.
+// module in KB/s and the rate of received field samples per second.
 void DibComm::updateRxRates() {
     uint32_t elapsed = millis() - rxRateStartTime;
     if (elapsed < 1000) {
@@ -471,27 +466,22 @@ void DibComm::updateRxRates() {
     }
     if (module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
         g_debug_dib_transfer_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
-        g_debug_dib_adc_sps_rx_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateAdcValuePairs * 1000 / elapsed);
+        g_debug_dib_adc_sps_rx_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateSamples * 1000 / elapsed);
     }
     rxRateBytes = 0;
-    rxRateAdcValuePairs = 0;
+    rxRateSamples = 0;
     rxRateStartTime += elapsed;
 }
 
-// Value is the number of pairs N (uint16_t) followed by N pairs of U_MON
-// and I_MON (int32_t each).
-void DibComm::onAdcValuesReceived(const uint8_t *value, uint32_t valueLength) {
-    uint16_t numPairs;
-    if (valueLength < sizeof(numPairs)) {
-        printf("Invalid DIB module ADC values field length: %u\n", (unsigned)valueLength);
-        return;
+// Field samples (BB3P_FIELD_TAG_FIELD_SAMPLES) go to the field streams of the
+// module, the lost samples are counted on the debug page as
+// g_debug_dib_adc_samples_skipped.
+void DibComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength) {
+    uint32_t lostSamples = 0;
+    rxRateSamples += module->fieldStreams.onSamplesReceived(value, valueLength, lostSamples);
+    if (lostSamples > 0 && module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
+        g_debug_dib_adc_samples_skipped[module->slotIndex] += lostSamples;
     }
-    memcpy(&numPairs, value, sizeof(numPairs));
-    // if (valueLength != sizeof(numPairs) + numPairs * 2 * sizeof(int32_t)) {
-    //     printf("Invalid DIB module ADC values field length: %u\n", (unsigned)valueLength);
-    //     return;
-    // }
-    rxRateAdcValuePairs += numPairs;
 }
 
 // Assets are requested by sending an empty assets field (tag with zero

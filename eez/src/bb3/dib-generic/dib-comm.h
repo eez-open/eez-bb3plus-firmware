@@ -53,10 +53,11 @@ struct DibComm {
     uint32_t dibSyncSeq = 0;
     bool dibSyncAckReceived = true;
 
-    // Received data rate and received U_MON and I_MON pairs rate, shown on the
-    // debug page as g_debug_dib_transfer_rate and g_debug_dib_adc_sps_rx_rate
+    // Received data rate and received field samples rate (all the sampled
+    // fields), shown on the debug page as g_debug_dib_transfer_rate and
+    // g_debug_dib_adc_sps_rx_rate
     uint32_t rxRateBytes = 0;
-    uint32_t rxRateAdcValuePairs = 0;
+    uint32_t rxRateSamples = 0;
     uint32_t rxRateStartTime = 0;
 
     // Fields sent to the module are collected in txFrame. When txFrame is
@@ -93,7 +94,7 @@ struct DibComm {
     void onFrameReceived(uint32_t frameLength);
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void updateRxRates();
-    void onAdcValuesReceived(const uint8_t *value, uint32_t valueLength);
+    void onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength);
     Assets *readAssets();
 };
 

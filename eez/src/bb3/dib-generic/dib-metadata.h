@@ -135,7 +135,10 @@ enum {
 // DibCustomFieldsMetadata flags
 enum {
     // saved in the profile
-    DIB_FIELD_FLAG_PERSISTENT = 1 << 0
+    DIB_FIELD_FLAG_PERSISTENT = 1 << 0,
+    // the module streams the field samples (YT history, data logging), see
+    // BB3P_FIELD_TAG_FIELD_STREAM and dib-field-stream.h
+    DIB_FIELD_FLAG_SAMPLED = 1 << 1
 };
 
 struct DibCustomFieldsMetadata {
@@ -147,6 +150,9 @@ struct DibCustomFieldsMetadata {
     AssetsPtr<const char> name;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
     uint16_t reserved;
+    // samples per second, the module can stream the sampled field up to this
+    // rate (0 if not sampled)
+    float maxSampleRate;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -229,6 +235,9 @@ struct Metadata {
     // names of the pages, index is page id - 1 (empty for a page without
     // name)
     ListOfAssetsPtr<const char> pageNames;
+    // name of the custom field with the seconds per value of the YT history
+    // (e.g. ch_yt_view_rate), empty if none
+    AssetsPtr<const char> ytRateField;
 };
 
 } // namespace dib_generic

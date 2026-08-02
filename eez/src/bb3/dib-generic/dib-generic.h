@@ -27,6 +27,7 @@
 #include "dib-metadata.h"
 #include "dib-scpi.h"
 #include "dib-channel.h"
+#include "dib-field-stream.h"
 
 namespace eez {
 namespace dib_generic {
@@ -105,6 +106,9 @@ struct GenericModule : public Module {
     ChannelValue channelValues[MAX_CHANNEL_VALUES] = {};
     const ChannelValue *getChannelValue(int subchannelIndex);
     void onChannelValueReceived(uint8_t subchannelIndex, const uint8_t *value, uint32_t valueLength);
+
+    // sample streams and YT histories of the sampled custom fields
+    FieldStreams fieldStreams;
 
 public:
     GenericModule();
