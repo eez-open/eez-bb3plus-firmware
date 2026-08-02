@@ -22721,14 +22721,13 @@
                       "widgets": [
                         {
                           "objID": "82c20ceb-6477-4787-eac8-22e9d4958498",
-                          "type": "YTGraph",
+                          "type": "YTChart",
                           "left": 0,
                           "top": 0,
                           "width": 800,
                           "height": 215,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "channel_history_values",
                           "style": {
                             "objID": "a30b4a0a-c5a5-4b46-a4cf-0d21d7ed0e83",
                             "useStyle": "yt_graph",
@@ -22745,19 +22744,33 @@
                               "userData": 0
                             }
                           ],
-                          "y1Style": {
-                            "objID": "08324d34-47db-412f-aea6-56dadc77de63",
-                            "useStyle": "yt_graph_U_default",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "y2Data": "ch_dv2_type == 0 ? ch_u_mon : ch_dv2_type == 1 ? ch_i_mon : ch_p_mon",
-                          "y2Style": {
-                            "objID": "722704bf-6b6c-44da-b5be-bbfd82150a15",
-                            "useStyle": "yt_graph_I_default",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "traces": [
+                            {
+                              "objID": "cba9af8a-c8bc-4ffc-919c-7e065eebc407",
+                              "field": "ch_u_mon",
+                              "color": "bar_graph_voltage",
+                              "min": "0",
+                              "max": "ch_dv1_type == 0 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit)",
+                              "visible": "ch_dv1_type == 0 || ch_dv2_type == 0"
+                            },
+                            {
+                              "objID": "d0d2a1f4-5702-4ac3-a8f4-76237d363673",
+                              "field": "ch_i_mon",
+                              "color": "bar_graph_current",
+                              "min": "0",
+                              "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
+                              "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
+                            },
+                            {
+                              "objID": "7647c4c2-9108-466c-b1b2-91b2bf32925b",
+                              "field": "ch_p_mon",
+                              "color": "bar_graph_power",
+                              "min": "0",
+                              "max": "ch_dv1_type == 2 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit)",
+                              "visible": "ch_dv1_type == 2 || ch_dv2_type == 2"
+                            }
+                          ],
+                          "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
                         },
                         {
                           "objID": "f62f2aa6-2c60-4c9f-aec9-384502042416",
