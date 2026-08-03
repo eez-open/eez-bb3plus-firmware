@@ -117,6 +117,11 @@ public:
     void resync() override;
     DibChannel *findChannel(int subchannelIndex);
     ModulePowerChannel *findPowerChannel(int subchannelIndex);
+
+    // Custom field with the value of the non-power channel: ain<n> for the
+    // n-th analog input, din for the first digital input (din<n> for the
+    // others), -1 if none.
+    int findChannelValueField(int subchannelIndex);
     bool isPowerChannel(int subchannelIndex);
     bool isValidSubchannelIndex(int subchannelIndex) override;
     int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) override;
@@ -234,8 +239,16 @@ bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *valu
 // thread. Index of the sampled custom field with the name of the module in the
 // slot and its max sample rate, -1 if none.
 int findSampledField(int slotIndex, const char *name, float *maxSampleRate = nullptr);
-// see FieldStreams::startDlog and FieldStreams::stopDlog
+// the sampled value field of the non-power channel (findChannelValueField),
+// -1 if none
+int findChannelSampledField(int slotIndex, int subchannelIndex);
+// highest max sample rate of the sampled fields of the module that are not
+// bit fields, 0 if none
+float getMaxSampleRate(int slotIndex);
+// see FieldStreams::startDlog, FieldStreams::getDlogPeriod and
+// FieldStreams::stopDlog
 float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period);
+float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period);
 void stopDlogFieldStream(int slotIndex, int fieldIndex);
 // DIB SYNC can be sent now: no DIB SYNC in progress and no "apply on DIB
 // SYNC" command executing

@@ -834,7 +834,29 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Values of the non-power channels (D12), for the data logging
+// Values of the non-power channels (D12), for the data logging: the value is
+// the channel field (sampled), BB3P_FIELD_TAG_CHANNEL_VALUE gives the range
+// and the unit
+
+int GenericModule::findChannelValueField(int subchannelIndex) {
+    DibChannel *channel = findChannel(subchannelIndex);
+    if (!channel || !assets) {
+        return -1;
+    }
+    char name[16];
+    if (channel->channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
+        snprintf(name, sizeof(name), "ain%d", channel->typeIndex + 1);
+    } else if (channel->channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
+        if (channel->typeIndex == 0) {
+            snprintf(name, sizeof(name), "din");
+        } else {
+            snprintf(name, sizeof(name), "din%d", channel->typeIndex + 1);
+        }
+    } else {
+        return -1;
+    }
+    return findDibField(name);
+}
 
 void GenericModule::onChannelValueReceived(uint8_t subchannelIndex, const uint8_t *value, uint32_t valueLength) {
     if (subchannelIndex >= MAX_CHANNEL_VALUES || valueLength != 3 * sizeof(float) + sizeof(uint8_t)) {
@@ -860,7 +882,8 @@ bool GenericModule::getMeasuredVoltage(int subchannelIndex, float &value, int *e
     if (!channelValue || channelValue->unit != BB3P_UNIT_VOLT) {
         return Module::getMeasuredVoltage(subchannelIndex, value, err);
     }
-    value = channelValue->value;
+    int fieldIndex = findChannelValueField(subchannelIndex);
+    value = fieldIndex != -1 ? getDibField(fieldIndex).toFloat() : channelValue->value;
     return true;
 }
 
@@ -869,7 +892,8 @@ bool GenericModule::getMeasuredCurrent(int subchannelIndex, float &value, int *e
     if (!channelValue || channelValue->unit != BB3P_UNIT_AMPER) {
         return Module::getMeasuredCurrent(subchannelIndex, value, err);
     }
-    value = channelValue->value;
+    int fieldIndex = findChannelValueField(subchannelIndex);
+    value = fieldIndex != -1 ? getDibField(fieldIndex).toFloat() : channelValue->value;
     return true;
 }
 
@@ -899,7 +923,8 @@ bool GenericModule::getDigitalInputData(int subchannelIndex, uint8_t &data, int 
     if (!channelValue || !channel || channel->channelType != DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
         return Module::getDigitalInputData(subchannelIndex, data, err);
     }
-    data = (uint8_t)channelValue->value;
+    int fieldIndex = findChannelValueField(subchannelIndex);
+    data = fieldIndex != -1 ? (uint8_t)getDibField(fieldIndex).getInt() : (uint8_t)channelValue->value;
     return true;
 }
 
@@ -1894,12 +1919,44 @@ int findSampledField(int slotIndex, const char *name, float *maxSampleRate) {
     return fieldIndex;
 }
 
+int findChannelSampledField(int slotIndex, int subchannelIndex) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module) {
+        return -1;
+    }
+    int fieldIndex = module->findChannelValueField(subchannelIndex);
+    return fieldIndex != -1 && module->fieldStreams.findStream(fieldIndex) ? fieldIndex : -1;
+}
+
+float getMaxSampleRate(int slotIndex) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module) {
+        return 0;
+    }
+    float maxSampleRate = 0;
+    for (unsigned i = 0; i < module->fieldStreams.numStreams; i++) {
+        const FieldStream &stream = module->fieldStreams.streams[i];
+        if (!stream.bits && stream.maxSampleRate > maxSampleRate) {
+            maxSampleRate = stream.maxSampleRate;
+        }
+    }
+    return maxSampleRate;
+}
+
 float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period) {
     GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
     if (!module) {
         return 0;
     }
     return module->fieldStreams.startDlog(module, fieldIndex, sink, period);
+}
+
+float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module) {
+        return 0;
+    }
+    return module->fieldStreams.getDlogPeriod(fieldIndex, period);
 }
 
 void stopDlogFieldStream(int slotIndex, int fieldIndex) {

@@ -38,14 +38,22 @@ void FieldStream::clearYtHistory() {
         ytHistory[i] = NAN;
     }
     ytPosition = 0;
+    resetYtValue();
+}
+
+void FieldStream::resetYtValue() {
     ytSum = 0;
+    ytAnd = 0xFF;
+    ytOr = 0;
     ytTime = 0;
 }
 
 // Adds a sample that covers the stream period to the YT history: averaged
-// with the next samples if the YT period is longer, repeated if it is
-// shorter. A NAN sample makes the YT values it is part of NAN.
+// with the next samples if the YT period is longer (bits: AND and OR),
+// repeated if it is shorter. A NAN sample makes the YT values it is part of
+// NAN.
 void FieldStream::addSample(float value, float ytPeriod) {
+    uint8_t bitsValue = bits && value >= 0 && value <= 255 ? (uint8_t)value : 0;
     double remaining = period;
     uint32_t numValues = 0;
     while (remaining > 0) {
@@ -53,15 +61,19 @@ void FieldStream::addSample(float value, float ytPeriod) {
         if (time > remaining) {
             time = remaining;
         }
-        ytSum += value * time;
+        if (bits) {
+            ytAnd &= bitsValue;
+            ytOr |= bitsValue;
+        } else {
+            ytSum += value * time;
+        }
         ytTime += time;
         remaining -= time;
 
         if (ytTime >= ytPeriod * (1 - PERIOD_TOLERANCE)) {
-            ytHistory[ytPosition % YT_HISTORY_SIZE] = (float)(ytSum / ytTime);
+            ytHistory[ytPosition % YT_HISTORY_SIZE] = bits ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytTime);
             ytPosition++;
-            ytSum = 0;
-            ytTime = 0;
+            resetYtValue();
 
             // the rest would only overwrite the whole history again
             if (++numValues == YT_HISTORY_SIZE) {
@@ -101,6 +113,7 @@ void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
             stream.maxSampleRate = customField->maxSampleRate;
+            stream.bits = customField->valueType == VALUE_TYPE_INT32;
             stream.generation = 0;
             stream.requestedPeriod = 0;
             stream.receiving = false;
@@ -109,7 +122,7 @@ void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
             stream.dlogSink = nullptr;
             stream.dlogGeneration = 0;
             stream.clearYtHistory();
-            printf("Sampled field %s, max sample rate %g S/s\n", (const char *)customField->name, customField->maxSampleRate);
+            printf("Sampled field %s, max sample rate %g S/s%s\n", (const char *)customField->name, customField->maxSampleRate, stream.bits ? ", bits" : "");
         }
     }
 
@@ -180,9 +193,10 @@ void FieldStreams::queueFields(GenericModule *module) {
     }
 }
 
-// not faster than the field can be sampled
+// not faster than the field can be sampled, the bit fields always at the
+// max sample rate (the YT history shows each change)
 float FieldStreams::limitPeriod(const FieldStream &stream, float period) {
-    if (stream.maxSampleRate > 0 && period < 1.0f / stream.maxSampleRate) {
+    if (stream.maxSampleRate > 0 && (stream.bits || period < 1.0f / stream.maxSampleRate)) {
         return 1.0f / stream.maxSampleRate;
     }
     return period;
@@ -194,8 +208,7 @@ void FieldStreams::restart(FieldStream &stream, float period) {
     stream.requestedPeriod = period;
     // the chunks of the previous generation are ignored from now on
     stream.receiving = false;
-    stream.ytSum = 0;
-    stream.ytTime = 0;
+    stream.resetYtValue();
 }
 
 void FieldStreams::queueStreamField(GenericModule *module, const FieldStream &stream, uint8_t flags) {
@@ -208,7 +221,7 @@ void FieldStreams::queueStreamField(GenericModule *module, const FieldStream &st
     module->comm.queueField(BB3P_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
 }
 
-float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period) {
+float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
     FieldStream *stream = findStream(fieldIndex);
     if (!stream) {
         return 0;
@@ -219,7 +232,16 @@ float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStream
     if (ytPeriod > 0 && ytPeriod < streamPeriod) {
         streamPeriod = ytPeriod;
     }
-    streamPeriod = limitPeriod(*stream, streamPeriod);
+    return limitPeriod(*stream, streamPeriod);
+}
+
+float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period) {
+    FieldStream *stream = findStream(fieldIndex);
+    if (!stream) {
+        return 0;
+    }
+
+    float streamPeriod = getDlogPeriod(fieldIndex, period);
 
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -271,6 +293,8 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     uint32_t sampleSize;
     if (format == BB3P_SAMPLE_FORMAT_FLOAT) {
         sampleSize = sizeof(float);
+    } else if (format == BB3P_SAMPLE_FORMAT_UINT8) {
+        sampleSize = 1;
     } else if (format == BB3P_SAMPLE_FORMAT_INT16 || format == BB3P_SAMPLE_FORMAT_INT24) {
         if (samplesLength < 2 * sizeof(float)) {
             return 0;
@@ -301,8 +325,7 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->receiving = true;
         stream->period = period;
         stream->nextSeq = seq;
-        stream->ytSum = 0;
-        stream->ytTime = 0;
+        stream->resetYtValue();
     }
 
     if (seq != stream->nextSeq) {
@@ -314,8 +337,7 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
             if (ytValues > FieldStream::YT_HISTORY_SIZE) {
                 ytValues = FieldStream::YT_HISTORY_SIZE;
             }
-            stream->ytSum = 0;
-            stream->ytTime = 0;
+            stream->resetYtValue();
             for (uint32_t i = 0; i < (uint32_t)ytValues; i++) {
                 stream->ytHistory[stream->ytPosition % FieldStream::YT_HISTORY_SIZE] = NAN;
                 stream->ytPosition++;
@@ -332,6 +354,8 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         float sample;
         if (format == BB3P_SAMPLE_FORMAT_FLOAT) {
             memcpy(&sample, samples, sizeof(float));
+        } else if (format == BB3P_SAMPLE_FORMAT_UINT8) {
+            sample = samples[0];
         } else if (format == BB3P_SAMPLE_FORMAT_INT16) {
             int16_t raw;
             memcpy(&raw, samples, sizeof(int16_t));

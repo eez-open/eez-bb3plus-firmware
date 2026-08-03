@@ -52,6 +52,9 @@ struct FieldStream {
 
     uint16_t fieldIndex;
     float maxSampleRate;
+    // integer field: the bit pattern of e.g. the digital inputs (bit 0 is the
+    // first pin), streamed at its max sample rate
+    bool bits;
 
     // last FIELD_STREAM sent to the module, generation 0 - not sent yet
     uint8_t generation;
@@ -66,12 +69,18 @@ struct FieldStream {
     // YT history: the samples averaged over the YT period of the module
     // (FieldStreams::ytPeriod), NAN where the samples were lost. ytPosition
     // is the number of values written since the history was cleared, the
-    // newest value is at (ytPosition - 1) % YT_HISTORY_SIZE.
+    // newest value is at (ytPosition - 1) % YT_HISTORY_SIZE. For the bit
+    // fields a value has the AND of the samples in bits 0..7 and the OR in
+    // bits 8..15 (a bit that changed within the YT period is 0 in the AND and
+    // 1 in the OR).
     float ytHistory[YT_HISTORY_SIZE];
     uint32_t ytPosition;
 
-    // the YT value being averaged: sum of value * seconds and the seconds
+    // the YT value being made: sum of value * seconds (bits: the AND and the
+    // OR) and the seconds
     double ytSum;
+    uint8_t ytAnd;
+    uint8_t ytOr;
     double ytTime;
 
     // data logging (FieldStreams::startDlog): the samples of the generation
@@ -80,6 +89,7 @@ struct FieldStream {
     uint8_t dlogGeneration;
 
     void clearYtHistory();
+    void resetYtValue();
     void addSample(float value, float ytPeriod);
 };
 
@@ -126,6 +136,8 @@ struct FieldStreams {
     // if the YT history needs it, and the samples go to the sink too. Returns
     // the period asked for, 0 if the field is not sampled.
     float startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period);
+    // The period startDlog would ask for, 0 if the field is not sampled.
+    float getDlogPeriod(int fieldIndex, float period);
     // No more samples go to the sink, the stream goes on at the YT period.
     void stopDlog(int fieldIndex);
 

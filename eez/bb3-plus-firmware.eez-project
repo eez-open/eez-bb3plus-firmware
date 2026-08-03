@@ -2507,6 +2507,14 @@
         "type": "array:string",
         "defaultValue": "[]",
         "native": true
+      },
+      {
+        "objID": "70ca90e1-fdf3-4d5d-eaa8-3280128368c0",
+        "name": "dlog_x_axis_is_time",
+        "type": "boolean",
+        "defaultValue": "true",
+        "persistent": false,
+        "native": true
       }
     ],
     "structures": [
@@ -43420,7 +43428,7 @@
                       "type": "Rectangle",
                       "left": 66,
                       "top": 0,
-                      "width": 730,
+                      "width": 734,
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
@@ -43609,7 +43617,7 @@
                       "type": "Rectangle",
                       "left": 66,
                       "top": 0,
-                      "width": 730,
+                      "width": 734,
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
@@ -43800,7 +43808,7 @@
                       "type": "Rectangle",
                       "left": 66,
                       "top": 0,
-                      "width": 730,
+                      "width": 734,
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
@@ -44062,7 +44070,7 @@
                                           "height": 24,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "dlog_x_axis_offset",
+                                          "data": "\"Offset\"",
                                           "style": {
                                             "objID": "b9ede4f1-1b34-0036-817f-52ef846b3ba7",
                                             "useStyle": "status_line_small_title",
@@ -44085,7 +44093,7 @@
                                           "left": 0,
                                           "top": 24,
                                           "width": 133,
-                                          "height": 31,
+                                          "height": 32,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "dlog_x_axis_offset",
@@ -44145,7 +44153,7 @@
                                           "height": 24,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "dlog_x_axis_div",
+                                          "data": "\"Div\"",
                                           "style": {
                                             "objID": "095441c5-d6d9-64b4-7809-d21f1986fa8a",
                                             "useStyle": "status_line_small_title",
@@ -44168,7 +44176,7 @@
                                           "left": 0,
                                           "top": 24,
                                           "width": 133,
-                                          "height": 31,
+                                          "height": 32,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "dlog_x_axis_div",
@@ -44201,7 +44209,7 @@
                                       "height": 24,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "dlog_x_axis_max_value_label",
+                                      "data": "dlog_x_axis_is_time ? \"Total Duration\" : \"Max.\"",
                                       "style": {
                                         "objID": "0d14833e-d487-557f-591e-786a86f152e5",
                                         "useStyle": "status_line_small_title",
@@ -44225,7 +44233,7 @@
                                       "left": 266,
                                       "top": 24,
                                       "width": 133,
-                                      "height": 31,
+                                      "height": 32,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "dlog_x_axis_max_value",
@@ -44249,9 +44257,9 @@
                                     {
                                       "objID": "2ba0a95a-bf33-4ddc-c158-3ecdaf8c06fb",
                                       "type": "ScrollBar",
-                                      "left": 400,
+                                      "left": 399,
                                       "top": 0,
-                                      "width": 266,
+                                      "width": 267,
                                       "height": 56,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -44636,9 +44644,9 @@
                             {
                               "objID": "e70e6be3-1f4d-4499-89f2-d4980bd94d46",
                               "type": "Text",
-                              "left": 733,
+                              "left": 732,
                               "top": 0,
-                              "width": 66,
+                              "width": 68,
                               "height": 56,
                               "customInputs": [],
                               "customOutputs": [],
@@ -44813,7 +44821,7 @@
                                       "type": "Text",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 130,
+                                      "width": 146,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -44850,13 +44858,13 @@
                                     {
                                       "objID": "ef9272db-6fe5-4012-c7fe-8e67436886d2",
                                       "type": "Text",
-                                      "left": 130,
+                                      "left": 146,
                                       "top": 0,
-                                      "width": 93,
+                                      "width": 77,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "\"Offset:\"",
+                                      "data": "\"Offset\"",
                                       "style": {
                                         "objID": "e2887cd7-2ab0-98c2-79fc-24309fbe78df",
                                         "useStyle": "default_S",
@@ -44880,7 +44888,7 @@
                                       "type": "DisplayData",
                                       "left": 223,
                                       "top": 0,
-                                      "width": 130,
+                                      "width": 144,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -44916,13 +44924,13 @@
                                     {
                                       "objID": "e8590985-8f1f-41d0-d7d4-6cbc4461461a",
                                       "type": "Text",
-                                      "left": 353,
+                                      "left": 367,
                                       "top": 0,
-                                      "width": 76,
+                                      "width": 63,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "\"Div:\"",
+                                      "data": "\"Div\"",
                                       "style": {
                                         "objID": "0c4fb98e-fd3a-4ad5-522c-4b8b9dafbf54",
                                         "useStyle": "default_S",
@@ -44946,7 +44954,7 @@
                                       "type": "DisplayData",
                                       "left": 430,
                                       "top": 0,
-                                      "width": 130,
+                                      "width": 144,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -44982,13 +44990,13 @@
                                     {
                                       "objID": "ea373b1a-3979-469a-ff3c-6df500959421",
                                       "type": "Text",
-                                      "left": 560,
+                                      "left": 574,
                                       "top": 0,
-                                      "width": 110,
+                                      "width": 82,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "\"Cursor:\"",
+                                      "data": "\"Cursor\"",
                                       "style": {
                                         "objID": "d2774715-92c7-24ad-36fb-cedb096c9a91",
                                         "useStyle": "default_S",
@@ -45010,9 +45018,9 @@
                                     {
                                       "objID": "8d20f29b-9c4e-47da-c365-423c210d4b81",
                                       "type": "DisplayData",
-                                      "left": 670,
+                                      "left": 656,
                                       "top": 0,
-                                      "width": 130,
+                                      "width": 144,
                                       "height": 61,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -45336,7 +45344,7 @@
                                           "left": 0,
                                           "top": 24,
                                           "width": 133,
-                                          "height": 31,
+                                          "height": 32,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "dlog_x_axis_offset",
@@ -45419,7 +45427,7 @@
                                           "left": 0,
                                           "top": 24,
                                           "width": 133,
-                                          "height": 31,
+                                          "height": 32,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "dlog_x_axis_div",
@@ -45476,7 +45484,7 @@
                                       "left": 266,
                                       "top": 24,
                                       "width": 133,
-                                      "height": 31,
+                                      "height": 32,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "dlog_x_axis_max_value",
@@ -45500,9 +45508,9 @@
                                     {
                                       "objID": "30f9dfe4-7d9c-4943-9592-a81b461afddf",
                                       "type": "Rectangle",
-                                      "left": 400,
+                                      "left": 399,
                                       "top": 0,
-                                      "width": 66,
+                                      "width": 67,
                                       "height": 56,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -45740,9 +45748,9 @@
                                     {
                                       "objID": "af5f84eb-0127-4b8a-aa1f-e5502818982d",
                                       "type": "Select",
-                                      "left": 400,
+                                      "left": 399,
                                       "top": 0,
-                                      "width": 66,
+                                      "width": 67,
                                       "height": 56,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -45761,7 +45769,7 @@
                                           "type": "Rectangle",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 66,
+                                          "width": 67,
                                           "height": 56,
                                           "customInputs": [],
                                           "customOutputs": [],
@@ -45783,7 +45791,7 @@
                                           "type": "Container",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 66,
+                                          "width": 67,
                                           "height": 56,
                                           "customInputs": [],
                                           "customOutputs": [],
@@ -45801,7 +45809,7 @@
                                               "type": "Text",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 66,
+                                              "width": 67,
                                               "height": 56,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -45926,6 +45934,7 @@
                     "childStyles": [],
                     "opacity": 208
                   },
+                  "hiddenInEditor": true,
                   "timeline": [],
                   "eventHandlers": [
                     {
@@ -45953,6 +45962,7 @@
                         "conditionalStyles": [],
                         "childStyles": []
                       },
+                      "hiddenInEditor": true,
                       "timeline": [],
                       "eventHandlers": [],
                       "name": "Labels",
@@ -45973,6 +45983,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -45999,6 +46010,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -46025,6 +46037,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -46056,6 +46069,7 @@
                         "activeColor": "text_regular",
                         "activeBackgroundColor": "overlay_drag_background"
                       },
+                      "hiddenInEditor": true,
                       "timeline": [],
                       "eventHandlers": [],
                       "itemWidget": {
@@ -46074,6 +46088,7 @@
                           "childStyles": [],
                           "activeBackgroundColor": "overlay_drag_background"
                         },
+                        "hiddenInEditor": true,
                         "timeline": [],
                         "eventHandlers": [],
                         "widgets": [
@@ -46096,6 +46111,7 @@
                               "activeColor": "bar_graph_voltage",
                               "activeBackgroundColor": "overlay_drag_background"
                             },
+                            "hiddenInEditor": true,
                             "timeline": [],
                             "eventHandlers": [],
                             "text": "",
@@ -46123,6 +46139,7 @@
                               "conditionalStyles": [],
                               "childStyles": []
                             },
+                            "hiddenInEditor": true,
                             "timeline": [],
                             "eventHandlers": [
                               {
@@ -46153,6 +46170,7 @@
                                   "activeBackgroundColor": "overlay_background",
                                   "focusBackgroundColor": "action_color"
                                 },
+                                "hiddenInEditor": true,
                                 "timeline": [],
                                 "eventHandlers": [],
                                 "focusStyle": {
@@ -46183,6 +46201,7 @@
                               "conditionalStyles": [],
                               "childStyles": []
                             },
+                            "hiddenInEditor": true,
                             "timeline": [],
                             "eventHandlers": [
                               {
@@ -46213,6 +46232,7 @@
                                   "activeBackgroundColor": "overlay_background",
                                   "focusBackgroundColor": "action_color"
                                 },
+                                "hiddenInEditor": true,
                                 "timeline": [],
                                 "eventHandlers": [],
                                 "focusStyle": {
@@ -46243,6 +46263,7 @@
                               "conditionalStyles": [],
                               "childStyles": []
                             },
+                            "hiddenInEditor": true,
                             "timeline": [],
                             "eventHandlers": [],
                             "text": "",
@@ -46282,6 +46303,7 @@
                     "childStyles": [],
                     "opacity": 208
                   },
+                  "hiddenInEditor": true,
                   "timeline": [],
                   "eventHandlers": [
                     {
@@ -46309,6 +46331,7 @@
                         "conditionalStyles": [],
                         "childStyles": []
                       },
+                      "hiddenInEditor": true,
                       "timeline": [],
                       "eventHandlers": [],
                       "name": "Labels",
@@ -46329,6 +46352,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -46355,6 +46379,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -46381,6 +46406,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "focusStyle": {
@@ -46409,6 +46435,7 @@
                         "conditionalStyles": [],
                         "childStyles": []
                       },
+                      "hiddenInEditor": true,
                       "timeline": [],
                       "eventHandlers": [],
                       "name": "Values",
@@ -46434,6 +46461,7 @@
                             "activeColor": "background",
                             "activeBackgroundColor": "yt_graph_y1"
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [
                             {
@@ -46472,6 +46500,7 @@
                             "activeBackgroundColor": "overlay_background",
                             "focusBackgroundColor": "action_color"
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [
                             {
@@ -46510,6 +46539,7 @@
                             "activeBackgroundColor": "overlay_background",
                             "focusBackgroundColor": "action_color"
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [
                             {
@@ -46545,6 +46575,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "hiddenInEditor": true,
                           "timeline": [],
                           "eventHandlers": [],
                           "text": "",
@@ -47284,11 +47315,11 @@
               "type": "Text",
               "left": 68,
               "top": 0,
-              "width": 344,
+              "width": 347,
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Log settings\"",
+              "data": "\"DLog settings\"",
               "style": {
                 "objID": "adec3b80-80f3-bec8-5ac7-f0f81bf25c8d",
                 "useStyle": "status_title",
@@ -47308,7 +47339,7 @@
             {
               "objID": "b0348df3-5992-4e3b-dc63-68769f9ebbd9",
               "type": "Select",
-              "left": 413,
+              "left": 415,
               "top": 0,
               "width": 191,
               "height": 56,
@@ -47388,7 +47419,7 @@
             {
               "objID": "4f01ccf6-d212-42c0-e4ae-bb4618724793",
               "type": "Rectangle",
-              "left": 605,
+              "left": 606,
               "top": 0,
               "width": 58,
               "height": 56,
@@ -47406,7 +47437,7 @@
             {
               "objID": "13dad955-2fdc-4b63-d250-fb922096f499",
               "type": "Select",
-              "left": 663,
+              "left": 664,
               "top": 0,
               "width": 136,
               "height": 56,
@@ -50628,7 +50659,7 @@
               "type": "Text",
               "left": 68,
               "top": 0,
-              "width": 471,
+              "width": 472,
               "height": 56,
               "customInputs": [],
               "customOutputs": [],

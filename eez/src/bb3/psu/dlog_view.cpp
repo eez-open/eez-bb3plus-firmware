@@ -2611,6 +2611,13 @@ void data_dlog_x_axis_max_value_label(DataOperationEnum operation, const WidgetC
     }
 }
 
+void data_dlog_x_axis_is_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto &recording = dlog_view::getRecording();
+        value = recording.parameters.xAxis.unit == UNIT_SECOND;
+    }
+}
+
 void data_dlog_value_cursor(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		auto &recording = dlog_view::getRecording();

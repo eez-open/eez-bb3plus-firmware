@@ -424,15 +424,16 @@ static void log() {
 // Data logging from the field sample streams of the DIB modules
 //
 // U and I of a power channel whose module samples ch_u_mon and ch_i_mon (P is
-// U * I) are read from the field sample streams: the module samples them at
+// U * I), the analog inputs (ain<n>) and the digital input pins (din, a bit
+// field) are read from the field sample streams: the module samples them at
 // the dlog period (or faster, if the YT history of the slot needs it), all the
 // streams start at the same DIB SYNC pulse and a row is written when all of
 // them have the samples for it. The modules sample on their own clocks, so
 // with more than one module a DIB SYNC pulse every second tells where each
 // stream is and the samples of the other streams are mapped to the rows of
-// the first one (the reference): a sample is dropped or repeated as the
-// clocks drift apart. The other columns get their value when the row is
-// written.
+// the reference stream (the fastest one, see chooseReferenceStream): a sample
+// is dropped or repeated as the clocks drift apart. The other columns get
+// their value when the row is written.
 
 // samples kept per stream, 1 s at 128 kSPS
 static const uint32_t STREAM_RING_SIZE = 1 << 17;
@@ -459,6 +460,8 @@ static const int NUM_SYNC_POINTS = 8;
 struct DlogStream : public dib_generic::FieldStreamSink {
     uint8_t slotIndex;
     int fieldIndex;
+    // bit field: a row gets the sample at its middle, never an average
+    bool bits;
 
     // samples received so far (the sequence number of the next one), the
     // last STREAM_RING_SIZE of them in the ring at seq % STREAM_RING_SIZE,
@@ -485,10 +488,11 @@ struct DlogStream : public dib_generic::FieldStreamSink {
     uint32_t numSyncPoints;
 
     // the rows to the samples: position(row) = anchorPosition +
-    // (row - anchorRow) * ratio, ratio is samples per row (from startRow,
-    // the row at the stream start), anchorDibSyncSeq is the pulse of the
-    // anchor
+    // (row - anchorRow) * ratio, ratio is samples per row (from startRow and
+    // startPosition, the row and the position at the pulse the stream started
+    // at), anchorDibSyncSeq is the pulse of the anchor
     double startRow;
+    double startPosition;
     double anchorRow;
     double anchorPosition;
     double ratio;
@@ -497,6 +501,7 @@ struct DlogStream : public dib_generic::FieldStreamSink {
     void reset(uint8_t slotIndex_, int fieldIndex_) {
         slotIndex = slotIndex_;
         fieldIndex = fieldIndex_;
+        bits = false;
         count = 0;
         lostSamples = 0;
         period = 0;
@@ -505,6 +510,7 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         lost = false;
         numSyncPoints = 0;
         startRow = 0;
+        startPosition = 0;
         anchorRow = 0;
         anchorPosition = 0;
         ratio = 1.0;
@@ -588,7 +594,7 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         double p0 = position(row);
         double p1 = position(row + 1.0);
 
-        if (ratio > 1.5) {
+        if (ratio > 1.5 && !bits) {
             int64_t i0 = (int64_t)floor(p0);
             int64_t i1 = (int64_t)ceil(p1);
             if (i1 > (int64_t)count) {
@@ -643,9 +649,11 @@ static bool g_streamSlots[NUM_SLOTS];
 static int g_numStreamModules;
 
 // stream (index in g_streams) of each column, -1 if not from the streams,
-// the second one for P (U * I)
+// the second one for P (U * I), and the bit of a digital input pin column
+// (-1 if not)
 static int8_t g_columnStream[MAX_NUM_OF_Y_AXES];
 static int8_t g_columnStream2[MAX_NUM_OF_Y_AXES];
+static int8_t g_columnBit[MAX_NUM_OF_Y_AXES];
 
 // period asked for the reference stream (g_streams[0])
 static float g_referenceStreamPeriod;
@@ -660,8 +668,7 @@ static bool g_samplesLostReported;
 
 // Index in g_streams of the sampled field of the module in the slot, added
 // if needed, -1 if the field is not sampled.
-static int findStream(int slotIndex, const char *fieldName) {
-    int fieldIndex = dib_generic::findSampledField(slotIndex, fieldName);
+static int findStream(int slotIndex, int fieldIndex) {
     if (fieldIndex == -1) {
         return -1;
     }
@@ -694,6 +701,50 @@ static int findStream(int slotIndex, const char *fieldName) {
     return g_numStreams++;
 }
 
+static int findStream(int slotIndex, const char *fieldName) {
+    return findStream(slotIndex, dib_generic::findSampledField(slotIndex, fieldName));
+}
+
+// The rows are the samples of the reference stream (g_streams[0]) or their
+// averages, so it is the stream with the shortest period. Not a bit field if
+// possible: it is always at its max sample rate (the YT history shows each
+// change), the dlog period can be shorter or longer.
+static void chooseReferenceStream(const dlog_view::Parameters &parameters) {
+    int reference = 0;
+    float referencePeriod = 0;
+    for (int i = 0; i < g_numStreams; i++) {
+        float streamPeriod = dib_generic::getDlogFieldStreamPeriod(g_streams[i].slotIndex, g_streams[i].fieldIndex, parameters.period);
+        if (i == 0 ||
+            (g_streams[reference].bits && !g_streams[i].bits) ||
+            (g_streams[reference].bits == g_streams[i].bits && streamPeriod < referencePeriod)
+        ) {
+            reference = i;
+            referencePeriod = streamPeriod;
+        }
+    }
+
+    if (reference == 0) {
+        return;
+    }
+
+    DlogStream stream = g_streams[0];
+    g_streams[0] = g_streams[reference];
+    g_streams[reference] = stream;
+
+    for (int i = 0; i < parameters.numDlogItems; i++) {
+        if (g_columnStream[i] == 0) {
+            g_columnStream[i] = reference;
+        } else if (g_columnStream[i] == reference) {
+            g_columnStream[i] = 0;
+        }
+        if (g_columnStream2[i] == 0) {
+            g_columnStream2[i] = reference;
+        } else if (g_columnStream2[i] == reference) {
+            g_columnStream2[i] = 0;
+        }
+    }
+}
+
 // Finds the streams of the columns (low priority thread, STREAM_IDLE),
 // returns true if any column is from them.
 static bool initStreams(dlog_view::Parameters &parameters) {
@@ -707,11 +758,27 @@ static bool initStreams(dlog_view::Parameters &parameters) {
         auto &dlogItem = parameters.dlogItems[i];
         g_columnStream[i] = -1;
         g_columnStream2[i] = -1;
+        g_columnBit[i] = -1;
 
-        if (dlogItem.resourceType != DLOG_RESOURCE_TYPE_U && dlogItem.resourceType != DLOG_RESOURCE_TYPE_I && dlogItem.resourceType != DLOG_RESOURCE_TYPE_P) {
+        if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})) {
+            // the value of an analog input or the pins of a digital input
+            int fieldIndex = dib_generic::findChannelSampledField(dlogItem.slotIndex, dlogItem.subchannelIndex);
+            if (fieldIndex == -1) {
+                continue;
+            }
+            if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
+                g_columnStream[i] = findStream(dlogItem.slotIndex, fieldIndex);
+            } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
+                g_columnStream[i] = findStream(dlogItem.slotIndex, fieldIndex);
+                if (g_columnStream[i] != -1) {
+                    g_columnBit[i] = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
+                    g_streams[g_columnStream[i]].bits = true;
+                }
+            }
             continue;
         }
-        if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})) {
+
+        if (dlogItem.resourceType != DLOG_RESOURCE_TYPE_U && dlogItem.resourceType != DLOG_RESOURCE_TYPE_I && dlogItem.resourceType != DLOG_RESOURCE_TYPE_P) {
             continue;
         }
 
@@ -732,6 +799,8 @@ static bool initStreams(dlog_view::Parameters &parameters) {
             }
         }
     }
+
+    chooseReferenceStream(parameters);
 
     return g_numStreams > 0;
 }
@@ -791,20 +860,24 @@ static bool initRows() {
 
         stream.ratio = stream.period == reference.period && g_rowPeriod == reference.period ? 1.0 : g_rowPeriod / stream.period;
 
-        if (stream.startDibSyncSeq != reference.startDibSyncSeq) {
-            // started at another pulse, the reference must know where it was
-            double referencePosition;
-            if (!reference.findSyncPoint(stream.startDibSyncSeq, referencePosition)) {
+        // the row of the pulse the stream started at (the position of the
+        // reference at it) and the position of the stream at it (the part of
+        // its first sample before the pulse)
+        double referencePosition;
+        if (!reference.findSyncPoint(stream.startDibSyncSeq, referencePosition)) {
+            if (stream.startDibSyncSeq != reference.startDibSyncSeq) {
                 stream.lost = true;
                 samplesLost();
                 continue;
             }
-            stream.startRow = referencePosition / reference.ratio;
-        } else {
-            stream.startRow = 0;
+            referencePosition = 0;
+        }
+        stream.startRow = referencePosition / reference.ratio;
+        if (!stream.findSyncPoint(stream.startDibSyncSeq, stream.startPosition)) {
+            stream.startPosition = 0;
         }
         stream.anchorRow = stream.startRow;
-        stream.anchorPosition = 0;
+        stream.anchorPosition = stream.startPosition;
     }
 
     // rows at 0, period, ... up to the duration, as in log(), the period is
@@ -848,7 +921,7 @@ static void updateAlignment() {
 
         double row = referencePosition / reference.ratio;
         if ((row - stream.startRow) * g_rowPeriod >= STREAM_MIN_RATIO_TIME) {
-            stream.ratio = point.position / (row - stream.startRow);
+            stream.ratio = (point.position - stream.startPosition) / (row - stream.startRow);
         }
         stream.anchorRow = row;
         stream.anchorPosition = point.position;
@@ -887,7 +960,13 @@ static void writeRows() {
         }
 
         for (int i = 0; i < g_activeRecording.parameters.numDlogItems; i++) {
-            if (g_columnStream[i] != -1) {
+            if (g_columnBit[i] != -1) {
+                float value = values[g_columnStream[i]];
+                if (isNaN(value)) {
+                    samplesLost();
+                }
+                g_writer.writeBit(!isNaN(value) && (((int)value >> g_columnBit[i]) & 1));
+            } else if (g_columnStream[i] != -1) {
                 float value = values[g_columnStream[i]];
                 if (g_columnStream2[i] != -1) {
                     value *= values[g_columnStream2[i]];
@@ -979,13 +1058,9 @@ static void streamTick() {
 float getMinPeriod() {
     float minPeriod = dlog_view::PERIOD_MIN;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        float uRate;
-        float iRate;
-        if (dib_generic::findSampledField(slotIndex, "ch_u_mon", &uRate) != -1 && dib_generic::findSampledField(slotIndex, "ch_i_mon", &iRate) != -1) {
-            float rate = MIN(uRate, iRate);
-            if (rate > 0 && 1.0f / rate < minPeriod) {
-                minPeriod = 1.0f / rate;
-            }
+        float rate = dib_generic::getMaxSampleRate(slotIndex);
+        if (rate > 0 && 1.0f / rate < minPeriod) {
+            minPeriod = 1.0f / rate;
         }
     }
     return minPeriod;
@@ -1053,6 +1128,7 @@ static int doStartImmediately() {
                 yAxis.range.max = getPMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
                 yAxis.dlogChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
+                yAxis.dataType = dlog_file::DATA_TYPE_BIT;
                 yAxis.unit = UNIT_NONE;
                 yAxis.range.min = 0;
                 yAxis.range.max = 1;
