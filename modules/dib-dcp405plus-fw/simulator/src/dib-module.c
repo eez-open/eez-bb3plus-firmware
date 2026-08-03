@@ -488,7 +488,9 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 static void dib_sync(void *module_context) {
     (void)module_context;
     update_model();
-    fs_on_dib_sync_pulse(adc_seq_at(get_tick_us()));
+    uint64_t now_us = get_tick_us();
+    double position = (double)(now_us - adc_start_us) * adc_rate / 1e6;
+    bb3p_fs_on_dib_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
 }
 
 static BB3P_DIBModuleLibrary dib_module_library = {

@@ -390,7 +390,7 @@ void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame
                 memcpy(&link->dib_sync_seq, value, sizeof(uint32_t));
                 link->dib_sync_ack_pending = true;
                 // the field sample streams take their positions at the pulse
-                fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
+                bb3p_fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
             }
         } else if (tag == BB3P_FIELD_TAG_DATETIME) {
             if (length == sizeof(uint32_t)) {
@@ -422,7 +422,7 @@ void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame
                 tr_on_list_points(value + 1, length - 1);
             }
         } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
-            fs_on_stream_field(value, length);
+            bb3p_fs_on_stream_field(value, length);
         } else if (tag == BB3P_FIELD_TAG_POWER_CHANNEL_INDEX) {
             // channel index (u8) is before the field value
             if (length == 2 * sizeof(uint8_t) && value[0] == CHANNEL_INDEX) {
@@ -595,7 +595,7 @@ static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link)
 
     // the samples fill the rest of the frame, the others are sent in the
     // next frames
-    writer->pos = fs_put_samples(&link->streams, writer->buffer, writer->pos, writer->size);
+    writer->pos = bb3p_fs_put_samples(&link->streams, writer->buffer, writer->pos, writer->size);
 }
 
 uint32_t build_frame(dcp405_link_t *link, uint8_t *frame, uint32_t frame_size) {

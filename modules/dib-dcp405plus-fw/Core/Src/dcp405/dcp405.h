@@ -126,7 +126,7 @@ typedef struct {
     uint32_t transfer_rate;
 
     // field sample streams sent over this link, see field_stream.c
-    fs_link_t streams;
+    bb3p_fs_link_t streams;
 
     // DIB_SYNC received, DIB_SYNC_ACK with dib_sync_seq is to be sent in the
     // next frame

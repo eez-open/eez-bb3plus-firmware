@@ -166,7 +166,7 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
-        fs_on_dib_sync_pulse(adc_get_write_seq());
+        bb3p_fs_on_dib_sync_pulse(adc_get_write_seq(), 0);
     }
 }
 
