@@ -74,7 +74,7 @@
         "objID": "8d2aab4f-445f-4510-82ae-387b247c26fc",
         "name": "channel_refresh_rate",
         "type": "integer",
-        "defaultValue": "0",
+        "defaultValue": "250",
         "persistent": false,
         "native": false
       },
