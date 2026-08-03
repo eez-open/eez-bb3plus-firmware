@@ -396,6 +396,8 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             }
         } else if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
             onFieldSamplesReceived(rxFrame + pos, length);
+        } else if (tag == BB3P_FIELD_TAG_FIELD_SYNC) {
+            module->fieldStreams.onSyncReceived(rxFrame + pos, length);
         } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_ACK) {
             uint32_t seq;
             if (length == sizeof(seq)) {

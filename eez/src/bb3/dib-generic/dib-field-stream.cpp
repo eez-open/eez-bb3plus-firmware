@@ -106,6 +106,8 @@ void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
             stream.receiving = false;
             stream.period = 0;
             stream.nextSeq = 0;
+            stream.dlogSink = nullptr;
+            stream.dlogGeneration = 0;
             stream.clearYtHistory();
             printf("Sampled field %s, max sample rate %g S/s\n", (const char *)customField->name, customField->maxSampleRate);
         }
@@ -151,33 +153,95 @@ void FieldStreams::queueFields(GenericModule *module) {
     for (unsigned i = 0; i < numStreams; i++) {
         FieldStream &stream = streams[i];
 
-        // not faster than the field can be sampled
-        float streamPeriod = ytPeriod;
-        if (stream.maxSampleRate > 0 && streamPeriod < 1.0f / stream.maxSampleRate) {
-            streamPeriod = 1.0f / stream.maxSampleRate;
+        // while the data logging reads the stream, its period doesn't change
+        // (the YT history follows it), unless it must be sent again
+        if (stream.dlogSink && stream.requestedPeriod != 0) {
+            continue;
         }
 
+        float streamPeriod = limitPeriod(stream, ytPeriod);
         if (streamPeriod == stream.requestedPeriod) {
             continue;
         }
 
+        FieldStreamSink *lostSink;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            stream.generation = stream.generation == 255 ? 1 : stream.generation + 1;
-            stream.requestedPeriod = streamPeriod;
-            // the chunks of the previous generation are ignored from now on
-            stream.receiving = false;
-            stream.ytSum = 0;
-            stream.ytTime = 0;
+            // e.g. after resync, the stream restarts without DIB SYNC
+            lostSink = stream.dlogSink;
+            stream.dlogSink = nullptr;
+            restart(stream, streamPeriod);
+        }
+        if (lostSink) {
+            lostSink->onFieldStreamLost();
         }
 
-        // u16 field index, u8 generation, u8 flags, f32 period
-        uint8_t value[8];
-        memcpy(value, &stream.fieldIndex, sizeof(uint16_t));
-        value[2] = stream.generation;
-        value[3] = 0;
-        memcpy(value + 4, &streamPeriod, sizeof(float));
-        module->comm.queueField(BB3P_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
+        queueStreamField(module, stream, 0);
+    }
+}
+
+// not faster than the field can be sampled
+float FieldStreams::limitPeriod(const FieldStream &stream, float period) {
+    if (stream.maxSampleRate > 0 && period < 1.0f / stream.maxSampleRate) {
+        return 1.0f / stream.maxSampleRate;
+    }
+    return period;
+}
+
+// New generation with the period, called with the mutex locked.
+void FieldStreams::restart(FieldStream &stream, float period) {
+    stream.generation = stream.generation == 255 ? 1 : stream.generation + 1;
+    stream.requestedPeriod = period;
+    // the chunks of the previous generation are ignored from now on
+    stream.receiving = false;
+    stream.ytSum = 0;
+    stream.ytTime = 0;
+}
+
+void FieldStreams::queueStreamField(GenericModule *module, const FieldStream &stream, uint8_t flags) {
+    // u16 field index, u8 generation, u8 flags, f32 period
+    uint8_t value[8];
+    memcpy(value, &stream.fieldIndex, sizeof(uint16_t));
+    value[2] = stream.generation;
+    value[3] = flags;
+    memcpy(value + 4, &stream.requestedPeriod, sizeof(float));
+    module->comm.queueField(BB3P_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
+}
+
+float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period) {
+    FieldStream *stream = findStream(fieldIndex);
+    if (!stream) {
+        return 0;
+    }
+
+    // the YT history can need it faster
+    float streamPeriod = period;
+    if (ytPeriod > 0 && ytPeriod < streamPeriod) {
+        streamPeriod = ytPeriod;
+    }
+    streamPeriod = limitPeriod(*stream, streamPeriod);
+
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        restart(*stream, streamPeriod);
+        stream->dlogSink = sink;
+        stream->dlogGeneration = stream->generation;
+    }
+
+    queueStreamField(module, *stream, BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC);
+
+    return streamPeriod;
+}
+
+void FieldStreams::stopDlog(int fieldIndex) {
+    FieldStream *stream = findStream(fieldIndex);
+    if (stream) {
+        std::lock_guard<std::mutex> lock(mutex);
+        stream->dlogSink = nullptr;
+        if (!stream->receiving) {
+            // it didn't start (no DIB SYNC), queueFields starts it again
+            stream->requestedPeriod = 0;
+        }
     }
 }
 
@@ -260,6 +324,10 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->nextSeq = seq;
     }
 
+    // samples for the data logging, a chunk fits in the frame (4 KB)
+    static float g_dlogValues[4096 / 2];
+    bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= sizeof(g_dlogValues) / sizeof(float);
+
     for (uint32_t i = 0; i < count; i++) {
         float sample;
         if (format == BB3P_SAMPLE_FORMAT_FLOAT) {
@@ -276,11 +344,51 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         samples += sampleSize;
 
         stream->addSample(sample, ytPeriod);
+
+        if (dlog) {
+            g_dlogValues[i] = sample;
+        }
     }
 
     stream->nextSeq = seq + count;
 
+    if (dlog) {
+        stream->dlogSink->onFieldSamples(seq, g_dlogValues, count, period);
+    }
+
     return count;
+}
+
+void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
+    // u32 seq, u8 count, u8 reserved[3], count x (u16 field index, u8
+    // generation, u8 flags, u32 seq, f32 fraction)
+    if (valueLength < BB3P_FIELD_SYNC_HEADER_SIZE || valueLength != BB3P_FIELD_SYNC_HEADER_SIZE + value[4] * BB3P_FIELD_SYNC_ENTRY_SIZE) {
+        printf("Invalid DIB module field sync length: %u\n", (unsigned)valueLength);
+        return;
+    }
+
+    uint32_t dibSyncSeq;
+    memcpy(&dibSyncSeq, value, sizeof(dibSyncSeq));
+    uint8_t count = value[4];
+
+    std::lock_guard<std::mutex> lock(mutex);
+
+    const uint8_t *entry = value + BB3P_FIELD_SYNC_HEADER_SIZE;
+    for (uint8_t i = 0; i < count; i++, entry += BB3P_FIELD_SYNC_ENTRY_SIZE) {
+        uint16_t fieldIndex;
+        uint32_t seq;
+        float fraction;
+        memcpy(&fieldIndex, entry, sizeof(fieldIndex));
+        uint8_t generation = entry[2];
+        uint8_t flags = entry[3];
+        memcpy(&seq, entry + 4, sizeof(seq));
+        memcpy(&fraction, entry + 8, sizeof(fraction));
+
+        FieldStream *stream = findStream(fieldIndex);
+        if (stream && stream->dlogSink && generation == stream->dlogGeneration) {
+            stream->dlogSink->onFieldSync(dibSyncSeq, seq, fraction, (flags & BB3P_FIELD_SYNC_FLAG_STARTED) != 0);
+        }
+    }
 }
 
 FieldStream *FieldStreams::findStream(int fieldIndex) {

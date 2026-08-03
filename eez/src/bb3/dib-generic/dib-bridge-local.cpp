@@ -103,7 +103,7 @@ char* getExecutableDir() {
 }
 
 void addDynamicDibModule(const char *fullpath) {
-    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(BB3P_DIBModuleLibrary)) {
+    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(g_dibModuleLibraries[0])) {
         printf("Too many dynamic DIB modules\n");
         return;
     }
@@ -229,12 +229,31 @@ void loadDynamicDibModuleLibraries() {
     }
 
     for (int module_index = 0; module_index < g_numDibModuleLibraries; module_index++) {
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].value = g_dibModuleLibraries[module_index]->module_type;
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index + module_index].menuLabel = g_dibModuleLibraries[module_index]->name;
+        // a copy of a library is the same module type (see dib_bridge_local_init)
+        bool copy = false;
+        for (int i = 0; i < module_index; i++) {
+            if (g_dibModuleLibraries[i]->module_type == g_dibModuleLibraries[module_index]->module_type) {
+                copy = true;
+            }
+        }
+        if (copy) {
+            continue;
+        }
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].value = g_dibModuleLibraries[module_index]->module_type;
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].menuLabel = g_dibModuleLibraries[module_index]->name;
+        module_type_start_index++;
     }
 }
 
-#define FRAME_SIZE 256
+// Same as the USB frames, large enough for the field samples of the data
+// logging at 128 kSPS.
+#define FRAME_SIZE 4096
+
+// Library used by each slot. A library is one module instance (its state is
+// in its globals), so the slots with the same module type get different
+// libraries if there are copies of it (e.g. dib-module-dcp405plus2.dll), else
+// they share it.
+static int g_slotLibraryIndex[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
 // Module library transmit is synchronous, so the exchange is done in
 // transmit_start and transmit_poll only returns its result.
@@ -249,22 +268,43 @@ struct DibBridgeLocalContext {
 };
 
 static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
-    (void)slotIndex;
-
     loadDynamicDibModuleLibraries();
 
-    BB3P_DIBModuleLibrary *dibModuleLibrary = nullptr;
+    const int numSlots = sizeof(g_slotLibraryIndex) / sizeof(g_slotLibraryIndex[0]);
+    if (slotIndex >= numSlots) {
+        return nullptr;
+    }
 
-    for (int i = 0; i < g_numDibModuleLibraries; i++) {
-        if (g_dibModuleLibraries[i]->module_type == moduleType) {
-            dibModuleLibrary = g_dibModuleLibraries[i];
-            break;
+    // the library of the type the slot used before, else the first one of the
+    // type not used by another slot, else the first one of the type
+    int libraryIndex = g_slotLibraryIndex[slotIndex];
+    if (libraryIndex == -1 || g_dibModuleLibraries[libraryIndex]->module_type != moduleType) {
+        libraryIndex = -1;
+        for (int i = 0; i < g_numDibModuleLibraries; i++) {
+            if (g_dibModuleLibraries[i]->module_type != moduleType) {
+                continue;
+            }
+            bool usedByOtherSlot = false;
+            for (int j = 0; j < numSlots; j++) {
+                if (j != slotIndex && g_slotLibraryIndex[j] == i) {
+                    usedByOtherSlot = true;
+                }
+            }
+            if (libraryIndex == -1 || !usedByOtherSlot) {
+                libraryIndex = i;
+            }
+            if (!usedByOtherSlot) {
+                break;
+            }
         }
     }
 
-    if (!dibModuleLibrary) {
+    if (libraryIndex == -1) {
         return nullptr;
     }
+
+    g_slotLibraryIndex[slotIndex] = libraryIndex;
+    BB3P_DIBModuleLibrary *dibModuleLibrary = g_dibModuleLibraries[libraryIndex];
 
     void *moduleContext = dibModuleLibrary->create_module_context();
     if (!moduleContext) {
@@ -302,6 +342,13 @@ static int dib_bridge_local_transmit_poll(void *context_, uint8_t *out_data, int
     return 1;
 }
 
+static void dib_bridge_local_dib_sync_pulse(void *context_) {
+    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
+    if (context->dibModuleLibrary->dib_sync) {
+        context->dibModuleLibrary->dib_sync(context->moduleContext);
+    }
+}
+
 DibBridge g_dibBridgeLocal = {
     FRAME_SIZE,
     false,
@@ -309,7 +356,8 @@ DibBridge g_dibBridgeLocal = {
     dib_bridge_local_transmit_start,
     dib_bridge_local_transmit_poll,
     nullptr,
-    nullptr
+    nullptr,
+    dib_bridge_local_dib_sync_pulse
 };
 
 #endif

@@ -230,6 +230,19 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 // YT history of the DIB field, see flow::getDibFieldYtHistoryHook
 bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 
+// Data logging from the field sample streams (psu/dlog_record.cpp), PSU
+// thread. Index of the sampled custom field with the name of the module in the
+// slot and its max sample rate, -1 if none.
+int findSampledField(int slotIndex, const char *name, float *maxSampleRate = nullptr);
+// see FieldStreams::startDlog and FieldStreams::stopDlog
+float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period);
+void stopDlogFieldStream(int slotIndex, int fieldIndex);
+// DIB SYNC can be sent now: no DIB SYNC in progress and no "apply on DIB
+// SYNC" command executing
+bool isDibSyncIdle();
+// DIB SYNC to the modules in the slots, joined with the other requests
+void requestDibSync(const bool *slots);
+
 // Transport for the SCPI commands forwarded to the module in the slot,
 // nullptr if the module can't receive them now (no module, slot in error).
 DibScpiTransport *getScpiTransport(int slotIndex);

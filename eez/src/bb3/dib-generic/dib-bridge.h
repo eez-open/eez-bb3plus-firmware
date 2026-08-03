@@ -53,4 +53,8 @@ typedef struct {
     // length, 0 if no frame was received or -1 on error. Empty frames are
     // skipped.
     int (*receive)(void *context, uint8_t *data, int max_length, uint32_t timeout_ms);
+
+    // DIB SYNC pulse (rising edge) for the modules without the DIB SYNC line
+    // (simulator), nullptr if the bridge doesn't need it.
+    void (*dib_sync_pulse)(void *context);
 } DibBridge;

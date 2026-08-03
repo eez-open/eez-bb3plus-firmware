@@ -1709,7 +1709,7 @@ void data_dlog_period(DataOperationEnum operation, const WidgetCursor &widgetCur
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_SECOND;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(PERIOD_MIN, UNIT_SECOND);
+        value = MakeValue(dlog_record::getMinPeriod(), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
         value = MakeValue(MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {

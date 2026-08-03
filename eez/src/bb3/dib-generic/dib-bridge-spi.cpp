@@ -641,6 +641,7 @@ DibBridge g_dibBridgeSPI = {
     dib_bridge_spi_transmit_start,
     dib_bridge_spi_transmit_poll,
     nullptr,
+    nullptr,
     nullptr
 };
 

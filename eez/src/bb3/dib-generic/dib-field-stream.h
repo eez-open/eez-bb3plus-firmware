@@ -27,6 +27,23 @@ namespace dib_generic {
 struct GenericModule;
 struct Metadata;
 
+// Gets the samples of a field stream for the data logging
+// (psu/dlog_record.cpp), called in the PSU thread.
+struct FieldStreamSink {
+    // count samples from the sequence number seq (from 0 at the stream
+    // start), period is the stream period as produced by the module
+    virtual void onFieldSamples(uint32_t seq, const float *values, uint32_t count, float period) = 0;
+
+    // position of the stream at the DIB SYNC pulse with the sequence number
+    // dibSyncSeq: the sample in progress and the part of its period before
+    // the pulse, started if the stream started at it
+    virtual void onFieldSync(uint32_t dibSyncSeq, uint32_t seq, float fraction, bool started) = 0;
+
+    // the stream was restarted by BB3+ (e.g. after the comm error), no more
+    // samples come to the sink
+    virtual void onFieldStreamLost() = 0;
+};
+
 // Sample stream of one sampled custom field (DIB_FIELD_FLAG_SAMPLED, see
 // BB3P_FIELD_TAG_FIELD_STREAM in bb3p-dib-module.h) and the YT history built
 // from it.
@@ -57,13 +74,18 @@ struct FieldStream {
     double ytSum;
     double ytTime;
 
+    // data logging (FieldStreams::startDlog): the samples of the generation
+    // go to the sink as well, the period doesn't change until stopDlog
+    FieldStreamSink *dlogSink;
+    uint8_t dlogGeneration;
+
     void clearYtHistory();
     void addSample(float value, float ytPeriod);
 };
 
 // Field sample streams of a module: requests the samples of all the sampled
-// fields at the period the module YT history needs (data logging adds its
-// period later) and keeps the YT history of each field.
+// fields at the period the module YT history needs, or the data logging
+// (startDlog), and keeps the YT history of each field.
 struct FieldStreams {
     // seconds per YT history value: from the module YT rate field
     // (Metadata::ytRateField), clamped to these limits
@@ -95,8 +117,27 @@ struct FieldStreams {
     // of samples, adds the number of lost samples to lostSamples.
     uint32_t onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples);
 
+    // FIELD_SYNC received from the module (PSU thread).
+    void onSyncReceived(const uint8_t *value, uint32_t valueLength);
+
+    // Data logging (PSU thread): (re)starts the stream of the field at the
+    // DIB SYNC pulse after the next DIB_SYNC field
+    // (BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC), with the period, or shorter
+    // if the YT history needs it, and the samples go to the sink too. Returns
+    // the period asked for, 0 if the field is not sampled.
+    float startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period);
+    // No more samples go to the sink, the stream goes on at the YT period.
+    void stopDlog(int fieldIndex);
+
     // stream of the custom field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
+
+private:
+    static float limitPeriod(const FieldStream &stream, float period);
+    void restart(FieldStream &stream, float period);
+    void queueStreamField(GenericModule *module, const FieldStream &stream, uint8_t flags);
+
+public:
 
     // Copies the count YT values of the field that end before endPosition
     // (0xFFFFFFFF - up to the newest value), the oldest first, NAN where

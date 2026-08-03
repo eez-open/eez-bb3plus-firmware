@@ -1777,9 +1777,18 @@ static void setDibSyncPulse(bool value) {
     if (!value) {
         printf("%d: -------------\n", dibSyncCnt);
     }
-#else
-    (void)value;
 #endif
+
+    // the modules without the DIB SYNC line (simulator), the line is shared
+    // by all the modules
+    if (value) {
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            GenericModule *module = getGenericModule(i);
+            if (module && module->comm.bridge && module->comm.bridge->dib_sync_pulse && module->comm.bridgeContext) {
+                module->comm.bridge->dib_sync_pulse(module->comm.bridgeContext);
+            }
+        }
+    }
 }
 
 void sendDibSync(bool *sendDibSyncToSlots) {
@@ -1867,6 +1876,50 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
     GenericModule *module = (GenericModule *)g_slots[slotIndex];
     uint16_t fieldIndex = dibFieldId & 0xFFFF;
     module->setDibField(fieldIndex, sourceValue);
+}
+
+int findSampledField(int slotIndex, const char *name, float *maxSampleRate) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module || !module->assets) {
+        return -1;
+    }
+    int fieldIndex = module->findDibField(name);
+    FieldStream *stream = fieldIndex != -1 ? module->fieldStreams.findStream(fieldIndex) : nullptr;
+    if (!stream) {
+        return -1;
+    }
+    if (maxSampleRate) {
+        *maxSampleRate = stream->maxSampleRate;
+    }
+    return fieldIndex;
+}
+
+float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (!module) {
+        return 0;
+    }
+    return module->fieldStreams.startDlog(module, fieldIndex, sink, period);
+}
+
+void stopDlogFieldStream(int slotIndex, int fieldIndex) {
+    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    if (module) {
+        module->fieldStreams.stopDlog(fieldIndex);
+    }
+}
+
+bool isDibSyncIdle() {
+    return g_dibSyncState == DIB_SYNC_IDLE && g_dibSyncGroupDepth == 0;
+}
+
+void requestDibSync(const bool *slots) {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        GenericModule *module = getGenericModule(slotIndex);
+        if (module && slots[slotIndex]) {
+            module->dibSyncRequested = true;
+        }
+    }
 }
 
 bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {

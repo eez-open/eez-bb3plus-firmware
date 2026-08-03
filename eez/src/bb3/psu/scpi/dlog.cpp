@@ -228,7 +228,7 @@ scpi_result_t scpi_cmd_senseDlogPeriod(scpi_t *context) {
 
     float period;
 
-	float min = dlog_view::PERIOD_MIN;
+	float min = dlog_record::getMinPeriod();
 	float max = MIN(dlog_record::g_recordingParameters.duration, dlog_view::PERIOD_MAX);
 
     if (param.special) {

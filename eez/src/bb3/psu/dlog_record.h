@@ -49,6 +49,10 @@ bool isModuleAtSlotRecording(int slotIndex);
 double getCurrentTime();
 uint32_t getFileLength();
 
+// The shortest period: dlog_view::PERIOD_MIN or shorter if a module samples
+// the U and I of its power channel faster (field sample streams).
+float getMinPeriod();
+
 void setTriggerSource(trigger::Source source);
 
 int checkDlogParameters(dlog_view::Parameters &parameters, bool doNotCheckFilePath, bool forTraceUsage);

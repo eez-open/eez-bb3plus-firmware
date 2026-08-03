@@ -27,7 +27,13 @@ void initMemory();
 }
 
 extern uint8_t *DLOG_RECORD_BUFFER;
+#if defined(EEZ_PLATFORM_STM32)
 static const uint32_t DLOG_RECORD_BUFFER_SIZE = 512 * 1024;
+#endif
+#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
+// 2.7 s of U, I and P of one channel at 128 kSPS
+static const uint32_t DLOG_RECORD_BUFFER_SIZE = 4 * 1024 * 1024;
+#endif
 
 extern uint8_t *DLOG_RECORD_SAVE_BUFFER;
 static const uint32_t DLOG_RECORD_SAVE_BUFFER_SIZE = 64 * 1024;
