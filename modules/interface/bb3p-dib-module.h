@@ -223,6 +223,10 @@ All predefined BB3+ field tags.
     overflowed). A chunk never spans a change of the raw transform (e.g. the
     current range), the module starts a new chunk.
 
+    An integer sampled field is a bit field (e.g. the digital input pins, bit
+    0 is the first pin): its samples are BB3P_SAMPLE_FORMAT_UINT8, the state
+    at the end of the period, and BB3+ asks for it at its max sample rate.
+
     FIELD_SYNC (module): where the streams were at the DIB SYNC pulse that
     followed a DIB_SYNC field, sent once after the pulse (BB3+ uses it to
     keep the streams of different modules, each on its own clock, aligned):
@@ -255,6 +259,7 @@ All predefined BB3+ field tags.
 #define BB3P_SAMPLE_FORMAT_FLOAT 0 /* f32 */
 #define BB3P_SAMPLE_FORMAT_INT16 1 /* i16 raw value, with the transform */
 #define BB3P_SAMPLE_FORMAT_INT24 2 /* i24 raw value, with the transform */
+#define BB3P_SAMPLE_FORMAT_UINT8 3 /* u8 bit pattern of a bit field */
 
 /*
     Power channel fields.
@@ -303,10 +308,13 @@ All predefined BB3+ field tags.
 */
 #define BB3P_FIELD_TAG_POWER_EVENT 1015
 /*
-   Measured value of a non-power channel (module), e.g. analog or digital
-   input, used by BB3+ for the data logging: f32 value, f32 min, f32 max (the
-   range), u8 unit (BB3P_UNIT_...). For the digital inputs the value is the
-   pins state (bit 0 is the first pin).
+   Range of a non-power channel (module), e.g. analog or digital input, used
+   by BB3+ for the data logging: f32 value, f32 min, f32 max (the range), u8
+   unit (BB3P_UNIT_...). Sent after (re)connect and when the range or the
+   unit changes. The value is informative only, BB3+ takes the channel value
+   from the channel field (ain<n>, din, ..., sampled for the data logging).
+   For the digital inputs the value is the pins state (bit 0 is the first
+   pin).
 */
 #define BB3P_FIELD_TAG_CHANNEL_VALUE 1016
 
