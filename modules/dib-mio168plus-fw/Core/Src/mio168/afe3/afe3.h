@@ -14,6 +14,8 @@
 HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
 // With the SPI_BAUDRATEPRESCALER_... (the default is /32, 2.8 MHz).
 HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
+// without the IO lock: in the interrupt, or with the IO already locked
+HAL_StatusTypeDef afe3_spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

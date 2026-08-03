@@ -4,10 +4,10 @@ MIO168+ firmware as a dynamic library for the BB3+ simulator.
 The scope is to test and debug the comm protocol and the SCPI commands between
 BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
 reused as is (protocol.c, assets.c, scpi.c, dib_scpi.c, aout.c, pwm.c,
-afe3/ain.c from Core/Src/mio168), while the hardware (ADC, DIN, SPI, USB, ...)
-is not emulated: this file only provides the hardware driver functions, with
-made up values, and glues protocol.c to the DIB module library interface
-(bb3p-dib-module.h).
+afe3/ain.c, readings.c, field_stream.c from Core/Src/mio168), while the
+hardware (ADC, DIN, SPI, USB, ...) is not emulated: this file only provides the
+hardware driver functions, with made up values, and glues protocol.c to the
+DIB module library interface (bb3p-dib-module.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -15,6 +15,7 @@ to a frame is in the next exchange), BB3+ relies on it, e.g. it ignores the
 response to the assets request frame.
 */
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,27 +37,82 @@ response to the assets request frame.
 ////////////////////////////////////////////////////////////////////////////////
 // Time
 
-static uint32_t get_tick_ms(void) {
+static uint64_t get_tick_us(void) {
 #ifdef _WIN32
-    return (uint32_t)GetTickCount64();
+    LARGE_INTEGER frequency, counter;
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&counter);
+    return (uint64_t)(counter.QuadPart * 1000000LL / frequency.QuadPart);
 #else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)(ts.tv_sec * 1000U + ts.tv_nsec / 1000000U);
+    return (uint64_t)ts.tv_sec * 1000000U + (uint64_t)ts.tv_nsec / 1000U;
 #endif
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Library name and test settings
+//
+// The library name is its file name without "dib-module-" and the extension,
+// "mio168plus" for dib-module-mio168plus.dll. Environment variables with the
+// upper case name as the prefix (e.g. MIO168PLUS_ADC_PPM) set, for the tests:
+//   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
+//                        drift apart), default 0
+//   <NAME>_TEST_SINE_HZ  AIN1 measures 10 V + 5 V sine of this frequency
+//                        instead of the mains voltage, the same signal as the
+//                        DCP405+ simulator test sine (the phase is from the PC
+//                        clock), default 0 - off
+//   <NAME>_TEST_DIN_HZ   DIN is a binary counter incremented at this
+//                        frequency instead of the DOUT loopback (DIN1 toggles
+//                        at the half of it), default 0 - off
+
+static char library_name[64] = "mio168plus";
+static double adc_ppm;
+static double test_sine_hz;
+static double test_din_hz;
+
+static void init_library_name(void) {
+#ifdef _WIN32
+    HMODULE module = NULL;
+    char path[MAX_PATH] = "";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&init_library_name, &module)) {
+        GetModuleFileNameA(module, path, sizeof(path));
+    }
+    const char *base = strrchr(path, '\\');
+    base = base ? base + 1 : path;
+    if (strncmp(base, "dib-module-", 11) == 0) {
+        base += 11;
+    }
+    size_t n = strcspn(base, ".");
+    if (n > 0 && n < sizeof(library_name)) {
+        memcpy(library_name, base, n);
+        library_name[n] = 0;
+    }
+#endif
+}
+
+static double get_env_number(const char *suffix) {
+    char name[sizeof(library_name) + 32];
+    size_t i;
+    for (i = 0; library_name[i] && i < sizeof(library_name); i++) {
+        name[i] = isalnum((unsigned char)library_name[i]) ? (char)toupper((unsigned char)library_name[i]) : '_';
+    }
+    snprintf(name + i, sizeof(name) - i, "%s", suffix);
+    const char *value = getenv(name);
+    return value ? atof(value) : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware: replaces the STM32 drivers (afe3/adc.c, afe3/ioexp.c,
 // afe3/relay.c, din.c, dout.c, dac.c, pwm_tim4.c, funcgen_tim7.c, the IO
-// lock in cs.c), the logic (afe3/ain.c, aout.c, pwm.c, funcgen.c, scpi.c) is
-// the same as in the firmware.
+// lock in cs.c), the logic (afe3/ain.c, aout.c, pwm.c, funcgen.c, scpi.c,
+// readings.c, field_stream.c) is the same as in the firmware.
 //
 // State is shared by all the module instances, i.e. only one simulated MIO168+
 // is supported.
 
 uint32_t HAL_GetTick(void) {
-    return get_tick_ms();
+    return (uint32_t)(get_tick_us() / 1000U);
 }
 
 void HAL_Delay(uint32_t ms) {
@@ -199,7 +255,7 @@ bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
 }
 
 // DACs: the written registers are kept, the output values are looped back to
-// the analog inputs (see update_inputs)
+// the analog inputs (see get_input)
 static uint16_t dac7760_regs_control[2];
 static uint16_t dac7760_regs_data[2];
 static uint16_t dac7563_codes[2];
@@ -260,7 +316,7 @@ void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32
 }
 
 // IO lock: there is no sample interrupt, funcgen_on_sample is called from
-// update_inputs
+// take_readings
 void io_lock(void) {
 }
 
@@ -279,25 +335,31 @@ void funcgen_tim7_enable(bool enable) {
 // Inputs:
 //   AIN1, AIN2: made up mains, 230 V RMS (325 V peak) and 2 A peak, 50 Hz,
 //               the current lags by 30 degrees (AC analysis: P = 281.5 W,
-//               Q = 162.5 var, S = 325 VA, PF = 0.866), plus a bit of noise
+//               Q = 162.5 var, S = 325 VA, PF = 0.866), plus a bit of noise.
+//               AIN1 is the test sine instead, if set (<NAME>_TEST_SINE_HZ).
 //   AIN3: AOUT3 output voltage (loopback)
 //   AIN4: AOUT1 output current, 0 if AOUT1 is not in current mode or is off
 //         (loopback)
-//   DIN: DOUT (loopback)
+//   DIN: DOUT (loopback) or the test counter (<NAME>_TEST_DIN_HZ)
 #define MAINS_FREQUENCY 50.0
 #define MAINS_VOLTAGE_PEAK 325.0
 #define MAINS_CURRENT_PEAK 2.0
 #define MAINS_CURRENT_LAG (30.0 * 3.14159265358979323846 / 180.0)
 
+#define PI 3.14159265358979323846
+
 #define ADC_FULL_SCALE (1 << 23)
 
+// t: PC clock time in seconds
 static double get_input(uint8_t channel, double t) {
-    double w = 2.0 * 3.14159265358979323846 * MAINS_FREQUENCY;
     if (channel == 0) {
-        return MAINS_VOLTAGE_PEAK * sin(w * t) + 0.01 * ((double)rand() / RAND_MAX - 0.5);
+        if (test_sine_hz > 0) {
+            return 10.0 + 5.0 * sin(2 * PI * test_sine_hz * fmod(t, 1000.0 / test_sine_hz));
+        }
+        return MAINS_VOLTAGE_PEAK * sin(2 * PI * MAINS_FREQUENCY * fmod(t, 1.0)) + 0.01 * ((double)rand() / RAND_MAX - 0.5);
     }
     if (channel == 1) {
-        return MAINS_CURRENT_PEAK * sin(w * t - MAINS_CURRENT_LAG) + 1E-4 * ((double)rand() / RAND_MAX - 0.5);
+        return MAINS_CURRENT_PEAK * sin(2 * PI * MAINS_FREQUENCY * fmod(t, 1.0) - MAINS_CURRENT_LAG) + 1E-4 * ((double)rand() / RAND_MAX - 0.5);
     }
     if (channel == 2) {
         return get_dac7563_output(0);
@@ -323,34 +385,64 @@ static int32_t get_raw_sample(uint8_t channel, double t) {
     return (int32_t)raw;
 }
 
-// Time since the last call is simulated in 1 ms steps: function generator
-// samples (FUNCGEN_SAMPLE_RATE, if running), then the ADC sample
-// (AIN_SAMPLE_RATE is 1000).
-static uint32_t last_sample_tick;
+// The ADC readings are "taken" at AIN_READINGS_PER_SECOND (with the clock
+// error) since adc_start_us, reading_seq of them so far, the function
+// generator samples (FUNCGEN_SAMPLE_RATE, the MCU clock) before each one.
+static uint64_t adc_start_us;
+static double adc_rate;
+static uint32_t reading_seq;
+static uint64_t funcgen_samples;
 
-static void update_inputs(uint32_t now) {
-    uint32_t num_ms = now - last_sample_tick;
-    // at most 1 s, e.g. after the simulator was paused
-    if (num_ms > 1000) {
-        num_ms = 1000;
+// number of the ADC readings taken by the time
+static uint32_t adc_seq_at(uint64_t time_us) {
+    return (uint32_t)((double)(time_us - adc_start_us) * adc_rate / 1e6);
+}
+
+// Takes the ADC readings (and the DIN state at the end of each window) up to
+// the time, as the ADC interrupt (afe3/adc.c).
+static void take_readings(uint64_t time_us) {
+    uint32_t seq_end = adc_seq_at(time_us);
+
+    if (seq_end - reading_seq > READINGS_RING_SIZE) {
+        // e.g. the simulator was paused, only the newest are kept anyway (the
+        // readings meanwhile are lost)
+        reading_seq = seq_end - READINGS_RING_SIZE;
+        funcgen_samples = (uint64_t)(reading_seq / adc_rate * FUNCGEN_SAMPLE_RATE);
     }
-    for (uint32_t i = num_ms; i > 0; i--) {
+
+    for (; reading_seq != seq_end; reading_seq++) {
+        double seconds = reading_seq / adc_rate;
+
+        uint64_t funcgen_end = (uint64_t)(seconds * FUNCGEN_SAMPLE_RATE);
         if (funcgen_timer_enabled) {
-            for (uint32_t j = 0; j < FUNCGEN_SAMPLE_RATE / 1000; j++) {
+            for (; funcgen_samples < funcgen_end; funcgen_samples++) {
                 funcgen_on_sample();
             }
+        } else {
+            funcgen_samples = funcgen_end;
         }
 
-        double t = ((now - (i - 1)) % 1000000U) / 1000.0;
+        double t = adc_start_us / 1e6 + seconds;
         int32_t raw[AIN_NUM_CHANNELS];
         for (uint8_t channel = 0; channel < AIN_NUM_CHANNELS; channel++) {
             raw[channel] = get_raw_sample(channel, t);
         }
-        ain_on_samples(raw);
-    }
-    last_sample_tick = now;
+        readings_set(reading_seq, raw, true);
 
-    din_state = dout_state;
+        if ((reading_seq + 1) % AIN_WINDOW_READINGS == 0) {
+            din_state = test_din_hz > 0 ? (uint8_t)(uint64_t)(t * test_din_hz) : dout_state;
+            readings_set_din(reading_seq / AIN_WINDOW_READINGS, din_state);
+        }
+    }
+
+    readings_publish(reading_seq);
+}
+
+// Main loop of the firmware (mio168_tick): the readings so far to the AIN
+// samples and the field sample streams.
+static void update_inputs(void) {
+    take_readings(get_tick_us());
+    readings_tick();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -374,16 +466,30 @@ typedef struct {
 static void *create_module_context(void) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
     if (module_context) {
-        module_context->rate_last_tick = get_tick_ms();
+        module_context->rate_last_tick = HAL_GetTick();
     }
 
+    init_library_name();
+    adc_ppm = get_env_number("_ADC_PPM");
+    test_sine_hz = get_env_number("_TEST_SINE_HZ");
+    test_din_hz = get_env_number("_TEST_DIN_HZ");
+    if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0) {
+        printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz\n", library_name, adc_ppm, test_sine_hz, test_din_hz);
+    }
+
+    adc_start_us = get_tick_us();
+    adc_rate = AIN_READINGS_PER_SECOND * (1.0 + adc_ppm * 1e-6);
+    reading_seq = 0;
+    funcgen_samples = 0;
+
     // same as in mio168_init()
+    readings_init();
+    fs_init();
     cal_init();
     pwm_init();
     aout_init();
     ain_init();
     funcgen_init();
-    last_sample_tick = get_tick_ms();
     dib_scpi_init();
 
     return module_context;
@@ -400,9 +506,8 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
         return -1;
     }
 
-    uint32_t now = get_tick_ms();
-
     // same as update_measurements() in mio168.c
+    uint32_t now = HAL_GetTick();
     module_context->rate_count++;
     uint32_t elapsed = now - module_context->rate_last_tick;
     if (elapsed >= 1000) {
@@ -411,7 +516,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
         module_context->rate_count = 0;
     }
 
-    update_inputs(now);
+    update_inputs();
 
     // frame built in the previous exchange
     memcpy(out_data, module_context->tx_frame, (size_t)data_length);
@@ -420,6 +525,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 
     // same as in mio168_tick(), the response goes in the next frame
     dib_scpi_poll();
+    update_inputs();
 
     // build the frame for the next exchange, the rest of the frame after the
     // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c
@@ -429,12 +535,22 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     return 0;
 }
 
+// DIB SYNC pulse: the readings taken by now are before it.
+static void dib_sync(void *module_context) {
+    (void)module_context;
+    uint64_t now_us = get_tick_us();
+    take_readings(now_us);
+    double position = (double)(now_us - adc_start_us) * adc_rate / 1e6;
+    bb3p_fs_on_dib_sync_pulse(reading_seq, (float)(position - floor(position)));
+}
+
 static BB3P_DIBModuleLibrary dib_module_library = {
     MODULE_TYPE,
     "MIO168+ Sim",
     create_module_context,
     destroy_module_context,
-    transmit
+    transmit,
+    dib_sync
 };
 
 BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {

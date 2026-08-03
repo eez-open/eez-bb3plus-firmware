@@ -209,6 +209,9 @@ static void on_aout_field(const aout_field_info_t *info, int32_t i, float f) {
     }
 }
 
+// seconds per YT history value of the slot (BB3+ field sample streams)
+static float yt_view_rate = 0.1f;
+
 static void on_custom_field(uint16_t tag, int32_t i, float f) {
     if (tag >= FIRST_FUNC_FIELD_TAG && tag <= LAST_FUNC_FIELD_TAG) {
         on_func_field(tag, i, f);
@@ -307,11 +310,16 @@ static void on_custom_field(uint16_t tag, int32_t i, float f) {
             set_ioexp1_output(IOEXP1_BIAS_EN, i != 0);
         }
         break;
+    case TAG(YT_VIEW_RATE):
+        if (f >= 0.001f && f <= 300.0f) {
+            yt_view_rate = f;
+        }
+        break;
     }
 }
 
 #define FIRST_FIELD_TAG TAG(DIN)
-#define LAST_FIELD_TAG TAG(CAL_CHANNEL)
+#define LAST_FIELD_TAG TAG(YT_VIEW_RATE)
 #define NUM_FIELDS (LAST_FIELD_TAG - FIRST_FIELD_TAG + 1)
 
 _Static_assert(NUM_FIELDS <= sizeof(((mio168_link_t *)0)->field_versions), "mio168_link_t field_versions is too small");
@@ -439,17 +447,14 @@ static uint32_t get_custom_field(uint16_t tag, const acan_results_t *acan) {
             case TAG(ACAN_RUNNING_TIME): f = acan->valid ? acan->running_time : 0; break;
             case TAG(ACAN_EFFICIENCY): f = acan->valid ? acan_efficiency(acan) : NAN; break;
             case TAG(PWM_FREQUENCY): f = pwm_get_frequency(); break;
+            case TAG(YT_VIEW_RATE): f = yt_view_rate; break;
             case TAG(PWM1_DUTY): f = pwm_get_duty(0); break;
             case TAG(PWM2_DUTY): f = pwm_get_duty(1); break;
             default:
                 is_float = false;
                 switch (tag) {
-                case TAG(DIN): {
-                    uint8_t din = 0;
-                    read_din(&din);
-                    i = din;
-                    break;
-                }
+                // read once per window by the ADC interrupt (readings.c)
+                case TAG(DIN): i = readings_get_din(); break;
                 case TAG(DIN_RANGE): i = (ioexp1_get_outputs() & IOEXP1_LEVEL_DIN) != 0; break;
                 case TAG(DIN_SPEED): i = (ioexp1_get_outputs() & IOEXP1_SLOW_DIN) != 0; break;
                 // with the pins driven by the function generator
@@ -569,6 +574,7 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
             link->assets_sending = true;
             link->assets_pos = 0;
             memset(link->field_versions, 0, sizeof(link->field_versions));
+            memset(link->channel_value_versions, 0, sizeof(link->channel_value_versions));
         } else if (tag == BB3P_FIELD_TAG_DIB_SYNC) {
             // All the fields received before DIB_SYNC are already processed,
             // so DIB_SYNC_ACK is sent in the next frame. The master sends DIB
@@ -576,7 +582,11 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
             if (length == sizeof(uint32_t)) {
                 memcpy(&link->dib_sync_seq, value, sizeof(uint32_t));
                 link->dib_sync_ack_pending = true;
+                // the field sample streams take their positions at the pulse
+                bb3p_fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
             }
+        } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
+            bb3p_fs_on_stream_field(value, length);
         } else if (tag == BB3P_FIELD_TAG_DATETIME) {
             if (length == sizeof(uint32_t)) {
                 uint32_t now;
@@ -678,14 +688,63 @@ static void put_custom_fields(frame_writer_t *writer, mio168_link_t *link) {
 
 // Puts BB3P_FIELD_TAG_CHANNEL_VALUE (channel index, f32 value, f32 min, f32 max,
 // u8 unit) in the frame.
-static void put_channel_value(frame_writer_t *writer, uint8_t channel, float value, float min, float max, uint8_t unit) {
+static bool put_channel_value(frame_writer_t *writer, uint8_t channel, float value, float min, float max, uint8_t unit) {
     uint8_t data[1 + 3 * sizeof(float) + 1];
     data[0] = channel;
     memcpy(data + 1, &value, sizeof(float));
     memcpy(data + 5, &min, sizeof(float));
     memcpy(data + 9, &max, sizeof(float));
     data[13] = unit;
-    put_field(writer, BB3P_FIELD_TAG_CHANNEL_VALUE, data, sizeof(data));
+    return put_field(writer, BB3P_FIELD_TAG_CHANNEL_VALUE, data, sizeof(data));
+}
+
+// Ranges of the channels with the values for the BB3+ data logging: DIN and
+// AIN1 .. AIN4. BB3+ gets the values from the fields (din, ain<n>), so a
+// channel range is sent only when it changes (and after the assets).
+#define NUM_CHANNEL_VALUES (1 + AIN_NUM_CHANNELS)
+
+static struct {
+    float min;
+    float max;
+    uint8_t unit;
+    uint8_t version;
+} channel_values[NUM_CHANNEL_VALUES];
+
+_Static_assert(NUM_CHANNEL_VALUES <= sizeof(((mio168_link_t *)0)->channel_value_versions), "mio168_link_t channel_value_versions is too small");
+
+static void update_channel_value(uint8_t i, float min, float max, uint8_t unit) {
+    if (min != channel_values[i].min || max != channel_values[i].max || unit != channel_values[i].unit || channel_values[i].version == 0) {
+        channel_values[i].min = min;
+        channel_values[i].max = max;
+        channel_values[i].unit = unit;
+        if (++channel_values[i].version == 0) {
+            channel_values[i].version = 1;
+        }
+    }
+}
+
+static void put_channel_values(frame_writer_t *writer, mio168_link_t *link) {
+    update_channel_value(0, 0, 255, BB3P_UNIT_NONE);
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        uint8_t range = ain_get_range(ain);
+        if (range != AIN_RANGE_NOT_SET) {
+            float full_scale = ain_get_full_scale(ain, range);
+            // AIN2 and AIN4 measure the current
+            update_channel_value(1 + ain, -full_scale, full_scale, ain == 1 || ain == 3 ? BB3P_UNIT_AMPER : BB3P_UNIT_VOLT);
+        }
+    }
+
+    for (uint8_t i = 0; i < NUM_CHANNEL_VALUES; i++) {
+        if (channel_values[i].version == 0 || link->channel_value_versions[i] == channel_values[i].version) {
+            continue;
+        }
+        uint8_t channel = i == 0 ? CHANNEL_DIN : CHANNEL_AIN1 + i - 1;
+        float value = i == 0 ? readings_get_din() : ain_get_value(i - 1);
+        if (!put_channel_value(writer, channel, value, channel_values[i].min, channel_values[i].max, channel_values[i].unit)) {
+            break;
+        }
+        link->channel_value_versions[i] = channel_values[i].version;
+    }
 }
 
 // Puts module state fields in the frame.
@@ -696,21 +755,14 @@ static void put_state(frame_writer_t *writer, mio168_link_t *link) {
     uint8_t trigger_flags = funcgen_is_armed() ? BB3P_TRIGGER_ARMED : 0;
     put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
 
-    // channel values for the BB3+ data logging (BB3P_FIELD_TAG_CHANNEL_VALUE)
-    uint8_t din = 0;
-    read_din(&din);
-    put_channel_value(writer, CHANNEL_DIN, din, 0, 255, BB3P_UNIT_NONE);
-    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
-        uint8_t range = ain_get_range(ain);
-        if (range != AIN_RANGE_NOT_SET) {
-            float full_scale = ain_get_full_scale(ain, range);
-            // AIN2 and AIN4 measure the current
-            uint8_t unit = ain == 1 || ain == 3 ? BB3P_UNIT_AMPER : BB3P_UNIT_VOLT;
-            put_channel_value(writer, CHANNEL_AIN1 + ain, ain_get_value(ain), -full_scale, full_scale, unit);
-        }
-    }
+    // channel ranges for the BB3+ data logging (BB3P_FIELD_TAG_CHANNEL_VALUE)
+    put_channel_values(writer, link);
 
     put_custom_fields(writer, link);
+
+    // the samples fill the rest of the frame, the others are sent in the
+    // next frames
+    writer->pos = bb3p_fs_put_samples(&link->streams, writer->buffer, writer->pos, writer->size);
 }
 
 uint32_t build_frame(mio168_link_t *link, uint8_t *frame, uint32_t frame_size) {

@@ -46,9 +46,20 @@ HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const 
     return afe3_spi4_transfer_ex(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
 }
 
+static HAL_StatusTypeDef transfer(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
+
 HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
     io_lock();
+    HAL_StatusTypeDef status = transfer(cs_code, clk_phase, prescaler, tx, rx, size);
+    io_unlock();
+    return status;
+}
 
+HAL_StatusTypeDef afe3_spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size) {
+    return transfer(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
+}
+
+static HAL_StatusTypeDef transfer(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
     spi4_configure(clk_phase, prescaler);
 
     cs_set_code(cs_code);
@@ -64,8 +75,6 @@ HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uin
     delay_us(1);
     cs_set_code(CS_CODE_NONE);
     delay_us(1);
-
-    io_unlock();
 
     return status;
 }

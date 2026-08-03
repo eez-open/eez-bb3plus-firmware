@@ -17,9 +17,13 @@
 // simulator/src/dib-module.c
 void HAL_Delay(uint32_t ms);
 uint32_t HAL_GetTick(void);
+// the simulated readings are taken in the same thread as they are read
+#define __DMB()
 #endif
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
+
+#include "field_stream.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)
@@ -79,6 +83,13 @@ typedef struct {
     // round robin, see protocol.c
     uint8_t field_versions[192];
     uint16_t field_round_robin;
+
+    // versions of the channel ranges (BB3P_FIELD_TAG_CHANNEL_VALUE) sent over
+    // this link, see protocol.c
+    uint8_t channel_value_versions[8];
+
+    // field sample streams sent over this link, see field_stream.c
+    bb3p_fs_link_t streams;
 } mio168_link_t;
 
 typedef struct {
@@ -157,6 +168,8 @@ void cs_set_code(uint8_t code);
 // does nothing) in the interrupt.
 void io_lock(void);
 void io_unlock(void);
+// locked by the main loop, the ADC interrupt doesn't use the IO then
+bool io_is_locked(void);
 
 // Busy wait delay (DWT cycle counter), delay_init() must be called first.
 void delay_init(void);
@@ -165,16 +178,30 @@ void delay_us(uint32_t us);
 ////////////////////////////////////////////////////////////////////////////////
 // afe3/adc.c - ADC ADS131E04 on SPI3
 
-// Initializes the ADC and starts the conversion (AIN_SAMPLE_RATE samples per
-// second), returns false if the ADC registers couldn't be written.
+// Initializes the ADC and starts the conversion (AIN_READINGS_PER_SECOND
+// readings per second, read in the DRDY interrupt and put to readings.c),
+// returns false if the ADC registers couldn't be written.
 bool adc_init(void);
-// Reads the last conversion result if a new one is ready and passes it to
-// ain_on_samples().
+// Initializes the ADC again (IO reset) if it stopped converting.
 void adc_tick(void);
 // Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). Gains set
 // before adc_init() are written by adc_init(). Returns false if invalid or
 // the register couldn't be written.
 bool adc_set_gain(uint8_t channel, uint8_t gain);
+// Interrupts: DRDY falling edge, SPI3 DMA transfer complete or error.
+void adc_on_drdy(void);
+void adc_on_transfer_complete(void);
+void adc_on_transfer_error(void);
+// IO lock (cs.c): waits for the ADC transfer in progress, and reads the
+// reading (and the DIN state) the DRDY interrupt couldn't read while the IO
+// was locked.
+void adc_wait_transfer(void);
+void adc_on_io_unlock(void);
+// Number of the ADC conversions so far (the reading numbers of readings.c).
+uint32_t adc_get_conversion_count(void);
+// The part (0 .. 1) of the conversion in progress done, from the last DRDY
+// (DRDY interrupt priority).
+float adc_get_conversion_fraction(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // din.c - IO Expander PCAL9714 (IOEXP1) on SPI4: digital inputs (port 0),
@@ -196,6 +223,8 @@ bool adc_set_gain(uint8_t channel, uint8_t gain);
 bool din_ioexp_init(void);
 // Reads all eight inputs (bit 0 - DIN1), returns false on SPI error.
 bool read_din(uint8_t *state);
+// The same without the IO lock (ADC interrupt, adc_on_io_unlock).
+bool read_din_unlocked(uint8_t *state);
 // Sets port 1 outputs (IOEXP1_SLOW_DIN, ...), returns false on SPI error.
 bool ioexp1_set_outputs(uint8_t outputs);
 uint8_t ioexp1_get_outputs(void);
@@ -307,8 +336,13 @@ void mio168_io_reset(void);
 #define AFE_ID_AFE3PLUS 0b01
 #define AFE_ID_UNKNOWN 0xFF
 
-// ADC samples per second
+// AIN samples per second (AIN values, NPLC, auto range, AC analysis): each is
+// the average of a window of AIN_WINDOW_READINGS ADC readings
 #define AIN_SAMPLE_RATE 1000
+// ADC readings per second (ADC data rate 16 kSPS, 24-bit), nominal: the ADC
+// clock is its internal oscillator, readings.c measures the real rate
+#define AIN_READINGS_PER_SECOND 16000
+#define AIN_WINDOW_READINGS (AIN_READINGS_PER_SECOND / AIN_SAMPLE_RATE)
 
 // Values are moving averages of the last N ADC samples (1 - no averaging).
 // The window is set directly or as NPLC (number of power line cycles, 0 ..
@@ -333,8 +367,21 @@ bool ain_is_afe_present(void);
 // reset.
 bool ain_restore(void);
 
-// Called by the ADC driver with each new sample of all four channels.
-void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]);
+// Called by readings.c with each AIN sample (AIN_SAMPLE_RATE): the average of
+// the ADC readings of the window, valid false if the channel has no valid
+// reading in it. instant: the calibrated values of the sample, NAN if not
+// valid.
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS], float instant[AIN_NUM_CHANNELS]);
+
+// ADC readings (readings.c) of the channel taken while its range switches and
+// settles are not valid.
+bool ain_is_reading_valid(uint8_t channel, uint32_t seq);
+// Raw ADC reading of the channel to the calibrated value, for the field sample
+// streams above 1 kSPS: value = offset + scale * raw for the reading seq (the
+// range in effect at it), the same up to *end_seq (the next range change) if
+// *has_end. Returns false if the range is not set.
+bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
+float ain_raw_to_value(uint8_t channel, uint32_t seq, int32_t raw);
 
 // Measured value of the channel (V or A), NAN if the range is not set.
 float ain_get_value(uint8_t channel);
@@ -363,6 +410,34 @@ float ain_get_nplc(uint8_t channel);
 // so the NPLC of each channel stays the same. Returns false if invalid.
 bool ain_set_line_frequency(uint32_t frequency);
 uint32_t ain_get_line_frequency(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// readings.c - the ADC readings and the DIN state of each window, the time
+// base of the field sample streams (field_stream.c)
+
+void readings_init(void);
+// The ADC (re)starts converting: the measurement of the real reading rate
+// starts again.
+void readings_on_adc_start(void);
+// ADC interrupt: the reading seq (all four channels), valid false if it
+// couldn't be read
+void readings_set(uint32_t seq, const int32_t raw[AIN_NUM_CHANNELS], bool valid);
+// ADC interrupt: the readings below seq are final from now on
+void readings_publish(uint32_t seq);
+// DIN state at the end of the window (readings window * AIN_WINDOW_READINGS
+// .. + AIN_WINDOW_READINGS - 1)
+void readings_set_din(uint32_t window, uint8_t din);
+// final readings so far and the oldest still kept
+uint32_t readings_get_write_seq(void);
+uint32_t readings_get_oldest_seq(void);
+// first reading not processed yet by readings_tick()
+uint32_t readings_get_processed_seq(void);
+bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw);
+// the last DIN state read
+uint8_t readings_get_din(void);
+// Main loop: the complete windows to the AIN samples (ain_on_samples) and the
+// field sample streams, the measurement of the real reading rate.
+void readings_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // aout.c - analog outputs: AOUT1, AOUT2 (DAC7760, voltage or current) and
@@ -588,7 +663,7 @@ uint8_t acan_get_pair(void);
 void acan_get_pair_channels(uint8_t pair, uint8_t *voltage_ain, uint8_t *current_ain);
 // Resets the results, the charge, energy and running time.
 void acan_reset(void);
-// Called with each ADC sample: calibrated instantaneous values of all the
+// Called with each AIN sample: calibrated instantaneous values of all the
 // inputs, NAN if not valid (range not set or switching).
 void acan_on_sample(const float instant[AIN_NUM_CHANNELS]);
 // Returns false if the results are not valid yet.

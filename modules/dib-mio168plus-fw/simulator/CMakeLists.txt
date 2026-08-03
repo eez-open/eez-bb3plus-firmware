@@ -24,9 +24,13 @@ add_library(${PROJECT_NAME} SHARED
     ${FW_DIR}/cal.c
     ${FW_DIR}/acan.c
     ${FW_DIR}/afe3/ain.c
+    ${FW_DIR}/readings.c
+    ${FW_DIR}/field_stream.c
 )
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR)
+# The readings are kept for 1 s (64 ms in the firmware), the frame exchanges
+# with BB3+ are not as regular as the firmware main loop.
+target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR READINGS_RING_SIZE=16384)
 
 # Name must be dib-module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
 # that's what the BB3+ simulator DIB module loader looks for.

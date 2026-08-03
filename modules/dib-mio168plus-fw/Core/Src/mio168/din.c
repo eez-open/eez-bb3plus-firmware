@@ -65,6 +65,16 @@ bool read_din(uint8_t *state) {
     return read_reg(REG_INPUT_PORT_0, state);
 }
 
+bool read_din_unlocked(uint8_t *state) {
+    uint8_t tx[] = { ADDRESS | READ, REG_INPUT_PORT_0, 0 };
+    uint8_t rx[sizeof(tx)];
+    if (afe3_spi4_transfer_unlocked(DIN_IOEXP_CS_CODE, CLK_PHASE, tx, rx, sizeof(tx)) != HAL_OK) {
+        return false;
+    }
+    *state = rx[2];
+    return true;
+}
+
 bool ioexp1_set_outputs(uint8_t outputs) {
     outputs &= IOEXP1_OUTPUTS_MASK;
     if (!write_reg(REG_OUTPUT_PORT_1, outputs)) {

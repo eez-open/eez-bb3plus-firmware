@@ -6,6 +6,8 @@
 // SPI2 comm with the master, see "SPI comm protocol with the master" in
 // mio168.h. Frame content is built and handled in mio168.c.
 
+extern SPI_HandleTypeDef hspi3;
+
 // Bumped once per completed SPI2 transfer with the master, used by
 // update_measurements() to report the real measured transfer rate.
 static volatile uint32_t spi2_transfer_count;
@@ -15,6 +17,9 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
         spi2_transfer_count++;
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         global_vars.spi_done = 2;
+    } else if (hspi == &hspi3) {
+        // the ADC reading (afe3/adc.c)
+        adc_on_transfer_complete();
     }
 }
 
@@ -22,6 +27,8 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         global_vars.spi_done = 3;
+    } else if (hspi == &hspi3) {
+        adc_on_transfer_error();
     }
 }
 

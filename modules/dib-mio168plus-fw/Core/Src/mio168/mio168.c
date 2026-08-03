@@ -1,6 +1,7 @@
 #include "mio168.h"
 
 #include "dib_scpi.h"
+#include "field_stream.h"
 
 extern TIM_HandleTypeDef htim4;
 
@@ -52,6 +53,10 @@ void mio168_init(void) {
     delay_init();
     cs_set_code(CS_CODE_NONE);
 
+    // the time base of the field sample streams, before the ranges are set
+    readings_init();
+    fs_init();
+
     // calibration first, the outputs are set calibrated
     cal_init();
 
@@ -93,10 +98,24 @@ void mio168_io_reset(void) {
     adc_init();
 }
 
+// EXTI9_5: AFE_DRDY (falling edge), DIB_OE_SYNC (rising edge), the same
+// priority as the function generator timer interrupt
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+    if (GPIO_Pin == AFE_DRDY_Pin) {
+        adc_on_drdy();
+    } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
+        // the field sample streams take the reading at the pulse as its time
+        bb3p_fs_on_dib_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
+    }
+}
+
 void mio168_tick(void) {
 	HAL_GPIO_WritePin(TEST1_GPIO_Port, TEST1_Pin, HAL_GetTick() % 1000 < 500 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
     adc_tick();
+
+    // the AIN samples and the field sample streams from the ADC readings
+    readings_tick();
 
     update_measurements();
 

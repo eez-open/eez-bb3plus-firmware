@@ -31,7 +31,8 @@ void cs_set_code(uint8_t code) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// IO lock: masks the function generator sample interrupt (funcgen_tim7.c)
+// IO lock: masks the function generator sample interrupt (funcgen_tim7.c), the
+// ADC interrupt (afe3/adc.c) doesn't start a reading while the IO is locked
 
 static volatile uint32_t io_lock_count;
 
@@ -43,19 +44,37 @@ void io_lock(void) {
     if (is_in_interrupt()) {
         return;
     }
-    // masked before the count is incremented, so the interrupt can't see the
-    // count changing
+    // counted before the timer interrupt is masked: at the end of its reading
+    // the ADC interrupt unmasks it only if the IO isn't locked
+    io_lock_count++;
     NVIC_DisableIRQ(TIM7_IRQn);
     __DSB();
     __ISB();
-    io_lock_count++;
+    // the reading the ADC interrupt started uses the chip select decoder
+    adc_wait_transfer();
 }
 
 void io_unlock(void) {
-    if (is_in_interrupt()) {
+    if (is_in_interrupt() || io_lock_count == 0) {
         return;
     }
-    if (io_lock_count > 0 && --io_lock_count == 0) {
-        NVIC_EnableIRQ(TIM7_IRQn);
+    if (io_lock_count > 1) {
+        io_lock_count--;
+        return;
     }
+
+    // The ADC interrupt waits, so it can't start a reading (which masks the
+    // timer interrupt) before the timer interrupt is unmasked. The conversion
+    // that came while the IO was locked is read now.
+    HAL_NVIC_DisableIRQ(AFE_DRDY_EXTI_IRQn);
+    __DSB();
+    __ISB();
+    adc_on_io_unlock();
+    io_lock_count = 0;
+    NVIC_EnableIRQ(TIM7_IRQn);
+    HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
+}
+
+bool io_is_locked(void) {
+    return io_lock_count > 0;
 }

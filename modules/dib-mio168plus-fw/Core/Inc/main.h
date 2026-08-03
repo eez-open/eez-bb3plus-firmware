@@ -81,6 +81,7 @@ void Error_Handler(void);
 #define AFE_EXT_CLK_GPIO_Port GPIOA
 #define AFE_DRDY_Pin GPIO_PIN_9
 #define AFE_DRDY_GPIO_Port GPIOA
+#define AFE_DRDY_EXTI_IRQn EXTI9_5_IRQn
 #define CS_A2_Pin GPIO_PIN_10
 #define CS_A2_GPIO_Port GPIOA
 #define CS_A1_Pin GPIO_PIN_11
@@ -99,6 +100,7 @@ void Error_Handler(void);
 #define DIB_CSA_GPIO_Port GPIOB
 #define DIB_OE_SYNC_Pin GPIO_PIN_8
 #define DIB_OE_SYNC_GPIO_Port GPIOB
+#define DIB_OE_SYNC_EXTI_IRQn EXTI9_5_IRQn
 
 /* USER CODE BEGIN Private defines */
 
