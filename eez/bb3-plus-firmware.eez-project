@@ -11901,7 +11901,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
               "style": {
                 "objID": "daccf363-e5b4-4d9e-9682-8f3552fbbb7d",
                 "useStyle": "main_menu_text_disabled",
@@ -11939,7 +11939,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
                   "style": {
                     "objID": "74333634-b134-4ae8-8a9c-c7f6fc5008f1",
                     "useStyle": "main_menu_text",
@@ -11966,7 +11966,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStop\"",
                   "style": {
                     "objID": "1daa4a5b-027e-4aab-9844-2feb27d3d7ab",
                     "useStyle": "main_menu_text",
@@ -11994,7 +11994,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
                   "style": {
                     "objID": "a6b2da2d-f908-44b6-acb8-e4ec4282de96",
                     "useStyle": "main_menu_text",
@@ -12021,7 +12021,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
                   "style": {
                     "objID": "1d42665e-c526-40b6-e438-a1d67cdc6901",
                     "useStyle": "main_menu_text_disabled",
@@ -12040,7 +12040,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
                   "style": {
                     "objID": "7d811090-3d55-43af-ddb3-fb8407a4e726",
                     "useStyle": "main_menu_text_disabled",
@@ -12059,7 +12059,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
                   "style": {
                     "objID": "188fc021-ac15-475a-ec17-3c0fcd98d13b",
                     "useStyle": "main_menu_text_disabled",
@@ -12080,7 +12080,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
               "style": {
                 "objID": "0e9db0c8-e046-4d77-cd46-6fc33920210d",
                 "useStyle": "main_menu_text_disabled",
@@ -12099,7 +12099,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
               "style": {
                 "objID": "5578db41-96e7-40fe-a7e5-26817eaf31bb",
                 "useStyle": "main_menu_text_disabled",
@@ -12118,7 +12118,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
               "style": {
                 "objID": "7a0bbf34-1f0c-48fe-f087-4bf79cfd6337",
                 "useStyle": "main_menu_text_disabled",
@@ -12137,7 +12137,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nDlog\"",
+              "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
               "style": {
                 "objID": "4ad26fd0-d78f-49f9-fa57-41246c4fefe0",
                 "useStyle": "main_menu_text_disabled",
@@ -12177,7 +12177,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
               "style": {
                 "objID": "1d14e474-d578-4e26-f242-d44586cb43a1",
                 "useStyle": "main_menu_text_disabled",
@@ -12215,7 +12215,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
                   "style": {
                     "objID": "4c68c967-fe67-4f9d-80df-d72625cc8437",
                     "useStyle": "main_menu_text_disabled",
@@ -12234,7 +12234,7 @@
                   "height": 110,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
                   "style": {
                     "objID": "2103de30-d008-4cf5-ae51-9b1c7ad66a75",
                     "useStyle": "main_menu_text",
@@ -12263,7 +12263,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
               "style": {
                 "objID": "49bfc2c7-07ee-485b-9f8f-e0366e30f74e",
                 "useStyle": "main_menu_text_disabled",
@@ -12282,7 +12282,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
               "style": {
                 "objID": "a1bedbf8-d9fc-440f-e352-9067d5ce7f13",
                 "useStyle": "main_menu_text_disabled",
@@ -12301,7 +12301,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
               "style": {
                 "objID": "f0d3bf51-77fc-450d-f82f-086f9fa29579",
                 "useStyle": "main_menu_text_disabled",
@@ -12320,7 +12320,7 @@
               "height": 110,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nRecord\"",
+              "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
               "style": {
                 "objID": "bab5cd0f-f240-41a2-c037-72921ae72354",
                 "useStyle": "main_menu_text_disabled",
