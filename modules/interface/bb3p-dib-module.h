@@ -195,11 +195,14 @@ All predefined BB3+ field tags.
     (re)connect:
         u16 field index   custom field index (tag - BB3P_CUSTOM_FIELD_TAG_START)
         u8  generation    incremented by BB3+ for every FIELD_STREAM of the field
-        u8  flags         reserved, 0
+        u8  flags         BB3P_FIELD_STREAM_FLAG_...
         f32 period        seconds between the samples, 0 stops the stream
     The module (re)starts the stream: it rounds the period to one it can
     produce (not shorter than 1 / max sample rate), starts the sequence
-    numbers from 0 and drops the samples not sent yet.
+    numbers from 0 and drops the samples not sent yet. With
+    BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC the first sample starts at the
+    DIB SYNC pulse that follows the next DIB_SYNC field, so the streams of
+    all the modules that got it start at the same moment (data logging).
 
     FIELD_SAMPLES (module): consecutive samples of one field, as many as fit
     in the frame (BB3P_FIELD_SAMPLES_HEADER_SIZE bytes of header):
@@ -219,11 +222,35 @@ All predefined BB3+ field tags.
     number jump means the samples in between were lost (the module buffer
     overflowed). A chunk never spans a change of the raw transform (e.g. the
     current range), the module starts a new chunk.
+
+    FIELD_SYNC (module): where the streams were at the DIB SYNC pulse that
+    followed a DIB_SYNC field, sent once after the pulse (BB3+ uses it to
+    keep the streams of different modules, each on its own clock, aligned):
+        u32 seq           sequence number from the DIB_SYNC field
+        u8  count         number of streams
+        u8  reserved[3]
+        count x {
+            u16 field index
+            u8  generation
+            u8  flags     BB3P_FIELD_SYNC_FLAG_...
+            u32 seq       sequence number of the sample in progress at the pulse
+            f32 fraction  part of that sample's period before the pulse, 0..1
+        }
+    A stream started at the pulse (BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC)
+    has seq 0, fraction 0 and BB3P_FIELD_SYNC_FLAG_STARTED.
 */
 #define BB3P_FIELD_TAG_FIELD_STREAM  16
 #define BB3P_FIELD_TAG_FIELD_SAMPLES 17
+#define BB3P_FIELD_TAG_FIELD_SYNC    18
+
+#define BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC (1U << 0)
 
 #define BB3P_FIELD_SAMPLES_HEADER_SIZE 16
+
+#define BB3P_FIELD_SYNC_HEADER_SIZE 8
+#define BB3P_FIELD_SYNC_ENTRY_SIZE 12
+
+#define BB3P_FIELD_SYNC_FLAG_STARTED (1U << 0)
 
 #define BB3P_SAMPLE_FORMAT_FLOAT 0 /* f32 */
 #define BB3P_SAMPLE_FORMAT_INT16 1 /* i16 raw value, with the transform */
@@ -396,6 +423,10 @@ typedef struct {
     void (*destroy_module_context)(void *module_context);
 
     int (*transmit)(void *module_context, uint8_t* in_data, uint8_t* out_data, int data_length);
+
+    /* DIB SYNC pulse (rising edge), there is no DIB SYNC line in the
+       simulator. Optional, NULL if the module doesn't need it. */
+    void (*dib_sync)(void *module_context);
 } BB3P_DIBModuleLibrary;
 
 #ifdef __EMSCRIPTEN__
