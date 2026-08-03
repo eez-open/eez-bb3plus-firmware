@@ -30,8 +30,13 @@
 
 #include <bb3/assets.h>
 #include <bb3/psu/gui/psu.h>
+#include <bb3/libs/lzma/lzma_decode.h>
 
 namespace eez {
+
+// Compression of the assets data in the compressed assets header (Header::reserved),
+// EEZ Studio compresses the DIB module assets with LZMA, everything else with LZ4.
+static const uint8_t ASSETS_COMPRESSION_LZMA = 1;
 
 Assets *g_scriptExternalAssets;
 
@@ -50,6 +55,7 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 #endif
 
 	auto decompressedDataOffset = offsetof(Assets, pages);
+	auto settingsOffset = offsetof(Assets, settings);
 
  #ifdef __GNUC__
  #pragma GCC diagnostic pop
@@ -69,7 +75,24 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 
 	assets->external = true;
 
-	auto result = decompressAssetsData(assetsData, assetsDataSize, assets, (uint32_t)assetsSize, err);
+	bool result;
+	if (header->reserved == ASSETS_COMPRESSION_LZMA) {
+		assets->projectMajorVersion = header->projectMajorVersion;
+		assets->projectMinorVersion = header->projectMinorVersion;
+		assets->assetsType = header->assetsType;
+
+		// decompressed data starts at the settings, like in decompressAssetsData
+		result = assetsDataSize > sizeof(Header) && lzmaDecode(
+			(uint8_t *)assets + settingsOffset, decompressedSize,
+			assetsData + sizeof(Header), assetsDataSize - sizeof(Header)
+		);
+
+		if (!result && err) {
+			*err = SCPI_ERROR_INVALID_BLOCK_DATA;
+		}
+	} else {
+		result = decompressAssetsData(assetsData, assetsDataSize, assets, (uint32_t)assetsSize, err);
+	}
 
 	if (!result) {
 		free(assets);
