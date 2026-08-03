@@ -1660,7 +1660,7 @@ void logBookmark(const char *text, size_t textLen) {
         uint32_t positon = g_activeRecording.size;
 
 		((uint32_t *)buffer)[0] = positon;
-		((uint32_t *)buffer)[1] = g_bookmarksTextFile.size();
+		((uint32_t *)buffer)[1] = (uint32_t)g_bookmarksTextFile.size();
 
         if (g_bookmarksIndexFile.write(buffer, sizeof(buffer)) != sizeof(buffer)) {
             // TODO report error
@@ -1699,7 +1699,7 @@ static void finalizeBookmarks() {
 		return;
 	}
 
-    fileSize = g_bookmarksIndexFile.size();
+    fileSize = (uint32_t)g_bookmarksIndexFile.size();
 
     if (!g_file.seek(g_writer.getBookmarksSizeFieldOffset())) {
 		// TODO report error
@@ -1731,7 +1731,7 @@ static void finalizeBookmarks() {
 	uint8_t buffer[8];
 
 	((uint32_t *)buffer)[0] = 0;
-	((uint32_t *)buffer)[1] = g_bookmarksTextFile.size();
+	((uint32_t *)buffer)[1] = (uint32_t)g_bookmarksTextFile.size();
 
 	if (g_file.write(buffer, sizeof(buffer)) != sizeof(buffer)) {
 		// TODO report error
@@ -1753,7 +1753,7 @@ static void finalizeBookmarks() {
 		return;
 	}
 
-    fileSize = g_bookmarksTextFile.size();
+    fileSize = (uint32_t)g_bookmarksTextFile.size();
 
     for (uint32_t i = 0; i < fileSize; i += CHUNK_SIZE) {
         uint32_t n = MIN(CHUNK_SIZE, fileSize - i);

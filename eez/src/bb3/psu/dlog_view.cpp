@@ -1714,6 +1714,24 @@ void data_dlog_period(DataOperationEnum operation, const WidgetCursor &widgetCur
         value = MakeValue(MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::setPeriod(value.getFloat());
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "Period";
+    }
+}
+
+void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = MakeValue(1.0f / DlogParamsPage::g_parameters.period, UNIT_HERTZ);
+    } else if (operation == DATA_OPERATION_GET_UNIT) {
+        value = UNIT_HERTZ;
+    } else if (operation == DATA_OPERATION_GET_MIN) {
+        value = MakeValue(1.0f / MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_HERTZ);
+    } else if (operation == DATA_OPERATION_GET_MAX) {
+        value = MakeValue(128000.0f, UNIT_HERTZ);
+    } else if (operation == DATA_OPERATION_SET) {
+        DlogParamsPage::setPeriod(1.0f / value.getFloat());
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "Frequency";
     }
 }
 
@@ -1728,6 +1746,8 @@ void data_dlog_duration(DataOperationEnum operation, const WidgetCursor &widgetC
         value = MakeValue(INFINITY, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::g_parameters.duration = value.getFloat();
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "Duration";
     }
 }
 
@@ -1878,14 +1898,6 @@ void action_dlog_trigger_select_source() {
 
 void action_show_dlog_params() {
     pushPage(PAGE_ID_DLOG_PARAMS);
-}
-
-void action_dlog_edit_period() {
-    edit_mode::editValue(DATA_ID_DLOG_PERIOD);
-}
-
-void action_dlog_edit_duration() {
-    edit_mode::editValue(DATA_ID_DLOG_DURATION);
 }
 
 void action_dlog_edit_file_name() {

@@ -60,7 +60,7 @@ namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const float PERIOD_MIN = 0.001f;
+static const float PERIOD_MIN = 1 / 128000.0f;
 static const float PERIOD_MAX = 120.0f;
 static const float PERIOD_DEFAULT = 0.02f;
 
