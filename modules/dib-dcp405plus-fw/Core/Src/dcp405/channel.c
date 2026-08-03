@@ -191,6 +191,58 @@ static float range_gnd_offset(uint8_t range) {
 #endif
 }
 
+static float voltage_gnd_offset(void) {
+#ifndef DCP405_SIMULATOR
+    return ch_params.VOLTAGE_GND_OFFSET;
+#else
+    return 0.0f;
+#endif
+}
+
+// The current ranges set on the hardware, the newest last, each with the
+// first ADC reading taken with it: the raw readings of the field sample
+// streams are converted (ch_get_mon_transform) a few ms after they are taken.
+#define RANGE_HISTORY_SIZE 4
+
+static struct {
+    uint32_t seq;
+    uint8_t range;
+} range_history[RANGE_HISTORY_SIZE];
+static uint8_t range_history_count;
+
+static void set_hw_current_range(uint8_t range) {
+    hw_set_current_range(range);
+
+    if (range_history_count > 0 && range_history[range_history_count - 1].range == range) {
+        return;
+    }
+    if (range_history_count == RANGE_HISTORY_SIZE) {
+        memmove(range_history, range_history + 1, (RANGE_HISTORY_SIZE - 1) * sizeof(range_history[0]));
+        range_history_count--;
+    }
+    range_history[range_history_count].seq = hw_mon_write_seq();
+    range_history[range_history_count].range = range;
+    range_history_count++;
+}
+
+// Current range of the ADC reading seq and the first reading with the next
+// range (*end_seq), if any (*has_end).
+static uint8_t range_at(uint32_t seq, uint32_t *end_seq, bool *has_end) {
+    *has_end = false;
+    if (range_history_count == 0) {
+        return CH_CURRENT_RANGE_HIGH;
+    }
+    int i = range_history_count - 1;
+    while (i > 0 && (int32_t)(seq - range_history[i].seq) < 0) {
+        i--;
+    }
+    if (i + 1 < range_history_count) {
+        *end_seq = range_history[i + 1].seq;
+        *has_end = true;
+    }
+    return range_history[i].range;
+}
+
 float ch_get_dual_range_max(void) {
     return range_max(ch.current_range);
 }
@@ -240,6 +292,62 @@ static float get_calibrated_current(float value, uint8_t range) {
     return value + range_gnd_offset(range);
 }
 
+// Same as measure() does with the averaged readings.
+bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end) {
+    const ch_cal_value_t *cal = NULL;
+    if (resource == CH_RESOURCE_U) {
+        *has_end = false;
+        *scale = ch_params.U_MAX / CH_MON_RAW_MAX;
+        *offset = -voltage_gnd_offset();
+        if (is_voltage_calibration_enabled()) {
+            cal = &ch.cal_conf.values[CH_CAL_VALUE_U];
+        }
+    } else {
+        uint8_t range = range_at(seq, end_seq, has_end);
+        *scale = range_max(range) / CH_MON_RAW_MAX;
+        *offset = -range_gnd_offset(range);
+        if (is_current_calibration_enabled(range)) {
+            cal = current_cal_value(range);
+        }
+    }
+
+    if (cal) {
+        if (cal->num_points > 2) {
+            // cal_remap_adc is piecewise linear
+            return false;
+        }
+        // cal_remap_adc with two points
+        const ch_cal_point_t *p1 = &cal->points[0];
+        const ch_cal_point_t *p2 = &cal->points[1];
+        if (p1->adc != p2->adc) {
+            float s = (p2->value - p1->value) / (p2->adc - p1->adc);
+            *offset = p1->value + (*offset - p1->adc) * s;
+            *scale *= s;
+        }
+    }
+
+    return true;
+}
+
+float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw) {
+    if (resource == CH_RESOURCE_U) {
+        float u = raw * ch_params.U_MAX / CH_MON_RAW_MAX - voltage_gnd_offset();
+        if (is_voltage_calibration_enabled()) {
+            u = cal_remap_adc(u, &ch.cal_conf.values[CH_CAL_VALUE_U]);
+        }
+        return u;
+    }
+
+    uint32_t end_seq;
+    bool has_end;
+    uint8_t range = range_at(seq, &end_seq, &has_end);
+    float i = raw * range_max(range) / CH_MON_RAW_MAX - range_gnd_offset(range);
+    if (is_current_calibration_enabled(range)) {
+        i = cal_remap_adc(i, current_cal_value(range));
+    }
+    return i;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Output
 
@@ -273,7 +381,7 @@ void ch_apply_dacs(void) {
         hw_set_u_dac(0);
         hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), ch_params.I_MAX));
     }
-    hw_set_current_range(hw_current_range());
+    set_hw_current_range(hw_current_range());
 }
 
 static bool is_hw_ovp_enabled(void) {
@@ -329,7 +437,7 @@ static void do_output_enable(bool enable) {
         hw_set_u_dac(0);
         hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), ch_params.I_MAX));
         hw_set_output_enable(false);
-        hw_set_current_range(CH_CURRENT_RANGE_HIGH);
+        set_hw_current_range(CH_CURRENT_RANGE_HIGH);
 
         reset_mon(&ch.u_mon);
         reset_mon(&ch.i_mon);
@@ -791,7 +899,7 @@ static void auto_select_current_range(void) {
     } else if (ch.i_mon.measured && ch.i_mon.last < ch_params.I_LOW_RANGE_MAX) {
         // the low range at its max current (I_SET is above it)
         ch.current_range = CH_CURRENT_RANGE_LOW;
-        hw_set_current_range(CH_CURRENT_RANGE_LOW);
+        set_hw_current_range(CH_CURRENT_RANGE_LOW);
         hw_set_i_dac((uint16_t)DAC_MAX);
     }
 }
@@ -843,17 +951,15 @@ static void measure(void) {
 
     float u_frac, i_frac;
     uint32_t num_samples;
-    if (!hw_read_mon(&u_frac, &i_frac, &num_samples)) {
+    uint32_t end_seq;
+    if (!hw_read_mon(&u_frac, &i_frac, &num_samples, &end_seq)) {
         return;
     }
     ch.last_mon_ms = now;
 
     uint8_t range = hw_current_range();
 
-    float u = u_frac * ch_params.U_MAX;
-#ifndef DCP405_SIMULATOR
-    u -= ch_params.VOLTAGE_GND_OFFSET;
-#endif
+    float u = u_frac * ch_params.U_MAX - voltage_gnd_offset();
     ch.u_mon_adc = u;
     if (is_voltage_calibration_enabled()) {
         u = cal_remap_adc(u, &ch.cal_conf.values[CH_CAL_VALUE_U]);
@@ -868,7 +974,7 @@ static void measure(void) {
     add_mon_value(&ch.i_mon, i, ch_get_current_resolution_of_range());
 
     // not rounded to the resolution
-    fs_on_measurement(u, i, num_samples);
+    fs_on_measurement(u, i, num_samples, end_seq);
 
     protections_check();
 }

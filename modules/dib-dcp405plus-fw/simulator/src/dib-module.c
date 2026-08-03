@@ -16,6 +16,8 @@ to a frame is in the next exchange), BB3+ relies on it, e.g. it ignores the
 response to the assets request frame.
 */
 
+#include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,8 +39,12 @@ response to the assets request frame.
 // Resistive load connected to the output, set to 0 for no load (open circuit).
 #define LOAD_OHM 10.0f
 
-// Simulated ADC sample rate
-#define ADC_SPS 10000U
+// Simulated ADC sample rate, as the ADS131A04 on the module
+#define ADC_SPS 128000U
+
+// Raw ADC readings kept for the field sample streams above 1 kSPS, 1 s at
+// ADC_SPS
+#define RAW_RING_SIZE (1U << 17)
 
 // DAC tick period, see DAC_TICK_PERIOD_SEC
 #define DAC_TICK_PERIOD_US 200U
@@ -72,10 +78,59 @@ uint32_t hw_tick_us(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Library name and test settings
+//
+// The library name is its file name without "dib-module-" and the extension,
+// "dcp405plus" for dib-module-dcp405plus.dll. A copy of the library with
+// another name (e.g. dib-module-dcp405plus2.dll) is a second module, with its
+// own EEPROM file. Environment variables with the upper case name as the
+// prefix (e.g. DCP405PLUS2_ADC_PPM) set, for the tests:
+//   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
+//                        drift apart), default 0
+//   <NAME>_TEST_SINE_HZ  U_mon measures 10 V + 5 V sine of this frequency,
+//                        the same signal for all the modules (the phase is
+//                        from the PC clock), default 0 - off
+
+static char library_name[64] = "dcp405plus";
+static double adc_ppm;
+static double test_sine_hz;
+
+static void init_library_name(void) {
+#ifdef _WIN32
+    HMODULE module = NULL;
+    char path[MAX_PATH] = "";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&init_library_name, &module)) {
+        GetModuleFileNameA(module, path, sizeof(path));
+    }
+    const char *base = strrchr(path, '\\');
+    base = base ? base + 1 : path;
+    if (strncmp(base, "dib-module-", 11) == 0) {
+        base += 11;
+    }
+    size_t n = strcspn(base, ".");
+    if (n > 0 && n < sizeof(library_name)) {
+        memcpy(library_name, base, n);
+        library_name[n] = 0;
+    }
+#endif
+}
+
+static double get_env_number(const char *suffix) {
+    char name[sizeof(library_name) + 32];
+    size_t i;
+    for (i = 0; library_name[i] && i < sizeof(library_name); i++) {
+        name[i] = isalnum((unsigned char)library_name[i]) ? (char)toupper((unsigned char)library_name[i]) : '_';
+    }
+    snprintf(name + i, sizeof(name) - i, "%s", suffix);
+    const char *value = getenv(name);
+    return value ? atof(value) : 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware
 //
-// State is shared by all the module instances, i.e. only one simulated DCP405+
-// is supported.
+// State is shared by all the module instances of the library, i.e. one
+// simulated DCP405+ per library (see the library name above).
 
 dcp405_global_vars_t global_vars;
 
@@ -96,8 +151,13 @@ static struct {
 // time up to which the DAC ticks are done
 static uint64_t last_update_us;
 
-// ADC samples are "captured" at ADC_SPS since adc_start_us
+// ADC samples are "captured" at ADC_SPS (with the clock error) since
+// adc_start_us, the raw readings of the samples taken up to the last DAC tick
+// are in raw_ring, raw_write_seq is the number of them
 static uint64_t adc_start_us;
+static double adc_rate;
+static int32_t raw_ring[RAW_RING_SIZE][2];
+static uint32_t raw_write_seq;
 static uint32_t mon_read_seq;
 
 void hw_set_u_dac(uint16_t value) {
@@ -160,26 +220,77 @@ static float range_max(uint8_t range) {
     return range == CH_CURRENT_RANGE_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
 }
 
-static uint32_t adc_get_write_seq(void) {
-    return (uint32_t)((get_tick_us() - adc_start_us) * ADC_SPS / 1000000U);
+// number of the ADC samples taken by the time (since adc_start_us)
+static uint32_t adc_seq_at(uint64_t time_us) {
+    return (uint32_t)((double)(time_us - adc_start_us) * adc_rate / 1e6);
 }
 
-// The simulated ADC samples taken since the last call all have the current
-// output values (there is no history of the simulated values).
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples) {
-    uint32_t seq = adc_get_write_seq();
+// Takes the ADC samples up to the time with the current output values.
+static void take_adc_samples(uint64_t time_us) {
+    uint32_t seq = adc_seq_at(time_us);
+    if (seq - raw_write_seq > RAW_RING_SIZE) {
+        // only the newest are kept anyway
+        raw_write_seq = seq - RAW_RING_SIZE;
+    }
+
+    int32_t i_raw = (int32_t)(hw.i_out / range_max(hw.current_range) * CH_MON_RAW_MAX);
+    int32_t u_raw = (int32_t)(hw.u_out / ch_params.U_MAX * CH_MON_RAW_MAX);
+    for (; raw_write_seq != seq; raw_write_seq++) {
+        if (test_sine_hz > 0) {
+            double t = ((double)adc_start_us + raw_write_seq * 1e6 / adc_rate) / 1e6;
+            double u = 10.0 + 5.0 * sin(2 * 3.141592653589793 * test_sine_hz * fmod(t, 1000.0 / test_sine_hz));
+            u_raw = (int32_t)(u / ch_params.U_MAX * CH_MON_RAW_MAX);
+        }
+        raw_ring[raw_write_seq % RAW_RING_SIZE][0] = u_raw;
+        raw_ring[raw_write_seq % RAW_RING_SIZE][1] = i_raw;
+    }
+}
+
+// Average of the raw readings taken since the last call.
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq) {
+    uint32_t seq = raw_write_seq;
     if (seq == mon_read_seq) {
         return false;
     }
-    *num_samples = seq - mon_read_seq;
+    if (seq - mon_read_seq > RAW_RING_SIZE) {
+        mon_read_seq = seq - RAW_RING_SIZE;
+    }
+
+    double u_sum = 0;
+    double i_sum = 0;
+    uint32_t n = seq - mon_read_seq;
+    for (uint32_t i = 0; i < n; i++) {
+        u_sum += raw_ring[(mon_read_seq + i) % RAW_RING_SIZE][0];
+        i_sum += raw_ring[(mon_read_seq + i) % RAW_RING_SIZE][1];
+    }
     mon_read_seq = seq;
-    *u_mon = hw.u_out / ch_params.U_MAX;
-    *i_mon = hw.i_out / range_max(hw.current_range);
+
+    *u_mon = (float)(u_sum / n / CH_MON_RAW_MAX);
+    *i_mon = (float)(i_sum / n / CH_MON_RAW_MAX);
+    *num_samples = n;
+    *end_seq = seq;
     return true;
 }
 
 uint32_t hw_mon_sample_rate(void) {
     return ADC_SPS;
+}
+
+uint32_t hw_mon_write_seq(void) {
+    return raw_write_seq;
+}
+
+uint32_t hw_mon_oldest_seq(void) {
+    return raw_write_seq - RAW_RING_SIZE;
+}
+
+bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
+    if (raw_write_seq - seq - 1 >= RAW_RING_SIZE) {
+        return false;
+    }
+    *u_raw = raw_ring[seq % RAW_RING_SIZE][0];
+    *i_raw = raw_ring[seq % RAW_RING_SIZE][1];
+    return true;
 }
 
 bool hw_read_temperature(float *temperature) {
@@ -188,22 +299,22 @@ bool hw_read_temperature(float *temperature) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// EEPROM: kept in the file dcp405plus-eeprom.bin in the current directory
-// (the BB3+ simulator directory)
-
-#define EEPROM_FILE_NAME "dcp405plus-eeprom.bin"
+// EEPROM: kept in the file <library name>-eeprom.bin (dcp405plus-eeprom.bin)
+// in the current directory (the BB3+ simulator directory)
 
 static uint8_t eeprom_data[HW_EEPROM_SIZE];
 static bool eeprom_loaded;
+static char eeprom_file_name[sizeof(library_name) + 16];
 
 static void eeprom_load(void) {
     if (eeprom_loaded) {
         return;
     }
     eeprom_loaded = true;
+    snprintf(eeprom_file_name, sizeof(eeprom_file_name), "%s-eeprom.bin", library_name);
     // erased EEPROM is all ones
     memset(eeprom_data, 0xFF, sizeof(eeprom_data));
-    FILE *fp = fopen(EEPROM_FILE_NAME, "rb");
+    FILE *fp = fopen(eeprom_file_name, "rb");
     if (fp) {
         size_t n = fread(eeprom_data, 1, sizeof(eeprom_data), fp);
         (void)n;
@@ -226,7 +337,7 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
     }
     eeprom_load();
     memcpy(eeprom_data + address, data, size);
-    FILE *fp = fopen(EEPROM_FILE_NAME, "wb");
+    FILE *fp = fopen(eeprom_file_name, "wb");
     if (!fp) {
         return false;
     }
@@ -238,25 +349,8 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 ////////////////////////////////////////////////////////////////////////////////
 // Power stage model
 
-// Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
-// happened since the last update and updates the output of the power stage.
-static void update_model(void) {
-    uint64_t now_us = get_tick_us();
-
-    uint64_t elapsed_us = now_us - last_update_us;
-    // don't spin for too long if BB3+ didn't talk to us for a while
-    if (elapsed_us > 10000000U) {
-        last_update_us = now_us - 10000000U;
-        elapsed_us = 10000000U;
-    }
-    uint32_t ticks = (uint32_t)(elapsed_us / DAC_TICK_PERIOD_US);
-    last_update_us += (uint64_t)ticks * DAC_TICK_PERIOD_US;
-
-    for (uint32_t i = 0; i < ticks; i++) {
-        global_vars.u_dac = dac_compute_u_value();
-        global_vars.i_dac = dac_compute_i_value();
-    }
-
+// Output of the power stage for the DAC values.
+static void update_output(void) {
     float u_set = global_vars.u_dac * ch_params.U_MAX / DAC_MAX;
     float i_set = global_vars.i_dac * range_max(hw.current_range) / DAC_MAX;
 
@@ -277,6 +371,32 @@ static void update_model(void) {
             hw.cv = true;
         }
     }
+}
+
+// Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
+// happened since the last update, the output of the power stage follows each
+// tick and the ADC samples are taken with it.
+static void update_model(void) {
+    uint64_t now_us = get_tick_us();
+
+    uint64_t elapsed_us = now_us - last_update_us;
+    // don't spin for too long if BB3+ didn't talk to us for a while
+    if (elapsed_us > 10000000U) {
+        last_update_us = now_us - 10000000U;
+        elapsed_us = 10000000U;
+    }
+    uint32_t ticks = (uint32_t)(elapsed_us / DAC_TICK_PERIOD_US);
+
+    for (uint32_t i = 0; i < ticks; i++) {
+        global_vars.u_dac = dac_compute_u_value();
+        global_vars.i_dac = dac_compute_i_value();
+        update_output();
+        last_update_us += DAC_TICK_PERIOD_US;
+        take_adc_samples(last_update_us);
+    }
+
+    // the output enable, current range, ... change between the ticks
+    update_output();
 
     global_vars.adc_sps_rate = ADC_SPS;
 }
@@ -302,11 +422,20 @@ typedef struct {
 static void *create_module_context(void) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
     if (module_context) {
+        init_library_name();
+        adc_ppm = get_env_number("_ADC_PPM");
+        test_sine_hz = get_env_number("_TEST_SINE_HZ");
+        if (adc_ppm != 0 || test_sine_hz != 0) {
+            printf("%s: ADC clock error %g ppm, test sine %g Hz\n", library_name, adc_ppm, test_sine_hz);
+        }
+
         uint64_t now_us = get_tick_us();
         start_us = now_us;
         module_context->rate_last_us = now_us;
         last_update_us = now_us;
         adc_start_us = now_us;
+        adc_rate = ADC_SPS * (1.0 + adc_ppm * 1e-6);
+        raw_write_seq = 0;
         mon_read_seq = 0;
         memset(&global_vars, 0, sizeof(global_vars));
         memset(&hw, 0, sizeof(hw));
@@ -355,12 +484,20 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     return 0;
 }
 
+// DIB SYNC pulse: the ADC samples taken by now are before it.
+static void dib_sync(void *module_context) {
+    (void)module_context;
+    update_model();
+    fs_on_dib_sync_pulse(adc_seq_at(get_tick_us()));
+}
+
 static BB3P_DIBModuleLibrary dib_module_library = {
     MODULE_TYPE,
     "DCP405+ Sim",
     create_module_context,
     destroy_module_context,
-    transmit
+    transmit,
+    dib_sync
 };
 
 BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {

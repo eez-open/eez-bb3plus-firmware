@@ -15,7 +15,7 @@ unchanged, the hardware is replaced by a simple model:
 | `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
 | `scpi.c`, `dib_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `assets.c` - module assets | |
-| `field_stream.c` - field sample streams (YT graphs) | |
+| `field_stream.c` - field sample streams (YT graphs, data logging) | DIB SYNC pulse (`dib_sync` of the library) |
 
 `dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the
 drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
@@ -24,11 +24,24 @@ drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
 Power stage model (see `update_model` in `src/dib-module.c`): 40 V / 5 A,
 10 ohm resistive load, so CV/CC is decided by the load and the current limit,
 I_MON is on the scale of the current range in use. The ADC is simulated at
-10 kSPS, all the readings have the current U_mon and I_mon. The EEPROM
-(calibration) is kept in `dcp405plus-eeprom.bin` in the BB3+ simulator
-directory.
+128 kSPS, as on the module: the readings are taken with the output of each
+DAC tick (200 us) and the last second of them is kept for the field sample
+streams above 1 kSPS. The EEPROM (calibration) is kept in
+`dcp405plus-eeprom.bin` in the BB3+ simulator directory.
 
-Only one simulated DCP405+ is supported (the simulated state is global).
+The simulated state is global, one library is one DCP405+. For a second one,
+copy the library under another name, e.g. `dib-module-dcp405plus2.dll`: the
+BB3+ simulator gives the slots with the same module type different copies,
+and the copy keeps its EEPROM in `dcp405plus2-eeprom.bin`. Environment
+variables with the upper case library name as the prefix set, for the tests:
+
+| Variable                  | Default | |
+|---------------------------|---------|-|
+| `DCP405PLUS_ADC_PPM`      | 0       | ADC clock error in ppm, so the clocks of two modules drift apart |
+| `DCP405PLUS_TEST_SINE_HZ` | 0 (off) | U_mon measures 10 V + 5 V sine of this frequency, the same signal (phase from the PC clock) in all the modules |
+
+(`DCP405PLUS2_ADC_PPM` etc. for `dib-module-dcp405plus2.dll`.)
+
 Module type is `10405` (the built-in DCP405 is `405`). It replaces the former
 `dib-module-dcp405-sim` example.
 
@@ -51,6 +64,7 @@ The build copies the library next to the BB3+ simulator executable
 `build/linux` or `build/macos`), where the simulator loads
 `dib-module-*.dll|so|dylib` from.
 
-Note: `dib-bridge-local.cpp` exchanges 256 byte frames, while the real SPI link
-uses 1024 byte frames (`FRAME_SIZE` in `dcp405.h`). The protocol handles any
-frame size, but e.g. the number of ADC samples that fit in a frame differs.
+Note: `dib-bridge-local.cpp` exchanges 4 KB frames, as the USB link, while the
+real SPI link uses 1024 byte frames (`FRAME_SIZE` in `dcp405.h`). The protocol
+handles any frame size, but e.g. the number of samples that fit in a frame
+differs.

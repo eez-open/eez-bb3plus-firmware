@@ -772,6 +772,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(ACT_LED_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : DIB_SYNC_Pin */
+  GPIO_InitStruct.Pin = DIB_SYNC_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(DIB_SYNC_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pin : TYPE_ID_Pin */
   GPIO_InitStruct.Pin = TYPE_ID_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
@@ -824,6 +830,9 @@ static void MX_GPIO_Init(void)
 
   HAL_NVIC_SetPriority(EXTI6_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI6_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI14_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI14_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

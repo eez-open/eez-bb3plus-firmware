@@ -20,16 +20,15 @@
 // entry being read from being overwritten by the next capture.
 #define ADC_RING_SIZE 16 // power of two - see the % ADC_RING_SIZE wrapping below
 
-// All captured U_mon/I_mon values for adc_read_samples(): signed 24-bit little
-// endian U_mon, followed by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024
-// samples is 8 ms at 128 kSPS. Not sent to the master now (the raw ADC values
-// benchmark was removed), kept for the raw field samples of the data logging
-// above 1 kSPS.
+// All captured U_mon/I_mon values for adc_get_sample() (the raw field samples
+// above 1 kSPS, field_stream.c): signed 24-bit little endian U_mon, followed
+// by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 8 ms at 128
+// kSPS.
 #define ADC_SAMPLE_RING_SIZE 1024 // power of two
 _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SAMPLE_RING_SIZE must be a power of 2");
 
-// adc_read_samples() doesn't read the oldest samples still in the ring, they
-// could be overwritten by the ADC interrupt while being copied.
+// The oldest samples still in the ring are not read, they could be
+// overwritten by the ADC interrupt while being read.
 #define ADC_SAMPLE_READ_MARGIN 32
 
 static uint8_t adc_sample_ring[ADC_SAMPLE_RING_SIZE][ADC_SAMPLE_SIZE];
@@ -164,50 +163,42 @@ bool adc_get_latest(ADS131_Frame *out, uint32_t *seq) {
     return true;
 }
 
-// Copies the U_mon/I_mon values captured since *seq (tracked by the caller,
-// starts at 0) to out, ADC_SAMPLE_SIZE bytes per sample (signed 24-bit little
-// endian U_mon, then I_mon), at most max_samples samples. Returns the number of
-// samples copied and advances *seq past them. If the caller fell too
-// far behind, the oldest values are skipped (lost) and their number is added
-// to *skipped.
-uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped) {
+// The oldest sample still kept in the ring.
+uint32_t adc_get_oldest_seq(void) {
+    return adc_write_seq - (ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN);
+}
+
+static int32_t get_i24(const uint8_t *p) {
+    return (int32_t)((uint32_t)p[0] << 8 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 24) >> 8;
+}
+
+// U_mon and I_mon values of the sample seq, false if it is not captured yet
+// or not kept any more.
+bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
     uint32_t write_seq = adc_write_seq;
 
     // see adc_store_sample()
     __DMB();
 
-    uint32_t read_seq = *seq;
-    if (write_seq - read_seq > ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN) {
-        uint32_t oldest_seq = write_seq - (ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN);
-        *skipped += oldest_seq - read_seq;
-        read_seq = oldest_seq;
+    if (write_seq - seq - 1 >= ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN) {
+        return false;
     }
 
-    uint32_t n = write_seq - read_seq;
-    if (n > max_samples) {
-        n = max_samples;
-    }
-
-    // copy, in two parts if it wraps
-    uint32_t start = read_seq % ADC_SAMPLE_RING_SIZE;
-    uint32_t n1 = ADC_SAMPLE_RING_SIZE - start;
-    if (n1 > n) {
-        n1 = n;
-    }
-    memcpy(out, adc_sample_ring[start], n1 * ADC_SAMPLE_SIZE);
-    memcpy(out + n1 * ADC_SAMPLE_SIZE, adc_sample_ring[0], (n - n1) * ADC_SAMPLE_SIZE);
-
-    *seq = read_seq + n;
-    return n;
+    const uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
+    *u_mon = get_i24(sample);
+    *i_mon = get_i24(sample + 3);
+    return true;
 }
 
-// Average of the U_mon and I_mon values captured since the last call and
-// their number, returns false if there are none.
-bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count) {
+// Average of the U_mon and I_mon values captured since the last call, their
+// number and the number of the values captured so far, returns false if there
+// are none.
+bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq) {
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     int64_t u_sum = adc_mon_sum[0];
     int64_t i_sum = adc_mon_sum[1];
     uint32_t n = adc_mon_count;
+    uint32_t write_seq = adc_write_seq;
     adc_mon_sum[0] = 0;
     adc_mon_sum[1] = 0;
     adc_mon_count = 0;
@@ -220,6 +211,7 @@ bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count) {
     *u_mon = (float)u_sum / n;
     *i_mon = (float)i_sum / n;
     *count = n;
+    *end_seq = write_seq;
     return true;
 }
 

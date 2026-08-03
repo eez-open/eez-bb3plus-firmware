@@ -214,8 +214,8 @@ uint32_t usb_get_transfer_count(void);
 ////////////////////////////////////////////////////////////////////////////////
 // adc.c
 
-// Size of one sample returned by adc_read_samples(): U_mon and I_mon, each
-// signed 24-bit little endian
+// Size of one sample in the ring of the captured samples: U_mon and I_mon,
+// each signed 24-bit little endian
 #define ADC_SAMPLE_SIZE (2 * 3)
 
 void adc_init(void);
@@ -223,9 +223,11 @@ void adc_init(void);
 bool adc_get_latest(ADS131_Frame *out, uint32_t *seq);
 #endif
 uint32_t adc_get_write_seq(void);
-// average of the ADC values (signed 24-bit full scale) and their number
-bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count);
-uint32_t adc_read_samples(uint32_t *seq, uint8_t *out, uint32_t max_samples, uint32_t *skipped);
+uint32_t adc_get_oldest_seq(void);
+bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
+// average of the ADC values (signed 24-bit full scale), their number and the
+// number of the values captured so far
+bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq);
 void adc_capture_complete(void);
 void adc_capture_error(void);
 

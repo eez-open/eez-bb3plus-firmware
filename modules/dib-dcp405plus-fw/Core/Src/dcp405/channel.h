@@ -432,6 +432,15 @@ bool ch_is_current_calibration_exists(uint8_t range);
 bool ch_is_calibration_exists(void);
 void ch_set_calibration_enabled(bool enable);
 
+// Raw ADC reading (see hw_get_mon_reading) of U (CH_RESOURCE_U) or I
+// (CH_RESOURCE_I) to the calibrated value, as measured by the channel:
+// value = offset + scale * raw for the reading seq (the current range in
+// effect at it). The transform is the same up to *end_seq (the next current
+// range change), if *has_end. Returns false if the calibration is not linear
+// (more than two points), then use ch_mon_raw_to_value.
+bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
+float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw);
+
 // Power from the averaged values
 float ch_get_power(void);
 
@@ -554,12 +563,23 @@ bool hw_is_rsense_error(void);
 bool hw_is_ovp_fault(void);
 
 // Average of the ADC samples taken since the last call, as a fraction of the
-// full scale (-1 .. 1), and the number of samples (field sample streams time
-// base), returns false if there are no new samples.
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples);
+// full scale (-1 .. 1), the number of samples and the number of samples taken
+// so far (hw_mon_write_seq() of the last of them + 1, the field sample streams
+// time base), returns false if there are no new samples.
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq);
 
 // ADC samples per second of hw_read_mon
 uint32_t hw_mon_sample_rate(void);
+
+// Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
+// scale, numbered from 0 (wraps around), for the field sample streams above
+// 1 kSPS (field_stream.c): the number of readings taken so far, the oldest
+// reading still kept and the reading seq, false if it is not taken yet or
+// not kept any more.
+#define CH_MON_RAW_MAX ((1 << 23) - 1)
+uint32_t hw_mon_write_seq(void);
+uint32_t hw_mon_oldest_seq(void);
+bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw);
 
 // Channel temperature in C, returns false if it can't be read.
 bool hw_read_temperature(float *temperature);

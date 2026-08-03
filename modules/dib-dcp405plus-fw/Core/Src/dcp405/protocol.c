@@ -389,6 +389,8 @@ void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame
             if (length == sizeof(uint32_t)) {
                 memcpy(&link->dib_sync_seq, value, sizeof(uint32_t));
                 link->dib_sync_ack_pending = true;
+                // the field sample streams take their positions at the pulse
+                fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
             }
         } else if (tag == BB3P_FIELD_TAG_DATETIME) {
             if (length == sizeof(uint32_t)) {

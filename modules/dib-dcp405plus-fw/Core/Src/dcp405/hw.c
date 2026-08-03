@@ -132,22 +132,42 @@ bool hw_is_ovp_fault(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // ADC, see adc_read_mon() in adc.c
 
-// U_mon and I_mon ADC full scale (signed 24-bit)
-#define MON_MAX ((1 << 23) - 1)
-
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples) {
+bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq) {
     float u, i;
-    if (!adc_read_mon(&u, &i, num_samples)) {
+    if (!adc_read_mon(&u, &i, num_samples, end_seq)) {
         return false;
     }
-    *u_mon = u / MON_MAX;
-    *i_mon = i / MON_MAX;
+    *u_mon = u / CH_MON_RAW_MAX;
+    *i_mon = i / CH_MON_RAW_MAX;
     return true;
 }
 
 // ADS131_SPS_128000 in adc_init()
 uint32_t hw_mon_sample_rate(void) {
     return 128000;
+}
+
+uint32_t hw_mon_write_seq(void) {
+    return adc_get_write_seq();
+}
+
+uint32_t hw_mon_oldest_seq(void) {
+    return adc_get_oldest_seq();
+}
+
+bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
+    return adc_get_sample(seq, u_raw, i_raw);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// DIB SYNC (PC14, EXTI14): the field sample streams take the ADC sample at
+// the pulse (rising edge) as its time, the output enable is latched by the
+// pulse in the hardware.
+
+void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
+    if (GPIO_Pin == DIB_SYNC_Pin) {
+        fs_on_dib_sync_pulse(adc_get_write_seq());
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

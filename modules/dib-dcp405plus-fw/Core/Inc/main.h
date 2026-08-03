@@ -59,6 +59,9 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define ACT_LED_Pin GPIO_PIN_13
 #define ACT_LED_GPIO_Port GPIOC
+#define DIB_SYNC_Pin GPIO_PIN_14
+#define DIB_SYNC_GPIO_Port GPIOC
+#define DIB_SYNC_EXTI_IRQn EXTI14_IRQn
 #define TYPE_ID_Pin GPIO_PIN_15
 #define TYPE_ID_GPIO_Port GPIOC
 #define DIB_MISO_Pin GPIO_PIN_0
