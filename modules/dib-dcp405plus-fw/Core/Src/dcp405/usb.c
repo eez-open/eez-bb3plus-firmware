@@ -20,10 +20,12 @@
 // re-armed right away, so the host is NAKed only if the ring is full. The main
 // loop takes the bytes from the ring, unwraps the frames and handles them.
 //
-// TX: the main loop builds a new frame as soon as one of the two frame
-// buffers is free, i.e. frames are sent continuously as fast as the host reads
-// them. While one frame is being sent, the next one is built in the other
-// buffer and its transfer is started from on_usb_transmit_complete().
+// TX: the main loop builds a new frame when one of the two frame buffers is
+// free and the frame is due (usb_frame_due): USB_FRAME_INTERVAL_US after the
+// previous one, or right away while there is a backlog or shortly after a
+// frame was received from the master. While one frame is being sent, the next
+// one is built in the other buffer and its transfer is started from
+// on_usb_transmit_complete().
 
 USBD_HandleTypeDef hUsbDeviceFS;
 
@@ -42,6 +44,19 @@ USBD_HandleTypeDef hUsbDeviceFS;
 
 #define USB_RX_RING_SIZE 1024 // must be a power of 2
 _Static_assert((USB_RX_RING_SIZE & (USB_RX_RING_SIZE - 1)) == 0, "USB_RX_RING_SIZE must be a power of 2");
+
+// Frames sent back to back as fast as the host reads them were ~9000/s when
+// idle (~1 MB/s, a third of the CPU here and as many frames for BB3+ to
+// handle), so a frame is built at most every USB_FRAME_INTERVAL_US, except:
+// - while there is a backlog: the previous frame was at least half full
+//   (field samples or assets that didn't fit), then the next one is built as
+//   soon as a buffer is free
+// - for USB_RESPONSE_WINDOW_US after a frame was received from the master:
+//   the response to it (SCPI response, DIB_SYNC_ACK, the changed settings and
+//   streams) goes out right away. BB3+ sends a frame only when it has
+//   something to send.
+#define USB_FRAME_INTERVAL_US 1000
+#define USB_RESPONSE_WINDOW_US 5000
 
 ////////////////////////////////////////////////////////////////////////////////
 // CRC-16/CCITT-FALSE: polynomial 0x1021, init 0xFFFF, not reflected, no final
@@ -168,6 +183,11 @@ static uint16_t usb_rx_crc;    // CRC calculated over LENGTH and PAYLOAD
 static uint16_t usb_rx_frame_crc; // CRC received
 static uint8_t usb_rx_frame[USB_FRAME_SIZE];
 
+// DWT cycle counter when the last frame was received from the master, while
+// it is within USB_RESPONSE_WINDOW_US (see usb_frame_due)
+static uint32_t usb_rx_frame_cycles;
+static bool usb_rx_frame_recent;
+
 // Feeds one received byte to the frame receiver. On invalid frame (too long or
 // wrong CRC) it goes back to searching for the next SOF.
 static void usb_rx_byte(uint8_t byte) {
@@ -220,6 +240,8 @@ static void usb_rx_byte(uint8_t byte) {
         if (++usb_rx_count == USB_FRAME_CRC_SIZE) {
             if (usb_rx_frame_crc == usb_rx_crc) {
                 on_frame_received(&global_vars.usb_link, usb_rx_frame, usb_rx_length);
+                usb_rx_frame_cycles = DWT->CYCCNT;
+                usb_rx_frame_recent = true;
             }
             usb_rx_state = USB_RX_STATE_SOF_0;
         }
@@ -300,14 +322,40 @@ void on_usb_transmit_complete(void) {
     usb_tx_start();
 }
 
+// DWT cycle counter when the previous frame was built and its payload length
+static uint32_t usb_last_frame_cycles;
+static uint32_t usb_last_frame_length;
+
+// The next frame is to be built now, see USB_FRAME_INTERVAL_US. The cycle
+// counter wraps around every ~17 s, then a frame can wait one interval more.
+static bool usb_frame_due(void) {
+    uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+    uint32_t now = DWT->CYCCNT;
+
+    if (usb_rx_frame_recent) {
+        if (now - usb_rx_frame_cycles < USB_RESPONSE_WINDOW_US * cycles_per_us) {
+            return true;
+        }
+        usb_rx_frame_recent = false;
+    }
+
+    if (usb_last_frame_length >= USB_TX_PAYLOAD_SIZE / 2) {
+        return true;
+    }
+
+    return now - usb_last_frame_cycles >= USB_FRAME_INTERVAL_US * cycles_per_us;
+}
+
 static void usb_tx_tick(void) {
-    if (usb_is_configured() && usb_tx_queued - usb_tx_sent < 2) {
+    if (usb_is_configured() && usb_tx_queued - usb_tx_sent < 2 && usb_frame_due()) {
         uint32_t i = usb_tx_queued & 1;
         uint8_t *frame = usb_tx_frames[i];
 
         uint32_t start = DWT->CYCCNT;
+        usb_last_frame_cycles = start;
 
         uint32_t length = build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        usb_last_frame_length = length;
 
         frame[0] = USB_SOF_0;
         frame[1] = USB_SOF_1;
