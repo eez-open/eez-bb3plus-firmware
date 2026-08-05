@@ -190,8 +190,7 @@ void adc_tick(void);
 bool adc_set_gain(uint8_t channel, uint8_t gain);
 // Interrupts: DRDY falling edge, SPI3 DMA transfer complete or error.
 void adc_on_drdy(void);
-void adc_on_transfer_complete(void);
-void adc_on_transfer_error(void);
+void adc_dma_rx_irq(void);
 // IO lock (cs.c): waits for the ADC transfer in progress, and reads the
 // reading (and the DIN state) the DRDY interrupt couldn't read while the IO
 // was locked.

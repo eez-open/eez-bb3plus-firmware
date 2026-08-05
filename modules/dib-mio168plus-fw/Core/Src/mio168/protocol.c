@@ -508,7 +508,20 @@ static uint32_t get_custom_field(uint16_t tag, const acan_results_t *acan) {
 static uint32_t field_values[NUM_FIELDS];
 static uint8_t field_versions[NUM_FIELDS];
 
+// the fields are compared with the values sent at most every
+// CUSTOM_FIELDS_PERIOD_MS, all of them take too long for every frame (the
+// frames are sent faster)
+#define CUSTOM_FIELDS_PERIOD_MS 5
+
 static void update_custom_fields(void) {
+    static bool updated;
+    static uint32_t fields_ms;
+    if (updated && HAL_GetTick() - fields_ms < CUSTOM_FIELDS_PERIOD_MS) {
+        return;
+    }
+    updated = true;
+    fields_ms = HAL_GetTick();
+
     static uint32_t mon_fields_ms;
     bool update_mon_fields = HAL_GetTick() - mon_fields_ms >= MON_FIELDS_PERIOD_MS;
     if (update_mon_fields) {

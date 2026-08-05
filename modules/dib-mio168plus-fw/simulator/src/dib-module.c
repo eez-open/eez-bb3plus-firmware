@@ -65,11 +65,14 @@ static uint64_t get_tick_us(void) {
 //   <NAME>_TEST_DIN_HZ   DIN is a binary counter incremented at this
 //                        frequency instead of the DOUT loopback (DIN1 toggles
 //                        at the half of it), default 0 - off
+//   <NAME>_FRAME_LIMIT   at most this many bytes of each frame are used
+//                        (a slower link than the real one), default 0 - all
 
 static char library_name[64] = "mio168plus";
 static double adc_ppm;
 static double test_sine_hz;
 static double test_din_hz;
+static double frame_limit;
 
 static void init_library_name(void) {
 #ifdef _WIN32
@@ -473,8 +476,9 @@ static void *create_module_context(void) {
     adc_ppm = get_env_number("_ADC_PPM");
     test_sine_hz = get_env_number("_TEST_SINE_HZ");
     test_din_hz = get_env_number("_TEST_DIN_HZ");
-    if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0) {
-        printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz\n", library_name, adc_ppm, test_sine_hz, test_din_hz);
+    frame_limit = get_env_number("_FRAME_LIMIT");
+    if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0 || frame_limit != 0) {
+        printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz, frame limit %g\n", library_name, adc_ppm, test_sine_hz, test_din_hz, frame_limit);
     }
 
     adc_start_us = get_tick_us();
@@ -530,7 +534,13 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // build the frame for the next exchange, the rest of the frame after the
     // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c
     memset(module_context->tx_frame, 0, (size_t)data_length);
-    build_frame(&module_context->link, module_context->tx_frame, (uint32_t)data_length);
+    // not the assets, they continue from the start of each frame up to its
+    // end
+    uint32_t frame_size = (uint32_t)data_length;
+    if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
+        frame_size = (uint32_t)frame_limit;
+    }
+    build_frame(&module_context->link, module_context->tx_frame, frame_size);
 
     return 0;
 }

@@ -52,6 +52,9 @@
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+// the end of the ADC reading, without HAL (mio168/afe3/adc.c)
+void adc_dma_rx_irq(void);
+
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -209,7 +212,8 @@ void SysTick_Handler(void)
 void DMA1_Stream0_IRQHandler(void)
 {
   /* USER CODE BEGIN DMA1_Stream0_IRQn 0 */
-
+  adc_dma_rx_irq();
+  return;
   /* USER CODE END DMA1_Stream0_IRQn 0 */
   HAL_DMA_IRQHandler(&hdma_spi3_rx);
   /* USER CODE BEGIN DMA1_Stream0_IRQn 1 */
