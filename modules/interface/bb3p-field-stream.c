@@ -324,6 +324,31 @@ static uint8_t *bb3p_fs_put_chunk_header(uint8_t *p, const bb3p_fs_stream_t *str
     return p + BB3P_FIELD_SAMPLES_HEADER_SIZE;
 }
 
+// The first reading of the next sample of the raw stream is not kept by the
+// module any more, i.e. the link doesn't send the samples as fast as they are
+// made: the stream continues after a margin (1/8 of the readings kept) past
+// the oldest reading kept, so its readings are still kept while the frame is
+// built (new readings come meanwhile). The samples before are lost, BB3+ sees
+// the sequence number jump. Returns true if the samples were skipped.
+static bool bb3p_fs_skip_lost(bb3p_fs_link_t *link, uint8_t i) {
+    bb3p_fs_stream_t *stream = &bb3p_fs_streams[i];
+    uint32_t k = stream->period_readings;
+    uint32_t write_seq = bb3p_fs_raw->write_seq();
+    uint32_t oldest_seq = bb3p_fs_raw->oldest_seq();
+
+    uint32_t first = stream->start_seq + (link->read_seq[i] - stream->base_seq) * k;
+    if ((int32_t)(first - oldest_seq) >= 0) {
+        return false;
+    }
+
+    uint32_t readings = oldest_seq + (write_seq - oldest_seq) / 8 - stream->start_seq;
+    if ((int32_t)readings < 0) {
+        readings = 0;
+    }
+    link->read_seq[i] = stream->base_seq + (readings + k - 1) / k;
+    return true;
+}
+
 // Number of the samples of the stream not sent over the link yet (and moves
 // the link past the samples that are lost).
 static uint32_t bb3p_fs_get_available(bb3p_fs_link_t *link, uint8_t i) {
@@ -356,14 +381,7 @@ static uint32_t bb3p_fs_get_available(bb3p_fs_link_t *link, uint8_t i) {
     uint32_t write_seq = bb3p_fs_raw->write_seq();
     bb3p_fs_rebase(stream, write_seq);
 
-    // the readings of the oldest sample not sent yet are not kept any more
-    uint32_t oldest = bb3p_fs_raw->oldest_seq() - stream->start_seq;
-    if ((int32_t)oldest > 0) {
-        uint32_t min_seq = stream->base_seq + (oldest + k - 1) / k;
-        if ((int32_t)(link->read_seq[i] - min_seq) < 0) {
-            link->read_seq[i] = min_seq;
-        }
-    }
+    bb3p_fs_skip_lost(link, i);
 
     uint32_t taken = write_seq - stream->start_seq;
     if ((int32_t)taken <= 0) {
@@ -448,7 +466,12 @@ static uint32_t bb3p_fs_put_raw_float_samples(bb3p_fs_link_t *link, uint8_t i, u
 // One chunk of the raw samples, all with the transform of the first one. A
 // sample that spans a change of the transform or has an invalid reading is
 // sent alone as float, so is every sample if the transform is not linear.
+// Nothing is put if the samples were lost meanwhile (bb3p_fs_skip_lost).
 static uint32_t bb3p_fs_put_raw_samples(bb3p_fs_link_t *link, uint8_t i, uint32_t available, uint8_t *frame, uint32_t pos, uint32_t end) {
+    if (bb3p_fs_skip_lost(link, i)) {
+        return pos;
+    }
+
     bb3p_fs_stream_t *stream = &bb3p_fs_streams[i];
     uint8_t channel = stream->def.channel;
     uint32_t k = stream->period_readings;
@@ -602,7 +625,13 @@ uint32_t bb3p_fs_put_samples(bb3p_fs_link_t *link, uint8_t *frame, uint32_t pos,
                 uint32_t read_seq = link->read_seq[i];
                 uint32_t new_pos = bb3p_fs_put_raw_samples(link, i, available[i], frame, pos, end);
                 if (new_pos == pos) {
-                    break;
+                    if (link->read_seq[i] == read_seq) {
+                        // no space
+                        break;
+                    }
+                    // lost samples skipped
+                    available[i] = bb3p_fs_get_available(link, i);
+                    continue;
                 }
                 pos = new_pos;
                 available[i] -= link->read_seq[i] - read_seq;
