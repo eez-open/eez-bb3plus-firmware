@@ -584,6 +584,9 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw);
 // Channel temperature in C, returns false if it can't be read.
 bool hw_read_temperature(float *temperature);
 
+// DIAGnostic:INFOrmation:ADC? lines of the hardware: ADC capture and CPU load
+void hw_diag_lines(cal_line_t line, void *ctx);
+
 // EEPROM (M24C32, 4 KB), return false on error
 #define HW_EEPROM_SIZE 4096
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size);

@@ -1,5 +1,6 @@
 #include "dcp405.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "channel.h"
@@ -21,8 +22,9 @@ uint32_t hw_tick_us(void) {
 
     if (!initialized) {
         initialized = true;
+        // already running (dcp405_init), not reset: the CPU load is measured
+        // with it too (update_measurements)
         CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-        DWT->CYCCNT = 0;
         DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
         last_cycles = DWT->CYCCNT;
     }
@@ -177,6 +179,35 @@ bool hw_read_temperature(float *temperature) {
     // TODO TMP126 (TEMP_CS) driver
     (void)temperature;
     return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
+
+void hw_diag_lines(cal_line_t line, void *ctx) {
+    char buffer[48];
+
+    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.adc_sps_rate);
+    line(ctx, buffer);
+
+    // DRDY while the previous frame was still on the wire, SPI2 errors,
+    // capture restarts
+    snprintf(buffer, sizeof(buffer), "ADC_BUSY=%lu ERR=%lu STALL=%lu", (unsigned long)global_vars.diag.adc_busy,
+        (unsigned long)global_vars.diag.adc_errors, (unsigned long)global_vars.diag.adc_stalls);
+    line(ctx, buffer);
+
+    // CPU load in the last second: ADC capture interrupts, USB interrupt,
+    // building the USB frames (main loop, with the interrupts meanwhile)
+    snprintf(buffer, sizeof(buffer), "CPU_ADC_ISR=%u.%u %%", global_vars.diag.adc_isr / 10, global_vars.diag.adc_isr % 10);
+    line(ctx, buffer);
+    snprintf(buffer, sizeof(buffer), "CPU_USB_ISR=%u.%u %%", global_vars.diag.usb_isr / 10, global_vars.diag.usb_isr % 10);
+    line(ctx, buffer);
+    snprintf(buffer, sizeof(buffer), "CPU_USB_BUILD=%u.%u %%", global_vars.diag.usb_build / 10, global_vars.diag.usb_build % 10);
+    line(ctx, buffer);
+
+    snprintf(buffer, sizeof(buffer), "LOOPS=%lu/s USB_FRAMES=%lu/s", (unsigned long)global_vars.diag.loops_per_second,
+        (unsigned long)global_vars.usb_link.transfer_rate);
+    line(ctx, buffer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

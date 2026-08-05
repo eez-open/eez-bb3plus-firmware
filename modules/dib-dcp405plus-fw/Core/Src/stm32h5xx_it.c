@@ -51,7 +51,10 @@
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+// adc.c: register level ADC frame capture, instead of HAL_SPI_IRQHandler
+void adc_spi_irq(void);
+// usb.c: CPU load of the USB interrupt
+void usb_on_irq_cycles(uint32_t cycles);
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -338,7 +341,8 @@ void SPI1_IRQHandler(void)
 void SPI2_IRQHandler(void)
 {
   /* USER CODE BEGIN SPI2_IRQn 0 */
-
+  adc_spi_irq();
+  return;
   /* USER CODE END SPI2_IRQn 0 */
   HAL_SPI_IRQHandler(&hspi2);
   /* USER CODE BEGIN SPI2_IRQn 1 */
@@ -352,11 +356,11 @@ void SPI2_IRQHandler(void)
 void USB_DRD_FS_IRQHandler(void)
 {
   /* USER CODE BEGIN USB_DRD_FS_IRQn 0 */
-
+  uint32_t start = DWT->CYCCNT;
   /* USER CODE END USB_DRD_FS_IRQn 0 */
   HAL_PCD_IRQHandler(&hpcd_USB_DRD_FS);
   /* USER CODE BEGIN USB_DRD_FS_IRQn 1 */
-
+  usb_on_irq_cycles(DWT->CYCCNT - start);
   /* USER CODE END USB_DRD_FS_IRQn 1 */
 }
 

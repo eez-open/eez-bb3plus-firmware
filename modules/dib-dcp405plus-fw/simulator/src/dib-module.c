@@ -90,10 +90,17 @@ uint32_t hw_tick_us(void) {
 //   <NAME>_TEST_SINE_HZ  U_mon measures 10 V + 5 V sine of this frequency,
 //                        the same signal for all the modules (the phase is
 //                        from the PC clock), default 0 - off
+//   <NAME>_FRAME_LIMIT   at most this many bytes of each frame are used
+//                        (a slower link than the real one), default 0 - all
+//   <NAME>_RAW_KEPT      raw readings kept for the field sample streams, e.g.
+//                        992 as on the module (1024 - 32 margin), default 0 -
+//                        RAW_RING_SIZE
 
 static char library_name[64] = "dcp405plus";
 static double adc_ppm;
 static double test_sine_hz;
+static double frame_limit;
+static uint32_t raw_kept = RAW_RING_SIZE;
 
 static void init_library_name(void) {
 #ifdef _WIN32
@@ -281,11 +288,11 @@ uint32_t hw_mon_write_seq(void) {
 }
 
 uint32_t hw_mon_oldest_seq(void) {
-    return raw_write_seq - RAW_RING_SIZE;
+    return raw_write_seq - raw_kept;
 }
 
 bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
-    if (raw_write_seq - seq - 1 >= RAW_RING_SIZE) {
+    if (raw_write_seq - seq - 1 >= raw_kept) {
         return false;
     }
     *u_raw = raw_ring[seq % RAW_RING_SIZE][0];
@@ -296,6 +303,13 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
 bool hw_read_temperature(float *temperature) {
     *temperature = 25.0f;
     return true;
+}
+
+// the CPU load is not measured in the simulator
+void hw_diag_lines(cal_line_t line, void *ctx) {
+    char buffer[48];
+    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.adc_sps_rate);
+    line(ctx, buffer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -425,8 +439,11 @@ static void *create_module_context(void) {
         init_library_name();
         adc_ppm = get_env_number("_ADC_PPM");
         test_sine_hz = get_env_number("_TEST_SINE_HZ");
-        if (adc_ppm != 0 || test_sine_hz != 0) {
-            printf("%s: ADC clock error %g ppm, test sine %g Hz\n", library_name, adc_ppm, test_sine_hz);
+        frame_limit = get_env_number("_FRAME_LIMIT");
+        double kept = get_env_number("_RAW_KEPT");
+        raw_kept = kept >= 64 && kept < RAW_RING_SIZE ? (uint32_t)kept : RAW_RING_SIZE;
+        if (adc_ppm != 0 || test_sine_hz != 0 || frame_limit != 0) {
+            printf("%s: ADC clock error %g ppm, test sine %g Hz, frame limit %g\n", library_name, adc_ppm, test_sine_hz, frame_limit);
         }
 
         uint64_t now_us = get_tick_us();
@@ -479,7 +496,13 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // build the frame for the next exchange, the rest of the frame after the
     // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c
     memset(module_context->tx_frame, 0, (size_t)data_length);
-    build_frame(&module_context->link, module_context->tx_frame, (uint32_t)data_length);
+    // not the assets, they continue from the start of each frame up to its
+    // end
+    uint32_t frame_size = (uint32_t)data_length;
+    if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
+        frame_size = (uint32_t)frame_limit;
+    }
+    build_frame(&module_context->link, module_context->tx_frame, frame_size);
 
     return 0;
 }

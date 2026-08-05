@@ -988,6 +988,8 @@ int scpi_cmd_diagnosticInformationAdcQ(dib_scpi_req_t *req, const dib_scpi_chann
     append_g(buffer, sizeof(buffer), ch.i_mon_adc, " A");
     result_text(req, buffer);
 
+    hw_diag_lines(diag_line, req);
+
     return DIB_SCPI_OK;
 }
 

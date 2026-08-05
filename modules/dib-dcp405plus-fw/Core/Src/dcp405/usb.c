@@ -269,6 +269,11 @@ static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in p
 // report the real measured transfer rate.
 static volatile uint32_t usb_tx_frame_count;
 
+// CPU cycles spent in the USB interrupt and in building the frames, see
+// usb_get_cycles()
+static volatile uint32_t usb_isr_cycles;
+static uint32_t usb_build_cycles;
+
 // Starts the transfer of the next queued frame if idle. Called from the USB
 // IRQ or with the USB IRQ disabled.
 static void usb_tx_start(void) {
@@ -300,6 +305,8 @@ static void usb_tx_tick(void) {
         uint32_t i = usb_tx_queued & 1;
         uint8_t *frame = usb_tx_frames[i];
 
+        uint32_t start = DWT->CYCCNT;
+
         uint32_t length = build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
 
         frame[0] = USB_SOF_0;
@@ -309,6 +316,9 @@ static void usb_tx_tick(void) {
         memcpy(frame + USB_FRAME_HEADER_SIZE + length, &crc, sizeof(crc));
 
         usb_tx_lengths[i] = USB_FRAME_HEADER_SIZE + length + USB_FRAME_CRC_SIZE;
+
+        // also the interrupts meanwhile, see update_measurements()
+        usb_build_cycles += DWT->CYCCNT - start;
 
         usb_irq_disable();
         usb_tx_queued++;
@@ -341,4 +351,14 @@ void usb_tick(void) {
 
 uint32_t usb_get_transfer_count(void) {
     return usb_tx_frame_count;
+}
+
+// USB_DRD_FS_IRQHandler, the cycles spent in HAL_PCD_IRQHandler
+void usb_on_irq_cycles(uint32_t cycles) {
+    usb_isr_cycles += cycles;
+}
+
+void usb_get_cycles(uint32_t *isr_cycles, uint32_t *build_cycles) {
+    *isr_cycles = usb_isr_cycles;
+    *build_cycles = usb_build_cycles;
 }

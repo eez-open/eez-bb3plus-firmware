@@ -178,6 +178,19 @@ typedef struct {
 
     // measured ADC sample rate reported to the master
     uint32_t adc_sps_rate;
+
+    // CPU load in the last second (permille of the CPU cycles) and the ADC
+    // capture counters, see update_measurements() and DIAG:INFO:ADC? (not
+    // measured in the simulator)
+    struct {
+        uint16_t adc_isr;
+        uint16_t usb_isr;
+        uint16_t usb_build;
+        uint32_t loops_per_second;
+        uint32_t adc_busy;
+        uint32_t adc_errors;
+        uint32_t adc_stalls;
+    } diag;
 } dcp405_global_vars_t;
 
 extern dcp405_global_vars_t global_vars;
@@ -210,6 +223,11 @@ uint32_t spi_get_transfer_count(void);
 
 void usb_tick(void);
 uint32_t usb_get_transfer_count(void);
+#ifndef DCP405_SIMULATOR
+// CPU cycles spent in the USB interrupt and in building the frames so far
+void usb_get_cycles(uint32_t *isr_cycles, uint32_t *build_cycles);
+void usb_on_irq_cycles(uint32_t cycles);
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 // adc.c
@@ -228,8 +246,11 @@ bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
 // average of the ADC values (signed 24-bit full scale), their number and the
 // number of the values captured so far
 bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq);
-void adc_capture_complete(void);
-void adc_capture_error(void);
+#ifndef DCP405_SIMULATOR
+void adc_tick(void);
+void adc_spi_irq(void);
+void adc_get_diag(uint32_t *busy, uint32_t *errors, uint32_t *stalls, uint32_t *isr_cycles);
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 // dac.c

@@ -15,8 +15,6 @@ void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
         spi1_transfer_count++;
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         global_vars.spiDone = 2;
-    } else if (hspi == &hspi2) {
-        adc_capture_complete();
     }
 }
 
@@ -24,8 +22,6 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi1) {
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         global_vars.spiDone = 3;
-    } else if (hspi == &hspi2) {
-        adc_capture_error();
     }
 }
 
