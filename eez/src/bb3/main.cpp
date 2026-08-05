@@ -29,6 +29,10 @@ extern "C" void eez_boot(void) {
 #include <assert.h>
 #include <stdio.h>
 
+#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
+#include <signal.h>
+#endif
+
 #include <eez/core/os.h>
 
 #include <bb3/firmware.h>
@@ -62,6 +66,13 @@ int main(int argc, char **argv) {
 #ifdef __EMSCRIPTEN__
     startEmscripten();
 #else
+
+#if !defined(_WIN32)
+    // A write to a socket (SCPI, debugger, MQTT) whose peer has gone, e.g. a
+    // client that disconnected before its response was sent, fails with EPIPE
+    // (the connection is then closed) instead of terminating the process.
+    signal(SIGPIPE, SIG_IGN);
+#endif
 
     osKernelInitialize();
 
