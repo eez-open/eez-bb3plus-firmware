@@ -108,10 +108,11 @@ void GenericModule::boot() {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridge = &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    // if (slotIndex == 2) 
-    //     bridge = &g_dibBridgeUSB;
-    // else 
+    if (slotIndex == 0) {
+        bridge = &g_dibBridgeUSB;
+    } else {
         bridge = &g_dibBridgeSPI;
+    }
 #else
     bridge = &g_dibBridgeSPI;
 #endif
