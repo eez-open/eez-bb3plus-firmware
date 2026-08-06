@@ -6,16 +6,22 @@
 // is decoded from CS_A2..A0, ADC is selected with code 0b001 (also the idle
 // code, see CS_CODE_NONE).
 //
-// The ADC converts continuously at AIN_READINGS_PER_SECOND (16 kSPS, 24-bit).
-// The DRDY interrupt (falling edge) reads each conversion with the RDATA
-// command and a SPI3 DMA transfer into the readings (readings.c), and at the
-// end of each window the DIN state. The reading is done with the SPI3 and DMA
-// registers, without HAL: it is 16000 times per second. The chip select
-// decoder is shared with SPI4: while a transfer runs, the function generator
-// timer interrupt (the same priority as DRDY, it can't preempt it) is masked
-// and io_lock() waits for it. While the main loop has the IO locked, the
-// conversion is read when it unlocks (adc_on_io_unlock), if no newer
-// conversion came meanwhile, otherwise it is lost (an invalid reading).
+// The ADC converts continuously at AIN_READINGS_PER_SECOND (16 kSPS, 24-bit),
+// or at 32 or 64 kSPS (16-bit) while the field sample streams need it
+// (adc_rate_switch_begin). The DRDY interrupt (falling edge) reads each
+// conversion with a SPI3 DMA transfer into the readings (readings.c), and at
+// the end of each window the DIN state. At 16 and 32 kSPS the conversion is
+// read with the RDATA command, at 64 kSPS in RDATAC mode (no command, there is
+// no time for its decode wait). The reading is done with the SPI3 and DMA
+// registers, without HAL. The chip select decoder is shared with SPI4: while a
+// transfer runs, the function generator timer interrupt (the same priority as
+// DRDY, it can't preempt it) is masked and io_lock() waits for it. While the
+// main loop has the IO locked, the conversion is read when it unlocks
+// (adc_on_io_unlock), if no newer conversion came meanwhile (and not in RDATAC
+// mode), otherwise it is lost (an invalid reading). At 64 kSPS SPI4 takes
+// longer than the time between the readings, so DIN is not read
+// (adc_is_din_paused) and each SPI4 transfer (e.g. a range change) costs a
+// reading or two.
 
 extern SPI_HandleTypeDef hspi3;
 
@@ -38,6 +44,7 @@ extern SPI_HandleTypeDef hspi3;
 #define CMD_RESET     0x06
 #define CMD_START     0x08
 #define CMD_STOP      0x0A
+#define CMD_RDATAC    0x10
 #define CMD_SDATAC    0x11
 #define CMD_RDATA     0x12
 #define CMD_OFFSETCAL 0x1A
@@ -54,10 +61,11 @@ extern SPI_HandleTypeDef hspi3;
 #define NUM_CHANNELS 4
 
 // RDATA response: 24-bit status (1100 + LOFF_STATP + LOFF_STATN + GPIO) and
-// 24-bit two's complement value for each channel, MSB first
+// two's complement value for each channel (24-bit, 16-bit at 32 and 64 kSPS),
+// MSB first
 #define STATUS_SIZE 3
-#define SAMPLE_SIZE 3
-#define DATA_SIZE (STATUS_SIZE + NUM_CHANNELS * SAMPLE_SIZE)
+#define MAX_SAMPLE_SIZE 3
+#define MAX_DATA_SIZE (STATUS_SIZE + NUM_CHANNELS * MAX_SAMPLE_SIZE)
 
 // Internal reference (CONFIG3 VREF_4V = 0) 2.4 V, ADC full scale is +-VREF /
 // gain. Values are converted to V or A in afe3/ain.c.
@@ -72,11 +80,47 @@ extern SPI_HandleTypeDef hspi3;
 // timeout
 #define SPI3_BYTE_POLLS 2000
 
+// tSCCS (4 tCLK) before another device is selected after the last SCLK of the
+// ADC (cs_set_code), and the keep out zone of the RDATAC command around DRDY
+// (4 tCLK, with the time to send it)
+#define T_SCCS_US 2
+#define RDATAC_KEEP_OUT_US 3
+#define RDATAC_SEND_US 8
+
 ////////////////////////////////////////////////////////////////////////////////
 
-// CONFIG1: DAISY_IN 1, CLK_EN 1 (internal oscillator), DR 010 - 16 kSPS
-// (AIN_READINGS_PER_SECOND, the last data rate with 24-bit samples)
-#define CONFIG1_VALUE 0b11110010
+// ADC data rates: CONFIG1 DR bits, the size of a channel value in the
+// response and whether the conversions are read in RDATAC mode
+typedef struct {
+    uint32_t rate;
+    uint8_t dr;
+    uint8_t sample_size;
+    bool rdatac;
+} rate_def_t;
+
+static const rate_def_t rate_defs[] = {
+    { AIN_READINGS_PER_SECOND, 0b010, 3, false },   // 16 kSPS, the fastest with 24-bit samples
+    { 32000, 0b001, 2, false },
+    { AIN_MAX_READINGS_PER_SECOND, 0b000, 2, true },
+};
+
+// the rate the ADC converts at (changed with the DRDY interrupt masked)
+static const rate_def_t *rate_def = &rate_defs[0];
+static volatile uint32_t adc_rate = AIN_READINGS_PER_SECOND;
+
+// the response size at the rate
+static uint32_t data_size(void) {
+    return STATUS_SIZE + NUM_CHANNELS * rate_def->sample_size;
+}
+
+// CONFIG1: DAISY_IN 1, CLK_EN 1 (internal oscillator), DR
+static uint8_t config1_value(const rate_def_t *def) {
+    return (uint8_t)(0b11110000 | def->dr);
+}
+
+// in RDATAC mode (the RDATAC command was sent): the SDATAC command is needed
+// before any other command
+static bool rdatac;
 
 // PGA gain of each channel, CHnSET GAIN bits
 static uint8_t channel_gain[NUM_CHANNELS] = { 1, 1, 1, 1 };
@@ -141,15 +185,11 @@ static uint8_t spi_transfer_byte(uint8_t tx) {
 
 // One byte to SPI3 with the registers (in the interrupt, the transfer of the
 // RDATA command), the received byte is dropped. Returns false on timeout.
+static void spi3_flush(void);
+
 static bool spi3_send_byte(uint8_t tx) {
     SPI_TypeDef *spi = SPI3;
-    spi->CR1 |= SPI_CR1_SPE;
-    // the byte left from before (and the overrun flag) would be taken as the
-    // response
-    while (spi->SR & SPI_SR_RXNE) {
-        (void)*(volatile uint8_t *)&spi->DR;
-    }
-    (void)spi->SR;
+    spi3_flush();
 
     *(volatile uint8_t *)&spi->DR = tx;
     for (uint32_t n = 0; !(spi->SR & SPI_SR_RXNE); n++) {
@@ -161,15 +201,31 @@ static bool spi3_send_byte(uint8_t tx) {
     return true;
 }
 
-// RDATA response: the status word starts with 1100, then the channels, 24-bit
-// MSB first. Returns false if the data is invalid.
-static bool parse_data(const uint8_t *rx, int32_t raw[NUM_CHANNELS]) {
+// The bytes received by SPI3 before (and the overrun flag) would be taken as
+// the response.
+static void spi3_flush(void) {
+    SPI_TypeDef *spi = SPI3;
+    spi->CR1 |= SPI_CR1_SPE;
+    while (spi->SR & SPI_SR_RXNE) {
+        (void)*(volatile uint8_t *)&spi->DR;
+    }
+    (void)spi->SR;
+}
+
+// RDATA response: the status word starts with 1100, then the channels, MSB
+// first, 24-bit or 16-bit (to the 24-bit scale, the 16 bits are the top ones
+// of the 24-bit value). Returns false if the data is invalid.
+static bool parse_data(const uint8_t *rx, uint8_t sample_size, int32_t raw[NUM_CHANNELS]) {
     if ((rx[0] & 0xF0) != 0xC0) {
         return false;
     }
     for (int i = 0; i < NUM_CHANNELS; i++) {
-        const uint8_t *p = rx + STATUS_SIZE + i * SAMPLE_SIZE;
-        raw[i] = ((int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8))) >> 8;
+        const uint8_t *p = rx + STATUS_SIZE + i * sample_size;
+        if (sample_size == 3) {
+            raw[i] = ((int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8))) >> 8;
+        } else {
+            raw[i] = (int32_t)(int16_t)(((uint32_t)p[0] << 8) | p[1]) * 256;
+        }
     }
     return true;
 }
@@ -193,9 +249,9 @@ static uint8_t read_reg(uint8_t reg) {
     return value;
 }
 
-// Writes register and verifies it by reading it back, returns false if the
-// register value is still wrong after a few retries.
-static bool write_reg(uint8_t reg, uint8_t value) {
+// Writes register (not in RDATAC mode) and verifies it by reading it back,
+// returns false if the register value is still wrong after a few retries.
+static bool write_reg_verified(uint8_t reg, uint8_t value) {
     // CONFIG3 bit 0 (RLD_STAT) is read only
     uint8_t mask = reg == REG_CONFIG3 ? 0xFE : 0xFF;
 
@@ -217,19 +273,25 @@ static bool write_reg(uint8_t reg, uint8_t value) {
 }
 
 // Reads the last conversion with the IO already locked (or in the interrupt),
-// returns false if the data is invalid.
+// returns false if the data is invalid. Not in RDATAC mode: the conversion can
+// be read only right after its DRDY then (before the output register
+// updates), this is later.
 static bool read_data_unlocked(int32_t raw[NUM_CHANNELS]) {
-    static const uint8_t tx[DATA_SIZE];
-    uint8_t rx[DATA_SIZE];
+    if (rdatac) {
+        return false;
+    }
+
+    static const uint8_t tx[MAX_DATA_SIZE];
+    uint8_t rx[MAX_DATA_SIZE];
 
     cs_set_code(ADC_CS_CODE);
     spi_transfer_byte(CMD_RDATA);
     delay_us(T_DECODE_US);
-    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi3, (uint8_t *)tx, rx, DATA_SIZE, SPI_TIMEOUT);
+    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi3, (uint8_t *)tx, rx, (uint16_t)data_size(), SPI_TIMEOUT);
     delay_us(T_DECODE_US);
     cs_set_code(CS_CODE_NONE);
 
-    return status == HAL_OK && parse_data(rx, raw);
+    return status == HAL_OK && parse_data(rx, rate_def->sample_size, raw);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -271,8 +333,12 @@ volatile struct {
 static volatile bool transfer_busy;
 static volatile uint32_t transfer_time;
 static uint32_t transfer_seq;
-static uint8_t transfer_tx[DATA_SIZE];
-static uint8_t transfer_rx[DATA_SIZE];
+static uint8_t transfer_tx[MAX_DATA_SIZE];
+static uint8_t transfer_rx[MAX_DATA_SIZE];
+
+// the cycle counter (DWT) at the end of the last transfer, for tSCCS
+// (adc_wait_cs_hold)
+static volatile uint32_t transfer_end_cycles;
 
 // the conversion (and the DIN state of the window it ends) not read yet
 // because the IO was locked
@@ -302,13 +368,14 @@ static void dma_init(void) {
     DMA1->HIFCR = ADC_DMA_TX_FLAGS;
 }
 
-// DATA_SIZE bytes from SPI3 into transfer_rx, in the order of the reference
+// data_size() bytes from SPI3 into transfer_rx, in the order of the reference
 // manual (RX request before TX).
 static void dma_start(void) {
+    uint32_t size = data_size();
     DMA1->LIFCR = ADC_DMA_RX_FLAGS;
     DMA1->HIFCR = ADC_DMA_TX_FLAGS;
-    ADC_DMA_RX->NDTR = DATA_SIZE;
-    ADC_DMA_TX->NDTR = DATA_SIZE;
+    ADC_DMA_RX->NDTR = size;
+    ADC_DMA_TX->NDTR = size;
     ADC_DMA_RX->CR |= DMA_SxCR_EN;
     SPI3->CR2 |= SPI_CR2_RXDMAEN;
     ADC_DMA_TX->CR |= DMA_SxCR_EN;
@@ -329,24 +396,29 @@ static void dma_stop(void) {
 
 // The DIN state at the end of the window the reading ends, with the IO free.
 static void read_window_din(uint32_t seq) {
-    if ((seq + 1) % AIN_WINDOW_READINGS == 0) {
+    if (!adc_is_din_paused() && readings_is_window_end(seq)) {
         uint8_t din;
         if (read_din_unlocked(&din)) {
-            readings_set_din(seq / AIN_WINDOW_READINGS, din);
+            readings_set_din(readings_get_window(seq), din);
         }
     }
 }
 
 static void transfer_end(bool ok) {
+    transfer_end_cycles = DWT->CYCCNT;
+
     int32_t raw[NUM_CHANNELS] = { 0 };
-    ok = ok && parse_data(transfer_rx, raw);
+    ok = ok && parse_data(transfer_rx, rate_def->sample_size, raw);
     readings_set(transfer_seq, raw, ok);
     if (!ok) {
         adc_diag.invalid++;
     }
 
-    // tSCCS before another device is selected
-    delay_us(T_DECODE_ISR_US);
+    // tSCCS before another device is selected, in RDATAC mode (no time to
+    // wait here) by cs_set_code (adc_wait_cs_hold)
+    if (!rdatac) {
+        delay_us(T_DECODE_ISR_US);
+    }
 
     read_window_din(transfer_seq);
 
@@ -370,7 +442,7 @@ void adc_on_drdy(void) {
     // for longer than a conversion): the conversions are lost, but counted,
     // the reading numbers are the time base of the field sample streams.
     uint32_t cycles = DWT->CYCCNT;
-    uint32_t period = SystemCoreClock / AIN_READINGS_PER_SECOND;
+    uint32_t period = SystemCoreClock / adc_rate;
     uint32_t elapsed = cycles - conversion_cycles;
     conversion_cycles = cycles;
     if (conversion_cycles_known && elapsed > period + period / 2 && elapsed < MAX_MISSED_CONVERSIONS * period) {
@@ -401,8 +473,8 @@ void adc_on_drdy(void) {
         readings_publish(seq);
         pending_seq = seq;
         pending = true;
-        if ((seq + 1) % AIN_WINDOW_READINGS == 0) {
-            din_pending_window = seq / AIN_WINDOW_READINGS;
+        if (!adc_is_din_paused() && readings_is_window_end(seq)) {
+            din_pending_window = readings_get_window(seq);
             din_pending = true;
         }
         return;
@@ -420,11 +492,16 @@ void adc_on_drdy(void) {
     __ISB();
 
     cs_set_code(ADC_CS_CODE);
-    if (!spi3_send_byte(CMD_RDATA)) {
-        transfer_end(false);
-        return;
+    if (rdatac) {
+        // the conversion is shifted out without a command
+        spi3_flush();
+    } else {
+        if (!spi3_send_byte(CMD_RDATA)) {
+            transfer_end(false);
+            return;
+        }
+        delay_us(T_DECODE_ISR_US);
     }
-    delay_us(T_DECODE_ISR_US);
     dma_start();
 }
 
@@ -477,13 +554,56 @@ uint32_t adc_get_conversion_count(void) {
 }
 
 float adc_get_conversion_fraction(void) {
-    float fraction = (float)(DWT->CYCCNT - conversion_cycles) / (SystemCoreClock / AIN_READINGS_PER_SECOND);
+    float fraction = (float)(DWT->CYCCNT - conversion_cycles) / (SystemCoreClock / adc_rate);
     // e.g. the DRDY interrupt is pending, the conversion has just ended
     return fraction < 0.999f ? fraction : 0.999f;
 }
 
-// Resets and configures the ADC and starts the continuous conversion, returns
-// false if the registers couldn't be written.
+// The SDATAC command, the other commands can be sent after it.
+static void stop_continuous(void) {
+    send_command(CMD_SDATAC);
+    rdatac = false;
+}
+
+// The RDATAC command, not in its keep out zone around DRDY: right after a
+// DRDY (the interrupt keeps the time of the last one also while the IO is
+// locked), or right away if no DRDY comes now (wait_drdy false: the
+// conversions don't run or the filter settles after the CONFIG1 write).
+static void start_continuous(bool wait_drdy) {
+    if (wait_drdy) {
+        uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+        uint32_t period = SystemCoreClock / adc_rate;
+        uint32_t start = DWT->CYCCNT;
+        while (DWT->CYCCNT - start < 4 * period) {
+            uint32_t since = DWT->CYCCNT - conversion_cycles;
+            if (since >= RDATAC_KEEP_OUT_US * cycles_per_us && since + RDATAC_SEND_US * cycles_per_us < period) {
+                break;
+            }
+        }
+    }
+    send_command(CMD_RDATAC);
+    rdatac = true;
+}
+
+// Writes register and verifies it, in RDATAC mode with the SDATAC command
+// before and RDATAC after. The whole sequence with the IO locked, the
+// conversions meanwhile are lost in RDATAC mode (read_data_unlocked).
+static bool write_reg(uint8_t reg, uint8_t value) {
+    io_lock();
+    bool continuous = rdatac;
+    if (continuous) {
+        stop_continuous();
+    }
+    bool ok = write_reg_verified(reg, value);
+    if (continuous) {
+        start_continuous(true);
+    }
+    io_unlock();
+    return ok;
+}
+
+// Resets and configures the ADC (at the current rate) and starts the
+// continuous conversion, returns false if the registers couldn't be written.
 static bool adc_start(void) {
     bool ok = true;
 
@@ -491,11 +611,12 @@ static bool adc_start(void) {
     HAL_Delay(1);
     send_command(CMD_WAKEUP);
     HAL_Delay(1);
-    // stop read data continuous mode, registers can be accessed only in this
-    // mode
+    // stop read data continuous mode (on after the reset), registers can be
+    // accessed only in this mode
     send_command(CMD_SDATAC);
+    rdatac = false;
 
-    ok &= write_reg(REG_CONFIG1, CONFIG1_VALUE);
+    ok &= write_reg(REG_CONFIG1, config1_value(rate_def));
     ok &= write_reg(REG_CONFIG2, 0b11110010);
     ok &= write_reg(REG_CONFIG3, 0b11000000); // internal 2.4 V reference
     ok &= write_reg(REG_LOFF, 0b00000000);
@@ -507,6 +628,12 @@ static bool adc_start(void) {
     send_command(CMD_OFFSETCAL);
     HAL_Delay(77); // 77 = 19 * 4 + 1
 
+    // the conversions are read in RDATAC mode at 64 kSPS, it can be entered
+    // before they start
+    if (rate_def->rdatac) {
+        start_continuous(false);
+    }
+
     // start continuous conversion
     send_command(CMD_START);
     readings_on_adc_start();
@@ -516,6 +643,84 @@ static bool adc_start(void) {
     adc_started = true;
 
     return ok;
+}
+
+static const rate_def_t *find_rate(uint32_t rate) {
+    for (uint32_t i = 0; i < sizeof(rate_defs) / sizeof(rate_defs[0]); i++) {
+        if (rate_defs[i].rate == rate) {
+            return &rate_defs[i];
+        }
+    }
+    return NULL;
+}
+
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+    const rate_def_t *def = find_rate(rate);
+    if (!def || !adc_started) {
+        return false;
+    }
+
+    // no reading starts (the transfer in progress is done by now) and no DRDY
+    // is handled until adc_rate_switch_end
+    io_lock();
+    HAL_NVIC_DisableIRQ(AFE_DRDY_EXTI_IRQn);
+    __DSB();
+    __ISB();
+
+    // the conversion and the DIN state left for the unlock are not read
+    pending = false;
+    din_pending = false;
+
+    const rate_def_t *old_def = rate_def;
+    if (rdatac) {
+        stop_continuous();
+    }
+
+    // A new CONFIG1 value resets the digital filter: the next DRDY is at the
+    // new rate, after the settling time (74 us at 64 kSPS, 285 us at 16 kSPS).
+    if (!write_reg_verified(REG_CONFIG1, config1_value(def))) {
+        // the old rate again
+        write_reg_verified(REG_CONFIG1, config1_value(old_def));
+        if (old_def->rdatac) {
+            start_continuous(false);
+        }
+        __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
+        HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
+        io_unlock();
+        return false;
+    }
+
+    rate_def = def;
+    adc_rate = def->rate;
+    if (def->rdatac) {
+        // no DRDY while the filter settles
+        start_continuous(false);
+    }
+
+    // The readings below seq are final. The time from the last DRDY at the
+    // old rate to the first one at the new rate is lost readings at the new
+    // rate (adc_on_drdy), so the time base continues.
+    *seq = conversion_count;
+    readings_publish(conversion_count);
+    return true;
+}
+
+void adc_rate_switch_end(void) {
+    // the DRDY edges while masked: at the old rate, or the first one at the
+    // new rate (then a lost reading, adc_on_drdy counts it)
+    __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
+    HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
+    io_unlock();
+}
+
+bool adc_is_din_paused(void) {
+    return adc_rate >= AIN_MAX_READINGS_PER_SECOND;
+}
+
+void adc_wait_cs_hold(void) {
+    uint32_t cycles = T_SCCS_US * (SystemCoreClock / 1000000U);
+    while (DWT->CYCCNT - transfer_end_cycles < cycles) {
+    }
 }
 
 bool adc_init(void) {

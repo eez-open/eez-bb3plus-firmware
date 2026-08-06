@@ -62,6 +62,11 @@ bool din_ioexp_init(void) {
 }
 
 bool read_din(uint8_t *state) {
+    if (adc_is_din_paused()) {
+        // SPI4 would take the time of an ADC reading
+        *state = readings_get_din();
+        return true;
+    }
     return read_reg(REG_INPUT_PORT_0, state);
 }
 

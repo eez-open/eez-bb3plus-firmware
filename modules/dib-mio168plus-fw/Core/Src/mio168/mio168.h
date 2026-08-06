@@ -182,6 +182,23 @@ void delay_us(uint32_t us);
 // readings per second, read in the DRDY interrupt and put to readings.c),
 // returns false if the ADC registers couldn't be written.
 bool adc_init(void);
+// The ADC data rate, switched from the main loop for the field sample
+// streams (field_stream.c): AIN_READINGS_PER_SECOND, 32000 or
+// AIN_MAX_READINGS_PER_SECOND readings per second. begin switches the ADC,
+// *seq is the first reading at the new rate (the time base continues, the
+// conversions in between are invalid readings), the IO stays locked and DRDY
+// masked until end, so readings.c and the streams can take the new rate
+// before the next reading. Returns false if it couldn't be switched (the rate
+// stays, end is not called then).
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq);
+void adc_rate_switch_end(void);
+// DIN is not read at AIN_MAX_READINGS_PER_SECOND: SPI4 takes longer than the
+// time between the ADC readings (they share the chip select decoder), the DIN
+// state stays the last one read.
+bool adc_is_din_paused(void);
+// Waits for tSCCS after the last SCLK of the ADC reading, before another
+// device is selected (cs_set_code).
+void adc_wait_cs_hold(void);
 // Initializes the ADC again (IO reset) if it stopped converting.
 void adc_tick(void);
 // Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). Gains set
@@ -336,12 +353,15 @@ void mio168_io_reset(void);
 #define AFE_ID_UNKNOWN 0xFF
 
 // AIN samples per second (AIN values, NPLC, auto range, AC analysis): each is
-// the average of a window of AIN_WINDOW_READINGS ADC readings
+// the average of a window of ADC readings (readings_get_window_readings())
 #define AIN_SAMPLE_RATE 1000
-// ADC readings per second (ADC data rate 16 kSPS, 24-bit), nominal: the ADC
-// clock is its internal oscillator, readings.c measures the real rate
+// ADC readings per second, nominal (the ADC clock is its internal
+// oscillator, readings.c measures the real rate): AIN_READINGS_PER_SECOND
+// (16 kSPS, 24-bit, ~17 effective bits) normally, 32 kSPS or
+// AIN_MAX_READINGS_PER_SECOND (16-bit, ~15 and ~12 effective bits) while a
+// field sample stream needs a faster one (field_stream.c)
 #define AIN_READINGS_PER_SECOND 16000
-#define AIN_WINDOW_READINGS (AIN_READINGS_PER_SECOND / AIN_SAMPLE_RATE)
+#define AIN_MAX_READINGS_PER_SECOND 64000
 
 // Values are moving averages of the last N ADC samples (1 - no averaging).
 // The window is set directly or as NPLC (number of power line cycles, 0 ..
@@ -423,9 +443,22 @@ void readings_on_adc_start(void);
 void readings_set(uint32_t seq, const int32_t raw[AIN_NUM_CHANNELS], bool valid);
 // ADC interrupt: the readings below seq are final from now on
 void readings_publish(uint32_t seq);
-// DIN state at the end of the window (readings window * AIN_WINDOW_READINGS
-// .. + AIN_WINDOW_READINGS - 1)
+// The nominal readings per second, the readings in a window (1 ms, a power of
+// two) and the measured readings per second (the last measured error of the
+// ADC clock if not measured at this rate yet)
+uint32_t readings_get_rate(void);
+uint32_t readings_get_window_readings(void);
+double readings_get_readings_per_second(void);
+// ADC interrupt: the reading seq is the last one of its window, the number of
+// the window of the reading seq (readings_set_din)
+bool readings_is_window_end(uint32_t seq);
+uint32_t readings_get_window(uint32_t seq);
+// DIN state at the end of the window
 void readings_set_din(uint32_t window, uint8_t din);
+// The readings from seq on are at the rate (adc_rate_switch_begin): the
+// windows before seq are processed now (the last one can be shorter), the
+// windows at the new rate start at seq.
+void readings_on_rate_change(uint32_t rate, uint32_t seq);
 // final readings so far and the oldest still kept
 uint32_t readings_get_write_seq(void);
 uint32_t readings_get_oldest_seq(void);
@@ -591,6 +624,8 @@ void funcgen_set_trigger_state(uint8_t state);
 uint8_t funcgen_get_trigger_state(void);
 // true if some output is in FUNCgen mode (BB3P_TRIGGER_ARMED)
 bool funcgen_is_armed(void);
+// some waveform is running (the sample timer interrupt writes SPI4)
+bool funcgen_is_active(void);
 // true if the waveform of the resource is running
 bool funcgen_is_running(uint8_t resource);
 

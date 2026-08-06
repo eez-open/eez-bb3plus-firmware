@@ -388,17 +388,52 @@ static int32_t get_raw_sample(uint8_t channel, double t) {
     return (int32_t)raw;
 }
 
-// The ADC readings are "taken" at AIN_READINGS_PER_SECOND (with the clock
-// error) since adc_start_us, reading_seq of them so far, the function
-// generator samples (FUNCGEN_SAMPLE_RATE, the MCU clock) before each one.
+// The ADC readings are "taken" at the ADC rate (with the clock error) since
+// adc_start_us, reading_seq of them so far, the function generator samples
+// (FUNCGEN_SAMPLE_RATE, the MCU clock) before each one. The rate is
+// adc_nominal_rate since the reading rate_start_seq (at rate_start_us, see
+// adc_rate_switch_begin), the readings have 16 bits above
+// AIN_READINGS_PER_SECOND.
 static uint64_t adc_start_us;
+static uint32_t adc_nominal_rate = AIN_READINGS_PER_SECOND;
 static double adc_rate;
+static uint64_t rate_start_us;
+static uint32_t rate_start_seq;
 static uint32_t reading_seq;
 static uint64_t funcgen_samples;
 
 // number of the ADC readings taken by the time
 static uint32_t adc_seq_at(uint64_t time_us) {
-    return (uint32_t)((double)(time_us - adc_start_us) * adc_rate / 1e6);
+    return rate_start_seq + (uint32_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
+}
+
+// the time of the reading (seconds since adc_start_us)
+static double reading_time(uint32_t seq) {
+    return (double)(rate_start_us - adc_start_us) / 1e6 + (double)(int32_t)(seq - rate_start_seq) / adc_rate;
+}
+
+static void take_readings(uint64_t time_us);
+
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+    if (rate != AIN_READINGS_PER_SECOND && rate != 32000 && rate != AIN_MAX_READINGS_PER_SECOND) {
+        return false;
+    }
+    // the readings so far at the old rate
+    uint64_t now_us = get_tick_us();
+    take_readings(now_us);
+    rate_start_us = now_us;
+    rate_start_seq = reading_seq;
+    adc_nominal_rate = rate;
+    adc_rate = rate * (1.0 + adc_ppm * 1e-6);
+    *seq = reading_seq;
+    return true;
+}
+
+void adc_rate_switch_end(void) {
+}
+
+bool adc_is_din_paused(void) {
+    return adc_nominal_rate >= AIN_MAX_READINGS_PER_SECOND;
 }
 
 // Takes the ADC readings (and the DIN state at the end of each window) up to
@@ -410,11 +445,11 @@ static void take_readings(uint64_t time_us) {
         // e.g. the simulator was paused, only the newest are kept anyway (the
         // readings meanwhile are lost)
         reading_seq = seq_end - READINGS_RING_SIZE;
-        funcgen_samples = (uint64_t)(reading_seq / adc_rate * FUNCGEN_SAMPLE_RATE);
+        funcgen_samples = (uint64_t)(reading_time(reading_seq) * FUNCGEN_SAMPLE_RATE);
     }
 
     for (; reading_seq != seq_end; reading_seq++) {
-        double seconds = reading_seq / adc_rate;
+        double seconds = reading_time(reading_seq);
 
         uint64_t funcgen_end = (uint64_t)(seconds * FUNCGEN_SAMPLE_RATE);
         if (funcgen_timer_enabled) {
@@ -429,12 +464,17 @@ static void take_readings(uint64_t time_us) {
         int32_t raw[AIN_NUM_CHANNELS];
         for (uint8_t channel = 0; channel < AIN_NUM_CHANNELS; channel++) {
             raw[channel] = get_raw_sample(channel, t);
+            if (adc_nominal_rate > AIN_READINGS_PER_SECOND) {
+                // the top 16 bits
+                raw[channel] = (raw[channel] >> 8) * 256;
+            }
         }
         readings_set(reading_seq, raw, true);
 
-        if ((reading_seq + 1) % AIN_WINDOW_READINGS == 0) {
+        // DIN is not read at 64 kSPS (afe3/adc.c)
+        if (readings_is_window_end(reading_seq) && !adc_is_din_paused()) {
             din_state = test_din_hz > 0 ? (uint8_t)(uint64_t)(t * test_din_hz) : dout_state;
-            readings_set_din(reading_seq / AIN_WINDOW_READINGS, din_state);
+            readings_set_din(readings_get_window(reading_seq), din_state);
         }
     }
 
@@ -482,7 +522,10 @@ static void *create_module_context(void) {
     }
 
     adc_start_us = get_tick_us();
+    adc_nominal_rate = AIN_READINGS_PER_SECOND;
     adc_rate = AIN_READINGS_PER_SECOND * (1.0 + adc_ppm * 1e-6);
+    rate_start_us = adc_start_us;
+    rate_start_seq = 0;
     reading_seq = 0;
     funcgen_samples = 0;
 
@@ -550,7 +593,7 @@ static void dib_sync(void *module_context) {
     (void)module_context;
     uint64_t now_us = get_tick_us();
     take_readings(now_us);
-    double position = (double)(now_us - adc_start_us) * adc_rate / 1e6;
+    double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
     bb3p_fs_on_dib_sync_pulse(reading_seq, (float)(position - floor(position)));
 }
 

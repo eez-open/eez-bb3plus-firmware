@@ -19,6 +19,11 @@ void delay_us(uint32_t us) {
 
 // CS_A2..A0 are all on the same port (GPIOA)
 void cs_set_code(uint8_t code) {
+    if (code != CS_CODE_NONE) {
+        // the idle code selects the ADC: tSCCS after its last reading
+        adc_wait_cs_hold();
+    }
+
     uint32_t set = 0;
     uint32_t reset = 0;
     if (code & 0b001) set |= CS_A0_Pin; else reset |= CS_A0_Pin;

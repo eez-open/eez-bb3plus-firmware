@@ -368,6 +368,15 @@ bool funcgen_is_running(uint8_t resource) {
     return resource < FUNCGEN_NUM_RESOURCES && current_run->running[resource];
 }
 
+bool funcgen_is_active(void) {
+    for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+        if (current_run->running[resource]) {
+            return true;
+        }
+    }
+    return false;
+}
+
 uint8_t funcgen_get_trigger_mode(uint8_t resource) {
     return resources[resource].trigger_mode;
 }

@@ -5,15 +5,18 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// The ADC readings (AIN_READINGS_PER_SECOND, put by the ADC interrupt) and the
-// DIN state of each window (AIN_WINDOW_READINGS readings, 1 ms): the time base
-// of the field sample streams. The main loop averages each window into one AIN
-// sample (ain_on_samples: AIN values, auto range, AC analysis) and gives the
-// windows to the field sample streams, which make the samples above 1 kSPS
-// from the readings.
+// The ADC readings (put by the ADC interrupt) and the DIN state of each window
+// (1 ms of readings): the time base of the field sample streams. The main
+// loop averages each window into one AIN sample (ain_on_samples: AIN values,
+// auto range, AC analysis) and gives the windows to the field sample streams,
+// which make the samples above 1 kSPS from the readings.
+//
+// The ADC rate can change (readings_on_rate_change): the windows at a rate
+// start at its first reading, the last window at the previous rate can be
+// shorter, the windows are numbered on.
 
-// 64 ms at 16 kSPS, power of two (the simulator keeps more, its main loop is
-// the frame exchange with BB3+)
+// 64 ms at 16 kSPS (16 ms at 64 kSPS), power of two (the simulator keeps more,
+// its main loop is the frame exchange with BB3+)
 #ifdef READINGS_RING_SIZE
 #define RING_SIZE READINGS_RING_SIZE
 #else
@@ -60,6 +63,29 @@ static rate_point_t rate_next;
 static bool rate_next_set;
 static uint32_t rate_update_tick;
 
+// Windows at a rate: the readings in a window, the first reading of the
+// windows and the number of its window.
+typedef struct {
+    uint32_t window_readings;
+    uint32_t origin;
+    uint32_t base;
+} windows_t;
+
+// the nominal rate and the windows of the readings taken now (the ADC
+// interrupt)
+static uint32_t rate = AIN_READINGS_PER_SECOND;
+static windows_t windows = { AIN_READINGS_PER_SECOND / AIN_SAMPLE_RATE, 0, 0 };
+
+// after a rate change: the windows of the readings below old_end, at the old
+// rate, not processed yet
+static bool old_pending;
+static windows_t old_windows;
+static uint32_t old_end;
+
+// measured / nominal rate, the error of the ADC clock (the same at all the
+// rates)
+static double rate_ratio = 1.0;
+
 void readings_init(void) {
     for (uint32_t i = 0; i < RING_SIZE; i++) {
         for (uint8_t ch = 0; ch < AIN_NUM_CHANNELS; ch++) {
@@ -72,6 +98,12 @@ void readings_init(void) {
     write_seq = 0;
     processed_seq = 0;
     rate_restart = true;
+    rate = AIN_READINGS_PER_SECOND;
+    windows.window_readings = AIN_READINGS_PER_SECOND / AIN_SAMPLE_RATE;
+    windows.origin = 0;
+    windows.base = 0;
+    old_pending = false;
+    rate_ratio = 1.0;
 }
 
 void readings_on_adc_start(void) {
@@ -90,6 +122,26 @@ void readings_publish(uint32_t seq) {
     if ((int32_t)(seq - write_seq) > 0) {
         write_seq = seq;
     }
+}
+
+uint32_t readings_get_rate(void) {
+    return rate;
+}
+
+uint32_t readings_get_window_readings(void) {
+    return windows.window_readings;
+}
+
+static uint32_t window_number(const windows_t *w, uint32_t seq) {
+    return w->base + (seq - w->origin) / w->window_readings;
+}
+
+bool readings_is_window_end(uint32_t seq) {
+    return ((seq + 1 - windows.origin) & (windows.window_readings - 1)) == 0;
+}
+
+uint32_t readings_get_window(uint32_t seq) {
+    return window_number(&windows, seq);
 }
 
 void readings_set_din(uint32_t window, uint8_t din) {
@@ -144,9 +196,10 @@ static void measure_rate(uint32_t seq) {
     }
     rate_update_tick = now;
 
-    double rate = (double)(seq - rate_start.seq) * 1000.0 / (now - rate_start.tick);
-    if (rate > 0.9 * AIN_READINGS_PER_SECOND && rate < 1.1 * AIN_READINGS_PER_SECOND) {
-        fs_set_readings_per_second(rate);
+    double measured = (double)(seq - rate_start.seq) * 1000.0 / (now - rate_start.tick);
+    if (measured > 0.9 * rate && measured < 1.1 * rate) {
+        rate_ratio = measured / rate;
+        fs_set_readings_per_second(measured);
     }
 
     if (!rate_next_set && now - rate_start.tick >= RATE_MAX_MS / 2) {
@@ -159,54 +212,96 @@ static void measure_rate(uint32_t seq) {
     }
 }
 
-// The window of the readings first .. first + AIN_WINDOW_READINGS - 1.
-static void process_window(uint32_t first, bool lost) {
+// The window (of the windows w) of the count readings from first.
+static void process_window(const windows_t *w, uint32_t first, uint32_t count, bool lost) {
     int32_t raw[AIN_NUM_CHANNELS];
     bool valid[AIN_NUM_CHANNELS];
     for (uint8_t ch = 0; ch < AIN_NUM_CHANNELS; ch++) {
         int64_t sum = 0;
-        uint32_t count = 0;
-        for (uint32_t i = 0; i < AIN_WINDOW_READINGS && !lost; i++) {
+        uint32_t n = 0;
+        for (uint32_t i = 0; i < count && !lost; i++) {
             int32_t value = ring[(first + i) % RING_SIZE][ch];
             if (value != INVALID_READING && ain_is_reading_valid(ch, first + i)) {
                 sum += value;
-                count++;
+                n++;
             }
         }
-        valid[ch] = count > 0;
-        raw[ch] = count > 0 ? (int32_t)((sum >= 0 ? sum + count / 2 : sum - count / 2) / (int64_t)count) : 0;
+        valid[ch] = n > 0;
+        raw[ch] = n > 0 ? (int32_t)((sum >= 0 ? sum + n / 2 : sum - n / 2) / (int64_t)n) : 0;
     }
 
     float instant[AIN_NUM_CHANNELS];
     ain_on_samples(raw, valid, instant);
 
     // the DIN state at the end of the window, the last one if not read
-    uint32_t window = first / AIN_WINDOW_READINGS;
+    uint32_t window = window_number(w, first);
     if (din_ring[window % DIN_RING_SIZE].window == window) {
         processed_din = din_ring[window % DIN_RING_SIZE].din;
     }
 
-    fs_on_window(instant, processed_din, first + AIN_WINDOW_READINGS);
+    fs_on_window(instant, processed_din, count, first + count);
+}
+
+// The complete windows of the readings below end.
+static void process_windows(const windows_t *w, uint32_t end) {
+    uint32_t n = w->window_readings;
+
+    // the readings the main loop came too late for, the windows (whole ones,
+    // the time base of the streams) are given without values
+    if (end - processed_seq > RING_SIZE - READ_MARGIN) {
+        uint32_t oldest = end - (RING_SIZE - READ_MARGIN);
+        while ((int32_t)(oldest - processed_seq) > 0 && end - processed_seq >= n) {
+            process_window(w, processed_seq, n, true);
+            processed_seq += n;
+        }
+    }
+
+    while (end - processed_seq >= n) {
+        process_window(w, processed_seq, n, false);
+        processed_seq += n;
+    }
 }
 
 void readings_tick(void) {
     uint32_t seq = write_seq;
     __DMB();
 
-    // the readings the main loop came too late for, the windows (whole ones,
-    // the time base of the streams) are given without values
-    if (seq - processed_seq > RING_SIZE - READ_MARGIN) {
-        uint32_t oldest = seq - (RING_SIZE - READ_MARGIN);
-        while ((int32_t)(oldest - processed_seq) > 0) {
-            process_window(processed_seq, true);
-            processed_seq += AIN_WINDOW_READINGS;
+    if (old_pending) {
+        // the windows before the rate change, the last one can be shorter,
+        // then the streams take the new rate
+        process_windows(&old_windows, old_end);
+        if (processed_seq != old_end) {
+            process_window(&old_windows, processed_seq, old_end - processed_seq, false);
+            processed_seq = old_end;
         }
+        old_pending = false;
+        fs_on_rate_change(rate, old_end);
     }
 
-    while (seq - processed_seq >= AIN_WINDOW_READINGS) {
-        process_window(processed_seq, false);
-        processed_seq += AIN_WINDOW_READINGS;
-    }
+    process_windows(&windows, seq);
 
     measure_rate(seq);
+}
+
+void readings_on_rate_change(uint32_t new_rate, uint32_t seq) {
+    // the windows below seq at the old rate are processed by readings_tick
+    // (not here: the auto range switches the range from the windows)
+    old_windows = windows;
+    old_end = seq;
+    old_pending = true;
+
+    // numbered on after the last window at the old rate
+    uint32_t n = windows.window_readings;
+    windows.base = window_number(&windows, seq) + ((seq - windows.origin) % n != 0 ? 1 : 0);
+    windows.origin = seq;
+    windows.window_readings = new_rate / AIN_SAMPLE_RATE;
+    rate = new_rate;
+
+    // the measurement starts again, the error of the ADC clock stays (the
+    // streams get the rate from readings_get_readings_per_second)
+    rate_restart = true;
+}
+
+double readings_get_readings_per_second(void) {
+    return rate * rate_ratio;
 }

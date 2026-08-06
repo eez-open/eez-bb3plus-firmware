@@ -242,7 +242,7 @@ static void range_switch_begin(uint8_t channel, uint8_t range) {
 
 static void range_switch_end(uint8_t channel) {
     range_history_t *entry = &range_history[channel][range_history_count[channel] - 1];
-    entry->valid_from = readings_get_write_seq() + RANGE_SETTLE_SAMPLES * AIN_WINDOW_READINGS;
+    entry->valid_from = readings_get_write_seq() + RANGE_SETTLE_SAMPLES * readings_get_window_readings();
 }
 
 bool ain_is_reading_valid(uint8_t channel, uint32_t seq) {

@@ -6,9 +6,11 @@
 
 #define TIM7_CLOCK 90000000U
 
-// below the SPI2 (BB3+ link) DMA and USB interrupts, so they are not delayed
-// by the sample computation
-#define TIM7_IRQ_PRIORITY 5
+// the same as the ADC interrupts (DRDY, SPI3 DMA): they share the chip select
+// decoder, so they must not preempt each other. Above the SPI2 (BB3+ link) and
+// USB interrupts, which would delay the ADC reading (at 64 kSPS the reading
+// has to end before the next conversion updates the data).
+#define TIM7_IRQ_PRIORITY 0
 
 void funcgen_tim7_init(void) {
     __HAL_RCC_TIM7_CLK_ENABLE();

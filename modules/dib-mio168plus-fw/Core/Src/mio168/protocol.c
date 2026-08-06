@@ -558,6 +558,8 @@ static void update_custom_fields(void) {
 // mio168.h.
 
 void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame_size) {
+    bool streams_changed = false;
+
     uint32_t pos = 0;
     while (pos + FIELD_HEADER_SIZE <= frame_size) {
         uint16_t tag;
@@ -600,6 +602,7 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
             }
         } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
             bb3p_fs_on_stream_field(value, length);
+            streams_changed = true;
         } else if (tag == BB3P_FIELD_TAG_DATETIME) {
             if (length == sizeof(uint32_t)) {
                 uint32_t now;
@@ -619,6 +622,12 @@ void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame
         }
 
         pos += length;
+    }
+
+    // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
+    // frame: the streams armed by this frame start at the following pulse
+    if (streams_changed) {
+        fs_update_rate();
     }
 }
 
