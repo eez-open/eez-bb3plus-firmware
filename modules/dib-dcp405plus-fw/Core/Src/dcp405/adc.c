@@ -12,11 +12,12 @@
 // with the master (spi.c, usb.c) is doing.
 //
 // The frame is read at register level and the CPU doesn't wait while it is on
-// the wire (~4 us, the blocking HAL transfer used before took most of the CPU
+// the wire (~6 us, the blocking HAL transfer used before took most of the CPU
 // at 128 kSPS and left too little for the main loop): on the DRDY falling
 // edge HAL_GPIO_EXTI_Falling_Callback pulls CS low, puts the NULL command
-// frame (adc_frame_bytes zeros, fits in the 16 byte SPI2 TX FIFO) in the FIFO
-// and starts the transfer. The SPI2 end of transfer interrupt
+// frame in the SPI2 TX FIFO (adc_frame_words 24-bit SPI frames, one per ADC
+// word, 12 of the 16 FIFO bytes) and starts the transfer. The SPI2 end of
+// transfer interrupt
 // (adc_spi_irq(), called from SPI2_IRQHandler) takes the received frame from
 // the RX FIFO, raises CS, parses the frame into adc_ring and bumps
 // adc_write_seq. update_measurements() (dcp405.c) only ever reads the latest
@@ -63,8 +64,9 @@ static ADS131_Handle adc = {
     .drdy_pin   = ADC_IRQ_Pin,
 };
 
-// adc.frame_bytes after ADS131_Init (9 with 2 channels)
-static uint32_t adc_frame_bytes;
+// adc.frame_bytes after ADS131_Init in the 24-bit SPI frames (ADC words, 3
+// with 2 channels)
+static uint32_t adc_frame_words;
 
 static ADS131_Frame adc_ring[ADC_RING_SIZE];
 static uint8_t adc_rx_raw[ADS_FRAME_BYTES];
@@ -95,7 +97,14 @@ static void adc_capture_init(void) {
     adc_write_seq = 0;
     adc_capture_busy = false;
 
-    adc_frame_bytes = adc.frame_bytes;
+    adc_frame_words = adc.frame_bytes / ADS_WORD_BYTES;
+
+    // 24-bit SPI frames (ADS131_Init used 8-bit ones): at 12.5 MHz (the
+    // kernel clock / 2, see adc_spi_clock_init) each SPI frame costs a few
+    // more SCLK periods than its bits and each TXDR/RXDR access is slower, 9
+    // byte frames made the transfer close to the 7.8 us between conversions
+    // (DRDY while still on the wire, conversions lost)
+    MODIFY_REG(ADC_SPI->CFG1, SPI_CFG1_DSIZE, SPI_DATASIZE_24BIT);
 
     // the HAL transfers of ADS131_Init leave SPI2 disabled and its interrupts
     // disabled (SPI_CloseTransfer)
@@ -104,7 +113,34 @@ static void adc_capture_init(void) {
     HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
 }
 
+// SPI2 clock: 25 MHz HSE (PER_CK) / 2 = 12.5 MHz, set here (not in CubeMX,
+// where SPI2 is PLL2P / 4 = 18 MHz). SCLK goes to the ADC and DOUT comes back
+// through the isolator (ISO6762F, ~11 ns each way) and the ADC drives DOUT up
+// to 15 ns after the SCLK rising edge, all within the half SCLK period until
+// the MCU samples DOUT on the falling edge: 27.8 ns at 18 MHz was too short,
+// slow 1 -> 0 transitions were sometimes read as 1 (single bit errors, +2^n
+// steps in U and I). 40 ns at 12.5 MHz, the frame (3 x 24 bits, see
+// adc_capture_init) takes ~6 us of the 7.8 us at 128 kSPS.
+static void adc_spi_clock_init(void) {
+    RCC_PeriphCLKInitTypeDef clk = { 0 };
+    clk.PeriphClockSelection = RCC_PERIPHCLK_CKPER | RCC_PERIPHCLK_SPI2;
+    clk.CkperClockSelection = RCC_CLKPSOURCE_HSE;
+    clk.Spi2ClockSelection = RCC_SPI2CLKSOURCE_CLKP;
+    if (HAL_RCCEx_PeriphCLKConfig(&clk) != HAL_OK) {
+        Error_Handler();
+    }
+
+    // the handle is initialized: only the configuration registers are
+    // written (SPI2 disabled)
+    hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
+    if (HAL_SPI_Init(&hspi2) != HAL_OK) {
+        Error_Handler();
+    }
+}
+
 void adc_init(void) {
+    adc_spi_clock_init();
+
     // Keep the DRDY (ADC_IRQ) interrupt disabled while ADS131_Init() brings
     // the ADC up: it does its own blocking, polled SPI2 transfers (including
     // its own wait on DRDY), and the WAKEUP command it sends near the end
@@ -156,7 +192,7 @@ static void adc_store_sample(void) {
 static void adc_spi_stop(void) {
     ADC_SPI->IER = 0;
     for (uint32_t i = 0; i < 16 && (ADC_SPI->SR & SPI_SR_RXP); i++) {
-        (void)*(volatile uint8_t *)&ADC_SPI->RXDR;
+        (void)ADC_SPI->RXDR;
     }
     ADC_SPI->IFCR = ADC_SPI_ALL_FLAGS;
     ADC_SPI->CR1 &= ~SPI_CR1_SPE;
@@ -166,8 +202,12 @@ static void adc_spi_stop(void) {
 
 // The transfer is complete (SPI2 EOT), the whole frame is in the RX FIFO.
 static void adc_capture_finish(void) {
-    for (uint32_t i = 0; i < adc_frame_bytes; i++) {
-        adc_rx_raw[i] = *(volatile uint8_t *)&ADC_SPI->RXDR;
+    // one 24-bit SPI frame (ADC word, MSB first) per 32-bit read
+    for (uint32_t i = 0; i < adc_frame_words; i++) {
+        uint32_t word = ADC_SPI->RXDR;
+        adc_rx_raw[ADS_WORD_BYTES * i] = (uint8_t)(word >> 16);
+        adc_rx_raw[ADS_WORD_BYTES * i + 1] = (uint8_t)(word >> 8);
+        adc_rx_raw[ADS_WORD_BYTES * i + 2] = (uint8_t)word;
     }
 
     adc_spi_stop();
@@ -194,14 +234,14 @@ static void adc_capture_start(void) {
     adc_capture_busy = true;
 
     // SPI2 drives SCK (idle low) once enabled, before CS goes low
-    ADC_SPI->CR2 = adc_frame_bytes; // TSIZE, can be written only while SPI2 is disabled
+    ADC_SPI->CR2 = adc_frame_words; // TSIZE, can be written only while SPI2 is disabled
     ADC_SPI->CR1 |= SPI_CR1_SPE;
 
     ADC_CS_GPIO_Port->BRR = ADC_CS_Pin;
 
-    // NULL command frame
-    for (uint32_t i = 0; i < adc_frame_bytes; i++) {
-        *(volatile uint8_t *)&ADC_SPI->TXDR = 0;
+    // NULL command frame, one 24-bit SPI frame per 32-bit write
+    for (uint32_t i = 0; i < adc_frame_words; i++) {
+        ADC_SPI->TXDR = 0;
     }
 
     ADC_SPI->IER = SPI_IER_EOTIE | SPI_IER_OVRIE | SPI_IER_UDRIE | SPI_IER_MODFIE | SPI_IER_TIFREIE;
