@@ -24,12 +24,14 @@ enum {
 typedef struct {
     bb3p_fs_stream_def_t def;
 
-    // from the last FIELD_STREAM, period_readings 0 - stopped
+    // from the last FIELD_STREAM, period_readings 0 - stopped, period the one
+    // in the readings, requested_period the one asked for
     uint8_t generation;
     uint8_t state;
     bool sync_seen;
     uint32_t period_readings;
     float period;
+    float requested_period;
     // the samples are made from the raw readings
     bool raw;
 
@@ -54,6 +56,7 @@ static uint8_t bb3p_fs_num_streams;
 static const bb3p_fs_raw_t *bb3p_fs_raw;
 static double bb3p_fs_readings_per_second;
 static uint32_t bb3p_fs_window_readings;
+static uint8_t bb3p_fs_one_reading_format;
 
 // end of the last pushed window, the readings taken so far if the module has
 // no raw readings
@@ -82,6 +85,7 @@ void bb3p_fs_init(const bb3p_fs_stream_def_t *defs, uint8_t num_streams, const b
     bb3p_fs_raw = raw;
     bb3p_fs_readings_per_second = readings_per_second;
     bb3p_fs_window_readings = window_readings > 0 ? window_readings : 1;
+    bb3p_fs_one_reading_format = raw ? raw->one_reading_format : BB3P_SAMPLE_FORMAT_INT24;
 
     bb3p_fs_last_end_seq = 0;
     bb3p_fs_sync_link = NULL;
@@ -94,6 +98,38 @@ static uint32_t bb3p_fs_write_seq(void) {
 
 void bb3p_fs_set_readings_per_second(double readings_per_second) {
     bb3p_fs_readings_per_second = readings_per_second;
+}
+
+void bb3p_fs_set_one_reading_format(uint8_t format) {
+    bb3p_fs_one_reading_format = format;
+}
+
+// The period of the stream in the readings at the current rate, from the
+// period asked for: rounded to the readings, the raw streams can be as fast
+// as the readings, the others at least a window.
+static void bb3p_fs_set_period(bb3p_fs_stream_t *stream) {
+    uint32_t min_period_readings = stream->def.kind == BB3P_FS_RAW && bb3p_fs_raw ? 1 : bb3p_fs_window_readings;
+    double period_readings = (double)stream->requested_period * bb3p_fs_readings_per_second + 0.5;
+    if (period_readings < min_period_readings) {
+        period_readings = min_period_readings;
+    } else if (period_readings > (1U << 29)) {
+        period_readings = (1U << 29);
+    }
+    stream->period_readings = (uint32_t)period_readings;
+    stream->period = (float)((double)stream->period_readings / bb3p_fs_readings_per_second);
+    stream->raw = stream->def.kind == BB3P_FS_RAW && stream->period_readings < bb3p_fs_window_readings;
+}
+
+float bb3p_fs_get_min_raw_period(void) {
+    float min_period = 0;
+    for (uint8_t i = 0; i < bb3p_fs_num_streams; i++) {
+        const bb3p_fs_stream_t *stream = &bb3p_fs_streams[i];
+        if (stream->def.kind == BB3P_FS_RAW && stream->state != BB3P_FS_STOPPED && stream->requested_period > 0 &&
+            (min_period == 0 || stream->requested_period < min_period)) {
+            min_period = stream->requested_period;
+        }
+    }
+    return min_period;
 }
 
 static void bb3p_fs_start(bb3p_fs_stream_t *stream, uint32_t seq) {
@@ -200,21 +236,12 @@ void bb3p_fs_on_stream_field(const uint8_t *value, uint32_t length) {
         if (!(period > 0) || !(bb3p_fs_readings_per_second > 0)) {
             stream->period_readings = 0;
             stream->period = 0;
+            stream->requested_period = 0;
             return;
         }
 
-        // rounded to the readings, the raw streams can be as fast as the
-        // readings, the others at least a window
-        uint32_t min_period_readings = stream->def.kind == BB3P_FS_RAW && bb3p_fs_raw ? 1 : bb3p_fs_window_readings;
-        double period_readings = (double)period * bb3p_fs_readings_per_second + 0.5;
-        if (period_readings < min_period_readings) {
-            period_readings = min_period_readings;
-        } else if (period_readings > (1U << 29)) {
-            period_readings = (1U << 29);
-        }
-        stream->period_readings = (uint32_t)period_readings;
-        stream->period = (float)((double)stream->period_readings / bb3p_fs_readings_per_second);
-        stream->raw = stream->def.kind == BB3P_FS_RAW && stream->period_readings < bb3p_fs_window_readings;
+        stream->requested_period = period;
+        bb3p_fs_set_period(stream);
 
         if (flags & BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC) {
             stream->state = BB3P_FS_ARMED;
@@ -244,6 +271,63 @@ void bb3p_fs_on_dib_sync_pulse(uint32_t seq, float fraction) {
     bb3p_fs_pulse_seq = seq;
     bb3p_fs_pulse_fraction = fraction >= 0 && fraction < 1.0f ? fraction : 0;
     bb3p_fs_pulse_pending = true;
+}
+
+void bb3p_fs_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq) {
+    // the positions at the pulse before the change are by the old rate
+    bb3p_fs_handle_pulse();
+
+    if (!(readings_per_second > 0) || !(bb3p_fs_readings_per_second > 0)) {
+        return;
+    }
+    double ratio = readings_per_second / bb3p_fs_readings_per_second;
+    bb3p_fs_readings_per_second = readings_per_second;
+    bb3p_fs_window_readings = window_readings > 0 ? window_readings : 1;
+
+    for (uint8_t i = 0; i < bb3p_fs_num_streams; i++) {
+        bb3p_fs_stream_t *stream = &bb3p_fs_streams[i];
+        if (stream->state == BB3P_FS_STOPPED || stream->period_readings == 0) {
+            continue;
+        }
+
+        uint32_t old_period_readings = stream->period_readings;
+        bool raw = stream->raw;
+        bb3p_fs_set_period(stream);
+        // the windows are expected to be the same time at all the rates, so a
+        // stream stays raw or not anyway, a window or bits stream needs whole
+        // windows
+        stream->raw = raw;
+        if (!raw && stream->period_readings < bb3p_fs_window_readings) {
+            stream->period_readings = bb3p_fs_window_readings;
+            stream->period = (float)((double)stream->period_readings / bb3p_fs_readings_per_second);
+        }
+
+        if (stream->state != BB3P_FS_RUNNING) {
+            // armed, starts with the new period
+            continue;
+        }
+
+        if (raw) {
+            // the samples from seq on are made of the readings at the new
+            // rate, the one in progress is dropped and the ones before that
+            // are not sent yet are lost (bb3p_fs_skip_lost)
+            stream->base_seq += (seq - stream->start_seq) / old_period_readings;
+            stream->start_seq = seq;
+        } else {
+            // the sample in progress continues with its readings at the new
+            // rate, the average so far stays
+            uint32_t readings = (uint32_t)(stream->readings * ratio + 0.5);
+            if (readings >= stream->period_readings) {
+                readings = stream->period_readings - 1;
+            }
+            if (stream->readings > 0) {
+                stream->sum = stream->sum / stream->readings * readings;
+            }
+            stream->readings = readings;
+            stream->start_seq = seq - readings;
+            stream->base_seq = stream->write_seq;
+        }
+    }
 }
 
 // Adds the window of the readings [end_seq - num_readings, end_seq) to the
@@ -332,6 +416,13 @@ static uint8_t *bb3p_fs_put_chunk_header(uint8_t *p, const bb3p_fs_stream_t *str
 // the sequence number jump. Returns true if the samples were skipped.
 static bool bb3p_fs_skip_lost(bb3p_fs_link_t *link, uint8_t i) {
     bb3p_fs_stream_t *stream = &bb3p_fs_streams[i];
+
+    // the samples before the rate change not sent yet (bb3p_fs_change_rate)
+    if ((int32_t)(link->read_seq[i] - stream->base_seq) < 0) {
+        link->read_seq[i] = stream->base_seq;
+        return true;
+    }
+
     uint32_t k = stream->period_readings;
     uint32_t write_seq = bb3p_fs_raw->write_seq();
     uint32_t oldest_seq = bb3p_fs_raw->oldest_seq();
@@ -496,7 +587,7 @@ static uint32_t bb3p_fs_put_raw_samples(bb3p_fs_link_t *link, uint8_t i, uint32_
     }
 
     // the averages of more readings are i24
-    uint8_t format = k == 1 ? bb3p_fs_raw->one_reading_format : BB3P_SAMPLE_FORMAT_INT24;
+    uint8_t format = k == 1 ? bb3p_fs_one_reading_format : BB3P_SAMPLE_FORMAT_INT24;
     uint32_t sample_size = format == BB3P_SAMPLE_FORMAT_INT16 ? 2 : 3;
     uint32_t header_size = BB3P_FS_FIELD_HEADER_SIZE + BB3P_FIELD_SAMPLES_HEADER_SIZE + BB3P_FS_RAW_TRANSFORM_SIZE;
     if (pos + header_size + sample_size > end) {

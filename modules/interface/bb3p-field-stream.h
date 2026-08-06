@@ -35,6 +35,11 @@
     The streams can start at the DIB SYNC pulse that follows the next DIB_SYNC
     field (BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC) and the stream positions
     at each such pulse go to BB3+ (FIELD_SYNC).
+
+    The module can change the reading rate (e.g. the ADC data rate) to what
+    the raw streams need (bb3p_fs_get_min_raw_period): bb3p_fs_change_rate
+    from the first reading at the new rate on. The streams keep their periods
+    in seconds and continue.
 */
 
 #include <stdbool.h>
@@ -113,6 +118,25 @@ void bb3p_fs_init(const bb3p_fs_stream_def_t *defs, uint8_t num_streams, const b
 // The measured rate of the readings, the streams started from now on report
 // their period by it.
 void bb3p_fs_set_readings_per_second(double readings_per_second);
+
+// The shortest period (seconds) BB3+ asked for of the BB3P_FS_RAW streams
+// that are armed or running, 0 if none: the module can choose its reading
+// rate by it.
+float bb3p_fs_get_min_raw_period(void);
+
+// The readings from the reading seq on are at readings_per_second, with
+// window_readings readings in a window (the windows before seq are pushed
+// before this, the last one can be shorter). The armed and running streams
+// keep the periods BB3+ asked for (in the readings at the new rate, so the
+// period they report can change slightly) and continue: the window and bits
+// samples without a step, the raw samples from seq (the one in progress is
+// dropped, the ones not sent yet are lost).
+void bb3p_fs_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq);
+
+// Format of the raw samples of one reading, instead of
+// bb3p_fs_raw_t.one_reading_format, e.g. BB3P_SAMPLE_FORMAT_INT16 while the
+// readings have only 16 bits.
+void bb3p_fs_set_one_reading_format(uint8_t format);
 
 // BB3P_FIELD_TAG_FIELD_STREAM received from BB3+.
 void bb3p_fs_on_stream_field(const uint8_t *value, uint32_t length);
