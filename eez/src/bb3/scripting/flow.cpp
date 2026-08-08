@@ -145,6 +145,8 @@ void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit
 	options.min = min.toFloat();
 	options.max = max.toFloat();
 	options.editValueUnit = unit;
+	options.flags.signButtonEnabled = options.min < 0;
+	options.flags.dotButtonEnabled = true;
 
 	eez::psu::gui::startNumericKeypad(&eez::psu::gui::g_psuAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
 }

@@ -402,6 +402,7 @@ unsigned int getSlotViewConfigurationLayout() {
 }
 
 static bool isSlotViewDisplayModeAllowed(unsigned int layoutIndex, unsigned int displayModeIndex) {
+#if 0
     if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS) {
         return displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC ||
             displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
@@ -415,6 +416,9 @@ static bool isSlotViewDisplayModeAllowed(unsigned int layoutIndex, unsigned int 
 
     // SLOT_VIEW_CONFIGURATION_LAYOUT_MAX
     return displayModeIndex != SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
+#else
+    return true;
+#endif
 }
 
 void setSlotViewConfigurationLayout(unsigned int layoutIndex) {

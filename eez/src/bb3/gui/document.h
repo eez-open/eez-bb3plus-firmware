@@ -1199,7 +1199,9 @@ enum StylesEnum {
     STYLE_ID_YT_GRAPH_U_DEFAULT_LABEL = 73,
     STYLE_ID_YT_GRAPH_I_DEFAULT_LABEL = 74,
     STYLE_ID_MAX_CURRENT_LIMIT_CAUSE = 75,
-    STYLE_ID_ICON_AND_TEXT_S = 76
+    STYLE_ID_ICON_AND_TEXT_S = 76,
+    STYLE_ID_YT_GRAPH = 77,
+    STYLE_ID_BUTTON_S_DISABLED = 78
 };
 
 enum ThemesEnum {
@@ -1505,7 +1507,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[290854];
+extern const uint8_t assets[290856];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2711,7 +2713,9 @@ enum StylesEnum {
     STYLE_ID_YT_GRAPH_U_DEFAULT_LABEL = 73,
     STYLE_ID_YT_GRAPH_I_DEFAULT_LABEL = 74,
     STYLE_ID_MAX_CURRENT_LIMIT_CAUSE = 75,
-    STYLE_ID_ICON_AND_TEXT_S = 76
+    STYLE_ID_ICON_AND_TEXT_S = 76,
+    STYLE_ID_YT_GRAPH = 77,
+    STYLE_ID_BUTTON_S_DISABLED = 78
 };
 
 enum ThemesEnum {
@@ -3028,7 +3032,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[320029];
+extern const uint8_t assets[320033];
 
 #endif
 

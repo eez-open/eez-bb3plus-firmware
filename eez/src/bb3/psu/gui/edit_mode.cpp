@@ -327,6 +327,7 @@ void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allo
     options.flags.dotButtonEnabled = true;
 
     g_numericKeypad.init(&g_psuAppContext, 0, editValue, options, onKeypadOk, 0, 0);
+    g_numericKeypad.m_editMode = true;
 }
 
 } // namespace edit_mode_keypad

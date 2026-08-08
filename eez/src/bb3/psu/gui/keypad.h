@@ -40,6 +40,13 @@ public:
 
 	float getPrecision() override;
 
+	// numeric_keypad page header
+	void getInfoText(char *text, int count);
+
+	// started by the edit mode (edit_mode_keypad::enter): the keypad shows the
+	// edit value (it follows the encoder) and its info text
+	bool m_editMode = false;
+
 private:
 	bool getText(char *text, size_t count) override;
 	void showLessThanMinErrorMessage() override;

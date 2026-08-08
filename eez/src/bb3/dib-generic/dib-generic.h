@@ -187,7 +187,26 @@ public:
     // *RST, BB3P_FIELD_TAG_RESET is sent to the module
     void resetConfiguration() override;
 
-    // profile: label, color and the persistent custom fields (D7)
+    // Persistent global variables of the module flows (not the DIB fields)
+    // stored in the profile: the integer and float variables and the
+    // position of the struct:$ScrollbarState variables. Collected in boot(),
+    // before the flows start: the variables are assigned in place (external
+    // assets), so the first assignment clears VALUE_OPTIONS_PERSISTENT.
+    struct ProfileVariable {
+        // index in assets->flowDefinition->globalVariables
+        uint16_t globalVariableIndex;
+        // PROFILE_VARIABLE_TYPE_...
+        uint8_t type;
+    };
+    ProfileVariable *profileVariables = nullptr;
+    unsigned numProfileVariables = 0;
+    void initProfileVariables();
+    const char *getProfileVariableName(int profileVariableIndex, char *name, size_t nameSize);
+    uint32_t getProfileVariableValue(int profileVariableIndex);
+    void setProfileVariableValue(int profileVariableIndex, uint32_t value);
+
+    // profile: label, color, the persistent custom fields (D7) and the
+    // persistent global variables
     void resetProfileToDefaults(uint8_t *buffer) override;
     void getProfileParameters(uint8_t *buffer) override;
     void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) override;

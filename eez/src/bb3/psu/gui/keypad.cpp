@@ -57,11 +57,32 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 ////////////////////////////////////////////////////////////////////////////////
 
 bool NumericKeypad::getText(char *text, size_t count) {
-	if (m_state == START && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+	if (m_state == START && m_editMode && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
 		edit_mode::getCurrentValue().toText(text, (int)count);
 		return false;
 	}
 	return eez::gui::NumericKeypad::getText(text, count);
+}
+
+// The label and the range of a keypad started with a label (e.g. ShowKeypad in
+// a flow, DISP:INPUT?), otherwise the info text of the edited value.
+void NumericKeypad::getInfoText(char *text, int count) {
+	if (m_editMode || !*m_label) {
+		edit_mode::getInfoText(text, count);
+		return;
+	}
+
+	stringCopy(text, count, m_label);
+
+	if (!isnan(m_options.min) && !isnan(m_options.max)) {
+		Value minValue = m_startValue.isFloat() ? MakeValue(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
+		Value maxValue = m_startValue.isFloat() ? MakeValue(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
+		stringAppendString(text, count, " [");
+		minValue.toText(text + strlen(text), count - (int)strlen(text));
+		stringAppendString(text, count, " - ");
+		maxValue.toText(text + strlen(text), count - (int)strlen(text));
+		stringAppendString(text, count, "]");
+	}
 }
 
 void NumericKeypad::showLessThanMinErrorMessage() {
@@ -128,6 +149,7 @@ NumericKeypad *startNumericKeypad(
 	void(*cancel)()
 ) {
 	g_numericKeypad.init(appContext, label, value, options, okFloat, okUint32, cancel);
+	g_numericKeypad.m_editMode = false;
 	appContext->pushPage(options.pageId, &g_numericKeypad);
 	return &g_numericKeypad;
 }

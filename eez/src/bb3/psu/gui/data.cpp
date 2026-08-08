@@ -864,7 +864,7 @@ bool compare_EDIT_INFO_value(const Value &a, const Value &b) {
 }
 
 void EDIT_INFO_value_to_text(const Value &value, char *text, int count) {
-    edit_mode::getInfoText(text, count);
+    g_numericKeypad.getInfoText(text, count);
 }
 
 const char *EDIT_INFO_value_type_name(const Value &value) {

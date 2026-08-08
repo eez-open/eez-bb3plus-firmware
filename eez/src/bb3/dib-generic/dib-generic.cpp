@@ -21,6 +21,7 @@
 
 #include <eez/conf-internal.h>
 #include <eez/flow/flow.h>
+#include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/assets.h>
 
@@ -227,6 +228,8 @@ void GenericModule::boot() {
         assets->reserved = slotIndex;
 
         registerScpiCommands();
+
+        initProfileVariables();
 
         eez::flow::start(assets);
     }
@@ -568,7 +571,8 @@ static void sendRequestedDibSync() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Profile (D7): label, color and the persistent custom fields
+// Profile (D7): label, color, the persistent custom fields and the persistent
+// global variables of the module flows
 
 static const int MAX_PROFILE_POWER_CHANNELS = 2;
 // labels of the non-power channels and of the pins of the digital channels
@@ -584,8 +588,144 @@ struct GenericModuleProfileLabels {
 
 struct GenericModuleProfileParameters : public Module::ProfileParameters, public GenericModuleProfileLabels {
     uint8_t numFields;
+    uint8_t numVariables;
+    // numFields persistent custom fields, then numVariables persistent global
+    // variables (GenericModule::profileVariables)
     uint32_t fieldValues[(MAX_SLOT_PARAMETERS_SIZE - sizeof(Module::ProfileParameters) - sizeof(GenericModuleProfileLabels) - 8) / 4];
 };
+
+enum {
+    PROFILE_VARIABLE_TYPE_INTEGER,
+    PROFILE_VARIABLE_TYPE_FLOAT,
+    // only the position field of struct:$ScrollbarState
+    PROFILE_VARIABLE_TYPE_SCROLLBAR_POSITION
+};
+
+static const size_t PROFILE_PROPERTY_NAME_MAX_LENGTH = 100;
+
+static bool isProfileField(DibCustomFieldsMetadata *customField) {
+    return (customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size == sizeof(uint32_t);
+}
+
+static bool isScrollbarState(const Value &value) {
+    if (!value.isArray()) {
+        return false;
+    }
+    auto array = value.getArray();
+    return array->arrayType == flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE &&
+        array->arraySize == flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_NUM_FIELDS;
+}
+
+void GenericModule::initProfileVariables() {
+    if (!assets->flowDefinition) {
+        return;
+    }
+
+    auto &globalVariables = assets->flowDefinition->globalVariables;
+    if (globalVariables.count == 0) {
+        return;
+    }
+
+    profileVariables = (ProfileVariable *)alloc(globalVariables.count * sizeof(ProfileVariable), 0x6f2a91c3);
+    if (!profileVariables) {
+        return;
+    }
+
+    for (uint32_t i = 0; i < globalVariables.count; i++) {
+        Value *value = globalVariables[i];
+        if (!(value->options & VALUE_OPTIONS_PERSISTENT)) {
+            continue;
+        }
+
+        uint8_t type;
+        if (value->type == VALUE_TYPE_INT32) {
+            type = PROFILE_VARIABLE_TYPE_INTEGER;
+        } else if (value->type == VALUE_TYPE_FLOAT) {
+            type = PROFILE_VARIABLE_TYPE_FLOAT;
+        } else if (isScrollbarState(*value)) {
+            type = PROFILE_VARIABLE_TYPE_SCROLLBAR_POSITION;
+        } else {
+            continue;
+        }
+
+        profileVariables[numProfileVariables].globalVariableIndex = (uint16_t)i;
+        profileVariables[numProfileVariables].type = type;
+
+        char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
+        printf("Persistent variable: %s\n", getProfileVariableName(numProfileVariables, name, sizeof(name)));
+
+        numProfileVariables++;
+    }
+}
+
+// the variable name in the profile file, for the scrollbar state
+// "<variable>.position"
+const char *GenericModule::getProfileVariableName(int profileVariableIndex, char *name, size_t nameSize) {
+    auto &profileVariable = profileVariables[profileVariableIndex];
+    const char *variableName = profileVariable.globalVariableIndex < assets->variableNames.count ?
+        assets->variableNames[profileVariable.globalVariableIndex] : nullptr;
+    if (!variableName) {
+        snprintf(name, nameSize, "variable%d", (int)profileVariable.globalVariableIndex + 1);
+    } else if (profileVariable.type == PROFILE_VARIABLE_TYPE_SCROLLBAR_POSITION) {
+        snprintf(name, nameSize, "%s.position", variableName);
+    } else {
+        snprintf(name, nameSize, "%s", variableName);
+    }
+    return name;
+}
+
+uint32_t GenericModule::getProfileVariableValue(int profileVariableIndex) {
+    auto &profileVariable = profileVariables[profileVariableIndex];
+    const Value &value = *assets->flowDefinition->globalVariables[profileVariable.globalVariableIndex];
+
+    uint32_t raw = 0;
+    if (profileVariable.type == PROFILE_VARIABLE_TYPE_FLOAT) {
+        float floatValue = value.toFloat();
+        memcpy(&raw, &floatValue, sizeof(raw));
+    } else {
+        int32_t intValue = 0;
+        if (profileVariable.type == PROFILE_VARIABLE_TYPE_INTEGER) {
+            intValue = value.toInt32();
+        } else if (isScrollbarState(value)) {
+            intValue = value.getArray()->values[flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION].getInt();
+        }
+        memcpy(&raw, &intValue, sizeof(raw));
+    }
+    return raw;
+}
+
+// Called from the PSU thread while the module flows run in the GUI thread: the
+// values are plain integers and floats, the scrollbar position is changed in
+// place (as DATA_OPERATION_YT_DATA_SET_POSITION does).
+void GenericModule::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
+    auto &profileVariable = profileVariables[profileVariableIndex];
+    Value &value = *assets->flowDefinition->globalVariables[profileVariable.globalVariableIndex];
+
+    if (profileVariable.type == PROFILE_VARIABLE_TYPE_FLOAT) {
+        float floatValue;
+        memcpy(&floatValue, &raw, sizeof(floatValue));
+        value = Value(floatValue, VALUE_TYPE_FLOAT);
+        return;
+    }
+
+    int32_t intValue;
+    memcpy(&intValue, &raw, sizeof(intValue));
+
+    if (profileVariable.type == PROFILE_VARIABLE_TYPE_INTEGER) {
+        value = Value((int)intValue, VALUE_TYPE_INT32);
+    } else if (isScrollbarState(value)) {
+        auto array = value.getArray();
+        int numItems = array->values[flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_NUM_ITEMS].getInt();
+        int itemsPerPage = array->values[flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_ITEMS_PER_PAGE].getInt();
+        if (intValue > numItems - itemsPerPage) {
+            intValue = numItems - itemsPerPage;
+        }
+        if (intValue < 0) {
+            intValue = 0;
+        }
+        array->values[flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION] = Value((int)intValue, VALUE_TYPE_INT32);
+    }
+}
 
 // Labels of the channels (by the profile index) in the profile: the non-power
 // channels in order, the pins of the digital channels in order.
@@ -618,12 +758,14 @@ void GenericModule::resetProfileToDefaults(uint8_t *buffer) {
     auto parameters = (GenericModuleProfileParameters *)buffer;
     memset((GenericModuleProfileLabels *)parameters, 0, sizeof(GenericModuleProfileLabels));
     parameters->numFields = 0;
+    parameters->numVariables = 0;
 }
 
 void GenericModule::getProfileParameters(uint8_t *buffer) {
     Module::getProfileParameters(buffer);
     auto parameters = (GenericModuleProfileParameters *)buffer;
     parameters->numFields = 0;
+    parameters->numVariables = 0;
 
     memset((GenericModuleProfileLabels *)parameters, 0, sizeof(GenericModuleProfileLabels));
     forEachProfileLabel(channels, numChannels, [&](char *label, int index, bool isPin) {
@@ -644,12 +786,18 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    std::lock_guard<std::mutex> lock(customFieldsMutex);
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if ((customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size == sizeof(uint32_t) && parameters->numFields < MAX_PROFILE_FIELDS) {
-            memcpy(&parameters->fieldValues[parameters->numFields++], customFields + customField->offset, sizeof(uint32_t));
+    {
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
+            DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+            if (isProfileField(customField) && parameters->numFields < MAX_PROFILE_FIELDS) {
+                memcpy(&parameters->fieldValues[parameters->numFields++], customFields + customField->offset, sizeof(uint32_t));
+            }
         }
+    }
+
+    for (unsigned i = 0; i < numProfileVariables && parameters->numFields + parameters->numVariables < MAX_PROFILE_FIELDS; i++) {
+        parameters->fieldValues[parameters->numFields + parameters->numVariables++] = getProfileVariableValue(i);
     }
 }
 
@@ -677,12 +825,16 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
         label[CHANNEL_LABEL_MAX_LENGTH] = 0;
     });
 
+    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
+        setProfileVariableValue(i, parameters->fieldValues[parameters->numFields + i]);
+    }
+
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     std::lock_guard<std::mutex> lock(customFieldsMutex);
     int profileFieldIndex = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if ((customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size == sizeof(uint32_t)) {
+        if (isProfileField(customField)) {
             memcpy(customFields + customField->offset, &parameters->fieldValues[profileFieldIndex++], sizeof(uint32_t));
             customFieldsDirty[fieldIndex] = true;
         }
@@ -741,7 +893,7 @@ bool GenericModule::writeProfileProperties(psu::profile::WriteContext &ctx, cons
     int profileFieldIndex = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if ((customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size == sizeof(uint32_t)) {
+        if (isProfileField(customField)) {
             uint32_t raw = parameters->fieldValues[profileFieldIndex++];
             const char *name = (const char *)customField->name;
             if (customField->valueType == VALUE_TYPE_FLOAT) {
@@ -753,6 +905,21 @@ bool GenericModule::writeProfileProperties(psu::profile::WriteContext &ctx, cons
                 memcpy(&value, &raw, sizeof(value));
                 WRITE_PROPERTY(name, value);
             }
+        }
+    }
+
+    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
+        uint32_t raw = parameters->fieldValues[parameters->numFields + i];
+        char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
+        getProfileVariableName(i, name, sizeof(name));
+        if (profileVariables[i].type == PROFILE_VARIABLE_TYPE_FLOAT) {
+            float value;
+            memcpy(&value, &raw, sizeof(value));
+            WRITE_PROPERTY(name, value);
+        } else {
+            int value;
+            memcpy(&value, &raw, sizeof(value));
+            WRITE_PROPERTY(name, value);
         }
     }
 
@@ -798,19 +965,35 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
         return false;
     }
 
-    // the fields not in the file get the current value
+    // The fields and the variables not in the file get the current value. All
+    // the fields are added first, the variables are stored after them.
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    int profileFieldIndex = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < MAX_PROFILE_FIELDS; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if (!(customField->flags & DIB_FIELD_FLAG_PERSISTENT) || customField->size != sizeof(uint32_t)) {
-            continue;
+    {
+        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        int profileFieldIndex = 0;
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < MAX_PROFILE_FIELDS; fieldIndex++) {
+            DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+            if (!isProfileField(customField)) {
+                continue;
+            }
+            if (profileFieldIndex >= parameters->numFields) {
+                memcpy(&parameters->fieldValues[profileFieldIndex], customFields + customField->offset, sizeof(uint32_t));
+                parameters->numFields = profileFieldIndex + 1;
+            }
+            profileFieldIndex++;
         }
+    }
 
-        if (profileFieldIndex >= parameters->numFields) {
-            std::lock_guard<std::mutex> lock(customFieldsMutex);
-            memcpy(&parameters->fieldValues[profileFieldIndex], customFields + customField->offset, sizeof(uint32_t));
-            parameters->numFields = profileFieldIndex + 1;
+    for (unsigned i = parameters->numVariables; i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
+        parameters->fieldValues[parameters->numFields + i] = getProfileVariableValue(i);
+        parameters->numVariables = i + 1;
+    }
+
+    int profileFieldIndex = 0;
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
+        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        if (!isProfileField(customField)) {
+            continue;
         }
 
         const char *name = (const char *)customField->name;
@@ -829,6 +1012,25 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
         }
 
         profileFieldIndex++;
+    }
+
+    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables; i++) {
+        char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
+        getProfileVariableName(i, name, sizeof(name));
+        uint32_t *raw = &parameters->fieldValues[parameters->numFields + i];
+        if (profileVariables[i].type == PROFILE_VARIABLE_TYPE_FLOAT) {
+            float value;
+            if (ctx.property(name, value)) {
+                memcpy(raw, &value, sizeof(value));
+                return true;
+            }
+        } else {
+            int value;
+            if (ctx.property(name, value)) {
+                memcpy(raw, &value, sizeof(value));
+                return true;
+            }
+        }
     }
 
     return false;
