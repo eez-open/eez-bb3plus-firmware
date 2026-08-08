@@ -49,6 +49,7 @@ typedef enum {
     AOUT_FIELD_VOLTAGE,
     AOUT_FIELD_CURRENT,
     AOUT_FIELD_OUTPUT_ENABLED,
+    AOUT_FIELD_OUTPUT_RANGE,
     AOUT_FIELD_U_MIN,
     AOUT_FIELD_U_MAX,
     AOUT_FIELD_I_MIN,
@@ -64,12 +65,18 @@ typedef struct {
     uint8_t field; // aout_field_t
 } aout_field_info_t;
 
+// AOUT_FIELD_OUTPUT_RANGE: the mode, the range and the output enabled of
+// AOUT1/2 in one field (the option of the GUI dropdown), 0 .. 3 voltage
+// ranges, 4 .. 6 current ranges, AOUT_OUTPUT_RANGE_OFF output disabled
+#define AOUT_OUTPUT_RANGE_OFF (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
+
 #define AOUT7760_FIELDS(n, aout) \
     { TAG(AOUT##n##_MODE), aout, AOUT_FIELD_MODE }, \
     { TAG(AOUT##n##_VOLTAGE_RANGE), aout, AOUT_FIELD_VOLTAGE_RANGE }, \
     { TAG(AOUT##n##_CURRENT_RANGE), aout, AOUT_FIELD_CURRENT_RANGE }, \
     { TAG(AOUT##n##_CURRENT), aout, AOUT_FIELD_CURRENT }, \
     { TAG(AOUT##n##_OUTPUT_ENABLED), aout, AOUT_FIELD_OUTPUT_ENABLED }, \
+    { TAG(AOUT##n##_OUTPUT_RANGE), aout, AOUT_FIELD_OUTPUT_RANGE }, \
     { TAG(AOUT##n##_I_MIN), aout, AOUT_FIELD_I_MIN }, \
     { TAG(AOUT##n##_I_MAX), aout, AOUT_FIELD_I_MAX }
 
@@ -116,9 +123,11 @@ static void set_ioexp1_output(uint8_t output, bool on) {
     }
 }
 
-// AIN range as in the fields: 0 .. number of ranges - 1, AIN_RANGE_AUTO
+// AIN range as in the fields (and SCPI): 0 auto range, 1 .. number of ranges,
+// so the GUI can use the field as the index of the selected option
 static uint8_t get_ain_range_setting(uint8_t ain) {
-    return ain_is_auto_range(ain) ? AIN_RANGE_AUTO : ain_get_range(ain);
+    uint8_t range = ain_get_range(ain);
+    return ain_is_auto_range(ain) || range == AIN_RANGE_NOT_SET ? 0 : range + 1;
 }
 
 static void on_func_field(uint16_t tag, int32_t i, float f) {
@@ -165,6 +174,15 @@ static void on_func_field(uint16_t tag, int32_t i, float f) {
     }
 }
 
+static int32_t get_aout_output_range(uint8_t aout) {
+    if (!aout_is_output_enabled(aout)) {
+        return AOUT_OUTPUT_RANGE_OFF;
+    }
+    return aout_get_mode(aout) == AOUT_MODE_VOLTAGE ?
+        aout_get_voltage_range(aout) :
+        AOUT_NUM_VOLTAGE_RANGES + aout_get_current_range(aout);
+}
+
 static void on_aout_field(const aout_field_info_t *info, int32_t i, float f) {
     uint8_t aout = info->aout;
     float min, max;
@@ -206,6 +224,20 @@ static void on_aout_field(const aout_field_info_t *info, int32_t i, float f) {
             aout_set_output_enabled(aout, i != 0);
         }
         break;
+    case AOUT_FIELD_OUTPUT_RANGE:
+        // as the separate fields, in their order: mode, range, output enabled
+        if (i >= 0 && i <= AOUT_OUTPUT_RANGE_OFF && i != get_aout_output_range(aout)) {
+            aout_field_info_t field = { info->tag, aout, AOUT_FIELD_MODE };
+            if (i < AOUT_OUTPUT_RANGE_OFF) {
+                bool voltage = i < AOUT_NUM_VOLTAGE_RANGES;
+                on_aout_field(&field, voltage ? AOUT_MODE_VOLTAGE : AOUT_MODE_CURRENT, 0);
+                field.field = voltage ? AOUT_FIELD_VOLTAGE_RANGE : AOUT_FIELD_CURRENT_RANGE;
+                on_aout_field(&field, voltage ? i : i - AOUT_NUM_VOLTAGE_RANGES, 0);
+            }
+            field.field = AOUT_FIELD_OUTPUT_ENABLED;
+            on_aout_field(&field, i != AOUT_OUTPUT_RANGE_OFF, 0);
+        }
+        break;
     }
 }
 
@@ -222,8 +254,8 @@ static void on_custom_field(uint16_t tag, int32_t i, float f) {
         uint8_t ain = (uint8_t)((tag - TAG(AIN1)) / AIN_FIELDS);
         uint16_t ain_tag = tag - ain * AIN_FIELDS;
         if (ain_tag == TAG(AIN1_RANGE)) {
-            if ((i == AIN_RANGE_AUTO || (i >= 0 && i < ain_get_num_ranges(ain))) && i != get_ain_range_setting(ain)) {
-                ain_set_range(ain, (uint8_t)i);
+            if (i >= 0 && i <= ain_get_num_ranges(ain) && i != get_ain_range_setting(ain)) {
+                ain_set_range(ain, i == 0 ? AIN_RANGE_AUTO : (uint8_t)(i - 1));
             }
         } else if (ain_tag == TAG(AIN1_NPLC)) {
             if (f >= 0 && f <= AIN_NPLC_MAX && fabsf(f - ain_get_nplc(ain)) > 1E-6f) {
@@ -354,6 +386,7 @@ static float aout_field_value(const aout_field_info_t *info, bool *is_float, int
     case AOUT_FIELD_VOLTAGE_RANGE: *is_float = false; *i = aout_get_voltage_range(aout); return 0;
     case AOUT_FIELD_CURRENT_RANGE: *is_float = false; *i = aout_get_current_range(aout); return 0;
     case AOUT_FIELD_OUTPUT_ENABLED: *is_float = false; *i = aout_is_output_enabled(aout); return 0;
+    case AOUT_FIELD_OUTPUT_RANGE: *is_float = false; *i = get_aout_output_range(aout); return 0;
     case AOUT_FIELD_VOLTAGE: return aout_reported_value(aout, AOUT_MODE_VOLTAGE);
     case AOUT_FIELD_CURRENT: return aout_reported_value(aout, AOUT_MODE_CURRENT);
     case AOUT_FIELD_U_MIN: aout_get_voltage_limits(aout, &min, &max); return min;
