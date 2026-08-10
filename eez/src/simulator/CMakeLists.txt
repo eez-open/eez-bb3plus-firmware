@@ -60,8 +60,6 @@ include_directories(
     ../eez-framework/src/eez/libs/agg
     ../eez-framework/src/eez/libs/libscpi/inc
     ../eez-framework/src/eez/platform/simulator
-    ../micropython
-    ../micropython/ports/bb3
     ../bb3/libs/mqtt
     ../../../bb3-plus-dib-interface
 )
@@ -80,21 +78,6 @@ file(GLOB_RECURSE src_eez
     ../bb3/*.c
     ../eez-framework/src/eez/*.cpp
     ../eez-framework/src/eez/*.c
-
-    # MicroPython files
-    ../micropython/extmod/virtpin.c
-    ../micropython/extmod/utime_mphal.c
-
-    ../micropython/ports/bb3/main.c
-    ../micropython/ports/bb3/gccollect.cpp
-    ../micropython/ports/bb3/mphalport.cpp
-
-    ../micropython/ports/bb3/mod/eez/modeez_table.c
-    ../micropython/ports/bb3/mod/eez/modeez.cpp
-    ../micropython/ports/bb3/mod/utime/modutime.c
-
-    ../micropython/py/*.c
-
 )
 file(GLOB_RECURSE header_eez
     ../eez-framework/src/eez/*.h

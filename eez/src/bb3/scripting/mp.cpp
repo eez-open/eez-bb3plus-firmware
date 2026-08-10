@@ -37,12 +37,12 @@
 #pragma warning( disable : 4200)
 #endif
 
-extern "C" {
-#include "py/compile.h"
-#include "py/runtime.h"
-#include "py/gc.h"
-#include "py/stackctrl.h"
-}
+// extern "C" {
+// #include "py/compile.h"
+// #include "py/runtime.h"
+// #include "py/gc.h"
+// #include "py/stackctrl.h"
+// }
 
 #ifdef _MSC_VER
 #pragma warning( pop )
@@ -64,30 +64,30 @@ void startMpScript() {
 
 	// this version reinitialise MP every time
 
-	volatile char dummy;
-	mp_stack_set_top((void *)&dummy);
-	gc_init(g_mpGCMemory, g_mpGCMemory + MP_GC_MEMORY_SIZE);
-	mp_init();
+	// volatile char dummy;
+	// mp_stack_set_top((void *)&dummy);
+	// gc_init(g_mpGCMemory, g_mpGCMemory + MP_GC_MEMORY_SIZE);
+	// mp_init();
 
 	bool wasException = false;
 
-	nlr_buf_t nlr;
-	if (nlr_push(&nlr) == 0) {
-		mp_lexer_t *lex = mp_lexer_new_from_str_len(MP_QSTR__lt_stdin_gt_, g_scriptSource, g_scriptSourceLength, 0);
-		qstr source_name = lex->source_name;
-		mp_parse_tree_t parse_tree = mp_parse(lex, MP_PARSE_FILE_INPUT);
-		mp_obj_t module_fun = mp_compile(&parse_tree, source_name/*, MP_EMIT_OPT_NONE*/, true);
-		mp_call_function_0(module_fun);
-		nlr_pop();
-	} else {
-		// uncaught exception
-		mp_obj_print_exception(&mp_plat_print, (mp_obj_t)nlr.ret_val);
-		onUncaughtScriptExceptionHook();
-		wasException = true;
-	}
+	// nlr_buf_t nlr;
+	// if (nlr_push(&nlr) == 0) {
+	// 	mp_lexer_t *lex = mp_lexer_new_from_str_len(MP_QSTR__lt_stdin_gt_, g_scriptSource, g_scriptSourceLength, 0);
+	// 	qstr source_name = lex->source_name;
+	// 	mp_parse_tree_t parse_tree = mp_parse(lex, MP_PARSE_FILE_INPUT);
+	// 	mp_obj_t module_fun = mp_compile(&parse_tree, source_name/*, MP_EMIT_OPT_NONE*/, true);
+	// 	mp_call_function_0(module_fun);
+	// 	nlr_pop();
+	// } else {
+	// 	// uncaught exception
+	// 	mp_obj_print_exception(&mp_plat_print, (mp_obj_t)nlr.ret_val);
+	// 	onUncaughtScriptExceptionHook();
+	// 	wasException = true;
+	// }
 
-	gc_sweep_all();
-	mp_deinit();
+	// gc_sweep_all();
+	// mp_deinit();
 
     afterScriptCleanup(wasException);
 
@@ -109,7 +109,7 @@ bool executeScpiFromMP(const char *commandOrQueryText, const char **resultText, 
 		if (!waitScpiResult()) {
 			static char g_scpiError[48];
 			snprintf(g_scpiError, sizeof(g_scpiError), "SCPI timeout");
-			mp_raise_ValueError(g_scpiError);
+			//mp_raise_ValueError(g_scpiError);
 		}
 	} else {
 		executeScpi(commandOrQueryText, false);
@@ -119,7 +119,7 @@ bool executeScpiFromMP(const char *commandOrQueryText, const char **resultText, 
 	if (!getLatestScpiResult(resultText, resultTextLen, &err)) {
 		static char g_scpiError[48];
 		snprintf(g_scpiError, sizeof(g_scpiError), "SCPI error %d, \"%s\"", err, SCPI_ErrorTranslate(err));
-		mp_raise_ValueError(g_scpiError);
+		//mp_raise_ValueError(g_scpiError);
 	}
 
 	return true;
@@ -139,7 +139,7 @@ bool loadMpScript(int *err) {
 		goto ErrorNoClose;
 	}
 
-	fileSize = file.size();
+	fileSize = (uint32_t)file.size();
 
 	g_scriptSource = (char *)alloc(fileSize, 0x186d4c0e);
 	if (!g_scriptSource) {
@@ -151,7 +151,7 @@ bool loadMpScript(int *err) {
 		goto Error;
 	}
 
-	bytesRead = file.read(g_scriptSource, fileSize);
+	bytesRead = (uint32_t)file.read(g_scriptSource, fileSize);
 
 	file.close();
 

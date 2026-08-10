@@ -42,8 +42,6 @@ include_directories(
 )
 
 include_directories(SYSTEM
-    ../micropython
-    ../micropython/ports/bb3
 )
 
 set(src_files)
@@ -81,27 +79,11 @@ file(GLOB_RECURSE src_eez
     ../eez-framework/src/eez/*.c
 )
 
-file(GLOB_RECURSE src_micropython
-    ../micropython/extmod/virtpin.c
-    ../micropython/extmod/utime_mphal.c
-
-    ../micropython/ports/bb3/main.c
-    ../micropython/ports/bb3/gccollect.cpp
-    ../micropython/ports/bb3/mphalport.cpp
-
-    ../micropython/ports/bb3/mod/eez/modeez_table.c
-    ../micropython/ports/bb3/mod/eez/modeez.cpp
-    ../micropython/ports/bb3/mod/utime/modutime.c
-
-    ../micropython/py/*.c
-)
-set_source_files_properties(${src_micropython} PROPERTIES COMPILE_FLAGS "-w")
-
 file(GLOB_RECURSE header_eez
     ../eez-framework/src/eez/*.h
 )
 
-list (APPEND src_files ${src_eez} ${src_micropython})
+list (APPEND src_files ${src_eez})
 list (APPEND src_files
     ./layer_shell_display.cpp
     ./sysmcu.cpp
