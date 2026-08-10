@@ -19,6 +19,8 @@
 #pragma once
 
 #include <atomic>
+#include <map>
+#include <vector>
 
 #include <eez/core/assets.h>
 
@@ -78,6 +80,11 @@ struct DibComm {
     // set while the received frame in rxFrame is handled
     bool handlingRxFrame = false;
 
+    // debug_log::LEVEL_DIB: last received value of each field (key is the
+    // tag and the channel index), a received field is logged only when its
+    // value changes
+    std::map<uint32_t, std::vector<uint8_t>> debugLogRxFields;
+
     void init(GenericModule *module_, DibBridge *bridge_, void *bridgeContext_);
     void queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength);
     void closeFrame();
@@ -96,6 +103,13 @@ struct DibComm {
     void updateRxRates();
     void onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength);
     Assets *readAssets();
+
+    // debug log
+    void reportError(const char *severity, const char *format, ...);
+    void logComm(int level, const char *severity, const char *format, ...);
+    void logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength);
+    void logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength);
+    void logFrame(bool tx, const uint8_t *frame, uint32_t length);
 };
 
 } // namespace dib_generic

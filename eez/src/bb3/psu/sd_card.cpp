@@ -1071,6 +1071,12 @@ static bool prepareCard() {
         }
     }
 
+    if (!exists(DEBUG_LOGS_DIR, &err)) {
+        if (!makeDir(DEBUG_LOGS_DIR, &err)) {
+            return false;
+        }
+    }
+
     return true;
 }
 

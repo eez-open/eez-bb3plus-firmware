@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <bb3/psu/gui/psu.h>
+#include <bb3/debug_log.h>
 
 #include <eez/fs/fs.h>
 
@@ -59,7 +60,7 @@ static uint8_t *g_mpGCMemory;
 void startMpScript() {
 	char scriptName[64];
 	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
-	InfoTrace("Script started: %s\n", scriptName);
+	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script started: %s", scriptName);
 
 	// this version reinitialise MP every time
 
@@ -92,11 +93,11 @@ void startMpScript() {
 
 	setStateIdle();
 
-	InfoTrace("Script ended: %s\n", scriptName);
+	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script ended: %s", scriptName);
 }
 
 bool executeScpiFromMP(const char *commandOrQueryText, const char **resultText, size_t *resultTextLen) {
-	// DebugTrace("> %s\n", commandOrQueryText);
+	// DebugLog(debug_log::LEVEL_BASIC, "script", "> %s", commandOrQueryText);
 
 	bool executeInLowPriorityThread = true;
 	if (startsWithNoCase(commandOrQueryText, "DISP:INPUT?") || startsWithNoCase(commandOrQueryText, "DISP:DIALOG:ACTION?")) {

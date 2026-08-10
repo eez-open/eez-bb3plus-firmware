@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <eez/core/alloc.h>
+#include <bb3/debug_log.h>
 
 #include <eez/flow/flow.h>
 #include <eez/flow/components.h>
@@ -66,14 +67,7 @@ int SCPI_Error(scpi_t *context, int_fast16_t err) {
     g_lastError = err;
 
     if (err != 0) {
-        DebugTrace("**ERROR");
-
-        char datetime_buffer[32] = { 0 };
-        if (psu::datetime::getDateTimeAsString(datetime_buffer)) {
-            DebugTrace(" [%s]", datetime_buffer);
-        }
-
-        DebugTrace(": %d,\"%s\"\r\n", (int16_t)err, SCPI_ErrorTranslate(err));
+        DebugLogError(debug_log::LEVEL_BASIC, "flow", "SCPI error %d,\"%s\"", (int16_t)err, SCPI_ErrorTranslate(err));
 
         if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
             psu::scpi::onBufferOverrun(*context);
@@ -134,7 +128,7 @@ bool getLatestScpiResult(const char **resultText, size_t *resultTextLen, int *er
 	}
 
 	// if (g_scpiDataLen > 0) {
-	//     DebugTrace("< %s\n", g_scpiData);
+	//     DebugLog(debug_log::LEVEL_BASIC, "flow", "< %s", g_scpiData);
 	// }
 
 	*resultText = g_scpiData;
@@ -188,6 +182,9 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 	uint8_t op;
 	int instructionIndex;
 	char commandOrQueryText[256];
+	// slot of the DIB module whose flow executes the component, -1 if none
+	// (for the debug log)
+	int slotIndex;
 
 	static ScpiComponentExecutionState *g_waitingForScpiResult;
 	static bool g_scpiResultIsReady;
@@ -195,6 +192,7 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 	ScpiComponentExecutionState() {
 		instructionIndex = 0;
 		commandOrQueryText[0] = 0;
+		slotIndex = -1;
 	}
 
 	~ScpiComponentExecutionState() {
@@ -245,11 +243,13 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 		g_scpiDataLen = 0;
 		g_lastError = 0;
 
+		g_scpiPsuContext.debugLogSlotIndex = slotIndex;
 		input(g_scpiContext,
 			(const char*)commandOrQueryText,
 			strlen(commandOrQueryText)
 		);
 		input(g_scpiContext, "\r\n", 2);
+		g_scpiPsuContext.debugLogSlotIndex = -1;
 
 		return SCPI_RESULT_STATUS_READY;
 	}
@@ -267,7 +267,7 @@ void scpiComponentInit() {
 	}
 	g_scpiComponentInitialized = true;
 
-	eez::psu::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1);
+	eez::psu::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "flow");
 
 	ScpiComponentExecutionState::g_waitingForScpiResult = nullptr;
 }
@@ -280,12 +280,14 @@ void executeScpi() {
 	g_scpiDataLen = 0;
 	g_lastError = 0;
 
-	input(g_scpiContext, 
+	g_scpiPsuContext.debugLogSlotIndex = ScpiComponentExecutionState::g_waitingForScpiResult->slotIndex;
+	input(g_scpiContext,
 		(const char *)ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText,
 		strlen(ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText)
 	);
 	input(g_scpiContext, "\r\n", 2);
-	
+	g_scpiPsuContext.debugLogSlotIndex = -1;
+
 	ScpiComponentExecutionState::g_scpiResultIsReady = true;
 }
 
@@ -312,6 +314,12 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 	if (!scpiComponentExecutionState) {
 		scpiComponentExecutionState = ObjectAllocator<ScpiComponentExecutionState>::allocate(0x38e134d2);
 		scpiComponentExecutionState->op = instructions[scpiComponentExecutionState->instructionIndex++];
+		// GenericModule::boot sets reserved of the module assets to the slot
+		// index
+		Assets *assets = flowState->assets;
+		if (assets->external && assets->reserved < NUM_SLOTS) {
+			scpiComponentExecutionState->slotIndex = assets->reserved;
+		}
 
 		flowState->componenentExecutionStates[componentIndex] = scpiComponentExecutionState;
 	}

@@ -126,7 +126,7 @@ void init() {
 }
 
 void initScpi() {
-    scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1);
+    scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "ethernet");
 }
 
 bool test() {
@@ -153,7 +153,7 @@ void onQueueMessage(uint32_t type, uint32_t param) {
         g_testResult = TEST_OK;
 
         eez::mcu::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
-        //DebugTrace("Listening on port %d", (int)persist_conf::devConf.ethernetScpiPort);
+        //DebugLog(debug_log::LEVEL_BASIC, "ethernet", "Listening on port %d", (int)persist_conf::devConf.ethernetScpiPort);
     } else if (type == ETHERNET_CLIENT_CONNECTED) {
         g_isConnected = true;
         initScpi();

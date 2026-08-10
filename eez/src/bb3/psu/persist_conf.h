@@ -182,6 +182,9 @@ struct DeviceConfiguration {
 
     // block 10
     uint8_t slotEnabledBits;
+
+    // block 11
+    uint8_t debugLogLevel; // debug_log::LEVEL_...
 };
 
 extern const DeviceConfiguration &devConf;
@@ -319,6 +322,8 @@ void setUserSwitchAction(UserSwitchAction userSwitchAction);
 void setSortFilesOption(SortFilesOption sortFilesOption);
 
 void setEventQueueFilter(int eventQueueFilter);
+
+void setDebugLogLevel(uint8_t debugLogLevel);
 
 void setIsInhibitedByUser(int isInhibitedByUser);
 

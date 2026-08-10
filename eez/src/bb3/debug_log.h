@@ -1,0 +1,201 @@
+/*
+ * EEZ Modular Firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// Debug log, independent of the event queue (Logs folder): the records are
+// written, by the debug log thread, to the files in the Debug folder.
+//
+// Every place that logs checks the level first, with DebugLogEnabled, and
+// does nothing else if the level is lower, e.g.:
+//
+//     if (DebugLogEnabled(debug_log::LEVEL_SCPI)) {
+//         debug_log::Record record(debug_log::LEVEL_SCPI, "scpi");
+//         ...
+//         record.write();
+//     }
+//
+// or, for a text message, with the DebugLog macros, which check the level
+// before the arguments are evaluated:
+//
+//     DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %d", (int)status);
+//
+// The BB3+ code uses only this interface, not DebugTrace, InfoTrace and
+// ErrorTrace of eez-framework (eez/core/debug.h). The eez-framework traces
+// are not in the debug log.
+//
+// File format (JSON Lines): one JSON object per line, the first keys are
+// always the same:
+//
+//     {"time":"2026-10-21 12:34:56.789","us":12345678,"level":2,"cat":"scpi",...}
+//
+//     time   local time of the record
+//     us     microseconds since the firmware was started, for the precise
+//            time differences (records logged at the same time from
+//            different threads can be a few microseconds out of order)
+//     level  verbosity level of the record (LEVEL_...), the record is in the
+//            file only if the debug log level was at least this level
+//     cat    category, see below
+//
+// optionally followed by:
+//
+//     sev    severity "info", "warning" or "error" (debug if not present)
+//     slot   slot number (1 - NUM_SLOTS) of the DIB module
+//     msg    text message
+//
+// and the keys specific to the category (see the places that write them):
+//
+//     log     the debug log itself, the first line of each file has
+//             "firmware", "debugLevel" (the level when the file was started)
+//             and "part" (1, 2, ... for the files of the same session)
+//     system, ethernet, mqtt, datetime, profile, uart, usb, gui, flow, ...
+//             messages (DebugLog macros) of the firmware parts
+//     script  messages of the scripting and MicroPython output, a record
+//             per line
+//     event   event queue event: "id"
+//     scpi    command line executed in a SCPI context: "src" ("serial",
+//             "ethernet", "uart", "script" or "flow", "slot" if it is the
+//             flow of a DIB module), "cmd", "out" (output
+//             of the queries), "errors" (array of the SCPI error numbers),
+//             "durationUs"; "cmdLength" and "outLength" are added if "cmd"
+//             or "out" is truncated
+//     dib     DIB module, "type":
+//               "boot"      module boot result
+//               "comm"      communication errors, resync, assets request
+//               "metadata"  assets metadata, a record per line of text
+//               "scpi"      SCPI command forwarded to the module: "cmd"
+//                           (pattern), "result", "durationUs", ...
+//               "field"     field sent ("dir":"tx") or received ("rx"):
+//                           "tag", "name", "ch", "len", "value" or "data";
+//                           a received field only when its value changes,
+//                           FIELD_SAMPLES and POWER_STATE (in every frame)
+//                           are only in the frames
+//               "frame"     used part of the frame sent or received: "dir",
+//                           "len", "data"; empty frames are not logged
+//
+// Binary data is a hex string. Session (one run of the firmware) is in the
+// files Debug/debug_YYYYMMDD_HHMMSS.jsonl, with _2, _3, ... before the
+// extension for the next parts when the file grows larger than
+// MAX_FILE_SIZE.
+
+#pragma once
+
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <atomic>
+#include <string>
+
+// printf format check of the arguments
+#if defined(__GNUC__)
+#define DEBUG_LOG_PRINTF_FORMAT(formatIndex, firstArgIndex) __attribute__((format(printf, formatIndex, firstArgIndex)))
+#else
+#define DEBUG_LOG_PRINTF_FORMAT(formatIndex, firstArgIndex)
+#endif
+
+namespace eez {
+namespace debug_log {
+
+// Each level logs also everything of the lower levels.
+enum Level {
+    LEVEL_OFF = 0,
+    // basic debugging: firmware messages, MicroPython output, event queue
+    // events, DIB module boot and errors
+    LEVEL_BASIC = 1,
+    // every SCPI command and its result
+    LEVEL_SCPI = 2,
+    // DIB module communication, without the frames: fields sent and
+    // received, SCPI commands forwarded to the modules, assets metadata as
+    // text
+    LEVEL_DIB = 3,
+    // DIB module communication frames
+    LEVEL_DIB_FRAMES = 4,
+
+    LEVEL_MAX = LEVEL_DIB_FRAMES
+};
+
+extern std::atomic<int> g_level;
+
+// Called after the persistent configuration is loaded, sets the level saved
+// in it.
+void init();
+
+// Writes all the records logged so far, called at shutdown.
+void flush();
+
+int getLevel();
+// Sets and saves the level.
+void setLevel(int level);
+
+// Microseconds since the firmware was started ("us" of the records).
+uint64_t getTimeUs();
+
+class Record {
+public:
+    Record(int level, const char *category);
+
+    Record &slot(int slotIndex);
+    Record &severity(const char *severity);
+
+    Record &str(const char *key, const char *value);
+    Record &str(const char *key, const char *value, size_t length);
+    Record &num(const char *key, int64_t value);
+    Record &real(const char *key, double value);
+    Record &boolean(const char *key, bool value);
+    Record &hex(const char *key, const void *data, size_t length);
+
+    // value is already in JSON, e.g. an array
+    Record &json(const char *key, const char *value);
+
+    Record &msg(const char *format, ...) DEBUG_LOG_PRINTF_FORMAT(2, 3);
+    Record &vmsg(const char *format, va_list args);
+
+    // Adds the record to the log, the record can't be used after it.
+    void write();
+
+    // The record as a line of the file, instead of write().
+    std::string finish();
+
+private:
+    std::string m_line;
+
+    void key(const char *key);
+};
+
+// Writes a record with msg, severity is nullptr for debug and slotIndex -1
+// if the record is not for a slot.
+void message(int level, const char *category, const char *severity, int slotIndex, const char *format, ...) DEBUG_LOG_PRINTF_FORMAT(5, 6);
+
+// MicroPython output (LEVEL_BASIC).
+void scriptOutput(const char *text, size_t length);
+
+} // namespace debug_log
+} // namespace eez
+
+// The only check before the debug logging code.
+#define DebugLogEnabled(level) (::eez::debug_log::g_level.load(std::memory_order_relaxed) >= (level))
+
+// Text message (printf format, without the line terminator) in the category,
+// the arguments are evaluated only if the level is enabled.
+#define DebugLog(level, category, ...) \
+    (DebugLogEnabled(level) ? ::eez::debug_log::message(level, category, nullptr, -1, __VA_ARGS__) : (void)0)
+#define DebugLogInfo(level, category, ...) \
+    (DebugLogEnabled(level) ? ::eez::debug_log::message(level, category, "info", -1, __VA_ARGS__) : (void)0)
+#define DebugLogWarning(level, category, ...) \
+    (DebugLogEnabled(level) ? ::eez::debug_log::message(level, category, "warning", -1, __VA_ARGS__) : (void)0)
+#define DebugLogError(level, category, ...) \
+    (DebugLogEnabled(level) ? ::eez::debug_log::message(level, category, "error", -1, __VA_ARGS__) : (void)0)

@@ -73,6 +73,7 @@ extern ip4_addr_t gw;
 #include <eez/core/os.h>
 
 #include <bb3/firmware.h>
+#include <bb3/debug_log.h>
 #include <bb3/system.h>
 #include <bb3/mcu/ethernet.h>
 #include <bb3/psu/psu.h>
@@ -217,7 +218,7 @@ static void netconnCallback(struct netconn *conn, enum netconn_evt evt, u16_t le
 		break;
 
 	case NETCONN_EVT_ERROR:
-        // DebugTrace("NETCONN_EVT_ERROR\n");
+        // DebugLog(debug_log::LEVEL_BASIC, "ethernet", "NETCONN_EVT_ERROR");
 		osDelay(0);
 		break;
 	}
@@ -526,7 +527,7 @@ bool bind(int port, SocketType &listenSocket) {
     // Initialize Winsock
     iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
     if (iResult != 0) {
-        DebugTrace("EHTERNET: WSAStartup failed with error %d\n", iResult);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "WSAStartup failed with error %d", iResult);
         return false;
     }
 
@@ -545,14 +546,14 @@ bool bind(int port, SocketType &listenSocket) {
 #endif
     iResult = getaddrinfo(NULL, port_str, &hints, &result);
     if (iResult != 0) {
-        DebugTrace("EHTERNET: getaddrinfo failed with error %d\n", iResult);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "getaddrinfo failed with error %d", iResult);
         return false;
     }
 
     // Create a SOCKET for connecting to server
     listenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
     if (listenSocket == INVALID_SOCKET) {
-        DebugTrace("EHTERNET: socket failed with error %d\n", WSAGetLastError());
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "socket failed with error %d", WSAGetLastError());
         freeaddrinfo(result);
         return false;
     }
@@ -560,7 +561,7 @@ bool bind(int port, SocketType &listenSocket) {
     u_long iMode = 1;
     iResult = ioctlsocket(listenSocket, FIONBIO, &iMode);
     if (iResult != NO_ERROR) {
-        DebugTrace("EHTERNET: ioctlsocket failed with error %d\n", iResult);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctlsocket failed with error %d", iResult);
         freeaddrinfo(result);
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
@@ -570,7 +571,7 @@ bool bind(int port, SocketType &listenSocket) {
     // Setup the TCP listening socket
     iResult = ::bind(listenSocket, result->ai_addr, (int)result->ai_addrlen);
     if (iResult == SOCKET_ERROR) {
-        DebugTrace("EHTERNET: bind failed with error %d\n", WSAGetLastError());
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "bind failed with error %d", WSAGetLastError());
         freeaddrinfo(result);
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
@@ -581,7 +582,7 @@ bool bind(int port, SocketType &listenSocket) {
 
     iResult = listen(listenSocket, SOMAXCONN);
     if (iResult == SOCKET_ERROR) {
-        DebugTrace("EHTERNET listen failed with error %d\n", WSAGetLastError());
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "listen failed with error %d", WSAGetLastError());
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
         return false;
@@ -592,12 +593,12 @@ bool bind(int port, SocketType &listenSocket) {
     sockaddr_in serv_addr;
     listenSocket = socket(AF_INET, SOCK_STREAM, 0);
     if (listenSocket < 0) {
-        DebugTrace("EHTERNET: socket failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "socket failed with error %d", errno);
         return false;
     }
 
     if (!enable_non_blocking(listenSocket)) {
-        DebugTrace("EHTERNET: ioctl on listen socket failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on listen socket failed with error %d", errno);
         close(listenSocket);
         listenSocket = -1;
         return false;
@@ -608,14 +609,14 @@ bool bind(int port, SocketType &listenSocket) {
     serv_addr.sin_addr.s_addr = INADDR_ANY;
     serv_addr.sin_port = htons(port);
     if (::bind(listenSocket, (sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
-        DebugTrace("EHTERNET: bind failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "bind failed with error %d", errno);
         close(listenSocket);
         listenSocket = -1;
         return false;
     }
 
     if (listen(listenSocket, 5) < 0) {
-        DebugTrace("EHTERNET: listen failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "listen failed with error %d", errno);
         close(listenSocket);
         listenSocket = -1;
         return false;
@@ -641,7 +642,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
             return false;
         }
 
-        DebugTrace("EHTERNET accept failed with error %d\n", WSAGetLastError());
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "accept failed with error %d", WSAGetLastError());
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
         return false;
@@ -664,14 +665,14 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
             return false;
         }
 
-        DebugTrace("EHTERNET: accept failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "accept failed with error %d", errno);
         close(listenSocket);
         listenSocket = -1;
         return false;
     }
 
     if (!enable_non_blocking(clientSocket)) {
-        DebugTrace("EHTERNET: ioctl on client socket failed with error %d", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on client socket failed with error %d", errno);
         close(clientSocket);
         listenSocket = -1;
         return false;
@@ -764,7 +765,7 @@ int write(SocketType &clientSocket, const char *buffer, int buffer_size) {
         // Echo the buffer back to the sender
         iSendResult = ::send(clientSocket, buffer, buffer_size, 0);
         if (iSendResult == SOCKET_ERROR) {
-            DebugTrace("send failed with error: %d\n", WSAGetLastError());
+            DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "send failed with error %d", WSAGetLastError());
             closesocket(clientSocket);
             clientSocket = INVALID_SOCKET;
             return 0;
@@ -793,7 +794,7 @@ void stop(SocketType &clientSocket) {
     if (clientSocket != INVALID_SOCKET) {
         int iResult = ::shutdown(clientSocket, SD_SEND);
         if (iResult == SOCKET_ERROR) {
-            DebugTrace("EHTERNET shutdown failed with error %d\n", WSAGetLastError());
+            DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "shutdown failed with error %d", WSAGetLastError());
         }
         closesocket(clientSocket);
         clientSocket = INVALID_SOCKET;
@@ -801,7 +802,7 @@ void stop(SocketType &clientSocket) {
 #else
     int result = ::shutdown(clientSocket, SHUT_WR);
     if (result < 0) {
-        DebugTrace("ETHERNET shutdown failed with error %d\n", errno);
+        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "shutdown failed with error %d", errno);
     }
     close(clientSocket);
     clientSocket = -1;

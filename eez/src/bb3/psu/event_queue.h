@@ -22,8 +22,9 @@ namespace eez {
 namespace psu {
 namespace event_queue {
 
+// 1 was EVENT_TYPE_DEBUG, the debug traces are in the debug log now (see
+// bb3/debug_log.h)
 static const int EVENT_TYPE_NONE = 0;
-static const int EVENT_TYPE_DEBUG = 1;
 static const int EVENT_TYPE_INFO = 2;
 static const int EVENT_TYPE_WARNING = 3;
 static const int EVENT_TYPE_ERROR = 4;
@@ -194,10 +195,6 @@ static const int EVENT_TYPE_ERROR = 4;
 #define EVENT_ERROR_START_ID 10000
 #define EVENT_WARNING_START_ID 12000
 #define EVENT_INFO_START_ID 14000
-
-#define EVENT_DEBUG_TRACE 32000
-#define EVENT_INFO_TRACE 32001
-#define EVENT_ERROR_TRACE 32002
 
 #define EVENT_SCPI_ERROR(ID, TEXT)
 #define EVENT_ERROR(NAME, ID, TEXT) EVENT_ERROR_##NAME = EVENT_ERROR_START_ID + ID,

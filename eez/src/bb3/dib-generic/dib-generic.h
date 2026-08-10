@@ -233,16 +233,20 @@ public:
     void setDibField(int fieldIndex, const Value &sourceValue);
     void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
 
-    static void printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
+    // debug log
+    void logBoot(const char *bridgeName, bool moduleAvailable);
+    void logMetadataLine(const char *format, ...);
+    void logAssetsMetadata();
+    void logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
 
     struct Flag {
         uint32_t mask;
         const char *name;
     };
 
-    static void printFlags(const char *name, uint32_t value, const Flag *flags);
+    void logFlags(const char *name, uint32_t value, const Flag *flags);
 
-    static void printFloatList(const char *name, const ListOfFundamentalType<float> &list);
+    void logFloatList(const char *name, const ListOfFundamentalType<float> &list);
 };
 
 // power channels registry (CHn numbering), see psu::power_channels

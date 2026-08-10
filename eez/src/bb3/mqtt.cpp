@@ -23,7 +23,7 @@
 #include <stdlib.h>
 
 #include <bb3/firmware.h>
-#include <eez/core/debug.h>
+#include <bb3/debug_log.h>
 #include <bb3/mqtt.h>
 #include <bb3/system.h>
 
@@ -324,7 +324,7 @@ static void dnsFoundCallback(const char* hostname, const ip_addr_t *ipaddr, void
         setState(CONNECTION_STATE_ERROR);
         if (g_lastError != EEZ_MQTT_ERROR_DNS) {
             g_lastError = EEZ_MQTT_ERROR_DNS;
-            DebugTrace("mqtt dns error: server not found\n");
+            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "dns error: server not found");
         }
     }
 }
@@ -336,7 +336,7 @@ static void connectCallback(mqtt_client_t *client, void *arg, mqtt_connection_st
         setState(CONNECTION_STATE_ERROR);
         if (g_lastError != EEZ_MQTT_ERROR_CONNECT) {
             g_lastError = EEZ_MQTT_ERROR_CONNECT;
-            DebugTrace("mqtt connect error: %d\n", (int)status);
+            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %d", (int)status);
         }
     }
 }
@@ -346,7 +346,7 @@ static void requestCallback(void *arg, err_t err) {
 }
 
 void incomingPublishCallback(void *arg, const char *topic, u32_t tot_len) {
-    // DebugTrace("Incoming publish: %s, %d\n", topic, (int)tot_len);
+    // DebugLog(debug_log::LEVEL_BASIC, "mqtt", "Incoming publish: %s, %d", topic, (int)tot_len);
     size_t topicLen = MIN(strlen(topic) + 1, MAX_TOPIC_LEN);
     stringCopy(g_topic, topicLen, topic);
 
@@ -354,7 +354,7 @@ void incomingPublishCallback(void *arg, const char *topic, u32_t tot_len) {
 }
 
 void incomingDataCallback(void *arg, const u8_t *data, u16_t len, u8_t flags) {
-    // DebugTrace("Incoming data: %.*s, %d\n", len, data, (int)flags);
+    // DebugLog(debug_log::LEVEL_BASIC, "mqtt", "Incoming data: %.*s, %d", len, data, (int)flags);
     if (g_payloadLen + len < MAX_PAYLOAD_LEN) {
         memcpy(g_payload + g_payloadLen, data, len);
         g_payloadLen += len;
@@ -397,7 +397,7 @@ bool publish(char *topic, char *payload, bool retain) {
         if (result != ERR_MEM) {
             if (g_lastError != EEZ_MQTT_ERROR_PUBLISH) {
                 g_lastError = EEZ_MQTT_ERROR_PUBLISH;
-                DebugTrace("mqtt publish error: %d\n", (int)result);
+                DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "publish error: %d", (int)result);
             }
 
             if (result == ERR_CONN) {
@@ -413,7 +413,7 @@ bool publish(char *topic, char *payload, bool retain) {
     if (g_client.error != MQTT_OK) {
         if (g_lastError != EEZ_MQTT_ERROR_PUBLISH) {
             g_lastError = EEZ_MQTT_ERROR_PUBLISH;
-            DebugTrace("mqtt publish error: %s\n", mqtt_error_str(g_client.error));
+            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "publish error: %s", mqtt_error_str(g_client.error));
         }
         reconnect();
         return false;
@@ -549,7 +549,7 @@ bool getEvent(int16_t &eventId, int8_t &powerChannelIndex);
 void setState(ConnectionState connectionState) {
     if (connectionState == CONNECTION_STATE_CONNECTED) {
         if (g_lastError != EEZ_MQTT_ERROR_NONE) {
-            DebugTrace("mqtt connected\n");
+            DebugLogInfo(debug_log::LEVEL_BASIC, "mqtt", "connected");
         }
         g_lastError = EEZ_MQTT_ERROR_NONE;
 
@@ -862,7 +862,7 @@ void tick() {
             setState(CONNECTION_STATE_ERROR);
             if (g_lastError != EEZ_MQTT_ERROR_DNS) {
                 g_lastError = EEZ_MQTT_ERROR_DNS;
-                DebugTrace("mqtt dns error: %d\n", (int)err);
+                DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "dns error: %d", (int)err);
             }
         }
 #endif
@@ -888,14 +888,14 @@ void tick() {
                 setState(CONNECTION_STATE_ERROR);
                 if (g_lastError != EEZ_MQTT_ERROR_CONNECT) {
                     g_lastError = EEZ_MQTT_ERROR_CONNECT;
-                    DebugTrace("mqtt connect error: %s\n", mqtt_error_str(g_client.error));
+                    DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %s", mqtt_error_str(g_client.error));
                 }
             }
         } else {
             setState(CONNECTION_STATE_ERROR);
             if (g_lastError != EEZ_MQTT_ERROR_SOCKET) {
                 g_lastError = EEZ_MQTT_ERROR_SOCKET;
-                DebugTrace("mqtt error: failed to open socket\n");
+                DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "failed to open socket");
             }
         }
 #endif
@@ -945,7 +945,7 @@ void tick() {
             setState(CONNECTION_STATE_CONNECTING);
         } else {
             setState(CONNECTION_STATE_ERROR);
-            DebugTrace("mqtt connect error: %d\n", (int)result);
+            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %d", (int)result);
         }
     } else if (g_connectionState == CONNECTION_STATE_DNS_IN_PROGRESS) {
         if (tickCount - g_dnsStartedTick > CONF_DNS_TIMEOUT_MS) {

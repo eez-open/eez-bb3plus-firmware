@@ -20,6 +20,7 @@
 #include <bb3p-dib-module.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/debug_log.h>
 #include <bb3/psu/event_queue.h>
 #include <bb3/psu/list_program.h>
 #include <bb3/scpi/regs.h>
@@ -383,7 +384,7 @@ void ModulePowerChannel::onFieldReceived(uint16_t tag, const uint8_t *value, uin
 }
 
 void ModulePowerChannel::powerFault() {
-    DebugTrace("Ch%d power not OK\n", powerChannelIndex + 1);
+    DebugLogError(debug_log::LEVEL_BASIC, "dib", "Ch%d power not OK", powerChannelIndex + 1);
     generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
     powerDownOnlyPowerChannels();
 }

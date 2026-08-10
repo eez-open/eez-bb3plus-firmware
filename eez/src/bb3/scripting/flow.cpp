@@ -19,6 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/assets.h>
+#include <bb3/debug_log.h>
 
 #include <bb3/psu/gui/psu.h>
 
@@ -47,7 +48,7 @@ bool loadFlowScript(int *err) {
 	if (!eez::loadScriptExternalAssets(g_scriptPath, err)) {
 		char scriptName[64];
 		getFileName(g_scriptPath, scriptName, sizeof(scriptName));
-		ErrorTrace("App error: %s\n", scriptName);
+		DebugLogError(debug_log::LEVEL_BASIC, "flow", "App error: %s", scriptName);
 
 		afterScriptCleanup(true);
 		setStateIdle();
@@ -72,7 +73,7 @@ void startFlowScript() {
 
 	char scriptName[64];
 	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
-	InfoTrace("App started: %s\n", scriptName);
+	DebugLogInfo(debug_log::LEVEL_BASIC, "flow", "App started: %s", scriptName);
 
     afterScriptCleanup(false);
 

@@ -1,0 +1,12 @@
+{
+    "name": "bb3plus-debug-log-viewer",
+    "private": true,
+    "description": "BB3+ debug log viewer",
+    "type": "module",
+    "scripts": {
+        "start": "node server.mjs"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}

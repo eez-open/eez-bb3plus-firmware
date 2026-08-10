@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <bb3/psu/gui/psu.h>
+#include <bb3/debug_log.h>
 
 #include <bb3/mcu/encoder.h>
 
@@ -103,7 +104,7 @@ void autoStart() {
 						startScript(g_scriptingParameters.autoStartScript);
                     }
 				} else {
-					ErrorTrace("Auto start script not found\n");
+					DebugLogError(debug_log::LEVEL_BASIC, "script", "Auto start script not found");
 				}
 			}
 		}

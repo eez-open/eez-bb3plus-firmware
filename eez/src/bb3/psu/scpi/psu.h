@@ -32,6 +32,8 @@ namespace scpi {
 extern bool g_messageAvailable;
 extern bool g_stbQueryExecuted;
 
+struct DebugLogCapture;
+
 /// EEZ PSU specific SCPI parser context data.
 struct scpi_psu_t {
     scpi_reg_val_t *registers;
@@ -42,11 +44,19 @@ struct scpi_psu_t {
 
     // one input at a time, see bb3/scpi/sequencing.h
     eez::scpi::ContextLock contextLock;
+
+    // name of the context in the debug log ("src" of the "scpi" records)
+    const char *debugLogSource;
+    // slot of the DIB module whose flow executes the input, -1 if none
+    // ("slot" of the "scpi" records)
+    int debugLogSlotIndex;
+    // output and errors of the input executed with the debug log
+    DebugLogCapture *debugLogCapture;
 };
 
 void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *interface,
           char *input_buffer, size_t input_buffer_length, scpi_error_t *error_queue_data,
-          int16_t error_queue_size);
+          int16_t error_queue_size, const char *debugLogSource);
 
 void input(scpi_t &scpi_context, const char *str, size_t size);
 

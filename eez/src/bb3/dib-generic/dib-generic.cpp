@@ -24,6 +24,7 @@
 #include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/assets.h>
+#include <bb3/debug_log.h>
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/profile.h>
@@ -106,16 +107,21 @@ GenericModule::GenericModule() {
 
 void GenericModule::boot() {
     DibBridge *bridge;
+    const char *bridgeName;
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridge = &g_dibBridgeLocal;
+    bridgeName = "local";
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     if (slotIndex == 0) {
         bridge = &g_dibBridgeUSB;
+        bridgeName = "USB";
     } else {
         bridge = &g_dibBridgeSPI;
+        bridgeName = "SPI";
     }
 #else
     bridge = &g_dibBridgeSPI;
+    bridgeName = "SPI";
 #endif
     void *bridgeContext = bridge->init(slotIndex, moduleType);
     comm.init(this, bridge, bridgeContext);
@@ -123,36 +129,23 @@ void GenericModule::boot() {
         assets = comm.readAssets();
     }
 
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        logBoot(bridgeName, bridgeContext != nullptr);
+        if (assets && DebugLogEnabled(debug_log::LEVEL_DIB)) {
+            logAssetsMetadata();
+        }
+    }
+
     if (assets) {
         Metadata *metadata = (Metadata *)(void *)assets->metadata;
 
-        printf("Version: %04x\n", (int)metadata->version);
-        printf("Module type: %04x\n", (int)metadata->moduleType);
-        printf("Module revision: %04x\n", (int)metadata->moduleRevision);
-        printf("Firmware version: %04x\n", (int)metadata->firmwareVersion);
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
         firmwareVersionAcquired = true;
-        printf("Module name: %s\n", (const char *)metadata->moduleName);
-        printf("Module brand: %s\n", (const char *)metadata->moduleBrand);
 
         customFieldsSize = 0;
-        printf("Custom fields: %d\n", (int)metadata->customFields.count);
         for (uint32_t i = 0; i < metadata->customFields.count; i++) {
-            DibCustomFieldsMetadata *customField = metadata->customFields[i];
-            const char *direction =
-                customField->direction == DIB_FIELD_DIRECTION_INPUT ? "INPUT" :
-                customField->direction == DIB_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
-                customField->direction == DIB_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
-                "UNKNOWN";
-            printf("\t%s: value_type=%d, direction=%s, offset=%u, size=%u\n",
-                (const char *)customField->name,
-                (int)customField->valueType,
-                direction,
-                (unsigned)customField->offset,
-                (unsigned)customField->size);
-
-            customFieldsSize += customField->size;
+            customFieldsSize += metadata->customFields[i]->size;
         }
 
         customFields = (uint8_t *)alloc(customFieldsSize, 0x2ab157c8);
@@ -172,8 +165,6 @@ void GenericModule::boot() {
             DibChannelMetadata *channelMetadata = metadata->channels[i];
 
             int subchannelIndex = i;
-            
-            printChannelMetadata(channelMetadata, subchannelIndex);
 
             DibChannel *channel;
 
@@ -1322,11 +1313,153 @@ void GenericModule::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t
         (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
 }
 
-void GenericModule::printChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
-    printf("Channel @n%02d\n", subchannelIndex + 1);
+////////////////////////////////////////////////////////////////////////////////
+// Debug log
+
+static const char *getString(const char *text) {
+    return text ? text : "";
+}
+
+// LEVEL_BASIC: module boot result
+void GenericModule::logBoot(const char *bridgeName, bool moduleAvailable) {
+    debug_log::Record record(debug_log::LEVEL_BASIC, "dib");
+    if (!assets) {
+        record.severity("error");
+    }
+    record.slot(slotIndex);
+    record.str("type", "boot");
+    if (assets) {
+        Metadata *metadata = (Metadata *)(void *)assets->metadata;
+        record.str("msg", "Module booted");
+        record.str("moduleName", getString(metadata->moduleName));
+        record.str("moduleBrand", getString(metadata->moduleBrand));
+        record.num("moduleType", metadata->moduleType);
+        record.num("moduleRevision", metadata->moduleRevision);
+        char firmwareVersion[16];
+        snprintf(firmwareVersion, sizeof(firmwareVersion), "%d.%d", metadata->firmwareVersion >> 8, metadata->firmwareVersion & 0xFF);
+        record.str("firmwareVersion", firmwareVersion);
+        record.num("channels", metadata->channels.count);
+    } else {
+        record.str("msg", moduleAvailable ? "No assets received from the module" : "Module not available");
+    }
+    record.str("bridge", bridgeName);
+    record.num("frameSize", comm.bridge->FRAME_SIZE);
+    record.boolean("variableFrameSize", comm.bridge->VARIABLE_FRAME_SIZE);
+    record.write();
+}
+
+void GenericModule::logMetadataLine(const char *format, ...) {
+    debug_log::Record record(debug_log::LEVEL_DIB, "dib");
+    record.slot(slotIndex);
+    record.str("type", "metadata");
+    va_list args;
+    va_start(args, format);
+    record.vmsg(format, args);
+    va_end(args);
+    record.write();
+}
+
+// LEVEL_DIB: assets metadata as text, a record per line
+void GenericModule::logAssetsMetadata() {
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+
+    logMetadataLine("Version: %04x", (int)metadata->version);
+    logMetadataLine("Module type: %04x", (int)metadata->moduleType);
+    logMetadataLine("Module revision: %04x", (int)metadata->moduleRevision);
+    logMetadataLine("Firmware version: %04x", (int)metadata->firmwareVersion);
+    logMetadataLine("Module name: %s", getString(metadata->moduleName));
+    logMetadataLine("Module brand: %s", getString(metadata->moduleBrand));
+
+    logMetadataLine("Channels: %d", (int)metadata->channels.count);
+    for (uint32_t i = 0; i < metadata->channels.count; i++) {
+        logChannelMetadata(metadata->channels[i], i);
+    }
+
+    logMetadataLine("Custom fields: %d", (int)metadata->customFields.count);
+    for (uint32_t i = 0; i < metadata->customFields.count; i++) {
+        DibCustomFieldsMetadata *customField = metadata->customFields[i];
+        const char *direction =
+            customField->direction == DIB_FIELD_DIRECTION_INPUT ? "INPUT" :
+            customField->direction == DIB_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
+            customField->direction == DIB_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
+            "UNKNOWN";
+        logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
+            getString(customField->name),
+            (unsigned)(BB3P_CUSTOM_FIELD_TAG_START + i),
+            (int)customField->valueType,
+            direction,
+            (unsigned)customField->flags,
+            (unsigned)customField->offset,
+            (unsigned)customField->size,
+            (int)customField->unit,
+            (double)customField->maxSampleRate);
+    }
+
+    logMetadataLine("SCPI max message size: %u", (unsigned)metadata->scpiMaxMessageSize);
+
+    logMetadataLine("SCPI commands: %d", (int)metadata->scpiCommands.count);
+    for (uint32_t i = 0; i < metadata->scpiCommands.count; i++) {
+        ScpiCommandMetadata *command = metadata->scpiCommands[i];
+
+        std::string params;
+        for (uint32_t j = 0; j < command->params.count; j++) {
+            ScpiParamMetadata *param = command->params[j];
+            char text[96];
+            snprintf(text, sizeof(text), "%s(types=0x%x, flags=0x%x, unit=%u, special=0x%x, enum=%d)",
+                j > 0 ? ", " : "",
+                (unsigned)param->wireTypeMask, (unsigned)param->flags, (unsigned)param->unit,
+                (unsigned)param->specialMask, param->enumIndex == SCPI_ENUM_INDEX_NONE ? -1 : (int)param->enumIndex);
+            params += text;
+        }
+
+        std::string response;
+        for (uint32_t j = 0; j < command->response.count; j++) {
+            ScpiResponseItemMetadata *item = command->response[j];
+            char text[80];
+            snprintf(text, sizeof(text), "%s(types=0x%x, flags=0x%x, unit=%u, enum=%d)",
+                j > 0 ? ", " : "",
+                (unsigned)item->wireTypeMask, (unsigned)item->flags, (unsigned)item->unit,
+                item->enumIndex == SCPI_ENUM_INDEX_NONE ? -1 : (int)item->enumIndex);
+            response += text;
+        }
+
+        logMetadataLine("  %u %s: flags=0x%x, timeout_ms=%u, addressing=%u/%u, params=[%s], response=[%s]",
+            (unsigned)i,
+            getString(command->pattern),
+            (unsigned)command->flags,
+            (unsigned)command->timeoutMs,
+            (unsigned)command->addressing.kind,
+            (unsigned)command->addressing.index,
+            params.c_str(),
+            response.c_str());
+    }
+
+    logMetadataLine("SCPI enums: %d", (int)metadata->scpiEnums.count);
+    for (uint32_t i = 0; i < metadata->scpiEnums.count; i++) {
+        ScpiEnumMetadata *scpiEnum = metadata->scpiEnums[i];
+        std::string members;
+        for (uint32_t j = 0; j < scpiEnum->members.count; j++) {
+            ScpiEnumMemberMetadata *member = scpiEnum->members[j];
+            char text[64];
+            snprintf(text, sizeof(text), "%s%s=%d", j > 0 ? ", " : "", getString(member->name), (int)member->value);
+            members += text;
+        }
+        logMetadataLine("  %u: %s", (unsigned)i, members.c_str());
+    }
+
+    logMetadataLine("Pages: %d", (int)metadata->pageNames.count);
+    for (uint32_t i = 0; i < metadata->pageNames.count; i++) {
+        logMetadataLine("  %u: %s", (unsigned)(i + 1), getString(metadata->pageNames[i]));
+    }
+
+    logMetadataLine("YT rate field: %s", getString(metadata->ytRateField));
+}
+
+void GenericModule::logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
+    logMetadataLine("Channel @n%02d", subchannelIndex + 1);
 
     if (channelMetadata->type == DIB_CHANNEL_TYPE_POWER) {
-        printf("\tType: POWER\n");
+        logMetadataLine("  Type: POWER");
 
         PowerChannelMetadata *powerChannelMetadata = (PowerChannelMetadata *)channelMetadata;
 
@@ -1344,36 +1477,36 @@ void GenericModule::printChannelMetadata(DibChannelMetadata *channelMetadata, in
             { CH_FEATURE_DOUTPUT, "DOUTPUT" },
             { 0, nullptr }
         };
-        printFlags("FEATURES", powerChannelMetadata->FEATURES, FEATURE_FLAGS);
+        logFlags("FEATURES", powerChannelMetadata->FEATURES, FEATURE_FLAGS);
 
-        printf("\tU_MIN: %f\n", powerChannelMetadata->U_MIN);
-        printf("\tU_DEF: %f\n", powerChannelMetadata->U_DEF);
-        printf("\tU_MAX: %f\n", powerChannelMetadata->U_MAX);
+        logMetadataLine("  U_MIN: %f", powerChannelMetadata->U_MIN);
+        logMetadataLine("  U_DEF: %f", powerChannelMetadata->U_DEF);
+        logMetadataLine("  U_MAX: %f", powerChannelMetadata->U_MAX);
         
-        printf("\tU_MIN_STEP: %f\n", powerChannelMetadata->U_MIN_STEP);
-        printf("\tU_DEF_STEP: %f\n", powerChannelMetadata->U_DEF_STEP);
-        printf("\tU_MAX_STEP: %f\n", powerChannelMetadata->U_MAX_STEP);
+        logMetadataLine("  U_MIN_STEP: %f", powerChannelMetadata->U_MIN_STEP);
+        logMetadataLine("  U_DEF_STEP: %f", powerChannelMetadata->U_DEF_STEP);
+        logMetadataLine("  U_MAX_STEP: %f", powerChannelMetadata->U_MAX_STEP);
 
-        printf("\tI_MIN: %f\n", powerChannelMetadata->I_MIN);
-        printf("\tI_DEF: %f\n", powerChannelMetadata->I_DEF);
-        printf("\tI_MAX: %f\n", powerChannelMetadata->I_MAX);
+        logMetadataLine("  I_MIN: %f", powerChannelMetadata->I_MIN);
+        logMetadataLine("  I_DEF: %f", powerChannelMetadata->I_DEF);
+        logMetadataLine("  I_MAX: %f", powerChannelMetadata->I_MAX);
         
-        printf("\tI_MON_MIN: %f\n", powerChannelMetadata->I_MON_MIN);
+        logMetadataLine("  I_MON_MIN: %f", powerChannelMetadata->I_MON_MIN);
 
-        printf("\tI_MIN_STEP: %f\n", powerChannelMetadata->I_MIN_STEP);
-        printf("\tI_DEF_STEP: %f\n", powerChannelMetadata->I_DEF_STEP);
-        printf("\tI_MAX_STEP: %f\n", powerChannelMetadata->I_MAX_STEP);
+        logMetadataLine("  I_MIN_STEP: %f", powerChannelMetadata->I_MIN_STEP);
+        logMetadataLine("  I_DEF_STEP: %f", powerChannelMetadata->I_DEF_STEP);
+        logMetadataLine("  I_MAX_STEP: %f", powerChannelMetadata->I_MAX_STEP);
 
-        printf("\tI_LOW_RANGE_MAX: %f\n", powerChannelMetadata->I_LOW_RANGE_MAX);
+        logMetadataLine("  I_LOW_RANGE_MAX: %f", powerChannelMetadata->I_LOW_RANGE_MAX);
 
-        printFloatList("U_CAL_POINTS", powerChannelMetadata->U_CAL_POINTS);
-        printf("\tU_CAL_I_SET: %f\n", powerChannelMetadata->U_CAL_I_SET);
+        logFloatList("U_CAL_POINTS", powerChannelMetadata->U_CAL_POINTS);
+        logMetadataLine("  U_CAL_I_SET: %f", powerChannelMetadata->U_CAL_I_SET);
 
-        printFloatList("I_CAL_POINTS", powerChannelMetadata->I_CAL_POINTS);
-        printf("\tI_CAL_U_SET: %f\n", powerChannelMetadata->I_CAL_U_SET);
+        logFloatList("I_CAL_POINTS", powerChannelMetadata->I_CAL_POINTS);
+        logMetadataLine("  I_CAL_U_SET: %f", powerChannelMetadata->I_CAL_U_SET);
 
-        printFloatList("I_LOW_RANGE_CAL_POINTS", powerChannelMetadata->I_LOW_RANGE_CAL_POINTS);
-        printf("\tI_LOW_RANGE_CAL_U_SET: %f\n", powerChannelMetadata->I_LOW_RANGE_CAL_U_SET);
+        logFloatList("I_LOW_RANGE_CAL_POINTS", powerChannelMetadata->I_LOW_RANGE_CAL_POINTS);
+        logMetadataLine("  I_LOW_RANGE_CAL_U_SET: %f", powerChannelMetadata->I_LOW_RANGE_CAL_U_SET);
 
         static const Flag PROTECTION_FLAGS[] = {
             { OVP_DEFAULT_STATE, "OVP" },
@@ -1381,91 +1514,94 @@ void GenericModule::printChannelMetadata(DibChannelMetadata *channelMetadata, in
             { OPP_DEFAULT_STATE, "OPP" },
             { 0, nullptr }
         };
-        printFlags("PROTECTION_DEFAULT_STATE", powerChannelMetadata->PROTECTION_DEFAULT_STATE, PROTECTION_FLAGS);
+        logFlags("PROTECTION_DEFAULT_STATE", powerChannelMetadata->PROTECTION_DEFAULT_STATE, PROTECTION_FLAGS);
 
-        printf("\tOVP_MIN_DELAY: %f\n", powerChannelMetadata->OVP_MIN_DELAY);
-        printf("\tOVP_DEFAULT_DELAY: %f\n", powerChannelMetadata->OVP_DEFAULT_DELAY);
-        printf("\tOVP_MAX_DELAY: %f\n", powerChannelMetadata->OVP_MAX_DELAY);
+        logMetadataLine("  OVP_MIN_DELAY: %f", powerChannelMetadata->OVP_MIN_DELAY);
+        logMetadataLine("  OVP_DEFAULT_DELAY: %f", powerChannelMetadata->OVP_DEFAULT_DELAY);
+        logMetadataLine("  OVP_MAX_DELAY: %f", powerChannelMetadata->OVP_MAX_DELAY);
 
-        printf("\tOCP_MIN_DELAY: %f\n", powerChannelMetadata->OCP_MIN_DELAY);
-        printf("\tOCP_DEFAULT_DELAY: %f\n", powerChannelMetadata->OCP_DEFAULT_DELAY);
-        printf("\tOCP_MAX_DELAY: %f\n", powerChannelMetadata->OCP_MAX_DELAY);
+        logMetadataLine("  OCP_MIN_DELAY: %f", powerChannelMetadata->OCP_MIN_DELAY);
+        logMetadataLine("  OCP_DEFAULT_DELAY: %f", powerChannelMetadata->OCP_DEFAULT_DELAY);
+        logMetadataLine("  OCP_MAX_DELAY: %f", powerChannelMetadata->OCP_MAX_DELAY);
 
-        printf("\tOPP_MIN_DELAY: %f\n", powerChannelMetadata->OPP_MIN_DELAY);
-        printf("\tOPP_DEFAULT_DELAY: %f\n", powerChannelMetadata->OPP_DEFAULT_DELAY);
-        printf("\tOPP_MAX_DELAY: %f\n", powerChannelMetadata->OPP_MAX_DELAY);
-        printf("\tOPP_MIN_LEVEL: %f\n", powerChannelMetadata->OPP_MIN_LEVEL);
-        printf("\tOPP_DEFAULT_LEVEL: %f\n", powerChannelMetadata->OPP_DEFAULT_LEVEL);
+        logMetadataLine("  OPP_MIN_DELAY: %f", powerChannelMetadata->OPP_MIN_DELAY);
+        logMetadataLine("  OPP_DEFAULT_DELAY: %f", powerChannelMetadata->OPP_DEFAULT_DELAY);
+        logMetadataLine("  OPP_MAX_DELAY: %f", powerChannelMetadata->OPP_MAX_DELAY);
+        logMetadataLine("  OPP_MIN_LEVEL: %f", powerChannelMetadata->OPP_MIN_LEVEL);
+        logMetadataLine("  OPP_DEFAULT_LEVEL: %f", powerChannelMetadata->OPP_DEFAULT_LEVEL);
 
-        printf("\tPTOT: %f\n", powerChannelMetadata->PTOT);
+        logMetadataLine("  PTOT: %f", powerChannelMetadata->PTOT);
 
-        printf("\tU_RESOLUTION: %f\n", powerChannelMetadata->U_RESOLUTION);
-        printf("\tU_RESOLUTION_DURING_CALIBRATION: %f\n", powerChannelMetadata->U_RESOLUTION_DURING_CALIBRATION);
-        printf("\tI_RESOLUTION: %f\n", powerChannelMetadata->I_RESOLUTION);
-        printf("\tI_RESOLUTION_DURING_CALIBRATION: %f\n", powerChannelMetadata->I_RESOLUTION_DURING_CALIBRATION);
-        printf("\tI_LOW_RESOLUTION: %f\n", powerChannelMetadata->I_LOW_RESOLUTION);
-        printf("\tI_LOW_RESOLUTION_DURING_CALIBRATION: %f\n", powerChannelMetadata->I_LOW_RESOLUTION_DURING_CALIBRATION);
-        printf("\tP_RESOLUTION: %f\n", powerChannelMetadata->P_RESOLUTION);
+        logMetadataLine("  U_RESOLUTION: %f", powerChannelMetadata->U_RESOLUTION);
+        logMetadataLine("  U_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->U_RESOLUTION_DURING_CALIBRATION);
+        logMetadataLine("  I_RESOLUTION: %f", powerChannelMetadata->I_RESOLUTION);
+        logMetadataLine("  I_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->I_RESOLUTION_DURING_CALIBRATION);
+        logMetadataLine("  I_LOW_RESOLUTION: %f", powerChannelMetadata->I_LOW_RESOLUTION);
+        logMetadataLine("  I_LOW_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->I_LOW_RESOLUTION_DURING_CALIBRATION);
+        logMetadataLine("  P_RESOLUTION: %f", powerChannelMetadata->P_RESOLUTION);
 
-        printf("\tVOLTAGE_GND_OFFSET: %f\n", powerChannelMetadata->VOLTAGE_GND_OFFSET);
-        printf("\tCURRENT_GND_OFFSET: %f\n", powerChannelMetadata->CURRENT_GND_OFFSET);
+        logMetadataLine("  VOLTAGE_GND_OFFSET: %f", powerChannelMetadata->VOLTAGE_GND_OFFSET);
+        logMetadataLine("  CURRENT_GND_OFFSET: %f", powerChannelMetadata->CURRENT_GND_OFFSET);
 
-        printf("\tCALIBRATION_DATA_TOLERANCE_PERCENT: %f\n", powerChannelMetadata->CALIBRATION_DATA_TOLERANCE_PERCENT);
-        printf("\tCALIBRATION_MID_TOLERANCE_PERCENT: %f\n", powerChannelMetadata->CALIBRATION_MID_TOLERANCE_PERCENT);
+        logMetadataLine("  CALIBRATION_DATA_TOLERANCE_PERCENT: %f", powerChannelMetadata->CALIBRATION_DATA_TOLERANCE_PERCENT);
+        logMetadataLine("  CALIBRATION_MID_TOLERANCE_PERCENT: %f", powerChannelMetadata->CALIBRATION_MID_TOLERANCE_PERCENT);
 
-        printf("\tMON_REFRESH_RATE_MS: %u\n", (unsigned int)powerChannelMetadata->MON_REFRESH_RATE_MS);
+        logMetadataLine("  MON_REFRESH_RATE_MS: %u", (unsigned int)powerChannelMetadata->MON_REFRESH_RATE_MS);
 
-        printf("\tU_RAMP_DURATION_MIN_VALUE: %f\n", powerChannelMetadata->U_RAMP_DURATION_MIN_VALUE);
+        logMetadataLine("  U_RAMP_DURATION_MIN_VALUE: %f", powerChannelMetadata->U_RAMP_DURATION_MIN_VALUE);
 
-        printf("\tOCP_TRIP_LEVEL_PERCENT: %f\n", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT);
-        printf("\tOCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE: %f\n", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE);
-        printf("\tOCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE: %f\n", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE);
+        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT);
+        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE);
+        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE);
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-        printf("\tType: DIGITAL_INPUT\n");
+        logMetadataLine("  Type: DIGITAL_INPUT");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT) {
-        printf("\tType: DIGITAL_OUTPUT\n");
+        logMetadataLine("  Type: DIGITAL_OUTPUT");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
-        printf("\tType: ANALOG_INPUT\n");
+        logMetadataLine("  Type: ANALOG_INPUT");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
-        printf("\tType: ANALOG_OUTPUT\n");
+        logMetadataLine("  Type: ANALOG_OUTPUT");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE) {
-        printf("\tType: PWM_SOURCE\n");
+        logMetadataLine("  Type: PWM_SOURCE");
 
         PWMSourceChannelMetadata *pwmSourceChannelMetadata = (PWMSourceChannelMetadata *)channelMetadata;
 
-        printf("\tMIN_FREQUENCY: %f\n", pwmSourceChannelMetadata->MIN_FREQUENCY);
-        printf("\tMAX_FREQUENCY: %f\n", pwmSourceChannelMetadata->MAX_FREQUENCY);
+        logMetadataLine("  MIN_FREQUENCY: %f", pwmSourceChannelMetadata->MIN_FREQUENCY);
+        logMetadataLine("  MAX_FREQUENCY: %f", pwmSourceChannelMetadata->MAX_FREQUENCY);
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_RELAY) {
-        printf("\tType: RELAY\n");
+        logMetadataLine("  Type: RELAY");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE) {
-        printf("\tType: ROUTE\n");
+        logMetadataLine("  Type: ROUTE");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE) {
-        printf("\tType: TEMPERATURE\n");
+        logMetadataLine("  Type: TEMPERATURE");
     } else if (channelMetadata->type == DIB_CHANNEL_TYPE_USER) {
-        printf("\tType: USER\n");
+        logMetadataLine("  Type: USER");
     } else {
-        printf("\tType: UNKNOWN\n");
+        logMetadataLine("  Type: UNKNOWN");
     }
 }
 
-void GenericModule::printFlags(const char *name, uint32_t value, const Flag *flags) {
-    printf("\t%s: ", name);
-    bool first = true;
+void GenericModule::logFlags(const char *name, uint32_t value, const Flag *flags) {
+    std::string text;
     for (const Flag *flag = flags; flag->name; flag++) {
         if (value & flag->mask) {
-            printf(first ? "%s" : " | %s", flag->name);
-            first = false;
+            if (!text.empty()) {
+                text += " | ";
+            }
+            text += flag->name;
         }
     }
-    printf("\n");
+    logMetadataLine("  %s: %s", name, text.c_str());
 }
 
-void GenericModule::printFloatList(const char *name, const ListOfFundamentalType<float> &list) {
-    printf("\t%s: ", name);
+void GenericModule::logFloatList(const char *name, const ListOfFundamentalType<float> &list) {
+    std::string text;
     for (uint32_t i = 0; i < list.count; i++) {
-        printf(i > 0 ? ", %f" : "%f", list[i]);
+        char value[32];
+        snprintf(value, sizeof(value), i > 0 ? ", %f" : "%f", list[i]);
+        text += value;
     }
-    printf("\n");
+    logMetadataLine("  %s: %s", name, text.c_str());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

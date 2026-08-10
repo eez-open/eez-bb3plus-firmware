@@ -29,6 +29,7 @@
 #include <eez/core/sound.h>
 
 #include <bb3/assets.h>
+#include <bb3/debug_log.h>
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/hmi.h>
@@ -146,13 +147,6 @@ const uint16_t g_ytGraphStyles[] = {
     STYLE_ID_YT_GRAPH_Y4
 };
 const uint8_t g_ytGraphStylesSize = sizeof(g_ytGraphStyles) / sizeof(uint16_t);
-
-////////////////////////////////////////////////////////////////////////////////
-
-void showDebugTraceLog() {
-    event_queue::setFilter(event_queue::EVENT_TYPE_DEBUG);
-    pushPage(PAGE_ID_EVENT_QUEUE);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -344,7 +338,8 @@ void PsuAppContext::stateManagment() {
 
     if (m_showUncaughtScriptExceptionMessage) {
         m_showUncaughtScriptExceptionMessage = false;
-        errorMessageWithAction("Uncaught script exception!", showDebugTraceLog, "Show debug trace log");
+        // the exception is in the debug log (LEVEL_BASIC)
+        errorMessage("Uncaught script exception!");
     }
 
     if (!sd_card::isMounted(nullptr, nullptr)) {
@@ -733,7 +728,7 @@ uint32_t PsuAppContext::getAsyncInProgressStartTime() {
 
 void PsuAppContext::setTextMessage(const char *message, unsigned int len) {
     stringCopy(m_textMessage, MIN(len + 1, sizeof(m_textMessage)), message);
-	DebugTrace("Display text changed: %s\n", m_textMessage);
+	DebugLog(debug_log::LEVEL_BASIC, "gui", "Display text changed: %s", m_textMessage);
     m_showTextMessage = true;
 }
 

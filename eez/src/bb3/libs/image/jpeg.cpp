@@ -38,7 +38,7 @@ extern "C" {
 #include "toojpeg.h"
 
 #include <bb3/system.h>
-#include <eez/core/debug.h>
+#include <bb3/debug_log.h>
 #include <eez/core/util.h>
 #include <eez/fs/fs.h>
 
@@ -91,13 +91,13 @@ extern "C" void* njAllocMem(int size) {
     auto temp = g_decodeDynamicMemory;
     g_decodeDynamicMemory += size;
 
-    // DebugTrace("alloc %d %p\n", size, temp);
+    // DebugLog(eez::debug_log::LEVEL_BASIC, "jpeg", "alloc %d %p", size, temp);
 
     return temp;
 }
 
 extern "C" void njFreeMem(void* block) {
-    // DebugTrace("free %p\n", block);
+    // DebugLog(eez::debug_log::LEVEL_BASIC, "jpeg", "free %p", block);
 }
 
 extern "C" void njFillMem(void* block, unsigned char byte, int size) {

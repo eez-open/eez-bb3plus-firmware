@@ -27,6 +27,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 #include <eez/core/sound.h>
 #include <bb3/index.h>
 #include <eez/core/util.h>
@@ -378,11 +379,11 @@ bool autoRecall(int recallOptions) {
 			int err;
 			auto forceDisableOutput = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled() || !g_bootTestSuccess;
 			if (profile::recallFromLocation(location, recallOptions | (forceDisableOutput ? profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT : 0), false, &err)) {
-                InfoTrace("Autorecall from profile %d finished\n", location);
+                DebugLogInfo(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d finished", location);
 				return true;
 			}
 			if (err != SCPI_ERROR_FILE_NOT_FOUND) {
-                ErrorTrace("Autorecall from profile %d error %d\n", location, err);
+                DebugLogError(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d error %d", location, err);
                 generateError(SCPI_ERROR_RECALL_FROM_PROFILE);
 			}
 		}
@@ -440,7 +441,7 @@ bool powerUp() {
     // turn on Power On (PON) bit of ESE register
     reg_set_esr_bits(ESR_PON);
 
-    InfoTrace("Power up (v%s)\n", MCU_FIRMWARE);
+    DebugLogInfo(debug_log::LEVEL_BASIC, "system", "Power up (v%s)", MCU_FIRMWARE);
 
     // play power up tune on success
     if (testSuccess) {

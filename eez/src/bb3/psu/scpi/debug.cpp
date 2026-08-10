@@ -30,6 +30,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 #include <eez/core/alloc.h>
 
 #include <bb3/psu/psu.h>
@@ -70,7 +71,7 @@ scpi_result_t scpi_cmd_debug(scpi_t *context) {
     int32_t cmd;
     if (SCPI_ParamInt32(context, &cmd, false)) {
         if (cmd == 24) {
-        	DebugTrace("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tristique, nisl vitae interdum molestie, tortor nulla condimentum ligula, et egestas risus tortor sodales augue. Proin a congue arcu. Morbi in odio eu eros tincidunt dictum et at metus. In at quam erat. Mauris est ligula, consequat vehicula felis sit amet, blandit sollicitudin augue. Sed ornare purus ut nisi euismod ultrices. Sed rhoncus eros sapien, ac ullamcorper risus blandit ac. Nulla ac aliquam sapien, nec euismod nibh. Fusce volutpat fermentum libero sit amet iaculis. Donec in augue sapien. Vivamus vitae urna sodales, dapibus nisi sed, rhoncus urna.");
+        	DebugLog(debug_log::LEVEL_BASIC, "system", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tristique, nisl vitae interdum molestie, tortor nulla condimentum ligula, et egestas risus tortor sodales augue. Proin a congue arcu. Morbi in odio eu eros tincidunt dictum et at metus. In at quam erat. Mauris est ligula, consequat vehicula felis sit amet, blandit sollicitudin augue. Sed ornare purus ut nisi euismod ultrices. Sed rhoncus eros sapien, ac ullamcorper risus blandit ac. Nulla ac aliquam sapien, nec euismod nibh. Fusce volutpat fermentum libero sit amet iaculis. Donec in augue sapien. Vivamus vitae urna sodales, dapibus nisi sed, rhoncus urna.");
         } else if (cmd == 27) {
             int32_t relay;
             if (SCPI_ParamInt32(context, &relay, true)) {
@@ -342,7 +343,8 @@ scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// The DEBUg:DIB commands are not in the project, they are added in psu.cpp.
+// The DEBUg:DIB and DEBUg:LOG commands are not in the project, they are added
+// in psu.cpp.
 
 // <slot>, <field name> parameters: the module in the slot and the index of
 // its custom field
@@ -455,6 +457,30 @@ scpi_result_t scpi_cmd_debugDibSamplesQ(scpi_t *context) {
         SCPI_ResultFloat(context, values[i]);
     }
 
+    return SCPI_RES_OK;
+}
+
+// DEBUg:LOG:LEVel <level>
+// Debug log level (0 - 4, see bb3/debug_log.h), saved in the device
+// configuration.
+scpi_result_t scpi_cmd_debugLogLevel(scpi_t *context) {
+    int32_t level;
+    if (!SCPI_ParamInt32(context, &level, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (level < debug_log::LEVEL_OFF || level > debug_log::LEVEL_MAX) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    debug_log::setLevel(level);
+
+    return SCPI_RES_OK;
+}
+
+// DEBUg:LOG:LEVel?
+scpi_result_t scpi_cmd_debugLogLevelQ(scpi_t *context) {
+    SCPI_ResultInt32(context, debug_log::getLevel());
     return SCPI_RES_OK;
 }
 

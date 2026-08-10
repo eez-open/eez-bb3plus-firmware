@@ -1237,9 +1237,9 @@ bool openFile(const char *filePath, int *err) {
 
 					g_state = STATE_READY;
 
-					// DebugTrace("Duration: %f\n", (float)g_dlogFile.parameters.finalDuration);
-					// DebugTrace("No. samples: %d\n", g_dlogFile.numSamples);
-					// DebugTrace("Sample rate: %f\n", (float)((g_dlogFile.numSamples - 1) / g_dlogFile.parameters.finalDuration));
+					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "Duration: %f", (float)g_dlogFile.parameters.finalDuration);
+					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "No. samples: %d", g_dlogFile.numSamples);
+					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "Sample rate: %f", (float)((g_dlogFile.numSamples - 1) / g_dlogFile.parameters.finalDuration));
 				}
 			}
         }

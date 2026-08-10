@@ -27,6 +27,7 @@
 
 #include <bb3/keyboard.h>
 #include <bb3/mouse.h>
+#include <bb3/debug_log.h>
 #include <bb3/usb.h>
 
 #include <eez/gui/gui.h>
@@ -117,12 +118,12 @@ void tick() {
     static int lastState;
     if (HAL_GPIO_ReadPin(USB_OTG_FS_ID_GPIO_Port, USB_OTG_FS_ID_Pin)) {
         if (!lastState) {
-            DebugTrace("USB_OTG_FS_ID_Pin is HIGH\n");
+            DebugLog(debug_log::LEVEL_BASIC, "usb", "USB_OTG_FS_ID_Pin is HIGH");
         }
         lastState = 1;
     } else {
         if (lastState) {
-            DebugTrace("USB_OTG_FS_ID_Pin is LOW\n");
+            DebugLog(debug_log::LEVEL_BASIC, "usb", "USB_OTG_FS_ID_Pin is LOW");
         }
         lastState = 0;
     }

@@ -281,7 +281,7 @@ void fileWrite(bool flush) {
         }
 
         if (err) {
-            //DebugTrace("write error\n");
+            //DebugLog(debug_log::LEVEL_BASIC, "dlog", "write error");
             sd_card::reinitialize();
             return;
         }
@@ -291,7 +291,7 @@ void fileWrite(bool flush) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static void flushData() {
-    //DebugTrace("flush before: %d\n", g_bufferIndex - g_lastSavedBufferIndex);
+    //DebugLog(debug_log::LEVEL_BASIC, "dlog", "flush before: %d", g_bufferIndex - g_lastSavedBufferIndex);
 
 	g_writer.flushBits();
 
@@ -300,7 +300,7 @@ static void flushData() {
 		fileWrite(true);
     }
 
-    //DebugTrace("flush after: %d\n", g_bufferIndex - g_lastSavedBufferIndex);
+    //DebugLog(debug_log::LEVEL_BASIC, "dlog", "flush after: %d", g_bufferIndex - g_lastSavedBufferIndex);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

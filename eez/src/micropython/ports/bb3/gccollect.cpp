@@ -43,7 +43,7 @@ extern "C" {
 
 #if MICROPY_ENABLE_GC
 
-#include <eez/core/debug.h>
+#include <bb3/debug_log.h>
 
 typedef jmp_buf regs_t;
 static void gc_helper_get_regs(regs_t arr) {
@@ -53,7 +53,7 @@ static void gc_helper_get_regs(regs_t arr) {
 }
 
 extern "C" void gc_collect(void) {
-    DebugTrace("gc_collect\n");
+    DebugLog(eez::debug_log::LEVEL_BASIC, "script", "gc_collect");
 
     gc_collect_start();
     regs_t regs;

@@ -21,6 +21,7 @@
 #include <eez/core/sound.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/debug_log.h>
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/scpi/psu.h>
 
@@ -61,14 +62,7 @@ int SCPI_Error(scpi_t *context, int_fast16_t err) {
         	sound::playBeep();
 		}
         
-        DebugTrace("**ERROR");
-
-        char datetime_buffer[32] = { 0 };
-        if (psu::datetime::getDateTimeAsString(datetime_buffer)) {
-            DebugTrace(" [%s]", datetime_buffer);
-        }
-
-        DebugTrace(": %d,\"%s\"\r\n", (int16_t)err, SCPI_ErrorTranslate(err));
+        DebugLogError(debug_log::LEVEL_BASIC, "script", "SCPI error %d,\"%s\"", (int16_t)err, SCPI_ErrorTranslate(err));
 
         if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
             psu::scpi::onBufferOverrun(*context);
@@ -103,7 +97,7 @@ static const char *g_commandOrQueryText;
 ////////////////////////////////////////////////////////////////////////////////
 
 void initScpiContext() {
-	eez::psu::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1);
+	eez::psu::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "script");
 }
 
 void executeScpi(const char *commandOrQueryText, bool executeInLowPriorityThread) {
@@ -154,7 +148,7 @@ bool getLatestScpiResult(const char **resultText, size_t *resultTextLen, int *er
 	}
 
 	// if (g_scpiDataLen > 0) {
-	//     DebugTrace("< %s\n", g_scpiData);
+	//     DebugLog(debug_log::LEVEL_BASIC, "script", "< %s", g_scpiData);
 	// }
 
 	*resultText = g_scpiData;

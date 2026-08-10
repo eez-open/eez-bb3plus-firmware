@@ -145,6 +145,10 @@ if(WIN32)
 
     target_link_libraries(${PROJECT_NAME} wsock32 ws2_32)
 
+    # Opt out of user-wide vcpkg integration: its applocal step registers SDL2.dll as a build output,
+    # so IncrementalClean deletes it on the next no-change build.
+    set_property(TARGET ${PROJECT_NAME} PROPERTY VS_GLOBAL_VcpkgEnabled false)
+
     file(TO_CMAKE_PATH "$ENV{SDL2DIR}" SDL2DIR)
     file(TO_CMAKE_PATH "$ENV{SDL2IMAGEDIR}" SDL2IMAGEDIR)
 

@@ -37,6 +37,7 @@
 
 #include <bb3/memory.h>
 #include <bb3/firmware.h>
+#include <bb3/debug_log.h>
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
@@ -149,6 +150,8 @@ void boot() {
 
     psu::persist_conf::init();
 
+    debug_log::init();
+
     gui::initHooks();
     
     gui::startThread();
@@ -260,7 +263,7 @@ void boot() {
     scripting::startThread();
 
     if (g_numMasterErrors > 0) {
-		ErrorTrace("MCU errors: %s\n", g_masterErrorMessage);
+		DebugLogError(debug_log::LEVEL_BASIC, "system", "MCU errors: %s", g_masterErrorMessage);
     }
 }
 
@@ -458,6 +461,8 @@ void shutdown() {
         psu::channel_dispatcher::writeUnsavedData(slotIndex);
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
+
+    debug_log::flush();
 
     if (g_restart) {
         delay(800);

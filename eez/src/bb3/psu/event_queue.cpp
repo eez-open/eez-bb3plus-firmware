@@ -30,6 +30,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/event_queue.h>
@@ -65,14 +66,14 @@ static const int CONF_EVENT_LINE_WIDTH_PX = 746;
 
 static const char *LOG_FILE_NAME = "log.txt";
 
-static const char *LOG_DEBUG_INDEX_FILE_NAME   = "index1";
+// index1 was for the debug events
 static const char *LOG_INFO_INDEX_FILE_NAME    = "index2";
 static const char *LOG_WARNING_INDEX_FILE_NAME = "index3";
 static const char *LOG_ERROR_INDEX_FILE_NAME   = "index4";
 
 static const char *EVENT_TYPE_NAMES[] = {
     "NONE",
-    "DEBUG",
+    "DEBUG", // not used anymore
     "INFO",
     "WARNING",
     "ERROR"
@@ -87,7 +88,6 @@ struct QueueEvent {
     uint32_t dateTime;
     int16_t eventId;
     int16_t powerChannelIndex;
-    char message[EVENT_MESSAGE_MAX_SIZE];
 };
 static EXTRAM_DATA QueueEvent g_writeQueue[WRITE_QUEUE_MAX_SIZE];
 static uint8_t g_writeQueueHead = 0;
@@ -125,7 +125,7 @@ static int g_selectedEventIndex = -1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void addEventToWriteQueue(int16_t eventId, char *message, int powerChannelIndex);
+static void addEventToWriteQueue(int16_t eventId, int powerChannelIndex);
 static bool getEventFromWriteQueue(QueueEvent *queueEvent);
 
 static void getIndexFilePath(int indexType, char *filePath);
@@ -198,9 +198,9 @@ const char *getEventTypeName(int16_t eventId) {
     return EVENT_TYPE_NAMES[getEventType(eventId)];
 }
 
-const char *getEventMessage(int16_t eventId) {
-    static char message[35];
-
+// Message (printf format with %d for the channel if the event is for a
+// channel) or nullptr.
+static const char *findEventMessage(int16_t eventId) {
     const char *p_message = 0;
 
     if (eventId >= EVENT_INFO_START_ID) {
@@ -257,6 +257,13 @@ const char *getEventMessage(int16_t eventId) {
         }
     }
 
+    return p_message;
+}
+
+const char *getEventMessage(int16_t eventId) {
+    static char message[35];
+
+    const char *p_message = findEventMessage(eventId);
     if (p_message) {
         stringCopy(message, sizeof(message), p_message);
         return message;
@@ -265,8 +272,27 @@ const char *getEventMessage(int16_t eventId) {
     return 0;
 }
 
+static void writeEventToDebugLog(int16_t eventId, int powerChannelIndex) {
+    int eventType = getEventType(eventId);
+
+    debug_log::Record record(debug_log::LEVEL_BASIC, "event");
+    record.severity(eventType == EVENT_TYPE_ERROR ? "error" : eventType == EVENT_TYPE_WARNING ? "warning" : "info");
+    record.num("id", eventId);
+    const char *message = findEventMessage(eventId);
+    if (message && powerChannelIndex != -1) {
+        record.msg(message, powerChannelIndex + 1);
+    } else {
+        record.str("msg", message ? message : "");
+    }
+    record.write();
+}
+
 void pushEvent(int16_t eventId, int powerChannelIndex) {
-    addEventToWriteQueue(eventId, nullptr, powerChannelIndex);
+    addEventToWriteQueue(eventId, powerChannelIndex);
+
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        writeEventToDebugLog(eventId, powerChannelIndex);
+    }
 
 #if OPTION_ETHERNET
     eez::mcu::ethernet::pushEvent(eventId, (int8_t)powerChannelIndex);
@@ -298,50 +324,6 @@ void pushEvent(int16_t eventId, int powerChannelIndex) {
 
 void pushChannelEvent(int16_t eventId, int powerChannelIndex) {
     pushEvent(eventId, powerChannelIndex);
-}
-
-void pushTraceMessage(int16_t traceMessageType, const char *message, size_t messageLength) {
-    static char buffer[EVENT_MESSAGE_MAX_SIZE];
-    static int bufferIndex = 0;
-    
-    const char *messageEnd = message + messageLength;
-    for (const char *p = message; p < messageEnd; p++) {
-        char ch = *p;
-        bool isNewLine = ch == '\n';
-        if (!isNewLine) {
-            buffer[bufferIndex++] = ch;
-        }
-        if (isNewLine || bufferIndex == EVENT_MESSAGE_MAX_SIZE - 1) {
-            if (bufferIndex > 0) {
-                buffer[bufferIndex] = 0;
-                bufferIndex = 0;
-
-                addEventToWriteQueue(traceMessageType, buffer, -1);
-
-                if (traceMessageType == EVENT_ERROR_TRACE) {
-                    g_lastErrorEventId = traceMessageType;
-                    g_lastErrorEventChannelIndex = -1;
-                }
-            }
-        }
-    }
-
-    if (startsWith(message, "wrong thread")) {
-        sound::playBeep();
-		g_psuAppContext.errorMessage(message);
-    }
-}
-
-void pushDebugTrace(const char *message, size_t messageLength) {
-    pushTraceMessage(EVENT_DEBUG_TRACE, message, messageLength);
-}
-
-void pushInfoTrace(const char *message, size_t messageLength) {
-    pushTraceMessage(EVENT_INFO_TRACE, message, messageLength);
-}
-
-void pushErrorTrace(const char *message, size_t messageLength) {
-    pushTraceMessage(EVENT_ERROR_TRACE, message, messageLength);
 }
 
 void markAsRead() {
@@ -383,17 +365,11 @@ static bool getEventFromWriteQueue(QueueEvent *queueEvent) {
     return result;
 }
 
-static void addEventToWriteQueue(int16_t eventId, char *message, int powerChannelIndex) {
+static void addEventToWriteQueue(int16_t eventId, int powerChannelIndex) {
     if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
         g_writeQueue[g_writeQueueHead].dateTime = datetime::now();
         g_writeQueue[g_writeQueueHead].eventId = eventId;
         g_writeQueue[g_writeQueueHead].powerChannelIndex = powerChannelIndex;
-
-        if (message) {
-            stringCopy(g_writeQueue[g_writeQueueHead].message, sizeof(g_writeQueue[g_writeQueueHead].message), message);
-        } else {
-            g_writeQueue[g_writeQueueHead].message[0] = 0;
-        }
 
         if (g_writeQueueFull) {
             g_writeQueueTail = (g_writeQueueTail + 1) % WRITE_QUEUE_MAX_SIZE;    
@@ -419,7 +395,6 @@ static void addEventToWriteQueue(int16_t eventId, char *message, int powerChanne
 
 static void getIndexFilePath(int indexType, char *filePath) {
     snprintf(filePath, MAX_PATH_LENGTH, "%s%s%s", LOGS_DIR, PATH_SEPARATOR,
-        indexType == EVENT_TYPE_DEBUG ? LOG_DEBUG_INDEX_FILE_NAME :
         indexType == EVENT_TYPE_INFO ? LOG_INFO_INDEX_FILE_NAME :
         indexType == EVENT_TYPE_WARNING ? LOG_WARNING_INDEX_FILE_NAME :
         LOG_ERROR_INDEX_FILE_NAME
@@ -444,18 +419,6 @@ static uint32_t getEventDateTime(Event *e) {
 }
 
 static int getEventType(int16_t eventId) {
-	if (eventId == EVENT_DEBUG_TRACE) {
-		return EVENT_TYPE_DEBUG;
-	}
-	
-	if (eventId == EVENT_INFO_TRACE) {
-		return EVENT_TYPE_INFO;
-	}
-
-	if (eventId == EVENT_ERROR_TRACE) {
-		return EVENT_TYPE_ERROR;
-	}
-	
 	if (eventId >= EVENT_INFO_START_ID) {
         return EVENT_TYPE_INFO;
     }
@@ -510,7 +473,7 @@ static void setDisplayFromPosition(uint32_t position) {
 
 static void refreshEvents() {
     g_filter = persist_conf::devConf.eventQueueFilter;
-    if (g_filter < EVENT_TYPE_DEBUG || g_filter > EVENT_TYPE_ERROR) {
+    if (g_filter < EVENT_TYPE_INFO || g_filter > EVENT_TYPE_ERROR) {
         g_filter = EVENT_TYPE_INFO;
     }
 
@@ -578,17 +541,13 @@ static bool writeToLog(QueueEvent *event, uint32_t &logOffset, int &eventType) {
     bool result = bufferedFile.write((const uint8_t *)dateTimeAndEventTypeStr, strlen(dateTimeAndEventTypeStr));
 
     if (result) {
-        if (event->eventId == EVENT_DEBUG_TRACE || event->eventId == EVENT_INFO_TRACE || event->eventId == EVENT_ERROR_TRACE) {
-            result = bufferedFile.write((const uint8_t *)event->message, strlen(event->message));
+        const char *message = getEventMessage(event->eventId);
+        if (event->powerChannelIndex != -1) {
+            char buffer[128];
+            snprintf(buffer, sizeof(buffer), message, event->powerChannelIndex + 1);
+            result = bufferedFile.write((const uint8_t *)buffer, strlen(buffer));
         } else {
-            const char *message = getEventMessage(event->eventId);
-            if (event->powerChannelIndex != -1) {
-                char buffer[128];
-                snprintf(buffer, sizeof(buffer), message, event->powerChannelIndex + 1);
-                result = bufferedFile.write((const uint8_t *)buffer, strlen(buffer));
-            } else {
-                result = bufferedFile.write((const uint8_t *)message, strlen(message));
-            }
+            result = bufferedFile.write((const uint8_t *)message, strlen(message));
         }
 
         if (result) {
@@ -626,12 +585,6 @@ static void writeEvent(QueueEvent *event) {
         g_refreshEvents = true;
     }
 
-    writeToIndex(EVENT_TYPE_DEBUG, logOffset);
-
-    if (eventType == EVENT_TYPE_DEBUG) {
-        return;
-    }
-
     writeToIndex(EVENT_TYPE_INFO, logOffset);
 
     if (eventType == EVENT_TYPE_INFO) {
@@ -656,17 +609,17 @@ static void getEventInfoText(Event *e, char *text, int count) {
 
     if (yearNow == year && monthNow == month && dayNow == day) {
         if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
-            snprintf(text, count - 1, "%c [%02d:%02d:%02d] %s", 127 + getEventType(e) - EVENT_TYPE_DEBUG, hour, minute, second, getEventMessage(e));
+            snprintf(text, count - 1, "%c [%02d:%02d:%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, hour, minute, second, getEventMessage(e));
         } else {
             bool am;
             datetime::convertTime24to12(hour, am);
-            snprintf(text, count - 1, "%c [%02d:%02d:%02d %s] %s", 127 + getEventType(e) - EVENT_TYPE_DEBUG, hour, minute, second, am ? "AM" : "PM", getEventMessage(e));
+            snprintf(text, count - 1, "%c [%02d:%02d:%02d %s] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, hour, minute, second, am ? "AM" : "PM", getEventMessage(e));
         }
     } else {
         if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12) {
-            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 127 + getEventType(e) - EVENT_TYPE_DEBUG, day, month, year % 100, getEventMessage(e));
+            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, day, month, year % 100, getEventMessage(e));
         } else {
-            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 127 + getEventType(e) - EVENT_TYPE_DEBUG, month, day, year % 100, getEventMessage(e));
+            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, month, day, year % 100, getEventMessage(e));
         }
     }
 
@@ -737,7 +690,7 @@ static bool readEvent(File &indexFile, File &logFile, int eventIndex, Event &eve
 
     int eventType = EVENT_TYPE_NONE;
 
-    for (int i = EVENT_TYPE_DEBUG; i <= EVENT_TYPE_ERROR; i++) {
+    for (int i = EVENT_TYPE_INFO; i <= EVENT_TYPE_ERROR; i++) {
         if (strcmp(eventTypeStr, EVENT_TYPE_NAMES[i]) == 0) {
             eventType = i;
             break;
@@ -806,14 +759,8 @@ static void readEvents(uint32_t fromPosition) {
                             auto &event = g_events[k];
                             event.dateTime = g_writeQueue[i].dateTime;
                             event.eventType = eventType;
-                            if (g_writeQueue[i].powerChannelIndex == -1 || g_writeQueue[i].message[0]) {
-                                stringCopy(event.message, sizeof(event.message),
-									g_writeQueue[i].eventId == EVENT_DEBUG_TRACE ||
-									g_writeQueue[i].eventId == EVENT_INFO_TRACE ||
-									g_writeQueue[i].eventId == EVENT_ERROR_TRACE ?
-										g_writeQueue[i].message : 
-										getEventMessage(g_writeQueue[i].eventId)
-								);
+                            if (g_writeQueue[i].powerChannelIndex == -1) {
+                                stringCopy(event.message, sizeof(event.message), getEventMessage(g_writeQueue[i].eventId));
                             } else {
                                 snprintf(event.message, sizeof(event.message), getEventMessage(g_writeQueue[i].eventId), g_writeQueue[i].powerChannelIndex + 1);
                             }
@@ -1041,21 +988,5 @@ void action_event_queue_select_event() {
 }
 
 } // namespace gui
-
-namespace debug {
-
-void pushDebugTraceHook(const char *message, size_t messageLength) {
-    psu::event_queue::pushTraceMessage(EVENT_DEBUG_TRACE, message, messageLength);
-}
-
-void pushInfoTraceHook(const char *message, size_t messageLength) {
-    psu::event_queue::pushTraceMessage(EVENT_INFO_TRACE, message, messageLength);
-}
-
-void pushErrorTraceHook(const char *message, size_t messageLength) {
-    psu::event_queue::pushTraceMessage(EVENT_ERROR_TRACE, message, messageLength);
-}
-
-} // namespace debug
 
 } // namespace eez

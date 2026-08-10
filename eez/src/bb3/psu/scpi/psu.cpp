@@ -24,8 +24,12 @@
 #include <bsd/string.h>
 #endif
 
+#include <string>
+#include <vector>
+
 #include <eez/core/sound.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 #include <bb3/scpi/commands.h>
 #include <bb3/scpi/registry.h>
@@ -46,7 +50,9 @@ namespace scpi {
 #define EXTRA_SCPI_COMMANDS \
     SCPI_COMMAND("DEBUg:DIB:FIELd", scpi_cmd_debugDibField) \
     SCPI_COMMAND("DEBUg:DIB:FIELd?", scpi_cmd_debugDibFieldQ) \
-    SCPI_COMMAND("DEBUg:DIB:SAMPles?", scpi_cmd_debugDibSamplesQ)
+    SCPI_COMMAND("DEBUg:DIB:SAMPles?", scpi_cmd_debugDibSamplesQ) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
 
 #define SCPI_COMMAND(P, C) scpi_result_t C(scpi_t *context);
 SCPI_COMMANDS
@@ -69,7 +75,7 @@ bool g_stbQueryExecuted = false;
 
 void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *interface,
           char *input_buffer, size_t input_buffer_length, scpi_error_t *error_queue_data,
-          int16_t error_queue_size) {
+          int16_t error_queue_size, const char *debugLogSource) {
     SCPI_Init(&scpi_context, scpi_commands, interface, scpi_units_def, IDN_MANUFACTURER, IDN_MODEL,
               getSerialNumber(), MCU_FIRMWARE, input_buffer, input_buffer_length,
               error_queue_data, error_queue_size);
@@ -84,6 +90,10 @@ void init(scpi_t &scpi_context, scpi_psu_t &scpi_psu_context, scpi_interface_t *
     scpi_psu_context.currentDirectory[0] = 0;
     scpi_psu_context.isBufferOverrun = false;
     scpi_psu_context.bufferOverrunTimeMs = 0;
+
+    scpi_psu_context.debugLogSource = debugLogSource;
+    scpi_psu_context.debugLogSlotIndex = -1;
+    scpi_psu_context.debugLogCapture = nullptr;
 
     scpi_context.user_context = &scpi_psu_context;
 
@@ -102,6 +112,159 @@ void onBufferOverrun(scpi_t &context) {
     scpi_psu_t *psu_context = (scpi_psu_t *)context.user_context;
     psu_context->isBufferOverrun = true;
     psu_context->bufferOverrunTimeMs = millis();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SCPI commands in the debug log (debug_log::LEVEL_SCPI). While the input is
+// executed the interface of the context is g_debugLogInterface, it captures
+// the output and the errors and passes them to the interface of the context.
+
+// longer command and output are truncated in the debug log
+static const size_t DEBUG_LOG_MAX_TEXT_LENGTH = 1024;
+
+struct DebugLogCapture {
+    scpi_interface_t *interface;
+    std::string output;
+    size_t outputLength = 0;
+    std::vector<int16_t> errors;
+};
+
+static DebugLogCapture *getDebugLogCapture(scpi_t *context) {
+    return ((scpi_psu_t *)context->user_context)->debugLogCapture;
+}
+
+static int debugLogError(scpi_t *context, int_fast16_t err) {
+    DebugLogCapture *capture = getDebugLogCapture(context);
+    if (err != 0) {
+        capture->errors.push_back((int16_t)err);
+    }
+    return capture->interface->error ? capture->interface->error(context, err) : 0;
+}
+
+static size_t debugLogWrite(scpi_t *context, const char *data, size_t len) {
+    DebugLogCapture *capture = getDebugLogCapture(context);
+    if (capture->output.size() < DEBUG_LOG_MAX_TEXT_LENGTH) {
+        capture->output.append(data, MIN(len, DEBUG_LOG_MAX_TEXT_LENGTH - capture->output.size()));
+    }
+    capture->outputLength += len;
+    return capture->interface->write(context, data, len);
+}
+
+static scpi_result_t debugLogControl(scpi_t *context, scpi_ctrl_name_t ctrl, scpi_reg_val_t val) {
+    DebugLogCapture *capture = getDebugLogCapture(context);
+    return capture->interface->control ? capture->interface->control(context, ctrl, val) : SCPI_RES_OK;
+}
+
+static scpi_result_t debugLogFlush(scpi_t *context) {
+    DebugLogCapture *capture = getDebugLogCapture(context);
+    return capture->interface->flush ? capture->interface->flush(context) : SCPI_RES_OK;
+}
+
+static scpi_result_t debugLogReset(scpi_t *context) {
+    DebugLogCapture *capture = getDebugLogCapture(context);
+    return capture->interface->reset ? capture->interface->reset(context) : SCPI_RES_OK;
+}
+
+static scpi_interface_t g_debugLogInterface = {
+    debugLogError, debugLogWrite, debugLogControl, debugLogFlush, debugLogReset,
+};
+
+static void trimLineEnd(const std::string &text, size_t &length) {
+    while (length > 0 && (text[length - 1] == '\r' || text[length - 1] == '\n')) {
+        length--;
+    }
+}
+
+// SCPI_Input of one line (or the start of a line), with the debug log record
+// of the command line if it was executed.
+static int debugLogInputLine(scpi_t &context, const char *str, size_t size) {
+    scpi_psu_t *psuContext = (scpi_psu_t *)context.user_context;
+
+    // the line could be started in the previous inputs, its start is in the
+    // input buffer
+    size_t bufferedLength = context.buffer.position;
+    std::string cmd(context.buffer.data, MIN(bufferedLength, DEBUG_LOG_MAX_TEXT_LENGTH));
+    cmd.append(str, MIN(size, DEBUG_LOG_MAX_TEXT_LENGTH - cmd.size()));
+
+    DebugLogCapture capture;
+    capture.interface = context.interface;
+    psuContext->debugLogCapture = &capture;
+    context.interface = &g_debugLogInterface;
+
+    uint64_t startTimeUs = debug_log::getTimeUs();
+    int result = SCPI_Input(&context, str, (int)size);
+    uint64_t durationUs = debug_log::getTimeUs() - startTimeUs;
+
+    context.interface = capture.interface;
+    psuContext->debugLogCapture = nullptr;
+
+    // if it is not executed the line waits in the input buffer for the rest
+    size_t executedLength = bufferedLength + size - context.buffer.position;
+    if (executedLength == 0 && capture.outputLength == 0 && capture.errors.empty()) {
+        return result;
+    }
+
+    debug_log::Record record(debug_log::LEVEL_SCPI, "scpi");
+
+    if (!capture.errors.empty()) {
+        record.severity("error");
+    }
+
+    record.slot(psuContext->debugLogSlotIndex);
+    record.str("src", psuContext->debugLogSource);
+
+    size_t cmdLength = MIN(executedLength, cmd.size());
+    trimLineEnd(cmd, cmdLength);
+    record.str("cmd", cmd.data(), cmdLength);
+    if (executedLength > cmd.size()) {
+        record.num("cmdLength", executedLength);
+    }
+
+    if (capture.outputLength > 0) {
+        size_t outLength = capture.output.size();
+        trimLineEnd(capture.output, outLength);
+        record.str("out", capture.output.data(), outLength);
+        if (capture.outputLength > capture.output.size()) {
+            record.num("outLength", capture.outputLength);
+        }
+    }
+
+    if (!capture.errors.empty()) {
+        std::string errors = "[";
+        for (size_t i = 0; i < capture.errors.size(); i++) {
+            if (i > 0) {
+                errors += ',';
+            }
+            errors += std::to_string(capture.errors[i]);
+        }
+        errors += ']';
+        record.json("errors", errors.c_str());
+    }
+
+    record.num("durationUs", durationUs);
+
+    record.write();
+
+    return result;
+}
+
+// SCPI_Input line by line, so each command line gets its own debug log
+// record. Splitting the input doesn't change how it is executed, the parser
+// executes the line when it finds its terminator.
+static int debugLogInput(scpi_t &context, const char *str, size_t size) {
+    if (size == 0) {
+        return debugLogInputLine(context, "", 0);
+    }
+
+    int result = TRUE;
+    while (size > 0) {
+        const char *lineEnd = (const char *)memchr(str, '\n', size);
+        size_t length = lineEnd ? lineEnd - str + 1 : size;
+        result = debugLogInputLine(context, str, length);
+        str += length;
+        size -= length;
+    }
+    return result;
 }
 
 void input(scpi_t &context, const char *str, size_t size) {
@@ -130,7 +293,12 @@ void input(scpi_t &context, const char *str, size_t size) {
     // errors generated since the last input (generateError)
     eez::scpi::pushQueuedErrors(&context);
 
-    int result = SCPI_Input(&context, str, (int)size);
+    int result;
+    if (DebugLogEnabled(debug_log::LEVEL_SCPI)) {
+        result = debugLogInput(context, str, size);
+    } else {
+        result = SCPI_Input(&context, str, (int)size);
+    }
     if (result == -1) {
         onBufferOverrun(context);
     } else {

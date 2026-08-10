@@ -13,7 +13,7 @@
                 "options": {
                     "cwd": "${workspaceFolder}/eez/src/simulator",
                     "shell": {
-                        "executable": "cmd.exe",
+                        "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
                     }
                 },
@@ -36,7 +36,7 @@
                 "options": {
                     "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1",
                     "shell": {
-                        "executable": "cmd.exe",
+                        "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
                     }
                 },
@@ -59,7 +59,7 @@
                 "options": {
                     "cwd": "${workspaceFolder}/../dib-mio168plus-fw/simulator",
                     "shell": {
-                        "executable": "cmd.exe",
+                        "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
                     }
                 },
@@ -82,7 +82,7 @@
                 "options": {
                     "cwd": "${workspaceFolder}/../dib-dcp405plus-fw/simulator",
                     "shell": {
-                        "executable": "cmd.exe",
+                        "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
                     }
                 },

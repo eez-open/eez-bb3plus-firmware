@@ -227,7 +227,6 @@ EnumItem g_enumDefinition_FILE_MANAGER_SORT_BY[] = {
 };
 
 EnumItem g_enumDefinition_QUEUE_FILTER[] = {
-	{ event_queue::EVENT_TYPE_DEBUG, "Debug" },
     { event_queue::EVENT_TYPE_INFO, "Info" },
     { event_queue::EVENT_TYPE_WARNING, "Warning" },
     { event_queue::EVENT_TYPE_ERROR, "Error" },

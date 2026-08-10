@@ -25,6 +25,7 @@
 #include <string>
 
 #include <bb3/firmware.h>
+#include <bb3/debug_log.h>
 #include <bb3/memory.h>
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
@@ -267,19 +268,19 @@ void onScpiInputAvailable() {
 
 void tick() {
 	if (g_error) {
-		//DebugTrace("UART error\n");
+		//DebugLog(debug_log::LEVEL_BASIC, "uart", "UART error");
 		reinit();
 		g_error = false;
 	}
 
 	if (g_abortCplt) {
-		DebugTrace("UART abort cplt\n");
+		DebugLog(debug_log::LEVEL_BASIC, "uart", "abort cplt");
 		reinit();
 		g_abortCplt = false;
 	}
 
 	if (g_abortReceiveCplt) {
-		DebugTrace("UART abort receive cplt\n");
+		DebugLog(debug_log::LEVEL_BASIC, "uart", "abort receive cplt");
 		reinit();
 		g_abortReceiveCplt = false;
 	}
@@ -335,7 +336,7 @@ void refresh() {
         	if (g_dmaStarted) {
         		auto result = HAL_UART_DMAStop(PHUART);
 				if (result != HAL_OK) {
-					DebugTrace("HAL_UART_DMAStop error: %d\n", (int)result);
+					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
 				}
         		g_dmaStarted = false;
         	}
@@ -372,7 +373,7 @@ void refresh() {
 #ifdef EEZ_PLATFORM_STM32
         		auto result = HAL_UART_DMAStop(PHUART);
 				if (result != HAL_OK) {
-					DebugTrace("HAL_UART_DMAStop error: %d\n", (int)result);
+					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
 				}
 #endif
         		g_dmaStarted = false;
@@ -387,7 +388,7 @@ void refresh() {
 #ifdef EEZ_PLATFORM_STM32
 				auto result = HAL_UART_Receive_DMA(PHUART, g_buffer, sizeof(g_buffer));
 				if (result != HAL_OK) {
-					DebugTrace("HAL_UART_Receive_DMA error: %d\n", (int)result);
+					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_Receive_DMA error: %d", (int)result);
 				}
 #endif
         		g_dmaStarted = true;
@@ -402,7 +403,7 @@ void reinit() {
 		if (g_dmaStarted) {
 			auto result = HAL_UART_DMAStop(PHUART);
 			if (result != HAL_OK) {
-				DebugTrace("HAL_UART_DMAStop error: %d\n", (int)result);
+				DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
 			}
 			g_dmaStarted = false;
 		}
@@ -440,7 +441,7 @@ void reinit() {
 #ifdef EEZ_PLATFORM_STM32
 		auto result = HAL_UART_Receive_DMA(PHUART, g_buffer, sizeof(g_buffer));
 		if (result != HAL_OK) {
-			DebugTrace("HAL_UART_Receive_DMA error: %d\n", (int)result);
+			DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_Receive_DMA error: %d", (int)result);
 		}
 #endif
 		g_dmaStarted = true;
@@ -536,7 +537,7 @@ bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
 
 void initScpi() {
     if (!g_scpiInitialized) {
-        init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1);
+        init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "uart");
         g_scpiInitialized = true;
     }
 }

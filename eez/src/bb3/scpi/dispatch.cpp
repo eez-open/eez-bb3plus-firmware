@@ -34,6 +34,7 @@
 
 #include <bb3/index.h>
 #include <bb3/tasks.h>
+#include <bb3/debug_log.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/scpi/psu.h>
@@ -870,7 +871,26 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         }
 
         std::vector<uint8_t> response;
+        uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_DIB) ? debug_log::getTimeUs() : 0;
         auto result = transports[i]->transact(request, provider.meta->timeoutMs, response);
+        if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
+            debug_log::Record record(debug_log::LEVEL_DIB, "dib");
+            if (result != DibScpiTransport::RESULT_OK) {
+                record.severity("error");
+            }
+            record.slot(targets[i].slotIndex);
+            record.str("type", "scpi");
+            record.str("cmd", entry->pattern);
+            record.str("result",
+                result == DibScpiTransport::RESULT_OK ? "OK" :
+                result == DibScpiTransport::RESULT_TIMEOUT ? "timeout" :
+                result == DibScpiTransport::RESULT_TOO_LARGE ? "too large" :
+                "not available");
+            record.num("requestLength", request.size());
+            record.num("responseLength", response.size());
+            record.num("durationUs", debug_log::getTimeUs() - startTimeUs);
+            record.write();
+        }
         if (result != DibScpiTransport::RESULT_OK) {
             if (result == DibScpiTransport::RESULT_TOO_LARGE) {
                 SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);

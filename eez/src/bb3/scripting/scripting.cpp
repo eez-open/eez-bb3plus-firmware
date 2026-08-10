@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <bb3/psu/psu.h>
+#include <bb3/debug_log.h>
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/file_manager.h>
 
@@ -120,7 +121,7 @@ void doStopScript() {
 
 	char scriptName[64];
 	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
-	InfoTrace("Script stopped: %s\n", scriptName);
+	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script stopped: %s", scriptName);
 
 	setStateIdle();
 

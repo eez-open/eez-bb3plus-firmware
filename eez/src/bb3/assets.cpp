@@ -20,7 +20,6 @@
 
 #include <assert.h>
 
-#include <eez/core/debug.h>
 
 #include <eez/gui/gui.h>
 

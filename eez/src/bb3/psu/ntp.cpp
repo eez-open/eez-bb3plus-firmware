@@ -93,7 +93,7 @@ static bool isReady() {
 static void setState(State state) {
 	if (state != g_state) {
 		g_state = state;
-		//DebugTrace("NTP state: %d\n", g_state);
+		//DebugLog(debug_log::LEVEL_BASIC, "ntp", "NTP state: %d", g_state);
 	}
 }
 

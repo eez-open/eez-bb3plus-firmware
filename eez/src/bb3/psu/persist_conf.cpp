@@ -204,6 +204,9 @@ void initDefaultDevConf() {
 
     // block 10
     g_defaultDevConf.slotEnabledBits = 0xFF;
+
+    // block 11
+    g_defaultDevConf.debugLogLevel = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -932,6 +935,10 @@ void setSortFilesOption(SortFilesOption sortFilesOption) {
 
 void setEventQueueFilter(int eventQueueFilter) {
     g_devConf.eventQueueFilter = eventQueueFilter;
+}
+
+void setDebugLogLevel(uint8_t debugLogLevel) {
+    g_devConf.debugLogLevel = debugLogLevel;
 }
 
 void setIsInhibitedByUser(int isInhibitedByUser) {

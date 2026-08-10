@@ -33,7 +33,6 @@
 #include <bb3/index.h>
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
-#include <eez/core/debug.h>
 
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/temp_sensor.h>
