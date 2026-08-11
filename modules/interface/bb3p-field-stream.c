@@ -117,7 +117,12 @@ static void bb3p_fs_set_period(bb3p_fs_stream_t *stream) {
     }
     stream->period_readings = (uint32_t)period_readings;
     stream->period = (float)((double)stream->period_readings / bb3p_fs_readings_per_second);
-    stream->raw = stream->def.kind == BB3P_FS_RAW && stream->period_readings < bb3p_fs_window_readings;
+    // shorter than a window in time, not in the rounded readings: at a low
+    // rate the window can be one reading, a shorter period is then that one
+    // reading until the module changes the rate for it (bb3p_fs_change_rate
+    // keeps the stream raw)
+    stream->raw = stream->def.kind == BB3P_FS_RAW && bb3p_fs_raw &&
+        (double)stream->requested_period * bb3p_fs_readings_per_second < bb3p_fs_window_readings;
 }
 
 float bb3p_fs_get_min_raw_period(void) {
