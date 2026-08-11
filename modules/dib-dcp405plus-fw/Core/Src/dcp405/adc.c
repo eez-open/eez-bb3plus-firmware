@@ -8,34 +8,46 @@
 //
 // The ADS131A04 free-runs once WAKEUP is sent (end of ADS131_Init): DRDY
 // (ADC_IRQ, PB2/EXTI2) pulses low every time a fresh frame is ready (every
-// 7.8 us at 128 kSPS), independently of anything the main loop or the comm
-// with the master (spi.c, usb.c) is doing.
+// 1 ms at the default 1 kSPS, 7.8 us at 128 kSPS), independently of anything
+// the main loop or the comm with the master (spi.c, usb.c) is doing.
+//
+// The data rate follows the field sample streams (adc_rate_switch_begin, the
+// lower the rate the better the resolution): the time from the last frame at
+// the old rate to the first one at the new rate counts as lost frames at the
+// new rate (adc_resync), so the frame numbers stay the time base of the
+// streams. The lost frames and the ones from the settling digital filter are
+// invalid (adc_get_sample, not in adc_read_mon).
 //
 // The frame is read at register level and the CPU doesn't wait while it is on
 // the wire (~6 us, the blocking HAL transfer used before took most of the CPU
 // at 128 kSPS and left too little for the main loop): on the DRDY falling
-// edge HAL_GPIO_EXTI_Falling_Callback pulls CS low, puts the NULL command
-// frame in the SPI2 TX FIFO (adc_frame_words 24-bit SPI frames, one per ADC
-// word, 12 of the 16 FIFO bytes) and starts the transfer. The SPI2 end of
-// transfer interrupt
-// (adc_spi_irq(), called from SPI2_IRQHandler) takes the received frame from
-// the RX FIFO, raises CS, parses the frame into adc_ring and bumps
-// adc_write_seq. update_measurements() (dcp405.c) only ever reads the latest
-// entry out of adc_ring - it never touches SPI2 or waits on DRDY itself.
+// edge adc_drdy_irq() (called from EXTI2_IRQHandler) pulls CS low, puts the
+// NULL command frame in the SPI2 TX FIFO (adc_frame_words 24-bit SPI frames,
+// one per ADC word, 12 of the 16 FIFO bytes) and starts the transfer. The
+// SPI2 end of transfer interrupt (adc_spi_irq(), called from SPI2_IRQHandler)
+// raises CS, takes U_mon and I_mon from the RX FIFO into adc_sample_ring and
+// bumps adc_write_seq. The main loop never touches SPI2 or waits on DRDY.
 //
-// The HAL SPI2 functions are used only by ADS131_Init(), with the interrupts
-// disabled.
-
-// Only the latest entry is read (adc_get_latest), the ring just keeps the
-// entry being read from being overwritten by the next capture.
-#define ADC_RING_SIZE 16 // power of two - see the % ADC_RING_SIZE wrapping below
+// At 128 kSPS the two interrupts and the ~6 us on the wire must fit in the
+// 7.8 us of a frame: if the end of transfer interrupt still runs at the next
+// DRDY, the next frame starts later, more so with each frame, until a
+// conversion is lost (ADC_BUSY, or lost silently while CS is low). So both
+// interrupts do as little as possible.
+//
+// The HAL SPI2 functions are used only by the driver (ADS131_Init,
+// ADS131_SetSps), with the capture interrupts disabled.
 
 // All captured U_mon/I_mon values for adc_get_sample() (the raw field samples
 // above 1 kSPS, field_stream.c): signed 24-bit little endian U_mon, followed
-// by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 8 ms at 128
-// kSPS.
+// by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 1 s at 1 kSPS,
+// 8 ms at 128 kSPS.
 #define ADC_SAMPLE_RING_SIZE 1024 // power of two
 _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SAMPLE_RING_SIZE must be a power of 2");
+
+// U_mon of an invalid sample in the ring (lost or not settled frame), the ADC
+// gives it only at the negative full scale, such a value is stored as the
+// next one
+#define ADC_INVALID_VALUE (-(1 << 23))
 
 // The oldest samples still in the ring are not read, they could be
 // overwritten by the ADC interrupt while being read.
@@ -68,33 +80,55 @@ static ADS131_Handle adc = {
 // with 2 channels)
 static uint32_t adc_frame_words;
 
-static ADS131_Frame adc_ring[ADC_RING_SIZE];
-static uint8_t adc_rx_raw[ADS_FRAME_BYTES];
-
-// Bumped by adc_capture_finish() (interrupt context) only after a frame has
-// been fully written into adc_ring, so any code that reads adc_write_seq and
-// then adc_ring[(seq - 1) % ADC_RING_SIZE] is guaranteed to see a complete
-// frame - no lock needed, both are plain 32-bit/struct accesses on a single
-// core.
+// Bumped by adc_capture_finish() (interrupt context) only after a sample has
+// been fully written into adc_sample_ring, so any code that reads
+// adc_write_seq and then a sample below it sees a complete one (see
+// adc_get_sample).
 static volatile uint32_t adc_write_seq;
 
 // a frame transfer is in progress (CS low, SPI2 enabled)
 static volatile bool adc_capture_busy;
 
-// Sums of the U_mon and I_mon values captured since the last adc_read_mon(),
-// for the measurement of the power channel core (channel.c).
+// the data rate (ADS131_Sps value)
+static uint32_t adc_rate;
+
+// DWT->CYCCNT at the DRDY of the frame on the wire (or the last one)
+static uint32_t adc_frame_cycles;
+
+// After WAKEUP: adc_settle_left frames from the settling digital filter (the
+// only thing the end of transfer interrupt checks for all this), the first
+// one after a rate change is placed by the time since the DRDY of the last
+// frame before (adc_resync_cycles).
+static volatile uint32_t adc_settle_left;
+static volatile bool adc_resync_pending;
+static uint32_t adc_resync_cycles;
+_Static_assert(ADS131_SETTLE_FRAMES > 0, "adc_resync is done in the settling frames");
+
+// Sums of the valid U_mon and I_mon values captured since the last
+// adc_read_mon(), for the measurement of the power channel core (channel.c),
+// and the frame number it returned last.
 static int64_t adc_mon_sum[2];
 static uint32_t adc_mon_count;
+static uint32_t adc_mon_end_seq;
 
-// see adc_get_diag()
+// see adc_get_diag() and adc_get_rate_diag()
 static volatile uint32_t adc_busy_count;
 static volatile uint32_t adc_error_count;
 static volatile uint32_t adc_stall_count;
 static volatile uint32_t adc_isr_cycles;
+static uint32_t adc_rate_switch_count;
+static uint32_t adc_rate_error_count;
 
-static void adc_capture_init(void) {
-    memset(adc_ring, 0, sizeof(adc_ring));
+static void adc_capture_reset(void) {
     adc_write_seq = 0;
+    adc_mon_end_seq = 0;
+    adc_settle_left = ADS131_SETTLE_FRAMES;
+    adc_resync_pending = false;
+}
+
+// After ADS131_Init() or ADS131_SetSps(): the capture with the 24-bit SPI
+// frames.
+static void adc_capture_setup(void) {
     adc_capture_busy = false;
 
     adc_frame_words = adc.frame_bytes / ADS_WORD_BYTES;
@@ -120,7 +154,7 @@ static void adc_capture_init(void) {
 // the MCU samples DOUT on the falling edge: 27.8 ns at 18 MHz was too short,
 // slow 1 -> 0 transitions were sometimes read as 1 (single bit errors, +2^n
 // steps in U and I). 40 ns at 12.5 MHz, the frame (3 x 24 bits, see
-// adc_capture_init) takes ~6 us of the 7.8 us at 128 kSPS.
+// adc_capture_setup) takes ~6 us of the 7.8 us at 128 kSPS.
 static void adc_spi_clock_init(void) {
     RCC_PeriphCLKInitTypeDef clk = { 0 };
     clk.PeriphClockSelection = RCC_PERIPHCLK_CKPER | RCC_PERIPHCLK_SPI2;
@@ -138,52 +172,75 @@ static void adc_spi_clock_init(void) {
     }
 }
 
-void adc_init(void) {
+void adc_init(uint32_t sps) {
     adc_spi_clock_init();
 
     // Keep the DRDY (ADC_IRQ) interrupt disabled while ADS131_Init() brings
     // the ADC up: it does its own blocking, polled SPI2 transfers (including
     // its own wait on DRDY), and the WAKEUP command it sends near the end
     // starts the ADC free-running - DRDY edges would start arriving
-    // immediately, before adc_capture_init() below has reset the ring buffer
+    // immediately, before adc_capture_reset() below has reset the ring buffer
     // for them, and concurrently with ADS131_Init()'s own SPI2 traffic.
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
 
-    if (ADS131_Init(&adc, ADS131_SPS_128000, ADC_NUM_CHANNELS) != HAL_OK) {
+    if (ADS131_Init(&adc, (ADS131_Sps)sps, ADC_NUM_CHANNELS) != HAL_OK) {
         Error_Handler();
     }
+    adc_rate = sps;
 
-    adc_capture_init();
+    adc_capture_reset();
+    adc_capture_setup();
 
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
     HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
 }
 
-// Interrupt context, called once the captured frame is parsed into
-// adc_ring[adc_write_seq % ADC_RING_SIZE] and before adc_write_seq is bumped.
-static void adc_store_sample(void) {
-    const ADS131_Frame *frame = &adc_ring[adc_write_seq % ADC_RING_SIZE];
-    uint8_t *sample = adc_sample_ring[adc_write_seq % ADC_SAMPLE_RING_SIZE];
+static inline void put_i24(uint8_t *p, int32_t value) {
+    p[0] = (uint8_t)value;
+    p[1] = (uint8_t)(value >> 8);
+    p[2] = (uint8_t)(value >> 16);
+}
 
-    uint8_t *value;
+static void adc_store_invalid_sample(uint32_t seq) {
+    uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
+    put_i24(sample, ADC_INVALID_VALUE);
+    put_i24(sample + 3, 0);
+}
 
-    value = (uint8_t *)(frame->ch + 0);
-    *sample++ = value[0];
-    *sample++ = value[1];
-    *sample++ = value[2];
+// The first frame after a rate change: the frames at the new rate that would
+// have come since the last frame before the change are lost (invalid).
+static void adc_resync(void) {
+    adc_resync_pending = false;
 
-    value = (uint8_t *)(frame->ch + 1);
-    *sample++ = value[0];
-    *sample++ = value[1];
-    *sample++ = value[2];
+    uint32_t elapsed = adc_frame_cycles - adc_resync_cycles;
+    uint32_t lost = (uint32_t)(((uint64_t)elapsed * adc_rate + SystemCoreClock / 2) / SystemCoreClock);
+    if (lost > 0) {
+        // this frame
+        lost--;
+    }
 
-    adc_mon_sum[0] += frame->ch[0];
-    adc_mon_sum[1] += frame->ch[1];
-    adc_mon_count++;
+    // only the ones still in the ring
+    uint32_t n = lost < ADC_SAMPLE_RING_SIZE ? lost : ADC_SAMPLE_RING_SIZE;
+    for (uint32_t i = lost - n; i < lost; i++) {
+        adc_store_invalid_sample(adc_write_seq + i);
+    }
 
-    // sample must be stored before adc_write_seq is bumped
     __DMB();
+    adc_write_seq += lost;
+}
+
+// A frame while the digital filter settles (adc_settle_left), kept out of
+// the way of the other frames: invalid, the first one after a rate change
+// placed by adc_resync. Returns the number of the frame.
+static uint32_t __attribute__((noinline)) adc_settling_frame(void) {
+    if (adc_resync_pending) {
+        adc_resync();
+    }
+    adc_settle_left--;
+    uint32_t seq = adc_write_seq;
+    adc_store_invalid_sample(seq);
+    return seq;
 }
 
 // Ends the transfer in progress: SPI2 disabled, CS high. The RX FIFO is
@@ -202,23 +259,45 @@ static void adc_spi_stop(void) {
 
 // The transfer is complete (SPI2 EOT), the whole frame is in the RX FIFO.
 static void adc_capture_finish(void) {
-    // one 24-bit SPI frame (ADC word, MSB first) per 32-bit read
-    for (uint32_t i = 0; i < adc_frame_words; i++) {
-        uint32_t word = ADC_SPI->RXDR;
-        adc_rx_raw[ADS_WORD_BYTES * i] = (uint8_t)(word >> 16);
-        adc_rx_raw[ADS_WORD_BYTES * i + 1] = (uint8_t)(word >> 8);
-        adc_rx_raw[ADS_WORD_BYTES * i + 2] = (uint8_t)word;
-    }
+    // the frame is over for the ADC
+    ADC_CS_GPIO_Port->BSRR = ADC_CS_Pin;
 
+    // the status word, U_mon and I_mon, one 24-bit SPI frame (ADC word) per
+    // 32-bit read
+    (void)ADC_SPI->RXDR;
+    uint32_t u_word = ADC_SPI->RXDR;
+    uint32_t i_word = ADC_SPI->RXDR;
+
+    // and the other channels of a 4-channel frame
     adc_spi_stop();
 
-    ADS131_ParseFrame(&adc, adc_rx_raw, &adc_ring[adc_write_seq % ADC_RING_SIZE]);
-    adc_store_sample();
-    adc_write_seq++;
+    uint32_t seq;
+    if (adc_settle_left) {
+        seq = adc_settling_frame();
+    } else {
+        seq = adc_write_seq;
+
+        // signed 24-bit
+        int32_t u_mon = (int32_t)(u_word << 8) >> 8;
+        int32_t i_mon = (int32_t)(i_word << 8) >> 8;
+
+        uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
+        put_i24(sample, u_mon != ADC_INVALID_VALUE ? u_mon : u_mon + 1);
+        put_i24(sample + 3, i_mon);
+
+        adc_mon_sum[0] += u_mon;
+        adc_mon_sum[1] += i_mon;
+        adc_mon_count++;
+    }
+
+    // the sample must be stored before adc_write_seq is bumped
+    __DMB();
+    adc_write_seq = seq + 1;
 }
 
-// DRDY falling edge: starts the transfer of the new frame.
-static void adc_capture_start(void) {
+// DRDY falling edge (at DWT->CYCCNT cycles): starts the transfer of the new
+// frame.
+static void adc_capture_start(uint32_t cycles) {
     if (adc_capture_busy) {
         if (!(ADC_SPI->SR & SPI_SR_EOT)) {
             // the previous frame is still on the wire, this one is lost
@@ -232,6 +311,7 @@ static void adc_capture_start(void) {
     }
 
     adc_capture_busy = true;
+    adc_frame_cycles = cycles;
 
     // SPI2 drives SCK (idle low) once enabled, before CS goes low
     ADC_SPI->CR2 = adc_frame_words; // TSIZE, can be written only while SPI2 is disabled
@@ -301,21 +381,6 @@ void adc_tick(void) {
     adc_stall_count++;
 }
 
-// Returns the most recently captured frame, if any frame has been captured
-// since the caller's last call (tracked via *seq, e.g.
-// global_vars.adc_last_seq). adc_write_seq - *seq is how many frames were
-// captured in between, for a future version that walks all of them (as long
-// as that count doesn't exceed ADC_RING_SIZE) instead of just the latest.
-bool adc_get_latest(ADS131_Frame *out, uint32_t *seq) {
-    uint32_t writeSeq = adc_write_seq;
-    if (writeSeq == *seq) {
-        return false;
-    }
-    *out = adc_ring[(writeSeq - 1) % ADC_RING_SIZE];
-    *seq = writeSeq;
-    return true;
-}
-
 // The oldest sample still kept in the ring.
 uint32_t adc_get_oldest_seq(void) {
     return adc_write_seq - (ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN);
@@ -330,7 +395,7 @@ static int32_t get_i24(const uint8_t *p) {
 bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
     uint32_t write_seq = adc_write_seq;
 
-    // see adc_store_sample()
+    // see adc_capture_finish()
     __DMB();
 
     if (write_seq - seq - 1 >= ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN) {
@@ -340,12 +405,13 @@ bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
     const uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
     *u_mon = get_i24(sample);
     *i_mon = get_i24(sample + 3);
-    return true;
+    return *u_mon != ADC_INVALID_VALUE;
 }
 
-// Average of the U_mon and I_mon values captured since the last call, their
-// number and the number of the values captured so far, returns false if there
-// are none.
+// Average of the valid U_mon and I_mon values captured since the last call,
+// the number of the frames since the last call (the invalid ones too, the
+// time base) and the number of the frames captured so far, returns false if
+// there are no valid values (the frames go with the next call).
 bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq) {
     // the sums are updated by both capture interrupts (adc_capture_finish)
     uint32_t primask = __get_PRIMASK();
@@ -365,8 +431,9 @@ bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq
 
     *u_mon = (float)u_sum / n;
     *i_mon = (float)i_sum / n;
-    *count = n;
+    *count = write_seq - adc_mon_end_seq;
     *end_seq = write_seq;
+    adc_mon_end_seq = write_seq;
     return true;
 }
 
@@ -386,10 +453,81 @@ void adc_get_diag(uint32_t *busy, uint32_t *errors, uint32_t *stalls, uint32_t *
     *isr_cycles = adc_isr_cycles;
 }
 
-void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin) {
-    if (GPIO_Pin == ADC_IRQ_Pin) {
+uint32_t adc_get_rate(void) {
+    return adc_rate;
+}
+
+// The rate changes since the start and the ones the device didn't confirm
+// (then it was initialized again).
+void adc_get_rate_diag(uint32_t *switches, uint32_t *errors) {
+    *switches = adc_rate_switch_count;
+    *errors = adc_rate_error_count;
+}
+
+// Main loop. The capture stops (after the frame on the wire), *seq is the
+// number of the frames captured so far (all at the old rate), the ADC is
+// switched to the new rate (an ADS131_Sps value) and its frames are captured
+// from adc_rate_switch_end() on. If the device doesn't confirm the new rate
+// it is reset and initialized at the new rate, false if that fails too.
+bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq) {
+    HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
+    HAL_NVIC_DisableIRQ(SPI2_IRQn);
+    __DSB();
+    __ISB();
+
+    if (adc_capture_busy) {
+        // a few us
         uint32_t start = DWT->CYCCNT;
-        adc_capture_start();
-        adc_isr_cycles += DWT->CYCCNT - start;
+        while (!(ADC_SPI->SR & (SPI_SR_EOT | ADC_SPI_ERRORS)) && DWT->CYCCNT - start < SystemCoreClock / 1000U) {
+        }
+        if ((ADC_SPI->SR & (SPI_SR_EOT | ADC_SPI_ERRORS)) == SPI_SR_EOT) {
+            adc_capture_finish();
+        } else {
+            adc_spi_stop();
+            adc_error_count++;
+        }
     }
+    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
+
+    *seq = adc_write_seq;
+
+    // the HAL transfers of the driver are in 8-bit SPI frames
+    MODIFY_REG(ADC_SPI->CFG1, SPI_CFG1_DSIZE, SPI_DATASIZE_8BIT);
+
+    bool ok = ADS131_SetSps(&adc, (ADS131_Sps)sps) == HAL_OK;
+    if (!ok) {
+        adc_rate_error_count++;
+        ok = ADS131_Reset(&adc) == HAL_OK && ADS131_Init(&adc, (ADS131_Sps)sps, ADC_NUM_CHANNELS) == HAL_OK;
+    }
+    if (ok) {
+        adc_rate = sps;
+        adc_rate_switch_count++;
+    }
+
+    adc_capture_setup();
+
+    // the conversions stopped (or the frames were not read) since the last
+    // frame
+    adc_resync_cycles = adc_frame_cycles;
+    adc_resync_pending = true;
+    adc_settle_left = ADS131_SETTLE_FRAMES;
+
+    return ok;
+}
+
+void adc_rate_switch_end(void) {
+    // the DRDY edges while the capture was stopped are not read
+    __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
+    HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
+    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
+}
+
+// EXTI2 interrupt (EXTI2_IRQHandler, instead of HAL_GPIO_EXTI_IRQHandler): the
+// DRDY falling edge (the only edge of ADC_IRQ_Pin that interrupts).
+void adc_drdy_irq(void) {
+    uint32_t start = DWT->CYCCNT;
+    __HAL_GPIO_EXTI_CLEAR_FALLING_IT(ADC_IRQ_Pin);
+    adc_capture_start(start);
+    adc_isr_cycles += DWT->CYCCNT - start;
 }

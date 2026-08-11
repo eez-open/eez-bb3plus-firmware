@@ -333,6 +333,61 @@ HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_chan
     return HAL_OK;
 }
 
+HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps)
+{
+    HAL_StatusTypeDef st;
+    uint16_t resp;
+    uint8_t osrField;
+
+    st = osr_field_for_sps(sps, &osrField);
+    if (st != HAL_OK)
+        return st;
+
+    /* Unlock, NULL to get ACK (expect 0x0655) */
+    st = send_full(h, ADS_CMD_UNLOCK, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+    st = send_full(h, ADS_CMD_NULL, 0, &resp);
+    if (st != HAL_OK)
+        return st;
+    if (resp != 0x0655)
+        return HAL_ERROR;
+
+    /* The registers are written in standby (see the "Initialization Set Up"
+     * flow in the datasheet), the conversions restart cleanly at WAKEUP. The
+     * datasheet's STANDBY description asks for ADC_ENA = 0 first, but that is
+     * only for the current consumption, and in dynamic-frame mode it would
+     * shrink the frame. */
+    st = send_full(h, ADS_CMD_STANDBY, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+    st = send_full(h, ADS_CMD_NULL, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+
+    /* ICLK_DIV = 001 (/2) as in ADS131_Init, the OSR of the new rate */
+    st = write_reg_verify(h, ADS_REG_CLK2, (uint8_t)(0x20 | osrField), 1);
+    if (st != HAL_OK)
+        return st;
+
+    st = send_full(h, ADS_CMD_WAKEUP, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+    st = send_full(h, ADS_CMD_NULL, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+
+    st = send_full(h, ADS_CMD_LOCK, 0, NULL);
+    if (st != HAL_OK)
+        return st;
+    return send_full(h, ADS_CMD_NULL, 0, NULL);
+}
+
+HAL_StatusTypeDef ADS131_Reset(ADS131_Handle *h)
+{
+    return send_full(h, ADS_CMD_RESET, 0, NULL);
+}
+
 HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f,
                                    uint32_t timeout_ms)
 {

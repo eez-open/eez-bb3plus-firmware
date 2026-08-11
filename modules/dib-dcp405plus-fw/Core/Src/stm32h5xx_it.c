@@ -51,7 +51,9 @@
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-// adc.c: register level ADC frame capture, instead of HAL_SPI_IRQHandler
+// adc.c: register level ADC frame capture, instead of HAL_GPIO_EXTI_IRQHandler
+// and HAL_SPI_IRQHandler
+void adc_drdy_irq(void);
 void adc_spi_irq(void);
 // usb.c: CPU load of the USB interrupt
 void usb_on_irq_cycles(uint32_t cycles);
@@ -215,7 +217,8 @@ void SysTick_Handler(void)
 void EXTI2_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI2_IRQn 0 */
-
+  adc_drdy_irq();
+  return;
   /* USER CODE END EXTI2_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ADC_IRQ_Pin);
   /* USER CODE BEGIN EXTI2_IRQn 1 */

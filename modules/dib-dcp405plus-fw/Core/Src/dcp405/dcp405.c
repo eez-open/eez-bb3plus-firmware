@@ -141,7 +141,7 @@ void dcp405_init(void) {
 
     ioexp_init();
 
-    adc_init();
+    adc_init(CH_MON_SAMPLE_RATE_DEFAULT);
 
     oe_off();
 

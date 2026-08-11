@@ -8308,6 +8308,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "ch_u_mon",
+                          "visible": "",
                           "style": {
                             "objID": "b87291eb-e4a4-4034-c1af-944e9c9625e8",
                             "useStyle": "channel_off_button_20",
@@ -8353,6 +8354,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "ch_u_mon",
+                          "visible": "",
                           "style": {
                             "objID": "686a3b75-7814-40fb-e780-17c1959021bb",
                             "useStyle": "channel_off_button_20",

@@ -943,9 +943,10 @@ static void add_mon_value(ch_mon_t *mon, float value, float prec) {
     }
 }
 
-static void measure(void) {
+// force: the window ends now, not after MON_INTERVAL_MS
+static void measure(bool force) {
     uint32_t now = hw_tick_ms();
-    if (now - ch.last_mon_ms < MON_INTERVAL_MS) {
+    if (!force && now - ch.last_mon_ms < MON_INTERVAL_MS) {
         return;
     }
 
@@ -1021,7 +1022,7 @@ void ch_tick(void) {
     float temperature;
     ch.temperature = hw_read_temperature(&temperature) ? temperature : NAN;
 
-    measure();
+    measure(false);
 
     bool rpol = hw_is_rsense_error();
     if (rpol != ch.rpol) {
@@ -1043,6 +1044,12 @@ void ch_tick(void) {
     auto_select_current_range();
 
     tr_tick();
+}
+
+void ch_measure_now(void) {
+    if (ch_is_ok()) {
+        measure(true);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1122,7 +1129,7 @@ void ch_init(void) {
 
     tr_init();
 
-    fs_init(hw_mon_sample_rate());
+    fs_init();
 
     ch_reset();
 

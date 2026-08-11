@@ -358,6 +358,10 @@ void ch_reset(void);
 // the automatic current range.
 void ch_tick(void);
 
+// The measurement window ends now (the readings taken so far), e.g. before
+// the ADC rate changes (field_stream.c).
+void ch_measure_now(void);
+
 bool ch_is_ok(void);
 
 float ch_get_voltage_resolution(void);
@@ -568,8 +572,21 @@ bool hw_is_ovp_fault(void);
 // time base), returns false if there are no new samples.
 bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq);
 
-// ADC samples per second of hw_read_mon
+// ADC samples per second of hw_read_mon: CH_MON_SAMPLE_RATE_DEFAULT from the
+// start, the field sample streams switch to faster ones when they need them
+// (field_stream.c). The ADS131A04 data rates are CH_MON_F_MOD / OSR (OSR 32 ..
+// 4096), rounded down (e.g. 85333).
+#define CH_MON_F_MOD 4096000U
+#define CH_MON_SAMPLE_RATE_DEFAULT 1000U
 uint32_t hw_mon_sample_rate(void);
+
+// Changes the ADC samples per second: *seq is the number of the readings
+// taken at the old rate, the readings from it on are at the new rate (the
+// readings at the change are invalid, hw_get_mon_reading). Between begin and
+// end no readings are taken, false if the rate is not changed (end is still
+// called).
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq);
+void hw_mon_rate_switch_end(void);
 
 // Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
 // scale, numbered from 0 (wraps around), for the field sample streams above

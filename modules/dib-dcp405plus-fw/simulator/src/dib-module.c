@@ -39,11 +39,8 @@ response to the assets request frame.
 // Resistive load connected to the output, set to 0 for no load (open circuit).
 #define LOAD_OHM 10.0f
 
-// Simulated ADC sample rate, as the ADS131A04 on the module
-#define ADC_SPS 128000U
-
 // Raw ADC readings kept for the field sample streams above 1 kSPS, 1 s at
-// ADC_SPS
+// 128 kSPS
 #define RAW_RING_SIZE (1U << 17)
 
 // DAC tick period, see DAC_TICK_PERIOD_SEC
@@ -158,14 +155,39 @@ static struct {
 // time up to which the DAC ticks are done
 static uint64_t last_update_us;
 
-// ADC samples are "captured" at ADC_SPS (with the clock error) since
-// adc_start_us, the raw readings of the samples taken up to the last DAC tick
-// are in raw_ring, raw_write_seq is the number of them
-static uint64_t adc_start_us;
+// ADC samples are "captured" at the ADC rate (with the clock error) since the
+// start, the raw readings of the samples taken up to the last DAC tick are in
+// raw_ring, raw_write_seq is the number of them. The rate is adc_nominal_rate
+// since the sample rate_start_seq (at rate_start_us, see
+// hw_mon_rate_switch_begin).
+static uint32_t adc_nominal_rate;
 static double adc_rate;
+static uint64_t rate_start_us;
+static uint32_t rate_start_seq;
 static int32_t raw_ring[RAW_RING_SIZE][2];
 static uint32_t raw_write_seq;
 static uint32_t mon_read_seq;
+
+// the ADS131A04 OSR values, CH_MON_F_MOD / OSR are the rates
+static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
+
+// exact samples per second of the rate (CH_MON_F_MOD / OSR rounded down), 0
+// if the ADC doesn't have it
+static double get_exact_rate(uint32_t rate) {
+    for (size_t i = 0; i < sizeof(osr_values) / sizeof(osr_values[0]); i++) {
+        if (CH_MON_F_MOD / osr_values[i] == rate) {
+            return (double)CH_MON_F_MOD / osr_values[i];
+        }
+    }
+    return 0;
+}
+
+static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
+    adc_nominal_rate = rate;
+    adc_rate = get_exact_rate(rate) * (1.0 + adc_ppm * 1e-6);
+    rate_start_us = time_us;
+    rate_start_seq = seq;
+}
 
 void hw_set_u_dac(uint16_t value) {
     BB3P_OutputValue command;
@@ -227,9 +249,14 @@ static float range_max(uint8_t range) {
     return range == CH_CURRENT_RANGE_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
 }
 
-// number of the ADC samples taken by the time (since adc_start_us)
+// position of the time in the ADC samples, the integer part is the number of
+// the samples taken by then
+static double adc_position_at(uint64_t time_us) {
+    return rate_start_seq + (double)(time_us - rate_start_us) * adc_rate / 1e6;
+}
+
 static uint32_t adc_seq_at(uint64_t time_us) {
-    return (uint32_t)((double)(time_us - adc_start_us) * adc_rate / 1e6);
+    return rate_start_seq + (uint32_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
 }
 
 // Takes the ADC samples up to the time with the current output values.
@@ -244,7 +271,7 @@ static void take_adc_samples(uint64_t time_us) {
     int32_t u_raw = (int32_t)(hw.u_out / ch_params.U_MAX * CH_MON_RAW_MAX);
     for (; raw_write_seq != seq; raw_write_seq++) {
         if (test_sine_hz > 0) {
-            double t = ((double)adc_start_us + raw_write_seq * 1e6 / adc_rate) / 1e6;
+            double t = ((double)rate_start_us + (double)(int32_t)(raw_write_seq - rate_start_seq) * 1e6 / adc_rate) / 1e6;
             double u = 10.0 + 5.0 * sin(2 * 3.141592653589793 * test_sine_hz * fmod(t, 1000.0 / test_sine_hz));
             u_raw = (int32_t)(u / ch_params.U_MAX * CH_MON_RAW_MAX);
         }
@@ -280,7 +307,24 @@ bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *en
 }
 
 uint32_t hw_mon_sample_rate(void) {
-    return ADC_SPS;
+    return adc_nominal_rate;
+}
+
+static void update_model(void);
+
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+    if (!(get_exact_rate(rate) > 0)) {
+        return false;
+    }
+    // the samples so far at the old rate, from the last DAC tick on at the
+    // new one
+    update_model();
+    set_adc_rate(rate, last_update_us, raw_write_seq);
+    *seq = raw_write_seq;
+    return true;
+}
+
+void hw_mon_rate_switch_end(void) {
 }
 
 uint32_t hw_mon_write_seq(void) {
@@ -412,7 +456,7 @@ static void update_model(void) {
     // the output enable, current range, ... change between the ticks
     update_output();
 
-    global_vars.adc_sps_rate = ADC_SPS;
+    global_vars.adc_sps_rate = adc_nominal_rate;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -450,8 +494,7 @@ static void *create_module_context(void) {
         start_us = now_us;
         module_context->rate_last_us = now_us;
         last_update_us = now_us;
-        adc_start_us = now_us;
-        adc_rate = ADC_SPS * (1.0 + adc_ppm * 1e-6);
+        set_adc_rate(CH_MON_SAMPLE_RATE_DEFAULT, now_us, 0);
         raw_write_seq = 0;
         mon_read_seq = 0;
         memset(&global_vars, 0, sizeof(global_vars));
@@ -512,7 +555,7 @@ static void dib_sync(void *module_context) {
     (void)module_context;
     update_model();
     uint64_t now_us = get_tick_us();
-    double position = (double)(now_us - adc_start_us) * adc_rate / 1e6;
+    double position = adc_position_at(now_us);
     bb3p_fs_on_dib_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
 }
 

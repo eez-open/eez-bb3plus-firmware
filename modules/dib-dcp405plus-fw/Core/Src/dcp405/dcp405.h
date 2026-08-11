@@ -30,10 +30,9 @@
 
 // ADC channel count: 4 clocks out all four ADS131A04 channels every frame
 // (fixed 6-word/18-byte frames); 2 enables only channels 1-2 (u_mon/i_mon,
-// the only ones actually consumed - see adc_get_latest() call site in
-// update_measurements()) and switches the ADC into dynamic-frame mode for shorter
-// 3-word/9-byte frames - see ADS131_Init(). Changing this requires a
-// rebuild/reflash.
+// the only ones actually consumed, see adc_capture_finish()) and switches the
+// ADC into dynamic-frame mode for shorter 3-word/9-byte frames - see
+// ADS131_Init(). Changing this requires a rebuild/reflash.
 #define ADC_NUM_CHANNELS 2
 
 // timeout for the blocking SPI3 transfers (IOEXP and DAC)
@@ -236,20 +235,23 @@ void usb_on_irq_cycles(uint32_t cycles);
 // each signed 24-bit little endian
 #define ADC_SAMPLE_SIZE (2 * 3)
 
-void adc_init(void);
-#ifndef DCP405_SIMULATOR
-bool adc_get_latest(ADS131_Frame *out, uint32_t *seq);
-#endif
+// sps: the data rate, an ADS131_Sps value
+void adc_init(uint32_t sps);
 uint32_t adc_get_write_seq(void);
 uint32_t adc_get_oldest_seq(void);
 bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
-// average of the ADC values (signed 24-bit full scale), their number and the
-// number of the values captured so far
+// average of the valid ADC values (signed 24-bit full scale), the number of
+// the values since the last call and the number of the values captured so far
 bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq);
 #ifndef DCP405_SIMULATOR
+uint32_t adc_get_rate(void);
+bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq);
+void adc_rate_switch_end(void);
 void adc_tick(void);
+void adc_drdy_irq(void);
 void adc_spi_irq(void);
 void adc_get_diag(uint32_t *busy, uint32_t *errors, uint32_t *stalls, uint32_t *isr_cycles);
+void adc_get_rate_diag(uint32_t *switches, uint32_t *errors);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////

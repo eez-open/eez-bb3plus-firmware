@@ -144,9 +144,16 @@ bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *en
     return true;
 }
 
-// ADS131_SPS_128000 in adc_init()
 uint32_t hw_mon_sample_rate(void) {
-    return 128000;
+    return adc_get_rate();
+}
+
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+    return adc_rate_switch_begin(rate, seq);
+}
+
+void hw_mon_rate_switch_end(void) {
+    adc_rate_switch_end();
 }
 
 uint32_t hw_mon_write_seq(void) {
@@ -185,9 +192,17 @@ bool hw_read_temperature(float *temperature) {
 // Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
 
 void hw_diag_lines(cal_line_t line, void *ctx) {
-    char buffer[48];
+    char buffer[64];
 
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.adc_sps_rate);
+    line(ctx, buffer);
+
+    // the data rate set (follows the field sample streams), its changes and
+    // the ones the ADC didn't confirm (initialized again)
+    uint32_t switches, switch_errors;
+    adc_get_rate_diag(&switches, &switch_errors);
+    snprintf(buffer, sizeof(buffer), "ADC_SET_RATE=%lu SWITCH=%lu ERR=%lu", (unsigned long)adc_get_rate(),
+        (unsigned long)switches, (unsigned long)switch_errors);
     line(ctx, buffer);
 
     // DRDY while the previous frame was still on the wire, SPI2 errors,

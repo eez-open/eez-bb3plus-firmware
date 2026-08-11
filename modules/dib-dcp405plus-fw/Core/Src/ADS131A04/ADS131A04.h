@@ -105,6 +105,26 @@ typedef enum {
  * h->frame_bytes are set on success and stay fixed until the next
  * ADS131_Init() call. */
 HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_channels);
+
+/* Changes the output data rate of the ADC brought up by ADS131_Init(), in
+ * h->frame_bytes frames: UNLOCK, STANDBY (the conversions stop, ADC_ENA is
+ * left as it is so the frame size doesn't change), CLK2 with the OSR of the
+ * new rate, WAKEUP (the conversions start at the new rate) and LOCK. The
+ * digital filter settles in the first conversions after WAKEUP (see
+ * ADS131_SETTLE_FRAMES). Returns HAL_ERROR without touching the device if
+ * sps isn't one of the ADS131_Sps values, or if the device doesn't confirm
+ * UNLOCK or the CLK2 value (its state is not known then, ADS131_Reset() and
+ * ADS131_Init() bring it up again). */
+HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps);
+
+/* The frames with the conversions of the not yet settled digital filter after
+ * WAKEUP (sinc3: the third conversion is the first settled one). */
+#define ADS131_SETTLE_FRAMES 2
+
+/* Sends the RESET command in a h->frame_bytes frame: the device resets to its
+ * power-up state (up to 4.5 ms), ADS131_Init() configures it again. */
+HAL_StatusTypeDef ADS131_Reset(ADS131_Handle *h);
+
 HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f, uint32_t timeout_ms);
 
 /* Parse a raw h->frame_bytes NULL-command response into a frame. */
