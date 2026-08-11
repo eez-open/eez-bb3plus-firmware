@@ -57,11 +57,11 @@ endif()
 # Copy the library next to the BB3+ simulator executable, where the simulator
 # loads dib-module-* libraries from.
 if(WIN32)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez/src/simulator/build/win64/$<CONFIG>")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez/src/simulator/build/macos")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/macos")
 elseif(UNIX AND NOT EMSCRIPTEN)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez/src/simulator/build/linux")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/linux")
 endif()
 
 if(SIMULATOR_DIR)
