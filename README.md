@@ -8,4 +8,4 @@ To report an issue, use the [EEZ BB3+ CM5 firmware issue](https://github.com/eez
 
 This work is financed by [NLnet](https://nlnet.nl/project/BB3-CM5/) foundation
 
-![nlnet](Images/nlnet-logo.png)
+![nlnet](images/nlnet-logo.png)
