@@ -61,7 +61,7 @@ include_directories(
     ../eez-framework/src/eez/libs/libscpi/inc
     ../eez-framework/src/eez/platform/simulator
     ../bb3/libs/mqtt
-    ../../../bb3-plus-dib-interface
+    ../../bb3-plus-dib-interface
 )
 
 if(WIN32)
@@ -114,7 +114,10 @@ endif()
 if (UNIX AND NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
-    target_link_libraries(${PROJECT_NAME} Threads::Threads bsd)
+    target_link_libraries(${PROJECT_NAME} Threads::Threads)
+    if (NOT APPLE)
+        target_link_libraries(${PROJECT_NAME} bsd)
+    endif ()
 endif ()
 
 target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})

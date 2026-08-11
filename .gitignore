@@ -7,3 +7,4 @@ cm5-raspi/build
 simulator/build
 .cache
 *.pdb
+.DS_Store

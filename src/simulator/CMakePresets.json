@@ -16,6 +16,36 @@
                 "lhs": "${hostSystemName}",
                 "rhs": "Windows"
             }
+        },
+        {
+            "name": "macos",
+            "displayName": "macOS",
+            "generator": "Unix Makefiles",
+            "binaryDir": "${sourceDir}/build/macos",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            }
+        },
+        {
+            "name": "linux",
+            "displayName": "Linux",
+            "generator": "Unix Makefiles",
+            "binaryDir": "${sourceDir}/build/linux",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            },
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            }
         }
     ],
     "buildPresets": [
@@ -30,6 +60,16 @@
             "displayName": "Release",
             "configurePreset": "win64",
             "configuration": "Release"
+        },
+        {
+            "name": "macos",
+            "displayName": "Default",
+            "configurePreset": "macos"
+        },
+        {
+            "name": "linux",
+            "displayName": "Default",
+            "configurePreset": "linux"
         }
     ]
 }

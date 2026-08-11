@@ -8,10 +8,26 @@
             "type": "cppvsdbg",
             "request": "launch",
             "name": "Simulator (Windows): bb3-plus",
-            "program": "${workspaceFolder}/eez/src/simulator/build/win64/Debug/bb3-plus.exe",
-            "cwd": "${workspaceFolder}/eez/src/simulator/build/win64",
+            "program": "${workspaceFolder}/src/simulator/build/win64/Debug/bb3-plus.exe",
+            "cwd": "${workspaceFolder}/src/simulator/build/win64",
             "stopAtEntry": false,
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "preLaunchTask": "Build bb3-plus simulator"
+        },
+        {
+            // requires the CodeLLDB extension (vadimcn.vscode-lldb)
+            "type": "lldb",
+            "request": "launch",
+            "name": "Simulator (Linux/macOS): bb3-plus",
+            "preLaunchTask": "Build bb3-plus simulator",
+            "osx": {
+                "program": "${workspaceFolder}/src/simulator/build/macos/bb3-plus",
+                "cwd": "${workspaceFolder}/src/simulator/build/macos"
+            },
+            "linux": {
+                "program": "${workspaceFolder}/src/simulator/build/linux/bb3-plus",
+                "cwd": "${workspaceFolder}/src/simulator/build/linux"
+            }
         },
         {
             "type": "cppdbg",

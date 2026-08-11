@@ -34,6 +34,7 @@ extern "C" void eez_boot(void) {
 #endif
 
 #include <eez/core/os.h>
+#include <eez/gui/thread.h>
 
 #include <bb3/firmware.h>
 #include <bb3/tasks.h>
@@ -79,6 +80,10 @@ int main(int argc, char **argv) {
 	EEZ_THREAD_CREATE(main, mainTask);
 
     osKernelStart();
+
+#if EEZ_GUI_RUNS_ON_MAIN_THREAD
+    eez::gui::runOnMainThread();
+#endif
 
     while (!eez::g_shutdown) {
         osDelay(100);

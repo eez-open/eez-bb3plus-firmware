@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build bb3-plus",
+            "label": "Build bb3-plus simulator",
             "type": "shell",
             "group": {
                 "kind": "build",
@@ -11,7 +11,7 @@
             "windows": {
                 "command": "cmake.exe --preset win64 && cmake.exe --build --preset win64-debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/eez/src/simulator",
+                    "cwd": "${workspaceFolder}/src/simulator",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -22,7 +22,29 @@
             "linux": {
                 "command": "cmake --preset linux && cmake --build --preset linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/eez/src/cm5-raspii"
+                    "cwd": "${workspaceFolder}/src/simulator"
+                },
+                "problemMatcher": "$gcc"
+            },
+            "osx": {
+                "command": "cmake --preset macos && cmake --build --preset macos -j$(sysctl -n hw.ncpu)",
+                "options": {
+                    "cwd": "${workspaceFolder}/src/simulator"
+                },
+                "problemMatcher": "$gcc"
+            }
+        },
+        {
+            "label": "Build bb3-plus CM5",
+            "type": "shell",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "linux": {
+                "command": "cmake --preset linux && cmake --build --preset linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/src/cm5-raspii"
                 },
                 "problemMatcher": "$gcc"
             }
@@ -44,6 +66,13 @@
             },
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1"
+                },
+                "problemMatcher": "$gcc"
+            },
+            "osx": {
+                "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
                     "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1"
                 },
@@ -71,6 +100,13 @@
                     "cwd": "${workspaceFolder}/../dib-mio168plus-fw/simulator"
                 },
                 "problemMatcher": "$gcc"
+            },
+            "osx": {
+                "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
+                "options": {
+                    "cwd": "${workspaceFolder}/../dib-mio168plus-fw/simulator"
+                },
+                "problemMatcher": "$gcc"
             }
         },
         {
@@ -90,6 +126,13 @@
             },
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
+                "options": {
+                    "cwd": "${workspaceFolder}/../dib-dcp405plus-fw/simulator"
+                },
+                "problemMatcher": "$gcc"
+            },
+            "osx": {
+                "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
                     "cwd": "${workspaceFolder}/../dib-dcp405plus-fw/simulator"
                 },

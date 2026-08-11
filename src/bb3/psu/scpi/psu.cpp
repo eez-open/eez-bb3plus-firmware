@@ -20,7 +20,7 @@
 
 #include <stdio.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR_UNIX) && !defined(__EMSCRIPTEN__) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_SIMULATOR_UNIX) && !defined(__EMSCRIPTEN__) && !defined(__APPLE__) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <bsd/string.h>
 #endif
 
