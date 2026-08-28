@@ -110,59 +110,16 @@ All predefined BB3+ field tags.
 #define BB3P_SCPI_ADDRESSING_SLOT_SUFFIX          4
 #define BB3P_SCPI_ADDRESSING_SELECTED             5
 #define BB3P_SCPI_ADDRESSING_MODULE               6
+/* the module implements the command, BB3+ calls it itself (e.g. *RST,
+   INITiate, *STB?) with the module channel in local_channel
+   (BB3P_SCPI_NO_CHANNEL for the module), it is not in the BB3+ command tree */
+#define BB3P_SCPI_ADDRESSING_INTERNAL             7
 
 /*
-    Trigger subsystem (INITiate, TRIGger, ABORt), module fields.
-
-    TRIGGER_STATE: BB3+ sends its trigger state when it changes (and after
-    (re)connect). Module outputs in a non-fixed trigger mode (e.g. function
-    generator) run while the state is EXECUTING and return to their fixed
-    values in the other states. While the state is not IDLE the trigger modes
-    can't be changed (as in BB3, SCPI error 308).
-
-    TRIGGER_MODULE_FLAGS: module sends it in every frame. BB3P_TRIGGER_ARMED:
-    module has outputs in a non-fixed trigger mode, BB3+ needs it to accept
-    INITiate when its own channels are all in the fixed mode.
-
-    TRIGGER_EXECUTION: BB3+ sends it before TRIGGER_STATE, the number of the
-    trigger execution, incremented each time the state becomes EXECUTING.
-
-    TRIGGER_FINISHED: module sends it in every frame, the number of the last
-    execution in which all the module outputs finished (e.g. lists, ramps), 0
-    if none. While a module that was armed when the execution started didn't
-    finish it, the BB3+ trigger stays EXECUTING. Outputs that run until ABORt
-    (function generator) never finish, a module that doesn't send the field
-    never finishes.
-
-    TRIGGER_ERROR: module sends it in every frame, the SCPI error INITiate
-    would give because of the module (e.g. tripped protection, incompatible
-    transient modes), 0 if none.
+    Tags 6 - 12 were used by the trigger (TRIGGER_STATE, _MODULE_FLAGS,
+    _EXECUTION, _FINISHED, _ERROR), DATETIME and RESET, replaced by the SCPI
+    commands (see "Module SCPI used by BB3+" below).
 */
-#define BB3P_FIELD_TAG_TRIGGER_STATE        6 /* u8, BB3P_TRIGGER_STATE_... */
-#define BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS 7 /* u8, bitfield BB3P_TRIGGER_... */
-#define BB3P_FIELD_TAG_TRIGGER_EXECUTION    9 /* u32 */
-#define BB3P_FIELD_TAG_TRIGGER_FINISHED     10 /* u32 */
-#define BB3P_FIELD_TAG_TRIGGER_ERROR        11 /* i16 */
-
-#define BB3P_TRIGGER_STATE_IDLE      0
-#define BB3P_TRIGGER_STATE_INITIATED 1
-#define BB3P_TRIGGER_STATE_TRIGGERED 2
-#define BB3P_TRIGGER_STATE_EXECUTING 3
-
-#define BB3P_TRIGGER_ARMED (1U << 0)
-
-/*
-    DATETIME: BB3+ date and time (u32, seconds since 1970-01-01, local time as
-    in BB3 datetime::now), module field. Sent after (re)connect and then every
-    minute, so the module can keep time from it (e.g. calibration date).
-*/
-#define BB3P_FIELD_TAG_DATETIME 8 /* u32 */
-
-/*
-    RESET: BB3+ sends it on *RST (no value), module field. The module resets
-    the settings of its channels to the defaults, as BB3 *RST does.
-*/
-#define BB3P_FIELD_TAG_RESET 12
 
 /*
     DIB_SYNC_REQUEST: module sends it (no value) when it changed its outputs on
@@ -262,70 +219,176 @@ All predefined BB3+ field tags.
 #define BB3P_SAMPLE_FORMAT_UINT8 3 /* u8 bit pattern of a bit field */
 
 /*
-    Power channel fields.
-    When sending channel fields, channel index (u8) is sent after field tag and before field value.
-    The power channel is run by the module (tags 1000 - 1007, 1009 and 1010 were used when BB3+ ran it,
-    1008 by the raw ADC values benchmark, replaced by FIELD_SAMPLES).
+    Tags 1000 - 1016 were used by the power channels (POWER_STATE, events,
+    lists, the channel index) and CHANNEL_VALUE, replaced by the SCPI commands.
 */
+
 /*
-   State of a power channel run by the module (the module does the
-   calibration, the protections, ...), sent by the module in every frame,
-   struct BB3P_PowerState. The channel settings are the module custom fields.
+    Module SCPI used by BB3+.
+
+    SCPI is the only standard way to control and query a module: BB3+ itself
+    uses the module SCPI commands, the same ones an external application
+    reaches through BB3+ (BB3+ calls them directly, without its SCPI parser,
+    see dib-scpi-client.h). A module that has a feature implements the
+    commands of the feature, BB3+ finds them in the module metadata. The
+    commands with the "internal" addressing (BB3P_SCPI_ADDRESSING_INTERNAL) are
+    called only by BB3+, they are not in the BB3+ command tree (BB3+ has its
+    own commands with these names, e.g. *RST, INITiate).
+
+    The module handles everything time critical itself (protections, faults),
+    BB3+ only informs the user (GUI, event log, SCPI status), with a delay.
+
+    Status and events (internal), BB3+ polls them every 100 ms and at once
+    before it answers its status queries (*STB?, STATus:...:CONDition? and
+    :EVENt?), so they show the module status after the preceding commands:
+
+        *STB?                        nr1, status byte BB3P_STB_...: one round
+                                     trip per poll while nothing changed
+        STATus:INSTrument:ISUMmary?  4 x nr1 for every module channel: QUES
+                                     condition, QUES event, OPER condition,
+                                     OPER event (BB3 INSTrument summary bits,
+                                     BB3P_QUES_... and BB3P_OPER_...); the
+                                     event registers latch the bits that went
+                                     to 1 and are cleared by this query
+        SYSTem:EVENt[:NEXT]?         nr1 type (BB3P_EVENT_TYPE_..., NONE if
+                                     the queue is empty), nr1 module channel
+                                     (BB3P_SCPI_NO_CHANNEL for the module),
+                                     quoted-string text without the channel
+                                     (e.g. "OCP tripped"), BB3+ adds it
+
+    See bb3p-status.h (the module side, shared by the modules).
+
+    Trigger (internal). BB3+ runs the trigger subsystem (INITiate, TRIGger,
+    ABORt, the delay and the sources) and drives the modules:
+
+        INITiate[:IMMediate]   the module checks its channels in a non-fixed
+                               trigger mode (lists, ramps, function generator)
+                               and waits for the trigger (state INITIATED),
+                               the error otherwise (e.g. tripped protection,
+                               incompatible transient modes); with all the
+                               channels in the fixed mode it stays IDLE
+        *TRG                   "apply on DIB SYNC": the execution starts at
+                               the DIB SYNC pulse that follows the next
+                               DIB_SYNC field, so all the modules triggered
+                               together start at the same moment
+        ABORt                  stops the execution, back to IDLE
+        TRIGger:STATe?         nr1, BB3P_TRIGGER_STATE_...: BB3+ polls it
+                               every 10 ms while the execution runs, FINISHED
+                               when all the module outputs finished (lists,
+                               ramps; the function generator runs until
+                               ABORt)
+
+    The BB3+ INITiate (immediate trigger, no delay) and *TRG return after the
+    DIB SYNC pulse, when the module outputs have started.
+
+    While the state is not IDLE the trigger modes can't be changed (as in BB3,
+    SCPI error 308).
+
+    Reset and time (internal): *RST (the module resets its channels to the
+    defaults, as BB3 *RST; BB3+ sends it at its own *RST and boot, its *RST
+    returns after the modules reset), SYSTem:DATE <year>,<month>,<day> and
+    SYSTem:TIME <hour>,<minute>,<second> (BB3+ local time, sent after connect
+    and then every minute, e.g. for the calibration date).
+
+    Lists (power channels). BB3+ keeps the lists (LIST:VOLTage, :CURRent,
+    :DWELl, :COUNt, the list files) and turns them into a flat sequence of
+    steps (step k is the point k % longest list length, a shorter list
+    repeats), checked against the limits before INITiate. The module executes
+    the steps from a small buffer in real time from the trigger start, BB3+
+    keeps refilling it:
+
+        [SOURce#]:LIST:BUFFer:CAPability?   nr1 buffer size in steps, nr3 min
+                                            dwell, nr3 max dwell
+        [SOURce#]:LIST:BUFFer:DEFine <steps>,<max current>,<first U>,
+            <first I>,<last U>,<last I>[,<cyclic length>]
+                                            before the run: steps 0 is
+                                            infinite, the max current selects
+                                            the current range, the first and
+                                            the last step are for
+                                            TRIGger:EXIT:CONDition; with the
+                                            cyclic length (if the steps fit in
+                                            the buffer) BB3+ sends them once
+                                            and the module loops over them
+        [SOURce#]:LIST:BUFFer:DATA <first step>,<block>
+                                            steps from first step, block is
+                                            N x (f32 U, f32 I, f32 dwell),
+                                            little endian; the module takes
+                                            only the steps it needs and has
+                                            room for, so a chunk can be sent
+                                            again
+        [SOURce#]:LIST:BUFFer:STATe?        nr1 step being executed, nr1 next
+                                            step needed, nr1 free steps in the
+                                            buffer, boolean underrun
+
+    Underrun: when the next step is not in the buffer at the end of a dwell,
+    the module aborts the run, applies the exit condition, sets
+    BB3P_QUES_LIST_UNDERRUN and pushes an error event. The output is never
+    left undefined.
+
+    Function generator. The waveforms are run by the module from its trigger
+    start, BB3+ runs the function generator page and edits them with the
+    module commands ({VOLTage|CURRent}:MODE, {VOLTage|CURRent}:FUNCtion:...,
+    SOURce:DIGital:MODE and SOURce:DIGital:FUNCtion:... with the pin), the
+    queries accept MIN, MAX and DEF (they depend on the current mode and
+    range). The resources of a channel:
+
+        SYSTem:CHANnel:FUNCtion[:CATalog]? [<channel list>]
+                    pairs of quoted-string: the type ("U", "I", "UI" - voltage
+                    or current by SOURce:FUNCtion, "DIG" - a digital pin) and
+                    the default label
+
+    Measurements. MEASure:TEMPerature? [<channel list>] (nr3 Celsius) where
+    the module measures it, BB3+ polls it for the fan and the GUI. The live
+    values (U, I, AIN, DIN) are the sampled custom fields, streamed, with the
+    measurement in their metadata (BB3P_MEASUREMENT_...), so BB3+ (data
+    logging, YT) finds the stream of a channel measurement without the field
+    name.
 */
-#define BB3P_FIELD_TAG_POWER_STATE 1011
-/*
-   Absolute channel index (u8, CH1 is 0) of a power channel, sent by BB3+ when
-   the channel is created. The module uses it in the errors, e.g. CHn fault
-   detected.
-*/
-#define BB3P_FIELD_TAG_POWER_CHANNEL_INDEX 1012
-/*
-   Lists (trigger mode LIST) are kept on BB3+ and streamed to the module, which
-   executes them. While its output is in the LIST mode and the trigger state is
-   not IDLE, the module requests the points it has room for:
 
-     LIST_REQUEST (module): u32 first step, u8 number of points
+/* status byte, *STB? (internal) */
+#define BB3P_STB_EAV  (1U << 2) /* event queue not empty, SYSTem:EVENt? */
+#define BB3P_STB_QUES (1U << 3) /* QUEStionable status of a channel changed */
+#define BB3P_STB_OPER (1U << 7) /* OPERation status of a channel changed */
 
-   and BB3+ sends (zero or more points, the module takes only the next steps it
-   needs, so the same points can be sent more than once):
+/* SYSTem:EVENt? (internal) */
+#define BB3P_EVENT_TYPE_NONE    0
+#define BB3P_EVENT_TYPE_INFO    1
+#define BB3P_EVENT_TYPE_WARNING 2
+#define BB3P_EVENT_TYPE_ERROR   3
 
-     LIST_POINTS (BB3+): u32 number of steps (0: infinite, list count 0),
-       f32 max current (of all the steps, for the current range selection),
-       f32 first step voltage, f32 first step current,
-       f32 last step voltage, f32 last step current (for the list stop),
-       u32 first step, u8 number of points N,
-       N x (f32 voltage, f32 current, f32 dwell time in seconds)
+/* QUEStionable INSTrument summary bits of a channel, as in BB3 */
+#define BB3P_QUES_VOLT          (1U << 0)
+#define BB3P_QUES_CURR          (1U << 1)
+#define BB3P_QUES_TEMP          (1U << 4)
+#define BB3P_QUES_RPOL          (1U << 7)  /* remote sense reverse polarity */
+#define BB3P_QUES_OVP           (1U << 8)
+#define BB3P_QUES_OCP           (1U << 9)
+#define BB3P_QUES_OPP           (1U << 10)
+#define BB3P_QUES_LIST_UNDERRUN (1U << 11)
+#define BB3P_QUES_FAULT         (1U << 12) /* channel fault (e.g. power not OK) */
 
-   Step k is the point k % (longest list length) of the lists, a shorter list
-   repeats, as in BB3. The module starts again from step 0 in the next trigger
-   execution.
-*/
-#define BB3P_FIELD_TAG_POWER_LIST_REQUEST 1013
-#define BB3P_FIELD_TAG_POWER_LIST_POINTS 1014
-/*
-   Event of a power channel (module): u16 BB3P_POWER_EVENT_..., for the BB3+
-   event queue (and the beeper).
-*/
-#define BB3P_FIELD_TAG_POWER_EVENT 1015
-/*
-   Range of a non-power channel (module), e.g. analog or digital input, used
-   by BB3+ for the data logging: f32 value, f32 min, f32 max (the range), u8
-   unit (BB3P_UNIT_...). Sent after (re)connect and when the range or the
-   unit changes. The value is informative only, BB3+ takes the channel value
-   from the channel field (ain<n>, din, ..., sampled for the data logging).
-   For the digital inputs the value is the pins state (bit 0 is the first
-   pin).
-*/
-#define BB3P_FIELD_TAG_CHANNEL_VALUE 1016
+/* OPERation INSTrument summary bits of a channel, as in BB3 */
+#define BB3P_OPER_CALI          (1U << 0)  /* calibrating */
+#define BB3P_OPER_TRIG          (1U << 5)  /* waiting for trigger */
+#define BB3P_OPER_CV            (1U << 8)
+#define BB3P_OPER_CC            (1U << 9)
+#define BB3P_OPER_OE_OFF        (1U << 10) /* output disabled */
+#define BB3P_OPER_RSENS_ON      (1U << 12)
+#define BB3P_OPER_RPROG_ON      (1U << 13)
 
-#define BB3P_POWER_EVENT_OVP_TRIPPED 1
-#define BB3P_POWER_EVENT_OCP_TRIPPED 2
-#define BB3P_POWER_EVENT_OPP_TRIPPED 3
-#define BB3P_POWER_EVENT_REMOTE_SENSE_REVERSE_POLARITY 4
+/* TRIGger:STATe? (internal) */
+#define BB3P_TRIGGER_STATE_IDLE      0
+#define BB3P_TRIGGER_STATE_INITIATED 1
+#define BB3P_TRIGGER_STATE_EXECUTING 2
+#define BB3P_TRIGGER_STATE_FINISHED  3
 
-#define BB3P_UNIT_NONE  0
-#define BB3P_UNIT_VOLT  1
-#define BB3P_UNIT_AMPER 2
+/* measurement of a sampled custom field (in the metadata) */
+#define BB3P_MEASUREMENT_NONE    0
+#define BB3P_MEASUREMENT_VOLTAGE 1 /* MEASure:VOLTage */
+#define BB3P_MEASUREMENT_CURRENT 2 /* MEASure:CURRent */
+#define BB3P_MEASUREMENT_POWER   3 /* MEASure:POWer */
+#define BB3P_MEASUREMENT_ANALOG  4 /* voltage or current, by SENSe:FUNCtion */
+#define BB3P_MEASUREMENT_DIGITAL 5 /* MEASure:DIGital, bit field */
 
 /*
     Diagnostic fields, sent by the module.
@@ -394,37 +457,6 @@ typedef struct {
         } waveform;
     };
 } BB3P_OutputValue;
-
-/* BB3P_PowerState flags */
-#define BB3P_POWER_STATE_OUTPUT_ENABLED    (1U << 0)
-#define BB3P_POWER_STATE_CV                (1U << 1)
-#define BB3P_POWER_STATE_CC                (1U << 2)
-#define BB3P_POWER_STATE_OVP_TRIPPED       (1U << 3)
-#define BB3P_POWER_STATE_OCP_TRIPPED       (1U << 4)
-#define BB3P_POWER_STATE_OPP_TRIPPED       (1U << 5)
-#define BB3P_POWER_STATE_CURRENT_RANGE_LOW (1U << 6) /* current range in use */
-#define BB3P_POWER_STATE_RPOL              (1U << 7) /* remote sense reverse polarity */
-#define BB3P_POWER_STATE_POWER_OK          (1U << 8)
-#define BB3P_POWER_STATE_TEST_OK           (1U << 9)
-#define BB3P_POWER_STATE_CALIBRATING       (1U << 10)
-#define BB3P_POWER_STATE_U_CAL_EXISTS      (1U << 11)
-#define BB3P_POWER_STATE_I_CAL_EXISTS      (1U << 12) /* high current range */
-#define BB3P_POWER_STATE_I_LOW_CAL_EXISTS  (1U << 13) /* low current range */
-#define BB3P_POWER_STATE_INHIBITED         (1U << 14) /* output off by the BB3+ inhibit */
-#define BB3P_POWER_STATE_TEMPERATURE_VALID (1U << 15) /* temperature is measured */
-
-typedef struct {
-    float u_set;       /* set values, follow the ramps */
-    float i_set;
-    float u_mon;       /* measured, calibrated and averaged (displayed) */
-    float i_mon;
-    float u_mon_last;  /* measured, calibrated, last measurement window */
-    float i_mon_last;
-    float temperature; /* C, NAN if not measured */
-    uint32_t flags;    /* BB3P_POWER_STATE_... */
-    uint16_t ques_bits; /* QUEStionable INSTrument summary bits, as BB3 */
-    uint16_t oper_bits; /* OPERation INSTrument summary bits, as BB3 */
-} BB3P_PowerState;
 
 /*
 In-process communication using dynamic linking mechanisms.

@@ -279,22 +279,15 @@ void bb3p_on_frame_received(bb3p_link_t *link, const uint8_t *frame, uint32_t fr
                 // the field sample streams take their positions at the pulse
                 bb3p_fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
 #endif
+                if (cb->on_dib_sync_field) {
+                    cb->on_dib_sync_field(link->dib_sync_seq);
+                }
             }
 #ifdef BB3P_FS_MAX_STREAMS
         } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
             bb3p_fs_on_stream_field(value, length);
             streams_changed = true;
 #endif
-        } else if (tag == BB3P_FIELD_TAG_DATETIME) {
-            if (length == sizeof(uint32_t) && cb->on_datetime) {
-                uint32_t now;
-                memcpy(&now, value, sizeof(now));
-                cb->on_datetime(now);
-            }
-        } else if (tag == BB3P_FIELD_TAG_RESET) {
-            if (cb->on_reset) {
-                cb->on_reset();
-            }
         } else if (tag == BB3P_FIELD_TAG_INHIBIT) {
             if (length == sizeof(uint8_t) && cb->on_inhibit) {
                 cb->on_inhibit(value[0] != 0);
@@ -302,25 +295,6 @@ void bb3p_on_frame_received(bb3p_link_t *link, const uint8_t *frame, uint32_t fr
         } else if (tag == BB3P_FIELD_TAG_ALL_OUTPUTS_OFF) {
             if (cb->on_all_outputs_off) {
                 cb->on_all_outputs_off();
-            }
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_STATE) {
-            if (length == sizeof(uint8_t) && cb->on_trigger_state) {
-                cb->on_trigger_state(value[0]);
-            }
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_EXECUTION) {
-            if (length == sizeof(uint32_t) && cb->on_trigger_execution) {
-                uint32_t execution;
-                memcpy(&execution, value, sizeof(execution));
-                cb->on_trigger_execution(execution);
-            }
-        } else if (tag == BB3P_FIELD_TAG_POWER_CHANNEL_INDEX) {
-            // channel index (u8) is before the field value
-            if (length == 2 * sizeof(uint8_t) && cb->on_power_channel_index) {
-                cb->on_power_channel_index(value[0], value[1]);
-            }
-        } else if (tag == BB3P_FIELD_TAG_POWER_LIST_POINTS) {
-            if (length > sizeof(uint8_t) && cb->on_power_list_points) {
-                cb->on_power_list_points(value[0], value + 1, length - 1);
             }
         } else if (cb->on_other_field) {
             cb->on_other_field(tag, value, length);

@@ -133,8 +133,8 @@ typedef struct {
     // copies the state it keeps elsewhere into dib_fields.
     void (*update_fields)(void);
 
-    // The module fields to send in every frame (e.g. BB3P_FIELD_TAG_POWER_STATE,
-    // BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS), see bb3p_put_field
+    // The module fields to send in every frame (e.g.
+    // BB3P_FIELD_TAG_DIB_SYNC_REQUEST), see bb3p_put_field
     void (*put_fields)(bb3p_writer_t *writer, bb3p_link_t *link);
 
     // BB3+ requested the assets over the link (it (re)started), all the
@@ -142,14 +142,12 @@ typedef struct {
     void (*on_assets_requested)(bb3p_link_t *link);
 
     // the fields BB3+ sends, see bb3p-dib-module.h
-    void (*on_reset)(void);
     void (*on_inhibit)(bool inhibited);
     void (*on_all_outputs_off)(void);
-    void (*on_datetime)(uint32_t now);
-    void (*on_trigger_state)(uint8_t state);
-    void (*on_trigger_execution)(uint32_t execution);
-    void (*on_power_channel_index)(uint8_t channel, uint8_t abs_index);
-    void (*on_power_list_points)(uint8_t channel, const uint8_t *points, uint32_t length);
+
+    // BB3P_FIELD_TAG_DIB_SYNC received: the DIB SYNC pulse follows (e.g. *TRG
+    // starts the execution at it)
+    void (*on_dib_sync_field)(uint32_t seq);
 
     // BB3P_FIELD_TAG_FIELD_STREAM received in the frame (called once after
     // all its fields), e.g. to change the ADC rate for the streams

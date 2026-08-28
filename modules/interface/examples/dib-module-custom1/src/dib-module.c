@@ -13,7 +13,9 @@
 
     The module runs in its own thread (cmsis_os2.h, as the firmware of a real
     module would run in its main loop): transmit() lends the frame buffers to
-    the thread for one exchange.
+    the thread for one exchange. As over SPI, the module sends the frame it
+    built in the previous exchange, before it sees the received one: the
+    reply to a request (e.g. the assets) comes in the next exchange.
 */
 
 #include <stdint.h>
@@ -29,7 +31,13 @@
 #define BB3P_LINK_WITHOUT_SCPI
 #include "../../../bb3p-dib-link.h"
 
+// largest frame supported
+#define MAX_FRAME_SIZE 4096
+
 typedef struct {
+    // frame to be sent in the next exchange, built in the previous one
+    uint8_t tx_frame[MAX_FRAME_SIZE];
+
     // Module thread and its synchronization with the caller of transmit().
     // Each transmit() call lends its buffers to the module thread for one
     // frame: frame_ready is released by transmit() when a frame is available,
@@ -85,12 +93,15 @@ static void module_thread(void *argument) {
     while (wait_frame(module_context)) {
         uint32_t frame_length = (uint32_t)module_context->frame_length;
 
+        // frame built in the previous exchange (empty in the first one)
+        memcpy(module_context->frame_out, module_context->tx_frame, frame_length);
+
         bb3p_on_frame_received(&module_context->link, module_context->frame_in, frame_length);
 
-        // the rest of the frame after the fields is zero filled
-        // (BB3P_FIELD_TAG_NONE)
-        uint32_t length = bb3p_build_frame(&module_context->link, module_context->frame_out, frame_length);
-        memset(module_context->frame_out + length, 0, frame_length - length);
+        // the frame for the next exchange, the rest of the frame after the
+        // fields is zero filled (BB3P_FIELD_TAG_NONE)
+        uint32_t length = bb3p_build_frame(&module_context->link, module_context->tx_frame, frame_length);
+        memset(module_context->tx_frame + length, 0, frame_length - length);
 
         osSemaphoreRelease(module_context->frame_done);
     }
@@ -132,6 +143,10 @@ static void destroy_module_context(void *module_context_) {
 // the thread has filled out_data.
 static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
+
+    if (data_length <= 0 || data_length > MAX_FRAME_SIZE) {
+        return -1;
+    }
 
     module_context->frame_in = in_data;
     module_context->frame_out = out_data;
