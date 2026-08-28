@@ -78,6 +78,7 @@ void mio168_init(void) {
 
     dib_scpi_init();
 
+    protocol_init();
     spi_init();
 }
 

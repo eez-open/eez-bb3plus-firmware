@@ -1,7 +1,7 @@
 #include "mio168.h"
 #include "field_stream.h"
 
-#include "assets.h"
+#include "dib_fields.h"
 
 #include <math.h>
 
@@ -9,11 +9,11 @@
 #define STREAM_DIN 4
 
 static const bb3p_fs_stream_def_t stream_defs[BB3P_FS_MAX_STREAMS] = {
-    { BB3P_CUSTOM_FIELD_TAG_AIN1 - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, 0 },
-    { BB3P_CUSTOM_FIELD_TAG_AIN2 - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, 1 },
-    { BB3P_CUSTOM_FIELD_TAG_AIN3 - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, 2 },
-    { BB3P_CUSTOM_FIELD_TAG_AIN4 - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, 3 },
-    { BB3P_CUSTOM_FIELD_TAG_DIN - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_BITS, 0 },
+    { DIB_FIELD_AIN1, BB3P_FS_RAW, 0 },
+    { DIB_FIELD_AIN2, BB3P_FS_RAW, 1 },
+    { DIB_FIELD_AIN3, BB3P_FS_RAW, 2 },
+    { DIB_FIELD_AIN4, BB3P_FS_RAW, 3 },
+    { DIB_FIELD_DIN, BB3P_FS_BITS, 0 },
 };
 
 // the readings taken while the range switches and settles are not valid

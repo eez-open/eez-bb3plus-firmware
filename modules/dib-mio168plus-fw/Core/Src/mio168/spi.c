@@ -63,7 +63,7 @@ void spi_tick(void) {
 
     if (global_vars.spi_done) {
         if (global_vars.spi_done == 2) {
-            on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
+            bb3p_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
             global_vars.spi_done = 1;
         }
 
@@ -72,7 +72,7 @@ void spi_tick(void) {
         // (BB3P_FIELD_TAG_NONE).
         if (!frame_ready) {
             memset(global_vars.spi_tx_frame, 0, FRAME_SIZE);
-            build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
+            bb3p_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
             frame_ready = true;
         }
 

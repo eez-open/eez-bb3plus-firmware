@@ -18,6 +18,7 @@ add_library(${PROJECT_NAME} SHARED
     ${FW_DIR}/assets.c
     ${FW_DIR}/scpi.c
     ${FW_DIR}/dib_scpi.c
+    ${FW_DIR}/dib_fields.c
     ${FW_DIR}/aout.c
     ${FW_DIR}/pwm.c
     ${FW_DIR}/funcgen.c

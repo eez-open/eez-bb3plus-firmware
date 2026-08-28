@@ -498,8 +498,8 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // protocol.c state of the link with the master
-    mio168_link_t link;
+    // state of the link with the master (protocol.c, bb3p-dib-link.h)
+    bb3p_link_t link;
 
     // transfer rate measurement
     uint32_t rate_last_tick;
@@ -538,6 +538,7 @@ static void *create_module_context(void) {
     ain_init();
     funcgen_init();
     dib_scpi_init();
+    protocol_init();
 
     return module_context;
 }
@@ -568,7 +569,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // frame built in the previous exchange
     memcpy(out_data, module_context->tx_frame, (size_t)data_length);
 
-    on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
+    bb3p_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
 
     // same as in mio168_tick(), the response goes in the next frame
     dib_scpi_poll();
@@ -583,7 +584,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
         frame_size = (uint32_t)frame_limit;
     }
-    build_frame(&module_context->link, module_context->tx_frame, frame_size);
+    bb3p_build_frame(&module_context->link, module_context->tx_frame, frame_size);
 
     return 0;
 }
