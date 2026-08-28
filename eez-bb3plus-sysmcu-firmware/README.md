@@ -1,3 +1,11 @@
+### Board revisions
+
+The same firmware (application and bootloader) runs on SYSMCU R1B2 and R1B3. The revision is detected at startup from the I2C address of the EEPROM, see `Core/Inc/board_rev.h`.
+
+- The `.ioc` and the generated code are for R1B3. The R1B2 pin positions are in `main.h` (`R1B2_*`, in a USER CODE section) and the R1B2 GPIO initialization is `MX_GPIO_Init_R1B2()` in `main.c`.
+- `MX_GPIO_Init()` has "Do Not Generate Function Call" set in the `.ioc`; `main()` calls it, or `MX_GPIO_Init_R1B2()`, after the revision is detected. Keep this setting when changing the `.ioc`.
+- R1B3 boards need the bootloader from this version: it drives SOFT_PWR on the right pin for each revision.
+
 ### Firmware update
 
 Flash is split into bootloader (2 KB @ 0x08000000), application (30 KB @ 0x08000800) and staging area (32 KB @ 0x08008000), see `Core/Inc/fw_layout.h`.

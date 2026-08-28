@@ -26,7 +26,7 @@ all: $(TARGET).elf $(TARGET).bin $(TARGET).hex
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(TARGET).elf: main.c ../Core/Inc/fw_layout.h bootloader.ld | $(BUILD)
+$(TARGET).elf: main.c ../Core/Inc/fw_layout.h ../Core/Inc/board_rev.h bootloader.ld | $(BUILD)
 	$(CC) $(CFLAGS) main.c $(LDFLAGS) -o $@
 	$(SIZE) $@
 

@@ -1,7 +1,9 @@
 /*
  * SYSMCU bootloader (2 KB at 0x08000000).
  *
- * 1. Drives SOFT_PWR (PB12) high, so the system stays powered.
+ * 1. Detects the board revision from the EEPROM I2C address (see board_rev.h)
+ *    and drives SOFT_PWR high, so the system stays powered. SOFT_PWR is PB12
+ *    on R1B2 and PC2 on R1B3.
  * 2. If the staging area holds a valid image (see fw_layout.h), copies it to
  *    the application area, verifies it, erases the staging header and plays
  *    a 2 s beep.
@@ -13,9 +15,28 @@
 
 #include "stm32g0xx.h"
 #include "fw_layout.h"
+#include "board_rev.h"
 
-#define SOFT_PWR_PORT GPIOB
-#define SOFT_PWR_PIN  12
+#define SOFT_PWR_R1B2_PORT GPIOB
+#define SOFT_PWR_R1B2_PIN  12
+#define SOFT_PWR_R1B3_PORT GPIOC
+#define SOFT_PWR_R1B3_PIN  2
+
+// I2C1 on PB6 (SCL) and PB7 (SDA), alternate function 6
+#define I2C_PORT    GPIOB
+#define I2C_SCL_PIN 6
+#define I2C_SDA_PIN 7
+#define I2C_AF      6UL
+
+#define I2C_PINS       ((1UL << I2C_SCL_PIN) | (1UL << I2C_SDA_PIN))
+#define I2C_PINS_X2(v) (((v) << (I2C_SCL_PIN * 2)) | ((v) << (I2C_SDA_PIN * 2))) // 2-bit fields (MODER, PUPDR)
+#define I2C_PINS_X4(v) (((v) << (I2C_SCL_PIN * 4)) | ((v) << (I2C_SDA_PIN * 4))) // 4-bit fields (AFR[0])
+
+// 100 kHz from HSI16 (RM0444 timing example), same speed as in the application
+#define I2C_TIMING 0x30420F13UL
+
+// a probe takes ~0.1 ms, this is a few ms at 16 MHz
+#define I2C_PROBE_LOOPS 5000
 
 #define FLASH_SR_ERRORS (FLASH_SR_OPERR | FLASH_SR_PROGERR | FLASH_SR_WRPERR | FLASH_SR_PGAERR | \
 	FLASH_SR_SIZERR | FLASH_SR_PGSERR | FLASH_SR_MISERR | FLASH_SR_FASTERR | FLASH_SR_RDERR | FLASH_SR_OPTVERR)
@@ -48,13 +69,16 @@ static void (* const vectors[16])(void) = {
 	Default_Handler  // SysTick
 };
 
-static void soft_pwr_on(void) {
-	RCC->IOPENR |= RCC_IOPENR_GPIOBEN;
+static void soft_pwr_on(uint32_t revision) {
+	GPIO_TypeDef *port = revision == BOARD_REV_R1B2 ? SOFT_PWR_R1B2_PORT : SOFT_PWR_R1B3_PORT;
+	uint32_t pin = revision == BOARD_REV_R1B2 ? SOFT_PWR_R1B2_PIN : SOFT_PWR_R1B3_PIN;
+
+	RCC->IOPENR |= RCC_IOPENR_GPIOBEN | RCC_IOPENR_GPIOCEN;
 	(void)RCC->IOPENR;
 
 	// set output level before switching the pin to push-pull output
-	SOFT_PWR_PORT->BSRR = 1UL << SOFT_PWR_PIN;
-	SOFT_PWR_PORT->MODER = (SOFT_PWR_PORT->MODER & ~(3UL << (SOFT_PWR_PIN * 2))) | (1UL << (SOFT_PWR_PIN * 2));
+	port->BSRR = 1UL << pin;
+	port->MODER = (port->MODER & ~(3UL << (pin * 2))) | (1UL << (pin * 2));
 }
 
 // busy wait using SysTick in polling mode (no interrupt), CPU runs from HSI16
@@ -69,6 +93,70 @@ static void delay_ms(uint32_t ms) {
 	}
 
 	SysTick->CTRL = 0;
+}
+
+static void i2c_init(void) {
+	RCC->IOPENR |= RCC_IOPENR_GPIOBEN;
+	RCC->APBENR1 |= RCC_APBENR1_I2C1EN;
+	(void)RCC->APBENR1;
+
+	// open-drain with pull-up as in the application, alternate function set last
+	I2C_PORT->OTYPER |= I2C_PINS;
+	I2C_PORT->PUPDR = (I2C_PORT->PUPDR & ~I2C_PINS_X2(3UL)) | I2C_PINS_X2(1UL);
+	I2C_PORT->AFR[0] = (I2C_PORT->AFR[0] & ~I2C_PINS_X4(0xFUL)) | I2C_PINS_X4(I2C_AF);
+	I2C_PORT->MODER = (I2C_PORT->MODER & ~I2C_PINS_X2(3UL)) | I2C_PINS_X2(2UL);
+
+	I2C1->TIMINGR = I2C_TIMING;
+	I2C1->CR1 = I2C_CR1_PE;
+}
+
+// leaves I2C1 and its pins in the reset state for the application
+static void i2c_deinit(void) {
+	I2C_PORT->MODER |= I2C_PINS_X2(3UL);
+	I2C_PORT->OTYPER &= ~I2C_PINS;
+	I2C_PORT->PUPDR &= ~I2C_PINS_X2(3UL);
+	I2C_PORT->AFR[0] &= ~I2C_PINS_X4(0xFUL);
+
+	RCC->APBRSTR1 |= RCC_APBRSTR1_I2C1RST;
+	RCC->APBRSTR1 &= ~RCC_APBRSTR1_I2C1RST;
+	RCC->APBENR1 &= ~RCC_APBENR1_I2C1EN;
+}
+
+// Returns 1 if a device acknowledges the 7-bit address. Sends START, address
+// (write) and STOP, as HAL_I2C_IsDeviceReady() does.
+static int i2c_probe(uint32_t address) {
+	I2C1->CR2 = (address << 1) | I2C_CR2_AUTOEND | I2C_CR2_START;
+
+	for (uint32_t i = 0; i < I2C_PROBE_LOOPS; i++) {
+		uint32_t isr = I2C1->ISR;
+		if (isr & I2C_ISR_STOPF) {
+			I2C1->ICR = I2C_ICR_STOPCF | I2C_ICR_NACKCF;
+			return (isr & I2C_ISR_NACKF) == 0;
+		}
+	}
+
+	return 0; // the bus doesn't work, I2C1 is reset by i2c_deinit()
+}
+
+// Returns the board_revs[] index of the revision whose EEPROM answers, or -1.
+static int probe_eeprom(void) {
+	for (int attempt = 0; attempt < BOARD_DETECT_ATTEMPTS; attempt++) {
+		for (uint32_t i = 0; i < BOARD_REVS_COUNT; i++) {
+			if (i2c_probe(board_revs[i].eeprom_address)) {
+				return i;
+			}
+		}
+		delay_ms(1);
+	}
+	return -1;
+}
+
+static uint32_t detect_revision(void) {
+	i2c_init();
+	int i = probe_eeprom();
+	i2c_deinit();
+
+	return i >= 0 ? board_revs[i].revision : BOARD_REV_DEFAULT;
 }
 
 static void beep(uint32_t ms) {
@@ -196,7 +284,7 @@ static void jump_to_app(void) {
 }
 
 void Reset_Handler(void) {
-	soft_pwr_on();
+	soft_pwr_on(detect_revision());
 
 	install_staged_image();
 
