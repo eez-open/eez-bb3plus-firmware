@@ -26,6 +26,10 @@
 #include <assert.h>
 #include <memory.h>
 
+#include "fw_layout.h"
+#include "fw_update.h"
+#include "sysmcu_protocol.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -464,15 +468,19 @@ void usbc_conn_det_tick(void) {
 
 // DIB RESET
 void dib_reset(void) {
-    HAL_GPIO_WritePin(DIB_SD_SYSMCU_GPIO_Port, DIB_SD_SYSMCU_Pin, GPIO_PIN_SET);
-    HAL_Delay(50);
-	HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(DIB_SD_SYSMCU_GPIO_Port, DIB_SD_SYSMCU_Pin, GPIO_PIN_SET);
+
+  HAL_Delay(50);
+
+  HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_RESET);
-	HAL_Delay(50);
-	HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_SET);
+
+  HAL_Delay(50);
+
+  HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_SET);
@@ -533,56 +541,114 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 	}
 }
 
-#define SYSMCU_TAG 0xA2EF1780
+SYSMCU_Frame sysmcu_data_tx;
+SYSMCU_Frame sysmcu_data_rx;
 
-typedef struct {
-    uint32_t tag;
-
-	// output
-	int32_t encoder_value_delta;
-	uint32_t encoder_sw;
-
-	// input & output
-	uint8_t persist_conf[512 - 8];
-} SYSMCU_Data;
-
-SYSMCU_Data sysmcu_data_tx;
-SYSMCU_Data sysmcu_data_rx;
-
-uint8_t eeprom_state[512 - 8];
+uint8_t eeprom_state[SYSMCU_PERSIST_CONF_SIZE];
 
 void spi_init(void) {
-	for (size_t address = 0; address < sizeof(sysmcu_data_tx.persist_conf); address += EEPROM_PAGE_SIZE) {
-		size_t remains = sizeof(sysmcu_data_tx.persist_conf) - address;
+	for (size_t address = 0; address < sizeof(sysmcu_data_tx.data.persist_conf); address += EEPROM_PAGE_SIZE) {
+		size_t remains = sizeof(sysmcu_data_tx.data.persist_conf) - address;
 		size_t size = remains > EEPROM_PAGE_SIZE ? EEPROM_PAGE_SIZE : remains;
 		eeprom_read(address, eeprom_state + address, size);
-		memcpy(sysmcu_data_tx.persist_conf + address, eeprom_state + address, size);
+		memcpy(sysmcu_data_tx.data.persist_conf + address, eeprom_state + address, size);
+	}
+}
+
+static void handle_data_frame(SYSMCU_Data *rx) {
+	static uint32_t last_eeprom_write;
+	uint32_t tick = HAL_GetTick();
+	if (tick - last_eeprom_write >= 1000) {
+		last_eeprom_write = tick;
+
+		for (size_t address = 0; address < sizeof(rx->persist_conf); address += EEPROM_PAGE_SIZE) {
+			size_t remains = sizeof(rx->persist_conf) - address;
+			size_t size = remains > EEPROM_PAGE_SIZE ? EEPROM_PAGE_SIZE : remains;
+			if (memcmp(rx->persist_conf + address, eeprom_state + address, size) != 0) {
+				eeprom_write(address, rx->persist_conf + address, size);
+				memcpy(eeprom_state + address, rx->persist_conf + address, size);
+			}
+		}
+	}
+
+	if ((rx->action & SYMCU_ACTION_DIB1_RESET_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB1_RESET_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB1_RESET_GPIO_Port, DIB1_RESET_Pin, GPIO_PIN_RESET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB1_BOOT0_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB1_BOOT0_GPIO_Port, DIB1_BOOT0_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB1_BOOT0_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB1_BOOT0_GPIO_Port, DIB1_BOOT0_Pin, GPIO_PIN_RESET);
+	}
+
+	if ((rx->action & SYMCU_ACTION_DIB2_RESET_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB2_RESET_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_RESET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB2_BOOT0_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB2_BOOT0_GPIO_Port, DIB2_BOOT0_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB2_BOOT0_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB2_BOOT0_GPIO_Port, DIB2_BOOT0_Pin, GPIO_PIN_RESET);
+	}
+
+	if ((rx->action & SYMCU_ACTION_DIB3_RESET_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB3_RESET_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_RESET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB3_BOOT0_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB3_BOOT0_GPIO_Port, DIB3_BOOT0_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB3_BOOT0_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB3_BOOT0_GPIO_Port, DIB3_BOOT0_Pin, GPIO_PIN_RESET);
+	}
+
+	if ((rx->action & SYMCU_ACTION_DIB4_RESET_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB4_RESET_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_RESET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB4_BOOT0_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB4_BOOT0_GPIO_Port, DIB4_BOOT0_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB4_BOOT0_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB4_BOOT0_GPIO_Port, DIB4_BOOT0_Pin, GPIO_PIN_RESET);
+	}
+
+	if ((rx->action & SYMCU_ACTION_DIB5_RESET_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB5_RESET_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_RESET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB5_BOOT0_HIGH) != 0) {
+		HAL_GPIO_WritePin(DIB5_BOOT0_GPIO_Port, DIB5_BOOT0_Pin, GPIO_PIN_SET);
+	}
+	if ((rx->action & SYMCU_ACTION_DIB5_BOOT0_LOW) != 0) {
+		HAL_GPIO_WritePin(DIB5_BOOT0_GPIO_Port, DIB5_BOOT0_Pin, GPIO_PIN_RESET);
 	}
 }
 
 void spi_tick(void) {
-	static uint32_t last_tick;
-	uint32_t tick = HAL_GetTick();
-	if (tick - last_tick < 20) {
-		return;
-	}
-	last_tick = tick;
-
 	if (g_spiDone) {
-		if (g_spiDone == 2) {
-			static uint32_t last_eeprom_write;
-			uint32_t tick = HAL_GetTick();
-			if (tick - last_eeprom_write >= 1000) {
-				last_eeprom_write = tick;
+		// set if the next TX frame is a reply to a firmware update command
+		bool fw_reply_pending = false;
+		SYSMCU_FwReply fw_reply;
 
-				for (size_t address = 0; address < sizeof(sysmcu_data_rx.persist_conf); address += EEPROM_PAGE_SIZE) {
-					size_t remains = sizeof(sysmcu_data_tx.persist_conf) - address;
-					size_t size = remains > EEPROM_PAGE_SIZE ? EEPROM_PAGE_SIZE : remains;
-					if (memcmp(sysmcu_data_rx.persist_conf + address, eeprom_state + address, size) != 0) {
-						eeprom_write(address, sysmcu_data_rx.persist_conf + address, size);
-						memcpy(eeprom_state + address, sysmcu_data_rx.persist_conf + address, size);
-					}
-				}
+		if (g_spiDone == 2) {
+			if (sysmcu_data_rx.data.tag == SYSMCU_TAG) {
+				handle_data_frame(&sysmcu_data_rx.data);
+			} else if (sysmcu_data_rx.fw.tag == SYSMCU_FW_TAG) {
+				fw_update_handle(&sysmcu_data_rx.fw, &fw_reply);
+				fw_reply_pending = true;
 			}
 
 			g_spiDone = 1;
@@ -591,16 +657,22 @@ void spi_tick(void) {
 			g_spiDone = 1;
 		}
 
-		sysmcu_data_tx.tag = SYSMCU_TAG;
+		if (fw_reply_pending) {
+			// overwrites only the 16 byte header, persist_conf is preserved
+			sysmcu_data_tx.fw_reply = fw_reply;
+		} else {
+			sysmcu_data_tx.data.tag = SYSMCU_TAG;
 
-        sysmcu_data_tx.encoder_value_delta = encoder_value_delta;
-        encoder_value_delta = 0;
-        sysmcu_data_tx.encoder_sw = encoder_sw ? 1 : 0;
+			sysmcu_data_tx.data.encoder_value_delta = encoder_value_delta;
+			encoder_value_delta = 0;
+			sysmcu_data_tx.data.encoder_sw = encoder_sw ? 1 : 0;
+			sysmcu_data_tx.data.action = 0;
+		}
 
-        g_spiDone = 0;
-        HAL_SPI_TransmitReceive_DMA(&hspi1, (uint8_t *)&sysmcu_data_tx, (uint8_t *)&sysmcu_data_rx, sizeof(SYSMCU_Data));
-        HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_RESET);
-    }
+		g_spiDone = 0;
+		HAL_SPI_TransmitReceive_DMA(&hspi1, sysmcu_data_tx.raw, sysmcu_data_rx.raw, SYSMCU_FRAME_SIZE);
+		HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_RESET);
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -618,6 +690,9 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+
+  // application is started by the bootloader, vector table is at FW_APP_ADDR
+  SCB->VTOR = FW_APP_ADDR;
 
   /* USER CODE END 1 */
 
@@ -654,7 +729,7 @@ int main(void)
 
   // TLE75008ESD: test SPI communication, signal failure with 2 extra beeps
   if (!tle75008_test_comm()) {
-	  beep(4);
+	  beep(2);
   }
 
   HAL_Delay(100);
@@ -732,12 +807,6 @@ int main(void)
 
   spi_init();
 
-#if 0
-  HAL_GPIO_WritePin(POWER_SW_GPIO_Port, POWER_SW_Pin, GPIO_PIN_SET);
-  HAL_Delay(1000);
-  HAL_GPIO_WritePin(POWER_SW_GPIO_Port, POWER_SW_Pin, GPIO_PIN_RESET);
-#endif
-
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -803,6 +872,8 @@ int main(void)
       usbc_conn_det_tick();
 
       spi_tick();
+
+      fw_update_tick();
 
   }
   /* USER CODE END 3 */
