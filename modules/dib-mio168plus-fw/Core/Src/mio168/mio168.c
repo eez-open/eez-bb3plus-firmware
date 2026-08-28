@@ -107,6 +107,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
         bb3p_fs_on_dib_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
+        // *TRG starts the waveforms at the pulse
+        funcgen_on_dib_sync_pulse();
     }
 }
 
@@ -119,6 +121,9 @@ void mio168_tick(void) {
     readings_tick();
 
     update_measurements();
+
+    // the waveforms start after the trigger pulse
+    funcgen_tick();
 
     // execute the SCPI command received from BB3+, the response is sent in
     // the next frame

@@ -32,6 +32,11 @@ uint32_t HAL_GetTick(void);
 #include "dib_fields.h"
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-link.h"
 
+// the status registers and the event queue for BB3+, one per channel (DIN,
+// DOUT, AIN1 .. AIN4, AOUT1 .. AOUT4, PWM1, PWM2)
+#define BB3P_STATUS_NUM_CHANNELS 12
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)
 
@@ -544,9 +549,8 @@ bool pwm_get_state(uint8_t channel);
 // DOUT8) and the analog outputs (AOUT1 .. AOUT4), as in BB3 MIO168.
 //
 // Each output has a trigger mode, FIXed or FUNCgen. Outputs in FUNCgen mode
-// run their waveform while the BB3+ trigger state is EXECUTING (INITiate,
-// trigger) and return to their fixed values in the other states (ABORt), see
-// BB3P_FIELD_TAG_TRIGGER_STATE.
+// run their waveform from the trigger start (INITiate, *TRG) and return to
+// their fixed values on ABORt, see "Trigger" in bb3p-dib-module.h.
 
 // samples per second, each sample updates the digital outputs and one of the
 // running analog outputs (round robin)
@@ -592,17 +596,26 @@ typedef struct {
 
 // SCPI errors returned by the setters (0 - OK)
 #define FUNCGEN_ERROR_EXECUTION_ERROR -200
+#define FUNCGEN_ERROR_INIT_IGNORED -213
 #define FUNCGEN_ERROR_DATA_OUT_OF_RANGE -222
 #define FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
 
 void funcgen_init(void);
+// starts the waveforms after the trigger pulse, from the main loop
+void funcgen_tick(void);
+// *RST: the trigger modes FIXed, the default parameters
+void funcgen_reset(void);
 
-// BB3+ trigger state (BB3P_TRIGGER_STATE_...), starts or stops the
-// waveforms.
-void funcgen_set_trigger_state(uint8_t state);
+// Trigger (the internal SCPI commands from BB3+): INITiate, *TRG (the
+// waveforms start at the DIB SYNC pulse after the next DIB_SYNC field), ABORt
+// and TRIGger:STATe? (BB3P_TRIGGER_STATE_...)
+int funcgen_initiate(void);
+int funcgen_trigger(void);
+void funcgen_on_dib_sync_field(void);
+// from the DIB SYNC interrupt (the simulator dib_sync)
+void funcgen_on_dib_sync_pulse(void);
+void funcgen_abort(void);
 uint8_t funcgen_get_trigger_state(void);
-// true if some output is in FUNCgen mode (BB3P_TRIGGER_ARMED)
-bool funcgen_is_armed(void);
 // some waveform is running (the sample timer interrupt writes SPI4)
 bool funcgen_is_active(void);
 // true if the waveform of the resource is running
@@ -622,6 +635,16 @@ int funcgen_set_phase_shift(uint8_t resource, double phase_shift);
 int funcgen_set_amplitude(uint8_t resource, double amplitude);
 int funcgen_set_offset(uint8_t resource, double offset);
 int funcgen_set_duty(uint8_t resource, double duty);
+
+// MIN, MAX and DEF of a parameter (FUNCGEN_PARAMETER_...), for the SCPI
+// commands; the amplitude and the offset are within the limits of the
+// resource in its current mode
+#define FUNCGEN_PARAMETER_FREQUENCY 0
+#define FUNCGEN_PARAMETER_PHASE_SHIFT 1
+#define FUNCGEN_PARAMETER_AMPLITUDE 2
+#define FUNCGEN_PARAMETER_OFFSET 3
+#define FUNCGEN_PARAMETER_DUTY 4
+void funcgen_get_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
 
 // Analog output source mode changed (AOUT1, AOUT2): the waveform parameters
 // are set to the defaults of the new mode (voltage or current).
@@ -710,8 +733,10 @@ typedef struct {
 // cleared).
 void cal_init(void);
 
-// Date and time from BB3+, 0 if not received yet.
-void datetime_set(uint32_t now);
+// Date and time from BB3+ (SYSTem:DATE and SYSTem:TIME), seconds since
+// 1970, 0 if not received yet.
+void datetime_set_date(int year, int month, int day);
+void datetime_set_time(int hour, int minute, int second);
 uint32_t datetime_now(void);
 
 // Calibration of the AIN channel (0 .. 3) range, of the AOUT channel (0 .. 3)

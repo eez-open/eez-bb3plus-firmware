@@ -9,8 +9,12 @@
 // the module (dib-mio168-fw funcgen.cpp did it too, with the parameters
 // computed by BB3).
 //
-// The waveforms run while the BB3+ trigger state is EXECUTING. The sample
-// timer interrupt (FUNCGEN_SAMPLE_RATE) calls funcgen_on_sample(): all the
+// The waveforms run from the trigger start until ABORt, the BB3+ trigger
+// drives them with the internal SCPI commands (see "Trigger" in
+// bb3p-dib-module.h): INITiate, *TRG (the waveforms start at the DIB SYNC
+// pulse that follows the next DIB_SYNC field, together with the other
+// modules), ABORt. The sample timer interrupt (FUNCGEN_SAMPLE_RATE) calls
+// funcgen_on_sample(): all the
 // running digital outputs are written (only if changed) and one of the running
 // analog outputs, round robin, so each analog output is updated at
 // FUNCGEN_SAMPLE_RATE / number of running analog outputs.
@@ -29,6 +33,13 @@ typedef struct {
 static resource_t resources[FUNCGEN_NUM_RESOURCES];
 
 static uint8_t trigger_state = BB3P_TRIGGER_STATE_IDLE;
+
+// *TRG received, waiting for the DIB_SYNC field
+static bool trg_pending;
+// the DIB_SYNC field after *TRG received, waiting for its pulse
+static volatile bool trg_armed;
+// the pulse came, the waveforms start in funcgen_tick()
+static volatile bool start_requested;
 
 // DOUT state when not driven by the function generator
 static uint8_t dout_fixed_state;
@@ -161,6 +172,9 @@ static uint8_t get_aout(uint8_t resource) {
     return resource - FUNCGEN_RESOURCE_AOUT1;
 }
 
+#define FUNCGEN_FREQUENCY_DEF 10.0f
+#define FUNCGEN_DUTY_DEF 25.0f
+
 // BB3 getFunctionGeneratorFrequencyInfo
 static void get_frequency_limits(uint8_t resource, float *min, float *max) {
     *min = 0.01f;
@@ -216,7 +230,7 @@ static void set_default_params(uint8_t resource) {
 
     funcgen_params_t *params = &resources[resource].params;
     params->waveform = is_dout(resource) ? FUNCGEN_WAVEFORM_SQUARE : FUNCGEN_WAVEFORM_DC;
-    params->frequency = 10.0f;
+    params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
     if (params->waveform == FUNCGEN_WAVEFORM_DC) {
         params->amplitude = (min + max) / 2.0f;
@@ -225,7 +239,34 @@ static void set_default_params(uint8_t resource) {
         params->amplitude = max - min;
         params->offset = (min + max) / 2.0f;
     }
-    params->duty = 25.0f;
+    params->duty = FUNCGEN_DUTY_DEF;
+}
+
+void funcgen_get_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def) {
+    switch (parameter) {
+    case FUNCGEN_PARAMETER_FREQUENCY:
+        get_frequency_limits(resource, min, max);
+        *def = FUNCGEN_FREQUENCY_DEF;
+        break;
+    case FUNCGEN_PARAMETER_PHASE_SHIFT:
+        *min = 0;
+        *max = 360.0f;
+        *def = 0;
+        break;
+    case FUNCGEN_PARAMETER_AMPLITUDE:
+        get_amplitude_limits(resource, min, max);
+        *def = (*min + *max) / 2.0f;
+        break;
+    case FUNCGEN_PARAMETER_OFFSET:
+        get_amplitude_limits(resource, min, max);
+        *def = 0;
+        break;
+    default:
+        *min = 0;
+        *max = 100.0f;
+        *def = FUNCGEN_DUTY_DEF;
+        break;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -343,25 +384,97 @@ void funcgen_init(void) {
     dout_fixed_state = get_dout();
 }
 
-void funcgen_set_trigger_state(uint8_t state) {
-    if (state == trigger_state) {
-        return;
-    }
+// the channel of the resource, for its status bits
+static uint8_t get_channel(uint8_t resource) {
+    return is_dout(resource) ? CHANNEL_DOUT : (uint8_t)(CHANNEL_AOUT1 + get_aout(resource));
+}
+
+static void set_trigger_state(uint8_t state) {
     trigger_state = state;
+    // waiting for trigger: the channels with the resources in FUNCgen mode
+    for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+        bb3p_status_set_oper(get_channel(resource), BB3P_OPER_TRIG, false);
+    }
+    if (state == BB3P_TRIGGER_STATE_INITIATED) {
+        for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+            if (resources[resource].trigger_mode == FUNCGEN_TRIGGER_MODE_FUNCGEN) {
+                bb3p_status_set_oper(get_channel(resource), BB3P_OPER_TRIG, true);
+            }
+        }
+    }
     update_run();
 }
 
-uint8_t funcgen_get_trigger_state(void) {
-    return trigger_state;
-}
-
-bool funcgen_is_armed(void) {
+static bool is_armed(void) {
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         if (resources[resource].trigger_mode != FUNCGEN_TRIGGER_MODE_FIXED) {
             return true;
         }
     }
     return false;
+}
+
+int funcgen_initiate(void) {
+    if (trigger_state == BB3P_TRIGGER_STATE_EXECUTING) {
+        return FUNCGEN_ERROR_INIT_IGNORED;
+    }
+    trg_pending = false;
+    trg_armed = false;
+    start_requested = false;
+    set_trigger_state(is_armed() ? BB3P_TRIGGER_STATE_INITIATED : BB3P_TRIGGER_STATE_IDLE);
+    return 0;
+}
+
+int funcgen_trigger(void) {
+    if (trigger_state == BB3P_TRIGGER_STATE_INITIATED) {
+        trg_pending = true;
+    }
+    return 0;
+}
+
+void funcgen_on_dib_sync_field(void) {
+    if (trg_pending) {
+        trg_pending = false;
+        trg_armed = true;
+    }
+}
+
+void funcgen_on_dib_sync_pulse(void) {
+    if (trg_armed) {
+        trg_armed = false;
+        start_requested = true;
+    }
+}
+
+void funcgen_abort(void) {
+    trg_pending = false;
+    trg_armed = false;
+    start_requested = false;
+    if (trigger_state != BB3P_TRIGGER_STATE_IDLE) {
+        set_trigger_state(BB3P_TRIGGER_STATE_IDLE);
+    }
+}
+
+void funcgen_tick(void) {
+    if (start_requested) {
+        start_requested = false;
+        if (trigger_state == BB3P_TRIGGER_STATE_INITIATED) {
+            // the waveforms run until ABORt, they never finish
+            set_trigger_state(BB3P_TRIGGER_STATE_EXECUTING);
+        }
+    }
+}
+
+uint8_t funcgen_get_trigger_state(void) {
+    return trigger_state;
+}
+
+void funcgen_reset(void) {
+    funcgen_abort();
+    for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+        resources[resource].trigger_mode = FUNCGEN_TRIGGER_MODE_FIXED;
+        set_default_params(resource);
+    }
 }
 
 bool funcgen_is_running(uint8_t resource) {

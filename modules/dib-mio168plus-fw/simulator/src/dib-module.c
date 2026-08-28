@@ -572,6 +572,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     bb3p_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
 
     // same as in mio168_tick(), the response goes in the next frame
+    funcgen_tick();
     dib_scpi_poll();
     update_inputs();
 
@@ -596,6 +597,8 @@ static void dib_sync(void *module_context) {
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
     bb3p_fs_on_dib_sync_pulse(reading_seq, (float)(position - floor(position)));
+    // *TRG starts the waveforms at the pulse
+    funcgen_on_dib_sync_pulse();
 }
 
 static BB3P_DIBModuleLibrary dib_module_library = {

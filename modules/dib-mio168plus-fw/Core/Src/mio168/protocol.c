@@ -12,9 +12,9 @@
 // Comm protocol with BB3+: the frames and the custom fields are handled by the
 // shared runtime (bb3p-dib-link.h, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
-// as the SCPI commands do (on_field_set), the module state is copied to the
-// fields (update_fields) and the module fields are put in every frame
-// (put_fields).
+// as the SCPI commands do (on_field_set) and the module state is copied to
+// the fields (update_fields). The rest (status, trigger) is SCPI, see scpi.c
+// and the status registers (bb3p-status.h, included at the end).
 
 // function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
 // the same order as the funcgen_params_t members after the trigger mode
@@ -542,103 +542,18 @@ static void update_fields(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The module fields in every frame: the trigger flags and the ranges of the
-// channels with the values for the BB3+ data logging (DIN and AIN1 .. AIN4).
-// BB3+ gets the values from the fields (din, ain<n>), so a channel range is
-// sent only when it changes (and after the assets).
 
-#define NUM_CHANNEL_VALUES (1 + AIN_NUM_CHANNELS)
-
-static struct {
-    float min;
-    float max;
-    uint8_t unit;
-    uint8_t version;
-} channel_values[NUM_CHANNEL_VALUES];
-
-// the versions sent over each link (bb3p_link_t.user)
-typedef struct {
-    uint8_t channel_value_versions[NUM_CHANNEL_VALUES];
-} link_data_t;
-
-#define MAX_LINKS 2
-static link_data_t link_data[MAX_LINKS];
-static uint8_t num_links;
-
-static link_data_t *get_link_data(bb3p_link_t *link) {
-    if (!link->user) {
-        link->user = &link_data[num_links < MAX_LINKS ? num_links++ : MAX_LINKS - 1];
-    }
-    return (link_data_t *)link->user;
-}
-
-static void update_channel_value(uint8_t i, float min, float max, uint8_t unit) {
-    if (min != channel_values[i].min || max != channel_values[i].max || unit != channel_values[i].unit || channel_values[i].version == 0) {
-        channel_values[i].min = min;
-        channel_values[i].max = max;
-        channel_values[i].unit = unit;
-        if (++channel_values[i].version == 0) {
-            channel_values[i].version = 1;
-        }
-    }
-}
-
-// Puts BB3P_FIELD_TAG_CHANNEL_VALUE (channel index, f32 value, f32 min, f32 max,
-// u8 unit) in the frame.
-static bool put_channel_value(bb3p_writer_t *writer, uint8_t channel, float value, float min, float max, uint8_t unit) {
-    uint8_t data[3 * sizeof(float) + 1];
-    memcpy(data, &value, sizeof(float));
-    memcpy(data + 4, &min, sizeof(float));
-    memcpy(data + 8, &max, sizeof(float));
-    data[12] = unit;
-    return bb3p_put_channel_field(writer, BB3P_FIELD_TAG_CHANNEL_VALUE, channel, data, sizeof(data));
-}
-
-static void put_channel_values(bb3p_writer_t *writer, bb3p_link_t *link) {
-    link_data_t *data = get_link_data(link);
-
-    update_channel_value(0, 0, 255, BB3P_UNIT_NONE);
-    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
-        uint8_t range = ain_get_range(ain);
-        if (range != AIN_RANGE_NOT_SET) {
-            float full_scale = ain_get_full_scale(ain, range);
-            // AIN2 and AIN4 measure the current
-            update_channel_value(1 + ain, -full_scale, full_scale, ain == 1 || ain == 3 ? BB3P_UNIT_AMPER : BB3P_UNIT_VOLT);
-        }
-    }
-
-    for (uint8_t i = 0; i < NUM_CHANNEL_VALUES; i++) {
-        if (channel_values[i].version == 0 || data->channel_value_versions[i] == channel_values[i].version) {
-            continue;
-        }
-        uint8_t channel = i == 0 ? CHANNEL_DIN : CHANNEL_AIN1 + i - 1;
-        float value = i == 0 ? readings_get_din() : ain_get_value(i - 1);
-        if (!put_channel_value(writer, channel, value, channel_values[i].min, channel_values[i].max, channel_values[i].unit)) {
-            break;
-        }
-        data->channel_value_versions[i] = channel_values[i].version;
-    }
-}
-
-static void put_fields(bb3p_writer_t *writer, bb3p_link_t *link) {
-    uint8_t trigger_flags = funcgen_is_armed() ? BB3P_TRIGGER_ARMED : 0;
-    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
-
-    put_channel_values(writer, link);
-}
-
-static void on_assets_requested(bb3p_link_t *link) {
-    memset(get_link_data(link), 0, sizeof(link_data_t));
+static void on_dib_sync_field(uint32_t seq) {
+    (void)seq;
+    // *TRG starts the waveforms at the pulse
+    funcgen_on_dib_sync_field();
 }
 
 static const bb3p_link_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
-    .put_fields = put_fields,
-    .on_assets_requested = on_assets_requested,
-    .on_datetime = datetime_set,
-    .on_trigger_state = funcgen_set_trigger_state,
+    .on_dib_sync_field = on_dib_sync_field,
     // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
     // frame: the streams armed by the frame start at the following pulse
     .on_streams_changed = fs_update_rate,
@@ -649,3 +564,4 @@ void protocol_init(void) {
 }
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-link.c"
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.c"
