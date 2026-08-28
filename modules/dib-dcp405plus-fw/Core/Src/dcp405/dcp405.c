@@ -147,6 +147,7 @@ void dcp405_init(void) {
 
     dac_init();
 
+    protocol_init();
     spi_init();
 
     dac_start();

@@ -22,6 +22,7 @@ add_library(${PROJECT_NAME} SHARED
     ${FW_DIR}/transient.c
     ${FW_DIR}/scpi.c
     ${FW_DIR}/dib_scpi.c
+    ${FW_DIR}/dib_fields.c
     ${FW_DIR}/dac_output.c
     ${FW_DIR}/field_stream.c
     ${FW_DIR}/assets.c

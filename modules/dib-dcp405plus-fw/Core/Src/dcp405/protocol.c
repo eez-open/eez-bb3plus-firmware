@@ -5,19 +5,20 @@
 
 #include "assets.h"
 #include "channel.h"
+#include "dib_fields.h"
 #include "dib_scpi.h"
 
-#define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////
+// Comm protocol with BB3+: the frames and the custom fields are handled by the
+// shared runtime (bb3p-dib-link.h, included at the end), this file provides
+// what is specific to the module: the fields received from BB3+ are applied
+// to the channel as the SCPI commands do (on_field_set), the channel state is
+// copied to the fields (update_fields) and the power channel fields are put
+// in every frame (put_fields).
 
 // DCP405 has only one power channel
 #define CHANNEL_INDEX 0
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// Channel settings, custom fields (BB3P_CUSTOM_FIELD_TAG_CH_..., see assets.h).
-// BB3+ sets them (e.g. from its GUI), the module applies them as the SCPI
-// commands do (within the limits) and sends them back: the changed ones and,
-// round robin, a few others in every frame.
 
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
@@ -29,176 +30,15 @@ static float clamp(float value, float min, float max) {
     return value;
 }
 
-static void on_custom_field(uint16_t tag, int32_t i, float f) {
-    switch (tag) {
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_SET:
-        if (!ch.rprog_enabled) {
-            ch_set_voltage(clamp(f, ch_params.U_MIN, ch.u_limit));
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_SET:
-        ch_set_current(clamp(f, ch_params.I_MIN, ch.i_limit));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_STEP:
-        ch_set_voltage_step(clamp(f, ch_params.U_MIN_STEP, ch_params.U_MAX_STEP));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_STEP:
-        ch_set_current_step(clamp(f, ch_params.I_MIN_STEP, ch_params.I_MAX_STEP));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_LIMIT:
-        ch_set_voltage_limit(clamp(f, ch_params.U_MIN, ch_params.U_MAX));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_LIMIT:
-        ch_set_current_limit(clamp(f, ch_params.I_MIN, ch_get_max_current_limit()));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_P_LIMIT:
-        if (!ch.rprog_enabled) {
-            ch_set_power_limit(clamp(f, 0, ch_params.PTOT));
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_STATE:
-        ch_set_ovp_state(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_TYPE:
-        ch_set_ovp_type(i ? CH_OVP_TYPE_HW : CH_OVP_TYPE_SW);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_LEVEL:
-        ch_set_ovp_level(clamp(f, ch.u_set, ch_params.U_MAX));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_DELAY:
-        ch_set_ovp_delay(clamp(f, ch_params.OVP_MIN_DELAY, ch_params.OVP_MAX_DELAY));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OCP_STATE:
-        ch_set_ocp_state(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OCP_DELAY:
-        ch_set_ocp_delay(clamp(f, ch_params.OCP_MIN_DELAY, ch_params.OCP_MAX_DELAY));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OPP_STATE:
-        ch_set_opp_state(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OPP_LEVEL:
-        ch_set_opp_level(clamp(f, ch_params.OPP_MIN_LEVEL, ch_params.PTOT));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OPP_DELAY:
-        ch_set_opp_delay(clamp(f, ch_params.OPP_MIN_DELAY, ch_params.OPP_MAX_DELAY));
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OUTPUT_ENABLE:
-        // not changed on error (e.g. tripped protection), BB3+ gets the
-        // value back
-        ch_output_enable(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_RSENSE:
-        ch_set_remote_sense(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_RPROG:
-        ch_set_remote_programming(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_CURRENT_RANGE_SELECTION:
-        if (i >= CH_CURRENT_RANGE_SELECTION_USE_BOTH && i <= CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
-            ch_set_current_range_selection_mode((uint8_t)i);
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_AUTO_RANGE:
-        ch_set_auto_select_current_range(i != 0);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_CAL_ENABLED:
-        if ((i != 0) != ch.cal_enabled) {
-            cal_set_state(i != 0);
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_CLEAR_PROTECTION:
-        if (i) {
-            ch_clear_protection();
-        }
-        break;
-    // transient settings, the trigger modes can be changed only while the
-    // trigger is idle (BB3 error 308 in the SCPI commands)
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_TRIGGER_MODE:
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_TRIGGER_MODE:
-        if (i >= CH_TRIGGER_MODE_FIXED && i <= CH_TRIGGER_MODE_FUNCGEN) {
-            tr_set_trigger_mode(tag == BB3P_CUSTOM_FIELD_TAG_CH_U_TRIGGER_MODE ? CH_RESOURCE_U : CH_RESOURCE_I, (uint8_t)i);
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_TRIGGER_LEVEL:
-        ch.trigger_level[CH_RESOURCE_U] = clamp(f, ch_params.U_MIN, ch_params.U_MAX);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_TRIGGER_LEVEL:
-        ch.trigger_level[CH_RESOURCE_I] = clamp(f, ch_params.I_MIN, ch_params.I_MAX);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_RAMP_DURATION:
-        ch.ramp_duration[CH_RESOURCE_U] = clamp(f, 0, CH_RAMP_DURATION_MAX_VALUE);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_RAMP_DURATION:
-        ch.ramp_duration[CH_RESOURCE_I] = clamp(f, 0, CH_RAMP_DURATION_MAX_VALUE);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OUTPUT_DELAY:
-        ch.output_delay = clamp(f, 0, CH_OUTPUT_DELAY_DURATION_MAX_VALUE);
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_TRIGGER_OUTPUT_STATE:
-        ch.trigger_output_state = i != 0;
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_TRIGGER_ON_LIST_STOP:
-        if (i >= CH_LIST_STOP_OUTPUT_OFF && i <= CH_LIST_STOP_STANDBY) {
-            ch.trigger_on_list_stop = (uint8_t)i;
-        }
-        break;
-    // display view settings, only stored
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV1_TYPE:
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV2_TYPE:
-        if (i >= CH_DISPLAY_VALUE_VOLTAGE && i <= CH_DISPLAY_VALUE_POWER) {
-            ch.display_values[tag == BB3P_CUSTOM_FIELD_TAG_CH_DV1_TYPE ? 0 : 1].type = (uint8_t)i;
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV1_SCALE:
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV2_SCALE:
-        if (i >= CH_DISPLAY_VALUE_SCALE_LIMIT && i <= CH_DISPLAY_VALUE_SCALE_CUSTOM) {
-            ch.display_values[tag == BB3P_CUSTOM_FIELD_TAG_CH_DV1_SCALE ? 0 : 1].scale = (uint8_t)i;
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV1_RANGE:
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV2_RANGE:
-        if (!isnan(f) && f > 0) {
-            ch.display_values[tag == BB3P_CUSTOM_FIELD_TAG_CH_DV1_RANGE ? 0 : 1].range = f;
-        }
-        break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_YT_VIEW_RATE:
-        ch.yt_view_rate = clamp(f, 0.001f, 300.0f);
-        break;
-    default:
-        // function generator parameters, set directly (they come from the
-        // module, e.g. from a profile), the waveform values are checked by
-        // INITiate
-        if (tag >= BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_WAVEFORM && tag <= BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_DUTY) {
-            uint8_t resource = tag >= BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_WAVEFORM ? CH_RESOURCE_I : CH_RESOURCE_U;
-            ch_funcgen_t *params = &ch.funcgen[resource];
-            switch (tag - (resource == CH_RESOURCE_I ? BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_WAVEFORM : BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_WAVEFORM)) {
-            case 0:
-                if (i >= CH_WAVEFORM_DC && i <= CH_WAVEFORM_SAWTOOTH) {
-                    params->waveform = (uint8_t)i;
-                }
-                break;
-            case 1: params->frequency = clamp(f, 0.01f, 200.0f); break;
-            case 2: params->phase_shift = clamp(f, 0, 360.0f); break;
-            case 3: params->amplitude = isnan(f) ? 0 : f; break;
-            case 4: params->offset = isnan(f) ? 0 : f; break;
-            case 5: params->duty = clamp(f, 0, 100.0f); break;
-            }
-            tr_funcgen_changed(resource);
-        }
-        break;
+// Set value reported to BB3+: the value on the DAC while the function
+// generator runs
+static float reported_set_value(uint8_t resource) {
+    float value;
+    if (tr_get_funcgen_value(resource, &value)) {
+        return value;
     }
+    return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
 }
-
-#define FIRST_FIELD_TAG BB3P_CUSTOM_FIELD_TAG_CH_U_SET
-#define LAST_FIELD_TAG BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQ_MAX
-#define NUM_FIELDS (LAST_FIELD_TAG - FIRST_FIELD_TAG + 1)
-
-_Static_assert(NUM_FIELDS <= sizeof(((dcp405_link_t *)0)->field_versions), "dcp405_link_t field_versions is too small");
-
-// output fields (sent by the module only) with the measured values, updated
-// at most every MON_FIELDS_PERIOD_MS
-#define MON_FIELDS_PERIOD_MS 20
 
 static uint32_t power_state_flags(void) {
     return
@@ -220,342 +60,250 @@ static uint32_t power_state_flags(void) {
         (!isnan(ch.temperature) ? BB3P_POWER_STATE_TEMPERATURE_VALID : 0);
 }
 
-// Set value reported to BB3+: the value on the DAC while the function
-// generator runs
-static float reported_set_value(uint8_t resource) {
-    float value;
-    if (tr_get_funcgen_value(resource, &value)) {
-        return value;
-    }
-    return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
-}
-
-// Value (float or int32) of the field
-static uint32_t get_custom_field(uint16_t tag) {
-    float f = 0;
-    int32_t i = 0;
-    bool is_float = true;
-
-    switch (tag) {
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_SET: f = reported_set_value(CH_RESOURCE_U); break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_SET: f = reported_set_value(CH_RESOURCE_I); break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_STEP: f = ch.u_step; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_STEP: f = ch.i_step; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_LIMIT: f = ch.u_limit; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_LIMIT: f = ch.i_limit; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_P_LIMIT: f = ch.p_limit; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_LEVEL: f = ch.ovp.level; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OVP_DELAY: f = ch.ovp.delay; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OCP_DELAY: f = ch.ocp.delay; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OPP_LEVEL: f = ch.opp.level; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OPP_DELAY: f = ch.opp.delay; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_TRIGGER_LEVEL: f = ch.trigger_level[CH_RESOURCE_U]; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_TRIGGER_LEVEL: f = ch.trigger_level[CH_RESOURCE_I]; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_RAMP_DURATION: f = ch.ramp_duration[CH_RESOURCE_U]; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_RAMP_DURATION: f = ch.ramp_duration[CH_RESOURCE_I]; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_OUTPUT_DELAY: f = ch.output_delay; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_FREQUENCY: f = ch.funcgen[CH_RESOURCE_U].frequency; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_PHASE_SHIFT: f = ch.funcgen[CH_RESOURCE_U].phase_shift; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_AMPLITUDE: f = ch.funcgen[CH_RESOURCE_U].amplitude; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_OFFSET: f = ch.funcgen[CH_RESOURCE_U].offset; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_DUTY: f = ch.funcgen[CH_RESOURCE_U].duty; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQUENCY: f = ch.funcgen[CH_RESOURCE_I].frequency; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_PHASE_SHIFT: f = ch.funcgen[CH_RESOURCE_I].phase_shift; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_AMPLITUDE: f = ch.funcgen[CH_RESOURCE_I].amplitude; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_OFFSET: f = ch.funcgen[CH_RESOURCE_I].offset; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_DUTY: f = ch.funcgen[CH_RESOURCE_I].duty; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV1_RANGE: f = ch.display_values[0].range; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_DV2_RANGE: f = ch.display_values[1].range; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_YT_VIEW_RATE: f = ch.yt_view_rate; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_MON: f = ch.u_mon.avg; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_MON: f = ch.i_mon.avg; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_P_MON: f = ch.u_mon.avg * ch.i_mon.avg; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_TEMPERATURE: f = ch.temperature; break;
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_MAX_LIMIT: f = ch_get_max_current_limit(); break;
-    // function generator frequency limit (BB3+ function generator page)
-    case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_FREQ_MAX:
-    case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_FREQ_MAX: f = tr_get_frequency_max(); break;
-    default:
-        is_float = false;
-        switch (tag) {
-        case BB3P_CUSTOM_FIELD_TAG_CH_OVP_STATE: i = ch.ovp.state; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_OVP_TYPE: i = ch.ovp_type; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_OCP_STATE: i = ch.ocp.state; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_OPP_STATE: i = ch.opp.state; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_OUTPUT_ENABLE: i = ch.output_enabled; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_RSENSE: i = ch.rsense_enabled; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_RPROG: i = ch.rprog_enabled; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_CURRENT_RANGE_SELECTION: i = ch.current_range_selection_mode; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_AUTO_RANGE: i = ch.auto_select_current_range; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_CAL_ENABLED: i = ch.cal_enabled; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_U_TRIGGER_MODE: i = ch.trigger_mode[CH_RESOURCE_U]; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_I_TRIGGER_MODE: i = ch.trigger_mode[CH_RESOURCE_I]; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_TRIGGER_OUTPUT_STATE: i = ch.trigger_output_state; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_TRIGGER_ON_LIST_STOP: i = ch.trigger_on_list_stop; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_U_FUNC_WAVEFORM: i = ch.funcgen[CH_RESOURCE_U].waveform; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_I_FUNC_WAVEFORM: i = ch.funcgen[CH_RESOURCE_I].waveform; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_DV1_TYPE: i = ch.display_values[0].type; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_DV1_SCALE: i = ch.display_values[0].scale; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_DV2_TYPE: i = ch.display_values[1].type; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_DV2_SCALE: i = ch.display_values[1].scale; break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_STATUS: i = (int32_t)power_state_flags(); break;
-        case BB3P_CUSTOM_FIELD_TAG_CH_CHANNEL_NUMBER: i = ch.abs_index + 1; break;
-        // CH_CLEAR_PROTECTION: always 0
-        }
-        break;
-    }
-
-    uint32_t value;
-    if (is_float) {
-        memcpy(&value, &f, sizeof(value));
-    } else {
-        memcpy(&value, &i, sizeof(value));
-    }
-    return value;
-}
-
-// Last values of the fields and their versions (incremented when the value
-// changes), each link sends the fields whose version it didn't send yet.
-static uint32_t field_values[NUM_FIELDS];
-static uint8_t field_versions[NUM_FIELDS];
-
-static void update_custom_fields(void) {
-    static uint32_t mon_fields_ms;
-    bool update_mon_fields = hw_tick_ms() - mon_fields_ms >= MON_FIELDS_PERIOD_MS;
-    if (update_mon_fields) {
-        mon_fields_ms = hw_tick_ms();
-    }
-
-    for (uint16_t i = 0; i < NUM_FIELDS; i++) {
-        uint16_t tag = FIRST_FIELD_TAG + i;
-        if (!update_mon_fields && field_versions[i] != 0 &&
-            (tag == BB3P_CUSTOM_FIELD_TAG_CH_U_MON || tag == BB3P_CUSTOM_FIELD_TAG_CH_I_MON ||
-             tag == BB3P_CUSTOM_FIELD_TAG_CH_P_MON || tag == BB3P_CUSTOM_FIELD_TAG_CH_TEMPERATURE)) {
-            continue;
-        }
-        uint32_t value = get_custom_field(tag);
-        if (value != field_values[i] || field_versions[i] == 0) {
-            field_values[i] = value;
-            if (++field_versions[i] == 0) {
-                field_versions[i] = 1;
-            }
-        }
-    }
-}
-
-// fields sent round robin in each frame, besides the changed ones
-#define ROUND_ROBIN_FIELDS 2
-
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// Frame content, common to all links with the master (SPI1 in spi.c and USB
-// CDC in usb.c). A frame contains fields (u16 tag, u32 length, data), see
-// dcp405.h.
+// Fields received from BB3+ (the input-output fields, e.g. from the module
+// GUI pages), applied as the SCPI commands do. The declared ranges are
+// already applied, the limits that depend on the channel state are here.
+// The value stored in the field is the one the channel took (the runtime
+// sends it back to BB3+ if it differs from the received one). The display
+// view fields (ch_dv*, ch_yt_view_rate) are only stored, they have no case.
 
-void on_frame_received(dcp405_link_t *link, const uint8_t *frame, uint32_t frame_size) {
-    bool streams_changed = false;
-
-    uint32_t pos = 0;
-    while (pos + FIELD_HEADER_SIZE <= frame_size) {
-        uint16_t tag;
-        uint32_t length;
-        memcpy(&tag, frame + pos, sizeof(tag));
-        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
-
-        if (tag == BB3P_FIELD_TAG_NONE) {
-            break;
-        }
-
-        pos += FIELD_HEADER_SIZE;
-
-        if (length > frame_size - pos) {
-            break;
-        }
-
-        const uint8_t *value = frame + pos;
-
-        if (dib_scpi_on_field(tag, value, length)) {
-            // SCPI request chunk, executed in dib_scpi_poll()
-        } else if (tag == BB3P_FIELD_TAG_ASSETS) {
-            // Assets request, the assets are sent over the same link starting
-            // in the next frame. (Re)start from the beginning even if already
-            // sending.
-            link->assets_sending = true;
-            link->assets_pos = 0;
-        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC) {
-            // Fields are handled in order and completely (e.g. IOEXP outputs
-            // are written before ioexp_update() returns), so all the fields
-            // received before DIB_SYNC are already processed and DIB_SYNC_ACK
-            // is sent in the next frame. The master sends DIB SYNC pulse after
-            // DIB_SYNC_ACK.
-            if (length == sizeof(uint32_t)) {
-                memcpy(&link->dib_sync_seq, value, sizeof(uint32_t));
-                link->dib_sync_ack_pending = true;
-                // the field sample streams take their positions at the pulse
-                bb3p_fs_on_dib_sync_field(&link->streams, link->dib_sync_seq);
-            }
-        } else if (tag == BB3P_FIELD_TAG_DATETIME) {
-            if (length == sizeof(uint32_t)) {
-                uint32_t now;
-                memcpy(&now, value, sizeof(now));
-                datetime_set(now);
-            }
-        } else if (tag == BB3P_FIELD_TAG_RESET) {
-            ch_reset();
-        } else if (tag == BB3P_FIELD_TAG_INHIBIT) {
-            if (length == sizeof(uint8_t)) {
-                ch_set_inhibited(value[0] != 0);
-            }
-        } else if (tag == BB3P_FIELD_TAG_ALL_OUTPUTS_OFF) {
-            ch_all_outputs_off();
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_STATE) {
-            if (length == sizeof(uint8_t)) {
-                tr_set_trigger_state(value[0]);
-            }
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_EXECUTION) {
-            if (length == sizeof(uint32_t)) {
-                uint32_t execution;
-                memcpy(&execution, value, sizeof(execution));
-                tr_set_trigger_execution(execution);
-            }
-        } else if (tag == BB3P_FIELD_TAG_POWER_LIST_POINTS) {
-            // channel index (u8) is before the field value
-            if (length > sizeof(uint8_t) && value[0] == CHANNEL_INDEX) {
-                tr_on_list_points(value + 1, length - 1);
-            }
-        } else if (tag == BB3P_FIELD_TAG_FIELD_STREAM) {
-            bb3p_fs_on_stream_field(value, length);
-            streams_changed = true;
-        } else if (tag == BB3P_FIELD_TAG_POWER_CHANNEL_INDEX) {
-            // channel index (u8) is before the field value
-            if (length == 2 * sizeof(uint8_t) && value[0] == CHANNEL_INDEX) {
-                ch.abs_index = value[1];
-            }
-        } else if (
-            tag >= BB3P_CUSTOM_FIELD_TAG_CH_U_SET &&
-            tag <= LAST_FIELD_TAG &&
-            length == sizeof(int32_t)
-        ) {
-            int32_t i;
-            float f;
-            memcpy(&i, value, sizeof(i));
-            memcpy(&f, value, sizeof(f));
-            on_custom_field(tag, i, f);
-        }
-
-        pos += length;
+static bool on_funcgen_field(uint16_t index, bb3p_field_value_t *value) {
+    // the parameters are set directly (they come from the module, e.g. from
+    // a profile), the waveform values are checked by INITiate
+    uint8_t resource = index >= DIB_FIELD_CH_I_FUNC_WAVEFORM ? CH_RESOURCE_I : CH_RESOURCE_U;
+    ch_funcgen_t *params = &ch.funcgen[resource];
+    switch (index - (resource == CH_RESOURCE_I ? DIB_FIELD_CH_I_FUNC_WAVEFORM : DIB_FIELD_CH_U_FUNC_WAVEFORM)) {
+    case 0: params->waveform = (uint8_t)value->i32; break;
+    case 1: params->frequency = value->f; break;
+    case 2: params->phase_shift = value->f; break;
+    case 3: params->amplitude = value->f; break;
+    case 4: params->offset = value->f; break;
+    case 5: params->duty = value->f; break;
     }
-
-    // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
-    // frame: the streams armed by this frame start at the following pulse
-    if (streams_changed) {
-        fs_update_rate();
-    }
-}
-
-// Frame being built by build_frame()
-typedef struct {
-    uint8_t *buffer;
-    uint32_t size;
-    uint32_t pos;
-} frame_writer_t;
-
-// Puts the next part of the assets field (tag, length, data) in the frame.
-// The field starts at the beginning of the first frame and can span multiple
-// frames, frames carrying the assets contain nothing else.
-static void put_assets(frame_writer_t *writer, dcp405_link_t *link) {
-    uint8_t *frame = writer->buffer;
-    uint32_t pos = 0;
-
-    if (link->assets_pos == 0) {
-        uint16_t tag = BB3P_FIELD_TAG_ASSETS;
-        uint32_t length = sizeof(assets);
-        memcpy(frame, &tag, sizeof(tag));
-        memcpy(frame + sizeof(tag), &length, sizeof(length));
-        pos = FIELD_HEADER_SIZE;
-    }
-
-    uint32_t n = sizeof(assets) - link->assets_pos;
-    if (n > writer->size - pos) {
-        n = writer->size - pos;
-    }
-    memcpy(frame + pos, assets + link->assets_pos, n);
-    link->assets_pos += n;
-
-    if (link->assets_pos == sizeof(assets)) {
-        link->assets_sending = false;
-    }
-
-    writer->pos = pos + n;
-}
-
-// Puts field (tag, length, value) in the frame, the field is dropped if it
-// doesn't fit.
-static bool put_field(frame_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length) {
-    if (writer->pos + FIELD_HEADER_SIZE + value_length > writer->size) {
-        return false;
-    }
-
-    uint8_t *p = writer->buffer + writer->pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &value_length, sizeof(value_length));
-    p += sizeof(value_length);
-    if (value_length > 0) {
-        memcpy(p, value, value_length);
-    }
-
-    writer->pos += FIELD_HEADER_SIZE + value_length;
+    tr_funcgen_changed(resource);
     return true;
 }
 
-// Puts the changed custom fields and ROUND_ROBIN_FIELDS others, as many as
-// fit in the frame.
-static void put_custom_fields(frame_writer_t *writer, dcp405_link_t *link) {
-    update_custom_fields();
-
-    for (uint16_t i = 0; i < NUM_FIELDS; i++) {
-        if (link->field_versions[i] != field_versions[i]) {
-            if (!put_field(writer, FIRST_FIELD_TAG + i, &field_values[i], sizeof(uint32_t))) {
-                return;
-            }
-            link->field_versions[i] = field_versions[i];
+static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
+    switch (index) {
+    case DIB_FIELD_CH_U_SET:
+        if (ch.rprog_enabled) {
+            return false;
         }
-    }
-
-    for (int n = 0; n < ROUND_ROBIN_FIELDS; n++) {
-        uint16_t i = link->field_round_robin;
-        if (!put_field(writer, FIRST_FIELD_TAG + i, &field_values[i], sizeof(uint32_t))) {
-            return;
+        ch_set_voltage(clamp(value->f, ch_params.U_MIN, ch.u_limit));
+        value->f = ch.u_set;
+        return true;
+    case DIB_FIELD_CH_I_SET:
+        ch_set_current(clamp(value->f, ch_params.I_MIN, ch.i_limit));
+        value->f = ch.i_set;
+        return true;
+    case DIB_FIELD_CH_U_STEP:
+        ch_set_voltage_step(clamp(value->f, ch_params.U_MIN_STEP, ch_params.U_MAX_STEP));
+        value->f = ch.u_step;
+        return true;
+    case DIB_FIELD_CH_I_STEP:
+        ch_set_current_step(clamp(value->f, ch_params.I_MIN_STEP, ch_params.I_MAX_STEP));
+        value->f = ch.i_step;
+        return true;
+    case DIB_FIELD_CH_U_LIMIT:
+        ch_set_voltage_limit(clamp(value->f, ch_params.U_MIN, ch_params.U_MAX));
+        value->f = ch.u_limit;
+        return true;
+    case DIB_FIELD_CH_I_LIMIT:
+        ch_set_current_limit(clamp(value->f, ch_params.I_MIN, ch_get_max_current_limit()));
+        value->f = ch.i_limit;
+        return true;
+    case DIB_FIELD_CH_P_LIMIT:
+        if (ch.rprog_enabled) {
+            return false;
         }
-        link->field_round_robin = (uint8_t)((i + 1) % NUM_FIELDS);
+        ch_set_power_limit(clamp(value->f, 0, ch_params.PTOT));
+        value->f = ch.p_limit;
+        return true;
+    case DIB_FIELD_CH_OVP_STATE:
+        ch_set_ovp_state(value->b);
+        value->b = ch.ovp.state;
+        return true;
+    case DIB_FIELD_CH_OVP_TYPE:
+        ch_set_ovp_type(value->i32 ? CH_OVP_TYPE_HW : CH_OVP_TYPE_SW);
+        value->i32 = ch.ovp_type;
+        return true;
+    case DIB_FIELD_CH_OVP_LEVEL:
+        ch_set_ovp_level(clamp(value->f, ch.u_set, ch_params.U_MAX));
+        value->f = ch.ovp.level;
+        return true;
+    case DIB_FIELD_CH_OVP_DELAY:
+        ch_set_ovp_delay(clamp(value->f, ch_params.OVP_MIN_DELAY, ch_params.OVP_MAX_DELAY));
+        value->f = ch.ovp.delay;
+        return true;
+    case DIB_FIELD_CH_OCP_STATE:
+        ch_set_ocp_state(value->b);
+        value->b = ch.ocp.state;
+        return true;
+    case DIB_FIELD_CH_OCP_DELAY:
+        ch_set_ocp_delay(clamp(value->f, ch_params.OCP_MIN_DELAY, ch_params.OCP_MAX_DELAY));
+        value->f = ch.ocp.delay;
+        return true;
+    case DIB_FIELD_CH_OPP_STATE:
+        ch_set_opp_state(value->b);
+        value->b = ch.opp.state;
+        return true;
+    case DIB_FIELD_CH_OPP_LEVEL:
+        ch_set_opp_level(clamp(value->f, ch_params.OPP_MIN_LEVEL, ch_params.PTOT));
+        value->f = ch.opp.level;
+        return true;
+    case DIB_FIELD_CH_OPP_DELAY:
+        ch_set_opp_delay(clamp(value->f, ch_params.OPP_MIN_DELAY, ch_params.OPP_MAX_DELAY));
+        value->f = ch.opp.delay;
+        return true;
+    case DIB_FIELD_CH_OUTPUT_ENABLE:
+        // not changed on error (e.g. tripped protection), BB3+ gets the
+        // state back
+        ch_output_enable(value->b);
+        value->b = ch.output_enabled;
+        return true;
+    case DIB_FIELD_CH_RSENSE:
+        ch_set_remote_sense(value->b);
+        value->b = ch.rsense_enabled;
+        return true;
+    case DIB_FIELD_CH_RPROG:
+        ch_set_remote_programming(value->b);
+        value->b = ch.rprog_enabled;
+        return true;
+    case DIB_FIELD_CH_CURRENT_RANGE_SELECTION:
+        ch_set_current_range_selection_mode((uint8_t)value->i32);
+        value->i32 = ch.current_range_selection_mode;
+        return true;
+    case DIB_FIELD_CH_AUTO_RANGE:
+        ch_set_auto_select_current_range(value->b);
+        value->b = ch.auto_select_current_range;
+        return true;
+    case DIB_FIELD_CH_CAL_ENABLED:
+        if (value->b != ch.cal_enabled) {
+            cal_set_state(value->b);
+        }
+        value->b = ch.cal_enabled;
+        return true;
+    case DIB_FIELD_CH_CLEAR_PROTECTION:
+        // a command: the field stays 0
+        if (value->b) {
+            ch_clear_protection();
+        }
+        value->b = false;
+        return true;
+    // transient settings, the trigger modes can be changed only while the
+    // trigger is idle (BB3 error 308 in the SCPI commands)
+    case DIB_FIELD_CH_U_TRIGGER_MODE:
+        tr_set_trigger_mode(CH_RESOURCE_U, (uint8_t)value->i32);
+        value->i32 = ch.trigger_mode[CH_RESOURCE_U];
+        return true;
+    case DIB_FIELD_CH_I_TRIGGER_MODE:
+        tr_set_trigger_mode(CH_RESOURCE_I, (uint8_t)value->i32);
+        value->i32 = ch.trigger_mode[CH_RESOURCE_I];
+        return true;
+    case DIB_FIELD_CH_U_TRIGGER_LEVEL:
+        ch.trigger_level[CH_RESOURCE_U] = value->f = clamp(value->f, ch_params.U_MIN, ch_params.U_MAX);
+        return true;
+    case DIB_FIELD_CH_I_TRIGGER_LEVEL:
+        ch.trigger_level[CH_RESOURCE_I] = value->f = clamp(value->f, ch_params.I_MIN, ch_params.I_MAX);
+        return true;
+    case DIB_FIELD_CH_U_RAMP_DURATION:
+        ch.ramp_duration[CH_RESOURCE_U] = value->f;
+        return true;
+    case DIB_FIELD_CH_I_RAMP_DURATION:
+        ch.ramp_duration[CH_RESOURCE_I] = value->f;
+        return true;
+    case DIB_FIELD_CH_OUTPUT_DELAY:
+        ch.output_delay = value->f;
+        return true;
+    case DIB_FIELD_CH_TRIGGER_OUTPUT_STATE:
+        ch.trigger_output_state = value->b;
+        return true;
+    case DIB_FIELD_CH_TRIGGER_ON_LIST_STOP:
+        ch.trigger_on_list_stop = (uint8_t)value->i32;
+        return true;
+    case DIB_FIELD_CH_DV1_RANGE:
+    case DIB_FIELD_CH_DV2_RANGE:
+        return value->f > 0;
+    default:
+        if (index >= DIB_FIELD_CH_U_FUNC_WAVEFORM && index <= DIB_FIELD_CH_I_FUNC_DUTY) {
+            return on_funcgen_field(index, value);
+        }
+        return true;
     }
 }
 
-// Puts channel field (tag, length, channel index, value) in the frame, the
-// field is dropped if it doesn't fit.
-static void put_channel_field(frame_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length) {
-    uint32_t length = sizeof(uint8_t) + value_length;
-    if (writer->pos + FIELD_HEADER_SIZE + length > writer->size) {
-        return;
-    }
+////////////////////////////////////////////////////////////////////////////////
+// The channel state in the fields, before the runtime compares them with the
+// values sent to BB3+
 
-    uint8_t channel_index = CHANNEL_INDEX;
+static void update_fields(void) {
+    dib_fields.ch_u_set = reported_set_value(CH_RESOURCE_U);
+    dib_fields.ch_i_set = reported_set_value(CH_RESOURCE_I);
+    dib_fields.ch_u_step = ch.u_step;
+    dib_fields.ch_i_step = ch.i_step;
+    dib_fields.ch_u_limit = ch.u_limit;
+    dib_fields.ch_i_limit = ch.i_limit;
+    dib_fields.ch_p_limit = ch.p_limit;
+    dib_fields.ch_ovp_state = ch.ovp.state;
+    dib_fields.ch_ovp_type = ch.ovp_type;
+    dib_fields.ch_ovp_level = ch.ovp.level;
+    dib_fields.ch_ovp_delay = ch.ovp.delay;
+    dib_fields.ch_ocp_state = ch.ocp.state;
+    dib_fields.ch_ocp_delay = ch.ocp.delay;
+    dib_fields.ch_opp_state = ch.opp.state;
+    dib_fields.ch_opp_level = ch.opp.level;
+    dib_fields.ch_opp_delay = ch.opp.delay;
+    dib_fields.ch_output_enable = ch.output_enabled;
+    dib_fields.ch_rsense = ch.rsense_enabled;
+    dib_fields.ch_rprog = ch.rprog_enabled;
+    dib_fields.ch_current_range_selection = ch.current_range_selection_mode;
+    dib_fields.ch_auto_range = ch.auto_select_current_range;
+    dib_fields.ch_cal_enabled = ch.cal_enabled;
 
-    uint8_t *p = writer->buffer + writer->pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &length, sizeof(length));
-    p += sizeof(length);
-    memcpy(p, &channel_index, sizeof(channel_index));
-    p += sizeof(channel_index);
-    memcpy(p, value, value_length);
+    dib_fields.ch_u_trigger_mode = ch.trigger_mode[CH_RESOURCE_U];
+    dib_fields.ch_i_trigger_mode = ch.trigger_mode[CH_RESOURCE_I];
+    dib_fields.ch_u_trigger_level = ch.trigger_level[CH_RESOURCE_U];
+    dib_fields.ch_i_trigger_level = ch.trigger_level[CH_RESOURCE_I];
+    dib_fields.ch_u_ramp_duration = ch.ramp_duration[CH_RESOURCE_U];
+    dib_fields.ch_i_ramp_duration = ch.ramp_duration[CH_RESOURCE_I];
+    dib_fields.ch_output_delay = ch.output_delay;
+    dib_fields.ch_trigger_output_state = ch.trigger_output_state;
+    dib_fields.ch_trigger_on_list_stop = ch.trigger_on_list_stop;
 
-    writer->pos += FIELD_HEADER_SIZE + length;
+    dib_fields.ch_u_func_waveform = ch.funcgen[CH_RESOURCE_U].waveform;
+    dib_fields.ch_u_func_frequency = ch.funcgen[CH_RESOURCE_U].frequency;
+    dib_fields.ch_u_func_phase_shift = ch.funcgen[CH_RESOURCE_U].phase_shift;
+    dib_fields.ch_u_func_amplitude = ch.funcgen[CH_RESOURCE_U].amplitude;
+    dib_fields.ch_u_func_offset = ch.funcgen[CH_RESOURCE_U].offset;
+    dib_fields.ch_u_func_duty = ch.funcgen[CH_RESOURCE_U].duty;
+    dib_fields.ch_i_func_waveform = ch.funcgen[CH_RESOURCE_I].waveform;
+    dib_fields.ch_i_func_frequency = ch.funcgen[CH_RESOURCE_I].frequency;
+    dib_fields.ch_i_func_phase_shift = ch.funcgen[CH_RESOURCE_I].phase_shift;
+    dib_fields.ch_i_func_amplitude = ch.funcgen[CH_RESOURCE_I].amplitude;
+    dib_fields.ch_i_func_offset = ch.funcgen[CH_RESOURCE_I].offset;
+    dib_fields.ch_i_func_duty = ch.funcgen[CH_RESOURCE_I].duty;
+
+    // output fields
+    dib_fields.ch_status = (int32_t)power_state_flags();
+    dib_fields.ch_u_mon = ch.u_mon.avg;
+    dib_fields.ch_i_mon = ch.i_mon.avg;
+    dib_fields.ch_p_mon = ch.u_mon.avg * ch.i_mon.avg;
+    dib_fields.ch_temperature = ch.temperature;
+    dib_fields.ch_i_max_limit = ch_get_max_current_limit();
+    dib_fields.ch_channel_number = ch.abs_index + 1;
+    // function generator frequency limit (BB3+ function generator page)
+    dib_fields.ch_u_func_freq_max = tr_get_frequency_max();
+    dib_fields.ch_i_func_freq_max = tr_get_frequency_max();
 }
 
-// Puts the power channel state and settings fields in the frame.
-static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link) {
+////////////////////////////////////////////////////////////////////////////////
+// The power channel state and the trigger fields, in every frame
+
+static void put_fields(bb3p_writer_t *writer, bb3p_link_t *link) {
+    (void)link;
+
     BB3P_PowerState state;
     state.u_set = reported_set_value(CH_RESOURCE_U);
     state.i_set = reported_set_value(CH_RESOURCE_I);
@@ -567,16 +315,15 @@ static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link)
     state.flags = power_state_flags();
     state.ques_bits = ch.ques_bits;
     state.oper_bits = ch.oper_bits;
-
-    put_channel_field(writer, BB3P_FIELD_TAG_POWER_STATE, &state, sizeof(state));
+    bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_STATE, CHANNEL_INDEX, &state, sizeof(state));
 
     // trigger
     uint8_t trigger_flags = tr_is_armed() ? BB3P_TRIGGER_ARMED : 0;
-    put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
+    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
     uint32_t finished = tr_get_finished_execution();
-    put_field(writer, BB3P_FIELD_TAG_TRIGGER_FINISHED, &finished, sizeof(finished));
+    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_FINISHED, &finished, sizeof(finished));
     int16_t trigger_error = (int16_t)tr_get_init_error();
-    put_field(writer, BB3P_FIELD_TAG_TRIGGER_ERROR, &trigger_error, sizeof(trigger_error));
+    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_ERROR, &trigger_error, sizeof(trigger_error));
 
     uint32_t list_first_step;
     uint8_t list_num_points;
@@ -584,47 +331,56 @@ static void put_power_channel_state(frame_writer_t *writer, dcp405_link_t *link)
         uint8_t request[sizeof(uint32_t) + sizeof(uint8_t)];
         memcpy(request, &list_first_step, sizeof(list_first_step));
         request[sizeof(uint32_t)] = list_num_points;
-        put_channel_field(writer, BB3P_FIELD_TAG_POWER_LIST_REQUEST, request, sizeof(request));
+        bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_LIST_REQUEST, CHANNEL_INDEX, request, sizeof(request));
     }
 
-    if (ch.dib_sync_request && put_field(writer, BB3P_FIELD_TAG_DIB_SYNC_REQUEST, NULL, 0)) {
+    if (ch.dib_sync_request && bb3p_put_field(writer, BB3P_FIELD_TAG_DIB_SYNC_REQUEST, NULL, 0)) {
         ch.dib_sync_request = false;
     }
 
     uint16_t event;
-    while (writer->pos + FIELD_HEADER_SIZE + sizeof(uint8_t) + sizeof(event) <= writer->size && ch_pop_event(&event)) {
-        put_channel_field(writer, BB3P_FIELD_TAG_POWER_EVENT, &event, sizeof(event));
+    while (writer->pos + BB3P_FIELD_HEADER_SIZE + sizeof(uint8_t) + sizeof(event) <= writer->size && ch_pop_event(&event)) {
+        bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_EVENT, CHANNEL_INDEX, &event, sizeof(event));
     }
 
-    put_custom_fields(writer, link);
-
-    put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
-    // transfer rate of the link this frame is sent over
-    put_field(writer, BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
-
-    // the samples fill the rest of the frame, the others are sent in the
-    // next frames
-    writer->pos = bb3p_fs_put_samples(&link->streams, writer->buffer, writer->pos, writer->size);
+    bb3p_put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
 }
 
-uint32_t build_frame(dcp405_link_t *link, uint8_t *frame, uint32_t frame_size) {
-    frame_writer_t writer = { frame, frame_size, 0 };
+////////////////////////////////////////////////////////////////////////////////
+// The fields BB3+ sends to the module
 
-    // Frames carrying the assets contain nothing else (see put_assets), so
-    // DIB_SYNC_ACK waits for the frame after the assets. It goes first so it
-    // always fits.
-    if (link->dib_sync_ack_pending && !link->assets_sending) {
-        put_field(&writer, BB3P_FIELD_TAG_DIB_SYNC_ACK, &link->dib_sync_seq, sizeof(link->dib_sync_seq));
-        link->dib_sync_ack_pending = false;
+static void on_power_channel_index(uint8_t channel, uint8_t abs_index) {
+    if (channel == CHANNEL_INDEX) {
+        ch.abs_index = abs_index;
     }
-
-    if (link->assets_sending) {
-        put_assets(&writer, link);
-    } else {
-        // SCPI response before the state fields, which are sent in every
-        // frame anyway
-        writer.pos += dib_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
-        put_power_channel_state(&writer, link);
-    }
-    return writer.pos;
 }
+
+static void on_power_list_points(uint8_t channel, const uint8_t *points, uint32_t length) {
+    if (channel == CHANNEL_INDEX) {
+        tr_on_list_points(points, length);
+    }
+}
+
+static const bb3p_link_callbacks_t callbacks = {
+    .tick_ms = hw_tick_ms,
+    .on_field_set = on_field_set,
+    .update_fields = update_fields,
+    .put_fields = put_fields,
+    .on_reset = ch_reset,
+    .on_inhibit = ch_set_inhibited,
+    .on_all_outputs_off = ch_all_outputs_off,
+    .on_datetime = datetime_set,
+    .on_trigger_state = tr_set_trigger_state,
+    .on_trigger_execution = tr_set_trigger_execution,
+    .on_power_channel_index = on_power_channel_index,
+    .on_power_list_points = on_power_list_points,
+    // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
+    // frame: the streams armed by the frame start at the following pulse
+    .on_streams_changed = fs_update_rate,
+};
+
+void protocol_init(void) {
+    bb3p_link_init(&callbacks, assets, sizeof(assets));
+}
+
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-link.c"

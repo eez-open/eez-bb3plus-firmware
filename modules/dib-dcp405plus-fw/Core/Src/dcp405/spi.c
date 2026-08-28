@@ -4,7 +4,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI1 comm with the master, see "SPI comm protocol with the master" in
-// dcp405.h. Frame content is built and handled in dcp405.c.
+// dcp405.h. Frame content is built and handled in protocol.c.
 
 // Bumped once per completed SPI1 transfer with the master, used by
 // update_measurements() to report the real measured transfer rate.
@@ -35,7 +35,7 @@ static uint8_t spi_cur;
 // fields is zero filled (BB3P_FIELD_TAG_NONE).
 static void spi_build_tx(uint8_t idx) {
     memset(global_vars.spi_tx_frame[idx], 0, FRAME_SIZE);
-    build_frame(&global_vars.spi_link, global_vars.spi_tx_frame[idx], FRAME_SIZE);
+    bb3p_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame[idx], FRAME_SIZE);
 }
 
 void spi_init(void) {
@@ -76,7 +76,7 @@ void spi_tick(void) {
 	// The previous transfer is finished, handle what it received while the
 	// new transfer runs on the other buffer set.
 	if (prev_received) {
-		on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame[prev], FRAME_SIZE);
+		bb3p_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame[prev], FRAME_SIZE);
 
 //      uint32_t crc = HAL_CRC_Calculate(&hcrc, (uint32_t *)((uint8_t *)&global_vars.dcp_data_rx.cal_conf + sizeof(uint32_t)), CAL_CONF_SIZE - sizeof(uint32_t));
 //    	if (crc == global_vars.dcp_data_rx.cal_conf.header.checksum) {

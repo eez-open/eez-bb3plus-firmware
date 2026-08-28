@@ -246,11 +246,8 @@ typedef struct {
 #define CH_DISPLAY_VALUE_SCALE_MAX 1
 #define CH_DISPLAY_VALUE_SCALE_CUSTOM 2
 
-typedef struct {
-    uint8_t type;  // CH_DISPLAY_VALUE_...
-    uint8_t scale; // CH_DISPLAY_VALUE_SCALE_...
-    float range;   // custom scale
-} ch_display_value_t;
+// (the settings are the fields ch_dv1_*, ch_dv2_* and ch_yt_view_rate,
+// see dib_fields.h)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Channel state
@@ -289,10 +286,6 @@ typedef struct {
     bool trigger_output_state;
     uint8_t trigger_on_list_stop; // CH_LIST_STOP_...
     ch_funcgen_t funcgen[2];
-
-    // GUI display view settings (not changed by *RST)
-    ch_display_value_t display_values[2];
-    float yt_view_rate; // s
 
     // status
     bool cv_mode;

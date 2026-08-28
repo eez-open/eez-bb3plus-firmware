@@ -35,7 +35,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "assets.h",
-          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio DIB_MODULE_FIELD_TAGS}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -51,6 +51,16 @@
           "objID": "07cc5a4b-cffc-4339-a5d3-14604eb15d3e",
           "fileName": "dib_scpi.c",
           "template": "#include \"dib_scpi.h\"\n\n//${eez-studio DIB_SCPI_DEF}\n"
+        },
+        {
+          "objID": "0c38ec2e-3abc-46d5-a1be-881440eef2ba",
+          "fileName": "dib_fields.h",
+          "template": "#ifndef DIB_FIELDS_H\n#define DIB_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-fields.h\"\n\n//${eez-studio DIB_FIELDS_DECL}\n\n#endif // DIB_FIELDS_H\n"
+        },
+        {
+          "objID": "697bac29-89a4-4eb7-8f70-82e1130ddc17",
+          "fileName": "dib_fields.c",
+          "template": "#include \"dib_fields.h\"\n\n//${eez-studio DIB_FIELDS_DEF}\n"
         }
       ],
       "destinationFolder": ".",
@@ -143,8 +153,8 @@
       {
         "objID": "7958dbb6-8929-41eb-8be8-df2843820088",
         "name": "ch_ovp_state",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -156,7 +166,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 1
       },
       {
         "objID": "28ddf36c-9500-452d-a60c-32793d0d4c5d",
@@ -181,8 +193,8 @@
       {
         "objID": "b04ef9c0-b60e-4720-ae02-7dad22d8b1f7",
         "name": "ch_ocp_state",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -200,8 +212,8 @@
       {
         "objID": "652e97e7-5de5-424d-8fec-4599ec4d77ca",
         "name": "ch_opp_state",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -229,8 +241,8 @@
       {
         "objID": "ffc0e015-c26c-45a5-8629-827861369e9a",
         "name": "ch_rsense",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -238,8 +250,8 @@
       {
         "objID": "20dcf0f8-694f-408c-bbd2-7c852a1da714",
         "name": "ch_rprog",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -251,13 +263,15 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 2
       },
       {
         "objID": "3bd0f3eb-8335-405f-97b2-b37f5a92a379",
         "name": "ch_auto_range",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -265,8 +279,8 @@
       {
         "objID": "fad23025-f2fa-4634-ae69-3ea0f944fcbf",
         "name": "ch_cal_enabled",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": false,
         "native": false,
         "dibField": "input-output"
@@ -274,8 +288,8 @@
       {
         "objID": "6600b35e-d820-49e0-8082-bf79134d8197",
         "name": "ch_clear_protection",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": false,
         "native": false,
         "dibField": "input-output"
@@ -287,7 +301,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 3
       },
       {
         "objID": "34788bdc-bb54-4ee7-bd3e-1d1c448ec990",
@@ -296,7 +312,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 3
       },
       {
         "objID": "fe61a8e7-d2c9-4a26-99b6-840297e56b3b",
@@ -326,7 +344,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "dibFieldUnit": "second",
+        "dibFieldMin": 0,
+        "dibFieldMax": 10
       },
       {
         "objID": "a4fb86cb-30e8-4c71-850f-64890e0ea9f4",
@@ -336,7 +356,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "dibFieldUnit": "second",
+        "dibFieldMin": 0,
+        "dibFieldMax": 10
       },
       {
         "objID": "b940841b-adc2-49f4-a15c-b16ae6e9363b",
@@ -346,13 +368,15 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "dibFieldUnit": "second",
+        "dibFieldMin": 0,
+        "dibFieldMax": 10
       },
       {
         "objID": "3a6bd9e3-26e0-4c21-a4f5-621038614ac2",
         "name": "ch_trigger_output_state",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": true,
         "native": false,
         "dibField": "input-output"
@@ -364,7 +388,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 3
       },
       {
         "objID": "0ff10b6a-1ddb-4343-84ed-2f18f94119bb",
@@ -373,7 +399,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 1,
+        "dibFieldMax": 8
       },
       {
         "objID": "c4fdd5bb-14b8-49eb-b95e-948841443ef5",
@@ -383,7 +411,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "hertz"
+        "dibFieldUnit": "hertz",
+        "dibFieldMin": 0.01,
+        "dibFieldMax": 200
       },
       {
         "objID": "dbd0ca0f-6bd1-482e-8437-bf99fbb6ced9",
@@ -393,7 +423,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "degree"
+        "dibFieldUnit": "degree",
+        "dibFieldMin": 0,
+        "dibFieldMax": 360
       },
       {
         "objID": "2f9d6e23-c6c9-4069-af20-959831473b64",
@@ -423,7 +455,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "percent"
+        "dibFieldUnit": "percent",
+        "dibFieldMin": 0,
+        "dibFieldMax": 100
       },
       {
         "objID": "45349356-eadc-46e3-a6a4-74312dca57c4",
@@ -432,7 +466,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 1,
+        "dibFieldMax": 8
       },
       {
         "objID": "8b4bf401-6e23-4612-8e6b-bb7307a82132",
@@ -442,7 +478,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "hertz"
+        "dibFieldUnit": "hertz",
+        "dibFieldMin": 0.01,
+        "dibFieldMax": 200
       },
       {
         "objID": "26a304a0-bcf9-407e-a311-181d131ab11f",
@@ -452,7 +490,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "degree"
+        "dibFieldUnit": "degree",
+        "dibFieldMin": 0,
+        "dibFieldMax": 360
       },
       {
         "objID": "16040022-b54e-402d-83f8-66c454875c25",
@@ -482,7 +522,9 @@
         "persistent": true,
         "native": false,
         "dibField": "input-output",
-        "dibFieldUnit": "percent"
+        "dibFieldUnit": "percent",
+        "dibFieldMin": 0,
+        "dibFieldMax": 100
       },
       {
         "objID": "9d3c2f41-1b5d-4752-a4dd-4dab37fc9e3c",
@@ -491,7 +533,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 2
       },
       {
         "objID": "09d23c42-4a14-40e0-8a37-de32ece36174",
@@ -500,7 +544,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 2
       },
       {
         "objID": "1786abe9-6494-42b7-aad4-d8cdc2d03080",
@@ -518,7 +564,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 2
       },
       {
         "objID": "582d3cb2-f60e-437b-b24b-922c4a4ec7e7",
@@ -527,7 +575,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0,
+        "dibFieldMax": 2
       },
       {
         "objID": "4b2ee639-59bd-4d41-9344-a70d6c1722de",
@@ -545,13 +595,15 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "dibField": "input-output",
+        "dibFieldMin": 0.001,
+        "dibFieldMax": 300
       },
       {
         "objID": "74039007-fe61-4285-9d7a-da6961eb880a",
         "name": "ch_output_enable",
-        "type": "integer",
-        "defaultValue": "0",
+        "type": "boolean",
+        "defaultValue": "false",
         "persistent": false,
         "native": false,
         "dibField": "input-output"
@@ -574,7 +626,8 @@
         "native": false,
         "dibField": "output",
         "dibFieldUnit": "volt",
-        "dibFieldMaxSampleRate": 128000
+        "dibFieldMaxSampleRate": 128000,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -585,7 +638,8 @@
         "native": false,
         "dibField": "output",
         "dibFieldUnit": "amper",
-        "dibFieldMaxSampleRate": 128000
+        "dibFieldMaxSampleRate": 128000,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
@@ -596,7 +650,8 @@
         "native": false,
         "dibField": "output",
         "dibFieldUnit": "watt",
-        "dibFieldMaxSampleRate": 1000
+        "dibFieldMaxSampleRate": 1000,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
@@ -606,7 +661,8 @@
         "persistent": false,
         "native": false,
         "dibField": "output",
-        "dibFieldUnit": "celsius"
+        "dibFieldUnit": "celsius",
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "09efdeb3-746d-42cc-8fe5-fd330f623849",

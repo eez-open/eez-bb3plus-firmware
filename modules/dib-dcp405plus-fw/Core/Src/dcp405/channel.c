@@ -1,4 +1,5 @@
 #include "channel.h"
+#include "dib_fields.h"
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
 
@@ -1119,13 +1120,14 @@ void ch_init(void) {
 
     bool cal_enabled = cal_init();
 
-    ch.display_values[0].type = CH_DISPLAY_VALUE_VOLTAGE;
-    ch.display_values[0].scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    ch.display_values[0].range = ch_params.U_MAX;
-    ch.display_values[1].type = CH_DISPLAY_VALUE_CURRENT;
-    ch.display_values[1].scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    ch.display_values[1].range = ch_params.I_MAX;
-    ch.yt_view_rate = 0.1f;
+    // GUI display view settings, only stored (not changed by *RST)
+    dib_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
+    dib_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    dib_fields.ch_dv1_range = ch_params.U_MAX;
+    dib_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
+    dib_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    dib_fields.ch_dv2_range = ch_params.I_MAX;
+    dib_fields.ch_yt_view_rate = 0.1f;
 
     tr_init();
 

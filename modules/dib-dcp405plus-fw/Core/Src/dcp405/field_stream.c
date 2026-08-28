@@ -1,7 +1,7 @@
 #include "field_stream.h"
 
-#include "assets.h"
 #include "channel.h"
+#include "dib_fields.h"
 
 #include <math.h>
 
@@ -10,9 +10,9 @@
 #define STREAM_P 2
 
 static const bb3p_fs_stream_def_t stream_defs[BB3P_FS_MAX_STREAMS] = {
-    { BB3P_CUSTOM_FIELD_TAG_CH_U_MON - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, CH_RESOURCE_U },
-    { BB3P_CUSTOM_FIELD_TAG_CH_I_MON - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_RAW, CH_RESOURCE_I },
-    { BB3P_CUSTOM_FIELD_TAG_CH_P_MON - BB3P_CUSTOM_FIELD_TAG_START, BB3P_FS_WINDOWS, 0 },
+    { DIB_FIELD_CH_U_MON, BB3P_FS_RAW, CH_RESOURCE_U },
+    { DIB_FIELD_CH_I_MON, BB3P_FS_RAW, CH_RESOURCE_I },
+    { DIB_FIELD_CH_P_MON, BB3P_FS_WINDOWS, 0 },
 };
 
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
