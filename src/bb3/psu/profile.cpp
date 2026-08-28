@@ -682,7 +682,9 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
             osDelay(1);
         }
         // the module commands the PSU thread posted (e.g. the outputs off)
-        dib_generic::waitForModuleJobs();
+        if (!(recallOptions & RECALL_OPTION_NO_WAIT_FOR_MODULES)) {
+            dib_generic::waitForModuleJobs();
+        }
         return g_recallStateParams.result;
     }
 

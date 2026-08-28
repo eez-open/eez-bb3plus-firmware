@@ -163,7 +163,10 @@ Parameters *getProfileParameters(int location);
 
 enum {
     RECALL_OPTION_FORCE_DISABLE_OUTPUT = 0x01,
-    RECALL_OPTION_IGNORE_POWER = 0x02
+    RECALL_OPTION_IGNORE_POWER = 0x02,
+    // don't wait for the modules to execute the posted commands (e.g. the
+    // auto recall at boot, nobody waits for the result)
+    RECALL_OPTION_NO_WAIT_FOR_MODULES = 0x04
 };
 
 bool recallFromLocation(int location);

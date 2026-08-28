@@ -378,7 +378,11 @@ bool autoRecall(int recallOptions) {
 			int location = persist_conf::getProfileAutoRecallLocation();
 			int err;
 			auto forceDisableOutput = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled() || !g_bootTestSuccess;
-			if (profile::recallFromLocation(location, recallOptions | (forceDisableOutput ? profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT : 0), false, &err)) {
+			recallOptions |= profile::RECALL_OPTION_NO_WAIT_FOR_MODULES;
+			if (forceDisableOutput) {
+				recallOptions |= profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT;
+			}
+			if (profile::recallFromLocation(location, recallOptions, false, &err)) {
                 DebugLogInfo(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d finished", location);
 				return true;
 			}
