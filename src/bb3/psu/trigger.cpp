@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <atomic>
+
 #include <eez/conf-internal.h>
 
 #include <bb3/psu/psu.h>
@@ -24,8 +26,9 @@
 #include <bb3/psu/list_program.h>
 #include <bb3/function_generator.h>
 #include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-funcgen-scpi.h>
+#include <bb3/dib-generic/dib-trigger.h>
 
-#include <bb3p-dib-module.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/system.h>
@@ -36,46 +39,31 @@ namespace eez {
 namespace psu {
 namespace trigger {
 
+// The trigger subsystem (INITiate, TRIGger, ABORt, the delay and the
+// sources). The modules execute their outputs in a non-fixed trigger mode
+// (ramps, lists, waveforms), driven with their SCPI commands (see
+// dib-generic/dib-trigger.h): INITiate arms them, the trigger starts them
+// together at one DIB SYNC pulse, then BB3+ polls them until they finish (the
+// function generator runs until ABORt).
+
 Source g_triggerSource;
 float g_triggerDelay;
 bool g_triggerContinuousInitializationEnabled;
 bool g_triggerInitiateAll;
 
-static State g_state;
+// set by the PSU thread and the threads that execute the SCPI commands
+static std::atomic<State> g_state{STATE_IDLE};
 static uint32_t g_triggeredTime;
 
-// The modules execute their outputs in a non-fixed trigger mode (ramps, lists,
-// waveforms) and report when they are finished. Like the function generator,
-// they run until ABORt.
+// the modules were started by the trigger and didn't finish yet
 static bool g_dibModulesActive;
-
-static uint8_t toDibTriggerState(State state) {
-    switch (state) {
-    case STATE_INITIATED: return BB3P_TRIGGER_STATE_INITIATED;
-    case STATE_TRIGGERED: return BB3P_TRIGGER_STATE_TRIGGERED;
-    case STATE_EXECUTING: return BB3P_TRIGGER_STATE_EXECUTING;
-    default: return BB3P_TRIGGER_STATE_IDLE;
-    }
-}
+// *TRG is being sent to the modules (the job), they are not polled yet
+static std::atomic<bool> g_dibModulesStarting{false};
 
 void setState(State newState) {
-    if (g_state != newState) {
-        if (newState == STATE_INITIATED) {
-            for (int i = 0; i < CH_NUM; ++i) {
-                scpi::reg_set_oper_isum_bit(i, OPER_ISUM_TRIG, true);
-            }
-        }
-
-        if (g_state == STATE_INITIATED) {
-            for (int i = 0; i < CH_NUM; ++i) {
-                scpi::reg_set_oper_isum_bit(i, OPER_ISUM_TRIG, false);
-            }
-        }
-
-        g_state = newState;
-
-        dib_generic::setTriggerState(toDibTriggerState(newState));
-    }
+    // the modules set the OPER INSTrument "waiting for trigger" bits of their
+    // channels
+    g_state = newState;
 }
 
 void reset() {
@@ -121,9 +109,16 @@ void setSource(Source triggerSource) {
     }
 }
 
+// After the trigger delay the execution starts once, in the thread that
+// takes the state from TRIGGERED: the thread that generated the trigger
+// (without delay, e.g. INITiate or *TRG, which return after the modules
+// started) or the PSU thread (tick).
 void check(uint32_t currentTime) {
-    if (currentTime - g_triggeredTime > g_triggerDelay * 1000L) {
-        startImmediately();
+    if (currentTime - g_triggeredTime >= g_triggerDelay * 1000L) {
+        State triggered = STATE_TRIGGERED;
+        if (g_state.compare_exchange_strong(triggered, STATE_EXECUTING)) {
+            startImmediately();
+        }
     }
 }
 
@@ -154,9 +149,10 @@ int generateTrigger(Source source, bool checkImmediatelly) {
     }
 
     if (seqInitiated) {
-        setState(STATE_TRIGGERED);
-
+        // the time before the state, the PSU thread checks the delay
         g_triggeredTime = millis();
+
+        setState(STATE_TRIGGERED);
 
         if (checkImmediatelly) {
             check(g_triggeredTime);
@@ -168,69 +164,58 @@ int generateTrigger(Source source, bool checkImmediatelly) {
 
 void triggerFinished() {
     if (g_triggerContinuousInitializationEnabled) {
-        setState(STATE_INITIATED);
+        initiate();
     } else {
         setState(STATE_IDLE);
     }
 }
 
-int checkTrigger() {
-    bool onlyFixed = true;
-
-    // the modules check their channels (dib_generic::getTriggerError),
-    // except the lists, they are kept on BB3+
+// The lists of the power channels in the trigger mode LIST are kept on BB3+,
+// checked here (the modules check the rest at INITiate).
+static int checkLists() {
     for (int i = 0; i < CH_NUM; ++i) {
         if (!power_channels::isOk(i)) {
             continue;
         }
 
-        if (power_channels::getTriggerMode(i, 0) == TRIGGER_MODE_LIST) {
-            if (list::isListEmpty(i)) {
-                g_errorPowerChannelIndex = i;
-                return SCPI_ERROR_LIST_IS_EMPTY;
-            }
-
-            if (!list::areListLengthsEquivalent(i)) {
-                return SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
-            }
-
-            int err = list::checkLimits(i);
-            if (err) {
-                return err;
-            }
+        TriggerMode triggerMode;
+        dib_generic::FuncgenScpi scpi(power_channels::getChannelAddress(i), 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U);
+        if (scpi.getTriggerMode(triggerMode) || triggerMode != TRIGGER_MODE_LIST) {
+            continue;
         }
-    }
 
-    int dibErr = dib_generic::getTriggerError();
-    if (dibErr) {
-        return dibErr;
-    }
+        if (list::isListEmpty(i)) {
+            g_errorPowerChannelIndex = i;
+            return SCPI_ERROR_LIST_IS_EMPTY;
+        }
 
-    if (function_generator::getNumChannelsInFunctionGeneratorTriggerMode() > 0) {
-        onlyFixed = false;
-    }
+        if (!list::areListLengthsEquivalent(i)) {
+            return SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
+        }
 
-    if (dib_generic::isTriggerArmed()) {
-        onlyFixed = false;
-    }
-
-    if (onlyFixed) {
-        return SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE;
+        int err = list::checkLimits(i);
+        if (err) {
+            return err;
+        }
     }
 
     return 0;
 }
 
 int startImmediately() {
-    int err = checkTrigger();
-    if (err) {
-        return err;
-    }
+    // the modules start together, the job sends *TRG (before the state, so
+    // tick() doesn't take them as finished)
+    g_dibModulesStarting = true;
 
-    g_dibModulesActive = dib_generic::isTriggerArmed();
+    g_dibModulesActive = true;
     setState(STATE_EXECUTING);
 
     io_pins::onTrigger();
+
+    dib_generic::runJob([] {
+        dib_generic::triggerModules();
+        g_dibModulesStarting = false;
+    });
 
     if (!isPsuThread()) {
     	sendMessageToPsu(PSU_MESSAGE_TRIGGER_START_IMMEDIATELY, 0, 0);
@@ -243,16 +228,34 @@ int startImmediately() {
 
 void startImmediatelyInPsuThread() {
 	function_generator::executionStart();
-
-    if (!g_dibModulesActive && !function_generator::isActive()) {
-        triggerFinished();
-    }
 }
 
 int initiate() {
-    int err = checkTrigger();
+    if (isPsuThread()) {
+        // e.g. the continuous initiation, the modules are initiated by the
+        // job
+        dib_generic::postJob([] {
+            int err = initiate();
+            if (err) {
+                generateError(err);
+            }
+        });
+        return SCPI_RES_OK;
+    }
+
+    int err = checkLists();
     if (err) {
         return err;
+    }
+
+    bool armed;
+    err = dib_generic::initiateModules(armed);
+    if (err) {
+        return err;
+    }
+
+    if (!armed) {
+        return SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE;
     }
 
     setState(STATE_INITIATED);
@@ -294,33 +297,24 @@ bool isTriggered() {
 }
 
 bool isActive() {
-    return function_generator::isActive() || g_dibModulesActive;
+    return g_dibModulesActive;
 }
 
 void abort() {
+    dib_generic::runJob(dib_generic::abortModules);
+
     if (!isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_TRIGGER_ABORT, 0, 0);
     } else {
-        function_generator::abort();
-        g_dibModulesActive = false;
-
-        setState(STATE_IDLE);
+        abortInPsuThread();
     }
 }
 
-// The modules finished the execution: the list stop STANDBY of the power
-// channels is done by BB3+.
-static void onDibModulesFinished() {
-    for (int i = 0; i < CH_NUM; ++i) {
-        if (
-            power_channels::isOk(i) &&
-            power_channels::getTriggerMode(i, 0) == TRIGGER_MODE_LIST &&
-            (int)power_channels::get(i, power_channels::SETTING_TRIGGER_ON_LIST_STOP) == TRIGGER_ON_LIST_STOP_STANDBY
-        ) {
-            changePowerState(false);
-            return;
-        }
-    }
+void abortInPsuThread() {
+    function_generator::abort();
+    g_dibModulesActive = false;
+
+    setState(STATE_IDLE);
 }
 
 void tick() {
@@ -328,12 +322,16 @@ void tick() {
         check(millis());
     }
 
-    if (g_state == STATE_EXECUTING && g_dibModulesActive && dib_generic::isTriggerExecutionFinished()) {
+    if (g_state == STATE_EXECUTING && g_dibModulesActive && !g_dibModulesStarting && dib_generic::areModulesFinished()) {
         g_dibModulesActive = false;
-        onDibModulesFinished();
-        if (!function_generator::isActive()) {
-            triggerFinished();
+
+        // the list stop STANDBY of the power channels is done by BB3+
+        if (dib_generic::isListExitStandby()) {
+            changePowerState(false);
+            return;
         }
+
+        triggerFinished();
     }
 }
 

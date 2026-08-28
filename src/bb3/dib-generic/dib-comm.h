@@ -97,7 +97,6 @@ struct DibComm {
     void tick(bool sendTxFrame = true);
     void startTransmit(bool sendTxFrame);
     void sendFramesVariableSize(bool sendTxFrame);
-    static bool isPowerChannelFieldTag(uint16_t tag);
     void onFrameReceived(uint32_t frameLength);
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void updateRxRates();

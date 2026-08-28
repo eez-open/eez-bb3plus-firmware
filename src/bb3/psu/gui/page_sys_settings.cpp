@@ -48,6 +48,9 @@
 
 #include <bb3/gui/document.h>
 
+#include <bb3/dib-generic/dib-funcgen-scpi.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
+
 using namespace eez::psu::gui;
 
 namespace eez {
@@ -1080,39 +1083,56 @@ void SysSettingsIOPinsPage::set() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Ramp and delay of the power channels, the settings are the module fields
+// Ramp and delay of the power channels, read from and set in the module with
+// its SCPI commands
 
-using power_channels::SETTING_U_TRIGGER_LEVEL;
-using power_channels::SETTING_I_TRIGGER_LEVEL;
-using power_channels::SETTING_U_RAMP_DURATION;
-using power_channels::SETTING_I_RAMP_DURATION;
-using power_channels::SETTING_OUTPUT_DELAY;
-using power_channels::SETTING_TRIGGER_OUTPUT_STATE;
-
-static bool isRampStep(int powerChannelIndex) {
-    return power_channels::getTriggerMode(powerChannelIndex, 0) == TRIGGER_MODE_STEP || power_channels::getTriggerMode(powerChannelIndex, 1) == TRIGGER_MODE_STEP;
+// the trigger modes of the voltage and the current ({VOLTage|CURRent}:MODE?)
+static void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode) {
+    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+    if (dib_generic::FuncgenScpi(channelAddress, 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U).getTriggerMode(uMode)) {
+        uMode = TRIGGER_MODE_FIXED;
+    }
+    if (dib_generic::FuncgenScpi(channelAddress, 1, FUNCTION_GENERATOR_RESOURCE_TYPE_I).getTriggerMode(iMode)) {
+        iMode = TRIGGER_MODE_FIXED;
+    }
 }
 
-static bool isRampStepForBothResources(int powerChannelIndex) {
-    return power_channels::getTriggerMode(powerChannelIndex, 0) == TRIGGER_MODE_STEP && power_channels::getTriggerMode(powerChannelIndex, 1) == TRIGGER_MODE_STEP;
-}
-
-static void setRampTriggerMode(int powerChannelIndex, TriggerMode mode) {
-    power_channels::setTriggerMode(powerChannelIndex, 0, mode);
-    power_channels::setTriggerMode(powerChannelIndex, 1, mode);
+static int setTriggerModes(int powerChannelIndex, TriggerMode mode) {
+    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+    int err = dib_generic::FuncgenScpi(channelAddress, 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U).setTriggerMode(mode);
+    if (!err) {
+        err = dib_generic::FuncgenScpi(channelAddress, 1, FUNCTION_GENERATOR_RESOURCE_TYPE_I).setTriggerMode(mode);
+    }
+    return err;
 }
 
 void SysSettingsRampAndDelayPage::pageAlloc() {
     for (int i = 0; i < CH_NUM; i++) {
-        rampState[i] = rampStateOrig[i] = isRampStep(i);
+        TriggerMode uMode, iMode;
+        getTriggerModes(i, uMode, iMode);
+        rampState[i] = rampStateOrig[i] = uMode == TRIGGER_MODE_STEP || iMode == TRIGGER_MODE_STEP;
 
-        triggerVoltage[i] = triggerVoltageOrig[i] = power_channels::get(i, SETTING_U_TRIGGER_LEVEL);
-        triggerCurrent[i] = triggerCurrentOrig[i] = power_channels::get(i, SETTING_I_TRIGGER_LEVEL);
+        dib_generic::ScpiClient scpi(power_channels::getChannelAddress(i));
 
-        voltageRampDuration[i] = voltageRampDurationOrig[i] = power_channels::get(i, SETTING_U_RAMP_DURATION);
-        currentRampDuration[i] = currentRampDurationOrig[i] = power_channels::get(i, SETTING_I_RAMP_DURATION);
+        triggerVoltage[i] = 0;
+        scpi.queryNumber("VOLT:TRIG?", triggerVoltage[i]);
+        triggerVoltageOrig[i] = triggerVoltage[i];
 
-        outputDelayDuration[i] = outputDelayDurationOrig[i] = power_channels::get(i, SETTING_OUTPUT_DELAY);
+        triggerCurrent[i] = 0;
+        scpi.queryNumber("CURR:TRIG?", triggerCurrent[i]);
+        triggerCurrentOrig[i] = triggerCurrent[i];
+
+        voltageRampDuration[i] = 0;
+        scpi.queryNumber("VOLT:RAMP:DUR?", voltageRampDuration[i]);
+        voltageRampDurationOrig[i] = voltageRampDuration[i];
+
+        currentRampDuration[i] = 0;
+        scpi.queryNumber("CURR:RAMP:DUR?", currentRampDuration[i]);
+        currentRampDurationOrig[i] = currentRampDuration[i];
+
+        outputDelayDuration[i] = 0;
+        scpi.queryNumber("OUTP:DEL:DUR?", outputDelayDuration[i]);
+        outputDelayDurationOrig[i] = outputDelayDuration[i];
     }
 
     version = 1;
@@ -1140,32 +1160,51 @@ int SysSettingsRampAndDelayPage::getDirty() {
 
 void SysSettingsRampAndDelayPage::set() {
     bool triggerAborted = false;
+    int err = 0;
 
-    for (int i = 0; i < CH_NUM; i++) {
+    for (int i = 0; i < CH_NUM && !err; i++) {
+        dib_generic::ScpiClient scpi(power_channels::getChannelAddress(i));
+
+        TriggerMode uMode, iMode;
+        getTriggerModes(i, uMode, iMode);
+
         if (rampState[i]) {
-            power_channels::set(i, SETTING_U_TRIGGER_LEVEL, triggerVoltage[i]);
-            power_channels::set(i, SETTING_U_RAMP_DURATION, voltageRampDuration[i]);
-            power_channels::set(i, SETTING_I_TRIGGER_LEVEL, triggerCurrent[i]);
-            power_channels::set(i, SETTING_I_RAMP_DURATION, currentRampDuration[i]);
-            power_channels::set(i, SETTING_OUTPUT_DELAY, outputDelayDuration[i]);
+            err = scpi.command("VOLT:TRIG", { triggerVoltage[i] });
+            if (!err) {
+                err = scpi.command("VOLT:RAMP:DUR", { voltageRampDuration[i] });
+            }
+            if (!err) {
+                err = scpi.command("CURR:TRIG", { triggerCurrent[i] });
+            }
+            if (!err) {
+                err = scpi.command("CURR:RAMP:DUR", { currentRampDuration[i] });
+            }
+            if (!err) {
+                err = scpi.command("OUTP:DEL:DUR", { outputDelayDuration[i] });
+            }
 
-            if (!isRampStepForBothResources(i)) {
+            if (!err && !(uMode == TRIGGER_MODE_STEP && iMode == TRIGGER_MODE_STEP)) {
                 if (!triggerAborted) {
                     trigger::abort();
                     triggerAborted = true;
                 }
-                setRampTriggerMode(i, TRIGGER_MODE_STEP);
-                power_channels::set(i, SETTING_TRIGGER_OUTPUT_STATE, 1.0f);
-            }
-        } else {
-            if (isRampStep(i)) {
-                if (!triggerAborted) {
-                    trigger::abort();
-                    triggerAborted = true;
+                err = setTriggerModes(i, TRIGGER_MODE_STEP);
+                if (!err) {
+                    err = scpi.command("OUTP:TRIG", { true });
                 }
-                setRampTriggerMode(i, TRIGGER_MODE_FIXED);
             }
+        } else if (uMode == TRIGGER_MODE_STEP || iMode == TRIGGER_MODE_STEP) {
+            if (!triggerAborted) {
+                trigger::abort();
+                triggerAborted = true;
+            }
+            err = setTriggerModes(i, TRIGGER_MODE_FIXED);
         }
+    }
+
+    if (err) {
+        psuErrorMessage(0, MakeScpiErrorValue(err));
+        return;
     }
 
     popPage();

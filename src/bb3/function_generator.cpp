@@ -46,6 +46,9 @@
 
 #include <bb3/gui/document.h>
 
+#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-funcgen-scpi.h>
+
 #define M_PI_F ((float)M_PI)
 
 using namespace eez::function_generator;
@@ -305,6 +308,10 @@ float getMax(WaveformParameters &waveformParameters) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static int sendParameters(const WaveformParameters &waveformParameters);
+static bool sendParameters(const WaveformParameters &waveformParameters, int *err);
+static void syncWithModules();
+
 class FunctionGeneratorPage : public SetPage {
 public:
     static const int ITEMS_PER_PAGE = 4;
@@ -380,6 +387,13 @@ public:
 			}
 		}
 
+		// the changed parameters to the modules
+		for (int i = 0; i < g_selectedResources.m_numResources; i++) {
+			int err = sendParameters(g_selectedResources.m_waveformParameters[i]);
+			if (err) {
+				psuErrorMessage(0, MakeScpiErrorValue(err));
+			}
+		}
 
 		m_version++;
 	}
@@ -726,6 +740,21 @@ void initWaveformParameters(WaveformParameters &waveformParameters) {
 	float maxAmp;
 	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
 
+	// the parameters the module has (it keeps them), the defaults if BB3+
+	// didn't read them yet
+	dib_generic::FuncgenResource resource;
+	auto module = dib_generic::getGenericModule(slotIndex);
+	if (module && module->getFuncgenResource(subchannelIndex, resourceIndex, resource) && resource.waveform != WAVEFORM_NONE) {
+		waveformParameters.waveform = (Waveform)resource.waveform;
+		waveformParameters.frequency = resource.frequency;
+		waveformParameters.phaseShift = resource.phaseShift;
+		waveformParameters.amplitude = resource.amplitude;
+		waveformParameters.offset = resource.offset;
+		waveformParameters.dutyCycle = resource.dutyCycle;
+		waveformParameters.moduleVersion = resource.version;
+		return;
+	}
+
 	waveformParameters.waveform = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL ? WAVEFORM_SQUARE : WAVEFORM_DC;
 	waveformParameters.frequency = 10.0f;
 	waveformParameters.phaseShift = 0;
@@ -737,6 +766,7 @@ void initWaveformParameters(WaveformParameters &waveformParameters) {
 		waveformParameters.offset = (minAmp + maxAmp) / 2.0f;
 	}
 	waveformParameters.dutyCycle = 25.0f;
+	waveformParameters.moduleVersion = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -904,73 +934,13 @@ void getProfileParameters(psu::profile::Parameters &profileParams) {
 	}
 }
 
+// The modules keep the trigger modes and the waveform parameters of their
+// resources (the persistent fields of the module profile), the resources in
+// the function generator follow them (syncWithModules), BB3+ restores only
+// its options.
 void setProfileParameters(const psu::profile::Parameters &profileParams) {
 	g_options = profileParams.functionGeneratorParameters.options;
 	g_previewPeriod = profileParams.functionGeneratorParameters.previewPeriod;
-
-	int j = 0;
-
-	for (int i = 0; i < MAX_NUM_WAVEFORMS; i++) {
-		if (profileParams.functionGeneratorParameters.waveformParameters[i].moduleType != MODULE_TYPE_NONE) {
-			auto &profileWaveformParameters = profileParams.functionGeneratorParameters.waveformParameters[i];
-
-			if (profileWaveformParameters.moduleType == MODULE_TYPE_NONE) {
-				break;
-			}
-
-			if (profileWaveformParameters.moduleType != channel_dispatcher::getModuleType(profileWaveformParameters.slotIndex)) {
-				break;
-			}
-
-			int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(
-				ChannelAddress{profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex}, profileWaveformParameters.resourceIndex);
-			if (absoluteResourceIndex == -1) {
-				break;
-			}
-
-			TriggerMode triggerMode;
-			if (!channel_dispatcher::getTriggerMode(ChannelAddress{profileWaveformParameters.slotIndex, profileWaveformParameters.subchannelIndex}, profileWaveformParameters.resourceIndex, triggerMode, nullptr)) {
-				break;
-			}
-			if (triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
-				break;
-			}
-
-			auto &waveformParameters = g_selectedResources.m_waveformParameters[j];
-
-			waveformParameters.absoluteResourceIndex = absoluteResourceIndex;
-
-			waveformParameters.resourceType = (FunctionGeneratorResourceType)profileWaveformParameters.resourceType;
-			
-			waveformParameters.waveform = (Waveform)profileWaveformParameters.waveform;
-			waveformParameters.frequency = profileWaveformParameters.frequency;
-			waveformParameters.phaseShift = profileWaveformParameters.phaseShift;
-			waveformParameters.amplitude = profileWaveformParameters.amplitude;
-			waveformParameters.offset = profileWaveformParameters.offset;
-			waveformParameters.dutyCycle = profileWaveformParameters.dutyCycle;
-
-			j++;
-		}
-	}
-
-	g_selectedResources.m_numResources = j;
-	g_functionGeneratorPage.init();
-
-	for (int i = 0; i < AllResources::getNumResources(); i++) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(i, slotIndex, subchannelIndex, resourceIndex);
-
-		TriggerMode triggerMode;
-		if (channel_dispatcher::getTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr)) {
-			if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-				if (g_selectedResources.findResource(i) == -1) {
-					channel_dispatcher::setTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
-				}
-			}
-		}
-	}
 }
 
 bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams) {
@@ -1260,11 +1230,10 @@ bool setWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform wave
 	waveformParameters->waveform = newWaveform;
 
 	onWaveformChanged(*waveformParameters, oldWaveform, newWaveform);
-	
+
 	g_functionGeneratorPage.init();
 
-
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getFrequency(ChannelAddress channelAddress, int resourceIndex, float &frequency, int *err) {
@@ -1300,11 +1269,10 @@ bool setFrequency(ChannelAddress channelAddress, int resourceIndex, float freque
 	}
 
 	waveformParameters->frequency = frequency;
-	
+
 	g_functionGeneratorPage.init();
 
-
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getPhaseShift(ChannelAddress channelAddress, int resourceIndex, float &phaseShift, int *err) {
@@ -1336,9 +1304,8 @@ bool setPhaseShift(ChannelAddress channelAddress, int resourceIndex, float phase
 	waveformParameters->phaseShift = phaseShift;
 
 	g_functionGeneratorPage.init();
-	
 
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getAmplitude(ChannelAddress channelAddress, int resourceIndex, float &amplitude, int *err) {
@@ -1409,9 +1376,8 @@ bool setAmplitude(ChannelAddress channelAddress, int resourceIndex, float amplit
 	waveformParameters->amplitude = amplitude;
 
 	g_functionGeneratorPage.init();
-	
 
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getOffset(ChannelAddress channelAddress, int resourceIndex, float &offset, int *err) {
@@ -1483,8 +1449,7 @@ bool setOffset(ChannelAddress channelAddress, int resourceIndex, float offset, i
 
 	g_functionGeneratorPage.init();
 
-
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getDutyCycle(ChannelAddress channelAddress, int resourceIndex, float &dutyCycle, int *err) {
@@ -1516,9 +1481,8 @@ bool setDutyCycle(ChannelAddress channelAddress, int resourceIndex, float dutyCy
 	waveformParameters->dutyCycle = dutyCycle;
 
 	g_functionGeneratorPage.init();
-	
 
-	return true;
+	return sendParameters(*waveformParameters, err);
 }
 
 bool getResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err) {
@@ -1638,6 +1602,186 @@ void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstS
 		if (dstWaveformParameters->frequency > max) {
 			dstWaveformParameters->frequency = max;
 		}
+
+		sendParameters(*dstWaveformParameters);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The modules own the trigger modes and the waveform parameters of their
+// resources, BB3+ edits them with the module SCPI commands
+// (dib_generic::FuncgenScpi) and follows what the module client thread
+// reads from them (dib_generic::FuncgenResource).
+
+static int sendParametersNow(dib_generic::GenericModule *module, ChannelAddress channelAddress, int resourceIndex, dib_generic::FuncgenResource resource, const WaveformParameters &waveformParameters) {
+	using dib_generic::FuncgenScpi;
+	FuncgenScpi scpi(channelAddress, resourceIndex, resource.currentType);
+	bool isDigital = resource.type == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL;
+
+	int err = 0;
+
+	// the shape first: the module changes the amplitude and the offset for
+	// the new shape (as onWaveformChanged)
+	if (waveformParameters.waveform != resource.waveform) {
+		err = scpi.setWaveform(waveformParameters.waveform);
+		if (!err && !isDigital) {
+			err = scpi.getParameter(FuncgenScpi::AMPLITUDE, resource.amplitude);
+			if (!err) {
+				err = scpi.getParameter(FuncgenScpi::OFFSET, resource.offset);
+			}
+		}
+	}
+
+	if (!err && waveformParameters.frequency != resource.frequency) {
+		err = scpi.setParameter(FuncgenScpi::FREQUENCY, waveformParameters.frequency);
+	}
+	if (!err && waveformParameters.phaseShift != resource.phaseShift) {
+		err = scpi.setParameter(FuncgenScpi::PHASE_SHIFT, waveformParameters.phaseShift);
+	}
+	if (!err && waveformParameters.dutyCycle != resource.dutyCycle) {
+		err = scpi.setParameter(FuncgenScpi::DUTY, waveformParameters.dutyCycle);
+	}
+
+	if (!err && !isDigital) {
+		bool setAmplitude = waveformParameters.amplitude != resource.amplitude;
+		// no offset in DC
+		bool setOffset = waveformParameters.waveform != WAVEFORM_DC && waveformParameters.offset != resource.offset;
+		// the waveform stays within the limits on the way: a smaller
+		// amplitude first, a larger one after the offset
+		if (waveformParameters.amplitude < resource.amplitude) {
+			if (setAmplitude) {
+				err = scpi.setParameter(FuncgenScpi::AMPLITUDE, waveformParameters.amplitude);
+			}
+			if (!err && setOffset) {
+				err = scpi.setParameter(FuncgenScpi::OFFSET, waveformParameters.offset);
+			}
+		} else {
+			if (setOffset) {
+				err = scpi.setParameter(FuncgenScpi::OFFSET, waveformParameters.offset);
+			}
+			if (!err && setAmplitude) {
+				err = scpi.setParameter(FuncgenScpi::AMPLITUDE, waveformParameters.amplitude);
+			}
+		}
+	}
+
+	// what the module took, on error too
+	module->client.readFuncgenResourceNow(channelAddress.subchannelIndex, resourceIndex);
+
+	return err;
+}
+
+// The parameters BB3+ changed (the page, the SCPI commands) to the module of
+// the resource, only what differs from the module state. Returns 0 or the
+// SCPI error (always 0 from the PSU thread, they are sent later).
+static int sendParameters(const WaveformParameters &waveformParameters) {
+	int slotIndex;
+	int subchannelIndex;
+	int resourceIndex;
+	if (!AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex)) {
+		return 0;
+	}
+
+	auto module = dib_generic::getGenericModule(slotIndex);
+	dib_generic::FuncgenResource resource;
+	if (!module || !module->getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+		return 0;
+	}
+
+	ChannelAddress channelAddress(slotIndex, subchannelIndex);
+
+	if (isPsuThread()) {
+		WaveformParameters parameters = waveformParameters;
+		module->client.post([module, channelAddress, resourceIndex, resource, parameters] {
+			sendParametersNow(module, channelAddress, resourceIndex, resource, parameters);
+		});
+		return 0;
+	}
+
+	return sendParametersNow(module, channelAddress, resourceIndex, resource, waveformParameters);
+}
+
+static bool sendParameters(const WaveformParameters &waveformParameters, int *err) {
+	int result = sendParameters(waveformParameters);
+	if (result) {
+		if (err) {
+			*err = result;
+		}
+		return false;
+	}
+	return true;
+}
+
+// The resources in the trigger mode FUNC (as BB3+ last read them from the
+// modules) are in the function generator, with the parameters of the module.
+static void syncWithModules() {
+	static uint32_t lastSyncTime;
+	uint32_t now = millis();
+	if (now - lastSyncTime < 50) {
+		return;
+	}
+	lastSyncTime = now;
+
+	static uint32_t catalogVersion;
+	uint32_t version = dib_generic::getFuncgenCatalogVersion();
+	if (version != catalogVersion) {
+		// a module catalog was read, the resources are numbered again
+		catalogVersion = version;
+		AllResources::reset();
+		g_selectedResources.m_numResources = 0;
+		g_functionGeneratorPage.init();
+	}
+
+	bool changed = false;
+
+	for (int i = 0; i < AllResources::getNumResources(); i++) {
+		int slotIndex;
+		int subchannelIndex;
+		int resourceIndex;
+		AllResources::findResource(i, slotIndex, subchannelIndex, resourceIndex);
+
+		auto module = dib_generic::getGenericModule(slotIndex);
+		dib_generic::FuncgenResource resource;
+		if (!module || !module->getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+			continue;
+		}
+
+		ChannelAddress channelAddress(slotIndex, subchannelIndex);
+		int j = g_selectedResources.findResource(i);
+
+		if (resource.triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
+			if (j != -1) {
+				removeChannelWaveformParameters(channelAddress, resourceIndex);
+				changed = true;
+			}
+			continue;
+		}
+
+		if (j == -1) {
+			if (!addChannelWaveformParameters(channelAddress, resourceIndex)) {
+				continue;
+			}
+			j = g_selectedResources.findResource(i);
+			changed = true;
+		}
+
+		auto &waveformParameters = g_selectedResources.m_waveformParameters[j];
+		if (waveformParameters.moduleVersion != resource.version && resource.waveform != WAVEFORM_NONE) {
+			waveformParameters.moduleVersion = resource.version;
+			waveformParameters.resourceType = resource.currentType;
+			waveformParameters.waveform = (Waveform)resource.waveform;
+			waveformParameters.frequency = resource.frequency;
+			waveformParameters.phaseShift = resource.phaseShift;
+			waveformParameters.amplitude = resource.amplitude;
+			waveformParameters.offset = resource.offset;
+			waveformParameters.dutyCycle = resource.dutyCycle;
+			changed = true;
+		}
+	}
+
+	if (changed) {
+		g_functionGeneratorPage.init();
+		gui::refreshScreen();
 	}
 }
 
@@ -1653,8 +1797,9 @@ bool isActive() {
 	return g_active;
 }
 
-// The waveforms of the power channels (DCP405+) are generated by the modules,
-// BB3+ keeps their parameters (see dib_generic::ModulePowerChannel).
+// The waveforms are generated by the modules, they own the trigger modes and
+// the parameters, BB3+ edits them (sendParameters) and follows them
+// (syncWithModules).
 void executionStart() {
 	for (int i = 0; i < g_selectedResources.m_numResources; i++) {
 		int slotIndex;
@@ -1678,6 +1823,8 @@ void tick() {
 	if (!g_functionGeneratorPage.m_initialized) {
 		g_functionGeneratorPage.init();
 	}
+
+	syncWithModules();
 }
 
 void abort() {

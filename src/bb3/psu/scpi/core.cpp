@@ -24,6 +24,8 @@
 #include <bb3/psu/profile.h>
 #include <bb3/psu/scpi/psu.h>
 
+#include <bb3/dib-generic/dib-module-client.h>
+
 namespace eez {
 namespace psu {
 namespace scpi {
@@ -115,6 +117,8 @@ scpi_result_t scpi_cmd_coreSreQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_coreStbQ(scpi_t *context) {
+    dib_generic::syncStatus();
+
     scpi_result_t result = SCPI_CoreStbQ(context);
 
     // clear MAV (Message AVailable) bit

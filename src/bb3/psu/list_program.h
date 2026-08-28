@@ -34,8 +34,7 @@ class BufferedFileWrite;
 }
 
 // The lists (trigger mode LIST) of the power channels are kept on BB3+ and
-// streamed to the module during the execution, see
-// dib_generic::ModulePowerChannel::sendListPoints.
+// streamed to the module during the execution, see dib_generic::ListFeeder.
 namespace list {
 
 void init();
@@ -64,6 +63,8 @@ bool areVoltageAndDwellListLengthsEquivalent(int iChannel);
 bool areCurrentAndDwellListLengthsEquivalent(int iChannel);
 bool areVoltageAndCurrentListLengthsEquivalent(int iChannel);
 
+// the steps against the limits of the channel, from the module (not from the
+// PSU thread)
 int checkLimits(int iChannel);
 
 bool loadList(

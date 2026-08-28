@@ -18,7 +18,9 @@
 
 #pragma once
 
-#include <atomic>
+#include <math.h>
+
+#include <vector>
 
 #include <bb3p-dib-module.h>
 
@@ -51,7 +53,38 @@ static const size_t CHANNEL_LABEL_MAX_LENGTH = 5;
 // pins of the digital input and output channels
 static const int NUM_DIGITAL_PINS = 8;
 
-/// Channel of a DIB module (from the module metadata).
+/// Function generator resource of a channel, from the module catalog
+/// (SYSTem:CHANnel:FUNCtion?), with the state BB3+ last read from the module.
+struct FuncgenResource {
+    // U, I, U_AND_I (voltage or current by SOURce:FUNCtion) or DIGITAL (a pin)
+    FunctionGeneratorResourceType type;
+    char label[16];
+
+    // U or I for U_AND_I: the source mode of the channel
+    FunctionGeneratorResourceType currentType;
+    TriggerMode triggerMode;
+
+    // the waveform parameters (function_generator::Waveform and the values)
+    // and their limits in the current mode (MIN and MAX of the queries)
+    int waveform;
+    float frequency;
+    float phaseShift;
+    float amplitude;
+    float offset;
+    float dutyCycle;
+    float frequencyMin;
+    float frequencyMax;
+    float amplitudeMin;
+    float amplitudeMax;
+
+    // incremented when the state above changes, see DibChannel::readTicket
+    uint32_t version;
+};
+
+/// Channel of a DIB module (from the module metadata). BB3+ keeps its labels
+/// (the slot profile) and what it reads from the module over SCPI
+/// (dib-module-client.h): the status, the values of the power channels and
+/// the function generator resources.
 struct DibChannel {
     DibChannelType channelType;
     // Slot index starts from 0. The subchannel index is the index of the
@@ -67,6 +100,50 @@ struct DibChannel {
     char label[CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
     char pinLabels[NUM_DIGITAL_PINS][CHANNEL_LABEL_MAX_LENGTH + 1] = {};
 
+    // power channel: the absolute channel index (CHn), -1 for the other
+    // channels, its label and color
+    int powerChannelIndex = -1;
+    char powerLabel[psu::power_channels::CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
+    uint8_t color = 0;
+
+    // QUEStionable and OPERation condition (BB3P_QUES_..., BB3P_OPER_...),
+    // from STATus:INSTrument:ISUMmary?, set by the PSU thread
+    uint16_t quesCondition = 0;
+    uint16_t operCondition = BB3P_OPER_OE_OFF;
+    bool statusReceived = false;
+
+    // power channel values, read every second: the set values, the measured
+    // values (MEASure:VOLTage? and :CURRent?), the temperature (NAN if not
+    // measured), the calibration enabled (CALibration:STATe?)
+    float uSet = 0;
+    float iSet = 0;
+    float uMon = 0;
+    float iMon = 0;
+    float temperature = NAN;
+    bool calibrated = true;
+
+    // power channel limits, read after connect: VOLTage? MIN, MAX,
+    // CURRent? MIN, MAX, POWer:LIMit? MAX, VOLTage:RAMP:DURation? MIN
+    float uMin = 0;
+    float uMax = 0;
+    float iMin = 0;
+    float iMax = 0;
+    float pMax = 0;
+    float uRampDurationMin = psu::RAMP_DURATION_MIN_VALUE;
+    bool limitsReceived = false;
+
+    // analog input: the full scale of the range in use
+    // (SENSe:{VOLTage|CURRent}:RANGe:UPPer?), read every second, for the
+    // data logging
+    float rangeUpper = 0;
+
+    // function generator resources, protected by GenericModule::clientMutex
+    std::vector<FuncgenResource> funcgenResources;
+    bool funcgenCatalogReceived = false;
+    // the newest read of the resources state written so far: a read started
+    // before a newer one finished is dropped (GenericModule::takeReadTicket)
+    uint32_t funcgenReadTicket = 0;
+
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
     {
@@ -74,6 +151,9 @@ struct DibChannel {
         channelAddress.subchannelIndex = subchannelIndex;
     }
 
+    bool isPowerChannel() {
+        return channelType == DIB_CHANNEL_TYPE_POWER;
+    }
     bool hasPins() {
         return channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT || channelType == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT;
     }
@@ -82,198 +162,12 @@ struct DibChannel {
     // e.g. "DIN1" for the pin 1 (1 .. NUM_DIGITAL_PINS)
     const char *getDefaultPinLabel(int pin);
 
-    // function generator resources of the channel run by the module, see
-    // FieldFuncgenResource
-    virtual int getNumFuncgenResources() { return 0; }
-    virtual struct FieldFuncgenResource *getFuncgenResource(int resourceIndex) { return nullptr; }
-
-    virtual void queueFields() {}
-    // value points to the field value, after the channel index
-    virtual void onFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {}
-    // PSU thread
-    virtual void tick() {}
-
-protected:
-    GenericModule *getModule();
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-/// Function generator resource of a non-power channel run by the module: the
-/// trigger mode and the waveform parameters are the module fields
-/// <prefix>_trigger_mode (TriggerMode), <prefix>_func_waveform
-/// (function_generator::Waveform), <prefix>_func_frequency, _phase_shift,
-/// _amplitude, _offset and _duty (e.g. dout1_, aout1_), the limits are the
-/// optional output fields <prefix>_func_freq_max, <prefix>_func_amp_min and
-/// <prefix>_func_amp_max (or <group>_func_..., e.g. dout_func_freq_max).
-/// BB3+ function generator and the fields are kept in sync (see sync()).
-struct FieldFuncgenResource {
-    static const int NUM_PARAMETERS = 6;
-
-    // fields: trigger mode, waveform, frequency .. duty, -1 if missing
-    int fieldIndex[1 + NUM_PARAMETERS];
-    int freqMaxFieldIndex;
-    int ampMinFieldIndex;
-    int ampMaxFieldIndex;
-
-    void init(GenericModule *module, const char *prefix, const char *group);
-    bool exists() { return fieldIndex[0] != -1; }
-
-    TriggerMode getTriggerMode(GenericModule *module);
-    void setTriggerMode(GenericModule *module, TriggerMode triggerMode);
-    void getFrequencyInfo(GenericModule *module, float &min, float &max);
-    void getAmplitudeInfo(GenericModule *module, FunctionGeneratorResourceType resourceType, float &min, float &max);
-
-    // PSU thread: the trigger mode changes and the waveform parameters are
-    // synchronized with the function generator
-    void sync(GenericModule *module, ChannelAddress channelAddress, int resourceIndex);
-
-private:
-    bool present = false;
-    int triggerModeSeen = -1;
-    float parametersSent[NUM_PARAMETERS];
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-/// Power channel, run by the module. It sends its state in
-/// BB3P_FIELD_TAG_POWER_STATE, its settings are the custom fields ch_u_set,
-/// ... (see psu::power_channels).
-struct ModulePowerChannel : public DibChannel {
-    const PowerChannelMetadata *metadata;
-    int powerChannelIndex;
-
-    BB3P_PowerState state;
-    std::atomic<bool> stateReceived{false};
-
-    char label[psu::power_channels::CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
-    uint8_t color = 0;
-
-    ModulePowerChannel(uint8_t slotIndex, uint8_t subchannelIndex, int powerChannelIndex, const PowerChannelMetadata *metadata);
-
-    void queueFields() override;
-    void onFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) override;
-    void tick() override;
-
-    // index of the custom field of the setting, -1 if the module doesn't
-    // have it (or its assets are not received yet)
-    int getSettingFieldIndex(psu::power_channels::Setting setting);
-
-    // after the module restart (resync)
-    void resetSentState();
-
-private:
-    int settingFieldIndex[psu::power_channels::NUM_SETTINGS];
-    bool settingFieldIndexFound = false;
-
-    uint32_t channelIndexSentMs = 0;
-
-    // BB3P_FIELD_TAG_POWER_EVENT received (comm thread), handled in tick()
-    // (PSU thread)
-    static const int EVENTS_SIZE = 8;
-    uint16_t events[EVENTS_SIZE];
-    std::atomic<uint32_t> eventsWrite{0};
-    uint32_t eventsRead = 0;
-
-    // QUES and OPER bits of the module applied to the BB3+ registers
-    uint16_t quesBits = 0;
-    uint16_t operBits = 0;
-
-    // BB3P_FIELD_TAG_POWER_LIST_REQUEST, answered in queueFields()
-    std::atomic<bool> listRequestPending{false};
-    std::atomic<uint32_t> listRequestFirstStep{0};
-    std::atomic<uint8_t> listRequestNumPoints{0};
-    void sendListPoints();
-
-    // function generator: the waveform parameters of the U and I resources
-    // are the module fields ch_u_func_*, ch_i_func_*
-    bool funcResourcePresent[2] = { false, false };
-    // trigger modes of the U and I resources last seen, -1 none: the
-    // resources in the trigger mode FUNC are in the function generator
-    int triggerModeSeen[2] = { -1, -1 };
-    float funcParametersSent[2][6];
-    void syncFunctionGeneratorParameters();
-
-    void powerFault();
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-struct DigitalInputChannel : public DibChannel {
-    DigitalInputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_INPUT, slotIndex, subchannelIndex) {}
-};
-
-/// Function generator resources (pins): fields dout1_* .. dout8_*
-struct DigitalOutputChannel : public DibChannel {
-    DigitalOutputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_DIGITAL_OUTPUT, slotIndex, subchannelIndex) {}
-
-    int getNumFuncgenResources() override;
-    FieldFuncgenResource *getFuncgenResource(int resourceIndex) override;
-    void tick() override;
-
-private:
-    bool resourcesFound = false;
-    int numResources = 0;
-    FieldFuncgenResource resources[NUM_DIGITAL_PINS];
-    void findResources();
-};
-
-struct AnalogInputChannel : public DibChannel {
-    AnalogInputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_ANALOG_INPUT, slotIndex, subchannelIndex) {}
-};
-
-/// Function generator resource: fields aout<n>_* (n: AnalogOutput channel
-/// number), U or I by the source mode field aout<n>_mode (0 current, 1
-/// voltage) if the module has it, otherwise U
-struct AnalogOutputChannel : public DibChannel {
-    AnalogOutputChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_ANALOG_OUTPUT, slotIndex, subchannelIndex) {}
-
-    int getNumFuncgenResources() override;
-    FieldFuncgenResource *getFuncgenResource(int resourceIndex) override;
-    void tick() override;
-
-    // field index of aout<n>_mode, -1 if none
-    int getModeFieldIndex();
-
-private:
-    bool resourceFound = false;
-    int modeFieldIndex = -1;
-    FieldFuncgenResource resource;
-    void findResource();
-};
-
-struct PWMSourceChannel : public DibChannel {
-    PWMSourceChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_PWM_SOURCE, slotIndex, subchannelIndex) {}
-};
-
-struct RelayChannel : public DibChannel {
-    RelayChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_RELAY, slotIndex, subchannelIndex) {}
-};
-
-struct RouteChannel : public DibChannel {
-    RouteChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_ROUTE, slotIndex, subchannelIndex) {}
-};
-
-struct TemperatureChannel : public DibChannel {
-    TemperatureChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_TEMPERATURE, slotIndex, subchannelIndex) {}
-};
-
-struct UserChannel : public DibChannel {
-    UserChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_USER, slotIndex, subchannelIndex) {}
-};
-
-struct UnknownChannel : public DibChannel {
-    UnknownChannel(uint8_t slotIndex, uint8_t subchannelIndex)
-        : DibChannel(DIB_CHANNEL_TYPE_USER, slotIndex, subchannelIndex) {}
+    bool isTripped() {
+        return (quesCondition & (BB3P_QUES_OVP | BB3P_QUES_OCP | BB3P_QUES_OPP)) != 0;
+    }
+    bool isOutputEnabled() {
+        return !(operCondition & BB3P_OPER_OE_OFF);
+    }
 };
 
 } // namespace dib_generic

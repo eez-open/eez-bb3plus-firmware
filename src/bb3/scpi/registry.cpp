@@ -113,7 +113,8 @@ std::shared_ptr<const ScpiTable> buildTable() {
         for (uint32_t commandId = 0; commandId < metadata->scpiCommands.count; commandId++) {
             const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
             const char *pattern = (const char *)meta->pattern;
-            if (!pattern || !*pattern || meta->addressing.kind == BB3P_SCPI_ADDRESSING_BB3) {
+            // the internal commands are called by BB3+ itself (dib-scpi-client.h)
+            if (!pattern || !*pattern || meta->addressing.kind == BB3P_SCPI_ADDRESSING_BB3 || meta->addressing.kind == BB3P_SCPI_ADDRESSING_INTERNAL) {
                 continue;
             }
 

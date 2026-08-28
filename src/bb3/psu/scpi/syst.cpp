@@ -23,6 +23,7 @@
 #include <bb3/uart.h>
 #include <bb3/usb.h>
 
+#include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/psu/psu.h>
 
 #include <stdio.h>
@@ -565,42 +566,28 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    uint32_t features = power_channels::getFeatures(power_channels::getPowerChannelIndex(channelAddress));
+    // the features of the channel are the command groups its module
+    // implements
+    static const struct {
+        const char *header;
+        const char *option;
+    } OPTIONS[] = {
+        { "VOLT", "Volt" },
+        { "CURR", "Current" },
+        { "POW:LIM", "Power" },
+        { "OUTP", "OE" },
+        { "VOLT:PROG", "Rprog" },
+        { "VOLT:SENS", "RSense" },
+        { "VOLT:RAMP:DUR", "Ramp" },
+        { "LIST:BUFF:DEF", "List" },
+        { "VOLT:FUNC:FREQ", "Func" }
+    };
 
-    if (features & CH_FEATURE_VOLT) {
-        SCPI_ResultText(context, "Volt");
-    }
-
-    if (features & CH_FEATURE_CURRENT) {
-        SCPI_ResultText(context, "Current");
-    }
-
-    if (features & CH_FEATURE_POWER) {
-        SCPI_ResultText(context, "Power");
-    }
-
-    if (features & CH_FEATURE_OE) {
-        SCPI_ResultText(context, "OE");
-    }
-
-    if (features & CH_FEATURE_RPROG) {
-        SCPI_ResultText(context, "Rprog");
-    }
-
-    if (features & CH_FEATURE_RPOL) {
-        SCPI_ResultText(context, "RPol");
-    }
-
-    if (features & CH_FEATURE_COUPLING) {
-        SCPI_ResultText(context, "Coupling");
-    }
-
-    if (features & CH_FEATURE_DINPUT) {
-        SCPI_ResultText(context, "DInput");
-    }
-
-    if (features & CH_FEATURE_DOUTPUT) {
-        SCPI_ResultText(context, "DOutput");
+    dib_generic::ScpiClient scpi(channelAddress);
+    for (size_t i = 0; i < sizeof(OPTIONS) / sizeof(OPTIONS[0]); i++) {
+        if (scpi.has(OPTIONS[i].header)) {
+            SCPI_ResultText(context, OPTIONS[i].option);
+        }
     }
 
     return SCPI_RES_OK;

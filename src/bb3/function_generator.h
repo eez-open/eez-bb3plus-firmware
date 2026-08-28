@@ -51,6 +51,9 @@ struct WaveformParameters {
 	float amplitude;
 	float offset;
 	float dutyCycle;
+	// the version of the module state the parameters were taken from
+	// (dib_generic::FuncgenResource::version)
+	uint32_t moduleVersion;
 };
 
 WaveformParameters *getWaveformParameters(ChannelAddress channelAddress, int resourceIndex);

@@ -28,6 +28,7 @@
 #include "dib-scpi.h"
 #include "dib-channel.h"
 #include "dib-field-stream.h"
+#include "dib-module-client.h"
 
 namespace eez {
 namespace dib_generic {
@@ -41,13 +42,28 @@ void sendDibSync(bool *sendDibSyncToSlots);
 // Called every PSU tick, after all the modules ticks.
 void tick();
 
+/// DIB module (GenericModule is every module BB3+ supports): BB3+ talks to it
+/// with the frames of the custom fields (the module GUI pages), the field
+/// sample streams, DIB SYNC, INHIBIT and ALL_OUTPUTS_OFF, everything else is
+/// the module SCPI (dib-scpi-client.h, dib-module-client.h).
 struct GenericModule : public Module {
     friend Module *createModule(uint16_t moduleType);
 
     DibComm comm;
 
-    // SCPI commands forwarded to the module (bb3/scpi/dispatch.cpp)
+    // SCPI commands forwarded to the module (bb3/scpi/dispatch.cpp) and the
+    // ones BB3+ sends itself (dib-scpi-client.h)
     DibScpiTransport scpiTransport;
+
+    // the thread that talks to the module over SCPI in the background
+    ModuleClient client;
+    // protects what the client thread writes to the channels (the function
+    // generator resources)
+    std::mutex clientMutex;
+    // a read of the module state takes a ticket before it starts, see
+    // DibChannel::funcgenReadTicket
+    std::atomic<uint32_t> readTickets{0};
+    uint32_t takeReadTicket() { return ++readTickets; }
 
     Assets *assets;
 
@@ -65,47 +81,19 @@ struct GenericModule : public Module {
     bool *customFieldsDirty;
     std::mutex customFieldsMutex;
 
-    // BB3P_FIELD_TAG_TRIGGER_STATE last sent to the module, 0xFF - not sent
-    // yet (sent again after resync)
-    uint8_t triggerStateSent = 0xFF;
-    // BB3P_FIELD_TAG_TRIGGER_EXECUTION last sent to the module
-    uint32_t triggerExecutionSent = 0;
-    // BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS received from the module
-    std::atomic<uint8_t> triggerModuleFlags{0};
-    // trigger execution the module was armed for when it started, 0 if not
-    // armed
-    std::atomic<uint32_t> triggerStartedExecution{0};
-    // BB3P_FIELD_TAG_TRIGGER_FINISHED received from the module
-    std::atomic<uint32_t> triggerFinishedExecution{0};
-    // BB3P_FIELD_TAG_TRIGGER_ERROR received from the module
-    std::atomic<int16_t> triggerError{0};
-
-    // BB3P_FIELD_TAG_DATETIME last sent (datetime::now), 0 - not sent yet
-    // (sent again after resync)
-    uint32_t datetimeSent = 0;
-
-    // BB3P_FIELD_TAG_DIB_SYNC_REQUEST received, DIB SYNC is sent from tick()
-    std::atomic<bool> dibSyncRequested{false};
+    // DIB SYNC requests (BB3P_FIELD_TAG_DIB_SYNC_REQUEST received, BB3+
+    // requests), counted. tick() sends DIB SYNC when dibSyncRequestSeq
+    // changed since dibSyncSentSeq, dibSyncDoneSeq is dibSyncSentSeq after
+    // the pulse.
+    std::atomic<uint32_t> dibSyncRequestSeq{0};
+    uint32_t dibSyncSentSeq = 0;
+    std::atomic<uint32_t> dibSyncDoneSeq{0};
 
     // BB3P_FIELD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
     // resync)
     uint8_t inhibitSent = 0xFF;
     // BB3P_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
     std::atomic<bool> allOutputsOffPending{false};
-
-    // BB3P_FIELD_TAG_CHANNEL_VALUE of the non-power channels, by subchannel
-    // index
-    struct ChannelValue {
-        bool received;
-        float value;
-        float min;
-        float max;
-        uint8_t unit;
-    };
-    static const int MAX_CHANNEL_VALUES = 32;
-    ChannelValue channelValues[MAX_CHANNEL_VALUES] = {};
-    const ChannelValue *getChannelValue(int subchannelIndex);
-    void onChannelValueReceived(uint8_t subchannelIndex, const uint8_t *value, uint32_t valueLength);
 
     // sample streams and YT histories of the sampled custom fields
     FieldStreams fieldStreams;
@@ -116,33 +104,27 @@ public:
     void boot() override;
     void resync() override;
     DibChannel *findChannel(int subchannelIndex);
-    ModulePowerChannel *findPowerChannel(int subchannelIndex);
+    // the power channel (DibChannel::powerChannelIndex != -1), nullptr if not
+    DibChannel *findPowerChannel(int subchannelIndex);
 
-    // Custom field with the value of the non-power channel: ain<n> for the
-    // n-th analog input, din for the first digital input (din<n> for the
-    // others), -1 if none.
-    int findChannelValueField(int subchannelIndex);
     bool isPowerChannel(int subchannelIndex);
     bool isValidSubchannelIndex(int subchannelIndex) override;
     int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) override;
     bool hasOnlyPowerChannels();
     void initChannels();
     void tick() override;
-    // Queues channel field (tag, length, channel index, value) for sending to
-    // the module. Length covers channel index and value.
-    void sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength);
     void registerScpiCommands();
     void onPowerDown() override;
     void writeUnsavedData() override;
     int getSlotView() override;
     int getSlotSettingsPageId() override;
     int getLabelsAndColorsPageId() override;
-    void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) override;
 
     ////////////////////////////////////////////////////////////////////////
-    // Power channels (ModulePowerChannel) and the labels, function generator
-    // resources (FieldFuncgenResource) of the other channels. The methods
-    // fall back to the Module implementation for the channels without them.
+    // Channel labels and colors (kept by BB3+), the data logging resources
+    // and the function generator resources (from the module, see
+    // DibChannel). The methods fall back to the Module implementation for
+    // the channels without them.
     ////////////////////////////////////////////////////////////////////////
 
     size_t getChannelLabelMaxLength(int subchannelIndex) override;
@@ -172,9 +154,12 @@ public:
     bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) override;
     const char *getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex) override;
     void getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) override;
-    FieldFuncgenResource *findFuncgenResource(int subchannelIndex, int resourceIndex);
+    void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) override;
+    // the function generator resource as BB3+ last read it, false if none
+    bool getFuncgenResource(int subchannelIndex, int resourceIndex, FuncgenResource &resource);
 
-    // source mode of the analog outputs with the field aout<n>_mode
+    // source mode of the channels with the voltage and current function
+    // generator resource (SOURce:FUNCtion)
     bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err) override;
     bool setSourceMode(int subchannelIndex, SourceMode mode, int *err) override;
 
@@ -184,7 +169,8 @@ public:
     float getMaxTemperature() override;
 
     void queueFields();
-    // *RST, BB3P_FIELD_TAG_RESET is sent to the module
+    void queueCustomFields();
+    // *RST, sent to the module
     void resetConfiguration() override;
 
     // Persistent global variables of the module flows (not the DIB fields)
@@ -213,7 +199,8 @@ public:
     bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) override;
     bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) override;
 
-    // non-power channels values (BB3P_FIELD_TAG_CHANNEL_VALUE)
+    // Measured values of the non-power channels: the newest YT value of the
+    // stream of the channel measurement, the range of the analog inputs.
     bool getMeasuredVoltage(int subchannelIndex, float &value, int *err) override;
     bool getMeasuredCurrent(int subchannelIndex, float &value, int *err) override;
     float getVoltageMinValue(int subchannelIndex) override;
@@ -221,7 +208,14 @@ public:
     float getCurrentMinValue(int subchannelIndex) override;
     float getCurrentMaxValue(int subchannelIndex) override;
     bool getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) override;
-    std::atomic<bool> resetPending{false};
+
+    // Index of the sampled custom field with the measurement
+    // (BB3P_MEASUREMENT_...) of the channel, -1 if none.
+    int findMeasurementField(int subchannelIndex, uint8_t measurement);
+    // UNIT_VOLT or UNIT_AMPER of the analog input (the unit of its sampled
+    // field), UNIT_UNKNOWN if not an analog input
+    Unit getAnalogInputUnit(int subchannelIndex);
+
     // index of the custom field with the name, -1 if not found (or the assets
     // are not received yet)
     int findDibField(const char *name);
@@ -251,9 +245,12 @@ public:
     void logFloatList(const char *name, const ListOfFundamentalType<float> &list);
 };
 
+// the module in the slot, nullptr if none
+GenericModule *getGenericModule(int slotIndex);
+
 // power channels registry (CHn numbering), see psu::power_channels
-int addPowerChannel(ModulePowerChannel *powerChannel);
-ModulePowerChannel *getPowerChannel(int powerChannelIndex);
+int addPowerChannel(DibChannel *powerChannel);
+DibChannel *getPowerChannel(int powerChannelIndex);
 
 Value getDibField(uint32_t dibFieldId);
 void setDibField(uint32_t dibFieldId, const Value &sourceValue);
@@ -261,12 +258,9 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 
 // Data logging from the field sample streams (psu/dlog_record.cpp), PSU
-// thread. Index of the sampled custom field with the name of the module in the
-// slot and its max sample rate, -1 if none.
-int findSampledField(int slotIndex, const char *name, float *maxSampleRate = nullptr);
-// the sampled value field of the non-power channel (findChannelValueField),
-// -1 if none
-int findChannelSampledField(int slotIndex, int subchannelIndex);
+// thread. Index of the sampled custom field with the measurement
+// (BB3P_MEASUREMENT_...) of the channel and its max sample rate, -1 if none.
+int findMeasurementField(int slotIndex, int subchannelIndex, uint8_t measurement, float *maxSampleRate = nullptr);
 // highest max sample rate of the sampled fields of the module that are not
 // bit fields, 0 if none
 float getMaxSampleRate(int slotIndex);
@@ -280,6 +274,9 @@ void stopDlogFieldStream(int slotIndex, int fieldIndex);
 bool isDibSyncIdle();
 // DIB SYNC to the modules in the slots, joined with the other requests
 void requestDibSync(const bool *slots);
+// Waits until the DIB SYNC requested so far to the modules in the slots is done
+// (its pulse), false on timeout. Not from the PSU thread.
+bool waitDibSync(const bool *slots, uint32_t timeoutMs);
 
 // Transport for the SCPI commands forwarded to the module in the slot,
 // nullptr if the module can't receive them now (no module, slot in error).
@@ -295,19 +292,6 @@ void endDibSyncGroup(const bool *targetSlots);
 void setInhibited(bool inhibited);
 // all the module outputs off (BB3P_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down
 void allOutputsOff();
-
-// Trigger subsystem state (BB3P_TRIGGER_STATE_...), called by psu/trigger.cpp
-// when it changes, from any thread. It is sent to all the modules.
-void setTriggerState(uint8_t state);
-// true if some module has outputs in a non-fixed trigger mode
-// (BB3P_TRIGGER_ARMED), i.e. INITiate has something to start
-bool isTriggerArmed();
-// true if all the modules that were armed when the trigger execution started
-// finished it (BB3P_FIELD_TAG_TRIGGER_FINISHED)
-bool isTriggerExecutionFinished();
-// SCPI error INITiate gives because of a module (BB3P_FIELD_TAG_TRIGGER_ERROR),
-// 0 if none
-int getTriggerError();
 
 } // namespace dib_generic
 } // namespace eez

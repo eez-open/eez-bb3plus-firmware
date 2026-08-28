@@ -378,6 +378,8 @@ bool reset() {
 
     if (!isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_RESET);
+        // the modules got *RST too (the PSU thread posted it)
+        dib_generic::waitForModuleJobs();
         return true;
     }
 

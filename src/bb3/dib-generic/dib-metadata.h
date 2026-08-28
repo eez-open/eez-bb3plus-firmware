@@ -149,7 +149,10 @@ struct DibCustomFieldsMetadata {
     uint32_t size;
     AssetsPtr<const char> name;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    uint16_t reserved;
+    // the channel measurement of a sampled field (BB3P_MEASUREMENT_...) and
+    // its module channel index
+    uint8_t measurement;
+    uint8_t measurementChannel;
     // samples per second, the module can stream the sampled field up to this
     // rate (0 if not sampled)
     float maxSampleRate;

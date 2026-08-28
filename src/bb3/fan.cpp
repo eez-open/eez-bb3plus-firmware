@@ -66,8 +66,8 @@ void getIMonMax(float &iMonMax, float &iMax) {
     iMax = 0;
 	for (int i = 0; i < CH_NUM; ++i) {
         if (power_channels::isOutputEnabled(i)) {
-            if (power_channels::getIMonLast(i) > iMonMax) {
-                iMonMax = power_channels::getIMonLast(i);
+            if (power_channels::getIMon(i) > iMonMax) {
+                iMonMax = power_channels::getIMon(i);
             }
         }
         if (power_channels::getIMax(i) > iMax) {

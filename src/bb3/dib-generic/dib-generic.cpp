@@ -51,6 +51,8 @@
 #include "dib-metadata.h"
 #include "dib-comm.h"
 #include "dib-channel.h"
+#include "dib-funcgen-scpi.h"
+#include "dib-scpi-client.h"
 
 #if defined(EEZ_PLATFORM_STM32)
 #include <main.h>
@@ -63,6 +65,7 @@
 #endif
 
 #if !defined(EEZ_PLATFORM_STM32)
+#include <chrono>
 #include <thread>
 #endif
 
@@ -164,35 +167,19 @@ void GenericModule::boot() {
         for (uint32_t i = 0; i < numChannels; i++) {
             DibChannelMetadata *channelMetadata = metadata->channels[i];
 
-            int subchannelIndex = i;
+            DibChannelType channelType = (DibChannelType)channelMetadata->type;
+            if (
+                channelType > DIB_CHANNEL_TYPE_TEMPERATURE &&
+                channelType != DIB_CHANNEL_TYPE_USER
+            ) {
+                channelType = DIB_CHANNEL_TYPE_USER;
+            }
 
-            DibChannel *channel;
+            DibChannel *channel = new DibChannel(channelType, slotIndex, i);
 
-            if (channelMetadata->type == DIB_CHANNEL_TYPE_POWER && psu::CH_NUM < CH_MAX) {
+            if (channelType == DIB_CHANNEL_TYPE_POWER && psu::CH_NUM < CH_MAX) {
                 numPowerChannels++;
-                auto powerChannel = new ModulePowerChannel(slotIndex, subchannelIndex, psu::CH_NUM, (const PowerChannelMetadata *)channelMetadata);
-                addPowerChannel(powerChannel);
-                channel = powerChannel;
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-                channel = new DigitalInputChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT) {
-                channel = new DigitalOutputChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
-                channel = new AnalogInputChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
-                channel = new AnalogOutputChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE) {
-                channel = new PWMSourceChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_RELAY) {
-                channel = new RelayChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE) {
-                channel = new RouteChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE) {
-                channel = new TemperatureChannel(slotIndex, subchannelIndex);
-            } else if (channelMetadata->type == DIB_CHANNEL_TYPE_USER) {
-                channel = new UserChannel(slotIndex, subchannelIndex);
-            } else {
-                channel = new UnknownChannel(slotIndex, subchannelIndex);
+                addPowerChannel(channel);
             }
 
             channels[i] = channel;
@@ -223,6 +210,8 @@ void GenericModule::boot() {
         initProfileVariables();
 
         eez::flow::start(assets);
+
+        client.start(this);
     }
 }
 
@@ -246,66 +235,6 @@ DibScpiTransport *getScpiTransport(int slotIndex) {
     return &module->scpiTransport;
 }
 
-static std::atomic<uint8_t> g_triggerState{BB3P_TRIGGER_STATE_IDLE};
-static std::atomic<uint32_t> g_triggerExecution{0};
-
-static bool isModuleConnected(GenericModule *module) {
-    return module && module->assets && module->comm.bridgeContext && !module->comm.slotInError;
-}
-
-void setTriggerState(uint8_t state) {
-    if (state == BB3P_TRIGGER_STATE_EXECUTING && g_triggerState != BB3P_TRIGGER_STATE_EXECUTING) {
-        uint32_t execution = ++g_triggerExecution;
-        if (execution == 0) {
-            execution = ++g_triggerExecution;
-        }
-        // the modules armed now must finish the execution
-        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
-            if (isModuleConnected(module)) {
-                module->triggerStartedExecution = (module->triggerModuleFlags & BB3P_TRIGGER_ARMED) ? execution : 0;
-            }
-        }
-    }
-
-    // queued to each module in GenericModule::queueFields
-    g_triggerState = state;
-}
-
-bool isTriggerExecutionFinished() {
-    uint32_t execution = g_triggerExecution;
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
-        if (isModuleConnected(module) &&
-            module->triggerStartedExecution == execution &&
-            module->triggerFinishedExecution != execution
-        ) {
-            return false;
-        }
-    }
-    return true;
-}
-
-int getTriggerError() {
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
-        if (isModuleConnected(module) && module->triggerError != 0) {
-            return module->triggerError;
-        }
-    }
-    return 0;
-}
-
-bool isTriggerArmed() {
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
-        if (isModuleConnected(module) && (module->triggerModuleFlags & BB3P_TRIGGER_ARMED)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void GenericModule::resync() {
     // called from the GUI thread, the reset is done in tick() (PSU thread)
     if (comm.bridgeContext) {
@@ -327,9 +256,9 @@ bool GenericModule::isPowerChannel(int subchannelIndex) {
     return channelInfo && channelInfo->channelType == DIB_CHANNEL_TYPE_POWER;
 }
 
-ModulePowerChannel *GenericModule::findPowerChannel(int subchannelIndex) {
+DibChannel *GenericModule::findPowerChannel(int subchannelIndex) {
     DibChannel *channel = findChannel(subchannelIndex);
-    return channel && channel->channelType == DIB_CHANNEL_TYPE_POWER ? (ModulePowerChannel *)channel : nullptr;
+    return channel && channel->powerChannelIndex != -1 ? channel : nullptr;
 }
 
 bool GenericModule::isValidSubchannelIndex(int subchannelIndex) {
@@ -358,14 +287,7 @@ void GenericModule::tick() {
     if (comm.resyncRequested.exchange(false) && comm.slotInError) {
         // if communication fails again the slot is declared in error again
         comm.resync();
-        triggerStateSent = 0xFF;
         inhibitSent = 0xFF;
-        datetimeSent = 0;
-        for (unsigned i = 0; i < numChannels; i++) {
-            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-                ((ModulePowerChannel *)channels[i])->resetSentState();
-            }
-        }
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
         if (assets) {
@@ -381,16 +303,8 @@ void GenericModule::tick() {
         comm.updateRxRates();
     }
 
-    for (unsigned i = 0; i < numChannels; i++) {
-        channels[i]->tick();
-    }
-}
-
-// Queues channel field (tag, length, channel index, value) for sending to
-// the module. Length covers channel index and value.
-void GenericModule::sendChannelField(int subchannelIndex, uint16_t tag, const void *value, uint32_t valueLength) {
-    uint8_t channelIndex = (uint8_t)subchannelIndex;
-    comm.queueField(tag, &channelIndex, value, valueLength);
+    // the status and the events the client thread received
+    client.tick();
 }
 
 void GenericModule::onPowerDown() {
@@ -453,47 +367,8 @@ int GenericModule::getLabelsAndColorsPageId() {
     return Module::getLabelsAndColorsPageId();
 }
 
-void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) {
-    if (!isPowerChannel(subchannelIndex)) {
-        auto resource = findFuncgenResource(subchannelIndex, resourceIndex);
-        if (!resource) {
-            Module::getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
-            return;
-        }
-        resource->getFrequencyInfo(this, min, max);
-        if (stepValues) {
-            static float values[] = { 0.1f, 1.0f, 10.0f, 100.0f, 1000.0f };
-            stepValues->values = values;
-            stepValues->count = sizeof(values) / sizeof(float);
-            stepValues->unit = UNIT_HERTZ;
-            stepValues->encoderSettings.accelerationEnabled = true;
-            stepValues->encoderSettings.range = max;
-            stepValues->encoderSettings.step = 0.01f;
-        }
-        return;
-    }
-
-    // the limit is the module field ch_u_func_freq_max or ch_i_func_freq_max
-    min = 0.01f;
-    max = 1000.0f;
-    int fieldIndex = findDibField(resourceIndex == 0 ? "ch_u_func_freq_max" : "ch_i_func_freq_max");
-    if (fieldIndex != -1) {
-        float fieldMax = getDibField(fieldIndex).toFloat();
-        if (fieldMax > min) {
-            max = fieldMax;
-        }
-    }
-
-    if (stepValues) {
-        static float values[] = { 0.01f, 0.1f, 1.0f, 10.0f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-        stepValues->unit = UNIT_HERTZ;
-    }
-}
-
-// *RST: the labels of the non-power channels are cleared, BB3P_FIELD_TAG_RESET
-// is sent to the module
+// *RST: the labels of the non-power channels are cleared, the module gets
+// *RST and BB3+ reads its state again
 void GenericModule::resetConfiguration() {
     Module::resetConfiguration();
     for (unsigned i = 0; i < numChannels; i++) {
@@ -502,7 +377,10 @@ void GenericModule::resetConfiguration() {
             memset(channels[i]->pinLabels, 0, sizeof(channels[i]->pinLabels));
         }
     }
-    resetPending = true;
+    client.run([this] {
+        ScpiClient(slotIndex).command("*RST");
+        client.refreshFuncgen();
+    });
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -510,8 +388,6 @@ void GenericModule::resetConfiguration() {
 
 static std::atomic<int> g_dibSyncGroupDepth{0};
 static std::atomic<bool> g_inhibited{false};
-
-static GenericModule *getGenericModule(int slotIndex);
 
 void beginDibSyncGroup() {
     ++g_dibSyncGroupDepth;
@@ -521,7 +397,7 @@ void endDibSyncGroup(const bool *targetSlots) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         GenericModule *module = getGenericModule(slotIndex);
         if (module && targetSlots[slotIndex]) {
-            module->dibSyncRequested = true;
+            module->dibSyncRequestSeq++;
         }
     }
     --g_dibSyncGroupDepth;
@@ -550,9 +426,14 @@ static void sendRequestedDibSync() {
     bool any = false;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         GenericModule *module = getGenericModule(slotIndex);
-        slots[slotIndex] = module && module->dibSyncRequested.exchange(false);
-        if (slots[slotIndex]) {
-            any = true;
+        slots[slotIndex] = false;
+        if (module) {
+            uint32_t seq = module->dibSyncRequestSeq;
+            if (seq != module->dibSyncSentSeq) {
+                module->dibSyncSentSeq = seq;
+                slots[slotIndex] = true;
+                any = true;
+            }
         }
     }
 
@@ -839,9 +720,9 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     });
     int powerChannelIndex = 0;
     for (unsigned i = 0; i < numChannels && powerChannelIndex < MAX_PROFILE_POWER_CHANNELS; i++) {
-        if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-            auto powerChannel = (ModulePowerChannel *)channels[i];
-            memcpy(parameters->powerChannelLabels[powerChannelIndex], powerChannel->label, sizeof(powerChannel->label));
+        if (channels[i]->powerChannelIndex != -1) {
+            DibChannel *powerChannel = channels[i];
+            memcpy(parameters->powerChannelLabels[powerChannelIndex], powerChannel->powerLabel, sizeof(powerChannel->powerLabel));
             parameters->powerChannelColors[powerChannelIndex] = powerChannel->color;
             powerChannelIndex++;
         }
@@ -881,10 +762,10 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
 
     int powerChannelIndex = 0;
     for (unsigned i = 0; i < numChannels && powerChannelIndex < MAX_PROFILE_POWER_CHANNELS; i++) {
-        if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-            auto powerChannel = (ModulePowerChannel *)channels[i];
-            memcpy(powerChannel->label, parameters->powerChannelLabels[powerChannelIndex], sizeof(powerChannel->label));
-            powerChannel->label[sizeof(powerChannel->label) - 1] = 0;
+        if (channels[i]->powerChannelIndex != -1) {
+            DibChannel *powerChannel = channels[i];
+            memcpy(powerChannel->powerLabel, parameters->powerChannelLabels[powerChannelIndex], sizeof(powerChannel->powerLabel));
+            powerChannel->powerLabel[sizeof(powerChannel->powerLabel) - 1] = 0;
             powerChannel->color = parameters->powerChannelColors[powerChannelIndex];
             powerChannelIndex++;
         }
@@ -914,13 +795,15 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
     }
 
     if (recallOptions & psu::profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
+        // after the restored fields: the custom fields are put in the frames
+        // before the SCPI request (queueFields), the module applies them
+        // first
         for (unsigned i = 0; i < numChannels; i++) {
-            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-                int fieldIndex = ((ModulePowerChannel *)channels[i])->getSettingFieldIndex(power_channels::SETTING_OUTPUT_ENABLE);
-                if (fieldIndex != -1) {
-                    memset(customFields + metadata->customFields[fieldIndex]->offset, 0, metadata->customFields[fieldIndex]->size);
-                    customFieldsDirty[fieldIndex] = true;
-                }
+            if (channels[i]->powerChannelIndex != -1) {
+                ChannelAddress channelAddress = channels[i]->channelAddress;
+                client.post([channelAddress] {
+                    ScpiClient(channelAddress).command("OUTP", { false });
+                });
             }
         }
     }
@@ -1103,106 +986,92 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Values of the non-power channels (D12), for the data logging: the value is
-// the channel field (sampled), BB3P_FIELD_TAG_CHANNEL_VALUE gives the range
-// and the unit
+// Values of the non-power channels, for the data logging: the sampled field
+// with the measurement of the channel, the range of the analog inputs from
+// the module (DibChannel::rangeUpper)
 
-int GenericModule::findChannelValueField(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    if (!channel || !assets) {
+int GenericModule::findMeasurementField(int subchannelIndex, uint8_t measurement) {
+    if (!assets) {
         return -1;
     }
-    char name[16];
-    if (channel->channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
-        snprintf(name, sizeof(name), "ain%d", channel->typeIndex + 1);
-    } else if (channel->channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-        if (channel->typeIndex == 0) {
-            snprintf(name, sizeof(name), "din");
-        } else {
-            snprintf(name, sizeof(name), "din%d", channel->typeIndex + 1);
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
+        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        if (
+            (customField->flags & DIB_FIELD_FLAG_SAMPLED) &&
+            customField->measurement == measurement &&
+            customField->measurementChannel == subchannelIndex
+        ) {
+            return (int)fieldIndex;
         }
-    } else {
-        return -1;
     }
-    return findDibField(name);
+    return -1;
 }
 
-void GenericModule::onChannelValueReceived(uint8_t subchannelIndex, const uint8_t *value, uint32_t valueLength) {
-    if (subchannelIndex >= MAX_CHANNEL_VALUES || valueLength != 3 * sizeof(float) + sizeof(uint8_t)) {
-        return;
+Unit GenericModule::getAnalogInputUnit(int subchannelIndex) {
+    int fieldIndex = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG);
+    if (fieldIndex == -1) {
+        return UNIT_UNKNOWN;
     }
-    ChannelValue &channelValue = channelValues[subchannelIndex];
-    memcpy(&channelValue.value, value, sizeof(float));
-    memcpy(&channelValue.min, value + 4, sizeof(float));
-    memcpy(&channelValue.max, value + 8, sizeof(float));
-    channelValue.unit = value[12];
-    channelValue.received = true;
+    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    return metadata->customFields[fieldIndex]->unit == UNIT_AMPER ? UNIT_AMPER : UNIT_VOLT;
 }
 
-const GenericModule::ChannelValue *GenericModule::getChannelValue(int subchannelIndex) {
-    if (subchannelIndex < 0 || subchannelIndex >= MAX_CHANNEL_VALUES || !channelValues[subchannelIndex].received) {
-        return nullptr;
+// the newest YT value of the field, false if none
+static bool getNewestYtValue(GenericModule *module, int fieldIndex, float &value) {
+    uint32_t position;
+    float period;
+    if (fieldIndex == -1 || !module->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, &value, 1, position, period)) {
+        return false;
     }
-    return &channelValues[subchannelIndex];
+    return !isNaN(value);
 }
 
 bool GenericModule::getMeasuredVoltage(int subchannelIndex, float &value, int *err) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    if (!channelValue || channelValue->unit != BB3P_UNIT_VOLT) {
+    if (getAnalogInputUnit(subchannelIndex) != UNIT_VOLT || !getNewestYtValue(this, findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG), value)) {
         return Module::getMeasuredVoltage(subchannelIndex, value, err);
     }
-    int fieldIndex = findChannelValueField(subchannelIndex);
-    value = fieldIndex != -1 ? getDibField(fieldIndex).toFloat() : channelValue->value;
     return true;
 }
 
 bool GenericModule::getMeasuredCurrent(int subchannelIndex, float &value, int *err) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    if (!channelValue || channelValue->unit != BB3P_UNIT_AMPER) {
+    if (getAnalogInputUnit(subchannelIndex) != UNIT_AMPER || !getNewestYtValue(this, findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG), value)) {
         return Module::getMeasuredCurrent(subchannelIndex, value, err);
     }
-    int fieldIndex = findChannelValueField(subchannelIndex);
-    value = fieldIndex != -1 ? getDibField(fieldIndex).toFloat() : channelValue->value;
     return true;
 }
 
+// the range of the analog input, -full scale .. full scale
 float GenericModule::getVoltageMinValue(int subchannelIndex) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    return channelValue ? channelValue->min : Module::getVoltageMinValue(subchannelIndex);
+    DibChannel *channel = findChannel(subchannelIndex);
+    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_VOLT ? -channel->rangeUpper : Module::getVoltageMinValue(subchannelIndex);
 }
 
 float GenericModule::getVoltageMaxValue(int subchannelIndex) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    return channelValue ? channelValue->max : Module::getVoltageMaxValue(subchannelIndex);
+    DibChannel *channel = findChannel(subchannelIndex);
+    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_VOLT ? channel->rangeUpper : Module::getVoltageMaxValue(subchannelIndex);
 }
 
 float GenericModule::getCurrentMinValue(int subchannelIndex) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    return channelValue ? channelValue->min : Module::getCurrentMinValue(subchannelIndex);
+    DibChannel *channel = findChannel(subchannelIndex);
+    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_AMPER ? -channel->rangeUpper : Module::getCurrentMinValue(subchannelIndex);
 }
 
 float GenericModule::getCurrentMaxValue(int subchannelIndex) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    return channelValue ? channelValue->max : Module::getCurrentMaxValue(subchannelIndex);
+    DibChannel *channel = findChannel(subchannelIndex);
+    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_AMPER ? channel->rangeUpper : Module::getCurrentMaxValue(subchannelIndex);
 }
 
 bool GenericModule::getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) {
-    auto channelValue = getChannelValue(subchannelIndex);
-    DibChannel *channel = findChannel(subchannelIndex);
-    if (!channelValue || !channel || channel->channelType != DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
+    int fieldIndex = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL);
+    if (fieldIndex == -1) {
         return Module::getDigitalInputData(subchannelIndex, data, err);
     }
-    int fieldIndex = findChannelValueField(subchannelIndex);
-    data = fieldIndex != -1 ? (uint8_t)getDibField(fieldIndex).getInt() : (uint8_t)channelValue->value;
+    data = (uint8_t)getDibField(fieldIndex).getInt();
     return true;
 }
 
 void GenericModule::queueFields() {
-    // before the settings (custom fields), they are applied after the reset
-    if (resetPending.exchange(false)) {
-        comm.queueField(BB3P_FIELD_TAG_RESET, nullptr, nullptr, 0);
-    }
-
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
         inhibitSent = inhibited;
@@ -1213,35 +1082,19 @@ void GenericModule::queueFields() {
         comm.queueField(BB3P_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, nullptr, 0);
     }
 
-    for (uint32_t i = 0; i < numChannels; i++) {
-        channels[i]->queueFields();
-    }
-
-    scpiTransport.queueChunk(comm);
-
-    // the execution before the state, the module handles a new execution
-    // even if it didn't get the states in between
-    uint8_t triggerState = g_triggerState;
-    uint32_t triggerExecution = g_triggerExecution;
-    if (triggerState != triggerStateSent || triggerExecution != triggerExecutionSent) {
-        triggerStateSent = triggerState;
-        triggerExecutionSent = triggerExecution;
-        comm.queueField(BB3P_FIELD_TAG_TRIGGER_EXECUTION, nullptr, &triggerExecution, sizeof(triggerExecution));
-        comm.queueField(BB3P_FIELD_TAG_TRIGGER_STATE, nullptr, &triggerState, sizeof(triggerState));
-    }
-
-    // every minute, at once if the clock was set back
-    static const uint32_t DATETIME_PERIOD = 60;
-    uint32_t now = psu::datetime::now();
-    if (datetimeSent == 0 || now < datetimeSent || now - datetimeSent >= DATETIME_PERIOD) {
-        datetimeSent = now;
-        comm.queueField(BB3P_FIELD_TAG_DATETIME, nullptr, &now, sizeof(now));
-    }
-
     if (assets) {
         fieldStreams.queueFields(this);
     }
 
+    // the custom fields before the SCPI request: the module applies the
+    // fields set before a command (e.g. a profile recall, then OUTP OFF)
+    // before the command
+    queueCustomFields();
+
+    scpiTransport.queueChunk(comm);
+}
+
+void GenericModule::queueCustomFields() {
     if (!assets || !customFields || !customFieldsDirty) {
         return;
     }
@@ -1675,14 +1528,14 @@ void GenericModule::logFloatList(const char *name, const ListOfFundamentalType<f
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Power channels (ModulePowerChannel)
+// Channel labels and colors
 
 size_t GenericModule::getChannelLabelMaxLength(int subchannelIndex) {
     DibChannel *channel = findChannel(subchannelIndex);
     if (!channel) {
         return Module::getChannelLabelMaxLength(subchannelIndex);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
+    if (channel->powerChannelIndex != -1) {
         return power_channels::CHANNEL_LABEL_MAX_LENGTH;
     }
     return CHANNEL_LABEL_MAX_LENGTH;
@@ -1693,8 +1546,8 @@ const char *GenericModule::getChannelLabel(int subchannelIndex) {
     if (!channel) {
         return Module::getChannelLabel(subchannelIndex);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        return ((ModulePowerChannel *)channel)->label;
+    if (channel->powerChannelIndex != -1) {
+        return channel->powerLabel;
     }
     return channel->label;
 }
@@ -1704,8 +1557,8 @@ const char *GenericModule::getDefaultChannelLabel(int subchannelIndex) {
     if (!channel) {
         return Module::getDefaultChannelLabel(subchannelIndex);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        return power_channels::getDefaultLabel(((ModulePowerChannel *)channel)->powerChannelIndex);
+    if (channel->powerChannelIndex != -1) {
+        return power_channels::getDefaultLabel(channel->powerChannelIndex);
     }
     return channel->getDefaultLabel();
 }
@@ -1723,8 +1576,8 @@ eez_err_t GenericModule::setChannelLabel(int subchannelIndex, const char *label,
     if (!channel) {
         return Module::setChannelLabel(subchannelIndex, label, length);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        power_channels::setLabel(((ModulePowerChannel *)channel)->powerChannelIndex, label, length);
+    if (channel->powerChannelIndex != -1) {
+        power_channels::setLabel(channel->powerChannelIndex, label, length);
         return SCPI_RES_OK;
     }
     if (length == -1) {
@@ -1812,81 +1665,81 @@ eez_err_t GenericModule::setChannelColor(int subchannelIndex, uint8_t color) {
     return SCPI_RES_OK;
 }
 
-int GenericModule::getNumDlogResources(int subchannelIndex) {
-    if (!isPowerChannel(subchannelIndex)) {
-        // channels with the values from the module (D12)
-        auto channelValue = getChannelValue(subchannelIndex);
-        DibChannel *channel = findChannel(subchannelIndex);
-        if (channelValue && channel) {
-            if (channel->channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-                return 8;
-            }
-            if (channelValue->unit == BB3P_UNIT_VOLT || channelValue->unit == BB3P_UNIT_AMPER) {
-                return 1;
-            }
-        }
-        return Module::getNumDlogResources(subchannelIndex);
-    }
+////////////////////////////////////////////////////////////////////////////////
+// Data logging resources: U, I and P of the power channels, the channels
+// with a sampled field of their measurement (the analog inputs and the pins
+// of the digital inputs)
 
-    // U, I and P
-    return 3;
+int GenericModule::getNumDlogResources(int subchannelIndex) {
+    if (findPowerChannel(subchannelIndex)) {
+        // U, I and P
+        return 3;
+    }
+    if (findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1) {
+        return NUM_DIGITAL_PINS;
+    }
+    if (getAnalogInputUnit(subchannelIndex) != UNIT_UNKNOWN) {
+        return 1;
+    }
+    return Module::getNumDlogResources(subchannelIndex);
 }
 
 DlogResourceType GenericModule::getDlogResourceType(int subchannelIndex, int resourceIndex) {
-    if (!isPowerChannel(subchannelIndex)) {
-        auto channelValue = getChannelValue(subchannelIndex);
-        DibChannel *channel = findChannel(subchannelIndex);
-        if (channelValue && channel) {
-            if (channel->channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-                return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
-            }
-            if (channelValue->unit == BB3P_UNIT_VOLT) {
-                return DLOG_RESOURCE_TYPE_U;
-            }
-            if (channelValue->unit == BB3P_UNIT_AMPER) {
-                return DLOG_RESOURCE_TYPE_I;
-            }
-        }
-        return Module::getDlogResourceType(subchannelIndex, resourceIndex);
+    if (findPowerChannel(subchannelIndex)) {
+        static const DlogResourceType g_resourceTypes[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
+        return g_resourceTypes[resourceIndex];
     }
-
-    static const DlogResourceType g_resourceTypes[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
-    return g_resourceTypes[resourceIndex];
+    if (findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1) {
+        return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
+    }
+    Unit unit = getAnalogInputUnit(subchannelIndex);
+    if (unit != UNIT_UNKNOWN) {
+        return unit == UNIT_AMPER ? DLOG_RESOURCE_TYPE_I : DLOG_RESOURCE_TYPE_U;
+    }
+    return Module::getDlogResourceType(subchannelIndex, resourceIndex);
 }
 
 static char g_resourceLabel[20];
 
 const char *GenericModule::getDlogResourceLabel(int subchannelIndex, int resourceIndex) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        auto channelValue = getChannelValue(subchannelIndex);
-        DibChannel *channel = findChannel(subchannelIndex);
-        if (channelValue && channel) {
-            const char *label = getChannelLabel(subchannelIndex);
-            if (!label || !*label) {
-                label = getDefaultChannelLabel(subchannelIndex);
-            }
-            if (channel->channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-                snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %d", label ? label : "", resourceIndex + 1);
-            } else {
-                snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", label ? label : "");
-            }
-            return g_resourceLabel;
-        }
+    DibChannel *powerChannel = findPowerChannel(subchannelIndex);
+    if (powerChannel) {
+        static const char *g_resourceTypeLabels[] = { "U", "I", "P" };
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %s", power_channels::getLabelOrDefault(powerChannel->powerChannelIndex), g_resourceTypeLabels[resourceIndex]);
+        return g_resourceLabel;
+    }
+
+    DibChannel *channel = findChannel(subchannelIndex);
+    bool isDigital = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1;
+    if (!channel || (!isDigital && getAnalogInputUnit(subchannelIndex) == UNIT_UNKNOWN)) {
         return Module::getDlogResourceLabel(subchannelIndex, resourceIndex);
     }
 
-    static const char *g_resourceTypeLabels[] = { "U", "I", "P" };
-    snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %s", power_channels::getLabelOrDefault(powerChannel->powerChannelIndex), g_resourceTypeLabels[resourceIndex]);
+    const char *label = *channel->label ? channel->label : channel->getDefaultLabel();
+    if (isDigital) {
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %d", label, resourceIndex + 1);
+    } else {
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", label);
+    }
     return g_resourceLabel;
 }
 
-FieldFuncgenResource *GenericModule::findFuncgenResource(int subchannelIndex, int resourceIndex) {
+////////////////////////////////////////////////////////////////////////////////
+// Function generator resources, from the module catalog with the state the
+// client thread last read (DibChannel::funcgenResources), changed with the
+// module SCPI commands (FuncgenScpi)
+
+bool GenericModule::getFuncgenResource(int subchannelIndex, int resourceIndex, FuncgenResource &resource) {
     DibChannel *channel = findChannel(subchannelIndex);
-    if (!channel || channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        return nullptr;
+    if (!channel) {
+        return false;
     }
-    return channel->getFuncgenResource(resourceIndex);
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (resourceIndex < 0 || resourceIndex >= (int)channel->funcgenResources.size()) {
+        return false;
+    }
+    resource = channel->funcgenResources[resourceIndex];
+    return true;
 }
 
 int GenericModule::getNumFunctionGeneratorResources(int subchannelIndex) {
@@ -1894,194 +1747,214 @@ int GenericModule::getNumFunctionGeneratorResources(int subchannelIndex) {
     if (!channel) {
         return Module::getNumFunctionGeneratorResources(subchannelIndex);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        // U and I
-        return 2;
-    }
-    return channel->getNumFuncgenResources();
+    std::lock_guard<std::mutex> lock(clientMutex);
+    return (int)channel->funcgenResources.size();
 }
 
 FunctionGeneratorResourceType GenericModule::getFunctionGeneratorResourceType(int subchannelIndex, int resourceIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    if (!channel) {
+    FuncgenResource resource;
+    if (!getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
         return Module::getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
     }
-    if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-        return resourceIndex == 0 ? FUNCTION_GENERATOR_RESOURCE_TYPE_U : FUNCTION_GENERATOR_RESOURCE_TYPE_I;
-    }
-    if (!channel->getFuncgenResource(resourceIndex)) {
-        return FUNCTION_GENERATOR_RESOURCE_TYPE_NONE;
-    }
-    if (channel->channelType == DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
-        return ((AnalogOutputChannel *)channel)->getModeFieldIndex() != -1 ? FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I : FUNCTION_GENERATOR_RESOURCE_TYPE_U;
-    }
-    return FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL;
+    return resource.type;
 }
 
 bool GenericModule::getFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode &triggerMode, int *err) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        auto resource = findFuncgenResource(subchannelIndex, resourceIndex);
-        if (!resource) {
-            return Module::getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, err);
-        }
-        triggerMode = resource->getTriggerMode(this);
-        return true;
+    FuncgenResource resource;
+    if (!getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+        return Module::getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, err);
     }
-
-    if (resourceIndex != 0 && resourceIndex != 1) {
-        if (err) {
-            *err = SCPI_ERROR_HARDWARE_MISSING;
-        }
-        return false;
-    }
-
-    triggerMode = power_channels::getTriggerMode(powerChannel->powerChannelIndex, resourceIndex);
+    triggerMode = resource.triggerMode;
     return true;
 }
 
 bool GenericModule::setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        auto resource = findFuncgenResource(subchannelIndex, resourceIndex);
-        if (!resource) {
-            return Module::setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, err);
-        }
-        // as BB3 MIO168, only the function generator
-        if (triggerMode != TRIGGER_MODE_FIXED && triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
-            if (err) {
-                *err = SCPI_ERROR_PARAMETER_NOT_ALLOWED;
-            }
-            return false;
-        }
-        resource->setTriggerMode(this, triggerMode);
+    FuncgenResource resource;
+    if (!getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+        return Module::setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, triggerMode, err);
+    }
+
+    FuncgenScpi scpi(ChannelAddress(slotIndex, subchannelIndex), resourceIndex, resource.currentType);
+
+    if (isPsuThread()) {
+        // e.g. a profile recall, the PSU thread can't wait for the module
+        client.post([this, scpi, subchannelIndex, resourceIndex, triggerMode] {
+            scpi.setTriggerMode(triggerMode);
+            client.readFuncgenResourceNow(subchannelIndex, resourceIndex);
+        });
         return true;
     }
 
-    if (resourceIndex != 0 && resourceIndex != 1) {
+    int result = scpi.setTriggerMode(triggerMode);
+    // the mode and the parameters the module has now
+    client.readFuncgenResourceNow(subchannelIndex, resourceIndex);
+    if (result) {
         if (err) {
-            *err = SCPI_ERROR_HARDWARE_MISSING;
+            *err = result;
         }
         return false;
     }
 
-    power_channels::setTriggerMode(powerChannel->powerChannelIndex, resourceIndex, triggerMode);
     return true;
 }
 
 const char *GenericModule::getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        DibChannel *channel = findChannel(subchannelIndex);
-        if (!channel || !channel->getFuncgenResource(resourceIndex)) {
-            return Module::getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
-        }
-        if (channel->hasPins()) {
-            const char *label = channel->pinLabels[resourceIndex];
-            snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", *label ? label : channel->getDefaultPinLabel(resourceIndex + 1));
-        } else {
-            snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", *channel->label ? channel->label : channel->getDefaultLabel());
-        }
-        return g_resourceLabel;
+    FuncgenResource resource;
+    DibChannel *channel = findChannel(subchannelIndex);
+    if (!channel || !getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+        return Module::getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
     }
 
-    static const char *g_resourceTypeLabels[] = { "U", "I" };
-    snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %s", power_channels::getLabelOrDefault(powerChannel->powerChannelIndex), g_resourceTypeLabels[resourceIndex]);
+    if (channel->powerChannelIndex != -1) {
+        // e.g. "Ch1 U"
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %s", power_channels::getLabelOrDefault(channel->powerChannelIndex), resource.label);
+    } else if (channel->hasPins() && resourceIndex < NUM_DIGITAL_PINS) {
+        const char *label = channel->pinLabels[resourceIndex];
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", *label ? label : channel->getDefaultPinLabel(resourceIndex + 1));
+    } else {
+        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", *channel->label ? channel->label : channel->getDefaultLabel());
+    }
     return g_resourceLabel;
 }
 
 void GenericModule::getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        auto resource = findFuncgenResource(subchannelIndex, resourceIndex);
-        if (!resource) {
-            Module::getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, resourceType, min, max, stepValues);
-            return;
-        }
-        resource->getAmplitudeInfo(this, resourceType, min, max);
-        if (stepValues) {
-            bool isCurrent = resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I;
-            static float voltageValues[] = { 0.01f, 0.1f, 0.5f, 1.0f, 5.0f };
-            static float currentValues[] = { 0.0001f, 0.0005f, 0.001f, 0.005f, 0.01f };
-            stepValues->values = isCurrent ? currentValues : voltageValues;
-            stepValues->count = 5;
-            stepValues->unit = resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL ? UNIT_NONE : isCurrent ? UNIT_AMPER : UNIT_VOLT;
-            stepValues->encoderSettings.accelerationEnabled = true;
-            stepValues->encoderSettings.range = max - min;
-            stepValues->encoderSettings.step = isCurrent ? 0.0001f : 0.01f;
-        }
+    FuncgenResource resource;
+    if (!getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+        Module::getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, resourceType, min, max, stepValues);
         return;
     }
 
-    if (resourceIndex == 0) {
-        min = powerChannel->metadata->U_MIN;
-        max = powerChannel->metadata->U_MAX;
-        if (stepValues) {
-            static float values[] = { 0.005f, 0.025f, 0.1f, 0.5f, 1.0f };
-            stepValues->values = values;
-            stepValues->count = sizeof(values) / sizeof(float);
-            stepValues->unit = UNIT_VOLT;
-            stepValues->encoderSettings.accelerationEnabled = true;
-            stepValues->encoderSettings.range = max;
-            stepValues->encoderSettings.step = powerChannel->metadata->U_RESOLUTION;
-        }
-    } else {
-        min = powerChannel->metadata->I_MIN;
-        max = powerChannel->metadata->I_MAX;
-        if (stepValues) {
-            static float values[] = { 0.0005f, 0.0025f, 0.01f, 0.05f, 0.1f };
-            stepValues->values = values;
-            stepValues->count = sizeof(values) / sizeof(float);
-            stepValues->unit = UNIT_AMPER;
-            stepValues->encoderSettings.accelerationEnabled = true;
-            stepValues->encoderSettings.range = max;
-            stepValues->encoderSettings.step = powerChannel->metadata->I_RESOLUTION;
-        }
+    // AMPLitude? MIN and MAX in the current mode
+    min = resource.amplitudeMin;
+    max = resource.amplitudeMax;
+    if (!(max > min)) {
+        min = 0;
+        max = 1.0f;
+    }
+
+    if (stepValues) {
+        bool isCurrent = resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I;
+        static float voltageValues[] = { 0.005f, 0.025f, 0.1f, 0.5f, 1.0f };
+        static float currentValues[] = { 0.0005f, 0.0025f, 0.01f, 0.05f, 0.1f };
+        stepValues->values = isCurrent ? currentValues : voltageValues;
+        stepValues->count = 5;
+        stepValues->unit = resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL ? UNIT_NONE : isCurrent ? UNIT_AMPER : UNIT_VOLT;
+        stepValues->encoderSettings.accelerationEnabled = true;
+        stepValues->encoderSettings.range = max - min;
+        stepValues->encoderSettings.step = stepValues->values[0];
     }
 }
 
-// aout<n>_mode: 0 current, 1 voltage (SourceMode)
-static int findModeField(GenericModule *module, int subchannelIndex) {
+void GenericModule::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) {
+    FuncgenResource resource;
+    if (!getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
+        Module::getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
+        return;
+    }
+
+    // FREQuency? MIN and MAX
+    min = resource.frequencyMin;
+    max = resource.frequencyMax;
+    if (!(max > min)) {
+        min = 0.01f;
+        max = 1000.0f;
+    }
+
+    if (stepValues) {
+        static float values[] = { 0.01f, 0.1f, 1.0f, 10.0f, 100.0f };
+        stepValues->values = values;
+        stepValues->count = sizeof(values) / sizeof(float);
+        stepValues->unit = UNIT_HERTZ;
+        stepValues->encoderSettings.accelerationEnabled = true;
+        stepValues->encoderSettings.range = max;
+        stepValues->encoderSettings.step = 0.01f;
+    }
+}
+
+// the voltage or current function generator resource of the channel
+// (SOURce:FUNCtion VOLTage|CURRent), -1 if none
+static int findSourceModeResource(GenericModule *module, int subchannelIndex) {
     DibChannel *channel = module->findChannel(subchannelIndex);
-    if (!channel || channel->channelType != DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
+    if (!channel) {
         return -1;
     }
-    return ((AnalogOutputChannel *)channel)->getModeFieldIndex();
+    std::lock_guard<std::mutex> lock(module->clientMutex);
+    for (size_t i = 0; i < channel->funcgenResources.size(); i++) {
+        if (channel->funcgenResources[i].type == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
+            return (int)i;
+        }
+    }
+    return -1;
 }
 
 bool GenericModule::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
-    int fieldIndex = findModeField(this, subchannelIndex);
-    if (fieldIndex == -1) {
+    FuncgenResource resource;
+    int resourceIndex = findSourceModeResource(this, subchannelIndex);
+    if (resourceIndex == -1 || !getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
         return Module::getSourceMode(subchannelIndex, mode, err);
     }
-    mode = getDibField(fieldIndex).toInt32() == SOURCE_MODE_CURRENT ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE;
+    mode = resource.currentType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE;
     return true;
 }
 
 bool GenericModule::setSourceMode(int subchannelIndex, SourceMode mode, int *err) {
-    int fieldIndex = findModeField(this, subchannelIndex);
-    if (fieldIndex == -1) {
+    if (findSourceModeResource(this, subchannelIndex) == -1) {
         return Module::setSourceMode(subchannelIndex, mode, err);
     }
-    setDibField(fieldIndex, Value((int)mode, VALUE_TYPE_INT32));
+
+    ChannelAddress channelAddress(slotIndex, subchannelIndex);
+    const char *function = mode == SOURCE_MODE_CURRENT ? "CURR" : "VOLT";
+    if (isPsuThread()) {
+        client.post([channelAddress, function] {
+            ScpiClient(channelAddress).command("SOUR:FUNC", { function });
+        });
+    } else {
+        int result = ScpiClient(channelAddress).command("SOUR:FUNC", { function });
+        if (result) {
+            if (err) {
+                *err = result;
+            }
+            return false;
+        }
+    }
+
+    // the waveform parameters and the limits of the new mode
+    client.refreshFuncgen();
     return true;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Output and temperature of the power channels
+
 bool GenericModule::outputEnable(int subchannelIndex, bool enable, int *err) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
+    if (!findPowerChannel(subchannelIndex)) {
         return Module::outputEnable(subchannelIndex, enable, err);
     }
-    power_channels::outputEnable(powerChannel->powerChannelIndex, enable);
+
+    ChannelAddress channelAddress(slotIndex, subchannelIndex);
+    if (isPsuThread()) {
+        client.post([channelAddress, enable] {
+            ScpiClient(channelAddress).command("OUTP", { enable });
+        });
+        return true;
+    }
+
+    int result = ScpiClient(channelAddress).command("OUTP", { enable });
+    if (result) {
+        if (err) {
+            *err = result;
+        }
+        return false;
+    }
     return true;
 }
 
 bool GenericModule::isOutputEnabled(int subchannelIndex, bool &enabled, int *err) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
+    DibChannel *powerChannel = findPowerChannel(subchannelIndex);
     if (!powerChannel) {
         return Module::isOutputEnabled(subchannelIndex, enabled, err);
     }
-    enabled = power_channels::isOutputEnabled(powerChannel->powerChannelIndex);
+    enabled = powerChannel->isOutputEnabled();
     return true;
 }
 
@@ -2089,8 +1962,8 @@ bool GenericModule::isOutputEnabled(int subchannelIndex, bool &enabled, int *err
 float GenericModule::getMaxTemperature() {
     float maxTemperature = NAN;
     for (unsigned i = 0; i < numChannels; i++) {
-        if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
-            float temperature = power_channels::getTemperature(((ModulePowerChannel *)channels[i])->powerChannelIndex);
+        if (channels[i]->powerChannelIndex != -1) {
+            float temperature = channels[i]->temperature;
             if (!isNaN(temperature) && (isNaN(maxTemperature) || temperature > maxTemperature)) {
                 maxTemperature = temperature;
             }
@@ -2184,7 +2057,10 @@ static void writeDibSync(bool value) {
 
 #endif
 
-static GenericModule *getGenericModule(int slotIndex) {
+GenericModule *getGenericModule(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
+        return nullptr;
+    }
     Module *module = g_slots[slotIndex];
     return module && module->moduleType >= MODULE_TYPE_GENERIC ? (GenericModule *)module : nullptr;
 }
@@ -2293,6 +2169,12 @@ void tick() {
         }
 
         setDibSyncPulse(false);
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            GenericModule *module = getGenericModule(i);
+            if (module && g_dibSyncSlots[i]) {
+                module->dibSyncDoneSeq = module->dibSyncSentSeq;
+            }
+        }
         dibSyncCnt++;
         g_dibSyncState = DIB_SYNC_IDLE;
     }
@@ -2312,12 +2194,12 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
     module->setDibField(fieldIndex, sourceValue);
 }
 
-int findSampledField(int slotIndex, const char *name, float *maxSampleRate) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+int findMeasurementField(int slotIndex, int subchannelIndex, uint8_t measurement, float *maxSampleRate) {
+    GenericModule *module = getGenericModule(slotIndex);
     if (!module || !module->assets) {
         return -1;
     }
-    int fieldIndex = module->findDibField(name);
+    int fieldIndex = module->findMeasurementField(subchannelIndex, measurement);
     FieldStream *stream = fieldIndex != -1 ? module->fieldStreams.findStream(fieldIndex) : nullptr;
     if (!stream) {
         return -1;
@@ -2328,17 +2210,8 @@ int findSampledField(int slotIndex, const char *name, float *maxSampleRate) {
     return fieldIndex;
 }
 
-int findChannelSampledField(int slotIndex, int subchannelIndex) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
-    if (!module) {
-        return -1;
-    }
-    int fieldIndex = module->findChannelValueField(subchannelIndex);
-    return fieldIndex != -1 && module->fieldStreams.findStream(fieldIndex) ? fieldIndex : -1;
-}
-
 float getMaxSampleRate(int slotIndex) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    GenericModule *module = getGenericModule(slotIndex);
     if (!module) {
         return 0;
     }
@@ -2353,7 +2226,7 @@ float getMaxSampleRate(int slotIndex) {
 }
 
 float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    GenericModule *module = getGenericModule(slotIndex);
     if (!module) {
         return 0;
     }
@@ -2361,7 +2234,7 @@ float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink,
 }
 
 float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    GenericModule *module = getGenericModule(slotIndex);
     if (!module) {
         return 0;
     }
@@ -2369,7 +2242,7 @@ float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period) {
 }
 
 void stopDlogFieldStream(int slotIndex, int fieldIndex) {
-    GenericModule *module = slotIndex >= 0 && slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+    GenericModule *module = getGenericModule(slotIndex);
     if (module) {
         module->fieldStreams.stopDlog(fieldIndex);
     }
@@ -2379,11 +2252,39 @@ bool isDibSyncIdle() {
     return g_dibSyncState == DIB_SYNC_IDLE && g_dibSyncGroupDepth == 0;
 }
 
+bool waitDibSync(const bool *slots, uint32_t timeoutMs) {
+    uint32_t requestSeqs[NUM_SLOTS];
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        GenericModule *module = getGenericModule(slotIndex);
+        requestSeqs[slotIndex] = module ? module->dibSyncRequestSeq.load() : 0;
+    }
+
+    uint32_t startTime = millis();
+    while (true) {
+        bool done = true;
+        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+            GenericModule *module = getGenericModule(slotIndex);
+            if (module && slots[slotIndex] && (int32_t)(module->dibSyncDoneSeq - requestSeqs[slotIndex]) < 0) {
+                done = false;
+            }
+        }
+        if (done) {
+            return true;
+        }
+        if (millis() - startTime >= timeoutMs) {
+            return false;
+        }
+#if !defined(EEZ_PLATFORM_STM32)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+#endif
+    }
+}
+
 void requestDibSync(const bool *slots) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         GenericModule *module = getGenericModule(slotIndex);
         if (module && slots[slotIndex]) {
-            module->dibSyncRequested = true;
+            module->dibSyncRequestSeq++;
         }
     }
 }

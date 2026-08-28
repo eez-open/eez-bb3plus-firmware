@@ -25,6 +25,8 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/mqtt.h>
+#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/system.h>
 
 #include <bb3/psu/psu.h>
@@ -192,6 +194,18 @@ bool match(const char **pTopic, const char *pattern) {
     return true;
 }
 
+// VOLTage or CURRent of the power channel, sent by the module thread (this
+// can be the PSU thread)
+static void setChannelValue(int powerChannelIndex, const char *header, float value) {
+    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+    auto module = dib_generic::getGenericModule(channelAddress.slotIndex);
+    if (module) {
+        module->client.post([channelAddress, header, value] {
+            dib_generic::ScpiClient(channelAddress).command(header, { value });
+        });
+    }
+}
+
 void onIncomingPublish(const char *topic, const char *payload) {
     const char *p = topic;
     
@@ -249,62 +263,13 @@ void onIncomingPublish(const char *topic, const char *payload) {
                 if (endptr > payload) {
                     power_channels::outputEnable(powerChannelIndex, oe != 0);
                 }
-            } else if (strcmp(p, "u") == 0) {
-                if (power_channels::getTriggerMode(powerChannelIndex, 0) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
+            } else if (strcmp(p, "u") == 0 || strcmp(p, "i") == 0) {
+                float value = (float)strtof(payload, &endptr);
+                if (endptr == payload || isNaN(value)) {
                     return;
                 }
-
-                float voltage = (float)strtof(payload, &endptr);
-
-                if (endptr == payload) {
-                    return;
-                }
-
-                if (isNaN(voltage)) {
-                    return;
-                }
-
-                if (voltage < power_channels::getUMin(powerChannelIndex)) {
-                    return;
-                }
-
-                if (voltage > power_channels::get(powerChannelIndex, power_channels::SETTING_U_LIMIT)) {
-                    return;
-                }
-
-                if (voltage * power_channels::get(powerChannelIndex, power_channels::SETTING_I_SET) > power_channels::get(powerChannelIndex, power_channels::SETTING_P_LIMIT)) {
-                    return;
-                }
-
-                power_channels::set(powerChannelIndex, power_channels::SETTING_U_SET, voltage);
-            } else if (strcmp(p, "i") == 0) {
-                if (power_channels::getTriggerMode(powerChannelIndex, 1) != TRIGGER_MODE_FIXED && !trigger::isIdle()) {
-                    return;
-                }
-
-                float current = (float)strtof(payload, &endptr);
-
-                if (endptr == payload) {
-                    return;
-                }
-
-                if (isNaN(current)) {
-                    return;
-                }
-
-                if (current < power_channels::getIMin(powerChannelIndex)) {
-                    return;
-                }
-
-                if (current > power_channels::get(powerChannelIndex, power_channels::SETTING_I_LIMIT)) {
-                    return;
-                }
-
-                if (power_channels::get(powerChannelIndex, power_channels::SETTING_U_SET) * current > power_channels::get(powerChannelIndex, power_channels::SETTING_P_LIMIT)) {
-                    return;
-                }
-
-                power_channels::set(powerChannelIndex, power_channels::SETTING_I_SET, current);
+                // the module checks the value (limits, trigger mode)
+                setChannelValue(powerChannelIndex, strcmp(p, "u") == 0 ? "VOLT" : "CURR", value);
             }
         }
     }
@@ -732,21 +697,21 @@ void tick() {
             } else {
                 if (g_lastValueIndex == 1) {
                     if (oe && (tickCount - g_channelStates[powerChannelIndex].uMonTick) >= period) {
-                        float uMon = power_channels::getUMonLast(powerChannelIndex);
+                        float uMon = power_channels::getUMon(powerChannelIndex);
                         if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_MON, uMon, true)) {
                             g_channelStates[powerChannelIndex].uMonTick = tickCount;
                         }
                     }
                 } else if (g_lastValueIndex == 2) {
                     if (oe && (tickCount - g_channelStates[powerChannelIndex].iMonTick) >= period) {
-                        float iMon = power_channels::getIMonLast(powerChannelIndex);
+                        float iMon = power_channels::getIMon(powerChannelIndex);
                         if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_MON, iMon, true)) {
                             g_channelStates[powerChannelIndex].iMonTick = tickCount;
                         }
                     }
                 } else if (g_lastValueIndex == 3) {
                     if ((tickCount - g_channelStates[powerChannelIndex].uSetTick) >= period) {
-                        float uSet = power_channels::get(powerChannelIndex, power_channels::SETTING_U_SET);
+                        float uSet = power_channels::getUSet(powerChannelIndex);
                         if (isNaN(g_channelStates[powerChannelIndex].uSet) || uSet != g_channelStates[powerChannelIndex].uSet) {
                             if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_SET, uSet, true)) {
                                 g_channelStates[powerChannelIndex].uSet = uSet;
@@ -756,7 +721,7 @@ void tick() {
                     }
                 } else if (g_lastValueIndex == 4) {
                     if ((tickCount - g_channelStates[powerChannelIndex].iSetTick) >= period) {
-                        float iSet = power_channels::get(powerChannelIndex, power_channels::SETTING_I_SET);
+                        float iSet = power_channels::getISet(powerChannelIndex);
                         if (isNaN(g_channelStates[powerChannelIndex].iSet) || iSet != g_channelStates[powerChannelIndex].iSet) {
                             if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_SET, iSet, true)) {
                                 g_channelStates[powerChannelIndex].iSet = iSet;

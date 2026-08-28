@@ -63,13 +63,14 @@ using namespace scpi;
 namespace psu {
 namespace dlog_record {
 
-// Values of the power channels are from the module state, of the other
-// channels from the module channel values (BB3P_FIELD_TAG_CHANNEL_VALUE).
+// The values of the columns that are not from the field sample streams: of
+// the power channels as BB3+ last read them from the module, of the other
+// channels from the module (GenericModule::getMeasuredVoltage, ...).
 
 static float getUValue(ChannelAddress channelAddress) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
-        return power_channels::getUMonLast(powerChannelIndex);
+        return power_channels::getUMon(powerChannelIndex);
     }
     float value = 0;
     channel_dispatcher::getMeasuredVoltage(channelAddress, value, nullptr);
@@ -79,7 +80,7 @@ static float getUValue(ChannelAddress channelAddress) {
 static float getIValue(ChannelAddress channelAddress) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
-        return power_channels::getIMonLast(powerChannelIndex);
+        return power_channels::getIMon(powerChannelIndex);
     }
     float value = 0;
     channel_dispatcher::getMeasuredCurrent(channelAddress, value, nullptr);
@@ -701,8 +702,9 @@ static int findStream(int slotIndex, int fieldIndex) {
     return g_numStreams++;
 }
 
-static int findStream(int slotIndex, const char *fieldName) {
-    return findStream(slotIndex, dib_generic::findSampledField(slotIndex, fieldName));
+// the stream of the measurement (BB3P_MEASUREMENT_...) of the channel
+static int findStream(const dlog_view::DlogItem &dlogItem, uint8_t measurement) {
+    return findStream(dlogItem.slotIndex, dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, measurement));
 }
 
 // The rows are the samples of the reference stream (g_streams[0]) or their
@@ -762,14 +764,10 @@ static bool initStreams(dlog_view::Parameters &parameters) {
 
         if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})) {
             // the value of an analog input or the pins of a digital input
-            int fieldIndex = dib_generic::findChannelSampledField(dlogItem.slotIndex, dlogItem.subchannelIndex);
-            if (fieldIndex == -1) {
-                continue;
-            }
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-                g_columnStream[i] = findStream(dlogItem.slotIndex, fieldIndex);
+                g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_ANALOG);
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
-                g_columnStream[i] = findStream(dlogItem.slotIndex, fieldIndex);
+                g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_DIGITAL);
                 if (g_columnStream[i] != -1) {
                     g_columnBit[i] = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
                     g_streams[g_columnStream[i]].bits = true;
@@ -782,18 +780,22 @@ static bool initStreams(dlog_view::Parameters &parameters) {
             continue;
         }
 
-        // both or none of the module
-        if (dib_generic::findSampledField(dlogItem.slotIndex, "ch_u_mon") == -1 || dib_generic::findSampledField(dlogItem.slotIndex, "ch_i_mon") == -1) {
+        // both or none of the channel
+        if (
+            dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, BB3P_MEASUREMENT_VOLTAGE) == -1 ||
+            dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, BB3P_MEASUREMENT_CURRENT) == -1
+        ) {
             continue;
         }
 
         if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-            g_columnStream[i] = findStream(dlogItem.slotIndex, "ch_u_mon");
+            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
         } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-            g_columnStream[i] = findStream(dlogItem.slotIndex, "ch_i_mon");
+            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
         } else {
-            g_columnStream[i] = findStream(dlogItem.slotIndex, "ch_u_mon");
-            g_columnStream2[i] = findStream(dlogItem.slotIndex, "ch_i_mon");
+            // P = U * I
+            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
+            g_columnStream2[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
             if (g_columnStream2[i] == -1) {
                 g_columnStream[i] = -1;
             }

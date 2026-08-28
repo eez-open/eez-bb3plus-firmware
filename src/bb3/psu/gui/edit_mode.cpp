@@ -131,9 +131,7 @@ bool setValue(float floatValue) {
         dataId = g_focusDataId;
     }
 
-	if (isChannelData(widgetCursor, dataId)) {
-        floatValue = power_channels::roundValue(widgetCursor.cursor, getUnit(), floatValue);
-    }
+    // the module rounds the values of its channels
 
     Value value = MakeValue(floatValue, getUnit());
     Value result = set(widgetCursor, dataId, value);

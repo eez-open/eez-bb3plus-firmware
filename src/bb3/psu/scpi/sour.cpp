@@ -18,6 +18,8 @@
 
 #include <eez/conf-internal.h>
 
+#include <float.h>
+
 #include <bb3/psu/psu.h>
 
 #include <bb3/psu/channel_dispatcher.h>
@@ -28,6 +30,7 @@
 #include <bb3/psu/trigger.h>
 
 #include <bb3/function_generator.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 
 using namespace eez::function_generator;
 
@@ -67,6 +70,14 @@ scpi_result_t get_source_value(scpi_t *context, Unit unit, float value, float mi
 
 
 ////////////////////////////////////////////////////////////////////////////////
+
+// the limit of the power channel from the module (VOLTage:LIMit?, CURRent:LIMit?
+// or POWer:LIMit?), no limit if it can't be read
+static float getLimit(int iChannel, const char *header) {
+    float value = FLT_MAX;
+    dib_generic::ScpiClient(power_channels::getChannelAddress(iChannel)).queryNumber(header, value);
+    return value;
+}
 
 scpi_result_t scpi_cmd_sourceListCount(scpi_t *context) {
     ChannelAddress channelAddress;
@@ -137,7 +148,10 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
     uint16_t listLength = 0;
 
     uint16_t voltageListLength;
-    float *voltageList = list::getCurrentList(iChannel, &voltageListLength);
+    float *voltageList = list::getVoltageList(iChannel, &voltageListLength);
+
+    float iLimit = getLimit(iChannel, "CURR:LIM?");
+    float pLimit = getLimit(iChannel, "POW:LIM?");
 
     for (int i = 0;; ++i) {
         scpi_number_t param;
@@ -157,13 +171,13 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (current > power_channels::get(iChannel, power_channels::SETTING_I_LIMIT)) {
+        if (current > iLimit) {
             SCPI_ErrorPush(context, SCPI_ERROR_CURRENT_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         if (voltageListLength > 0) {
-            if (voltageList[i % voltageListLength] * current > power_channels::get(iChannel, power_channels::SETTING_P_LIMIT)) {
+            if (voltageList[i % voltageListLength] * current > pLimit) {
                 SCPI_ErrorPush(context, SCPI_ERROR_POWER_LIMIT_EXCEEDED);
                 return SCPI_RES_ERR;
             }
@@ -274,6 +288,9 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
     uint16_t currentListLength;
     float *currentList = list::getCurrentList(iChannel, &currentListLength);
 
+    float uLimit = getLimit(iChannel, "VOLT:LIM?");
+    float pLimit = getLimit(iChannel, "POW:LIM?");
+
     for (int i = 0;; ++i) {
         scpi_number_t param;
         if (!SCPI_ParamNumber(context, 0, &param, false)) {
@@ -292,13 +309,13 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (voltage > power_channels::get(iChannel, power_channels::SETTING_U_LIMIT)) {
+        if (voltage > uLimit) {
             SCPI_ErrorPush(context, SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED);
             return SCPI_RES_ERR;
         }
 
         if (currentListLength > 0) {
-            if (voltage * currentList[i % currentListLength] > power_channels::get(iChannel, power_channels::SETTING_P_LIMIT)) {
+            if (voltage * currentList[i % currentListLength] > pLimit) {
                 SCPI_ErrorPush(context, SCPI_ERROR_POWER_LIMIT_EXCEEDED);
                 return SCPI_RES_ERR;
             }

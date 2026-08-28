@@ -383,10 +383,6 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
     reportTransmitResult(ok);
 }
 
-bool DibComm::isPowerChannelFieldTag(uint16_t tag) {
-    return tag >= BB3P_FIELD_TAG_POWER_STATE && tag <= BB3P_FIELD_TAG_POWER_EVENT;
-}
-
 // Received frame contains fields (tag, length, data) until
 // BB3P_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
 // frame.
@@ -419,16 +415,7 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             logRxField(tag, rxFrame + pos, length);
         }
 
-        if (isPowerChannelFieldTag(tag)) {
-            // channel index (u8) is before the field value
-            if (length >= sizeof(uint8_t)) {
-                uint8_t channelIndex = rxFrame[pos];
-                DibChannel *channel = module->findChannel(channelIndex);
-                if (channel && channel->channelType == DIB_CHANNEL_TYPE_POWER) {
-                    channel->onFieldReceived(tag, rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
-                }
-            }
-        } else if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
+        if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
             onFieldSamplesReceived(rxFrame + pos, length);
         } else if (tag == BB3P_FIELD_TAG_FIELD_SYNC) {
             module->fieldStreams.onSyncReceived(rxFrame + pos, length);
@@ -444,29 +431,8 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
         } else if (tag == BB3P_FIELD_TAG_SCPI_RESPONSE) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS) {
-            if (length == sizeof(uint8_t)) {
-                module->triggerModuleFlags = rxFrame[pos];
-            }
-        } else if (tag == BB3P_FIELD_TAG_CHANNEL_VALUE) {
-            // channel index (u8) is before the field value
-            if (length >= sizeof(uint8_t)) {
-                module->onChannelValueReceived(rxFrame[pos], rxFrame + pos + sizeof(uint8_t), length - sizeof(uint8_t));
-            }
         } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_REQUEST) {
-            module->dibSyncRequested = true;
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_FINISHED) {
-            uint32_t execution;
-            if (length == sizeof(execution)) {
-                memcpy(&execution, rxFrame + pos, sizeof(execution));
-                module->triggerFinishedExecution = execution;
-            }
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_ERROR) {
-            int16_t error;
-            if (length == sizeof(error)) {
-                memcpy(&error, rxFrame + pos, sizeof(error));
-                module->triggerError = error;
-            }
+            module->dibSyncRequestSeq++;
         } else if (tag >= BB3P_CUSTOM_FIELD_TAG_START) {
             module->onCustomFieldReceived(tag, rxFrame + pos, length);
         }
@@ -652,25 +618,12 @@ static const char *getFieldTagName(uint16_t tag) {
     case BB3P_FIELD_TAG_DIB_SYNC_ACK: return "DIB_SYNC_ACK";
     case BB3P_FIELD_TAG_SCPI_REQUEST: return "SCPI_REQUEST";
     case BB3P_FIELD_TAG_SCPI_RESPONSE: return "SCPI_RESPONSE";
-    case BB3P_FIELD_TAG_TRIGGER_STATE: return "TRIGGER_STATE";
-    case BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS: return "TRIGGER_MODULE_FLAGS";
-    case BB3P_FIELD_TAG_DATETIME: return "DATETIME";
-    case BB3P_FIELD_TAG_TRIGGER_EXECUTION: return "TRIGGER_EXECUTION";
-    case BB3P_FIELD_TAG_TRIGGER_FINISHED: return "TRIGGER_FINISHED";
-    case BB3P_FIELD_TAG_TRIGGER_ERROR: return "TRIGGER_ERROR";
-    case BB3P_FIELD_TAG_RESET: return "RESET";
     case BB3P_FIELD_TAG_DIB_SYNC_REQUEST: return "DIB_SYNC_REQUEST";
     case BB3P_FIELD_TAG_INHIBIT: return "INHIBIT";
     case BB3P_FIELD_TAG_ALL_OUTPUTS_OFF: return "ALL_OUTPUTS_OFF";
     case BB3P_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
     case BB3P_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
     case BB3P_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
-    case BB3P_FIELD_TAG_POWER_STATE: return "POWER_STATE";
-    case BB3P_FIELD_TAG_POWER_CHANNEL_INDEX: return "POWER_CHANNEL_INDEX";
-    case BB3P_FIELD_TAG_POWER_LIST_REQUEST: return "POWER_LIST_REQUEST";
-    case BB3P_FIELD_TAG_POWER_LIST_POINTS: return "POWER_LIST_POINTS";
-    case BB3P_FIELD_TAG_POWER_EVENT: return "POWER_EVENT";
-    case BB3P_FIELD_TAG_CHANNEL_VALUE: return "CHANNEL_VALUE";
     case BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE: return "DIAG_ADC_SPS_RATE";
     case BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE: return "DIAG_SPI_TRANSFER_RATE";
     }
@@ -762,15 +715,9 @@ void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *v
     } else if (!customField && valueLength == sizeof(uint8_t)) {
         record.num("value", value[0]);
     } else if (!customField && valueLength == sizeof(uint16_t)) {
-        if (tag == BB3P_FIELD_TAG_TRIGGER_ERROR) {
-            int16_t int16Value;
-            memcpy(&int16Value, value, sizeof(int16_t));
-            record.num("value", int16Value);
-        } else {
-            uint16_t uint16Value;
-            memcpy(&uint16Value, value, sizeof(uint16_t));
-            record.num("value", uint16Value);
-        }
+        uint16_t uint16Value;
+        memcpy(&uint16Value, value, sizeof(uint16_t));
+        record.num("value", uint16Value);
     } else if (!customField && valueLength == sizeof(uint32_t)) {
         uint32_t uint32Value;
         memcpy(&uint32Value, value, sizeof(uint32_t));
@@ -787,16 +734,11 @@ void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *v
 void DibComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     // streamed data (in every frame), they are only in the frames
     // (LEVEL_DIB_FRAMES)
-    if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES || tag == BB3P_FIELD_TAG_POWER_STATE) {
+    if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
         return;
     }
 
     int channelIndex = -1;
-    if ((isPowerChannelFieldTag(tag) || tag == BB3P_FIELD_TAG_CHANNEL_VALUE) && valueLength >= sizeof(uint8_t)) {
-        channelIndex = value[0];
-        value += sizeof(uint8_t);
-        valueLength -= sizeof(uint8_t);
-    }
 
     // fields without value are events, always logged
     if (valueLength > 0) {

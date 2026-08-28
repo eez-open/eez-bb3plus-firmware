@@ -119,6 +119,7 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_ERROR(SLOT1_FIRMWARE_MISMATCH, 160, "Firmware mismatch on module 1")                     \
 	EVENT_ERROR(SLOT2_FIRMWARE_MISMATCH, 161, "Firmware mismatch on module 2")                     \
 	EVENT_ERROR(SLOT3_FIRMWARE_MISMATCH, 162, "Firmware mismatch on module 3")                     \
+    EVENT_ERROR(MODULE, 170, "%s")                                                                 \
     EVENT_WARNING(CH_CALIBRATION_DISABLED, 0, "Ch%d calibration disabled")                         \
     EVENT_WARNING(ETHERNET_NOT_CONNECTED, 20, "Ethernet not connected")                            \
     EVENT_WARNING(AUTO_RECALL_VALUES_MISMATCH, 21, "Auto-recall values mismatch")                  \
@@ -127,6 +128,7 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_WARNING(FILE_DOWNLOAD_ABORTED, 24, "File download aborted")                              \
     EVENT_WARNING(AUTO_RECALL_MODULE_MISMATCH, 25, "Auto-recall module mismatch")                  \
     EVENT_WARNING(DLOG_SAMPLES_LOST, 26, "DLOG samples lost")                                      \
+    EVENT_WARNING(MODULE, 27, "%s")                                                                \
     EVENT_INFO(WELCOME, 0, "Welcome!")                                                             \
     EVENT_INFO(POWER_UP, 1, "Power up")                                                            \
     EVENT_INFO(POWER_DOWN, 2, "Power down")                                                        \
@@ -191,6 +193,7 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_INFO(NTP_REFRESH_SUCCEEDED, 133, "NTP refresh succeeded")                                \
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_ON, 134, "Output protection measure ON")                  \
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_OFF, 135, "Output protection measure OFF")                \
+    EVENT_INFO(MODULE, 136, "%s")                                                                  \
 
 #define EVENT_ERROR_START_ID 10000
 #define EVENT_WARNING_START_ID 12000
@@ -224,6 +227,9 @@ void setFilter(int filter);
 
 void pushEvent(int16_t eventId, int powerChannelIndex = -1);
 void pushChannelEvent(int16_t eventId, int powerChannelIndex);
+// Event of a DIB module (SYSTem:EVENt?) with its text, the type is
+// EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO.
+void pushModuleEvent(int eventType, const char *text);
 
 void markAsRead();
 void moveToTop();

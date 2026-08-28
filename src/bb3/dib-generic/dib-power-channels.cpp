@@ -22,11 +22,15 @@
 #include <eez/conf-internal.h>
 #include <eez/core/util.h>
 
+#include <scpi/scpi.h>
+
+#include <bb3/tasks.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/power_channels.h>
 
 #include "dib-generic.h"
 #include "dib-channel.h"
+#include "dib-scpi-client.h"
 
 namespace eez {
 namespace psu {
@@ -39,22 +43,23 @@ namespace power_channels {
 
 using namespace dib_generic;
 
-static ModulePowerChannel *g_powerChannels[CH_MAX];
+static DibChannel *g_powerChannels[CH_MAX];
 
 } // namespace power_channels
 } // namespace psu
 
 namespace dib_generic {
 
-int addPowerChannel(ModulePowerChannel *powerChannel) {
+int addPowerChannel(DibChannel *powerChannel) {
     if (psu::CH_NUM >= CH_MAX) {
         return -1;
     }
+    powerChannel->powerChannelIndex = psu::CH_NUM;
     psu::power_channels::g_powerChannels[psu::CH_NUM] = powerChannel;
     return psu::CH_NUM++;
 }
 
-ModulePowerChannel *getPowerChannel(int powerChannelIndex) {
+DibChannel *getPowerChannel(int powerChannelIndex) {
     if (powerChannelIndex < 0 || powerChannelIndex >= psu::CH_NUM) {
         return nullptr;
     }
@@ -66,12 +71,8 @@ ModulePowerChannel *getPowerChannel(int powerChannelIndex) {
 namespace psu {
 namespace power_channels {
 
-static ModulePowerChannel *get(int powerChannelIndex) {
+static DibChannel *get(int powerChannelIndex) {
     return getPowerChannel(powerChannelIndex);
-}
-
-static GenericModule *getModule(ModulePowerChannel *powerChannel) {
-    return (GenericModule *)g_slots[powerChannel->channelAddress.slotIndex];
 }
 
 int getPowerChannelIndex(ChannelAddress channelAddress) {
@@ -111,132 +112,65 @@ bool isOk(int powerChannelIndex) {
     if (!powerChannel) {
         return false;
     }
-    GenericModule *module = getModule(powerChannel);
-    return module->enabled && module->assets && !module->comm.slotInError && module->getTestResult() == TEST_OK && powerChannel->stateReceived;
-}
-
-static uint32_t getStateFlags(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel && powerChannel->stateReceived ? powerChannel->state.flags : 0;
+    GenericModule *module = getGenericModule(powerChannel->channelAddress.slotIndex);
+    return module && module->enabled && module->assets && !module->comm.slotInError &&
+        module->getTestResult() == TEST_OK && module->client.isConnected() && powerChannel->statusReceived;
 }
 
 bool isOutputEnabled(int powerChannelIndex) {
-    return (getStateFlags(powerChannelIndex) & BB3P_POWER_STATE_OUTPUT_ENABLED) != 0;
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && powerChannel->isOutputEnabled();
 }
 
 bool isCvMode(int powerChannelIndex) {
-    return (getStateFlags(powerChannelIndex) & BB3P_POWER_STATE_CV) != 0;
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && (powerChannel->operCondition & BB3P_OPER_CV);
 }
 
 bool isCcMode(int powerChannelIndex) {
-    return (getStateFlags(powerChannelIndex) & BB3P_POWER_STATE_CC) != 0;
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && (powerChannel->operCondition & BB3P_OPER_CC);
 }
 
 bool isTripped(int powerChannelIndex) {
-    return (getStateFlags(powerChannelIndex) & (BB3P_POWER_STATE_OVP_TRIPPED | BB3P_POWER_STATE_OCP_TRIPPED | BB3P_POWER_STATE_OPP_TRIPPED)) != 0;
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && powerChannel->isTripped();
+}
+
+bool isFault(int powerChannelIndex) {
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && (powerChannel->quesCondition & BB3P_QUES_FAULT);
 }
 
 bool isCalibrated(int powerChannelIndex) {
-    uint32_t flags = getStateFlags(powerChannelIndex);
-    return (flags & BB3P_POWER_STATE_U_CAL_EXISTS) && (flags & BB3P_POWER_STATE_I_CAL_EXISTS);
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel && powerChannel->calibrated;
 }
 
-#define STATE_VALUE(name) \
+#define CHANNEL_VALUE(name, defaultValue) \
     auto powerChannel = get(powerChannelIndex); \
-    return powerChannel && powerChannel->stateReceived ? powerChannel->state.name : 0
+    return powerChannel ? powerChannel->name : defaultValue
 
-float getUSet(int powerChannelIndex) { STATE_VALUE(u_set); }
-float getISet(int powerChannelIndex) { STATE_VALUE(i_set); }
-float getUMon(int powerChannelIndex) { STATE_VALUE(u_mon); }
-float getIMon(int powerChannelIndex) { STATE_VALUE(i_mon); }
-float getUMonLast(int powerChannelIndex) { STATE_VALUE(u_mon_last); }
-float getIMonLast(int powerChannelIndex) { STATE_VALUE(i_mon_last); }
+float getUSet(int powerChannelIndex) { CHANNEL_VALUE(uSet, 0); }
+float getISet(int powerChannelIndex) { CHANNEL_VALUE(iSet, 0); }
+float getUMon(int powerChannelIndex) { CHANNEL_VALUE(uMon, 0); }
+float getIMon(int powerChannelIndex) { CHANNEL_VALUE(iMon, 0); }
+float getTemperature(int powerChannelIndex) { CHANNEL_VALUE(temperature, NAN); }
 
-float getTemperature(int powerChannelIndex) {
-    if (!(getStateFlags(powerChannelIndex) & BB3P_POWER_STATE_TEMPERATURE_VALID)) {
-        return NAN;
-    }
-    return get(powerChannelIndex)->state.temperature;
-}
-
-#define METADATA_VALUE(name) \
-    auto powerChannel = get(powerChannelIndex); \
-    return powerChannel ? powerChannel->metadata->name : 0
-
-float getUMin(int powerChannelIndex) { METADATA_VALUE(U_MIN); }
-float getUMax(int powerChannelIndex) { METADATA_VALUE(U_MAX); }
-float getIMin(int powerChannelIndex) { METADATA_VALUE(I_MIN); }
-float getIMax(int powerChannelIndex) { METADATA_VALUE(I_MAX); }
-float getPMax(int powerChannelIndex) { METADATA_VALUE(PTOT); }
-uint32_t getFeatures(int powerChannelIndex) { METADATA_VALUE(FEATURES); }
+float getUMin(int powerChannelIndex) { CHANNEL_VALUE(uMin, 0); }
+float getUMax(int powerChannelIndex) { CHANNEL_VALUE(uMax, 0); }
+float getIMin(int powerChannelIndex) { CHANNEL_VALUE(iMin, 0); }
+float getIMax(int powerChannelIndex) { CHANNEL_VALUE(iMax, 0); }
+float getPMax(int powerChannelIndex) { CHANNEL_VALUE(pMax, 0); }
 
 float getURampDurationMin(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? MAX(powerChannel->metadata->U_RAMP_DURATION_MIN_VALUE, RAMP_DURATION_MIN_VALUE) : RAMP_DURATION_MIN_VALUE;
-}
-
-float roundValue(int powerChannelIndex, Unit unit, float value) {
-    auto powerChannel = get(powerChannelIndex);
-    if (!powerChannel) {
-        return value;
-    }
-
-    float precision;
-    if (unit == UNIT_VOLT) {
-        precision = powerChannel->metadata->U_RESOLUTION;
-    } else if (unit == UNIT_AMPER) {
-        // the low current range resolution below its max. current
-        if (powerChannel->metadata->I_LOW_RANGE_MAX > 0 && fabsf(value) <= powerChannel->metadata->I_LOW_RANGE_MAX && powerChannel->metadata->I_LOW_RESOLUTION > 0) {
-            precision = powerChannel->metadata->I_LOW_RESOLUTION;
-        } else {
-            precision = powerChannel->metadata->I_RESOLUTION;
-        }
-    } else if (unit == UNIT_WATT) {
-        precision = powerChannel->metadata->P_RESOLUTION;
-    } else if (unit == UNIT_SECOND) {
-        precision = 0.001f;
-    } else {
-        return value;
-    }
-
-    return precision > 0 ? roundPrec(value, precision) : value;
-}
-
-float get(int powerChannelIndex, Setting setting) {
-    auto powerChannel = get(powerChannelIndex);
-    if (!powerChannel) {
-        return 0;
-    }
-    int fieldIndex = powerChannel->getSettingFieldIndex(setting);
-    if (fieldIndex == -1) {
-        return 0;
-    }
-    return getModule(powerChannel)->getDibField(fieldIndex).toFloat();
-}
-
-void set(int powerChannelIndex, Setting setting, float value) {
-    auto powerChannel = get(powerChannelIndex);
-    if (!powerChannel) {
-        return;
-    }
-    int fieldIndex = powerChannel->getSettingFieldIndex(setting);
-    if (fieldIndex == -1) {
-        return;
-    }
-    getModule(powerChannel)->setDibField(fieldIndex, Value(value, VALUE_TYPE_FLOAT));
-}
-
-TriggerMode getTriggerMode(int powerChannelIndex, int resourceIndex) {
-    return (TriggerMode)(int)get(powerChannelIndex, resourceIndex == 0 ? SETTING_U_TRIGGER_MODE : SETTING_I_TRIGGER_MODE);
-}
-
-void setTriggerMode(int powerChannelIndex, int resourceIndex, TriggerMode triggerMode) {
-    set(powerChannelIndex, resourceIndex == 0 ? SETTING_U_TRIGGER_MODE : SETTING_I_TRIGGER_MODE, (float)triggerMode);
+    return powerChannel ? MAX(powerChannel->uRampDurationMin, RAMP_DURATION_MIN_VALUE) : RAMP_DURATION_MIN_VALUE;
 }
 
 const char *getLabel(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? powerChannel->label : "";
+    return powerChannel ? powerChannel->powerLabel : "";
 }
 
 const char *getDefaultLabel(int powerChannelIndex) {
@@ -264,8 +198,8 @@ void setLabel(int powerChannelIndex, const char *label, int length) {
     if (length > (int)CHANNEL_LABEL_MAX_LENGTH) {
         length = CHANNEL_LABEL_MAX_LENGTH;
     }
-    memcpy(powerChannel->label, label, length);
-    powerChannel->label[length] = 0;
+    memcpy(powerChannel->powerLabel, label, length);
+    powerChannel->powerLabel[length] = 0;
 }
 
 uint8_t getColor(int powerChannelIndex) {
@@ -280,8 +214,23 @@ void setColor(int powerChannelIndex, uint8_t color) {
     }
 }
 
-void outputEnable(int powerChannelIndex, bool enable) {
-    set(powerChannelIndex, SETTING_OUTPUT_ENABLE, enable ? 1.0f : 0.0f);
+int outputEnable(int powerChannelIndex, bool enable) {
+    auto powerChannel = get(powerChannelIndex);
+    if (!powerChannel) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+
+    ChannelAddress channelAddress = powerChannel->channelAddress;
+    if (isPsuThread()) {
+        GenericModule *module = getGenericModule(channelAddress.slotIndex);
+        if (module) {
+            module->client.post([channelAddress, enable] {
+                ScpiClient(channelAddress).command("OUTP", { enable });
+            });
+        }
+        return 0;
+    }
+    return ScpiClient(channelAddress).command("OUTP", { enable });
 }
 
 } // namespace power_channels

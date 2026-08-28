@@ -33,6 +33,8 @@
 
 #include <bb3/psu/gui/psu.h>
 
+#include <bb3/dib-generic/dib-scpi-client.h>
+
 #include <eez/fs/fs.h>
 
 #define CONF_SAVE_LIST_TIMEOUT_MS 2000
@@ -152,38 +154,30 @@ bool areVoltageAndCurrentListLengthsEquivalent(int i) {
                                     g_channelsLists[i].currentListLength);
 }
 
+// The steps against the limits of the channel (VOLTage:LIMit?, CURRent:LIMit?
+// and POWer:LIMit? of the module), the module rounds the values.
 int checkLimits(int iChannel) {
-    float uLimit = power_channels::get(iChannel, power_channels::SETTING_U_LIMIT);
-    float iLimit = power_channels::get(iChannel, power_channels::SETTING_I_LIMIT);
-    float pLimit = power_channels::get(iChannel, power_channels::SETTING_P_LIMIT);
+    dib_generic::ScpiClient scpi(power_channels::getChannelAddress(iChannel));
+    float uLimit, iLimit, pLimit;
+    int err = scpi.queryNumber("VOLT:LIM?", uLimit);
+    if (!err) {
+        err = scpi.queryNumber("CURR:LIM?", iLimit);
+    }
+    if (!err) {
+        err = scpi.queryNumber("POW:LIM?", pLimit);
+    }
+    if (err) {
+        return err;
+    }
 
     uint16_t voltageListLength = g_channelsLists[iChannel].voltageListLength;
     uint16_t currentListLength = g_channelsLists[iChannel].currentListLength;
 
     for (int j = 0; j < voltageListLength || j < currentListLength; ++j) {
         float voltage = g_channelsLists[iChannel].voltageList[j % voltageListLength];
-
-        if (j < voltageListLength) {
-            float roundedValue = power_channels::roundValue(iChannel, UNIT_VOLT, voltage);
-            float diff = fabsf(roundedValue - voltage);
-            if (diff > 5E-6f) {
-                return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
-            }
-            voltage = roundedValue;
-        }
-
         float current = g_channelsLists[iChannel].currentList[j % currentListLength];
 
-        if (j < currentListLength) {
-            float roundedValue = power_channels::roundValue(iChannel, UNIT_AMPER, current);
-            float diff = fabsf(roundedValue - current);
-            if (diff > 5E-6f) {
-                return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
-            }
-            current = roundedValue;
-        }
-
-                if (voltage > uLimit) {
+        if (voltage > uLimit) {
             g_errorPowerChannelIndex = iChannel;
             return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         }

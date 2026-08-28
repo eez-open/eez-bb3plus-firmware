@@ -60,6 +60,7 @@ bool isInitiated();
 bool isTriggered();
 bool isActive();
 void abort();
+void abortInPsuThread();
 
 void tick();
 

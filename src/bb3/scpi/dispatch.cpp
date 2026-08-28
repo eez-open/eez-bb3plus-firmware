@@ -37,9 +37,11 @@
 #include <bb3/debug_log.h>
 #include <bb3/psu/psu.h>
 #include <bb3/psu/persist_conf.h>
+#include <bb3/psu/power_channels.h>
 #include <bb3/psu/scpi/psu.h>
 #include <bb3/psu/scpi/params.h>
 #include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
 
@@ -661,9 +663,16 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     return true;
 }
 
+// the power channel of the target (its errors are of CH1, see
+// dib_generic::toPowerChannelError), -1 if none
+int getTargetPowerChannelIndex(const Target &target) {
+    int subchannelIndex = target.localChannel != BB3P_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
+    return subchannelIndex != -1 ? psu::power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
+}
+
 // Pushes the module errors and writes the results. Returns false if there
 // was an error.
-bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const std::vector<uint8_t> &response) {
+bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, const std::vector<uint8_t> &response) {
     const ScpiCommandMetadata *meta = provider.meta;
 
     Reader r{ response.data(), response.data() + response.size() };
@@ -679,7 +688,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const s
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             return false;
         }
-        SCPI_ErrorPush(context, error);
+        SCPI_ErrorPush(context, (int16_t)dib_generic::toPowerChannelError(error, getTargetPowerChannelIndex(target)));
     }
 
     uint16_t numItems;
@@ -903,8 +912,13 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (!decodeResponse(context, provider, response)) {
+        if (!decodeResponse(context, provider, targets[i], response)) {
             ok = false;
+        }
+
+        // BB3+ refreshes what it keeps from the module
+        if (!(provider.meta->flags & dib_generic::SCPI_COMMAND_FLAG_QUERY)) {
+            dib_generic::onCommandForwarded(targets[i].slotIndex);
         }
     }
 

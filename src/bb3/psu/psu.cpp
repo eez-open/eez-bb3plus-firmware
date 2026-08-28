@@ -224,7 +224,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     }  else if (type == PSU_MESSAGE_TRIGGER_START_IMMEDIATELY) {
         trigger::startImmediatelyInPsuThread();
     } else if (type == PSU_MESSAGE_TRIGGER_ABORT) {
-        trigger::abort();
+        trigger::abortInPsuThread();
     } else if (type == PSU_MESSAGE_HARD_RESET) {
         restart();
     } else if (type == PSU_MESSAGE_SHUTDOWN) {
