@@ -245,8 +245,12 @@ bool hw_is_ovp_fault(void) {
     return false;
 }
 
-static float range_max(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
+static float range_dac_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / 100.0f : CH_I_DAC_FULL_SCALE;
+}
+
+static float range_mon_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / 100.0f : CH_I_MON_FULL_SCALE;
 }
 
 // position of the time in the ADC samples, the integer part is the number of
@@ -267,13 +271,13 @@ static void take_adc_samples(uint64_t time_us) {
         raw_write_seq = seq - RAW_RING_SIZE;
     }
 
-    int32_t i_raw = (int32_t)(hw.i_out / range_max(hw.current_range) * CH_MON_RAW_MAX);
-    int32_t u_raw = (int32_t)(hw.u_out / ch_params.U_MAX * CH_MON_RAW_MAX);
+    int32_t i_raw = (int32_t)(hw.i_out / range_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
+    int32_t u_raw = (int32_t)(hw.u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
     for (; raw_write_seq != seq; raw_write_seq++) {
         if (test_sine_hz > 0) {
             double t = ((double)rate_start_us + (double)(int32_t)(raw_write_seq - rate_start_seq) * 1e6 / adc_rate) / 1e6;
             double u = 10.0 + 5.0 * sin(2 * 3.141592653589793 * test_sine_hz * fmod(t, 1000.0 / test_sine_hz));
-            u_raw = (int32_t)(u / ch_params.U_MAX * CH_MON_RAW_MAX);
+            u_raw = (int32_t)(u / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
         }
         raw_ring[raw_write_seq % RAW_RING_SIZE][0] = u_raw;
         raw_ring[raw_write_seq % RAW_RING_SIZE][1] = i_raw;
@@ -409,8 +413,8 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 
 // Output of the power stage for the DAC values.
 static void update_output(void) {
-    float u_set = global_vars.u_dac * ch_params.U_MAX / DAC_MAX;
-    float i_set = global_vars.i_dac * range_max(hw.current_range) / DAC_MAX;
+    float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / DAC_MAX;
+    float i_set = global_vars.i_dac * range_dac_full_scale(hw.current_range) / DAC_MAX;
 
     hw.u_out = 0;
     hw.i_out = 0;

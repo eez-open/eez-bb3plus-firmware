@@ -32,13 +32,6 @@
 #define IOEXP_DIAG_INTERVAL 1000U
 #endif
 
-// ADC channel count: 4 clocks out all four ADS131A04 channels every frame
-// (fixed 6-word/18-byte frames); 2 enables only channels 1-2 (u_mon/i_mon,
-// the only ones actually consumed, see adc_capture_finish()) and switches the
-// ADC into dynamic-frame mode for shorter 3-word/9-byte frames - see
-// ADS131_Init(). Changing this requires a rebuild/reflash.
-#define ADC_NUM_CHANNELS 2
-
 // timeout for the blocking SPI3 transfers (IOEXP and DAC)
 #define SPI_TIMEOUT 10
 

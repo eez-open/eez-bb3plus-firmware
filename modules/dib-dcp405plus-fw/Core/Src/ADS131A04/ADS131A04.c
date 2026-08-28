@@ -47,10 +47,8 @@ static HAL_StatusTypeDef xfer_cmd(ADS131_Handle *h,
     return HAL_OK;
 }
 
-/* ---- Transfer a full h->frame_bytes frame -------------------------------- */
-/* Used after FIXED=1 is set (or, once enabled, in 2-channel dynamic-frame   */
-/* mode) and ADCs are enabled. h->frame_bytes must already reflect whatever  */
-/* frame size is in effect for the *next* frame - see ADS131_Init.          */
+/* ---- Transfer a full 6-word frame --------------------------------------- */
+/* Used after FIXED=1 is set.                                                */
 
 static HAL_StatusTypeDef xfer_frame(ADS131_Handle *h,
                                     uint16_t       cmd,
@@ -65,7 +63,7 @@ static HAL_StatusTypeDef xfer_frame(ADS131_Handle *h,
 
     cs_low(h);
     HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(h->hspi, tx, rx,
-                                                   h->frame_bytes, 100);
+                                                   ADS_FRAME_BYTES, 100);
     cs_high(h);
     return st;
 }
@@ -174,7 +172,7 @@ static HAL_StatusTypeDef osr_field_for_sps(ADS131_Sps sps, uint8_t *field)
 
 /* ================================================================== public */
 
-HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_channels)
+HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps)
 {
     HAL_StatusTypeDef st;
     uint16_t resp;
@@ -184,19 +182,6 @@ HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_chan
     st = osr_field_for_sps(sps, &osrField);
     if (st != HAL_OK)
         return st;
-
-    if (num_channels != 2 && num_channels != 4)
-        return HAL_ERROR;
-
-    /* Frames stay fixed-size (6 words, all 4 channel slots present) all the
-     * way through Step 8 below, regardless of num_channels - this keeps the
-     * SPI framing stable while ADC_ENA is being changed, avoiding the
-     * F_FRAME errors the datasheet warns dynamic-frame mode can produce when
-     * the enabled-channel count changes frame-to-frame. If num_channels == 2,
-     * Step 8b below switches to the shorter dynamic frame only after
-     * ADC_ENA already reflects the final 2-channel configuration. */
-    h->num_channels = 4;
-    h->frame_bytes  = ADS_FRAME_BYTES;
 
     /* CS idle high */
     cs_high(h);
@@ -286,33 +271,21 @@ HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_chan
     if (st != HAL_OK)
         return st;
 
-    /* ---- Step 8: Enable channels 1-2 (2ch mode) or all four (4ch mode) --- */
-    st = write_reg_verify(h, ADS_REG_ADC_ENA, num_channels == 4 ? 0x0F : 0x03, 1);
+    /* ---- Step 7b: Negative charge pump -----------------------------------
+     * A_SYS_CFG = 0xE0: VNCPEN (bit 7) set, the other bits at their reset
+     * values (HRM = 1, bit 5 = 1, external reference, COMP_TH = 0). Without
+     * it the readings with AINxN at AVSS (GND) are 60-70 mV low and wrong
+     * near zero. The pump runs only in wake-up mode with all channels enabled
+     * (ADC_ENA = 0Fh, Step 8). */
+    st = write_reg_verify(h, ADS_REG_A_SYS_CFG, 0xE0, 1);
     if (st != HAL_OK)
         return st;
 
-    /* ---- Step 8b: 2ch mode only - switch to dynamic-frame mode -----------
-     * Now that ADC_ENA has settled on exactly 2 enabled channels, clear
-     * D_SYS_CFG.FIXED so the chip's own dynamic frame-size logic (device
-     * words = 1 status + one per enabled ADC, CRC still off) takes over,
-     * shrinking every subsequent frame from 6 words/18 bytes to 3 words/9
-     * bytes. Same "takes effect immediately" pattern as Step 4's FIXED=1:
-     * the WREG itself still goes out in the current (6-word) frame, but the
-     * verify NULL right after must already use the new 3-word frame size. */
-    if (num_channels == 2) {
-        st = send_full(h, ADS_CMD_WREG(ADS_REG_D_SYS_CFG), 0x3C, NULL);
-        if (st != HAL_OK)
-            return st;
-
-        h->num_channels = 2;
-        h->frame_bytes  = (uint16_t)((1 + num_channels) * ADS_WORD_BYTES);
-
-        st = send_full(h, ADS_CMD_NULL, 0, &resp);
-        if (st != HAL_OK)
-            return st;
-        if ((resp & 0xFF) != 0x3C)
-            return HAL_ERROR;
-    }
+    /* ---- Step 8: Enable all four channels ---------------------------------
+     * ADC_ENA allows only 0000 or 1111, and the charge pump needs all four. */
+    st = write_reg_verify(h, ADS_REG_ADC_ENA, 0x0F, 1);
+    if (st != HAL_OK)
+        return st;
 
     /* ---- Step 9: Send WAKEUP to start conversions ------------------------ */
     st = send_full(h, ADS_CMD_WAKEUP, 0, NULL);
@@ -356,8 +329,7 @@ HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps)
     /* The registers are written in standby (see the "Initialization Set Up"
      * flow in the datasheet), the conversions restart cleanly at WAKEUP. The
      * datasheet's STANDBY description asks for ADC_ENA = 0 first, but that is
-     * only for the current consumption, and in dynamic-frame mode it would
-     * shrink the frame. */
+     * only for the current consumption. */
     st = send_full(h, ADS_CMD_STANDBY, 0, NULL);
     if (st != HAL_OK)
         return st;
@@ -396,18 +368,18 @@ HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f,
     if (st != HAL_OK)
         return st;
 
-    /* Transfer a full h->frame_bytes NULL frame to clock out data */
+    /* Transfer a full NULL frame to clock out data */
     uint8_t rx[ADS_FRAME_BYTES];
     st = xfer_frame(h, ADS_CMD_NULL, 0, rx);
     if (st != HAL_OK)
         return st;
 
-    ADS131_ParseFrame(h, rx, f);
+    ADS131_ParseFrame(rx, f);
 
     return HAL_OK;
 }
 
-void ADS131_ParseFrame(const ADS131_Handle *h, const uint8_t *rx, ADS131_Frame *f)
+void ADS131_ParseFrame(const uint8_t *rx, ADS131_Frame *f)
 {
     /* Parse status (upper 16 bits of word 0) */
     f->status = ((uint16_t)rx[0] << 8) | rx[1];
@@ -423,10 +395,6 @@ void ADS131_ParseFrame(const ADS131_Handle *h, const uint8_t *rx, ADS131_Frame *
     raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
     f->ch[1] = sign_extend_24(raw);
 
-    if (h->num_channels == 2) {
-        return;
-    }
-
     w = &rx[ADS_WORD_BYTES * (2 + 1)];
     raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
     f->ch[2] = sign_extend_24(raw);
@@ -439,7 +407,7 @@ void ADS131_ParseFrame(const ADS131_Handle *h, const uint8_t *rx, ADS131_Frame *
 HAL_StatusTypeDef ADS131_StartFrame(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf)
 {
     cs_low(h);
-    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(h->hspi, txZero, rxBuf, h->frame_bytes, 10);
+    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(h->hspi, txZero, rxBuf, ADS_FRAME_BYTES, 10);
 	cs_high(h);
     return st;
 }
@@ -448,7 +416,7 @@ HAL_StatusTypeDef ADS131_StartFrameDMA(ADS131_Handle *h, uint8_t *txZero, uint8_
 {
     cs_low(h);
 
-    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive_DMA(h->hspi, txZero, rxBuf, h->frame_bytes);
+    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive_DMA(h->hspi, txZero, rxBuf, ADS_FRAME_BYTES);
     if (st != HAL_OK)
         cs_high(h);
 

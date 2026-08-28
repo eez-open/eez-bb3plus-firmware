@@ -78,6 +78,16 @@ typedef struct {
 
 extern const ch_params_t ch_params;
 
+// Full scale of the DAC (set) and of the ADC (mon) values, both with the
+// 2.5 V reference, from the post-regulator: U 2.5 V * 124K / 7.5K, I_mon
+// 2.5 V / (0R010 * 36K / 750R), measured U_mon 41.37 V and I_mon 5.204 A, the
+// GND offsets (ch_params) apply to both. The low current range is 1/100 of
+// the high range (1R shunt).
+#define CH_U_DAC_FULL_SCALE 41.333f
+#define CH_I_DAC_FULL_SCALE 5.0f
+#define CH_U_MON_FULL_SCALE 41.333f
+#define CH_I_MON_FULL_SCALE 5.208f
+
 // BB3 CurrentRange
 #define CH_CURRENT_RANGE_HIGH 0
 #define CH_CURRENT_RANGE_LOW 1

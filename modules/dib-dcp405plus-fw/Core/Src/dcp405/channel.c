@@ -178,6 +178,14 @@ static float range_max(uint8_t range) {
     return range == CH_CURRENT_RANGE_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
 }
 
+static float range_dac_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / 100.0f : CH_I_DAC_FULL_SCALE;
+}
+
+static float range_mon_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / 100.0f : CH_I_MON_FULL_SCALE;
+}
+
 static float range_gnd_offset(uint8_t range) {
 #ifndef DCP405_SIMULATOR
     return range == CH_CURRENT_RANGE_LOW ? ch_params.CURRENT_GND_OFFSET / 100.0f : ch_params.CURRENT_GND_OFFSET;
@@ -293,14 +301,14 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
     const ch_cal_value_t *cal = NULL;
     if (resource == CH_RESOURCE_U) {
         *has_end = false;
-        *scale = ch_params.U_MAX / CH_MON_RAW_MAX;
+        *scale = CH_U_MON_FULL_SCALE / CH_MON_RAW_MAX;
         *offset = -voltage_gnd_offset();
         if (is_voltage_calibration_enabled()) {
             cal = &ch.cal_conf.values[CH_CAL_VALUE_U];
         }
     } else {
         uint8_t range = range_at(seq, end_seq, has_end);
-        *scale = range_max(range) / CH_MON_RAW_MAX;
+        *scale = range_mon_full_scale(range) / CH_MON_RAW_MAX;
         *offset = -range_gnd_offset(range);
         if (is_current_calibration_enabled(range)) {
             cal = current_cal_value(range);
@@ -327,7 +335,7 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
 
 float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw) {
     if (resource == CH_RESOURCE_U) {
-        float u = raw * ch_params.U_MAX / CH_MON_RAW_MAX - voltage_gnd_offset();
+        float u = raw * CH_U_MON_FULL_SCALE / CH_MON_RAW_MAX - voltage_gnd_offset();
         if (is_voltage_calibration_enabled()) {
             u = cal_remap_adc(u, &ch.cal_conf.values[CH_CAL_VALUE_U]);
         }
@@ -337,7 +345,7 @@ float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw) {
     uint32_t end_seq;
     bool has_end;
     uint8_t range = range_at(seq, &end_seq, &has_end);
-    float i = raw * range_max(range) / CH_MON_RAW_MAX - range_gnd_offset(range);
+    float i = raw * range_mon_full_scale(range) / CH_MON_RAW_MAX - range_gnd_offset(range);
     if (is_current_calibration_enabled(range)) {
         i = cal_remap_adc(i, current_cal_value(range));
     }
@@ -348,11 +356,11 @@ float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw) {
 // Output
 
 float ch_voltage_to_dac(float value) {
-    return remap(get_calibrated_voltage(value), 0.0f, 0.0f, ch_params.U_MAX, DAC_MAX);
+    return remap(get_calibrated_voltage(value), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, DAC_MAX);
 }
 
 float ch_current_to_dac(float value, uint8_t range) {
-    return remap(get_calibrated_current(value, range), 0.0f, 0.0f, range_max(range), DAC_MAX);
+    return remap(get_calibrated_current(value, range), 0.0f, 0.0f, range_dac_full_scale(range), DAC_MAX);
 }
 
 uint16_t ch_dac_clamp(float dac) {
@@ -368,14 +376,14 @@ uint16_t ch_dac_clamp(float dac) {
 void ch_apply_dacs(void) {
     if (ch.output_enabled && !ch.inhibited) {
         if (!ch.transient_dac[CH_RESOURCE_U]) {
-            hw_set_u_dac(to_dac(get_calibrated_voltage(ch.u_set), ch_params.U_MAX));
+            hw_set_u_dac(to_dac(get_calibrated_voltage(ch.u_set), CH_U_DAC_FULL_SCALE));
         }
         if (!ch.transient_dac[CH_RESOURCE_I]) {
-            hw_set_i_dac(to_dac(get_calibrated_current(ch.i_set, ch.current_range), range_max(ch.current_range)));
+            hw_set_i_dac(to_dac(get_calibrated_current(ch.i_set, ch.current_range), range_dac_full_scale(ch.current_range)));
         }
     } else {
         hw_set_u_dac(0);
-        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), ch_params.I_MAX));
+        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
     }
     set_hw_current_range(hw_current_range());
 }
@@ -431,7 +439,7 @@ static void do_output_enable(bool enable) {
         set_hw_ovp_active(false);
         ch.output_enabled = false;
         hw_set_u_dac(0);
-        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), ch_params.I_MAX));
+        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
         hw_set_output_enable(false);
         set_hw_current_range(CH_CURRENT_RANGE_HIGH);
 
@@ -942,14 +950,14 @@ static void measure(bool force) {
 
     uint8_t range = hw_current_range();
 
-    float u = u_frac * ch_params.U_MAX - voltage_gnd_offset();
+    float u = u_frac * CH_U_MON_FULL_SCALE - voltage_gnd_offset();
     ch.u_mon_adc = u;
     if (is_voltage_calibration_enabled()) {
         u = cal_remap_adc(u, &ch.cal_conf.values[CH_CAL_VALUE_U]);
     }
     add_mon_value(&ch.u_mon, u, ch_get_voltage_resolution());
 
-    float i = i_frac * range_max(range) - range_gnd_offset(range);
+    float i = i_frac * range_mon_full_scale(range) - range_gnd_offset(range);
     ch.i_mon_adc = i;
     if (is_current_calibration_enabled(range)) {
         i = cal_remap_adc(i, current_cal_value(range));

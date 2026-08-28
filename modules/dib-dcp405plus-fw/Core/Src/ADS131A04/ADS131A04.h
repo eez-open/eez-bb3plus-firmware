@@ -51,21 +51,11 @@ typedef struct {
     uint16_t           cs_pin;
     GPIO_TypeDef      *drdy_port;
     uint16_t           drdy_pin;
-
-    /* Set by ADS131_Init() from its num_channels argument. num_channels is
-     * how many ADC channels are enabled (2 or 4); frame_bytes is the actual
-     * wire frame size that results (see ADS131_Init) and is what
-     * ADS131_StartFrame/ADS131_StartFrameDMA/ADS131_ReadFrame transfer per
-     * frame - callers just need txZero/rxBuf buffers of at least
-     * ADS_FRAME_BYTES (the 4-channel size, the largest possible). */
-    uint8_t            num_channels;
-    uint16_t           frame_bytes;
 } ADS131_Handle;
 
 typedef struct {
     uint16_t  status;          /* 16-bit response word (upper bits of 24-bit word) */
-    int32_t   ch[ADS_NUM_CH]; /* 24-bit signed data, sign-extended to 32 bits;     */
-                              /* entries beyond h->num_channels read back as 0    */
+    int32_t   ch[ADS_NUM_CH]; /* 24-bit signed data, sign-extended to 32 bits      */
 } ADS131_Frame;
 
 /* All fDATA values reachable with CLK_DIV and ICLK_DIV fixed at /2 each
@@ -96,20 +86,14 @@ typedef enum {
 /* ---------- API ----------------------------------------------------------- */
 
 /* Brings the ADC up and configures it for the given output data rate (see
- * ADS131_Sps) and channel count. num_channels must be 4 (all channels,
- * fixed 6-word/18-byte frames) or 2 (channels 1-2 only, using the chip's
- * dynamic-frame mode to shrink the frame to 3 words/9 bytes - see
- * "Fixed versus Dynamic-Frame Mode" in the ADS131A04 datasheet). Returns
- * HAL_ERROR without touching the device if sps isn't one of the
- * ADS131_Sps values or num_channels isn't 2 or 4. h->num_channels and
- * h->frame_bytes are set on success and stay fixed until the next
- * ADS131_Init() call. */
-HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps, uint8_t num_channels);
+ * ADS131_Sps): all four channels and the negative charge pump, fixed
+ * 6-word/18-byte frames. Returns HAL_ERROR without touching the device if sps
+ * isn't one of the ADS131_Sps values. */
+HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps);
 
-/* Changes the output data rate of the ADC brought up by ADS131_Init(), in
- * h->frame_bytes frames: UNLOCK, STANDBY (the conversions stop, ADC_ENA is
- * left as it is so the frame size doesn't change), CLK2 with the OSR of the
- * new rate, WAKEUP (the conversions start at the new rate) and LOCK. The
+/* Changes the output data rate of the ADC brought up by ADS131_Init(): UNLOCK,
+ * STANDBY (the conversions stop, ADC_ENA is left as it is), CLK2 with the OSR
+ * of the new rate, WAKEUP (the conversions start at the new rate) and LOCK. The
  * digital filter settles in the first conversions after WAKEUP (see
  * ADS131_SETTLE_FRAMES). Returns HAL_ERROR without touching the device if
  * sps isn't one of the ADS131_Sps values, or if the device doesn't confirm
@@ -121,14 +105,14 @@ HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps);
  * WAKEUP (sinc3: the third conversion is the first settled one). */
 #define ADS131_SETTLE_FRAMES 2
 
-/* Sends the RESET command in a h->frame_bytes frame: the device resets to its
- * power-up state (up to 4.5 ms), ADS131_Init() configures it again. */
+/* Sends the RESET command: the device resets to its power-up state (up to
+ * 4.5 ms), ADS131_Init() configures it again. */
 HAL_StatusTypeDef ADS131_Reset(ADS131_Handle *h);
 
 HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f, uint32_t timeout_ms);
 
-/* Parse a raw h->frame_bytes NULL-command response into a frame. */
-void ADS131_ParseFrame(const ADS131_Handle *h, const uint8_t *rx, ADS131_Frame *f);
+/* Parse a raw ADS_FRAME_BYTES NULL-command response into a frame. */
+void ADS131_ParseFrame(const uint8_t *rx, ADS131_Frame *f);
 
 HAL_StatusTypeDef ADS131_StartFrame(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf);
 

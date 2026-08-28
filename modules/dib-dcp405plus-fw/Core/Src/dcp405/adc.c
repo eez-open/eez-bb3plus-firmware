@@ -22,7 +22,7 @@
 // the wire (~6 us, the blocking HAL transfer used before took most of the CPU
 // at 128 kSPS and left too little for the main loop): on the DRDY falling
 // edge adc_drdy_irq() (called from EXTI2_IRQHandler) pulls CS low, puts the
-// NULL command frame in the SPI2 TX FIFO (adc_frame_words 24-bit SPI frames,
+// NULL command frame in the SPI2 TX FIFO (ADC_FRAME_WORDS 24-bit SPI frames,
 // one per ADC word, 12 of the 16 FIFO bytes) and starts the transfer. The
 // SPI2 end of transfer interrupt (adc_spi_irq(), called from SPI2_IRQHandler)
 // raises CS, takes U_mon and I_mon from the RX FIFO into adc_sample_ring and
@@ -55,6 +55,12 @@ _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SA
 
 #define ADC_SPI SPI2
 
+// The 24-bit SPI frames (ADC words) of a capture: only the status word, U_mon
+// and I_mon of the 6 words, the rest doesn't fit in the FIFOs and would take
+// too long at 128 kSPS. CS high resets the frame, the ADC only flags it
+// (F_FRAME in STAT_S, the status word isn't used).
+#define ADC_FRAME_WORDS 3
+
 // SPI2 flags of a failed transfer (none of them is expected: the RX FIFO holds
 // the whole frame and NSS is managed by software)
 #define ADC_SPI_ERRORS (SPI_SR_OVR | SPI_SR_UDR | SPI_SR_MODF | SPI_SR_TIFRE)
@@ -75,10 +81,6 @@ static ADS131_Handle adc = {
     .drdy_port  = ADC_IRQ_GPIO_Port,
     .drdy_pin   = ADC_IRQ_Pin,
 };
-
-// adc.frame_bytes after ADS131_Init in the 24-bit SPI frames (ADC words, 3
-// with 2 channels)
-static uint32_t adc_frame_words;
 
 // Bumped by adc_capture_finish() (interrupt context) only after a sample has
 // been fully written into adc_sample_ring, so any code that reads
@@ -131,8 +133,6 @@ static void adc_capture_reset(void) {
 static void adc_capture_setup(void) {
     adc_capture_busy = false;
 
-    adc_frame_words = adc.frame_bytes / ADS_WORD_BYTES;
-
     // 24-bit SPI frames (ADS131_Init used 8-bit ones): at 12.5 MHz (the
     // kernel clock / 2, see adc_spi_clock_init) each SPI frame costs a few
     // more SCLK periods than its bits and each TXDR/RXDR access is slower, 9
@@ -153,8 +153,8 @@ static void adc_capture_setup(void) {
 // to 15 ns after the SCLK rising edge, all within the half SCLK period until
 // the MCU samples DOUT on the falling edge: 27.8 ns at 18 MHz was too short,
 // slow 1 -> 0 transitions were sometimes read as 1 (single bit errors, +2^n
-// steps in U and I). 40 ns at 12.5 MHz, the frame (3 x 24 bits, see
-// adc_capture_setup) takes ~6 us of the 7.8 us at 128 kSPS.
+// steps in U and I). 40 ns at 12.5 MHz, the frame (ADC_FRAME_WORDS x 24 bits)
+// takes ~6 us of the 7.8 us at 128 kSPS.
 static void adc_spi_clock_init(void) {
     RCC_PeriphCLKInitTypeDef clk = { 0 };
     clk.PeriphClockSelection = RCC_PERIPHCLK_CKPER | RCC_PERIPHCLK_SPI2;
@@ -184,7 +184,7 @@ void adc_init(uint32_t sps) {
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
 
-    if (ADS131_Init(&adc, (ADS131_Sps)sps, ADC_NUM_CHANNELS) != HAL_OK) {
+    if (ADS131_Init(&adc, (ADS131_Sps)sps) != HAL_OK) {
         Error_Handler();
     }
     adc_rate = sps;
@@ -268,7 +268,7 @@ static void adc_capture_finish(void) {
     uint32_t u_word = ADC_SPI->RXDR;
     uint32_t i_word = ADC_SPI->RXDR;
 
-    // and the other channels of a 4-channel frame
+    // nothing else in the RX FIFO (ADC_FRAME_WORDS)
     adc_spi_stop();
 
     uint32_t seq;
@@ -314,13 +314,13 @@ static void adc_capture_start(uint32_t cycles) {
     adc_frame_cycles = cycles;
 
     // SPI2 drives SCK (idle low) once enabled, before CS goes low
-    ADC_SPI->CR2 = adc_frame_words; // TSIZE, can be written only while SPI2 is disabled
+    ADC_SPI->CR2 = ADC_FRAME_WORDS; // TSIZE, can be written only while SPI2 is disabled
     ADC_SPI->CR1 |= SPI_CR1_SPE;
 
     ADC_CS_GPIO_Port->BRR = ADC_CS_Pin;
 
     // NULL command frame, one 24-bit SPI frame per 32-bit write
-    for (uint32_t i = 0; i < adc_frame_words; i++) {
+    for (uint32_t i = 0; i < ADC_FRAME_WORDS; i++) {
         ADC_SPI->TXDR = 0;
     }
 
@@ -497,7 +497,7 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq) {
     bool ok = ADS131_SetSps(&adc, (ADS131_Sps)sps) == HAL_OK;
     if (!ok) {
         adc_rate_error_count++;
-        ok = ADS131_Reset(&adc) == HAL_OK && ADS131_Init(&adc, (ADS131_Sps)sps, ADC_NUM_CHANNELS) == HAL_OK;
+        ok = ADS131_Reset(&adc) == HAL_OK && ADS131_Init(&adc, (ADS131_Sps)sps) == HAL_OK;
     }
     if (ok) {
         adc_rate = sps;
