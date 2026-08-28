@@ -6,7 +6,7 @@
             "compilerPath": "g++",
             "intelliSenseMode": "linux-gcc-x64",
             "compileCommands": [
-                "${workspaceFolder}/eez/src/cm5-raspii/build/compile_commands.json"
+                "${workspaceFolder}/src/cm5/build/compile_commands.json"
             ],
             "browse": {
                 "path": [

@@ -87,7 +87,7 @@
 #include <bb3/sysmcu.h>
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-#include <cm5-raspii/touch.h>
+#include <cm5/touch.h>
 #endif
 
 #define CONF_GUI_ENTERING_STANDBY_PAGE_TIMEOUT_MS 2000

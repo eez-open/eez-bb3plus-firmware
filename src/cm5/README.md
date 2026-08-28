@@ -18,7 +18,7 @@ GPIO38/39 at 400 kHz, the GSL1680's maximum.
 1) Build and install the overlay:
 
 ```bash
-cd eez/src/cm5-raspii/overlays
+cd src/cm5/overlays
 dtc -@ -I dts -O dtb -o bb3-touch-i2c.dtbo bb3-touch-i2c.dts
 sudo cp bb3-touch-i2c.dtbo /boot/firmware/overlays/
 ```
@@ -277,7 +277,7 @@ them from a process Labwc launched, or reboot.
 Make sure the application has been built and the executable exists at:
 
 ```
-/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/eez/src/cm5-raspii/build/bb3-plus
+/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/src/cm5/build/bb3-plus
 ```
 
 Configure LightDM to automatically log in as `envox` and start the Labwc
@@ -306,12 +306,12 @@ After=default.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/eez/src/cm5-raspii/build
+WorkingDirectory=/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/src/cm5/build
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 Environment=WAYLAND_DISPLAY=wayland-0
 Environment=DISPLAY=:0
 ExecStartPre=/usr/bin/test -S /run/user/1000/wayland-0
-ExecStart=/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/eez/src/cm5-raspii/build/bb3-plus
+ExecStart=/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/src/cm5/build/bb3-plus
 Restart=on-failure
 RestartSec=2
 

@@ -1,4 +1,4 @@
-Similar to eez/src/cm5-raspii/spi-test-sysmcu where we tested communication between CM5 Raspi and SYSMCU (SPI3), we need to do the following:
+Similar to src/cm5/spi-test-sysmcu where we tested communication between CM5 Raspi and SYSMCU (SPI3), we need to do the following:
 
 # Step 1 Establish communication and benchmark
 
@@ -6,7 +6,7 @@ This is standalone terminal program used to test SPI communication between CM5 R
 
 This communication is already implemented in CM5 STM32H7 module (see dib1_tick in eez/src/bb3/platform/stm32/CM5-H7.cpp), so we will use this implementation as reference.
 
-Also we will use DCP405+ firmware implementation in "eez/src/cm5-raspii/spi-test-dcp405/reference/dcp405+" as reference.
+Also we will use DCP405+ firmware implementation in "src/cm5/spi-test-dcp405/reference/dcp405+" as reference.
 
 This terminal program should communicate with DCP405+ in a loop and print how many request/response cycles are performed in one second. Apart from the DCP status flags described below, received data is not interpreted.
 
