@@ -204,7 +204,10 @@ public:
 
     bool property(const char *propertyName, int value);
     bool property(const char *propertyName, unsigned int value);
+    bool property(const char *propertyName, int64_t value);
+    bool property(const char *propertyName, uint64_t value);
     bool property(const char *propertyName, float value);
+    bool property(const char *propertyName, double value);
     bool property(const char *propertyName, const char *str);
     bool property(
         const char *propertyName,
@@ -239,6 +242,9 @@ public:
     bool property(const char *name, bool &value);
 
     bool property(const char *name, float &value);
+    bool property(const char *name, double &value);
+    bool property(const char *name, int64_t &value);
+    bool property(const char *name, uint64_t &value);
     bool property(const char *name, char *str, unsigned int strLength);
 
     bool listProperty(const char *name, int powerChannelIndex, List *lists);

@@ -100,7 +100,9 @@ frames (level 4), from the field records where the level was 3.
 
 - `server.mjs`: the server (Node.js, no packages)
 - `public/js/protocol.js`: DIB protocol (fields, values, module metadata),
-  follows `bb3-plus-dib-interface/bb3p-dib-module.h`
+  follows `bb3-plus-dib-interface/bb3p-dib-module.h`; the custom field values
+  are decoded by the type in the metadata (boolean, int8 .. uint64, float,
+  double, see `bb3p-dib-fields.h`), without the metadata by their length
 - `public/js/model.js`: loading, indexing and filtering of the records
 - `public/js/detail.js`: details of the selected record, frame view
 - `public/js/analysis.js`: DIB analysis

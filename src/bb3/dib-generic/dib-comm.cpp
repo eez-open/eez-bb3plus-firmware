@@ -750,14 +750,15 @@ void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *v
     }
     record.num("len", valueLength);
 
-    if (customField && customField->valueType == VALUE_TYPE_FLOAT && valueLength == sizeof(float)) {
-        float floatValue;
-        memcpy(&floatValue, value, sizeof(float));
-        record.real("value", floatValue);
-    } else if (customField && customField->valueType == VALUE_TYPE_INT32 && valueLength == sizeof(int32_t)) {
-        int32_t int32Value;
-        memcpy(&int32Value, value, sizeof(int32_t));
-        record.num("value", int32Value);
+    if (customField && valueLength == customField->size && valueLength <= sizeof(uint64_t)) {
+        uint8_t raw[sizeof(uint64_t)];
+        memcpy(raw, value, valueLength);
+        Value fieldValue = module->getDibFieldValue(customField, raw);
+        if (fieldValue.isFloat() || fieldValue.isDouble()) {
+            record.real("value", fieldValue.toDouble());
+        } else {
+            record.num("value", fieldValue.toInt64());
+        }
     } else if (!customField && valueLength == sizeof(uint8_t)) {
         record.num("value", value[0]);
     } else if (!customField && valueLength == sizeof(uint16_t)) {

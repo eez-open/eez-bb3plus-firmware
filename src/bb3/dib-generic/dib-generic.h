@@ -231,6 +231,8 @@ public:
     int findPage(const char *name, int fallbackPageId);
     Value getDibField(int fieldIndex);
     void setDibField(int fieldIndex, const Value &sourceValue);
+    // the value of the field from its raw bytes (of the field type)
+    Value getDibFieldValue(DibCustomFieldsMetadata *customField, const uint8_t *raw);
     void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
 
     // debug log

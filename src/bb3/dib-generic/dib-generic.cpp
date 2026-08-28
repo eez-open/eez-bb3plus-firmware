@@ -580,8 +580,11 @@ struct GenericModuleProfileLabels {
 struct GenericModuleProfileParameters : public Module::ProfileParameters, public GenericModuleProfileLabels {
     uint8_t numFields;
     uint8_t numVariables;
-    // numFields persistent custom fields, then numVariables persistent global
-    // variables (GenericModule::profileVariables)
+    // slots taken by the fields
+    uint16_t numFieldSlots;
+    // numFields persistent custom fields (a field takes 1 or 2 slots, see
+    // profileFieldSlots), then numVariables persistent global variables
+    // (GenericModule::profileVariables), one slot each
     uint32_t fieldValues[(MAX_SLOT_PARAMETERS_SIZE - sizeof(Module::ProfileParameters) - sizeof(GenericModuleProfileLabels) - 8) / 4];
 };
 
@@ -595,7 +598,77 @@ enum {
 static const size_t PROFILE_PROPERTY_NAME_MAX_LENGTH = 100;
 
 static bool isProfileField(DibCustomFieldsMetadata *customField) {
-    return (customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size == sizeof(uint32_t);
+    return (customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size >= 1 && customField->size <= 2 * sizeof(uint32_t);
+}
+
+// slots (uint32_t) of GenericModuleProfileParameters::fieldValues a field takes
+static int profileFieldSlots(DibCustomFieldsMetadata *customField) {
+    return (customField->size + sizeof(uint32_t) - 1) / sizeof(uint32_t);
+}
+
+// Value of a field from its raw bytes (little endian, of the field type)
+static Value rawToValue(uint16_t valueType, uint16_t unit, const uint8_t *raw) {
+    switch (valueType) {
+    case VALUE_TYPE_BOOLEAN: return Value((int)(raw[0] != 0), VALUE_TYPE_BOOLEAN);
+    case VALUE_TYPE_INT8: { int8_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_INT8); }
+    case VALUE_TYPE_UINT8: { uint8_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT8); }
+    case VALUE_TYPE_INT16: { int16_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_INT16); }
+    case VALUE_TYPE_UINT16: { uint16_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT16); }
+    case VALUE_TYPE_INT32: { int32_t v; memcpy(&v, raw, sizeof(v)); return Value((int)v, VALUE_TYPE_INT32); }
+    case VALUE_TYPE_UINT32: { uint32_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT32); }
+    case VALUE_TYPE_INT64: { int64_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_INT64); }
+    case VALUE_TYPE_UINT64: { uint64_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT64); }
+    case VALUE_TYPE_FLOAT: { float v; memcpy(&v, raw, sizeof(v)); return Value(v, (Unit)unit); }
+    case VALUE_TYPE_DOUBLE: { double v; memcpy(&v, raw, sizeof(v)); Value value(v, VALUE_TYPE_DOUBLE); value.unit = (uint8_t)unit; return value; }
+    }
+    return Value();
+}
+
+// Raw bytes of the field type from a value, false if the type is not supported
+static bool valueToRaw(uint16_t valueType, const Value &value, uint8_t *raw) {
+    switch (valueType) {
+    case VALUE_TYPE_BOOLEAN: raw[0] = value.toBool() ? 1 : 0; return true;
+    case VALUE_TYPE_INT8: { int8_t v = (int8_t)value.toInt32(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_UINT8: { uint8_t v = (uint8_t)value.toInt32(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_INT16: { int16_t v = (int16_t)value.toInt32(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_UINT16: { uint16_t v = (uint16_t)value.toInt32(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_INT32: { int32_t v = value.toInt32(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_UINT32: { uint32_t v = (uint32_t)value.toInt64(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_INT64: { int64_t v = value.toInt64(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_UINT64: { uint64_t v = (uint64_t)value.toInt64(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_FLOAT: { float v = value.toFloat(); memcpy(raw, &v, sizeof(v)); return true; }
+    case VALUE_TYPE_DOUBLE: { double v = value.toDouble(); memcpy(raw, &v, sizeof(v)); return true; }
+    }
+    return false;
+}
+
+static bool isSupportedFieldType(uint16_t valueType) {
+    return valueType == VALUE_TYPE_BOOLEAN || (valueType >= VALUE_TYPE_INT8 && valueType <= VALUE_TYPE_DOUBLE);
+}
+
+// the field value as a profile property (text), by its type
+static bool writeFieldProperty(psu::profile::WriteContext &ctx, const char *name, uint16_t valueType, const uint8_t *raw) {
+    Value value = rawToValue(valueType, UNIT_NONE, raw);
+    switch (valueType) {
+    case VALUE_TYPE_UINT32: return ctx.property(name, (unsigned int)value.getUInt32());
+    case VALUE_TYPE_INT64: return ctx.property(name, value.getInt64());
+    case VALUE_TYPE_UINT64: return ctx.property(name, value.getUInt64());
+    case VALUE_TYPE_FLOAT: return ctx.property(name, value.getFloat());
+    case VALUE_TYPE_DOUBLE: return ctx.property(name, value.getDouble());
+    default: return ctx.property(name, (int)value.toInt32());
+    }
+}
+
+// true if the property is the one being read (as ReadContext::property)
+static bool readFieldProperty(psu::profile::ReadContext &ctx, const char *name, uint16_t valueType, uint8_t *raw) {
+    switch (valueType) {
+    case VALUE_TYPE_UINT32: { unsigned int v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value((uint32_t)v, VALUE_TYPE_UINT32), raw); return true; }
+    case VALUE_TYPE_INT64: { int64_t v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_INT64), raw); return true; }
+    case VALUE_TYPE_UINT64: { uint64_t v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_UINT64), raw); return true; }
+    case VALUE_TYPE_FLOAT: { float v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_FLOAT), raw); return true; }
+    case VALUE_TYPE_DOUBLE: { double v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_DOUBLE), raw); return true; }
+    default: { int v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_INT32), raw); return true; }
+    }
 }
 
 static bool isScrollbarState(const Value &value) {
@@ -750,6 +823,7 @@ void GenericModule::resetProfileToDefaults(uint8_t *buffer) {
     memset((GenericModuleProfileLabels *)parameters, 0, sizeof(GenericModuleProfileLabels));
     parameters->numFields = 0;
     parameters->numVariables = 0;
+    parameters->numFieldSlots = 0;
 }
 
 void GenericModule::getProfileParameters(uint8_t *buffer) {
@@ -757,6 +831,7 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     auto parameters = (GenericModuleProfileParameters *)buffer;
     parameters->numFields = 0;
     parameters->numVariables = 0;
+    parameters->numFieldSlots = 0;
 
     memset((GenericModuleProfileLabels *)parameters, 0, sizeof(GenericModuleProfileLabels));
     forEachProfileLabel(channels, numChannels, [&](char *label, int index, bool isPin) {
@@ -781,14 +856,18 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
         for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
             DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-            if (isProfileField(customField) && parameters->numFields < MAX_PROFILE_FIELDS) {
-                memcpy(&parameters->fieldValues[parameters->numFields++], customFields + customField->offset, sizeof(uint32_t));
+            if (isProfileField(customField) && parameters->numFieldSlots + profileFieldSlots(customField) <= MAX_PROFILE_FIELDS) {
+                uint32_t *slots = &parameters->fieldValues[parameters->numFieldSlots];
+                memset(slots, 0, profileFieldSlots(customField) * sizeof(uint32_t));
+                memcpy(slots, customFields + customField->offset, customField->size);
+                parameters->numFieldSlots += profileFieldSlots(customField);
+                parameters->numFields++;
             }
         }
     }
 
-    for (unsigned i = 0; i < numProfileVariables && parameters->numFields + parameters->numVariables < MAX_PROFILE_FIELDS; i++) {
-        parameters->fieldValues[parameters->numFields + parameters->numVariables++] = getProfileVariableValue(i);
+    for (unsigned i = 0; i < numProfileVariables && parameters->numFieldSlots + parameters->numVariables < MAX_PROFILE_FIELDS; i++) {
+        parameters->fieldValues[parameters->numFieldSlots + parameters->numVariables++] = getProfileVariableValue(i);
     }
 }
 
@@ -816,18 +895,21 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
         label[CHANNEL_LABEL_MAX_LENGTH] = 0;
     });
 
-    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
-        setProfileVariableValue(i, parameters->fieldValues[parameters->numFields + i]);
+    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFieldSlots + i < MAX_PROFILE_FIELDS; i++) {
+        setProfileVariableValue(i, parameters->fieldValues[parameters->numFieldSlots + i]);
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     std::lock_guard<std::mutex> lock(customFieldsMutex);
     int profileFieldIndex = 0;
+    int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
         if (isProfileField(customField)) {
-            memcpy(customFields + customField->offset, &parameters->fieldValues[profileFieldIndex++], sizeof(uint32_t));
+            memcpy(customFields + customField->offset, &parameters->fieldValues[slot], customField->size);
             customFieldsDirty[fieldIndex] = true;
+            slot += profileFieldSlots(customField);
+            profileFieldIndex++;
         }
     }
 
@@ -836,8 +918,7 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
             if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER) {
                 int fieldIndex = ((ModulePowerChannel *)channels[i])->getSettingFieldIndex(power_channels::SETTING_OUTPUT_ENABLE);
                 if (fieldIndex != -1) {
-                    float off = 0;
-                    memcpy(customFields + metadata->customFields[fieldIndex]->offset, &off, sizeof(float));
+                    memset(customFields + metadata->customFields[fieldIndex]->offset, 0, metadata->customFields[fieldIndex]->size);
                     customFieldsDirty[fieldIndex] = true;
                 }
             }
@@ -882,25 +963,20 @@ bool GenericModule::writeProfileProperties(psu::profile::WriteContext &ctx, cons
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     int profileFieldIndex = 0;
+    int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
         if (isProfileField(customField)) {
-            uint32_t raw = parameters->fieldValues[profileFieldIndex++];
-            const char *name = (const char *)customField->name;
-            if (customField->valueType == VALUE_TYPE_FLOAT) {
-                float value;
-                memcpy(&value, &raw, sizeof(value));
-                WRITE_PROPERTY(name, value);
-            } else {
-                int value;
-                memcpy(&value, &raw, sizeof(value));
-                WRITE_PROPERTY(name, value);
+            if (!writeFieldProperty(ctx, (const char *)customField->name, customField->valueType, (const uint8_t *)&parameters->fieldValues[slot])) {
+                return false;
             }
+            slot += profileFieldSlots(customField);
+            profileFieldIndex++;
         }
     }
 
-    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
-        uint32_t raw = parameters->fieldValues[parameters->numFields + i];
+    for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables && parameters->numFieldSlots + i < MAX_PROFILE_FIELDS; i++) {
+        uint32_t raw = parameters->fieldValues[parameters->numFieldSlots + i];
         char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
         getProfileVariableName(i, name, sizeof(name));
         if (profileVariables[i].type == PROFILE_VARIABLE_TYPE_FLOAT) {
@@ -962,53 +1038,52 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
     {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
         int profileFieldIndex = 0;
-        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < MAX_PROFILE_FIELDS; fieldIndex++) {
+        int slot = 0;
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
             DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
             if (!isProfileField(customField)) {
                 continue;
             }
-            if (profileFieldIndex >= parameters->numFields) {
-                memcpy(&parameters->fieldValues[profileFieldIndex], customFields + customField->offset, sizeof(uint32_t));
-                parameters->numFields = profileFieldIndex + 1;
+            if (slot + profileFieldSlots(customField) > MAX_PROFILE_FIELDS) {
+                break;
             }
+            if (profileFieldIndex >= parameters->numFields) {
+                uint32_t *slots = &parameters->fieldValues[slot];
+                memset(slots, 0, profileFieldSlots(customField) * sizeof(uint32_t));
+                memcpy(slots, customFields + customField->offset, customField->size);
+                parameters->numFields = profileFieldIndex + 1;
+                parameters->numFieldSlots = slot + profileFieldSlots(customField);
+            }
+            slot += profileFieldSlots(customField);
             profileFieldIndex++;
         }
     }
 
-    for (unsigned i = parameters->numVariables; i < numProfileVariables && parameters->numFields + i < MAX_PROFILE_FIELDS; i++) {
-        parameters->fieldValues[parameters->numFields + i] = getProfileVariableValue(i);
+    for (unsigned i = parameters->numVariables; i < numProfileVariables && parameters->numFieldSlots + i < MAX_PROFILE_FIELDS; i++) {
+        parameters->fieldValues[parameters->numFieldSlots + i] = getProfileVariableValue(i);
         parameters->numVariables = i + 1;
     }
 
     int profileFieldIndex = 0;
+    int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
         if (!isProfileField(customField)) {
             continue;
         }
 
-        const char *name = (const char *)customField->name;
-        if (customField->valueType == VALUE_TYPE_FLOAT) {
-            float value;
-            if (ctx.property(name, value)) {
-                memcpy(&parameters->fieldValues[profileFieldIndex], &value, sizeof(value));
-                return true;
-            }
-        } else {
-            int value;
-            if (ctx.property(name, value)) {
-                memcpy(&parameters->fieldValues[profileFieldIndex], &value, sizeof(value));
-                return true;
-            }
+        if (readFieldProperty(ctx, (const char *)customField->name, customField->valueType, (uint8_t *)&parameters->fieldValues[slot])) {
+            return true;
         }
 
+        slot += profileFieldSlots(customField);
         profileFieldIndex++;
     }
 
     for (unsigned i = 0; i < parameters->numVariables && i < numProfileVariables; i++) {
         char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
         getProfileVariableName(i, name, sizeof(name));
-        uint32_t *raw = &parameters->fieldValues[parameters->numFields + i];
+        uint32_t *raw = &parameters->fieldValues[parameters->numFieldSlots + i];
         if (profileVariables[i].type == PROFILE_VARIABLE_TYPE_FLOAT) {
             float value;
             if (ctx.property(name, value)) {
@@ -1177,7 +1252,7 @@ void GenericModule::queueFields() {
 
         // copy the value under the lock and queue it outside of it, because
         // queueField can call DibComm::tick which calls queueFields again
-        uint8_t value[sizeof(int32_t) > sizeof(float) ? sizeof(int32_t) : sizeof(float)];
+        uint8_t value[sizeof(uint64_t)];
         {
             std::lock_guard<std::mutex> lock(customFieldsMutex);
             if (!customFieldsDirty[fieldIndex] || customField->size > sizeof(value) || customField->direction == DIB_FIELD_DIRECTION_OUTPUT) {
@@ -1222,21 +1297,22 @@ Value GenericModule::getDibField(int fieldIndex) {
 
     DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
 
-    if (customField->valueType == VALUE_TYPE_INT32) {
-        int32_t value;
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
-        memcpy(&value, customFields + customField->offset, sizeof(int32_t));
-        return Value(value, VALUE_TYPE_INT32);
-    } else if (customField->valueType == VALUE_TYPE_FLOAT) {
-        float value;
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
-        memcpy(&value, customFields + customField->offset, sizeof(float));
-        return Value(value, (Unit)customField->unit);
+    if (isSupportedFieldType(customField->valueType) && customField->size <= sizeof(uint64_t)) {
+        uint8_t raw[sizeof(uint64_t)];
+        {
+            std::lock_guard<std::mutex> lock(customFieldsMutex);
+            memcpy(raw, customFields + customField->offset, customField->size);
+        }
+        return rawToValue(customField->valueType, customField->unit, raw);
     }
 
     printf("GenericModule::getDibField: slot %d, field %d (%s), unsupported value type %d\n",
         (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
     return Value();
+}
+
+Value GenericModule::getDibFieldValue(DibCustomFieldsMetadata *customField, const uint8_t *raw) {
+    return rawToValue(customField->valueType, customField->unit, raw);
 }
 
 void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
@@ -1260,16 +1336,10 @@ void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
         return;
     }
 
-    if (customField->valueType == VALUE_TYPE_INT32) {
-        int32_t value = sourceValue.toInt32();
+    uint8_t raw[sizeof(uint64_t)];
+    if (customField->size <= sizeof(raw) && valueToRaw(customField->valueType, sourceValue, raw)) {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
-        memcpy(customFields + customField->offset, &value, sizeof(int32_t));
-        customFieldsDirty[fieldIndex] = true;
-        return;
-    } else if (customField->valueType == VALUE_TYPE_FLOAT) {
-        float value = sourceValue.toFloat();
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
-        memcpy(customFields + customField->offset, &value, sizeof(float));
+        memcpy(customFields + customField->offset, raw, customField->size);
         customFieldsDirty[fieldIndex] = true;
         return;
     }
@@ -1300,7 +1370,7 @@ void GenericModule::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t
         return;
     }
 
-    if (customField->valueType == VALUE_TYPE_INT32 || customField->valueType == VALUE_TYPE_FLOAT) {
+    if (isSupportedFieldType(customField->valueType)) {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
         // value set by setDibField and not yet sent wins over the received one
         if (!customFieldsDirty[fieldIndex]) {

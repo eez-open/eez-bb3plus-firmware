@@ -70,8 +70,8 @@ const SCPI_NUMBER_SPECIAL = ["", "MIN", "MAX", "DEF", "UP", "DOWN", "NAN", "INF"
 const SCPI_ADDRESSING = ["BB3", "CHANNEL_LIST_PARAM", "POWER_CHANNEL_PARAM", "POWER_CHANNEL_SUFFIX", "SLOT_SUFFIX", "SELECTED", "MODULE"];
 
 // eez Value types and units (eez-framework core/value_types.h, core/unit.h)
-export const VALUE_TYPE = { BOOLEAN: 2, INT8: 3, UINT8: 4, INT16: 5, UINT16: 6, INT32: 7, UINT32: 8, FLOAT: 11, DOUBLE: 12 };
-const VALUE_TYPE_NAMES = { 2: "BOOLEAN", 3: "INT8", 4: "UINT8", 5: "INT16", 6: "UINT16", 7: "INT32", 8: "UINT32", 11: "FLOAT", 12: "DOUBLE" };
+export const VALUE_TYPE = { BOOLEAN: 2, INT8: 3, UINT8: 4, INT16: 5, UINT16: 6, INT32: 7, UINT32: 8, INT64: 9, UINT64: 10, FLOAT: 11, DOUBLE: 12 };
+const VALUE_TYPE_NAMES = { 2: "BOOLEAN", 3: "INT8", 4: "UINT8", 5: "INT16", 6: "UINT16", 7: "INT32", 8: "UINT32", 9: "INT64", 10: "UINT64", 11: "FLOAT", 12: "DOUBLE" };
 export const UNIT_NAMES = [
     "", "V", "mV", "A", "mA", "uA", "W", "mW", "s", "ms", "°C", "rpm", "Ω", "kΩ", "MΩ", "%", "Hz", "mHz", "kHz", "MHz",
     "J", "F", "mF", "uF", "nF", "pF", "min", "VA", "VAR", "°", "Vpp", "mVpp", "App", "mApp", "uApp"
@@ -146,6 +146,9 @@ export class Reader {
     i32() { return this.view.getInt32(this.need(4), true); }
     f32() { return this.view.getFloat32(this.need(4), true); }
     f64() { return this.view.getFloat64(this.need(8), true); }
+    // as numbers, exact up to 2^53
+    i64() { return Number(this.view.getBigInt64(this.need(8), true)); }
+    u64() { return Number(this.view.getBigUint64(this.need(8), true)); }
     i24() {
         const pos = this.need(3);
         const value = this.bytes[pos] | (this.bytes[pos + 1] << 8) | (this.bytes[pos + 2] << 16);
@@ -566,6 +569,8 @@ const CUSTOM_FIELD_READERS = {
     [VALUE_TYPE.DOUBLE]: [8, r => r.f64()],
     [VALUE_TYPE.INT32]: [4, r => r.i32()],
     [VALUE_TYPE.UINT32]: [4, r => r.u32()],
+    [VALUE_TYPE.INT64]: [8, r => r.i64()],
+    [VALUE_TYPE.UINT64]: [8, r => r.u64()],
     [VALUE_TYPE.INT16]: [2, r => r.i16()],
     [VALUE_TYPE.UINT16]: [2, r => r.u16()],
     [VALUE_TYPE.INT8]: [1, r => r.i8()],
@@ -581,9 +586,29 @@ function decodeCustomField(field, bytes, r) {
         return single("value", value, unit ? `${formatNumber(value)} ${unit}` : undefined);
     }
 
-    // Unknown field (no metadata) or type: the integer, or the float if its
-    // bit pattern is not a plausible float (the small integers are denormal
-    // floats, the floats are large integers).
+    // Unknown field (no metadata) or type: by the size. 4 bytes: the integer,
+    // or the float if its bit pattern is a plausible float (the small
+    // integers are denormal floats, the floats are large integers), the same
+    // for 8 bytes (double or int64).
+    if (bytes.length === 1) {
+        const value = r.u8();
+        return { text: String(value), values: { value } };
+    }
+    if (bytes.length === 2) {
+        const value = r.i16();
+        return { text: String(value), values: { value } };
+    }
+    if (bytes.length === 8) {
+        const int = r.i64();
+        const double = new DataView(bytes.buffer, bytes.byteOffset, 8).getFloat64(0, true);
+        const isDouble = double !== 0 && Math.abs(double) > 1e-300 && Math.abs(double) < 1e300 && Math.abs(int) > 0xffffffffffff;
+        const value = isDouble ? double : int;
+        return {
+            text: `${formatNumber(value)}${isDouble ? "d" : ""}`,
+            props: [["int64", int], ["double", formatNumber(double)]],
+            values: { value }
+        };
+    }
     if (bytes.length === 4) {
         const int = r.i32();
         const float = new DataView(bytes.buffer, bytes.byteOffset, 4).getFloat32(0, true);

@@ -773,9 +773,27 @@ bool WriteContext::property(const char *propertyName, unsigned int value) {
     return file.write((uint8_t *)line, strlen(line));
 }
 
+bool WriteContext::property(const char *propertyName, int64_t value) {
+    char line[256 + 1];
+    snprintf(line, sizeof(line), "\t%s=%lld\n", propertyName, (long long)value);
+    return file.write((uint8_t *)line, strlen(line));
+}
+
+bool WriteContext::property(const char *propertyName, uint64_t value) {
+    char line[256 + 1];
+    snprintf(line, sizeof(line), "\t%s=%llu\n", propertyName, (unsigned long long)value);
+    return file.write((uint8_t *)line, strlen(line));
+}
+
 bool WriteContext::property(const char *propertyName, float value) {
     char line[256 + 1];
     snprintf(line, sizeof(line), "\t%s=%g\n", propertyName, value);
+    return file.write((uint8_t *)line, strlen(line));
+}
+
+bool WriteContext::property(const char *propertyName, double value) {
+    char line[256 + 1];
+    snprintf(line, sizeof(line), "\t%s=%.17g\n", propertyName, value);
     return file.write((uint8_t *)line, strlen(line));
 }
 
@@ -1181,6 +1199,51 @@ bool ReadContext::property(const char *name, bool &value) {
     }
 
     unsigned int temp;
+    if (sd_card::match(file, temp)) {
+        value = temp;
+    } else {
+        result = false;
+    }
+
+    return true;
+}
+
+bool ReadContext::property(const char *name, double &value) {
+    if (strcmp(propertyName, name) != 0) {
+        return false;
+    }
+
+    double temp;
+    if (sd_card::match(file, temp)) {
+        value = temp;
+    } else {
+        result = false;
+    }
+
+    return true;
+}
+
+bool ReadContext::property(const char *name, int64_t &value) {
+    if (strcmp(propertyName, name) != 0) {
+        return false;
+    }
+
+    int64_t temp;
+    if (sd_card::match(file, temp)) {
+        value = temp;
+    } else {
+        result = false;
+    }
+
+    return true;
+}
+
+bool ReadContext::property(const char *name, uint64_t &value) {
+    if (strcmp(propertyName, name) != 0) {
+        return false;
+    }
+
+    uint64_t temp;
     if (sd_card::match(file, temp)) {
         value = temp;
     } else {

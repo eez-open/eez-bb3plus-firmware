@@ -122,7 +122,10 @@ void skipUntilEOL(BufferedFileRead &file);
 bool matchQuotedString(BufferedFileRead &file, char *str, unsigned int strLength);
 bool match(BufferedFileRead &file, int &result);
 bool match(BufferedFileRead &file, unsigned int &result);
+bool match(BufferedFileRead &file, int64_t &result);
+bool match(BufferedFileRead &file, uint64_t &result);
 bool match(BufferedFileRead &file, float &result);
+bool match(BufferedFileRead &file, double &result);
 
 } // namespace sd_card
 } // namespace psu

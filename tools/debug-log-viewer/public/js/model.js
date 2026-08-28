@@ -182,7 +182,8 @@ export class LogModel {
     }
 
     // Without the metadata (the level was set after the module boot) the
-    // custom field names, and the float type, are from the field records.
+    // custom field names, and the type (from the length and the value), are
+    // from the field records.
     learnCustomField(r) {
         let meta = this._metaBySlot.get(r.slot);
         if (!meta) {
@@ -196,8 +197,21 @@ export class LogModel {
             field = { index, name: r.name, tag: r.tag, valueType: undefined, size: r.len, unit: 255, learned: true };
             meta.customFields[index] = field;
         }
-        if (field.learned && typeof r.value === "number" && !Number.isInteger(r.value)) {
-            field.valueType = P.VALUE_TYPE.FLOAT;
+        if (field.learned && typeof r.value === "number") {
+            const real = !Number.isInteger(r.value);
+            if (r.len === 8) {
+                if (real || field.valueType == null) {
+                    field.valueType = real ? P.VALUE_TYPE.DOUBLE : P.VALUE_TYPE.INT64;
+                }
+            } else if (r.len === 4) {
+                if (real) {
+                    field.valueType = P.VALUE_TYPE.FLOAT;
+                }
+            } else if (r.len === 2 && field.valueType == null) {
+                field.valueType = P.VALUE_TYPE.INT16;
+            } else if (r.len === 1 && field.valueType == null) {
+                field.valueType = P.VALUE_TYPE.UINT8;
+            }
         }
     }
 

@@ -960,6 +960,106 @@ bool match(BufferedFileRead &file, unsigned int &result) {
 	}
 }
 
+bool match(BufferedFileRead &file, int64_t &result) {
+    matchZeroOrMoreSpaces(file);
+
+    int c = file.peek();
+    if (c == -1) {
+        return false;
+    }
+
+    bool isNegative;
+    if (c == '-') {
+        file.read();
+        isNegative = true;
+        c = file.peek();
+    } else {
+        isNegative = false;
+    }
+
+    bool isNumber = false;
+    uint64_t value = 0;
+
+    while (true) {
+        if (c >= '0' && c <= '9') {
+            value = value * 10 + (c - '0');
+            isNumber = true;
+        } else {
+            if (isNumber) {
+                result = isNegative ? -(int64_t)value : (int64_t)value;
+            }
+            return isNumber;
+        }
+        file.read();
+        c = file.peek();
+    }
+}
+
+bool match(BufferedFileRead &file, uint64_t &result) {
+    matchZeroOrMoreSpaces(file);
+
+    int c = file.peek();
+    if (c == -1) {
+        return false;
+    }
+
+    bool isNumber = false;
+    uint64_t value = 0;
+
+    while (true) {
+        if (c >= '0' && c <= '9') {
+            value = value * 10 + (c - '0');
+            isNumber = true;
+        } else {
+            if (isNumber) {
+                result = value;
+            }
+            return isNumber;
+        }
+        file.read();
+        c = file.peek();
+    }
+}
+
+bool match(BufferedFileRead &file, double &result) {
+    matchZeroOrMoreSpaces(file);
+
+    char str[64];
+    size_t i = 0;
+
+    while (true) {
+        int c = file.peek();
+
+        if (c == ',' || isSpace(c) || c == -1) {
+            if (i == 0) {
+                return false;
+            }
+
+            str[i] = 0;
+
+            char *endptr;
+            double value = strtod(str, &endptr);
+            if (endptr != str + i) {
+                return false;
+            }
+
+            if (value != value) {
+                return false;
+            }
+
+            result = value;
+            return true;
+        }
+
+        if (i == sizeof(str) - 1) {
+            return false;
+        }
+
+        str[i++] = c;
+        file.read();
+    }
+}
+
 bool match(BufferedFileRead &file, float &result) {
     matchZeroOrMoreSpaces(file);
 
