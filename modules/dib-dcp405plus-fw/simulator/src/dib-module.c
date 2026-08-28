@@ -558,6 +558,8 @@ static void dib_sync(void *module_context) {
     uint64_t now_us = get_tick_us();
     double position = adc_position_at(now_us);
     bb3p_fs_on_dib_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
+    // *TRG starts the execution at the pulse
+    tr_on_dib_sync_pulse();
 }
 
 static BB3P_DIBModuleLibrary dib_module_library = {

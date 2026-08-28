@@ -61,7 +61,6 @@ dib_fields_t dib_fields = {
     .ch_p_mon = 0.0f,
     .ch_temperature = 0.0f,
     .ch_i_max_limit = 0.0f,
-    .ch_channel_number = 0,
     .ch_u_func_freq_max = 0.0f,
     .ch_i_func_freq_max = 0.0f,
 };
@@ -124,7 +123,6 @@ const bb3p_field_def_t dib_field_defs[DIB_NUM_FIELDS] = {
     /* ch_p_mon */ { BB3P_FIELD_TYPE_FLOAT, BB3P_FIELD_DIRECTION_OUTPUT, BB3P_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(dib_fields_t, ch_p_mon), 20, { 0 }, { 0 } },
     /* ch_temperature */ { BB3P_FIELD_TYPE_FLOAT, BB3P_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(dib_fields_t, ch_temperature), 20, { 0 }, { 0 } },
     /* ch_i_max_limit */ { BB3P_FIELD_TYPE_FLOAT, BB3P_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(dib_fields_t, ch_i_max_limit), 0, { 0 }, { 0 } },
-    /* ch_channel_number */ { BB3P_FIELD_TYPE_INT32, BB3P_FIELD_DIRECTION_OUTPUT, 0, sizeof(int32_t), offsetof(dib_fields_t, ch_channel_number), 0, { 0 }, { 0 } },
     /* ch_u_func_freq_max */ { BB3P_FIELD_TYPE_FLOAT, BB3P_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(dib_fields_t, ch_u_func_freq_max), 0, { 0 }, { 0 } },
     /* ch_i_func_freq_max */ { BB3P_FIELD_TYPE_FLOAT, BB3P_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(dib_fields_t, ch_i_func_freq_max), 0, { 0 }, { 0 } },
 };

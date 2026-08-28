@@ -171,11 +171,13 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
 ////////////////////////////////////////////////////////////////////////////////
 // DIB SYNC (PC14, EXTI14): the field sample streams take the ADC sample at
 // the pulse (rising edge) as its time, the output enable is latched by the
-// pulse in the hardware.
+// pulse in the hardware, the trigger (*TRG) starts the execution.
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
         bb3p_fs_on_dib_sync_pulse(adc_get_write_seq(), 0);
+        // *TRG starts the execution at the pulse
+        tr_on_dib_sync_pulse();
     }
 }
 

@@ -14,11 +14,9 @@
 // shared runtime (bb3p-dib-link.h, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // to the channel as the SCPI commands do (on_field_set), the channel state is
-// copied to the fields (update_fields) and the power channel fields are put
-// in every frame (put_fields).
-
-// DCP405 has only one power channel
-#define CHANNEL_INDEX 0
+// copied to the fields (update_fields) and the DIB SYNC request is put in the
+// frames (put_fields). The rest (state, events, trigger, lists) is SCPI, see
+// scpi.c and the status registers (bb3p-status.h, included at the end).
 
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
@@ -40,24 +38,25 @@ static float reported_set_value(uint8_t resource) {
     return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
 }
 
-static uint32_t power_state_flags(void) {
+// ch_status, for the module GUI pages
+static uint32_t status_flags(void) {
     return
-        (ch.output_enabled ? BB3P_POWER_STATE_OUTPUT_ENABLED : 0) |
-        (ch.cv_mode ? BB3P_POWER_STATE_CV : 0) |
-        (ch.cc_mode ? BB3P_POWER_STATE_CC : 0) |
-        (ch.ovp.tripped ? BB3P_POWER_STATE_OVP_TRIPPED : 0) |
-        (ch.ocp.tripped ? BB3P_POWER_STATE_OCP_TRIPPED : 0) |
-        (ch.opp.tripped ? BB3P_POWER_STATE_OPP_TRIPPED : 0) |
-        (ch.current_range == CH_CURRENT_RANGE_LOW ? BB3P_POWER_STATE_CURRENT_RANGE_LOW : 0) |
-        (ch.rpol ? BB3P_POWER_STATE_RPOL : 0) |
-        (ch.power_ok ? BB3P_POWER_STATE_POWER_OK : 0) |
-        (ch.test_ok ? BB3P_POWER_STATE_TEST_OK : 0) |
-        (cal_is_calibrating() ? BB3P_POWER_STATE_CALIBRATING : 0) |
-        (ch_is_voltage_calibration_exists() ? BB3P_POWER_STATE_U_CAL_EXISTS : 0) |
-        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? BB3P_POWER_STATE_I_CAL_EXISTS : 0) |
-        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? BB3P_POWER_STATE_I_LOW_CAL_EXISTS : 0) |
-        (ch.inhibited ? BB3P_POWER_STATE_INHIBITED : 0) |
-        (!isnan(ch.temperature) ? BB3P_POWER_STATE_TEMPERATURE_VALID : 0);
+        (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
+        (ch.cv_mode ? CH_STATUS_CV : 0) |
+        (ch.cc_mode ? CH_STATUS_CC : 0) |
+        (ch.ovp.tripped ? CH_STATUS_OVP_TRIPPED : 0) |
+        (ch.ocp.tripped ? CH_STATUS_OCP_TRIPPED : 0) |
+        (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0) |
+        (ch.current_range == CH_CURRENT_RANGE_LOW ? CH_STATUS_CURRENT_RANGE_LOW : 0) |
+        (ch.rpol ? CH_STATUS_RPOL : 0) |
+        (ch.power_ok ? CH_STATUS_POWER_OK : 0) |
+        (ch.test_ok ? CH_STATUS_TEST_OK : 0) |
+        (cal_is_calibrating() ? CH_STATUS_CALIBRATING : 0) |
+        (ch_is_voltage_calibration_exists() ? CH_STATUS_U_CAL_EXISTS : 0) |
+        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? CH_STATUS_I_CAL_EXISTS : 0) |
+        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? CH_STATUS_I_LOW_CAL_EXISTS : 0) |
+        (ch.inhibited ? CH_STATUS_INHIBITED : 0) |
+        (!isnan(ch.temperature) ? CH_STATUS_TEMPERATURE_VALID : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -286,79 +285,36 @@ static void update_fields(void) {
     dib_fields.ch_i_func_duty = ch.funcgen[CH_RESOURCE_I].duty;
 
     // output fields
-    dib_fields.ch_status = (int32_t)power_state_flags();
+    dib_fields.ch_status = (int32_t)status_flags();
     dib_fields.ch_u_mon = ch.u_mon.avg;
     dib_fields.ch_i_mon = ch.i_mon.avg;
     dib_fields.ch_p_mon = ch.u_mon.avg * ch.i_mon.avg;
     dib_fields.ch_temperature = ch.temperature;
     dib_fields.ch_i_max_limit = ch_get_max_current_limit();
-    dib_fields.ch_channel_number = ch.abs_index + 1;
     // function generator frequency limit (BB3+ function generator page)
     dib_fields.ch_u_func_freq_max = tr_get_frequency_max();
     dib_fields.ch_i_func_freq_max = tr_get_frequency_max();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The power channel state and the trigger fields, in every frame
+// The DIB SYNC request (the output enable changed on its own), in every frame
 
 static void put_fields(bb3p_writer_t *writer, bb3p_link_t *link) {
     (void)link;
 
-    BB3P_PowerState state;
-    state.u_set = reported_set_value(CH_RESOURCE_U);
-    state.i_set = reported_set_value(CH_RESOURCE_I);
-    state.u_mon = ch.u_mon.avg;
-    state.i_mon = ch.i_mon.avg;
-    state.u_mon_last = ch.u_mon.last;
-    state.i_mon_last = ch.i_mon.last;
-    state.temperature = ch.temperature;
-    state.flags = power_state_flags();
-    state.ques_bits = ch.ques_bits;
-    state.oper_bits = ch.oper_bits;
-    bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_STATE, CHANNEL_INDEX, &state, sizeof(state));
-
-    // trigger
-    uint8_t trigger_flags = tr_is_armed() ? BB3P_TRIGGER_ARMED : 0;
-    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
-    uint32_t finished = tr_get_finished_execution();
-    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_FINISHED, &finished, sizeof(finished));
-    int16_t trigger_error = (int16_t)tr_get_init_error();
-    bb3p_put_field(writer, BB3P_FIELD_TAG_TRIGGER_ERROR, &trigger_error, sizeof(trigger_error));
-
-    uint32_t list_first_step;
-    uint8_t list_num_points;
-    if (tr_get_list_request(&list_first_step, &list_num_points)) {
-        uint8_t request[sizeof(uint32_t) + sizeof(uint8_t)];
-        memcpy(request, &list_first_step, sizeof(list_first_step));
-        request[sizeof(uint32_t)] = list_num_points;
-        bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_LIST_REQUEST, CHANNEL_INDEX, request, sizeof(request));
-    }
-
     if (ch.dib_sync_request && bb3p_put_field(writer, BB3P_FIELD_TAG_DIB_SYNC_REQUEST, NULL, 0)) {
         ch.dib_sync_request = false;
-    }
-
-    uint16_t event;
-    while (writer->pos + BB3P_FIELD_HEADER_SIZE + sizeof(uint8_t) + sizeof(event) <= writer->size && ch_pop_event(&event)) {
-        bb3p_put_channel_field(writer, BB3P_FIELD_TAG_POWER_EVENT, CHANNEL_INDEX, &event, sizeof(event));
     }
 
     bb3p_put_field(writer, BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The fields BB3+ sends to the module
 
-static void on_power_channel_index(uint8_t channel, uint8_t abs_index) {
-    if (channel == CHANNEL_INDEX) {
-        ch.abs_index = abs_index;
-    }
-}
-
-static void on_power_list_points(uint8_t channel, const uint8_t *points, uint32_t length) {
-    if (channel == CHANNEL_INDEX) {
-        tr_on_list_points(points, length);
-    }
+static void on_dib_sync_field(uint32_t seq) {
+    (void)seq;
+    // *TRG starts the execution at the pulse
+    tr_on_dib_sync_field();
 }
 
 static const bb3p_link_callbacks_t callbacks = {
@@ -366,14 +322,9 @@ static const bb3p_link_callbacks_t callbacks = {
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .put_fields = put_fields,
-    .on_reset = ch_reset,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
-    .on_datetime = datetime_set,
-    .on_trigger_state = tr_set_trigger_state,
-    .on_trigger_execution = tr_set_trigger_execution,
-    .on_power_channel_index = on_power_channel_index,
-    .on_power_list_points = on_power_list_points,
+    .on_dib_sync_field = on_dib_sync_field,
     // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
     // frame: the streams armed by the frame start at the following pulse
     .on_streams_changed = fs_update_rate,
@@ -384,3 +335,4 @@ void protocol_init(void) {
 }
 
 #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-link.c"
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.c"

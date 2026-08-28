@@ -6,25 +6,34 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes, as in BB3 (psu/trigger.cpp, psu/ramp.cpp,
 // psu/list_program.cpp and function_generator.cpp), run by the BB3+ trigger
-// state (BB3P_FIELD_TAG_TRIGGER_STATE). When the state becomes EXECUTING, the
-// output is set to the trigger output state (OUTPut:STATe:TRIGgered) and:
+// through the internal SCPI commands (see "Trigger" in bb3p-dib-module.h):
+// INITiate checks the channel and waits for the trigger, *TRG starts the
+// execution at the DIB SYNC pulse that follows the next DIB_SYNC field (all
+// the modules triggered together start at the same moment), ABORt stops it.
+// When the execution starts, the output is set to the trigger output state
+// (OUTPut:STATe:TRIGgered) and:
 //
 //   STEP: the output goes to the trigger levels (VOLTage|CURRent:TRIGgered),
 //         after the output delay with a ramp (VOLTage|CURRent:RAMP:DURation)
 //         executed by the DAC tick, finished when the ramps are done.
-//   LIST: the points (kept on BB3+, BB3P_FIELD_TAG_POWER_LIST_POINTS) are set
-//         one after another for their dwell time, finished after the last
-//         step, then the list stop action (TRIGger:EXIT:CONDition).
+//   LIST: the steps (kept on BB3+, LIST:BUFFer:DEFine and :DATA) are set one
+//         after another for their dwell time, finished after the last step,
+//         then the list stop action (TRIGger:EXIT:CONDition).
 //   FUNCgen: the waveforms (VOLTage|CURRent:FUNCtion:...) are executed by the
 //         DAC tick until ABORt.
 //
-// When finished, the execution number is reported to BB3+
-// (BB3P_FIELD_TAG_TRIGGER_FINISHED), so BB3+ ends the trigger. If the state
-// leaves EXECUTING before (ABORt), the output is disabled.
+// When finished, the state is FINISHED (TRIGger:STATe?, BB3+ polls it). If the
+// output is disabled before (e.g. a protection), the execution stops.
 
 // BB3 conf_advanced.h
 #define FUNCGEN_FREQUENCY_MIN 0.01f
 #define FUNCGEN_FREQUENCY_MAX 200.0f
+#define FUNCGEN_FREQUENCY_DEF 10.0f
+#define FUNCGEN_DUTY_DEF 25.0f
+
+// BB3 LIST_DWELL_MIN, LIST_DWELL_MAX
+#define LIST_DWELL_MIN 0.0001f
+#define LIST_DWELL_MAX 65535.0f
 
 // small tolerance, values come from the decimal text
 #define LIMIT_TOLERANCE 1E-6f
@@ -38,12 +47,12 @@ typedef struct {
 } list_point_t;
 
 static struct {
-    // from BB3+, applied in tr_tick()
-    uint8_t new_state;
-    uint32_t new_execution;
-
-    uint32_t execution;
-    uint32_t finished_execution;
+    // *TRG received, waiting for the DIB_SYNC field
+    bool trg_pending;
+    // the DIB_SYNC field after *TRG received, waiting for its pulse
+    volatile bool trg_armed;
+    // the pulse came, the execution starts in tr_tick()
+    volatile bool start_requested;
 
     // execution in progress
     bool running;
@@ -59,18 +68,19 @@ static struct {
     uint32_t step_start_ms;
     bool step_done[2];
 
-    // LIST
+    // LIST, from LIST:BUFFer:DEFine (list_defined) and :DATA
+    bool list_defined;
+    uint32_t list_num_steps;     // 0: infinite
+    uint32_t list_cyclic_length; // 0: not cyclic
+    float list_max_i;
+    float list_first_u, list_first_i;
+    float list_last_u, list_last_i;
     list_point_t ring[LIST_RING_SIZE];
     uint32_t list_next_needed; // first step not received
     uint32_t list_step;        // step being executed
     bool list_applied;         // point of list_step is set
-    bool list_have_end;
     uint64_t list_dwell_end_us;
-    bool list_info;
-    uint32_t list_num_steps;   // 0: infinite
-    float list_max_i;
-    float list_first_u, list_first_i;
-    float list_last_u, list_last_i;
+    bool list_underrun;
 
     // 64-bit time from hw_tick_us()
     uint32_t last_us;
@@ -82,6 +92,15 @@ static uint64_t now_us(void) {
     tr.now_us += (uint32_t)(us - tr.last_us);
     tr.last_us = us;
     return tr.now_us;
+}
+
+static void set_trigger_state(uint8_t state) {
+    ch.trigger_state = state;
+    ch_set_oper_bits(CH_OPER_TRIG, state == CH_TRIGGER_STATE_INITIATED);
+}
+
+bool tr_is_idle(void) {
+    return ch.trigger_state == CH_TRIGGER_STATE_IDLE || ch.trigger_state == CH_TRIGGER_STATE_FINISHED;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -122,11 +141,11 @@ static void set_default_funcgen(uint8_t resource) {
 
     ch_funcgen_t *params = &ch.funcgen[resource];
     params->waveform = CH_WAVEFORM_DC;
-    params->frequency = 10.0f;
+    params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
     params->amplitude = (min + max) / 2.0f;
     params->offset = 0;
-    params->duty = 25.0f;
+    params->duty = FUNCGEN_DUTY_DEF;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -290,21 +309,37 @@ static bool step_tick(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// LIST execution (BB3 list_program.cpp)
+// LIST execution (BB3 list_program.cpp): the steps come from BB3+ into a
+// small ring (LIST:BUFFer:DATA), BB3+ keeps refilling it while the list runs.
+// With the cyclic length all the steps are in the ring, the module loops over
+// them.
 
 static void list_reset(void) {
+    tr.list_defined = false;
     tr.list_next_needed = 0;
     tr.list_step = 0;
     tr.list_applied = false;
-    tr.list_have_end = false;
-    tr.list_info = false;
+}
+
+static list_point_t *list_point(uint32_t step) {
+    if (tr.list_cyclic_length > 0) {
+        return &tr.ring[step % tr.list_cyclic_length];
+    }
+    return &tr.ring[step % LIST_RING_SIZE];
+}
+
+// the step is in the ring
+static bool list_has_step(uint32_t step) {
+    if (tr.list_cyclic_length > 0) {
+        return tr.list_next_needed >= tr.list_cyclic_length;
+    }
+    return step < tr.list_next_needed;
 }
 
 static void list_start(void) {
     tr.list_step = 0;
     tr.list_applied = false;
-    tr.list_have_end = false;
-    if (tr.list_info) {
+    if (tr.list_defined) {
         select_execution_range(tr.list_max_i);
     }
     ch_set_voltage(0);
@@ -329,7 +364,7 @@ static void stop(bool output_off);
 
 static void finish(void) {
     tr.running = false;
-    tr.finished_execution = tr.execution;
+    set_trigger_state(CH_TRIGGER_STATE_FINISHED);
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.transient_dac[resource] = false;
     }
@@ -355,22 +390,28 @@ static void list_stop_action(void) {
     }
 }
 
+// The next step is not in the ring when it is needed: the run is aborted with
+// the list stop action, BB3+ sees the QUES bit and the event.
+static void list_underrun(void) {
+    tr.list_underrun = true;
+    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, true);
+    ch_push_event(BB3P_EVENT_TYPE_ERROR, "List underrun");
+    finish();
+    list_stop_action();
+}
+
 // returns true when finished
 static bool list_tick(void) {
     uint64_t now = now_us();
 
     for (int n = 0; n < LIST_RING_SIZE; n++) {
         if (!tr.list_applied) {
-            if (tr.list_step >= tr.list_next_needed) {
-                // the point is not received yet
+            if (!tr.list_defined || !list_has_step(tr.list_step)) {
+                list_underrun();
                 return false;
             }
 
-            if (tr.list_step == 0 && tr.list_info) {
-                select_execution_range(tr.list_max_i);
-            }
-
-            const list_point_t *point = &tr.ring[tr.list_step % LIST_RING_SIZE];
+            const list_point_t *point = list_point(tr.list_step);
             if (!list_set_value(point->u, point->i)) {
                 stop(true);
                 return false;
@@ -378,8 +419,7 @@ static bool list_tick(void) {
             tr.list_applied = true;
 
             uint64_t dwell_us = (uint64_t)(point->dwell * 1000000.0f);
-            tr.list_dwell_end_us = (tr.list_have_end ? tr.list_dwell_end_us : now) + dwell_us;
-            tr.list_have_end = true;
+            tr.list_dwell_end_us = (tr.list_step == 0 ? now : tr.list_dwell_end_us) + dwell_us;
         }
 
         if ((int64_t)(now - tr.list_dwell_end_us) < 0) {
@@ -387,14 +427,8 @@ static bool list_tick(void) {
         }
 
         uint32_t next = tr.list_step + 1;
-        if (tr.list_info && tr.list_num_steps != 0 && next >= tr.list_num_steps) {
+        if (tr.list_num_steps != 0 && next >= tr.list_num_steps) {
             return true;
-        }
-
-        if (next >= tr.list_next_needed) {
-            // underrun, the dwell time of the next point starts when it is
-            // received
-            tr.list_have_end = false;
         }
 
         tr.list_step = next;
@@ -404,77 +438,85 @@ static bool list_tick(void) {
     return false;
 }
 
-bool tr_get_list_request(uint32_t *first_step, uint8_t *num_points) {
-    if (ch.trigger_mode[CH_RESOURCE_U] != CH_TRIGGER_MODE_LIST || ch.trigger_state == CH_TRIGGER_STATE_IDLE) {
-        return false;
-    }
-
-    if (ch.trigger_state == CH_TRIGGER_STATE_EXECUTING && !tr.running) {
-        return false;
-    }
-
-    if (tr.list_info && tr.list_num_steps != 0 && tr.list_next_needed >= tr.list_num_steps) {
-        return false;
-    }
-
-    uint32_t held = tr.list_next_needed - tr.list_step;
-    if (held >= LIST_RING_SIZE) {
-        return false;
-    }
-
-    *first_step = tr.list_next_needed;
-    *num_points = (uint8_t)(LIST_RING_SIZE - held);
-    return true;
-}
-
 static float read_f32(const uint8_t *p) {
     float value;
     memcpy(&value, p, sizeof(value));
     return value;
 }
 
-static uint32_t read_u32(const uint8_t *p) {
-    uint32_t value;
-    memcpy(&value, p, sizeof(value));
-    return value;
-}
-
-#define LIST_POINTS_HEADER_SIZE (4U + 5U * 4U + 4U + 1U)
 #define LIST_POINT_SIZE (3U * 4U)
 
-void tr_on_list_points(const uint8_t *data, uint32_t length) {
-    if (length < LIST_POINTS_HEADER_SIZE) {
-        return;
+int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
+    if (ch.trigger_state == CH_TRIGGER_STATE_EXECUTING) {
+        return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
-    uint8_t n = data[LIST_POINTS_HEADER_SIZE - 1];
-    if (length != LIST_POINTS_HEADER_SIZE + (uint32_t)n * LIST_POINT_SIZE) {
-        return;
-    }
-
-    if (ch.trigger_mode[CH_RESOURCE_U] != CH_TRIGGER_MODE_LIST || ch.trigger_state == CH_TRIGGER_STATE_IDLE) {
-        return;
+    if (cyclic_length > LIST_RING_SIZE || (num_steps != 0 && cyclic_length > num_steps)) {
+        return -224; // SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
     }
 
-    tr.list_num_steps = read_u32(data);
-    tr.list_max_i = read_f32(data + 4);
-    tr.list_first_u = read_f32(data + 8);
-    tr.list_first_i = read_f32(data + 12);
-    tr.list_last_u = read_f32(data + 16);
-    tr.list_last_i = read_f32(data + 20);
-    tr.list_info = true;
+    list_reset();
+    tr.list_defined = true;
+    tr.list_num_steps = num_steps;
+    tr.list_cyclic_length = cyclic_length;
+    tr.list_max_i = max_i;
+    tr.list_first_u = first_u;
+    tr.list_first_i = first_i;
+    tr.list_last_u = last_u;
+    tr.list_last_i = last_i;
+    return 0;
+}
 
-    uint32_t first_step = read_u32(data + 24);
-    const uint8_t *p = data + LIST_POINTS_HEADER_SIZE;
-    for (uint8_t j = 0; j < n; j++, p += LIST_POINT_SIZE) {
+int tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
+    if (!tr.list_defined) {
+        return -200; // SCPI_ERROR_EXECUTION_ERROR
+    }
+    if (length % LIST_POINT_SIZE != 0) {
+        return -224;
+    }
+
+    uint32_t n = length / LIST_POINT_SIZE;
+    for (uint32_t j = 0; j < n; j++, data += LIST_POINT_SIZE) {
         uint32_t step = first_step + j;
-        if (step == tr.list_next_needed && tr.list_next_needed - tr.list_step < LIST_RING_SIZE) {
-            list_point_t *point = &tr.ring[step % LIST_RING_SIZE];
-            point->u = read_f32(p);
-            point->i = read_f32(p + 4);
-            point->dwell = read_f32(p + 8);
-            tr.list_next_needed++;
+        if (step != tr.list_next_needed) {
+            // sent before, or a gap
+            continue;
         }
+        if (tr.list_cyclic_length > 0 ? step >= tr.list_cyclic_length : step - tr.list_step >= LIST_RING_SIZE) {
+            // no room
+            break;
+        }
+        if (tr.list_num_steps != 0 && step >= tr.list_num_steps) {
+            break;
+        }
+        float dwell = read_f32(data + 8);
+        if (!(dwell >= LIST_DWELL_MIN - LIMIT_TOLERANCE && dwell <= LIST_DWELL_MAX)) {
+            return -222; // SCPI_ERROR_DATA_OUT_OF_RANGE
+        }
+        list_point_t *point = list_point(step);
+        point->u = read_f32(data);
+        point->i = read_f32(data + 4);
+        point->dwell = dwell;
+        tr.list_next_needed++;
     }
+    return 0;
+}
+
+void tr_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun) {
+    *step = tr.list_step;
+    *next_step = tr.list_next_needed;
+    if (tr.list_cyclic_length > 0) {
+        *free = tr.list_cyclic_length - (tr.list_next_needed < tr.list_cyclic_length ? tr.list_next_needed : tr.list_cyclic_length);
+    } else {
+        uint32_t held = tr.list_next_needed - tr.list_step;
+        *free = held < LIST_RING_SIZE ? LIST_RING_SIZE - held : 0;
+    }
+    *underrun = tr.list_underrun;
+}
+
+void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) {
+    *size = LIST_RING_SIZE;
+    *min_dwell = LIST_DWELL_MIN;
+    *max_dwell = LIST_DWELL_MAX;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -485,11 +527,6 @@ static bool is_armed_mode(void) {
 }
 
 static void start(void) {
-    if (!is_armed_mode()) {
-        tr.finished_execution = tr.execution;
-        return;
-    }
-
     // BB3 outputEnableOnNextSync(triggerOutputState): disabled before the
     // start (it would stop the execution), enabled after the start values are
     // set
@@ -499,6 +536,7 @@ static void start(void) {
 
     tr.mode = ch.trigger_mode[CH_RESOURCE_U];
     tr.running = true;
+    set_trigger_state(CH_TRIGGER_STATE_EXECUTING);
 
     if (tr.mode == CH_TRIGGER_MODE_STEP) {
         step_start();
@@ -534,81 +572,14 @@ bool tr_is_running(void) {
     return tr.running;
 }
 
-void tr_set_trigger_state(uint8_t state) {
-    tr.new_state = state;
-}
-
-void tr_set_trigger_execution(uint32_t execution) {
-    tr.new_execution = execution;
-}
-
-void tr_tick(void) {
-    uint8_t old_state = ch.trigger_state;
-    uint8_t new_state = tr.new_state;
-
-    bool new_execution = new_state == CH_TRIGGER_STATE_EXECUTING && tr.new_execution != tr.execution;
-
-    if (old_state == CH_TRIGGER_STATE_EXECUTING && (new_state != CH_TRIGGER_STATE_EXECUTING || new_execution)) {
-        // ABORt (or continuous initiation) before the end
-        stop(true);
-    }
-
-    if (new_state != CH_TRIGGER_STATE_EXECUTING && old_state == CH_TRIGGER_STATE_EXECUTING) {
-        // the next execution starts from the first list step
-        list_reset();
-    }
-
-    if (new_state == CH_TRIGGER_STATE_IDLE) {
-        list_reset();
-    }
-
-    ch.trigger_state = new_state;
-
-    if (new_execution) {
-        if (old_state == CH_TRIGGER_STATE_EXECUTING) {
-            list_reset();
-        }
-        tr.execution = tr.new_execution;
-        start();
-    }
-
-    if (!tr.running) {
-        return;
-    }
-
-    bool finished = false;
-    if (tr.mode == CH_TRIGGER_MODE_STEP) {
-        finished = step_tick();
-    } else if (tr.mode == CH_TRIGGER_MODE_LIST) {
-        finished = list_tick();
-        if (finished) {
-            finish();
-            list_stop_action();
-        }
-        return;
-    }
-
-    if (finished) {
-        finish();
-    }
-}
-
-bool tr_is_armed(void) {
-    return is_armed_mode();
-}
-
-uint32_t tr_get_finished_execution(void) {
-    return tr.finished_execution;
-}
-
 // BB3 checkTrigger for this channel (the lists are checked by BB3+)
-int tr_get_init_error(void) {
+static int get_init_error(void) {
     if (ch_is_tripped()) {
         return CH_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
     }
 
     if (!ch.output_enabled && ch.u_mon.avg > 40.0f) {
-        return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + ch.abs_index;
+        return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED;
     }
 
     if (!is_armed_mode()) {
@@ -648,11 +619,92 @@ int tr_get_init_error(void) {
     return 0;
 }
 
+int tr_initiate(void) {
+    if (ch.trigger_state == CH_TRIGGER_STATE_EXECUTING) {
+        return -213; // SCPI_ERROR_INIT_IGNORED
+    }
+
+    int err = get_init_error();
+    if (err) {
+        return err;
+    }
+
+    tr.trg_pending = false;
+    tr.trg_armed = false;
+    tr.start_requested = false;
+
+    // the list steps come again (LIST:BUFFer:DEFine and :DATA after INITiate)
+    list_reset();
+    tr.list_underrun = false;
+    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, false);
+
+    set_trigger_state(is_armed_mode() ? CH_TRIGGER_STATE_INITIATED : CH_TRIGGER_STATE_IDLE);
+    return 0;
+}
+
+int tr_trigger(void) {
+    if (ch.trigger_state == CH_TRIGGER_STATE_INITIATED) {
+        tr.trg_pending = true;
+    }
+    return 0;
+}
+
+void tr_on_dib_sync_field(void) {
+    if (tr.trg_pending) {
+        tr.trg_pending = false;
+        tr.trg_armed = true;
+    }
+}
+
+void tr_on_dib_sync_pulse(void) {
+    if (tr.trg_armed) {
+        tr.trg_armed = false;
+        tr.start_requested = true;
+    }
+}
+
+void tr_abort(void) {
+    tr.trg_pending = false;
+    tr.trg_armed = false;
+    tr.start_requested = false;
+    stop(true);
+    list_reset();
+    set_trigger_state(CH_TRIGGER_STATE_IDLE);
+}
+
+uint8_t tr_get_state(void) {
+    return ch.trigger_state;
+}
+
+void tr_tick(void) {
+    if (tr.start_requested) {
+        tr.start_requested = false;
+        if (ch.trigger_state == CH_TRIGGER_STATE_INITIATED) {
+            start();
+        }
+    }
+
+    if (!tr.running) {
+        return;
+    }
+
+    if (tr.mode == CH_TRIGGER_MODE_STEP) {
+        if (step_tick()) {
+            finish();
+        }
+    } else if (tr.mode == CH_TRIGGER_MODE_LIST) {
+        if (list_tick()) {
+            finish();
+            list_stop_action();
+        }
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI
 
 int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
-    if (ch.trigger_state != CH_TRIGGER_STATE_IDLE) {
+    if (!tr_is_idle()) {
         return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     ch.trigger_mode[resource] = mode;
@@ -786,8 +838,40 @@ int tr_set_duty(uint8_t resource, float duty) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// MIN, MAX and DEF of the function generator parameters (SCPI), the
+// amplitude and the offset are within the limits of the resource
+void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def) {
+    switch (parameter) {
+    case TR_FUNCGEN_FREQUENCY:
+        *min = FUNCGEN_FREQUENCY_MIN;
+        *max = FUNCGEN_FREQUENCY_MAX;
+        *def = FUNCGEN_FREQUENCY_DEF;
+        break;
+    case TR_FUNCGEN_PHASE_SHIFT:
+        *min = 0;
+        *max = 360.0f;
+        *def = 0;
+        break;
+    case TR_FUNCGEN_AMPLITUDE:
+        get_amplitude_limits(resource, min, max);
+        *def = (*min + *max) / 2.0f;
+        break;
+    case TR_FUNCGEN_OFFSET:
+        get_amplitude_limits(resource, min, max);
+        *def = 0;
+        break;
+    default:
+        *min = 0;
+        *max = 100.0f;
+        *def = FUNCGEN_DUTY_DEF;
+        break;
+    }
+}
+
 void tr_reset(void) {
-    stop(false);
+    tr_abort();
+    tr.list_underrun = false;
+    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, false);
 
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.trigger_mode[resource] = CH_TRIGGER_MODE_FIXED;
@@ -805,5 +889,5 @@ void tr_reset(void) {
 void tr_init(void) {
     memset(&tr, 0, sizeof(tr));
     tr.last_us = hw_tick_us();
-    tr.new_state = CH_TRIGGER_STATE_IDLE;
+    ch.trigger_state = CH_TRIGGER_STATE_IDLE;
 }

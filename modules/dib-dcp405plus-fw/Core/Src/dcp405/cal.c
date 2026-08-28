@@ -19,11 +19,32 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Date and time
 
+// BB3+ sends SYSTem:DATE and SYSTem:TIME after connect and then every minute
 static uint32_t datetime_received;
 static uint32_t datetime_received_tick;
+static uint32_t date_days;
+static bool date_received;
 
-void datetime_set(uint32_t now) {
-    datetime_received = now;
+// days since 1970-01-01 of the date (proleptic Gregorian calendar)
+static uint32_t days_from_civil(int year, int month, int day) {
+    year -= month <= 2;
+    int era = (year >= 0 ? year : year - 399) / 400;
+    int yoe = year - era * 400;
+    int doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+    int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return (uint32_t)(era * 146097 + doe - 719468);
+}
+
+void datetime_set_date(int year, int month, int day) {
+    date_days = days_from_civil(year, month, day);
+    date_received = true;
+}
+
+void datetime_set_time(int hour, int minute, int second) {
+    if (!date_received) {
+        return;
+    }
+    datetime_received = date_days * 86400U + (uint32_t)(hour * 3600 + minute * 60 + second);
     datetime_received_tick = hw_tick_ms();
 }
 
@@ -278,7 +299,7 @@ static void editor_start(void) {
 
     ch_set_calibration_enabled(false);
     ch_output_enable(true);
-    ch.oper_bits |= CH_OPER_CALI;
+    ch_set_oper_bits(CH_OPER_CALI, true);
 
     for (uint8_t i = 0; i < CH_NUM_CAL_VALUES; i++) {
         editor.values[i].type = i;
@@ -296,7 +317,7 @@ static void editor_stop(void) {
 
     editor.enabled = false;
 
-    ch.oper_bits &= ~CH_OPER_CALI;
+    ch_set_oper_bits(CH_OPER_CALI, false);
 
     if (ch_is_calibration_exists()) {
         ch_set_calibration_enabled(true);
@@ -316,7 +337,7 @@ void cal_on_output_disabled(void) {
 // SCPI commands, return 0 or the SCPI error
 
 int cal_mode(bool enable) {
-    if (ch.trigger_state != CH_TRIGGER_STATE_IDLE) {
+    if (!tr_is_idle()) {
         return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 

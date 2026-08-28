@@ -15,6 +15,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+// the status registers and the event queue for BB3+, DCP405+ has one channel
+#define BB3P_STATUS_NUM_CHANNELS 1
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters, same values as the Power channel in the module metadata
 // (dib-module-dcp405.eez-project)
@@ -87,21 +91,43 @@ extern const ch_params_t ch_params;
 #define CH_OVP_TYPE_SW 0
 #define CH_OVP_TYPE_HW 1
 
-// BB3 QUEStionable / OPERation INSTrument summary bits (bb3/scpi/regs.h)
-#define CH_QUES_VOLT (1 << 0)
-#define CH_QUES_CURR (1 << 1)
-#define CH_QUES_TEMP (1 << 4)
-#define CH_QUES_RPOL (1 << 7)
-#define CH_QUES_OVP (1 << 8)
-#define CH_QUES_OCP (1 << 9)
-#define CH_QUES_OPP (1 << 10)
+// QUEStionable / OPERation INSTrument summary bits (BB3P_QUES_...,
+// BB3P_OPER_...), BB3+ reads them with STATus:INSTrument:ISUMmary?
+#define CH_QUES_VOLT BB3P_QUES_VOLT
+#define CH_QUES_CURR BB3P_QUES_CURR
+#define CH_QUES_TEMP BB3P_QUES_TEMP
+#define CH_QUES_RPOL BB3P_QUES_RPOL
+#define CH_QUES_OVP BB3P_QUES_OVP
+#define CH_QUES_OCP BB3P_QUES_OCP
+#define CH_QUES_OPP BB3P_QUES_OPP
+#define CH_QUES_LIST_UNDERRUN BB3P_QUES_LIST_UNDERRUN
+#define CH_QUES_FAULT BB3P_QUES_FAULT
 
-#define CH_OPER_CALI (1 << 0)
-#define CH_OPER_CV (1 << 8)
-#define CH_OPER_CC (1 << 9)
-#define CH_OPER_OE_OFF (1 << 10)
-#define CH_OPER_RSENS_ON (1 << 12)
-#define CH_OPER_RPROG_ON (1 << 13)
+#define CH_OPER_CALI BB3P_OPER_CALI
+#define CH_OPER_TRIG BB3P_OPER_TRIG
+#define CH_OPER_CV BB3P_OPER_CV
+#define CH_OPER_CC BB3P_OPER_CC
+#define CH_OPER_OE_OFF BB3P_OPER_OE_OFF
+#define CH_OPER_RSENS_ON BB3P_OPER_RSENS_ON
+#define CH_OPER_RPROG_ON BB3P_OPER_RPROG_ON
+
+// ch_status field (the module GUI pages): the channel state flags
+#define CH_STATUS_OUTPUT_ENABLED    (1U << 0)
+#define CH_STATUS_CV                (1U << 1)
+#define CH_STATUS_CC                (1U << 2)
+#define CH_STATUS_OVP_TRIPPED       (1U << 3)
+#define CH_STATUS_OCP_TRIPPED       (1U << 4)
+#define CH_STATUS_OPP_TRIPPED       (1U << 5)
+#define CH_STATUS_CURRENT_RANGE_LOW (1U << 6)
+#define CH_STATUS_RPOL              (1U << 7)
+#define CH_STATUS_POWER_OK          (1U << 8)
+#define CH_STATUS_TEST_OK           (1U << 9)
+#define CH_STATUS_CALIBRATING       (1U << 10)
+#define CH_STATUS_U_CAL_EXISTS      (1U << 11)
+#define CH_STATUS_I_CAL_EXISTS      (1U << 12)
+#define CH_STATUS_I_LOW_CAL_EXISTS  (1U << 13)
+#define CH_STATUS_INHIBITED         (1U << 14)
+#define CH_STATUS_TEMPERATURE_VALID (1U << 15)
 
 // BB3 SCPI errors used by the core and the commands (bb3/scpi/scpi_user_config.h)
 #define CH_ERROR_CHANNEL_NOT_FOUND 100
@@ -117,15 +143,15 @@ extern const ch_params_t ch_params;
 #define CH_ERROR_CURRENT_LIMIT_EXCEEDED 152
 #define CH_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION 201
 #define CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
-// + absolute channel index
+// the errors of CH1, BB3+ changes them to the CHn of the channel
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
 
-// BB3P_TRIGGER_STATE_...
-#define CH_TRIGGER_STATE_IDLE 0
-#define CH_TRIGGER_STATE_INITIATED 1
-#define CH_TRIGGER_STATE_TRIGGERED 2
-#define CH_TRIGGER_STATE_EXECUTING 3
+// BB3P_TRIGGER_STATE_... (TRIGger:STATe?)
+#define CH_TRIGGER_STATE_IDLE BB3P_TRIGGER_STATE_IDLE
+#define CH_TRIGGER_STATE_INITIATED BB3P_TRIGGER_STATE_INITIATED
+#define CH_TRIGGER_STATE_EXECUTING BB3P_TRIGGER_STATE_EXECUTING
+#define CH_TRIGGER_STATE_FINISHED BB3P_TRIGGER_STATE_FINISHED
 
 // BB3 TriggerMode
 #define CH_TRIGGER_MODE_FIXED 0
@@ -301,12 +327,7 @@ typedef struct {
     float i_mon_adc;
     float temperature; // C, NAN if not measured
 
-    uint16_t ques_bits; // CH_QUES_...
-    uint16_t oper_bits; // CH_OPER_...
-
-    // from BB3+
-    uint8_t abs_index;     // absolute channel index (CH1 is 0), for the errors
-    uint8_t trigger_state; // BB3P_TRIGGER_STATE_...
+    uint8_t trigger_state; // CH_TRIGGER_STATE_... (transient.c)
 
     // DAC of the resource is driven by a transient mode (ramp, waveform), not
     // by the set value
@@ -319,10 +340,6 @@ typedef struct {
     // the output enable changed, BB3+ is asked for DIB SYNC
     // (BB3P_FIELD_TAG_DIB_SYNC_REQUEST)
     bool dib_sync_request;
-
-    // events for BB3+ (BB3P_FIELD_TAG_POWER_EVENT), BB3P_POWER_EVENT_...
-    uint16_t events[4];
-    uint8_t num_events;
 
     // internal
     uint32_t last_mon_ms;
@@ -382,9 +399,11 @@ void ch_set_inhibited(bool inhibited);
 // BB3P_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
 
-// events for BB3+, BB3P_POWER_EVENT_...
-void ch_push_event(uint16_t event);
-bool ch_pop_event(uint16_t *event);
+// The status bits of the channel (CH_QUES_..., CH_OPER_...) for BB3+.
+void ch_set_ques_bits(uint16_t mask, bool on);
+void ch_set_oper_bits(uint16_t mask, bool on);
+// Event of the channel for BB3+ (BB3P_EVENT_TYPE_...), e.g. "OCP tripped".
+void ch_push_event(uint8_t type, const char *text);
 
 // Returns 0 or the SCPI error, as BB3 testOutputEnable.
 int ch_test_output_enable(bool enable);
@@ -477,28 +496,34 @@ void cal_diag_lines(cal_line_t line, void *ctx);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes (transient.c): STEP (trigger levels, ramps, output delay),
-// LIST (points streamed from BB3+) and the function generator, run by the
-// BB3+ trigger state.
+// LIST (steps streamed from BB3+) and the function generator, run by the BB3+
+// trigger (the internal SCPI commands INITiate, *TRG, ABORt, TRIGger:STATe?).
 
 void tr_init(void);
 void tr_reset(void);
-// From BB3P_FIELD_TAG_TRIGGER_STATE and BB3P_FIELD_TAG_TRIGGER_EXECUTION,
-// handled in tr_tick().
-void tr_set_trigger_state(uint8_t state);
-void tr_set_trigger_execution(uint32_t execution);
 void tr_tick(void);
 
-// BB3P_TRIGGER_ARMED
-bool tr_is_armed(void);
-// BB3P_FIELD_TAG_TRIGGER_FINISHED
-uint32_t tr_get_finished_execution(void);
-// BB3P_FIELD_TAG_TRIGGER_ERROR
-int tr_get_init_error(void);
+// INITiate, returns 0 or the SCPI error (BB3 checkTrigger)
+int tr_initiate(void);
+// *TRG: the execution starts at the DIB SYNC pulse after the next DIB_SYNC
+// field
+int tr_trigger(void);
+// DIB_SYNC field received, from the comm protocol
+void tr_on_dib_sync_field(void);
+// DIB SYNC pulse, from the interrupt (the simulator dib_sync)
+void tr_on_dib_sync_pulse(void);
+// ABORt
+void tr_abort(void);
+// CH_TRIGGER_STATE_...
+uint8_t tr_get_state(void);
+// IDLE or FINISHED: the trigger modes and the set values can be changed
+bool tr_is_idle(void);
 
-// BB3P_FIELD_TAG_POWER_LIST_REQUEST, false if no points are needed
-bool tr_get_list_request(uint32_t *first_step, uint8_t *num_points);
-// BB3P_FIELD_TAG_POWER_LIST_POINTS
-void tr_on_list_points(const uint8_t *data, uint32_t length);
+// LIST:BUFFer commands, return 0 or the SCPI error
+int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
+int tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
+void tr_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun);
+void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell);
 
 // The output is disabled (e.g. protection), the transient execution stops.
 void tr_on_output_disabled(void);
@@ -515,6 +540,13 @@ int tr_set_phase_shift(uint8_t resource, float phase_shift);
 int tr_set_amplitude(uint8_t resource, float amplitude);
 int tr_set_offset(uint8_t resource, float offset);
 int tr_set_duty(uint8_t resource, float duty);
+// MIN, MAX and DEF of a function generator parameter (TR_FUNCGEN_...)
+#define TR_FUNCGEN_FREQUENCY 0
+#define TR_FUNCGEN_PHASE_SHIFT 1
+#define TR_FUNCGEN_AMPLITUDE 2
+#define TR_FUNCGEN_OFFSET 3
+#define TR_FUNCGEN_DUTY 4
+void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
 // the function generator parameters of the resource were changed directly
 // (BB3+ custom fields), applied if running
 void tr_funcgen_changed(uint8_t resource);
@@ -523,8 +555,10 @@ void tr_funcgen_changed(uint8_t resource);
 // false if the function generator doesn't drive the resource
 bool tr_get_funcgen_value(uint8_t resource, float *value);
 
-// Date and time from BB3+ (BB3P_FIELD_TAG_DATETIME), 0 if not received yet.
-void datetime_set(uint32_t now);
+// Date and time from BB3+ (SYSTem:DATE and SYSTem:TIME), seconds since
+// 1970, 0 if not received yet.
+void datetime_set_date(int year, int month, int day);
+void datetime_set_time(int hour, int minute, int second);
 uint32_t datetime_now(void);
 
 ////////////////////////////////////////////////////////////////////////////////

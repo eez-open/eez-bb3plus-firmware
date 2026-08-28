@@ -114,21 +114,16 @@ static uint16_t to_dac(float value, float max) {
     return (uint16_t)(dac + 0.5f);
 }
 
-static void set_ques_bits(uint16_t mask, bool on) {
-    if (on) {
-        ch.ques_bits |= mask;
-    } else {
-        ch.ques_bits &= ~mask;
-    }
+void ch_set_ques_bits(uint16_t mask, bool on) {
+    bb3p_status_set_ques(0, mask, on);
 }
 
-static void set_oper_bits(uint16_t mask, bool on) {
-    if (on) {
-        ch.oper_bits |= mask;
-    } else {
-        ch.oper_bits &= ~mask;
-    }
+void ch_set_oper_bits(uint16_t mask, bool on) {
+    bb3p_status_set_oper(0, mask, on);
 }
+
+#define set_ques_bits ch_set_ques_bits
+#define set_oper_bits ch_set_oper_bits
 
 ////////////////////////////////////////////////////////////////////////////////
 // Resolution
@@ -458,22 +453,8 @@ static void do_output_enable(bool enable) {
     }
 }
 
-void ch_push_event(uint16_t event) {
-    if (ch.num_events < sizeof(ch.events) / sizeof(ch.events[0])) {
-        ch.events[ch.num_events++] = event;
-    }
-}
-
-bool ch_pop_event(uint16_t *event) {
-    if (ch.num_events == 0) {
-        return false;
-    }
-    *event = ch.events[0];
-    for (uint8_t i = 1; i < ch.num_events; i++) {
-        ch.events[i - 1] = ch.events[i];
-    }
-    ch.num_events--;
-    return true;
+void ch_push_event(uint8_t type, const char *text) {
+    bb3p_status_push_event(type, 0, text);
 }
 
 // While inhibited, the output stays enabled (as in BB3, OUTPut? is 1) but the
@@ -526,7 +507,7 @@ int ch_test_output_enable(bool enable) {
         }
     } else {
         if (!ch_is_ok()) {
-            return CH_ERROR_CH1_FAULT_DETECTED - ch.abs_index;
+            return CH_ERROR_CH1_FAULT_DETECTED;
         }
 
         if (ch_is_tripped()) {
@@ -534,14 +515,14 @@ int ch_test_output_enable(bool enable) {
         }
 
         if (ch.u_mon.avg > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF) {
-            return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED + ch.abs_index;
+            return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED;
         }
 
         // BB3 aborts the initiated trigger, the trigger in progress can't be
         // changed
         if (
             (ch.trigger_mode[CH_RESOURCE_U] != CH_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != CH_TRIGGER_MODE_FIXED) &&
-            (ch.trigger_state == CH_TRIGGER_STATE_TRIGGERED || ch.trigger_state == CH_TRIGGER_STATE_EXECUTING) &&
+            ch.trigger_state == CH_TRIGGER_STATE_EXECUTING &&
             !tr_is_running()
         ) {
             return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
@@ -756,8 +737,8 @@ static float get_i_trip(void) {
 static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
     do_output_enable(false);
 
-    ch_push_event(protection == &ch.ovp ? BB3P_POWER_EVENT_OVP_TRIPPED :
-        protection == &ch.ocp ? BB3P_POWER_EVENT_OCP_TRIPPED : BB3P_POWER_EVENT_OPP_TRIPPED);
+    ch_push_event(BB3P_EVENT_TYPE_ERROR, protection == &ch.ovp ? "OVP tripped" :
+        protection == &ch.ocp ? "OCP tripped" : "OPP tripped");
 
     protection->tripped = true;
     set_ques_bits(ques_bit, true);
@@ -1012,7 +993,14 @@ static void hw_ovp_tick(void) {
 }
 
 void ch_tick(void) {
-    ch.power_ok = hw_is_power_good();
+    bool power_ok = hw_is_power_good();
+    if (power_ok != ch.power_ok) {
+        ch.power_ok = power_ok;
+        set_ques_bits(CH_QUES_FAULT, !power_ok);
+        if (!power_ok) {
+            ch_push_event(BB3P_EVENT_TYPE_ERROR, "Fault detected");
+        }
+    }
     if (!ch_is_ok()) {
         if (ch.output_enabled) {
             do_output_enable(false);
@@ -1032,7 +1020,7 @@ void ch_tick(void) {
     }
     if (rpol && ch.output_enabled) {
         do_output_enable(false);
-        ch_push_event(BB3P_POWER_EVENT_REMOTE_SENSE_REVERSE_POLARITY);
+        ch_push_event(BB3P_EVENT_TYPE_ERROR, "Remote sense reverse polarity detected");
     }
 
     if (ch.output_enabled && !ch.inhibited) {
@@ -1117,6 +1105,7 @@ void ch_init(void) {
     ch.temperature = NAN;
     ch.test_ok = true;
     ch.power_ok = hw_is_power_good();
+    set_ques_bits(CH_QUES_FAULT, !ch.power_ok);
 
     bool cal_enabled = cal_init();
 

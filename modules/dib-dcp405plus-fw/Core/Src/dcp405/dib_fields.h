@@ -69,12 +69,11 @@ enum DibFieldIndex {
     DIB_FIELD_CH_P_MON = 54, // output, float [watt], every 20 ms, sampled up to 1000 S/s
     DIB_FIELD_CH_TEMPERATURE = 55, // output, float [celsius], every 20 ms
     DIB_FIELD_CH_I_MAX_LIMIT = 56, // output, float [amper]
-    DIB_FIELD_CH_CHANNEL_NUMBER = 57, // output, integer
-    DIB_FIELD_CH_U_FUNC_FREQ_MAX = 58, // output, float [hertz]
-    DIB_FIELD_CH_I_FUNC_FREQ_MAX = 59, // output, float [hertz]
+    DIB_FIELD_CH_U_FUNC_FREQ_MAX = 57, // output, float [hertz]
+    DIB_FIELD_CH_I_FUNC_FREQ_MAX = 58, // output, float [hertz]
 };
 
-#define DIB_NUM_FIELDS 60
+#define DIB_NUM_FIELDS 59
 #define DIB_FIELD_TAG(index) ((uint16_t)(BB3P_CUSTOM_FIELD_TAG_START + (index)))
 
 typedef struct {
@@ -135,7 +134,6 @@ typedef struct {
     float ch_p_mon;
     float ch_temperature;
     float ch_i_max_limit;
-    int32_t ch_channel_number;
     float ch_u_func_freq_max;
     float ch_i_func_freq_max;
 } dib_fields_t;

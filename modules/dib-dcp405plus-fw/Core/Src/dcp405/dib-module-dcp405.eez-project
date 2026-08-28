@@ -627,7 +627,9 @@
         "dibField": "output",
         "dibFieldUnit": "volt",
         "dibFieldMaxSampleRate": 128000,
-        "dibFieldUpdatePeriod": 20
+        "dibFieldUpdatePeriod": 20,
+        "dibFieldMeasurement": "voltage",
+        "dibFieldMeasurementChannel": 0
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -639,7 +641,9 @@
         "dibField": "output",
         "dibFieldUnit": "amper",
         "dibFieldMaxSampleRate": 128000,
-        "dibFieldUpdatePeriod": 20
+        "dibFieldUpdatePeriod": 20,
+        "dibFieldMeasurement": "current",
+        "dibFieldMeasurementChannel": 0
       },
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
@@ -651,7 +655,9 @@
         "dibField": "output",
         "dibFieldUnit": "watt",
         "dibFieldMaxSampleRate": 1000,
-        "dibFieldUpdatePeriod": 20
+        "dibFieldUpdatePeriod": 20,
+        "dibFieldMeasurement": "power",
+        "dibFieldMeasurementChannel": 0
       },
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
@@ -673,15 +679,6 @@
         "native": false,
         "dibField": "output",
         "dibFieldUnit": "amper"
-      },
-      {
-        "objID": "7e89c96c-d89d-4a24-84a4-e462940b3f3c",
-        "name": "ch_channel_number",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "dibField": "output"
       },
       {
         "objID": "f89de635-4d46-4196-a4b4-fcff3cd35472",
@@ -1883,7 +1880,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nOUTP ON",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nOUTP ON",
           "timeout": "5000",
           "delay": "0"
         },
@@ -1926,7 +1923,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL ON,{\"\\\"\" + cal_password + \"\\\"\"}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL ON,{\"\\\"\" + cal_password + \"\\\"\"}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -2136,7 +2133,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "cal_diag = DIAG:CAL? CH{ch_channel_number}",
+          "scpi": "cal_diag = DIAG:CAL? {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -3253,7 +3250,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "cal_diag = DIAG:CAL? CH{ch_channel_number}",
+          "scpi": "cal_diag = DIAG:CAL? {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4258,7 +4255,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4363,7 +4360,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4468,7 +4465,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL:CURR:RANG {cal_type == 2 ? \"LOW\" : \"HIGH\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"}:LEV {cal_point + 1},{(cal_type == 0 ? (cal_point == 0 ? 0.3 : 38) : cal_type == 1 ? (cal_point == 0 ? 0.05 : 4.8) : (cal_point == 0 ? 0.0005 : 0.048))}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4639,7 +4636,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"} {cal_measured}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL:{cal_type == 0 ? \"VOLT\" : \"CURR\"} {cal_measured}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4782,7 +4779,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": true,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL:REM {\"\\\"\" + cal_remark_edit + \"\\\"\"}\nCAL:SAVE\nCAL OFF,{\"\\\"\" + cal_password + \"\\\"\"}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL:REM {\"\\\"\" + cal_remark_edit + \"\\\"\"}\nCAL:SAVE\nCAL OFF,{\"\\\"\" + cal_password + \"\\\"\"}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -4894,7 +4891,7 @@
           "customInputs": [],
           "customOutputs": [],
           "catchError": false,
-          "scpi": "INST:SEL CH{ch_channel_number}\nCAL OFF,{\"\\\"\" + cal_password + \"\\\"\"}",
+          "scpi": "INST:SEL {\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}\nCAL OFF,{\"\\\"\" + cal_password + \"\\\"\"}",
           "timeout": "5000",
           "delay": "0"
         },
@@ -27035,6 +27032,41 @@
               "kind": "auto"
             },
             "applyOnDibSync": false
+          },
+          {
+            "objID": "ac59a98c-9121-4c8d-ac64-ec411da809d3",
+            "name": "MEASure[:SCALar]:TEMPerature[:DC]?",
+            "description": "Measured temperature of the channel.",
+            "parameters": [
+              {
+                "objID": "3a8d4343-9890-40c3-a61e-0be850d5e3cd",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "88ce1d8c-aac0-4ecd-a909-ffa395bd81d7",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "63eb41db-c28b-4da2-b8be-70e1dc72b226",
+              "type": [
+                {
+                  "objID": "febcf5b1-6367-4092-9698-20cfa8293acd",
+                  "type": "nr3"
+                }
+              ],
+              "items": [],
+              "unit": "celsius"
+            },
+            "addressing": {
+              "objID": "8bac6557-d38a-4344-a41a-75142cce5d44",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
           }
         ]
       },
@@ -27289,7 +27321,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "hertz"
+                "unit": "hertz",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27307,7 +27340,21 @@
             "objID": "8ae6d710-c1e3-404c-8990-c0693e1ff31e",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
             "description": "Function generator frequency.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "18fe408f-192f-45f0-8b6e-5e38ab35f980",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "5a01d3f6-5dbf-4209-afc6-876b34fd22d1",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "44084256-8645-4445-b065-23a3d10729df",
               "type": [
@@ -27339,7 +27386,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27357,7 +27405,21 @@
             "objID": "3f72e694-5266-4bcf-9a44-3ca5d4400a44",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
             "description": "Function generator phase shift in degrees.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "9de5b673-b5ff-4689-9b88-aad54fdd3020",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "41b1454e-7aeb-45ec-8c9f-de1a6e4efa90",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "e1d42299-2658-4f65-a295-b908badb0f60",
               "type": [
@@ -27389,7 +27451,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "volt"
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27407,7 +27470,21 @@
             "objID": "e9bb9273-a0c1-44ec-aad5-d8c753c83e99",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
             "description": "Function generator amplitude.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "dce81a44-8be0-49bb-8da5-dfffff33f9a8",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "48cb57e3-fecf-4fa4-a348-1e3a0f21f7e2",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "14c0f187-22e5-44ea-989d-376c6fc49929",
               "type": [
@@ -27440,7 +27517,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "volt"
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27458,7 +27536,21 @@
             "objID": "b69bed2d-1f04-4ba4-82ce-cde01c384fc5",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
             "description": "Function generator offset.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "ba138b2c-b189-4647-8208-087d85cbe539",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "53004ea0-8e90-4fa3-9534-a3924c19f7c9",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "7509918b-1a36-46e8-a8e3-0faeaf2bb454",
               "type": [
@@ -27490,7 +27582,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27508,7 +27601,21 @@
             "objID": "722659ad-7ad7-4f49-8af3-ade266994ceb",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
             "description": "Function generator duty cycle.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "06ffe951-875f-44b0-b4a9-878894a71e5d",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "2fd7e398-7df3-488e-bc84-e9c27065f1cf",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "1bef405c-e9d2-4feb-adcf-d7c7cf58f530",
               "type": [
@@ -27772,7 +27879,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "hertz"
+                "unit": "hertz",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27790,7 +27898,21 @@
             "objID": "a9ec80c0-35f3-4014-af9c-474c9a1b4952",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency?",
             "description": "Function generator frequency.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "bd76138b-ca0c-4c48-91c1-4eb524339fa0",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "6576c80d-96a3-4834-88d9-22d723b1e0a3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "4f4deffa-6711-4e88-b1ec-f4b7009599bb",
               "type": [
@@ -27822,7 +27944,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27840,7 +27963,21 @@
             "objID": "a1fee990-d3eb-43ed-a713-4cf1524ec6ed",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift?",
             "description": "Function generator phase shift in degrees.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "a3db6a32-0a40-4fb8-84b5-3f3b47421be2",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "75622320-b79c-41ad-9510-d87a6a551bd7",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "0c634569-8861-42a4-acd7-26ea6e706a8c",
               "type": [
@@ -27872,7 +28009,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "amper"
+                "unit": "amper",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27890,7 +28028,21 @@
             "objID": "d9c2c234-e377-4959-a56c-4cf565f10c4c",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude?",
             "description": "Function generator amplitude.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "9cd86dfe-266d-41f6-958b-17c9f0a11246",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "b9bb4a65-4d3b-41ce-8057-0c3122737142",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "b6f5c4e6-b85a-450c-9446-0a3bc266ee1f",
               "type": [
@@ -27923,7 +28075,8 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "amper"
+                "unit": "amper",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27941,7 +28094,21 @@
             "objID": "6afac8d8-796d-4e23-a27b-227383c34f10",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet?",
             "description": "Function generator offset.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "7da94822-8afe-4d44-bf10-0eff2cb753b3",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "faf89c35-8241-4057-86b9-f94915429c67",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "88f4bdef-0722-4579-a8b5-c1272feaf151",
               "type": [
@@ -27973,7 +28140,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27991,7 +28159,21 @@
             "objID": "efc35472-9836-40fd-bf8a-5390a9f27444",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY?",
             "description": "Function generator duty cycle.",
-            "parameters": [],
+            "parameters": [
+              {
+                "objID": "b988eb1a-f7a1-4346-a34d-3d1bcffbc852",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "02237993-e05d-4ea2-997c-1ae410bbb5ef",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF",
+                "description": "MIN, MAX or DEF instead of the value"
+              }
+            ],
             "response": {
               "objID": "ab14546b-2e03-45ab-b234-dbf5c5251eac",
               "type": [
@@ -28243,6 +28425,285 @@
             },
             "addressing": {
               "objID": "514846e7-0c42-4041-9080-3d1494e1718f",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "8807a2be-cf56-4998-a0e0-bbc62a7d577e",
+            "name": "[SOURce#]:LIST:BUFFer:CAPability?",
+            "description": "List buffer size in steps, min and max dwell time.",
+            "parameters": [],
+            "response": {
+              "objID": "01a2b46a-e809-421b-a0e1-573ae122389b",
+              "type": [],
+              "items": [
+                {
+                  "objID": "6a0f1bad-5fdf-4b5a-a5ec-449f90de376f",
+                  "name": "size",
+                  "type": [
+                    {
+                      "objID": "c48c5fc7-3553-4b30-a3da-5eca20674c19",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "e2a9f68d-ed5f-4cf7-938c-faf98eb7bc59",
+                  "name": "minDwell",
+                  "type": [
+                    {
+                      "objID": "5ddc5aa4-e960-490f-aa00-a867875133cf",
+                      "type": "nr3"
+                    }
+                  ],
+                  "unit": "second"
+                },
+                {
+                  "objID": "1a2c2e4e-69e3-48eb-9dc9-beb8bf2598ee",
+                  "name": "maxDwell",
+                  "type": [
+                    {
+                      "objID": "356cbce8-d3c1-408b-a44f-201f0b632912",
+                      "type": "nr3"
+                    }
+                  ],
+                  "unit": "second"
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "65f83231-6d71-4f92-8208-277bcd640ffe",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "1b0192db-304a-4bf6-94d5-eb88e28d0da8",
+            "name": "[SOURce#]:LIST:BUFFer:DEFine",
+            "description": "The list run, sent before INITiate: number of steps (0 infinite), max current (current range), first and last step (exit condition), cyclic length if the steps fit in the buffer (sent once, the module loops over them).",
+            "parameters": [
+              {
+                "objID": "3b4b4042-9caf-4560-b67a-84233a4adb4e",
+                "name": "steps",
+                "type": [
+                  {
+                    "objID": "5445e53b-0ebf-4b1c-b58e-7c398172b37c",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "c0ce28a2-ad3d-4513-9882-315cdc721710",
+                "name": "maxCurrent",
+                "type": [
+                  {
+                    "objID": "56ce7648-6f93-4355-a6e2-62c030649a58",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "6afff192-55af-4e2b-bc46-dc2e77b78fa9",
+                "name": "firstVoltage",
+                "type": [
+                  {
+                    "objID": "5c1cea97-da03-4c52-a020-6f8da699a59f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              },
+              {
+                "objID": "60444bdf-3afa-49a2-9ced-8adb895ff26c",
+                "name": "firstCurrent",
+                "type": [
+                  {
+                    "objID": "e0184948-835f-4001-b017-de197af65226",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "04ed5c74-ea6c-4f87-b209-b07d1ed68d4c",
+                "name": "lastVoltage",
+                "type": [
+                  {
+                    "objID": "411bdea0-f4ee-4696-abaf-c91dfc9a3616",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              },
+              {
+                "objID": "83f07099-840a-4d16-ac44-415ec01dad31",
+                "name": "lastCurrent",
+                "type": [
+                  {
+                    "objID": "7aa435b2-7802-4a5b-9c44-8d217fdac302",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "600ac2e0-370b-4989-9563-965d06703661",
+                "name": "cyclicLength",
+                "type": [
+                  {
+                    "objID": "fc3a807a-47a9-44a3-b384-0b181c782a0e",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true
+              }
+            ],
+            "response": {
+              "objID": "f9bea9bb-cb93-43c4-a19b-bf577b3776a8",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "362b53a9-555c-462b-bd29-05840e3b6092",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "ea94691a-e0ff-48e3-ad01-ec8e5ab84047",
+            "name": "[SOURce#]:LIST:BUFFer:DATA",
+            "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken.",
+            "parameters": [
+              {
+                "objID": "231e2f00-a0c4-46d0-8620-bfbe6587b20d",
+                "name": "firstStep",
+                "type": [
+                  {
+                    "objID": "067e25ee-847f-494c-8c4b-ad4362a3df5e",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "0587e22b-b095-4c1a-a7c7-37801a24bb87",
+                "name": "data",
+                "type": [
+                  {
+                    "objID": "405e8cdb-c8f8-47cd-b139-c53c24a58e61",
+                    "type": "data-block"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "09f4f698-9cc8-419d-8309-214c937418cb",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "3adeb77a-05d9-4b43-9a37-264fecd8fd04",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "d8ed23d9-bc40-4373-9d74-0b6a4f15193a",
+            "name": "[SOURce#]:LIST:BUFFer:STATe?",
+            "description": "Step being executed, next step needed, free steps in the buffer, underrun.",
+            "parameters": [],
+            "response": {
+              "objID": "0db403f5-4201-4413-adc0-9de473a57254",
+              "type": [],
+              "items": [
+                {
+                  "objID": "a8bd0442-e8d9-4c9a-8944-f906d63cfbc3",
+                  "name": "step",
+                  "type": [
+                    {
+                      "objID": "59e35ff2-a937-4c6e-9314-65c06ef246b0",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "936ac049-b4d3-49e3-a8d2-1091fc5d7915",
+                  "name": "nextStep",
+                  "type": [
+                    {
+                      "objID": "b2a6290c-6d5b-4a3a-9ba2-5d3a3643bbf0",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "e9c3c446-c144-4687-afa2-aa1765883d9a",
+                  "name": "free",
+                  "type": [
+                    {
+                      "objID": "5c04d091-4df3-4b71-b460-12fcc22d773c",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "7244c31e-36aa-45e5-91d2-931419191ed2",
+                  "name": "underrun",
+                  "type": [
+                    {
+                      "objID": "dbcdedd1-cd8a-4c09-a811-a7fbaa90fa8a",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "56946da1-a5be-465d-991a-c1e452524401",
+              "kind": "auto"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "08686e0f-85c0-41a5-9b71-2a77cdadc347",
+            "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
+            "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
+            "parameters": [
+              {
+                "objID": "28c525a9-fd88-4a8e-ac1d-f940e397439e",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "339020a0-92e3-408b-a258-b96e6e726016",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "2e37fe88-60d5-42f1-9509-5c1c16302dba",
+              "type": [
+                {
+                  "objID": "8139ceb3-d420-4c06-9812-e1fafe271f3e",
+                  "type": "quoted-string"
+                }
+              ],
+              "items": [],
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "1c3bc4b0-7e19-42d6-8275-7c6b7afbb56e",
               "kind": "auto"
             },
             "applyOnDibSync": false
@@ -28695,6 +29156,299 @@
             "addressing": {
               "objID": "6dcbaaa5-e03b-4a91-bc2e-168c4a2bc69f",
               "kind": "auto"
+            },
+            "applyOnDibSync": false
+          }
+        ]
+      },
+      {
+        "objID": "5d2fb49a-4823-4102-a352-527dc21ee5ba",
+        "name": "Status",
+        "commands": [
+          {
+            "objID": "ac3ed46c-4ba6-4c1e-b1a6-b19dc94f13d3",
+            "name": "*STB?",
+            "description": "Status byte for BB3+: event queue not empty (bit 2), QUEStionable (bit 3) and OPERation (bit 7) status of a channel changed.",
+            "parameters": [],
+            "response": {
+              "objID": "6cc6bbf6-f545-4e1e-9b48-18974841c9f7",
+              "type": [
+                {
+                  "objID": "a2e06f44-2100-4533-a1fc-4443a6e77bad",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "42fee24e-df7c-4341-8e6e-90fa02c6e141",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "def8fb58-5b8f-44f3-92e4-1a9098784f40",
+            "name": "STATus:INSTrument:ISUMmary?",
+            "description": "For every module channel: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event (BB3 INSTrument summary bits). The event registers are cleared.",
+            "parameters": [],
+            "response": {
+              "objID": "f49d2f06-2961-4ed4-89f8-cc3988344bc2",
+              "type": [
+                {
+                  "objID": "c16fd2a7-c1f2-4ba7-ba45-2a5ab915b19d",
+                  "type": "nr1"
+                }
+              ],
+              "items": [],
+              "repeat": "list"
+            },
+            "addressing": {
+              "objID": "753f9f71-9856-45af-a5c1-04aa0c766c08",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "e6871831-21db-4717-aa75-38de7baa72bf",
+            "name": "SYSTem:EVENt[:NEXT]?",
+            "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
+            "parameters": [],
+            "response": {
+              "objID": "09a4d337-2e66-4dcb-954d-aa242fb12f03",
+              "type": [],
+              "items": [
+                {
+                  "objID": "73355ab5-e5ea-4fde-b64b-bf4aaca75702",
+                  "name": "type",
+                  "type": [
+                    {
+                      "objID": "3b6ba385-15bc-4f75-a380-130ce5ae225d",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "2c607553-601c-4d1b-a163-f79075160458",
+                  "name": "channel",
+                  "type": [
+                    {
+                      "objID": "193fa4ef-b61a-43de-a9b7-a1c728ec2d23",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "d8dc7a11-88ca-4e0f-8c17-7a4a9aed873f",
+                  "name": "text",
+                  "type": [
+                    {
+                      "objID": "94c3fc12-1647-4f70-b20b-e5314d470e11",
+                      "type": "quoted-string"
+                    }
+                  ]
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "f10f9245-3949-431a-af8b-e6bf586babdd",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          }
+        ]
+      },
+      {
+        "objID": "04e5f26b-3bfd-4085-9dbb-dac7b072ae46",
+        "name": "Trigger",
+        "commands": [
+          {
+            "objID": "858e36b0-9ae0-4b4f-9cee-39c6c9b99e41",
+            "name": "INITiate[:IMMediate]",
+            "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
+            "parameters": [],
+            "response": {
+              "objID": "22b38d41-4930-4eac-829d-aedaad17686b",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d0a93e89-02b4-4ff7-af27-359ed6f4f58f",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "187b3509-2989-4c8c-9b39-ddf19af3fe2d",
+            "name": "*TRG",
+            "description": "Starts the execution at the DIB SYNC pulse that follows the next DIB_SYNC field.",
+            "parameters": [],
+            "response": {
+              "objID": "d511b47a-32ca-44d6-b301-dba5f6901887",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "cc0fd11f-30f3-449d-8fc5-febba8d685d0",
+              "kind": "internal"
+            },
+            "applyOnDibSync": true
+          },
+          {
+            "objID": "f6f679bd-b678-4101-9c8c-a346e422f607",
+            "name": "ABORt",
+            "description": "Stops the execution, back to the idle state.",
+            "parameters": [],
+            "response": {
+              "objID": "341efc25-515b-4785-88f5-f09ed2777759",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "275b5451-776d-4a7e-92cc-3a6d5f78039d",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "aa3e89e0-4632-4ea5-99c1-80a0cb641e84",
+            "name": "TRIGger:STATe?",
+            "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
+            "parameters": [],
+            "response": {
+              "objID": "e8f51dc6-9b0c-459f-8bb3-3ce73b9d2f0b",
+              "type": [
+                {
+                  "objID": "6e354455-4a83-4697-8179-4cc06dbdaea9",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "45bd2718-9387-4b43-bf0c-eb61a03302d1",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          }
+        ]
+      },
+      {
+        "objID": "c75907d1-6769-4ba7-bdf9-c7cf68150d46",
+        "name": "System",
+        "commands": [
+          {
+            "objID": "386a6487-d04f-4cb1-ade1-9e529e4a5a61",
+            "name": "*RST",
+            "description": "Resets the module channels to the defaults.",
+            "parameters": [],
+            "response": {
+              "objID": "7f6cdd2d-d083-46ac-987e-4e98c9a73ebc",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "7c2ddbc9-aa1d-4250-a268-07de3a4da5d7",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "c1b7214a-1ee8-4245-8858-87c90fb48c4d",
+            "name": "SYSTem:DATE",
+            "description": "BB3+ local date.",
+            "parameters": [
+              {
+                "objID": "d90f1e69-49d2-414c-af76-c849b81e0f30",
+                "name": "year",
+                "type": [
+                  {
+                    "objID": "3edb8313-bedd-49a6-9c66-18783bc73e65",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "159d5d2a-2539-471c-9e31-b675829ac965",
+                "name": "month",
+                "type": [
+                  {
+                    "objID": "4ea0dadc-f0f7-4902-829c-3d7319a30c26",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "e532c145-e563-46b3-b71a-787948ae5646",
+                "name": "day",
+                "type": [
+                  {
+                    "objID": "e015efe0-e9c0-4613-bcf1-428770ac275b",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "6ac9342c-8191-4c74-a396-84beab900869",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "0952e08b-bba3-43fd-8b77-f689604f3fb9",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
+          {
+            "objID": "90c5f078-7272-4173-8e70-75d3caa7db04",
+            "name": "SYSTem:TIME",
+            "description": "BB3+ local time.",
+            "parameters": [
+              {
+                "objID": "2ffe9103-5a16-4d7c-8cfb-6315bf51191b",
+                "name": "hour",
+                "type": [
+                  {
+                    "objID": "4894c7db-bded-4b79-94ab-e8f6615a358b",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "211708a2-c800-4a8b-980a-e50664c2c5e0",
+                "name": "minute",
+                "type": [
+                  {
+                    "objID": "fe5a736f-eb7a-4808-9728-2dc73d9fa208",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "43d0c588-488e-4d0b-8367-176c3bf12738",
+                "name": "second",
+                "type": [
+                  {
+                    "objID": "37d193bf-a12c-41d8-a902-1eef3782f365",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "5fb4372f-a2f5-40c1-bbb5-f8ac71985486",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "77b0a48b-67b7-4efe-8678-c8f8916c2dd0",
+              "kind": "internal"
             },
             "applyOnDibSync": false
           }
