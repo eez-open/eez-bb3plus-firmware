@@ -1,23 +1,35 @@
-#include <stdint.h>
+/*
+    Minimal DIB module for the BB3+ simulator, as a dynamic library
+    (bb3p-dib-module.h, BB3P_DIBModuleLibrary). The comm protocol with BB3+
+    (the frames, the assets, the custom fields) is handled by the shared
+    runtime bb3p-dib-link.h, this file provides the module logic:
 
-#include <stdio.h>
+      - var1 (input field, 0 .. 100): set by BB3+, e.g. from the module GUI
+      - var2 (output field): var1 / 2, computed by the module
+
+    The fields are the global variables of dib-module-custom1.eez-project
+    with "DIB field" set, EEZ Studio generates dib_fields.h / dib_fields.c
+    from them (and assets.h / assets.c with the module metadata and GUI).
+
+    The module runs in its own thread (cmsis_os2.h, as the firmware of a real
+    module would run in its main loop): transmit() lends the frame buffers to
+    the thread for one exchange.
+*/
+
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stddef.h>
 
 #include "cmsis_os2.h"
 
-#include "../../../bb3p-dib-module.h"
-
 #include "assets.h"
+#include "dib_fields.h"
 
-// field header: uint16_t tag followed by uint32_t length
-#define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+// this module has no SCPI commands (no dib_scpi.h)
+#define BB3P_LINK_WITHOUT_SCPI
+#include "../../../bb3p-dib-link.h"
 
 typedef struct {
-    char *total_data;
-    size_t total_data_len;
-
     // Module thread and its synchronization with the caller of transmit().
     // Each transmit() call lends its buffers to the module thread for one
     // frame: frame_ready is released by transmit() when a frame is available,
@@ -30,184 +42,67 @@ typedef struct {
     uint8_t *frame_in;
     uint8_t *frame_out;
     int frame_length;
-    int frame_pos;
-    int frame_open; // owned by the module thread
 
-    float var1;
-    float var2;
+    // the link with BB3+ (bb3p-dib-link.h)
+    bb3p_link_t link;
 } module_context_t;
 
-void addData(module_context_t *module_context, const char* data, size_t len) {
-    if (module_context->total_data == NULL) {
-        module_context->total_data = (char*)malloc(len);
-    } else {
-        module_context->total_data = (char*)realloc((void*)module_context->total_data, module_context->total_data_len + len);
-    }
-    memcpy(module_context->total_data + module_context->total_data_len, data, len);
-    module_context->total_data_len += len;
+////////////////////////////////////////////////////////////////////////////////
+// Module logic
+
+static uint32_t tick_ms(void) {
+    return osKernelGetTickCount();
 }
 
-/*
-*/
+// An input field received from BB3+, already clamped to its declared range:
+// the module applies it (here var2 follows var1). Returning true stores the
+// value in dib_fields, the runtime sends the changes of var2 to BB3+.
+static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
+    if (index == DIB_FIELD_VAR1) {
+        dib_fields.var2 = value->f * 0.5f;
+    }
+    return true;
+}
+
+static const bb3p_link_callbacks_t callbacks = {
+    .tick_ms = tick_ms,
+    .on_field_set = on_field_set,
+};
+
+////////////////////////////////////////////////////////////////////////////////
+// Module thread
 
 // Waits until transmit() provides the next frame. Returns 0 if the module is
 // being destroyed.
 static int wait_frame(module_context_t *module_context) {
     osSemaphoreAcquire(module_context->frame_ready, osWaitForever);
-    if (module_context->stop) return 0;
-    module_context->frame_pos = 0;
-    module_context->frame_open = 1;
-    return 1;
+    return !module_context->stop;
 }
 
-// Hands the current frame back to transmit(), zero filling the unused rest.
-static void complete_frame(module_context_t *module_context) {
-    memset(module_context->frame_out + module_context->frame_pos, 0,
-        module_context->frame_length - module_context->frame_pos);
-    module_context->frame_open = 0;
-    osSemaphoreRelease(module_context->frame_done);
-}
-
-// Sends data spanning as many frames as needed. The last frame stays open,
-// so subsequent sends continue in it; call complete_frame() to send it off.
-// Returns 0 if the module is being destroyed.
-static int send_data(module_context_t *module_context, const void *data, size_t len) {
-    const uint8_t *src = (const uint8_t *)data;
-    while (len > 0) {
-        if (!module_context->frame_open && !wait_frame(module_context)) return 0;
-
-        size_t available = (size_t)(module_context->frame_length - module_context->frame_pos);
-        size_t n = len < available ? len : available;
-        memcpy(module_context->frame_out + module_context->frame_pos, src, n);
-        module_context->frame_pos += (int)n;
-        src += n;
-        len -= n;
-
-        if (module_context->frame_pos == module_context->frame_length) {
-            complete_frame(module_context);
-        }
-    }
-    return 1;
-}
-
-// Sends the assets field (tag, length, data) and completes the last frame.
-// Returns 0 if the module is being destroyed.
-static int send_assets(module_context_t *module_context) {
-    uint16_t tag = BB3P_FIELD_TAG_ASSETS;
-    uint32_t assets_length = sizeof(assets);
-    if (!send_data(module_context, &tag, sizeof(tag)) ||
-        !send_data(module_context, &assets_length, sizeof(assets_length)) ||
-        !send_data(module_context, assets, sizeof(assets))) {
-        return 0;
-    }
-    if (module_context->frame_open) complete_frame(module_context);
-    return 1;
-}
-
-// Looks for DIB_SYNC in the received frame. Returns 1, and its sequence number
-// in *seq, if found.
-static int on_frame_received(module_context_t *module_context, uint32_t now, int *dib_sync, uint32_t *dib_sync_seq) {
-    const uint8_t *frame = module_context->frame_in;
-    uint32_t frame_length = (uint32_t)module_context->frame_length;
-    int assets_requested = 0;
-
-    uint32_t pos = 0;
-    while (pos + FIELD_HEADER_SIZE <= frame_length) {
-        uint16_t tag;
-        uint32_t length;
-        memcpy(&tag, frame + pos, sizeof(tag));
-        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
-
-        if (tag == BB3P_FIELD_TAG_NONE) {
-            break;
-        }
-
-        pos += FIELD_HEADER_SIZE;
-
-        if (length > frame_length - pos) {
-            break;
-        }
-
-        if (tag == BB3P_FIELD_TAG_ASSETS) {
-            assets_requested = 1;
-        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC && length == sizeof(uint32_t)) {
-            *dib_sync = 1;
-            memcpy(dib_sync_seq, frame + pos, sizeof(uint32_t));
-        } else if (tag == BB3P_CUSTOM_FIELD_TAG_VAR1) {
-            memcpy(&module_context->var1, frame + pos, sizeof(module_context->var1));
-
-            module_context->var2 = module_context->var1 * 0.5f;
-        }
-
-        pos += length;
-    }
-
-    return assets_requested;
-}
-
-static void put_dib_sync_ack(module_context_t *module_context, uint32_t seq) {
-    uint16_t tag = BB3P_FIELD_TAG_DIB_SYNC_ACK;
-    uint32_t length = sizeof(seq);
-    if (module_context->frame_pos + FIELD_HEADER_SIZE + length > (uint32_t)module_context->frame_length) {
-        return;
-    }
-
-    uint8_t *p = module_context->frame_out + module_context->frame_pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &length, sizeof(length));
-    p += sizeof(length);
-    memcpy(p, &seq, sizeof(seq));
-
-    module_context->frame_pos += (int)(FIELD_HEADER_SIZE + length);
-}
-
-static void put_field(module_context_t *module_context, uint16_t tag, const void *value, uint32_t value_length) {
-    if (module_context->frame_pos + FIELD_HEADER_SIZE + value_length > (uint32_t)module_context->frame_length) {
-        return;
-    }
-
-    uint8_t *p = module_context->frame_out + module_context->frame_pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &value_length, sizeof(value_length));
-    p += sizeof(value_length);
-    memcpy(p, value, value_length);
-
-    module_context->frame_pos += (int)(FIELD_HEADER_SIZE + value_length);
-}
-    
 static void module_thread(void *argument) {
     module_context_t *module_context = (module_context_t *)argument;
 
     while (wait_frame(module_context)) {
-        uint32_t now = osKernelGetTickCount();
+        uint32_t frame_length = (uint32_t)module_context->frame_length;
 
-        int dib_sync = 0;
-        uint32_t dib_sync_seq = 0;
-        int assets_requested = on_frame_received(module_context, now, &dib_sync, &dib_sync_seq);
+        bb3p_on_frame_received(&module_context->link, module_context->frame_in, frame_length);
 
-        if (!assets_requested) {
-            put_field(module_context, BB3P_CUSTOM_FIELD_TAG_VAR2, &module_context->var2, sizeof(module_context->var2));
-        }
+        // the rest of the frame after the fields is zero filled
+        // (BB3P_FIELD_TAG_NONE)
+        uint32_t length = bb3p_build_frame(&module_context->link, module_context->frame_out, frame_length);
+        memset(module_context->frame_out + length, 0, frame_length - length);
 
-        if (dib_sync) {
-            put_dib_sync_ack(module_context, dib_sync_seq);
-        }
-
-        complete_frame(module_context);
-
-        if (assets_requested && !send_assets(module_context)) {
-            return;
-        }
+        osSemaphoreRelease(module_context->frame_done);
     }
 }
 
-static void *create_module_context() {
+////////////////////////////////////////////////////////////////////////////////
+// DIB module library
+
+static void *create_module_context(void) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
 
-    module_context->total_data = NULL;
-    module_context->total_data_len = 0;
+    bb3p_link_init(&callbacks, assets, sizeof(assets));
 
     module_context->frame_ready = osSemaphoreNew(1, 0, NULL);
     module_context->frame_done = osSemaphoreNew(1, 0, NULL);
@@ -235,7 +130,7 @@ static void destroy_module_context(void *module_context_) {
 
 // Lends the given buffers to the module thread for one frame and waits until
 // the thread has filled out_data.
-static int transmit(void *module_context_, uint8_t* in_data, uint8_t* out_data, int data_length) {
+static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
 
     module_context->frame_in = in_data;
@@ -259,3 +154,6 @@ static BB3P_DIBModuleLibrary dib_module_library = {
 BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {
     return &dib_module_library;
 }
+
+// the runtime, compiled with this file
+#include "../../../bb3p-dib-link.c"

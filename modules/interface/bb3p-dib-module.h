@@ -335,7 +335,14 @@ All predefined BB3+ field tags.
 #define BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 /* uint32_t, measured SPI transfers per second */
 
 /*
-Custom flags starts from here.
+    Custom fields of the module, from BB3P_CUSTOM_FIELD_TAG_START: the global
+    variables of the module EEZ Studio project with "DIB field" set, in their
+    order, described in the module metadata (type, direction, flags, size,
+    name, unit, max sample rate). The value is the type of the field (bool,
+    int8 .. uint64, float, double, little endian), its size is the field
+    length. BB3+ keeps a copy of all the fields and sends the input fields it
+    changes, the module sends the fields it changes, see bb3p-dib-fields.h
+    and bb3p-dib-link.h (the module runtime).
 */
 #define BB3P_CUSTOM_FIELD_TAG_START   50000
 
