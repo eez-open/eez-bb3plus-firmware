@@ -10,7 +10,7 @@
       "imports": [
         {
           "objID": "70e48ba1-a593-86b0-e5d5-53724a68d9a2",
-          "projectFilePath": "..\\..\\..\\bb3-plus-firmware.eez-project"
+          "projectFilePath": "..\\..\\bb3-plus-firmware.eez-project"
         }
       ],
       "flowSupport": true,
@@ -603,7 +603,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "5a2d7f28-63a2-4af6-84b6-222682f715e7",
@@ -636,7 +637,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "ab984c6b-322e-49a0-b3af-f8136db86924",
@@ -669,7 +671,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "90e7e6cd-dbf8-4ec9-95f3-1b9f2a06912c",
@@ -702,7 +705,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "0f9a13bf-d804-464a-ad50-ca039b11a6dd",
@@ -735,7 +739,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "16755c97-9ee8-40d1-90e5-7417e8ac1750",
@@ -1006,7 +1011,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "d66c7765-ddc2-41fc-cd6c-691e9709fa96",
@@ -1044,7 +1050,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "2784f2ea-05a6-4757-c560-555db5744cc6",
@@ -1082,7 +1089,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "65cc9ef2-a64d-4a7a-e891-84a43ff8041d",
@@ -1120,7 +1128,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "2310705e-d1ae-4d18-9711-a754726035e0",
@@ -1158,7 +1167,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "2883f398-7e4c-47b6-9863-c786539af624",
@@ -1196,7 +1206,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "1c8741b3-ef9f-419d-e3bd-2b673f1100ab",
@@ -1234,7 +1245,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "d90572a5-fffe-42b1-b019-d6a13ebcc174",
@@ -1317,7 +1329,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "96dbefee-ca37-47f7-afb6-36d3e069ec02",
@@ -1355,7 +1368,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "92925484-86c5-40c3-bb28-af04611e510b",
@@ -1393,7 +1407,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "846d208d-2c6f-4763-a4da-c9bdeb9529b3",
@@ -1477,7 +1492,8 @@
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
-              }
+              },
+              "fitToContent": "none"
             },
             {
               "objID": "797bd4f1-2aff-46de-a228-a89b521ee622",
@@ -1673,7 +1689,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         },
         {
           "objID": "c8f2ab85-6106-4441-b26e-231689ea94c8",
@@ -1710,7 +1727,8 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
-          }
+          },
+          "fitToContent": "none"
         }
       ],
       "connectionLines": [],

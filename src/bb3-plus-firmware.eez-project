@@ -11,7 +11,7 @@
       "imports": [
         {
           "objID": "6f21bf35-aeaf-b53e-dc72-d9965d4858b3",
-          "projectFilePath": "src\\bb3\\simulator\\simulator.eez-project"
+          "projectFilePath": "bb3\\simulator\\simulator.eez-project"
         }
       ],
       "flowSupport": true,
@@ -61,7 +61,7 @@
           "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio SCPI_COMMANDS_DECL stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio SCPI_COMMANDS_DECL simulator}\n\n#endif\n\n"
         }
       ],
-      "destinationFolder": "src\\bb3",
+      "destinationFolder": "bb3",
       "separateFolderForImagesAndFonts": false,
       "imageExportMode": "source",
       "fontExportMode": "source",
@@ -97151,12 +97151,7 @@
       "idfRevisionComments": "Initial version",
       "idfAuthor": "Envox",
       "sdlFriendlyName": "EEZ BB3 STM32",
-      "useDashboardProjects": [
-        {
-          "objID": "68d4f6d7-2720-4480-a173-e2ac8eda9d64",
-          "projectFilePath": "dashboards\\BB3 dashboard.eez-project"
-        }
-      ]
+      "useDashboardProjects": []
     },
     {
       "objID": "1655c90d-63cf-5c8b-937b-0fdac3a3e571",
@@ -97178,12 +97173,7 @@
       "idfRevisionComments": "Initial version",
       "idfAuthor": "Envox",
       "sdlFriendlyName": "EEZ BB3 Simulator",
-      "useDashboardProjects": [
-        {
-          "objID": "d426c2dc-a5a8-4762-e9c5-ee35ba8323be",
-          "projectFilePath": "dashboards\\BB3 dashboard.eez-project"
-        }
-      ]
+      "useDashboardProjects": []
     }
   ],
   "changes": {

@@ -497,7 +497,10 @@ void assignValue(FlowState *flowState, int componentIndex, Value &dstValue, cons
 		propagateValue(flowState, componentIndex, dstValue.getUInt16(), srcValue);
 	} else if (dstValue.getType() == VALUE_TYPE_NATIVE_VARIABLE) {
 #if EEZ_OPTION_GUI
+        Assets *temp = g_widgetCursor.assets;
+        g_widgetCursor.assets = g_mainAssets;
 		set(g_widgetCursor, dstValue.getInt(), srcValue);
+        g_widgetCursor.assets = temp;
 #else
 		setVar(dstValue.getInt(), srcValue);
 #endif
