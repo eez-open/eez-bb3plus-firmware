@@ -32,27 +32,13 @@ namespace psu {
 namespace channel_dispatcher {
 
 ////////////////////////////////////////////////////////////////////////////////
-// Channel ranges, source mode
+// Channel ranges
 ////////////////////////////////////////////////////////////////////////////////
 
-bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err);
-bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err);
 float getVoltageMinValue(ChannelAddress channelAddress);
 float getVoltageMaxValue(ChannelAddress channelAddress);
 float getCurrentMinValue(ChannelAddress channelAddress);
 float getCurrentMaxValue(ChannelAddress channelAddress);
-
-////////////////////////////////////////////////////////////////////////////////
-// Function generator resources
-////////////////////////////////////////////////////////////////////////////////
-
-int getNumFunctionGeneratorResources(ChannelAddress channelAddress);
-bool getTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode &mode, int *err);
-bool setTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode mode, int *err);
-void getFunctionGeneratorAmplitudeInfo(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues = nullptr);
-void getFunctionGeneratorFrequencyInfo(ChannelAddress channelAddress, int resourceIndex, float &min, float &max, StepValues *stepValues = nullptr);
-const char *getFunctionGeneratorResourceLabel(ChannelAddress channelAddress, int resourceIndex);
-FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress channelAddress, int resourceIndex);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Dlog resources

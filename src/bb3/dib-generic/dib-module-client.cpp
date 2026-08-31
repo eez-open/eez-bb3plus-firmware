@@ -28,6 +28,7 @@
 #include <bb3p-dib-module.h>
 
 #include <bb3/firmware.h>
+#include <bb3/function_generator.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/psu/psu.h>
@@ -36,7 +37,6 @@
 #include <bb3/scpi/regs.h>
 
 #include "dib-generic.h"
-#include "dib-funcgen-scpi.h"
 #include "dib-module-client.h"
 #include "dib-scpi-client.h"
 
@@ -210,8 +210,9 @@ void ModuleClient::onConnected() {
         if (channel->isPowerChannel()) {
             readLimits(channel);
         }
-        readFuncgenCatalog(channel);
     }
+
+    function_generator::readCatalog(module->slotIndex);
 
     // the status at once, then only when it changes
     statusPollTime = 0;
@@ -475,188 +476,15 @@ void ModuleClient::sendDateTime() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Function generator resources
-
-static std::atomic<uint32_t> g_funcgenCatalogVersion{0};
-
-void ModuleClient::readFuncgenCatalog(DibChannel *channel) {
-    ScpiClient scpi(channel->channelAddress);
-
-    std::vector<FuncgenResource> resources;
-
-    ScpiResult catalog;
-    if (scpi.has("SYST:CHAN:FUNC?") && !scpi.query("SYST:CHAN:FUNC?", catalog)) {
-        for (size_t i = 0; i + 1 < catalog.count(); i += 2) {
-            std::string type, label;
-            catalog.getText(i, type);
-            catalog.getText(i + 1, label);
-
-            FuncgenResource resource;
-            memset(&resource, 0, sizeof(resource));
-            if (type == "U") {
-                resource.type = FUNCTION_GENERATOR_RESOURCE_TYPE_U;
-            } else if (type == "I") {
-                resource.type = FUNCTION_GENERATOR_RESOURCE_TYPE_I;
-            } else if (type == "UI") {
-                resource.type = FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I;
-            } else if (type == "DIG") {
-                resource.type = FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL;
-            } else {
-                continue;
-            }
-            snprintf(resource.label, sizeof(resource.label), "%s", label.c_str());
-            resource.currentType = resource.type == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I ? FUNCTION_GENERATOR_RESOURCE_TYPE_U : resource.type;
-            resource.triggerMode = TRIGGER_MODE_FIXED;
-            resources.push_back(resource);
-        }
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(module->clientMutex);
-        channel->funcgenResources = resources;
-    }
-    g_funcgenCatalogVersion++;
-}
-
-uint32_t getFuncgenCatalogVersion() {
-    return g_funcgenCatalogVersion;
-}
-
-// Reads the state of the resource from the module, the limits if readLimits.
-// Returns false if it couldn't be read.
-static bool readFuncgenResource(DibChannel *channel, int resourceIndex, FuncgenResource &resource, bool readLimits) {
-    FuncgenScpi scpi(channel->channelAddress, resourceIndex, resource.type);
-
-    if (resource.type == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
-        // voltage or current by the source mode of the channel
-        ScpiResult result;
-        int sourceMode;
-        static const char *const SOURCE_MODE_MNEMONICS[] = { "CURR", "VOLT" };
-        if (ScpiClient(channel->channelAddress).query("SOUR:FUNC?", result) || !result.getChoice(0, SOURCE_MODE_MNEMONICS, 2, sourceMode)) {
-            return false;
-        }
-        FunctionGeneratorResourceType currentType = sourceMode == SOURCE_MODE_CURRENT ? FUNCTION_GENERATOR_RESOURCE_TYPE_I : FUNCTION_GENERATOR_RESOURCE_TYPE_U;
-        if (currentType != resource.currentType) {
-            resource.currentType = currentType;
-            // the limits of the other mode
-            readLimits = true;
-        }
-        scpi = FuncgenScpi(channel->channelAddress, resourceIndex, resource.currentType);
-    }
-
-    TriggerMode triggerMode;
-    if (scpi.getTriggerMode(triggerMode)) {
-        return false;
-    }
-    resource.triggerMode = triggerMode;
-
-    if (readLimits) {
-        if (
-            scpi.getParameterLimit(FuncgenScpi::FREQUENCY, ScpiArg::MINIMUM, resource.frequencyMin) ||
-            scpi.getParameterLimit(FuncgenScpi::FREQUENCY, ScpiArg::MAXIMUM, resource.frequencyMax)
-        ) {
-            return false;
-        }
-        if (resource.type == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-            // low and high
-            resource.amplitudeMin = 0;
-            resource.amplitudeMax = 1.0f;
-        } else if (
-            scpi.getParameterLimit(FuncgenScpi::AMPLITUDE, ScpiArg::MINIMUM, resource.amplitudeMin) ||
-            scpi.getParameterLimit(FuncgenScpi::AMPLITUDE, ScpiArg::MAXIMUM, resource.amplitudeMax)
-        ) {
-            return false;
-        }
-    }
-
-    // the parameters while the resource is in the function generator, and
-    // with the limits (BB3+ starts from them when the resource is added)
-    if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR || readLimits) {
-        if (scpi.getParameters(resource)) {
-            return false;
-        }
-    }
-
-    return true;
-}
+// Function generator
 
 void ModuleClient::readFuncgen(bool withLimits) {
-    for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
-
-        uint32_t ticket = module->takeReadTicket();
-
-        std::vector<FuncgenResource> resources;
-        {
-            std::lock_guard<std::mutex> lock(module->clientMutex);
-            resources = channel->funcgenResources;
+    function_generator::readState(module->slotIndex, withLimits, [this] {
+        // the trigger state doesn't wait for all the resources
+        if (pollTrigger) {
+            pollTriggerState();
         }
-
-        if (resources.empty()) {
-            continue;
-        }
-
-        bool ok = true;
-        for (size_t j = 0; j < resources.size() && ok; j++) {
-            ok = readFuncgenResource(channel, (int)j, resources[j], withLimits);
-            if (pollTrigger) {
-                pollTriggerState();
-            }
-        }
-        if (!ok) {
-            continue;
-        }
-
-        std::lock_guard<std::mutex> lock(module->clientMutex);
-        if (ticket < channel->funcgenReadTicket || resources.size() != channel->funcgenResources.size()) {
-            // a newer read already finished
-            continue;
-        }
-        channel->funcgenReadTicket = ticket;
-        for (size_t j = 0; j < resources.size(); j++) {
-            FuncgenResource &cached = channel->funcgenResources[j];
-            resources[j].version = cached.version;
-            if (memcmp(&resources[j], &cached, sizeof(FuncgenResource)) != 0) {
-                resources[j].version = cached.version + 1;
-                cached = resources[j];
-            }
-        }
-    }
-}
-
-void ModuleClient::readFuncgenResourceNow(int subchannelIndex, int resourceIndex) {
-    DibChannel *channel = module->findChannel(subchannelIndex);
-    if (!channel) {
-        return;
-    }
-
-    uint32_t ticket = module->takeReadTicket();
-
-    FuncgenResource resource;
-    {
-        std::lock_guard<std::mutex> lock(module->clientMutex);
-        if (resourceIndex < 0 || resourceIndex >= (int)channel->funcgenResources.size()) {
-            return;
-        }
-        resource = channel->funcgenResources[resourceIndex];
-    }
-
-    if (!readFuncgenResource(channel, resourceIndex, resource, true)) {
-        return;
-    }
-
-    std::lock_guard<std::mutex> lock(module->clientMutex);
-    if (ticket < channel->funcgenReadTicket || resourceIndex >= (int)channel->funcgenResources.size()) {
-        return;
-    }
-    // a read of the whole channel started before this one is dropped
-    channel->funcgenReadTicket = ticket;
-    FuncgenResource &cached = channel->funcgenResources[resourceIndex];
-    resource.version = cached.version;
-    if (memcmp(&resource, &cached, sizeof(FuncgenResource)) != 0) {
-        resource.version = cached.version + 1;
-        cached = resource;
-    }
+    });
 }
 
 ////////////////////////////////////////////////////////////////////////////////

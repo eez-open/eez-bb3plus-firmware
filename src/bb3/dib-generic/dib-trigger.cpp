@@ -24,7 +24,6 @@
 #include <bb3/psu/power_channels.h>
 
 #include "dib-generic.h"
-#include "dib-funcgen-scpi.h"
 #include "dib-scpi-client.h"
 #include "dib-trigger.h"
 
@@ -65,8 +64,10 @@ static int startLists(GenericModule *module) {
             continue;
         }
 
-        TriggerMode triggerMode;
-        if (FuncgenScpi(channel->channelAddress, 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U).getTriggerMode(triggerMode) || triggerMode != TRIGGER_MODE_LIST) {
+        TriggerMode uMode;
+        TriggerMode iMode;
+        psu::power_channels::getTriggerModes(channel->powerChannelIndex, uMode, iMode);
+        if (uMode != TRIGGER_MODE_LIST) {
             continue;
         }
 

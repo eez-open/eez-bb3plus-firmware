@@ -229,20 +229,6 @@ eez_err_t Module::setChannelColor(int subchannelIndex, uint8_t color) {
 #ifdef EEZ_PLATFORM_SIMULATOR
 #endif
 
-bool Module::getSourceMode(int subchannelIndex, SourceMode &mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::setSourceMode(int subchannelIndex, SourceMode mode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 float Module::getVoltageMinValue(int subchannelIndex) {
     return NAN;
 }
@@ -269,42 +255,6 @@ DlogResourceType Module::getDlogResourceType(int subchannelIndex, int resourceIn
 
 const char *Module::getDlogResourceLabel(int subchannelIndex, int resourceIndex) {
     return "";
-}
-
-int Module::getNumFunctionGeneratorResources(int subchannelIndex) {
-	return 0;
-}
-
-FunctionGeneratorResourceType Module::getFunctionGeneratorResourceType(int subchannelIndex, int resourceIndex) {
-	return FUNCTION_GENERATOR_RESOURCE_TYPE_NONE;
-}
-
-bool Module::getFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode &triggerMode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;    
-}
-
-bool Module::setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;    
-}
-
-const char *Module::getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex) {
-	return nullptr;
-}
-
-void Module::getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
-	min = 0;
-	max = 0;
-}
-
-void Module::getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) {
-	min = 0;
-	max = 0;
 }
 
 const char *Module::getPinoutFile() {

@@ -23,6 +23,19 @@
 #include <bb3/index.h>
 
 namespace eez {
+
+/// What the voltage or the current of a channel does at the trigger
+/// ({VOLTage|CURRent}:MODE).
+enum TriggerMode {
+    TRIGGER_MODE_FIXED,
+    TRIGGER_MODE_LIST,
+    TRIGGER_MODE_STEP,
+    TRIGGER_MODE_FUNCTION_GENERATOR,
+};
+
+/// The SCPI mnemonics, by TriggerMode.
+static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FUNC" };
+
 namespace psu {
 
 // Power channels are the channels of the DIB modules (e.g. DCP405+) of the
@@ -95,6 +108,14 @@ void setColor(int powerChannelIndex, uint8_t color);
 /// OUTPut of the channel (applied on the next DIB SYNC), returns 0 or the
 /// SCPI error (always 0 from the PSU thread, the command is sent later).
 int outputEnable(int powerChannelIndex, bool enable);
+
+/// Trigger modes of the voltage and the current, from the module
+/// ({VOLTage|CURRent}:MODE?), TRIGGER_MODE_FIXED if it can't be read. Not from
+/// the PSU thread.
+void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode);
+/// Sets both trigger modes, returns 0 or the SCPI error. Not from the PSU
+/// thread.
+int setTriggerModes(int powerChannelIndex, TriggerMode mode);
 
 } // namespace power_channels
 } // namespace psu

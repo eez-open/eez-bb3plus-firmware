@@ -94,29 +94,12 @@ struct EncoderModes {
     unsigned functionGeneratorPreviewPeriod: 3;
 };
 
-struct FunctionGeneratorWaveformParameters {
-	uint16_t moduleType;
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	int resourceType;
-	int waveform;
-	float frequency;
-	float phaseShift;
-	float amplitude;
-	float offset;
-	float dutyCycle;
-};
-
-static const int MAX_NUM_WAVEFORMS = 16;
-
 struct FunctionGeneratorOptions {
 	unsigned isFreq : 1;
 	unsigned isAmpl : 1;
 };
 
 struct FunctionGeneratorParameters {
-	FunctionGeneratorWaveformParameters waveformParameters[MAX_NUM_WAVEFORMS];
 	FunctionGeneratorOptions options;
     float previewPeriod;
 };

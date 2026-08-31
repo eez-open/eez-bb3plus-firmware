@@ -45,11 +45,6 @@ namespace gui {
 static const uint16_t MODULE_TYPE_NONE = 0;
 static const uint16_t MODULE_TYPE_GENERIC = 1;
 
-enum SourceMode {
-    SOURCE_MODE_CURRENT,
-    SOURCE_MODE_VOLTAGE
-};
-
 static const int MAX_NUM_CH_IN_CH_LIST = 32;
 
 struct ChannelAddress {
@@ -92,23 +87,6 @@ enum DlogResourceType {
     DLOG_RESOURCE_TYPE_DIN5,
     DLOG_RESOURCE_TYPE_DIN6,
     DLOG_RESOURCE_TYPE_DIN7,
-};
-
-enum FunctionGeneratorResourceType {
-    FUNCTION_GENERATOR_RESOURCE_TYPE_NONE,
-
-    FUNCTION_GENERATOR_RESOURCE_TYPE_U,
-    FUNCTION_GENERATOR_RESOURCE_TYPE_I,
-    FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I,
-    
-    FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL,
-};
-
-enum TriggerMode {
-    TRIGGER_MODE_FIXED,
-    TRIGGER_MODE_LIST,
-    TRIGGER_MODE_STEP,
-    TRIGGER_MODE_FUNCTION_GENERATOR,
 };
 
 struct Module {
@@ -192,9 +170,6 @@ struct Module {
     virtual eez_err_t getChannelColor(int subchannelIndex, uint8_t &color);
     virtual eez_err_t setChannelColor(int subchannelIndex, uint8_t color);
 
-    virtual bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err);
-    virtual bool setSourceMode(int subchannelIndex, SourceMode mode, int *err);
-
     virtual float getVoltageMinValue(int subchannelIndex);
     virtual float getVoltageMaxValue(int subchannelIndex);
 
@@ -204,14 +179,6 @@ struct Module {
     virtual int getNumDlogResources(int subchannelIndex);
     virtual DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex);
     virtual const char *getDlogResourceLabel(int subchannelIndex, int resourceIndex);
-
-    virtual int getNumFunctionGeneratorResources(int subchannelIndex);
-    virtual FunctionGeneratorResourceType getFunctionGeneratorResourceType(int subchannelIndex, int resourceIndex);
-    virtual bool getFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode &triggerMode, int *err);
-    virtual bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err);
-    virtual const char *getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex);
-	virtual void getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues = nullptr);
-	virtual void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues = nullptr);
 
     virtual const char *getPinoutFile();
 

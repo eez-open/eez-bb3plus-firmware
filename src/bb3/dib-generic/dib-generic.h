@@ -57,13 +57,6 @@ struct GenericModule : public Module {
 
     // the thread that talks to the module over SCPI in the background
     ModuleClient client;
-    // protects what the client thread writes to the channels (the function
-    // generator resources)
-    std::mutex clientMutex;
-    // a read of the module state takes a ticket before it starts, see
-    // DibChannel::funcgenReadTicket
-    std::atomic<uint32_t> readTickets{0};
-    uint32_t takeReadTicket() { return ++readTickets; }
 
     Assets *assets;
 
@@ -146,21 +139,6 @@ public:
     int getNumDlogResources(int subchannelIndex) override;
     DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex) override;
     const char *getDlogResourceLabel(int subchannelIndex, int resourceIndex) override;
-
-    int getNumFunctionGeneratorResources(int subchannelIndex) override;
-    FunctionGeneratorResourceType getFunctionGeneratorResourceType(int subchannelIndex, int resourceIndex) override;
-    bool getFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode &triggerMode, int *err) override;
-    bool setFunctionGeneratorResourceTriggerMode(int subchannelIndex, int resourceIndex, TriggerMode triggerMode, int *err) override;
-    const char *getFunctionGeneratorResourceLabel(int subchannelIndex, int resourceIndex) override;
-    void getFunctionGeneratorAmplitudeInfo(int subchannelIndex, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) override;
-    void getFunctionGeneratorFrequencyInfo(int subchannelIndex, int resourceIndex, float &min, float &max, StepValues *stepValues) override;
-    // the function generator resource as BB3+ last read it, false if none
-    bool getFuncgenResource(int subchannelIndex, int resourceIndex, FuncgenResource &resource);
-
-    // source mode of the channels with the voltage and current function
-    // generator resource (SOURce:FUNCtion)
-    bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err) override;
-    bool setSourceMode(int subchannelIndex, SourceMode mode, int *err) override;
 
     float getMaxTemperature() override;
 

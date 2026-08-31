@@ -53,38 +53,9 @@ static const size_t CHANNEL_LABEL_MAX_LENGTH = 5;
 // pins of the digital input and output channels
 static const int NUM_DIGITAL_PINS = 8;
 
-/// Function generator resource of a channel, from the module catalog
-/// (SYSTem:CHANnel:FUNCtion?), with the state BB3+ last read from the module.
-struct FuncgenResource {
-    // U, I, U_AND_I (voltage or current by SOURce:FUNCtion) or DIGITAL (a pin)
-    FunctionGeneratorResourceType type;
-    char label[16];
-
-    // U or I for U_AND_I: the source mode of the channel
-    FunctionGeneratorResourceType currentType;
-    TriggerMode triggerMode;
-
-    // the waveform parameters (function_generator::Waveform and the values)
-    // and their limits in the current mode (MIN and MAX of the queries)
-    int waveform;
-    float frequency;
-    float phaseShift;
-    float amplitude;
-    float offset;
-    float dutyCycle;
-    float frequencyMin;
-    float frequencyMax;
-    float amplitudeMin;
-    float amplitudeMax;
-
-    // incremented when the state above changes, see DibChannel::readTicket
-    uint32_t version;
-};
-
 /// Channel of a DIB module (from the module metadata). BB3+ keeps its labels
 /// (the slot profile) and what it reads from the module over SCPI
-/// (dib-module-client.h): the status, the values of the power channels and
-/// the function generator resources.
+/// (dib-module-client.h): the status and the values of the power channels.
 struct DibChannel {
     DibChannelType channelType;
     // Slot index starts from 0. The subchannel index is the index of the
@@ -134,12 +105,6 @@ struct DibChannel {
     // (SENSe:{VOLTage|CURRent}:RANGe:UPPer?), read every second, for the
     // data logging
     float rangeUpper = 0;
-
-    // function generator resources, protected by GenericModule::clientMutex
-    std::vector<FuncgenResource> funcgenResources;
-    // the newest read of the resources state written so far: a read started
-    // before a newer one finished is dropped (GenericModule::takeReadTicket)
-    uint32_t funcgenReadTicket = 0;
 
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)

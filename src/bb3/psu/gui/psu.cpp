@@ -50,7 +50,6 @@
 #include <bb3/psu/dlog_view.h>
 #include <bb3/psu/sd_card.h>
 
-#include <bb3/dib-generic/dib-funcgen-scpi.h>
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/animations.h>
 #include <bb3/psu/gui/edit_mode.h>
@@ -1508,12 +1507,9 @@ void channelToggleOutput(int powerChannelIndex) {
 
     g_toggleOutputChannelIndex = powerChannelIndex;
 
-    // the trigger modes of the voltage and the current, from the module
-    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
-    TriggerMode uMode = TRIGGER_MODE_FIXED;
-    TriggerMode iMode = TRIGGER_MODE_FIXED;
-    dib_generic::FuncgenScpi(channelAddress, 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U).getTriggerMode(uMode);
-    dib_generic::FuncgenScpi(channelAddress, 1, FUNCTION_GENERATOR_RESOURCE_TYPE_I).getTriggerMode(iMode);
+    TriggerMode uMode;
+    TriggerMode iMode;
+    power_channels::getTriggerModes(powerChannelIndex, uMode, iMode);
     bool triggerModeEnabled = uMode != TRIGGER_MODE_FIXED || iMode != TRIGGER_MODE_FIXED;
 
     if (power_channels::isOutputEnabled(powerChannelIndex)) {

@@ -213,6 +213,30 @@ int outputEnable(int powerChannelIndex, bool enable) {
     return ScpiClient(channelAddress).command("OUTP", { enable });
 }
 
+static TriggerMode readTriggerMode(const ScpiClient &scpi, const char *header) {
+    ScpiResult result;
+    int mode;
+    if (scpi.query(header, result) || !result.getChoice(0, TRIGGER_MODE_MNEMONICS, sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]), mode)) {
+        return TRIGGER_MODE_FIXED;
+    }
+    return (TriggerMode)mode;
+}
+
+void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode) {
+    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+    uMode = readTriggerMode(scpi, "VOLT:MODE?");
+    iMode = readTriggerMode(scpi, "CURR:MODE?");
+}
+
+int setTriggerModes(int powerChannelIndex, TriggerMode mode) {
+    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+    int err = scpi.command("VOLT:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
+    if (!err) {
+        err = scpi.command("CURR:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
+    }
+    return err;
+}
+
 } // namespace power_channels
 } // namespace psu
 } // namespace eez

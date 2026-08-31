@@ -26,7 +26,6 @@
 #include <bb3/psu/list_program.h>
 #include <bb3/function_generator.h>
 #include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-funcgen-scpi.h>
 #include <bb3/dib-generic/dib-trigger.h>
 
 #include <bb3/psu/trigger.h>
@@ -178,9 +177,10 @@ static int checkLists() {
             continue;
         }
 
-        TriggerMode triggerMode;
-        dib_generic::FuncgenScpi scpi(power_channels::getChannelAddress(i), 0, FUNCTION_GENERATOR_RESOURCE_TYPE_U);
-        if (scpi.getTriggerMode(triggerMode) || triggerMode != TRIGGER_MODE_LIST) {
+        TriggerMode uMode;
+        TriggerMode iMode;
+        power_channels::getTriggerModes(i, uMode, iMode);
+        if (uMode != TRIGGER_MODE_LIST) {
             continue;
         }
 

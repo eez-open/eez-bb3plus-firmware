@@ -32,7 +32,6 @@
 #include <bb3/psu/trigger.h>
 #include <bb3/index.h>
 #include <bb3/system.h>
-#include <bb3/function_generator.h>
 
 #include <bb3/gui/document.h>
 
@@ -52,18 +51,6 @@ eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     return g_slots[slotIndex]->setChannelColor(subchannelIndex, color);
 }
 
-bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getSourceMode(subchannelIndex, mode, err);
-}
-
-bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setSourceMode(subchannelIndex, mode, err);
-}
-
 float getCurrentMinValue(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -74,24 +61,6 @@ float getCurrentMaxValue(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentMaxValue(subchannelIndex);
-}
-
-int getNumFunctionGeneratorResources(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getNumFunctionGeneratorResources(subchannelIndex);
-}
-
-bool getTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode &mode, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, mode, err);
-}
-
-bool setTriggerMode(ChannelAddress channelAddress, int resourceIndex, TriggerMode mode, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->setFunctionGeneratorResourceTriggerMode(subchannelIndex, resourceIndex, mode, err);
 }
 
 float getVoltageMinValue(ChannelAddress channelAddress) {
@@ -129,34 +98,6 @@ eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int 
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setChannelLabel(subchannelIndex, label, length);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// Function generator resource info.
-////////////////////////////////////////////////////////////////////////////////
-
-void getFunctionGeneratorAmplitudeInfo(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, float &min, float &max, StepValues *stepValues) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    g_slots[slotIndex]->getFunctionGeneratorAmplitudeInfo(subchannelIndex, resourceIndex, resourceType, min, max, stepValues);
-}
-
-void getFunctionGeneratorFrequencyInfo(ChannelAddress channelAddress, int resourceIndex, float &min, float &max, StepValues *stepValues) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    g_slots[slotIndex]->getFunctionGeneratorFrequencyInfo(subchannelIndex, resourceIndex, min, max, stepValues);
-}
-
-const char *getFunctionGeneratorResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getFunctionGeneratorResourceLabel(subchannelIndex, resourceIndex);
-}
-
-FunctionGeneratorResourceType getFunctionGeneratorResourceType(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getFunctionGeneratorResourceType(subchannelIndex, resourceIndex);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

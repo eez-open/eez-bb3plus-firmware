@@ -45,10 +45,10 @@ struct DibChannel;
 ///   protection trips, the event log), at once when requested (syncStatus),
 /// - reads the values of the power channels every second (the set values,
 ///   the measured values, the temperature),
-/// - reads the power channel limits and the function generator resources
-///   after connect, and the state of the resources (trigger modes, waveform
-///   parameters, limits) after a command forwarded to the module and every 2
-///   seconds,
+/// - reads the power channel limits after connect,
+/// - runs the reads of the function generator (function_generator.h): the
+///   resources after connect, their state after a command forwarded to the
+///   module and every 2 seconds,
 /// - sends the date and time after connect and every minute,
 /// - polls the trigger state (every 10 ms) and feeds the lists while the
 ///   trigger runs,
@@ -70,9 +70,6 @@ struct ModuleClient {
     // The function generator resources are read again soon (e.g. after BB3+
     // changed them).
     void refreshFuncgen();
-    // Reads the resource now, in the calling thread (not the PSU thread),
-    // e.g. after BB3+ changed its parameters.
-    void readFuncgenResourceNow(int subchannelIndex, int resourceIndex);
 
     // The status is polled at once (the module thread), the request is done
     // when the PSU thread applied it: waitStatus(requestStatus()).
@@ -145,8 +142,8 @@ private:
     void pollStatus();
     void pollValues();
     void readLimits(DibChannel *channel);
-    void readFuncgenCatalog(DibChannel *channel);
-    // the trigger modes and the parameters, and the limits if withLimits
+    // the state of the function generator resources, see
+    // function_generator::readState
     void readFuncgen(bool withLimits);
     void sendDateTime();
     void pollTriggerState();
@@ -154,10 +151,6 @@ private:
     void applyStatus(DibChannel *channel, const ChannelStatus &status);
     void pushEvent(const Event &event);
 };
-
-/// Incremented when a function generator catalog of a module is read (the
-/// resources of all the modules are numbered again).
-uint32_t getFuncgenCatalogVersion();
 
 /// Runs the job in the thread for the jobs of all the modules (e.g. the
 /// trigger, which starts the modules together).

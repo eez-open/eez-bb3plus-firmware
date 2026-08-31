@@ -18,1306 +18,498 @@
 
 #include <eez/conf-internal.h>
 
-#include <memory.h>
-#include <float.h>
-#define _USE_MATH_DEFINES
-#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <atomic>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include <bb3/function_generator.h>
 
 #include <bb3/index.h>
-#include <bb3/hmi.h>
-#include <eez/core/util.h>
-#include <bb3/system.h>
-#include <eez/gui/gui.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/power_channels.h>
 #include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/trigger.h>
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/edit_mode.h>
-
 #include <bb3/psu/scpi/psu.h>
 
-#include <bb3/gui/document.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-funcgen-scpi.h>
-
-#define M_PI_F ((float)M_PI)
-
-using namespace eez::function_generator;
-using namespace eez::gui;
-using namespace eez::psu;
-using namespace eez::psu::gui;
-using namespace eez::psu::profile;
+using eez::dib_generic::ScpiArg;
+using eez::dib_generic::ScpiClient;
+using eez::dib_generic::ScpiResult;
 
 namespace eez {
 namespace function_generator {
 
 ////////////////////////////////////////////////////////////////////////////////
+// The SCPI commands of a resource
 
-static EnumItem g_waveformEnumDefinition[] = {
-	{ WAVEFORM_DC, "\u00c9 DC" },
-	{ WAVEFORM_SINE, "\u00c3 Sine" },
-	{ WAVEFORM_HALF_RECTIFIED, "\u00ca Half rectified" },
-	{ WAVEFORM_FULL_RECTIFIED, "\u00cb Full rectified" },
-	{ WAVEFORM_TRIANGLE, "\u00c4 Triangle" },
-	{ WAVEFORM_SQUARE, "\u00c5 Square" },
-	{ WAVEFORM_PULSE, "\u00c6 Pulse" },
-	{ WAVEFORM_SAWTOOTH, "\u00c7 Sawtooth" },
-	{ WAVEFORM_ARBITRARY, "\u00c8 Arbitrary" },
-	{ 0, 0 }
+// The SCPI mnemonics BB3+ uses for the enums of the modules (the values
+// differ by module, the names don't)
+
+// by Waveform
+static const char *const WAVEFORM_MNEMONICS[] = { "NONE", "DC", "SIN", "HALF", "FULL", "TRI", "SQU", "PULS", "SAWT", "ARB" };
+
+// SOURce:FUNCtion, by ResourceType U and I
+static const char *const SOURCE_FUNCTIONS[] = { "VOLT", "CURR" };
+
+enum Parameter {
+	PARAMETER_FREQUENCY,
+	PARAMETER_PHASE_SHIFT,
+	PARAMETER_AMPLITUDE,
+	PARAMETER_OFFSET,
+	PARAMETER_DUTY
+};
+
+// by Parameter
+static const char *const PARAMETER_COMMANDS[] = { "FUNC:FREQ", "FUNC:PHAS", "FUNC:AMPL", "FUNC:OFFS", "FUNC:DUTY" };
+
+// {VOLTage|CURRent}:... of the channel, for a digital resource
+// SOURce:DIGital:... with the pin as the first parameter
+class ResourceScpi {
+public:
+	explicit ResourceScpi(const Resource &resource) : m_scpi(resource.getChannelAddress()) {
+		if (resource.type == RESOURCE_TYPE_DIGITAL) {
+			m_prefix = "SOUR:DIG";
+			m_pin = resource.resourceIndex + 1;
+		} else {
+			m_prefix = resource.currentType == RESOURCE_TYPE_I ? "CURR" : "VOLT";
+			m_pin = 0;
+		}
+	}
+
+	int set(const char *command, ScpiArg value) const {
+		char header[32];
+		getHeader(command, header, sizeof(header));
+		if (m_pin) {
+			return m_scpi.command(header, { m_pin, value });
+		}
+		return m_scpi.command(header, { value });
+	}
+
+	int query(const char *command, const ScpiArg *special, ScpiResult &result) const {
+		char header[32];
+		getHeader(command, header, sizeof(header));
+		if (m_pin) {
+			return special ? m_scpi.query(header, { m_pin, *special }, result) : m_scpi.query(header, { m_pin }, result);
+		}
+		return special ? m_scpi.query(header, { *special }, result) : m_scpi.query(header, result);
+	}
+
+	int setParameter(Parameter parameter, float value) const {
+		return set(PARAMETER_COMMANDS[parameter], value);
+	}
+
+	int getParameter(Parameter parameter, float &value, const ScpiArg *special = nullptr) const {
+		char command[32];
+		snprintf(command, sizeof(command), "%s?", PARAMETER_COMMANDS[parameter]);
+		ScpiResult result;
+		int err = query(command, special, result);
+		if (err) {
+			return err;
+		}
+		return result.getNumber(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
+	}
+
+	int getLimit(Parameter parameter, ScpiArg::Special special, float &value) const {
+		ScpiArg arg(special);
+		return getParameter(parameter, value, &arg);
+	}
+
+	int getChoice(const char *command, const char *const *mnemonics, int count, int &value) const {
+		ScpiResult result;
+		int err = query(command, nullptr, result);
+		if (err) {
+			return err;
+		}
+		return result.getChoice(0, mnemonics, count, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
+	}
+
+private:
+	ScpiClient m_scpi;
+	const char *m_prefix;
+	int m_pin;
+
+	void getHeader(const char *command, char *header, size_t size) const {
+		snprintf(header, size, "%s:%s", m_prefix, command);
+	}
 };
 
 ////////////////////////////////////////////////////////////////////////////////
+// The resources, written by the threads of the module clients and the thread
+// that changes them, read by all
 
-struct AllResources {
-	static void reset() {
-		g_numResources = -1;
-	}
+static std::vector<Resource> g_resources;
+static std::mutex g_resourcesMutex;
+static std::atomic<uint32_t> g_stateVersion{0};
 
-	static int getNumResources() {
-		if (g_numResources == -1) {
-			g_numResources = countResources();
-		}
-		return g_numResources;
-	}
+// One read of the state of a resource and a change of a resource at a time for
+// a module: a read started before the change would store the old values.
+static std::mutex g_moduleMutexes[NUM_SLOTS];
 
-	static bool findResource(int absoluteResourceIndex, int &slotIndex, int &subchannelIndex, int &resourceIndex)  {
-		if (absoluteResourceIndex < getNumResources()) {
-			slotIndex = g_resources[absoluteResourceIndex].slotIndex;
-			subchannelIndex = g_resources[absoluteResourceIndex].subchannelIndex;
-			resourceIndex = g_resources[absoluteResourceIndex].resourceIndex;
-			return true;
-		}
-		slotIndex = -1;
-		subchannelIndex = -1;
-		resourceIndex = -1;
+static bool isSelected(const Resource &resource) {
+	return resource.triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR;
+}
+
+int getNumResources() {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	return (int)g_resources.size();
+}
+
+bool getResource(int index, Resource &resource) {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	if (index < 0 || index >= (int)g_resources.size()) {
 		return false;
 	}
-
-	static int getAbsoluteResourceIndex(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-		for (int i = 0; i < getNumResources(); i++) {
-			if (g_resources[i].slotIndex == slotIndex && g_resources[i].subchannelIndex == subchannelIndex && g_resources[i].resourceIndex == resourceIndex) {
-				return i;
-			}
-		}
-
-		return -1;
-	}
-
-private:
-	struct ResourceAddress {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-	};
-
-	static int g_numResources;
-	static ResourceAddress g_resources[64];
-
-	static int countResources()  {
-		int i = 0;
-
-		for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-			int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
-			for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-				int numResources = channel_dispatcher::getNumFunctionGeneratorResources(ChannelAddress{slotIndex, subchannelIndex});
-				for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-					g_resources[i].slotIndex = slotIndex;
-					g_resources[i].subchannelIndex = subchannelIndex;
-					g_resources[i].resourceIndex = resourceIndex;
-					if (++i == 64) {
-						return i;
-					}
-				}
-			}
-		}
-
-		return i;
-	}
-};
-
-int AllResources::g_numResources = -1;
-AllResources::ResourceAddress AllResources::g_resources[64];
-
-////////////////////////////////////////////////////////////////////////////////
-
-struct SelectedResources {
-	WaveformParameters m_waveformParameters[MAX_NUM_WAVEFORMS];
-	int m_numResources = 0;
-
-	int findResource(int absoluteResourceIndex) {
-		for (int i = 0; i < m_numResources; i++) {
-			if (m_waveformParameters[i].absoluteResourceIndex == absoluteResourceIndex) {
-				return i;
-			}
-		}
-		return -1;
-	}
-};
-
-SelectedResources g_selectedResources;
-
-////////////////////////////////////////////////////////////////////////////////
-
-typedef float(*WaveformFunction)(float);
-
-bool g_active;
-
-FunctionGeneratorOptions g_options = {
-	1, /* isFreq */
-	1, /* isAmpl */
-};
-
-static const float PREVIEW_PERIOD_MAX = 100.0f;
-static const float PREVIEW_PERIOD_MIN = 0.001f;
-static const float PREVIEW_PERIOD_DEF = 0.2f;
-float g_previewPeriod = PREVIEW_PERIOD_DEF;
-
-
-////////////////////////////////////////////////////////////////////////////////
-
-float dcf(float t) {
-	return 0.0f;
-}
-
-float sineHalfRectifiedf(float t) {
-	if (t < M_PI_F) {
-		return 2.0f * sinf(t);
-	}
-
-	return 0.0f;
-}
-
-float sineFullRectifiedf(float t) {
-	return 2.0f * sinf(t / 2.0f);
-}
-
-float trianglef(float t) {
-	float a, b, c;
-
-	if (t < M_PI_F / 2.0f) {
-		a = 0;
-		b = 1;
-		c = 0;
-	} else if (t < 3.0f * M_PI_F / 2.0f) {
-		a = 1;
-		b = -1;
-		c = M_PI_F / 2.0f;
-	} else {
-		a = -1;
-		b = 1;
-		c = 3.0f * M_PI_F / 2.0f;
-	}
-
-	return a + b * (t - c) / (M_PI_F / 2.0f);
-}
-
-float squaref(float t) {
-	if (t < M_PI_F) {
-		return 1.0f;
-	}
-	return -1.0f;
-}
-
-static float g_dutyCycle;
-
-float pulsef(float t) {
-	if (t < g_dutyCycle * 2.0f * M_PI_F / 100.0f) {
-		return 1.0f;
-	}
-	return -1.0f;
-}
-
-float sawtoothf(float t) {
-	return -1.0f + t / M_PI_F;
-}
-
-float arbitraryf(float t) {
-	return 0.0f;
-}
-
-WaveformFunction getWaveformFunction(WaveformParameters &waveformParameters) {
-	if (waveformParameters.waveform == WAVEFORM_DC) {
-		return dcf;
-	} else if (waveformParameters.waveform == WAVEFORM_SINE) {
-		return sinf;
-	} else if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED) {
-		return sineHalfRectifiedf;
-	} else if (waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return sineFullRectifiedf;
-	} else if (waveformParameters.waveform == WAVEFORM_TRIANGLE) {
-		return trianglef;
-	} else if (waveformParameters.waveform == WAVEFORM_SQUARE) {
-		return squaref;
-	} else if (waveformParameters.waveform == WAVEFORM_PULSE) {
-		g_dutyCycle = waveformParameters.dutyCycle;
-		return pulsef;
-	} else if (waveformParameters.waveform == WAVEFORM_SAWTOOTH) {
-		return sawtoothf;
-	} else {
-		return arbitraryf;
-	}
-}
-
-float getMin(WaveformParameters &waveformParameters) {
-	if (waveformParameters.waveform == WAVEFORM_DC) {
-		return waveformParameters.amplitude;
-	}
-
-	if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return waveformParameters.offset;
-	}
-
-	return waveformParameters.offset - waveformParameters.amplitude / 2.0f;
-}
-
-float getMax(WaveformParameters &waveformParameters) {
-	if (waveformParameters.waveform == WAVEFORM_DC) {
-		return waveformParameters.amplitude;
-	}
-
-	if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return waveformParameters.offset + waveformParameters.amplitude;
-	}
-
-	return waveformParameters.offset + waveformParameters.amplitude / 2.0f;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static int sendParameters(const WaveformParameters &waveformParameters);
-static void syncWithModules();
-
-class FunctionGeneratorPage : public SetPage {
-public:
-    static const int ITEMS_PER_PAGE = 4;
-
-	bool m_initialized = false;
-
-	void init() {
-		memcpy(&m_selectedResources, &g_selectedResources, sizeof(g_selectedResources));
-
-		m_initialized = true;
-	}
-
-	int m_savedSlotIndex;
-	int m_savedSubchannelIndex;
-
-	void pageAlloc() {
-		m_savedSlotIndex = hmi::g_selectedSlotIndex;
-		m_savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
-
-		hmi::selectSlot(-1);
-
-		init();
-	}
-
-	void restoreSlotIndex() {
-		hmi::selectSlot(m_savedSlotIndex);
-		hmi::g_selectedSubchannelIndex = m_savedSubchannelIndex;
-	}
-
-    int getDirty() {
-		return memcmp(&m_selectedResources, &g_selectedResources, sizeof(g_selectedResources)) != 0;
-	}
-    
-	void apply() {
-		bool triggerAbortCalled = false;
-
-		for (int i = 0; i < g_selectedResources.m_numResources;) {
-			int j = m_selectedResources.findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex);
-			if (j == -1) {
-				int slotIndex;
-				int subchannelIndex;
-				int resourceIndex;
-				AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-				if (!triggerAbortCalled) {
-					triggerAbortCalled = true;
-					trigger::abort();
-				}
-
-				channel_dispatcher::setTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FIXED, nullptr);
-			} else {
-				i++;
-			}
-		}
-
-		memcpy(&g_selectedResources, &m_selectedResources, sizeof(g_selectedResources));
-
-		for (int i = 0; i < g_selectedResources.m_numResources; i++) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-			TriggerMode triggerMode;
-			channel_dispatcher::getTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
-			if (triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
-				if (!triggerAbortCalled) {
-					triggerAbortCalled = true;
-					trigger::abort();
-				}
-
-				channel_dispatcher::setTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, TRIGGER_MODE_FUNCTION_GENERATOR, nullptr);
-			}
-		}
-
-		// the changed parameters to the modules
-		for (int i = 0; i < g_selectedResources.m_numResources; i++) {
-			int err = sendParameters(g_selectedResources.m_waveformParameters[i]);
-			if (err) {
-				psuErrorMessage(0, MakeScpiErrorValue(err));
-			}
-		}
-
-		m_version++;
-	}
-
-	void set() {
-		apply();
-		popPage();
-	}
-
-	static void drawStatic(const WidgetCursor &widgetCursor);
-
-	void draw(const WidgetCursor &widgetCursor) {
-		const Widget *widget = widgetCursor.widget;
-		const Style* style = getStyle(widget->style);
-		drawRectangle(widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h, style);
-
-		int D;
-		if (m_selectedResources.m_numResources <= 2) {
-			D = 20;
-		} else if (m_selectedResources.m_numResources <= 4) {
-			D = 10;
-		} else {
-			D = 5;
-		}
-
-		float minU = FLT_MAX;
-		float maxU = -FLT_MAX;
-
-		float minI = FLT_MAX;
-		float maxI = -FLT_MAX;
-
-		int numDigital = 0;
-
-		for (int i = 0; i < m_selectedResources.m_numResources; i++) {
-			auto &waveformParameters = m_selectedResources.m_waveformParameters[i];
-
-			if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-				++numDigital;
-			} else {
-				int slotIndex;
-				int subchannelIndex;
-				int resourceIndex;
-				AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-				float lower;
-				float upper;
-				channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, lower, upper);
-
-				if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
-					if (lower < minU) {
-						minU = lower;
-					}
-					if (upper > maxU) {
-						maxU = upper;
-					}
-				} else {
-					if (lower < minI) {
-						minI = lower;
-					}
-					if (upper > maxI) {
-						maxI = upper;
-					}
-				}
-			}
-		}
-
-		float dU = maxU - minU;
-		if (dU == 0) {
-			dU = 1.0f;
-		}
-		minU = minU - dU * 0.05f;
-		maxU = maxU + dU * 0.05f;
-
-		float dI = maxI - minI;
-		if (dI == 0) {
-			dI = 1.0f;
-		}
-		minI = minI - dI * 0.05f;
-		maxI = maxI + dI * 0.05f;
-
-		int digitalIndex = 0;
-		int selectedItemDigitalIndex = 0;
-
-		for (int i = 0; i < m_selectedResources.m_numResources; i++) {
-			auto &waveformParameters = m_selectedResources.m_waveformParameters[i];
-
-			if (i == m_selectedItem) {
-				selectedItemDigitalIndex = digitalIndex;
-				if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-					digitalIndex++;
-				}
-				continue;
-			}
-
-			if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-				auto digitalWaveformParameters = waveformParameters;
-
-
-				digitalWaveformParameters.offset = ((numDigital - digitalIndex - 1) + 0.5f) / numDigital;
-				digitalWaveformParameters.amplitude = 1.0f / numDigital - 4.0f / 118.0f;
-
-				if (waveformParameters.waveform == WAVEFORM_DC) {
-					if (waveformParameters.amplitude == 0) {
-						digitalWaveformParameters.amplitude = digitalWaveformParameters.offset - digitalWaveformParameters.amplitude / 2.0f;
-					} else {
-						digitalWaveformParameters.amplitude = digitalWaveformParameters.offset + digitalWaveformParameters.amplitude / 2.0f;
-					}
-					digitalWaveformParameters.offset = 0;
-				}
-
-				drawWaveform(widgetCursor, digitalWaveformParameters, g_previewPeriod, 0, 1.0f, D);
-
-				digitalIndex++;
-			} else {
-				float min = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? minU : minI;
-				float max = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? maxU : maxI;
-
-				drawWaveform(widgetCursor, waveformParameters, g_previewPeriod, min, max, D);
-			}
-		}
-
-		auto &waveformParameters = m_selectedResources.m_waveformParameters[m_selectedItem];
-
-		if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-			auto digitalWaveformParameters = waveformParameters;
-
-			digitalWaveformParameters.offset = ((numDigital - selectedItemDigitalIndex - 1) + 0.5f) / numDigital;
-			digitalWaveformParameters.amplitude = 1.0f / numDigital - 4.0f / 118.0f;
-
-			if (waveformParameters.waveform == WAVEFORM_DC) {
-				if (waveformParameters.amplitude == 0) {
-					digitalWaveformParameters.amplitude = digitalWaveformParameters.offset - digitalWaveformParameters.amplitude / 2.0f;
-				} else {
-					digitalWaveformParameters.amplitude = digitalWaveformParameters.offset + digitalWaveformParameters.amplitude / 2.0f;
-				}
-				digitalWaveformParameters.offset = 0;
-			}
-
-			drawWaveform(widgetCursor, digitalWaveformParameters, g_previewPeriod, 0, 1.0f, D, true);
-			drawWaveform(widgetCursor, digitalWaveformParameters, g_previewPeriod, 0, 1.0f, D, true, 1);
-		} else {
-			float min = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? minU : minI;
-			float max = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? maxU : maxI;
-			drawWaveform(widgetCursor, waveformParameters, g_previewPeriod, min, max, D, true);
-			drawWaveform(widgetCursor, waveformParameters, g_previewPeriod, min, max, D, true, 1);
-		}
-	}
-
-	static void drawWaveform(const WidgetCursor &widgetCursor, WaveformParameters &waveformParameters, float T, float min, float max, int D, bool selected = false, int yOffset = 0) {
-		const Widget *widget = widgetCursor.widget;
-		const Style* style = getStyle(widget->style);
-		font::Font font = styleGetFont(style);
-		int textHeight = font.getHeight();
-
-		float frequency = waveformParameters.frequency;
-		float phaseShift = waveformParameters.phaseShift;
-		float amplitude = waveformParameters.amplitude;
-		float offset = waveformParameters.offset;
-
-		if (waveformParameters.waveform == WAVEFORM_DC) {
-			offset = amplitude;
-			amplitude = 0;
-		}
-
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-		float lower;
-		float upper;
-		channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, lower, upper);
-
-		auto tmpSlotIndex = hmi::g_selectedSlotIndex;
-		auto tmpSubchannelIndex = hmi::g_selectedSubchannelIndex;
-		hmi::g_selectedSlotIndex = slotIndex;
-		hmi::g_selectedSubchannelIndex = subchannelIndex;
-		display::setColor(COLOR_ID_CHANNEL1);
-		hmi::g_selectedSlotIndex = tmpSlotIndex;
-		hmi::g_selectedSubchannelIndex = tmpSubchannelIndex;
-
-		auto func = getWaveformFunction(waveformParameters);
-
-		float range = max - min;
-
-		int xLeft = widgetCursor.x;
-		int yBottom = widgetCursor.y + widgetCursor.h - 1;
-
-		int yPrev1 = 0;
-		int yPrev2 = 0;
-
-		float ytMin = getMin(waveformParameters);
-		float ytMax = getMax(waveformParameters);
-
-		for (int xOffset = 0; xOffset < widgetCursor.w; xOffset++) {
-			float t1 = xOffset * T / widgetCursor.w;
-			float t2 = (xOffset + 1) * T / widgetCursor.w;
-
-			float fi1 = (2 * frequency * t1 + phaseShift / 180.0f) * M_PI_F;
-			float fi2 = (2 * frequency * t2 + phaseShift / 180.0f) * M_PI_F;
-				
-			float yt1 = ytMax;
-			float yt2 = ytMin;
-
-			if (fi2 - fi1 < 2 * M_PI || waveformParameters.waveform == WAVEFORM_DC) {
-				float dfi = (fi2 - fi1) / D;
-				for (int i = 0; i < D; i++) {
-					float fi = fi1 + dfi * i;
-					int k = floorf(fi / (2 * M_PI));
-					fi = fi - k * (2 * M_PI);
-
-					float yt = offset + amplitude * func(fi) / 2.0f;
-					if (yt < lower) {
-						yt = lower;
-					} else if (yt > upper) {
-						yt = upper;
-					}
-
-					if (yt < yt1) {
-						yt1 = yt;
-					}
-					if (yt > yt2) {
-						yt2 = yt;
-					}
-				}
-			}
-
-			int xNext = xLeft + xOffset;
-			
-			int yNext1 = yBottom - roundf((yt1 - min) / range * widgetCursor.h) - yOffset;
-			int yNext2 = yBottom - roundf((yt2 - min) / range * widgetCursor.h) - yOffset;
-
-			if (yNext1 > yNext2) {
-				auto temp = yNext2;
-				yNext2 = yNext1;
-				yNext1 = temp;
-			}
-
-			if (xOffset > 0) {
-				if (yPrev2 < yNext1) {
-					yNext1 = yPrev2;
-				} else if (yPrev1 > yNext2) {
-					yNext2 = yPrev1;
-				}
-			}
-
-			if (abs(yNext2 - yNext1) <= 1) {
-				display::drawPixel(xNext, yNext1);
-			} else {
-				if (yNext1 < yNext2) {
-					display::drawVLine(xNext, yNext1, yNext2 - yNext1 - 1);
-				} else {
-					display::drawVLine(xNext, yNext2, yNext1 - yNext2 - 1);
-				}
-			}
-
-			yPrev1 = yNext1;
-			yPrev2 = yNext2;
-		}
-
-		if (selected && yOffset == 1) {
-			const char *label = channel_dispatcher::getFunctionGeneratorResourceLabel(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-			int textWidth = display::measureStr(label, -1, font, 0);
-
-			int yText = yBottom - roundf(((ytMin + ytMax) / 2 - min) / range * widgetCursor.h) - yOffset;
-			
-			int x1 = xLeft + widgetCursor.w - textWidth;
-			int y1 = yText - textHeight > widgetCursor.y ? yText - textHeight : yText;
-			int x2 = x1 + textWidth - 1;
-			int y2 = y1 + textHeight - 1;
-
-			display::setColor(style->backgroundColor);
-			display::fillRect(x1, y1, x2, y2);
-
-			display::setColor(COLOR_ID_CHANNEL1);
-			display::drawStr(label, -1,
-				x1, y1,
-				widgetCursor.x, widgetCursor.y, widgetCursor.x + widgetCursor.w - 1, widgetCursor.y + widgetCursor.h - 1,
-				font, -1
-			);
-		}
-	}
-
-	int getScrollPosition() {
-		return m_scrollPosition;
-	}
-
-	void setScrollPosition(int scrollPosition) {
-		if (g_selectedResources.m_numResources <= ITEMS_PER_PAGE) {
-			return;
-		}
-
-		if (scrollPosition < 0) {
-			scrollPosition = 0;
-		} else if (scrollPosition > g_selectedResources.m_numResources - ITEMS_PER_PAGE) {
-			scrollPosition = g_selectedResources.m_numResources - ITEMS_PER_PAGE;
-		}
-		
-		if (scrollPosition != m_scrollPosition) {
-			m_scrollPosition = scrollPosition;
-			//refreshScreen();
-		}
-	}
-
-	int getRefreshState() {
-		return m_version;
-	}
-
-	SelectedResources m_selectedResources;
-	int m_selectedItem;
-	uint32_t m_version;
-
-private:
-	int m_scrollPosition;
-};
-
-FunctionGeneratorPage g_functionGeneratorPage;
-eez::gui::SetPage *g_pFunctionGeneratorPage = &g_functionGeneratorPage;
-
-void FunctionGeneratorPage::drawStatic(const WidgetCursor &widgetCursor) {
-	g_functionGeneratorPage.draw(widgetCursor);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void initWaveformParameters(WaveformParameters &waveformParameters) {
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-	waveformParameters.resourceType = channel_dispatcher::getFunctionGeneratorResourceType(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-	if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
-		SourceMode mode;
-		channel_dispatcher::getSourceMode(ChannelAddress{slotIndex, subchannelIndex}, mode, nullptr);
-		waveformParameters.resourceType = mode == SOURCE_MODE_CURRENT ? FUNCTION_GENERATOR_RESOURCE_TYPE_I : FUNCTION_GENERATOR_RESOURCE_TYPE_U;
-	}
-
-	float minFreq;
-	float maxFreq;
-	channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
-
-	float minAmp;
-	float maxAmp;
-	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
-
-	// the parameters the module has (it keeps them), the defaults if BB3+
-	// didn't read them yet
-	dib_generic::FuncgenResource resource;
-	auto module = dib_generic::getGenericModule(slotIndex);
-	if (module && module->getFuncgenResource(subchannelIndex, resourceIndex, resource) && resource.waveform != WAVEFORM_NONE) {
-		waveformParameters.waveform = (Waveform)resource.waveform;
-		waveformParameters.frequency = resource.frequency;
-		waveformParameters.phaseShift = resource.phaseShift;
-		waveformParameters.amplitude = resource.amplitude;
-		waveformParameters.offset = resource.offset;
-		waveformParameters.dutyCycle = resource.dutyCycle;
-		waveformParameters.moduleVersion = resource.version;
-		return;
-	}
-
-	waveformParameters.waveform = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL ? WAVEFORM_SQUARE : WAVEFORM_DC;
-	waveformParameters.frequency = 10.0f;
-	waveformParameters.phaseShift = 0;
-	if (waveformParameters.waveform == WAVEFORM_DC) {
-		waveformParameters.amplitude = (minAmp + maxAmp) / 2.0f;
-		waveformParameters.offset = 0;
-	} else {
-		waveformParameters.amplitude = maxAmp - minAmp;
-		waveformParameters.offset = (minAmp + maxAmp) / 2.0f;
-	}
-	waveformParameters.dutyCycle = 25.0f;
-	waveformParameters.moduleVersion = 0;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-class FunctionGeneratorSelectChannelsPage : public SetPage {
-public:
-    static const int ITEMS_PER_PAGE = 7;
-
-    void pageAlloc() {
-		AllResources::reset();
-
-		m_selectedChannelsOrig = 0;
-		for (int i = 0; i < g_functionGeneratorPage.m_selectedResources.m_numResources; i++) {
-			m_selectedChannelsOrig |= ((uint64_t)1 << g_functionGeneratorPage.m_selectedResources.m_waveformParameters[i].absoluteResourceIndex);
-		}
-		m_selectedChannels = m_selectedChannelsOrig;
-	}
-
-    int getDirty() {
-		return m_selectedChannels != m_selectedChannelsOrig;
-	}
-
-	void apply() {
-		SelectedResources selectedResources;
-
-		int i = 0;
-		for (int absoluteResourceIndex = 0; absoluteResourceIndex < AllResources::getNumResources(); absoluteResourceIndex++) {
-			if (m_selectedChannels & ((uint64_t)1 << absoluteResourceIndex)) {
-				int j = g_functionGeneratorPage.m_selectedResources.findResource(absoluteResourceIndex);
-
-				if (j != -1) {
-					memcpy(&selectedResources.m_waveformParameters[i], &g_functionGeneratorPage.m_selectedResources.m_waveformParameters[j], sizeof(WaveformParameters));
-				} else {
-					auto &waveformParameters = selectedResources.m_waveformParameters[i];
-					waveformParameters.absoluteResourceIndex = absoluteResourceIndex;
-					initWaveformParameters(waveformParameters);
-				}
-
-				i++;
-			}
-		}
-
-		selectedResources.m_numResources = i;
-
-		memcpy(&g_functionGeneratorPage.m_selectedResources, &selectedResources, sizeof(selectedResources));
-
-		g_functionGeneratorPage.m_selectedItem = 0;
-		g_functionGeneratorPage.setScrollPosition(0);
-
-		g_functionGeneratorPage.apply();
-	}
-
-    void set() {
-		apply();
-		popPage();
-	}
-
-	int getNumSelectedResources() {
-		int numSelectedResources = 0;
-		for (int absoluteResourceIndex = 0; absoluteResourceIndex < AllResources::getNumResources(); absoluteResourceIndex++) {
-			if (m_selectedChannels & ((uint64_t)1 << absoluteResourceIndex)) {
-				numSelectedResources++;
-			}
-		}
-		return numSelectedResources;
-	}
-
-	int getScrollPosition() {
-		return m_scrollPosition;
-	}
-
-	void setScrollPosition(int scrollPosition) {
-		if (AllResources::getNumResources() <= ITEMS_PER_PAGE) {
-			return;
-		}
-
-		if (scrollPosition < 0) {
-			scrollPosition = 0;
-		} else if (scrollPosition > AllResources::getNumResources() - ITEMS_PER_PAGE) {
-			scrollPosition = AllResources::getNumResources() - ITEMS_PER_PAGE;
-		}
-		
-		if (scrollPosition != m_scrollPosition) {
-			m_scrollPosition = scrollPosition;
-			refreshScreen();
-		}
-	}
-
-    void onEncoder(int counter)  {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-		counter = -counter;
-#endif
-		setScrollPosition(m_scrollPosition + counter);
-	}
-
-	uint64_t m_selectedChannels;
-
-private:
-	uint64_t m_selectedChannelsOrig;
-	int m_scrollPosition;
-};
-
-FunctionGeneratorSelectChannelsPage g_functionGeneratorSelectChannelsPage;
-eez::gui::SetPage *g_pFunctionGeneratorSelectChannelsPage = &g_functionGeneratorSelectChannelsPage;
-
-////////////////////////////////////////////////////////////////////////////////
-
-void resetProfileParameters(psu::profile::Parameters &profileParams) {
-	profileParams.functionGeneratorParameters.options.isAmpl = 1;
-	profileParams.functionGeneratorParameters.options.isFreq = 1;
-	profileParams.functionGeneratorParameters.previewPeriod = PREVIEW_PERIOD_DEF;
-	for (int i = 0; i < MAX_NUM_WAVEFORMS; i++) {
-		profileParams.functionGeneratorParameters.waveformParameters[i].moduleType = MODULE_TYPE_NONE;
-	}
-}
-
-void getProfileParameters(psu::profile::Parameters &profileParams) {
-	profileParams.functionGeneratorParameters.options = g_options;
-	profileParams.functionGeneratorParameters.previewPeriod = g_previewPeriod;
-
-	for (int i = 0; i < MAX_NUM_WAVEFORMS; i++) {
-		if (i < g_selectedResources.m_numResources) {
-			auto &waveformParameters = g_selectedResources.m_waveformParameters[i];
-
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-			auto &profileWaveformParameters = profileParams.functionGeneratorParameters.waveformParameters[i];
-
-			profileWaveformParameters.moduleType = channel_dispatcher::getModuleType(slotIndex);
-			
-			profileWaveformParameters.slotIndex = slotIndex;
-			profileWaveformParameters.subchannelIndex = subchannelIndex;
-			profileWaveformParameters.resourceIndex = resourceIndex;
-
-			profileWaveformParameters.resourceType = waveformParameters.resourceType;
-			
-			profileWaveformParameters.waveform = waveformParameters.waveform;
-			profileWaveformParameters.frequency = waveformParameters.frequency;
-			profileWaveformParameters.phaseShift = waveformParameters.phaseShift;
-			profileWaveformParameters.amplitude = waveformParameters.amplitude;
-			profileWaveformParameters.offset = waveformParameters.offset;
-			profileWaveformParameters.dutyCycle = waveformParameters.dutyCycle;
-		} else {
-			profileParams.functionGeneratorParameters.waveformParameters[i].moduleType = MODULE_TYPE_NONE;
-		}
-	}
-}
-
-// The modules keep the trigger modes and the waveform parameters of their
-// resources (the persistent fields of the module profile), the resources in
-// the function generator follow them (syncWithModules), BB3+ restores only
-// its options.
-void setProfileParameters(const psu::profile::Parameters &profileParams) {
-	g_options = profileParams.functionGeneratorParameters.options;
-	g_previewPeriod = profileParams.functionGeneratorParameters.previewPeriod;
-}
-
-bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams) {
-	ctx.group("funcgen_options");
-	WRITE_PROPERTY("isFreq", profileParams.functionGeneratorParameters.options.isFreq);
-	WRITE_PROPERTY("isAmpl", profileParams.functionGeneratorParameters.options.isAmpl);
-	WRITE_PROPERTY("previewPeriod", profileParams.functionGeneratorParameters.previewPeriod);
-
-	for (int i = 0; i < MAX_NUM_WAVEFORMS; i++) {
-		auto &profileWaveformParameters = profileParams.functionGeneratorParameters.waveformParameters[i];
-
-		if (profileWaveformParameters.moduleType == MODULE_TYPE_NONE) {
-			break;
-		}
-
-		ctx.group("funcgen_waveform", i + 1);
-
-		WRITE_PROPERTY("moduleType", profileWaveformParameters.moduleType);
-		
-		WRITE_PROPERTY("slotIndex", profileWaveformParameters.slotIndex);
-		WRITE_PROPERTY("subchannelIndex", profileWaveformParameters.subchannelIndex);
-		WRITE_PROPERTY("resourceIndex", profileWaveformParameters.resourceIndex);
-
-		WRITE_PROPERTY("resourceType", profileWaveformParameters.resourceType);
-
-		WRITE_PROPERTY("waveform", profileWaveformParameters.waveform);
-		WRITE_PROPERTY("frequency", profileWaveformParameters.frequency);
-		WRITE_PROPERTY("phaseShift", profileWaveformParameters.phaseShift);
-		WRITE_PROPERTY("amplitude", profileWaveformParameters.amplitude);
-		WRITE_PROPERTY("offset", profileWaveformParameters.offset);
-		WRITE_PROPERTY("dutyCycle", profileWaveformParameters.dutyCycle);
-	}
-
+	resource = g_resources[index];
 	return true;
 }
 
-bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Parameters &profileParams) {
-	if (ctx.matchGroup("funcgen_options")) {
-		READ_FLAG("isFreq", profileParams.functionGeneratorParameters.options.isFreq);
-		READ_FLAG("isAmpl", profileParams.functionGeneratorParameters.options.isAmpl);
-		READ_PROPERTY("previewPeriod", profileParams.functionGeneratorParameters.previewPeriod);
+int getNumSelectedResources() {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	int count = 0;
+	for (const auto &resource : g_resources) {
+		if (isSelected(resource) && count < MAX_NUM_WAVEFORMS) {
+			count++;
+		}
 	}
+	return count;
+}
 
-    int i;
-    if (ctx.matchGroup("funcgen_waveform", i)) {
-        --i;
-
-		auto &profileWaveformParameters = profileParams.functionGeneratorParameters.waveformParameters[i];
-
-		READ_PROPERTY("moduleType", profileWaveformParameters.moduleType);
-		
-		READ_PROPERTY("slotIndex", profileWaveformParameters.slotIndex);
-		READ_PROPERTY("subchannelIndex", profileWaveformParameters.subchannelIndex);
-		READ_PROPERTY("resourceIndex", profileWaveformParameters.resourceIndex);
-
-		READ_PROPERTY("resourceType", profileWaveformParameters.resourceType);
-
-		READ_PROPERTY("waveform", profileWaveformParameters.waveform);
-		READ_PROPERTY("frequency", profileWaveformParameters.frequency);
-		READ_PROPERTY("phaseShift", profileWaveformParameters.phaseShift);
-		READ_PROPERTY("amplitude", profileWaveformParameters.amplitude);
-		READ_PROPERTY("offset", profileWaveformParameters.offset);
-		READ_PROPERTY("dutyCycle", profileWaveformParameters.dutyCycle);
+bool getSelectedResource(int index, Resource &resource) {
+	if (index < 0 || index >= MAX_NUM_WAVEFORMS) {
+		return false;
 	}
-
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	for (const auto &stored : g_resources) {
+		if (isSelected(stored) && index-- == 0) {
+			resource = stored;
+			return true;
+		}
+	}
 	return false;
 }
 
+uint32_t getStateVersion() {
+	return g_stateVersion;
+}
+
+static Resource *findStored(const Resource &resource) {
+	for (auto &stored : g_resources) {
+		if (stored.slotIndex == resource.slotIndex && stored.subchannelIndex == resource.subchannelIndex && stored.resourceIndex == resource.resourceIndex) {
+			return &stored;
+		}
+	}
+	return nullptr;
+}
+
+static bool getStored(const Resource &resource, Resource &stored) {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	auto found = findStored(resource);
+	if (!found) {
+		return false;
+	}
+	stored = *found;
+	return true;
+}
+
+static void store(const Resource &resource) {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	auto stored = findStored(resource);
+	if (stored && memcmp(stored, &resource, sizeof(Resource)) != 0) {
+		*stored = resource;
+		g_stateVersion++;
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
+// Reading the resources from the modules
 
-bool addChannelWaveformParameters(ChannelAddress channelAddress, int resourceIndex, int *err) {
-	AllResources::reset();
-	
-	if (g_selectedResources.m_numResources == MAX_NUM_WAVEFORMS) {
-		if (err) {
-			*err = SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP;
-		}
+static bool getResourceType(const std::string &name, ResourceType &type) {
+	if (name == "U") {
+		type = RESOURCE_TYPE_U;
+	} else if (name == "I") {
+		type = RESOURCE_TYPE_I;
+	} else if (name == "UI") {
+		type = RESOURCE_TYPE_U_AND_I;
+	} else if (name == "DIG") {
+		type = RESOURCE_TYPE_DIGITAL;
+	} else {
 		return false;
 	}
+	return true;
+}
 
-	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(channelAddress, resourceIndex);
-	if (absoluteResourceIndex == -1) {
-		if (err) {
-			*err = SCPI_ERROR_EXECUTION_ERROR;
+void readCatalog(int slotIndex) {
+	std::vector<Resource> resources;
+
+	int numSubchannels = psu::channel_dispatcher::getNumSubchannels(slotIndex);
+	for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
+		ScpiClient scpi(ChannelAddress(slotIndex, subchannelIndex));
+
+		ScpiResult catalog;
+		if (!scpi.has("SYST:CHAN:FUNC?") || scpi.query("SYST:CHAN:FUNC?", catalog)) {
+			continue;
 		}
-		return false;
+
+		int resourceIndex = 0;
+		for (size_t i = 0; i + 1 < catalog.count(); i += 2) {
+			std::string type, label;
+			catalog.getText(i, type);
+			catalog.getText(i + 1, label);
+
+			Resource resource;
+			memset(&resource, 0, sizeof(resource));
+			if (!getResourceType(type, resource.type)) {
+				continue;
+			}
+			resource.slotIndex = (uint8_t)slotIndex;
+			resource.subchannelIndex = (uint8_t)subchannelIndex;
+			resource.resourceIndex = (uint8_t)resourceIndex++;
+			snprintf(resource.label, sizeof(resource.label), "%s", label.c_str());
+			resource.currentType = resource.type == RESOURCE_TYPE_U_AND_I ? RESOURCE_TYPE_U : resource.type;
+			resource.triggerMode = TRIGGER_MODE_FIXED;
+			resources.push_back(resource);
+		}
 	}
 
-	int i = g_selectedResources.findResource(absoluteResourceIndex);
-	if (i != -1) {
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+
+	std::vector<Resource> merged;
+	for (const auto &resource : g_resources) {
+		if (resource.slotIndex < slotIndex) {
+			merged.push_back(resource);
+		}
+	}
+	merged.insert(merged.end(), resources.begin(), resources.end());
+	for (const auto &resource : g_resources) {
+		if (resource.slotIndex > slotIndex) {
+			merged.push_back(resource);
+		}
+	}
+	if (merged.size() > (size_t)MAX_NUM_RESOURCES) {
+		merged.resize(MAX_NUM_RESOURCES);
+	}
+	g_resources = merged;
+
+	g_stateVersion++;
+}
+
+static bool readParameters(const ResourceScpi &scpi, Resource &resource) {
+	int waveform;
+	if (
+		scpi.getChoice("FUNC:SHAP?", WAVEFORM_MNEMONICS, sizeof(WAVEFORM_MNEMONICS) / sizeof(WAVEFORM_MNEMONICS[0]), waveform) ||
+		scpi.getParameter(PARAMETER_FREQUENCY, resource.frequency) ||
+		scpi.getParameter(PARAMETER_PHASE_SHIFT, resource.phaseShift) ||
+		scpi.getParameter(PARAMETER_DUTY, resource.dutyCycle)
+	) {
+		return false;
+	}
+	resource.waveform = (Waveform)waveform;
+
+	if (resource.type == RESOURCE_TYPE_DIGITAL) {
+		// low and high
+		resource.amplitude = 1.0f;
+		resource.offset = 0.5f;
 		return true;
 	}
 
-	for (i = 0; i < g_selectedResources.m_numResources; i++) {
-		if (g_selectedResources.m_waveformParameters[i].absoluteResourceIndex > absoluteResourceIndex) {
-			break;
+	return !scpi.getParameter(PARAMETER_AMPLITUDE, resource.amplitude) && !scpi.getParameter(PARAMETER_OFFSET, resource.offset);
+}
+
+static bool readLimits(const ResourceScpi &scpi, Resource &resource) {
+	if (
+		scpi.getLimit(PARAMETER_FREQUENCY, ScpiArg::MINIMUM, resource.frequencyMin) ||
+		scpi.getLimit(PARAMETER_FREQUENCY, ScpiArg::MAXIMUM, resource.frequencyMax)
+	) {
+		return false;
+	}
+
+	if (resource.type == RESOURCE_TYPE_DIGITAL) {
+		// low and high
+		resource.amplitudeMin = 0;
+		resource.amplitudeMax = 1.0f;
+		return true;
+	}
+
+	return !scpi.getLimit(PARAMETER_AMPLITUDE, ScpiArg::MINIMUM, resource.amplitudeMin) && !scpi.getLimit(PARAMETER_AMPLITUDE, ScpiArg::MAXIMUM, resource.amplitudeMax);
+}
+
+// Returns false if the state couldn't be read.
+static bool readResource(Resource &resource, bool withLimits) {
+	if (resource.type == RESOURCE_TYPE_U_AND_I) {
+		// voltage or current by the source mode of the channel
+		ScpiResult result;
+		int sourceFunction;
+		if (ScpiClient(resource.getChannelAddress()).query("SOUR:FUNC?", result) || !result.getChoice(0, SOURCE_FUNCTIONS, 2, sourceFunction)) {
+			return false;
+		}
+		if ((ResourceType)sourceFunction != resource.currentType) {
+			resource.currentType = (ResourceType)sourceFunction;
+			// the limits of the other mode
+			withLimits = true;
 		}
 	}
 
-	for (int j = g_selectedResources.m_numResources; j >= i + 1; j--) {
-		g_selectedResources.m_waveformParameters[j] = g_selectedResources.m_waveformParameters[j - 1];
+	ResourceScpi scpi(resource);
+
+	int triggerMode;
+	if (scpi.getChoice("MODE?", TRIGGER_MODE_MNEMONICS, sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]), triggerMode)) {
+		return false;
+	}
+	resource.triggerMode = (TriggerMode)triggerMode;
+
+	// a limit is 0 only until it is read
+	if (withLimits || resource.frequencyMax == 0) {
+		if (!readLimits(scpi, resource)) {
+			return false;
+		}
+		withLimits = true;
 	}
 
-	g_selectedResources.m_waveformParameters[i].absoluteResourceIndex = absoluteResourceIndex;
-
-	initWaveformParameters(g_selectedResources.m_waveformParameters[i]);
-
-	g_selectedResources.m_numResources++;
-
-	gui::refreshScreen();
+	// the parameters while the resource is in the function generator, and
+	// with the limits (they are there when the resource is added)
+	if (isSelected(resource) || withLimits) {
+		return readParameters(scpi, resource);
+	}
 
 	return true;
 }
 
-void removeChannelWaveformParameters(ChannelAddress channelAddress, int resourceIndex) {
-	int absoluteResourceIndex = AllResources::getAbsoluteResourceIndex(channelAddress, resourceIndex);
-	if (absoluteResourceIndex == -1) {
-		return;
+// With the mutex of the module locked.
+static void refreshResource(const Resource &resource, bool withLimits) {
+	Resource current;
+	if (getStored(resource, current) && readResource(current, withLimits)) {
+		store(current);
 	}
-
-	int i = g_selectedResources.findResource(absoluteResourceIndex);
-	if (i == -1) {
-		return;
-	}
-
-	for (int j = i + 1; j < g_selectedResources.m_numResources; j++) {
-		g_selectedResources.m_waveformParameters[j - 1] = g_selectedResources.m_waveformParameters[j];
-	}
-
-	g_selectedResources.m_numResources--;
-
-	gui::refreshScreen();
 }
 
-void removeAllChannels() {
-	g_selectedResources.m_numResources = 0;
-
-	gui::refreshScreen();
-}
-
-void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	for (int i = 0; i < g_functionGeneratorPage.m_selectedResources.m_numResources; i++) {
-		int tmpSlotIndex;
-		int tmpSubchannelIndex;
-		int tmpResourceIndex;
-		AllResources::findResource(
-			g_functionGeneratorPage.m_selectedResources.m_waveformParameters[i].absoluteResourceIndex,
-			tmpSlotIndex, tmpSubchannelIndex, tmpResourceIndex);
-
-		if (tmpSlotIndex == slotIndex && tmpSubchannelIndex == subchannelIndex && (resourceIndex == -1 || tmpResourceIndex == resourceIndex)) {
-			g_functionGeneratorPage.m_selectedItem = i;
-			
-			if (i >= FunctionGeneratorPage::ITEMS_PER_PAGE) {
-				g_functionGeneratorPage.setScrollPosition(i - FunctionGeneratorPage::ITEMS_PER_PAGE + 1);
+void readState(int slotIndex, bool withLimits, const std::function<void()> &betweenResources) {
+	std::vector<Resource> resources;
+	{
+		std::lock_guard<std::mutex> lock(g_resourcesMutex);
+		for (const auto &resource : g_resources) {
+			if (resource.slotIndex == slotIndex) {
+				resources.push_back(resource);
 			}
-			
-			break;
 		}
 	}
-}
 
-void onWaveformChanged(WaveformParameters &waveformParameters, Waveform oldWaveform, Waveform newWaveform) {
-	if (waveformParameters.resourceType != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-		if (newWaveform == WAVEFORM_DC) {
-			if (oldWaveform == WAVEFORM_HALF_RECTIFIED || oldWaveform == WAVEFORM_FULL_RECTIFIED) {
-				waveformParameters.amplitude = waveformParameters.offset + waveformParameters.amplitude / 2.0f;
-			} else {
-				waveformParameters.amplitude = waveformParameters.offset;
-			}
-			waveformParameters.offset = 0;
-		} else if (oldWaveform == WAVEFORM_DC) {
-			float amplitude = waveformParameters.amplitude;
-			if (newWaveform == WAVEFORM_HALF_RECTIFIED || newWaveform == WAVEFORM_FULL_RECTIFIED) {
-				if (amplitude >= 0) {
-					waveformParameters.amplitude = amplitude;
-					waveformParameters.offset = 0;
-				} else {
-					waveformParameters.amplitude = -amplitude;
-					waveformParameters.offset = amplitude;
-				}
-			} else {
-				if (amplitude >= 0) {
-					waveformParameters.amplitude = waveformParameters.offset = amplitude / 2.0f;
-				} else {
-					waveformParameters.amplitude = -amplitude / 2.0f;
-					waveformParameters.offset = amplitude / 2.0f;
-				}
-			}
-		} else if (
-			!(oldWaveform == WAVEFORM_HALF_RECTIFIED || oldWaveform == WAVEFORM_FULL_RECTIFIED) &&
-			(newWaveform == WAVEFORM_HALF_RECTIFIED || newWaveform == WAVEFORM_FULL_RECTIFIED)
-		) {
-			waveformParameters.offset -= waveformParameters.amplitude / 2;
-		} else if (
-			(oldWaveform == WAVEFORM_HALF_RECTIFIED || oldWaveform == WAVEFORM_FULL_RECTIFIED) &&
-			!(newWaveform == WAVEFORM_HALF_RECTIFIED || newWaveform == WAVEFORM_FULL_RECTIFIED)
-		) {
-			waveformParameters.offset += waveformParameters.amplitude / 2;
+	for (const auto &resource : resources) {
+		{
+			std::lock_guard<std::mutex> lock(g_moduleMutexes[slotIndex]);
+			refreshResource(resource, withLimits);
 		}
+		betweenResources();
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The modules own the trigger modes and the waveform parameters of their
-// resources, BB3+ edits them with the module SCPI commands
-// (dib_generic::FuncgenScpi) and follows what the module client thread
-// reads from them (dib_generic::FuncgenResource).
+// Changing the resources in the modules
 
-static int sendParametersNow(dib_generic::GenericModule *module, ChannelAddress channelAddress, int resourceIndex, dib_generic::FuncgenResource resource, const WaveformParameters &waveformParameters) {
-	using dib_generic::FuncgenScpi;
-	FuncgenScpi scpi(channelAddress, resourceIndex, resource.currentType);
-	bool isDigital = resource.type == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL;
+int setSelected(const Resource &resource, bool selected) {
+	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	int err = 0;
-
-	// the shape first: the module changes the amplitude and the offset for
-	// the new shape (as onWaveformChanged)
-	if (waveformParameters.waveform != resource.waveform) {
-		err = scpi.setWaveform(waveformParameters.waveform);
-		if (!err && !isDigital) {
-			err = scpi.getParameter(FuncgenScpi::AMPLITUDE, resource.amplitude);
-			if (!err) {
-				err = scpi.getParameter(FuncgenScpi::OFFSET, resource.offset);
-			}
-		}
+	Resource current;
+	if (!getStored(resource, current)) {
+		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	if (!err && waveformParameters.frequency != resource.frequency) {
-		err = scpi.setParameter(FuncgenScpi::FREQUENCY, waveformParameters.frequency);
-	}
-	if (!err && waveformParameters.phaseShift != resource.phaseShift) {
-		err = scpi.setParameter(FuncgenScpi::PHASE_SHIFT, waveformParameters.phaseShift);
-	}
-	if (!err && waveformParameters.dutyCycle != resource.dutyCycle) {
-		err = scpi.setParameter(FuncgenScpi::DUTY, waveformParameters.dutyCycle);
-	}
-
-	if (!err && !isDigital) {
-		bool setAmplitude = waveformParameters.amplitude != resource.amplitude;
-		// no offset in DC
-		bool setOffset = waveformParameters.waveform != WAVEFORM_DC && waveformParameters.offset != resource.offset;
-		// the waveform stays within the limits on the way: a smaller
-		// amplitude first, a larger one after the offset
-		if (waveformParameters.amplitude < resource.amplitude) {
-			if (setAmplitude) {
-				err = scpi.setParameter(FuncgenScpi::AMPLITUDE, waveformParameters.amplitude);
-			}
-			if (!err && setOffset) {
-				err = scpi.setParameter(FuncgenScpi::OFFSET, waveformParameters.offset);
-			}
-		} else {
-			if (setOffset) {
-				err = scpi.setParameter(FuncgenScpi::OFFSET, waveformParameters.offset);
-			}
-			if (!err && setAmplitude) {
-				err = scpi.setParameter(FuncgenScpi::AMPLITUDE, waveformParameters.amplitude);
-			}
-		}
-	}
+	int err = ResourceScpi(current).set("MODE", TRIGGER_MODE_MNEMONICS[selected ? TRIGGER_MODE_FUNCTION_GENERATOR : TRIGGER_MODE_FIXED]);
 
 	// what the module took, on error too
-	module->client.readFuncgenResourceNow(channelAddress.subchannelIndex, resourceIndex);
+	refreshResource(resource, true);
 
 	return err;
 }
 
-// The parameters BB3+ changed (the page, the SCPI commands) to the module of
-// the resource, only what differs from the module state. Returns 0 or the
-// SCPI error (always 0 from the PSU thread, they are sent later).
-static int sendParameters(const WaveformParameters &waveformParameters) {
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	if (!AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex)) {
-		return 0;
+int setWaveform(const Resource &resource, Waveform waveform) {
+	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
+
+	Resource current;
+	if (!getStored(resource, current)) {
+		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	auto module = dib_generic::getGenericModule(slotIndex);
-	dib_generic::FuncgenResource resource;
-	if (!module || !module->getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
-		return 0;
-	}
+	int err = ResourceScpi(current).set("FUNC:SHAP", WAVEFORM_MNEMONICS[waveform]);
 
-	ChannelAddress channelAddress(slotIndex, subchannelIndex);
+	refreshResource(resource, true);
 
-	if (isPsuThread()) {
-		WaveformParameters parameters = waveformParameters;
-		module->client.post([module, channelAddress, resourceIndex, resource, parameters] {
-			sendParametersNow(module, channelAddress, resourceIndex, resource, parameters);
-		});
-		return 0;
-	}
-
-	return sendParametersNow(module, channelAddress, resourceIndex, resource, waveformParameters);
+	return err;
 }
 
-// The resources in the trigger mode FUNC (as BB3+ last read them from the
-// modules) are in the function generator, with the parameters of the module.
-static void syncWithModules() {
-	static uint32_t lastSyncTime;
-	uint32_t now = millis();
-	if (now - lastSyncTime < 50) {
-		return;
-	}
-	lastSyncTime = now;
+int setParameters(const Resource &resource) {
+	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	static uint32_t catalogVersion;
-	uint32_t version = dib_generic::getFuncgenCatalogVersion();
-	if (version != catalogVersion) {
-		// a module catalog was read, the resources are numbered again
-		catalogVersion = version;
-		AllResources::reset();
-		g_selectedResources.m_numResources = 0;
-		g_functionGeneratorPage.init();
+	Resource current;
+	if (!getStored(resource, current)) {
+		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	bool changed = false;
+	ResourceScpi scpi(current);
 
-	for (int i = 0; i < AllResources::getNumResources(); i++) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(i, slotIndex, subchannelIndex, resourceIndex);
+	int err = 0;
 
-		auto module = dib_generic::getGenericModule(slotIndex);
-		dib_generic::FuncgenResource resource;
-		if (!module || !module->getFuncgenResource(subchannelIndex, resourceIndex, resource)) {
-			continue;
-		}
+	if (resource.frequency != current.frequency) {
+		err = scpi.setParameter(PARAMETER_FREQUENCY, resource.frequency);
+	}
+	if (!err && resource.phaseShift != current.phaseShift) {
+		err = scpi.setParameter(PARAMETER_PHASE_SHIFT, resource.phaseShift);
+	}
+	if (!err && resource.dutyCycle != current.dutyCycle) {
+		err = scpi.setParameter(PARAMETER_DUTY, resource.dutyCycle);
+	}
 
-		ChannelAddress channelAddress(slotIndex, subchannelIndex);
-		int j = g_selectedResources.findResource(i);
-
-		if (resource.triggerMode != TRIGGER_MODE_FUNCTION_GENERATOR) {
-			if (j != -1) {
-				removeChannelWaveformParameters(channelAddress, resourceIndex);
-				changed = true;
+	if (!err && current.type != RESOURCE_TYPE_DIGITAL) {
+		bool setAmplitude = resource.amplitude != current.amplitude;
+		// no offset in DC
+		bool setOffset = current.waveform != WAVEFORM_DC && resource.offset != current.offset;
+		// the waveform stays within the limits on the way: a smaller
+		// amplitude first, a larger one after the offset
+		if (resource.amplitude < current.amplitude) {
+			if (setAmplitude) {
+				err = scpi.setParameter(PARAMETER_AMPLITUDE, resource.amplitude);
 			}
-			continue;
-		}
-
-		if (j == -1) {
-			if (!addChannelWaveformParameters(channelAddress, resourceIndex)) {
-				continue;
+			if (!err && setOffset) {
+				err = scpi.setParameter(PARAMETER_OFFSET, resource.offset);
 			}
-			j = g_selectedResources.findResource(i);
-			changed = true;
-		}
-
-		auto &waveformParameters = g_selectedResources.m_waveformParameters[j];
-		if (waveformParameters.moduleVersion != resource.version && resource.waveform != WAVEFORM_NONE) {
-			waveformParameters.moduleVersion = resource.version;
-			waveformParameters.resourceType = resource.currentType;
-			waveformParameters.waveform = (Waveform)resource.waveform;
-			waveformParameters.frequency = resource.frequency;
-			waveformParameters.phaseShift = resource.phaseShift;
-			waveformParameters.amplitude = resource.amplitude;
-			waveformParameters.offset = resource.offset;
-			waveformParameters.dutyCycle = resource.dutyCycle;
-			changed = true;
+		} else {
+			if (setOffset) {
+				err = scpi.setParameter(PARAMETER_OFFSET, resource.offset);
+			}
+			if (!err && setAmplitude) {
+				err = scpi.setParameter(PARAMETER_AMPLITUDE, resource.amplitude);
+			}
 		}
 	}
 
-	if (changed) {
-		g_functionGeneratorPage.init();
-		gui::refreshScreen();
-	}
+	refreshResource(resource, true);
+
+	return err;
 }
 
-void reset() {
-	AllResources::reset();
-	g_options.isFreq = 1;
-	g_options.isAmpl = 1;
-	g_previewPeriod = PREVIEW_PERIOD_DEF;
-	removeAllChannels();
+int setCurrentType(const Resource &resource, ResourceType currentType) {
+	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
+
+	int err = ScpiClient(resource.getChannelAddress()).command("SOUR:FUNC", { SOURCE_FUNCTIONS[currentType] });
+
+	refreshResource(resource, true);
+
+	return err;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+static bool g_active;
 
 bool isActive() {
 	return g_active;
 }
 
-// The waveforms are generated by the modules, they own the trigger modes and
-// the parameters, BB3+ edits them (sendParameters) and follows them
-// (syncWithModules).
 void executionStart() {
-	for (int i = 0; i < g_selectedResources.m_numResources; i++) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(
-			g_selectedResources.m_waveformParameters[i].absoluteResourceIndex,
-			slotIndex, subchannelIndex, resourceIndex);
-
-		TriggerMode triggerMode;
-		channel_dispatcher::getTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
-
-		if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-			g_active = true;
-			return;
-		}
+	if (getNumSelectedResources() > 0) {
+		g_active = true;
 	}
-}
-
-void tick() {
-	if (!g_functionGeneratorPage.m_initialized) {
-		g_functionGeneratorPage.init();
-	}
-
-	syncWithModules();
 }
 
 void abort() {
@@ -1325,1019 +517,4 @@ void abort() {
 }
 
 } // namespace function_generator
-} // namespace eez
-
-////////////////////////////////////////////////////////////////////////////////
-
-
-namespace eez {
-namespace gui {
-
-void action_show_sys_settings_function_generator() {
-	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
-}
-
-// the function generator with the power channel of the selected slot selected
-// (e.g. from the trigger settings of a DIB module)
-void action_show_sys_settings_function_generator_select_channel() {
-	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
-	selectWaveformParametersForChannel(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 }, -1);
-}
-
-void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		if (operation == DATA_OPERATION_COUNT) {
-			value = g_functionGeneratorPage.m_selectedResources.m_numResources;
-		}  else if (operation == DATA_OPERATION_SELECT) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			if (
-				AllResources::findResource(
-					g_functionGeneratorPage.m_selectedResources.m_waveformParameters[cursor].absoluteResourceIndex,
-					slotIndex, subchannelIndex, resourceIndex
-				)
-			) {
-				value.type = VALUE_TYPE_CHANNEL_ID;
-				value.pairOfUint16Value.first = slotIndex;
-				value.pairOfUint16Value.second = subchannelIndex;
-				
-				hmi::g_selectedSlotIndex = slotIndex;
-				hmi::g_selectedSubchannelIndex = subchannelIndex;
-			}
-		} else if (operation == DATA_OPERATION_DESELECT) {
-			if (value.getType() == VALUE_TYPE_CHANNEL_ID) {
-				hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
-				hmi::g_selectedSubchannelIndex = value.pairOfUint16Value.second;
-			}
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-			value = Value(g_functionGeneratorPage.m_selectedResources.m_numResources, VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-			value = Value(g_functionGeneratorPage.getScrollPosition(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
-			g_functionGeneratorPage.setScrollPosition((int)value.getUInt32());
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
-			value = 1;
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
-			value = FunctionGeneratorPage::ITEMS_PER_PAGE;
-		} 
-		// scrollbar encoder support
-		else if (operation == DATA_OPERATION_GET) {
-			value = MakeValue(1.0f * g_functionGeneratorPage.getScrollPosition(), UNIT_NONE);
-		} else if (operation == DATA_OPERATION_GET_MIN) {
-			value = MakeValue(0, UNIT_NONE);
-		} else if (operation == DATA_OPERATION_GET_MAX) {
-			value = MakeValue(1.0f * (g_functionGeneratorPage.m_selectedResources.m_numResources - FunctionGeneratorPage::ITEMS_PER_PAGE), UNIT_NONE);
-		} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-			auto stepValues = getStepValues(value);
-
-			static float values[] = { 1.0f, 1.0f * FunctionGeneratorPage::ITEMS_PER_PAGE, 2.0f * FunctionGeneratorPage::ITEMS_PER_PAGE, 5.0f * FunctionGeneratorPage::ITEMS_PER_PAGE, 10.0f * FunctionGeneratorPage::ITEMS_PER_PAGE };
-
-			stepValues->values = values;
-			stepValues->count = sizeof(values) / sizeof(float);
-			stepValues->unit = UNIT_NONE;
-
-			stepValues->encoderSettings.accelerationEnabled = true;
-			stepValues->encoderSettings.range = 10.0f * FunctionGeneratorPage::ITEMS_PER_PAGE;
-			stepValues->encoderSettings.step = 1.0f;
-			stepValues->encoderSettings.mode = edit_mode_step::g_scrollBarEncoderMode;
-
-			value = 1;
-		} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-			psu::gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
-		} else if (operation == DATA_OPERATION_SET) {
-			g_functionGeneratorPage.setScrollPosition((uint32_t)value.getFloat());
-		}
-	} else if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS) {
-		if (operation == DATA_OPERATION_COUNT) {
-			value = AllResources::getNumResources();
-		}  else if (operation == DATA_OPERATION_SELECT) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
-
-			value.type = VALUE_TYPE_CHANNEL_ID;
-			value.pairOfUint16Value.first = slotIndex;
-			value.pairOfUint16Value.second = subchannelIndex;
-				
-			hmi::g_selectedSlotIndex = slotIndex;
-			hmi::g_selectedSubchannelIndex = subchannelIndex;
-		} else if (operation == DATA_OPERATION_DESELECT) {
-			if (value.getType() == VALUE_TYPE_CHANNEL_ID) {
-				hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
-				hmi::g_selectedSubchannelIndex = value.pairOfUint16Value.second;
-			}
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-			value = Value(AllResources::getNumResources(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-			value = Value(g_functionGeneratorSelectChannelsPage.getScrollPosition(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
-			g_functionGeneratorSelectChannelsPage.setScrollPosition((int)value.getUInt32());
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
-			value = 1;
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
-			value = FunctionGeneratorSelectChannelsPage::ITEMS_PER_PAGE;
-		}
-	}
-}
-
-void data_function_generator_canvas(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = Value((void *)FunctionGeneratorPage::drawStatic, VALUE_TYPE_POINTER);
-	} else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
-		value = g_functionGeneratorPage.getRefreshState();
-	} 
-}
-
-void data_function_generator_channel(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		if (operation == DATA_OPERATION_GET) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(
-				g_functionGeneratorPage.m_selectedResources.m_waveformParameters[cursor].absoluteResourceIndex,
-				slotIndex, subchannelIndex, resourceIndex
-			);
-			value.type = VALUE_TYPE_CHANNEL_ID;
-			value.pairOfUint16Value.first = slotIndex;
-			value.pairOfUint16Value.second = subchannelIndex;
-		}
-	} else if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS) {
-		if (operation == DATA_OPERATION_GET) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
-			value.type = VALUE_TYPE_CHANNEL_ID;
-			value.pairOfUint16Value.first = slotIndex;
-			value.pairOfUint16Value.second = subchannelIndex;
-		}
-	}
-}
-
-void data_function_generator_any_channel_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		if (operation == DATA_OPERATION_GET) {
-			value = g_functionGeneratorPage.m_selectedItem >= 0 && 
-				g_functionGeneratorPage.m_selectedItem < g_functionGeneratorPage.m_selectedResources.m_numResources;
-		}
-	}
-}
-
-void data_function_generator_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		if (operation == DATA_OPERATION_GET) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(
-				g_functionGeneratorPage.m_selectedResources.m_waveformParameters[cursor].absoluteResourceIndex,
-				slotIndex, subchannelIndex, resourceIndex
-			);
-			value = channel_dispatcher::getFunctionGeneratorResourceLabel(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-		}
-	} else if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS) {
-		if (operation == DATA_OPERATION_GET) {
-			int slotIndex;
-			int subchannelIndex;
-			int resourceIndex;
-			AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
-			value = channel_dispatcher::getFunctionGeneratorResourceLabel(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-		}
-	}
-}
-void data_function_generator_selected_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(
-			g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].absoluteResourceIndex,
-			slotIndex, subchannelIndex, resourceIndex
-		);
-		value = Value(channel_dispatcher::getFunctionGeneratorResourceLabel(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex));
-	}
-}
-
-
-void data_function_generator_item_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedItem == cursor;
-	}
-}
-
-void action_function_generator_item_toggle_selected() {
-	auto resourceIndex = getFoundWidgetAtDown().cursor;
-	g_functionGeneratorPage.m_selectedItem = resourceIndex;
-	g_functionGeneratorPage.apply();
-}
-
-void action_function_generator_toggle_selected_item() {
-	g_functionGeneratorPage.m_selectedItem = (g_functionGeneratorPage.m_selectedItem + 1) % g_selectedResources.m_numResources;
-	g_functionGeneratorPage.apply();
-}
-
-void data_function_generator_item_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorSelectChannelsPage.m_selectedChannels & ((uint64_t)1 << cursor) ? 1 : 0;
-	}
-}
-
-void data_function_generator_is_max_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(cursor, slotIndex, subchannelIndex, resourceIndex);
-
-		if (power_channels::isPowerChannel(ChannelAddress{slotIndex, subchannelIndex})) {
-			value = g_functionGeneratorSelectChannelsPage.getNumSelectedResources() >= MAX_NUM_WAVEFORMS - 1;
-		} else {
-			value = g_functionGeneratorSelectChannelsPage.getNumSelectedResources() == MAX_NUM_WAVEFORMS;
-		}
-	}
-}
-
-void data_function_generator_num_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value.type = VALUE_TYPE_NUM_SELECTED;
-		value.pairOfUint16Value.first = g_functionGeneratorSelectChannelsPage.getNumSelectedResources();
-		value.pairOfUint16Value.second = MIN(MAX_NUM_WAVEFORMS, AllResources::getNumResources());
-	}
-}
-
-void action_function_generator_item_toggle_checked() {
-	auto absoluteResourceIndex = getFoundWidgetAtDown().cursor;
-	g_functionGeneratorSelectChannelsPage.m_selectedChannels ^= (uint64_t)1 << absoluteResourceIndex;
-
-	bool isSelected = g_functionGeneratorSelectChannelsPage.m_selectedChannels & (uint64_t)1 << absoluteResourceIndex;
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-	if (power_channels::isPowerChannel(ChannelAddress{slotIndex, subchannelIndex})) {
-		if (resourceIndex == 0) {
-			if (isSelected) {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << (absoluteResourceIndex + 1);
-			} else {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << (absoluteResourceIndex + 1));
-			}
-		} else {
-			if (isSelected) {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << (absoluteResourceIndex - 1);
-			} else {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << (absoluteResourceIndex - 1));
-			}
-		}
-	}
-}
-
-void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_waveformEnumDefinition[g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform - 1].menuLabel;
-	}
-}
-
-void setWaveform(uint16_t value) {
-	popPage();
-
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	auto oldWaveform = waveformParameters.waveform;
-	auto newWaveform = (Waveform)value;
-
-	if (oldWaveform == newWaveform) {
-		return;
-	}
-
-	waveformParameters.waveform = newWaveform;
-	onWaveformChanged(waveformParameters, oldWaveform, newWaveform);
-	
-	g_functionGeneratorPage.apply();
-}
-
-bool disabledCallback(uint16_t value) {
-	if (g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL) {
-		return value == WAVEFORM_SINE || value == WAVEFORM_HALF_RECTIFIED || value == WAVEFORM_FULL_RECTIFIED || value == WAVEFORM_TRIANGLE || value == WAVEFORM_SAWTOOTH || value == WAVEFORM_ARBITRARY;
-	}
-	return value == WAVEFORM_ARBITRARY;
-}
-
-void action_function_generator_select_waveform() {
-	pushSelectFromEnumPage(g_waveformEnumDefinition,
-		g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform,
-		disabledCallback, setWaveform, true);
-}
-
-void getDurationStepValues(StepValues *stepValues) {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex,
-		slotIndex, subchannelIndex, resourceIndex);
-	float minFreq;
-	float maxFreq;
-	channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
-
-	static float g_values1[] = { 0.001f, 0.01f, 0.1f, 1.0f };
-	static float g_values2[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
-
-	static float *values = maxFreq < 1000.0f ? g_values1 : g_values2;
-
-	stepValues->values = values;
-	stepValues->count = sizeof(g_values1) / sizeof(float);
-	stepValues->unit = UNIT_SECOND;
-
-	stepValues->encoderSettings.accelerationEnabled = true;
-
-	stepValues->encoderSettings.range = g_values1[stepValues->count - 1];
-	stepValues->encoderSettings.step = stepValues->values[0];
-}
-
-void getPhaseShiftStepValues(StepValues *stepValues) {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	float range = 1.0f / waveformParameters.frequency;
-
-	static float g_values[] = { 0.01f * range, 0.02f * range, 0.05f * range, 0.1f * range };
-
-	stepValues->values = g_values;
-	stepValues->count = sizeof(g_values) / sizeof(float);
-	stepValues->unit = UNIT_SECOND;
-
-	stepValues->encoderSettings.accelerationEnabled = true;
-
-	stepValues->encoderSettings.range = range;
-	stepValues->encoderSettings.step = stepValues->values[0];
-}
-
-void data_function_generator_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex,
-		slotIndex, subchannelIndex, resourceIndex);
-	float minFreq;
-	float maxFreq;
-	if (slotIndex == -1) return;
-	channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
-
-	Unit unit = UNIT_HERTZ;
-
-	float min;
-	float max;
-	if (g_options.isFreq) {
-		min = minFreq;
-		max = maxFreq;
-	} else {
-		unit = UNIT_SECOND;
-		min = 1.0f / maxFreq;
-		max = 1.0f / minFreq;
-	}
-
-	if (operation == DATA_OPERATION_GET) {
-        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_FREQUENCY;
-        if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-            value = g_focusEditValue;
-        } else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-            data_keypad_text(operation, widgetCursor, value);
-        } else {
-            value = MakeValue(g_options.isFreq ? waveformParameters.frequency : (1.0f / waveformParameters.frequency), unit);
-        }
-    } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
-        value = 0;
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(min, unit);
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(max, unit);
-    } else if (operation == DATA_OPERATION_GET_NAME) {
-        value = g_options.isFreq ? "Frequency" : "Duration";
-    } else if (operation == DATA_OPERATION_GET_UNIT) {
-        value = unit;
-    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-		if (g_options.isFreq) {
-			channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, min, max, stepValues);
-
-			stepValues->encoderSettings.accelerationEnabled = true;
-
-			stepValues->encoderSettings.range = stepValues->values[0] * 100.0f;
-			stepValues->encoderSettings.step = stepValues->values[0];
-		} else {
-			getDurationStepValues(stepValues);
-		}
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode;
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode = (EncoderMode)value.getInt();
-    } else if (operation == DATA_OPERATION_SET) {
-		if (g_options.isFreq) {
-			waveformParameters.frequency = value.getFloat();
-		} else {
-			float pulseWidth = waveformParameters.dutyCycle / 100.0f / waveformParameters.frequency; 
-			waveformParameters.frequency = 1.0f / value.getFloat();
-			waveformParameters.dutyCycle = MIN(pulseWidth * 100.0f * waveformParameters.frequency, 100.0f);
-		}
-		g_functionGeneratorPage.apply();
-    }
-}
-
-void data_function_generator_phase_shift(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	float max;
-	Unit unit;
-
-	if (g_options.isFreq) {
-		max = 360.0f;
-		unit = UNIT_DEGREE;
-	} else {
-		max = 1.0f / waveformParameters.frequency;
-		unit = UNIT_SECOND;
-	}
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			value = MakeValue(g_options.isFreq ? waveformParameters.phaseShift : (waveformParameters.phaseShift * max / 360.0f), unit);
-		}
-	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
-		value = 1;
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, unit);
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(max, unit);
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = "Phase shift";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = unit;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-
-		if (g_options.isFreq) {
-			static float g_values[] = { 1.0f, 5.0f, 10.0f, 20.0f };
-
-			stepValues->values = g_values;
-			stepValues->count = sizeof(g_values) / sizeof(float);
-			stepValues->unit = unit;
-
-			stepValues->encoderSettings.accelerationEnabled = true;
-
-			stepValues->encoderSettings.range = 360.0f;
-			stepValues->encoderSettings.step = 1.0f;
-		} else {
-			getPhaseShiftStepValues(stepValues);
-		}
-
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode = (EncoderMode)value.getInt();
-	} else if (operation == DATA_OPERATION_SET) {
-		if (g_options.isFreq) {
-			waveformParameters.phaseShift = value.getFloat();
-		} else {
-			waveformParameters.phaseShift = 360.0f * value.getFloat() / max;
-		}
-		g_functionGeneratorPage.apply();
-	}
-}
-
-void data_function_generator_amplitude(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	// ... or minimum
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex,
-		slotIndex, subchannelIndex, resourceIndex);
-	float min;
-	float max;
-	StepValues stepValues;
-	if (slotIndex == -1) return;
-	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
-
-	float range = max - min;
-
-	Unit unit = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? UNIT_VOLT : 
-		waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_NONE;
-
-	if (g_options.isAmpl) {
-		if (waveformParameters.waveform != WAVEFORM_DC) {
-			unit = unit == UNIT_VOLT ? UNIT_VOLT_PP : UNIT_AMPER_PP;
-		}
-	}
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_AMPLITUDE;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			if (waveformParameters.waveform == WAVEFORM_DC) {
-				value = MakeValue(waveformParameters.amplitude, unit);
-			} else if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-				value = MakeValue(g_options.isAmpl ? waveformParameters.amplitude : waveformParameters.offset, unit);
-			} else {
-				value = MakeValue(g_options.isAmpl ? waveformParameters.amplitude : (waveformParameters.offset - waveformParameters.amplitude / 2.0f), unit);
-			}
-			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
-		}
-	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
-		value = 0;
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		if (waveformParameters.waveform == WAVEFORM_DC) {
-			value = MakeValue(min, unit);
-		} else if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(g_options.isAmpl ? 0 : min, unit);
-		} else {
-			value = MakeValue(g_options.isAmpl ? 0 : min, unit);
-		}
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		if (waveformParameters.waveform == WAVEFORM_DC) {
-			value = MakeValue(max, unit);
-		} else if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(
-				g_options.isAmpl ?
-					max - waveformParameters.offset : 
-					waveformParameters.offset + waveformParameters.amplitude,
-				unit
-			);
-		} else {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					2.0f * MIN(waveformParameters.offset - min, max - waveformParameters.offset) : 
-					waveformParameters.offset + waveformParameters.amplitude / 2,
-				unit
-			);
-		}
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = g_options.isAmpl ? "Amplitude" : "Minimum";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = unit;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *pStepValues = getStepValues(value);
-
-		memcpy(pStepValues, &stepValues, sizeof(stepValues));
-
-		pStepValues->encoderSettings.accelerationEnabled = true;
-
-		pStepValues->encoderSettings.range = range;
-		pStepValues->encoderSettings.step = pStepValues->values[0];
-
-		pStepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode = (EncoderMode)value.getInt();
-	} else if (operation == DATA_OPERATION_SET) {
-		float amplitude = roundPrec(value.getFloat(), stepValues.values[0]);
-		if (g_options.isAmpl || waveformParameters.waveform == WAVEFORM_DC) {
-			waveformParameters.amplitude = amplitude;
-		} else {
-			if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-				float min = amplitude;
-				float max = waveformParameters.offset + waveformParameters.amplitude;
-				waveformParameters.offset = min;
-				waveformParameters.amplitude = max - min;
-			} else {
-				float min = amplitude;
-				float max = waveformParameters.offset + waveformParameters.amplitude / 2.0f;
-				waveformParameters.amplitude = max - min;
-				waveformParameters.offset = (min + max) / 2.0f;
-			}
-		}
-		g_functionGeneratorPage.apply();
-	}
-}
-
-void data_function_generator_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	// ... or maximum
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex,
-		slotIndex, subchannelIndex, resourceIndex);
-	float min;
-	float max;
-	StepValues stepValues;
-	if (slotIndex == -1) return;
-	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max, &stepValues);
-
-	float range = max - min;
-
-	Unit unit = waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? UNIT_VOLT: UNIT_AMPER;
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_OFFSET;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-				value = MakeValue(g_options.isAmpl ? waveformParameters.offset : waveformParameters.offset + waveformParameters.amplitude, unit);
-			} else {
-				value = MakeValue(g_options.isAmpl ? waveformParameters.offset : (waveformParameters.offset + waveformParameters.amplitude / 2.0f), unit);
-			}
-			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
-		}
-	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
-		value = 0;
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(g_options.isAmpl ? min : waveformParameters.offset, unit);
-		} else {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					min + waveformParameters.amplitude / 2.0f : 
-					waveformParameters.offset - waveformParameters.amplitude / 2,
-				unit
-			);
-		}
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					max - waveformParameters.amplitude : 
-					max,
-				unit
-			);
-		} else {
-			value = MakeValue(
-				g_options.isAmpl ?
-					max - waveformParameters.amplitude / 2.0f :
-					max,
-				unit);
-		}
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = g_options.isAmpl ? "Offset" : "Maximum";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = unit;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *pStepValues = getStepValues(value);
-
-		memcpy(pStepValues, &stepValues, sizeof(stepValues));
-
-		pStepValues->encoderSettings.accelerationEnabled = true;
-
-		pStepValues->encoderSettings.range = range;
-		pStepValues->encoderSettings.step = pStepValues->values[0];
-
-		pStepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode = (EncoderMode)value.getInt();
-	} else if (operation == DATA_OPERATION_SET) {
-		float offset = roundPrec(value.getFloat(), stepValues.values[0]);
-		if (g_options.isAmpl) {
-			waveformParameters.offset = offset;
-		} else {
-			if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-				waveformParameters.amplitude = offset - waveformParameters.offset;
-			} else {
-				float min = waveformParameters.offset - waveformParameters.amplitude / 2.0f;
-				float max = offset;
-				waveformParameters.amplitude = max - min;
-				waveformParameters.offset = (min + max) / 2.0f;
-			}
-		}
-		g_functionGeneratorPage.apply();
-	}
-}
-
-void data_function_generator_duty_cycle(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-
-	float max;
-	Unit unit;
-
-	if (g_options.isFreq) {
-		max = 100.0f;
-		unit = UNIT_PERCENT;
-	} else {
-		max = 1.0f / waveformParameters.frequency;
-		unit = UNIT_SECOND;
-	}
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			value = MakeValue(g_options.isFreq ? waveformParameters.dutyCycle : (waveformParameters.dutyCycle * max / 100.0f), unit);
-		}
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0.0f, unit);
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(max, unit);
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = g_options.isFreq ? "Duty cycle" : "Pulse width";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = unit;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-
-		if (g_options.isFreq) {
-			static float values[] = { 0.1f, 0.5f, 1.0f, 5.0f };
-
-			stepValues->values = values;
-			stepValues->count = sizeof(values) / sizeof(float);
-			stepValues->unit = unit;
-
-			stepValues->encoderSettings.accelerationEnabled = false;
-			stepValues->encoderSettings.range = 100.0f;
-			stepValues->encoderSettings.step = 1.0f;
-		} else {
-			getPhaseShiftStepValues(stepValues);
-		}
-
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode = (EncoderMode)value.getInt();
-	} else if (operation == DATA_OPERATION_SET) {
-		if (g_options.isFreq) {
-			waveformParameters.dutyCycle = value.getFloat();
-		} else {
-			waveformParameters.dutyCycle = 100.0f * value.getFloat() / max;
-		}
-		g_functionGeneratorPage.apply();
-	}
-}
-
-void action_function_generator_select_channels() {
-	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS);
-}
-
-void data_function_generator_has_mode_select(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		if (
-			g_functionGeneratorPage.m_selectedItem >= 0 && g_functionGeneratorPage.m_selectedItem < g_functionGeneratorPage.m_selectedResources.m_numResources &&
-			AllResources::findResource(
-				g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].absoluteResourceIndex,
-				slotIndex, subchannelIndex, resourceIndex
-			)
-		) {
-			value = channel_dispatcher::getFunctionGeneratorResourceType(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex) == FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I;
-		} else {
-			value = 0;
-		}
-	}
-}
-
-void data_function_generator_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U ? "Voltage" : "Current";
-	}
-}
-
-void action_function_generator_mode_select_mode() {
-	auto &waveformParameters = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem];
-	if (waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_U) {
-		waveformParameters.resourceType = FUNCTION_GENERATOR_RESOURCE_TYPE_I;
-	} else {
-		waveformParameters.resourceType = FUNCTION_GENERATOR_RESOURCE_TYPE_U;
-	}
-
-	int slotIndex;
-	int subchannelIndex;
-	int resourceIndex;
-	AllResources::findResource(waveformParameters.absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-	channel_dispatcher::setSourceMode(ChannelAddress{slotIndex, subchannelIndex},
-		waveformParameters.resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE, nullptr);
-
-	float minFreq;
-	float maxFreq;
-	channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
-
-	float minAmp;
-	float maxAmp;
-	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters.resourceType, minAmp, maxAmp);
-
-	waveformParameters.frequency = 10.0f;
-	waveformParameters.amplitude = maxAmp - minAmp;
-	waveformParameters.offset = (minAmp + maxAmp) / 2.0f;
-
-	g_functionGeneratorPage.apply();
-}
-
-void data_function_generator_has_amplitude_and_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].resourceType != FUNCTION_GENERATOR_RESOURCE_TYPE_DIGITAL;
-	}
-}
-
-void data_function_generator_has_duty_cycle(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform == WAVEFORM_PULSE;
-	}
-}
-
-void data_function_generator_is_freq(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_options.isFreq ? 1 : 0;
-	}
-}
-
-void action_function_generator_toggle_freq() {
-	g_options.isFreq = !g_options.isFreq;
-}
-
-void data_function_generator_is_ampl(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_options.isAmpl ? 1 : 0;
-	}
-}
-
-void action_function_generator_toggle_ampl() {
-	g_options.isAmpl = !g_options.isAmpl;
-}
-
-void data_function_generator_is_dc(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform == WAVEFORM_DC;
-	}
-}
-
-void data_function_generator_any_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-			value = g_functionGeneratorPage.m_selectedResources.m_numResources > 0;
-		} else {
-			value = g_functionGeneratorSelectChannelsPage.m_selectedChannels != 0;
-		}
-	}
-}
-
-void data_function_generator_is_any_channel_active(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedResources.m_numResources > 0;
-	}
-}
-
-void action_function_generator_trigger() {
-	if (g_functionGeneratorPage.getDirty()) {
-		g_functionGeneratorPage.set();
-	}
-	action_trigger_manually();
-}
-
-void action_function_generator_deselect_all() {
-	g_functionGeneratorSelectChannelsPage.m_selectedChannels = 0;
-}
-
-void closeFunctionGeneratorPage() {
-	g_functionGeneratorPage.restoreSlotIndex();
-	popPage();
-}
-
-void action_function_generator_show_previous_page() {
-    if (g_functionGeneratorPage.getDirty()) {
-        areYouSureWithMessage(g_discardMessage, closeFunctionGeneratorPage);
-    } else {
-        closeFunctionGeneratorPage();
-    }	
-}
-
-void data_function_generator_preview_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static Overlay overlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        overlay.state = g_selectedResources.m_numResources > 0;
-        
-        WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-        overlay.width = widgetCursor.widget->width;
-        overlay.height = widgetCursor.widget->height;
-        
-        overlay.x = widgetCursor.widget->x;
-        overlay.y = widgetCursor.widget->y;
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    }
-}
-
-void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			value = MakeValue(g_previewPeriod, UNIT_SECOND);
-		}
-	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
-		value = 0;
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(PREVIEW_PERIOD_MIN, UNIT_SECOND);
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(PREVIEW_PERIOD_MAX, UNIT_SECOND);
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = "Preview period";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = UNIT_SECOND;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-
-		if (g_options.isFreq) {
-			static float g_values[] = { PREVIEW_PERIOD_MIN, PREVIEW_PERIOD_MIN * 10.0f, PREVIEW_PERIOD_MIN * 100.0f, PREVIEW_PERIOD_MIN * 1000.0f };
-
-			stepValues->values = g_values;
-			stepValues->count = sizeof(g_values) / sizeof(float);
-			stepValues->unit = UNIT_SECOND;
-
-			stepValues->encoderSettings.accelerationEnabled = true;
-
-			stepValues->encoderSettings.range = 1000.0f * PREVIEW_PERIOD_MIN;
-			stepValues->encoderSettings.step = PREVIEW_PERIOD_MIN;
-		} else {
-			getPhaseShiftStepValues(stepValues);
-		}
-
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode = (EncoderMode)value.getInt();
-	} else if (operation == DATA_OPERATION_SET) {
-		g_previewPeriod = value.getFloat();
-		refreshScreen();
-	}
-}
-
-static const float g_previewPeriodZoomLevels[] = {
-	0.001f, 0.002f, 0.005f,
-	0.01f, 0.02f, 0.05f,
-	0.1f, 0.2f, 0.5f,
-	1.0f, 2.0f, 5.0f,
-	10.0f, 20.0f, 50.0f, 100.0f
-};
-
-void data_function_generator_preview_period_zoom_in_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_previewPeriod > g_previewPeriodZoomLevels[0];
-	}
-}
-
-void data_function_generator_preview_period_zoom_out_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_previewPeriod  < g_previewPeriodZoomLevels[sizeof(g_previewPeriodZoomLevels) / sizeof(float) - 1];
-	}
-}
-
-void action_function_generator_preview_period_zoom_in() {
-	for (unsigned i = sizeof(g_previewPeriodZoomLevels) / sizeof(float) - 1; i >= 0; i--) {
-		if (g_previewPeriod > g_previewPeriodZoomLevels[i]) {
-			g_previewPeriod = g_previewPeriodZoomLevels[i];
-			refreshScreen();
-			break;
-		}
-	}
-}
-
-void action_function_generator_preview_period_zoom_out() {
-	for (unsigned i = 0; i < sizeof(g_previewPeriodZoomLevels) / sizeof(float); i++) {
-		if (g_previewPeriod < g_previewPeriodZoomLevels[i]) {
-			g_previewPeriod = g_previewPeriodZoomLevels[i];
-			refreshScreen();
-			break;
-		}
-	}
-}
-
-} // namespace gui
 } // namespace eez
