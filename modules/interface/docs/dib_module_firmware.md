@@ -133,7 +133,13 @@ metadata:
 - **Measurements**: the sampled fields carry the measurement and the channel
   in their metadata (Studio variable properties *DIB field measurement* and
   *DIB field measurement channel*), so data logging and YT find the stream of
-  a channel measurement.
+  a channel measurement. Data logging reads only these streams: a power channel
+  can be logged if it has the sampled fields of both the voltage and the
+  current (P is U * I), an analog or digital input if it has its sampled field.
+
+BB3+ has no channel commands of its own for these features: a command like
+`MEASure?`, `OUTPut[:STATe]` or `SOURce:VOLTage:MODE` exists for a channel only
+if its module defines it.
 
 The commands only BB3+ calls (status, trigger, reset, time) have the
 **internal** addressing in Studio: the module implements them, BB3+ does not
