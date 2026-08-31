@@ -489,6 +489,11 @@ void encoder_tick(void) {
 				  debounce_tick = 0;
 
           encoder_sw = last_stable ? false : true;
+
+          if (encoder_sw) {
+            HAL_GPIO_TogglePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin);
+            beep(1);
+          }
 			  }
 		  } else {
 			  debounce_tick = 0;
