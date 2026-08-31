@@ -70,6 +70,13 @@ void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
     g_undoValue = g_editValue;
 }
 
+// The value started by editValue has precedence over the focused value until
+// this is called.
+static void clearEditValue() {
+    g_editValueWidgetCursor = WidgetCursor();
+    g_editValueDataId = DATA_ID_NONE;
+}
+
 void enter(bool setFocus) {
 #if OPTION_ENCODER
     if (setFocus && !isActive(&g_psuAppContext)) {
@@ -79,6 +86,9 @@ void enter(bool setFocus) {
         }
     }
 #endif
+
+    // showPage closes the editValue keypad without calling its callbacks
+    clearEditValue();
 
 	WidgetCursor widgetCursor;
 
@@ -222,11 +232,13 @@ static Unit getEditValueUnit() {
 static void onSetFloatValue(float value) {
     popPage();
     set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(value, getEditValueUnit()));
+    clearEditValue();
 }
 
 void onSetInfinityValue() {
     popPage();
 	set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(INFINITY, getEditValueUnit()));
+    clearEditValue();
 }
 
 static void onSetStringValue(char *value) {
@@ -234,14 +246,14 @@ static void onSetStringValue(char *value) {
     if (!errMessage) {
         popPage();
         set(g_editValueWidgetCursor, g_editValueDataId, value);
+        clearEditValue();
     } else {
 		g_psuAppContext.errorMessage(errMessage);
     }
 }
 
 static void onCancel() {
-    g_editValueWidgetCursor = WidgetCursor();
-    g_editValueDataId = DATA_ID_NONE;
+    clearEditValue();
     popPage();
 }
 
