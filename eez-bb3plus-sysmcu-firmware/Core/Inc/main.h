@@ -63,12 +63,12 @@ void Error_Handler(void);
 #define DIB4_BOOT0_GPIO_Port GPIOC
 #define DIB5_BOOT0_Pin GPIO_PIN_12
 #define DIB5_BOOT0_GPIO_Port GPIOC
-#define DIB1_CSB_Pin GPIO_PIN_13
-#define DIB1_CSB_GPIO_Port GPIOC
+#define CM5_LED_PWR_Pin GPIO_PIN_13
+#define CM5_LED_PWR_GPIO_Port GPIOC
 #define SYSMCU_CLK_Pin GPIO_PIN_0
 #define SYSMCU_CLK_GPIO_Port GPIOF
-#define CM5_LED_PWR_Pin GPIO_PIN_1
-#define CM5_LED_PWR_GPIO_Port GPIOF
+#define DIB1_CSB_Pin GPIO_PIN_1
+#define DIB1_CSB_GPIO_Port GPIOF
 #define DIB4_CSB_Pin GPIO_PIN_0
 #define DIB4_CSB_GPIO_Port GPIOC
 #define DIB5_CSB_Pin GPIO_PIN_1

@@ -817,6 +817,7 @@ int main(void)
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
+  //MX_GPIO_Init();
   MX_DMA_Init();
   MX_RTC_Init();
   MX_ADC1_Init();
@@ -1404,9 +1405,11 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, DIB4_BOOT0_Pin|DIB5_BOOT0_Pin|DIB1_CSB_Pin|DIB4_CSB_Pin
-                          |DIB5_CSB_Pin|SOFT_PWR_Pin|WDG_OUT_Pin|DIB5_RESET_Pin
-                          |DIB3_BOOT0_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, DIB4_BOOT0_Pin|DIB5_BOOT0_Pin|DIB4_CSB_Pin|DIB5_CSB_Pin
+                          |SOFT_PWR_Pin|WDG_OUT_Pin|DIB5_RESET_Pin|DIB3_BOOT0_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(DIB1_CSB_GPIO_Port, DIB1_CSB_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, GPIO_PIN_SET);
@@ -1419,18 +1422,21 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, REAR_USB_TOP_FAULT_Pin|DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin
-                          |DIB2_CSB_Pin|DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
+                          |DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, FLEX_CMD_Pin|DVID_PWR_ON_Pin|DIB1_RESET_Pin|TEST_LED_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOD, FLEX_CMD_Pin|DIB1_RESET_Pin|TEST_LED_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : DIB4_BOOT0_Pin DIB5_BOOT0_Pin DIB1_CSB_Pin DIB4_CSB_Pin
-                           DIB5_CSB_Pin SOFT_PWR_Pin SYSMCU_IRQ_Pin WDG_OUT_Pin
-                           DIB5_RESET_Pin DIB3_BOOT0_Pin */
-  GPIO_InitStruct.Pin = DIB4_BOOT0_Pin|DIB5_BOOT0_Pin|DIB1_CSB_Pin|DIB4_CSB_Pin
-                          |DIB5_CSB_Pin|SOFT_PWR_Pin|SYSMCU_IRQ_Pin|WDG_OUT_Pin
-                          |DIB5_RESET_Pin|DIB3_BOOT0_Pin;
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(DVID_PWR_ON_GPIO_Port, DVID_PWR_ON_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pins : DIB4_BOOT0_Pin DIB5_BOOT0_Pin DIB4_CSB_Pin DIB5_CSB_Pin
+                           SOFT_PWR_Pin SYSMCU_IRQ_Pin WDG_OUT_Pin DIB5_RESET_Pin
+                           DIB3_BOOT0_Pin */
+  GPIO_InitStruct.Pin = DIB4_BOOT0_Pin|DIB5_BOOT0_Pin|DIB4_CSB_Pin|DIB5_CSB_Pin
+                          |SOFT_PWR_Pin|SYSMCU_IRQ_Pin|WDG_OUT_Pin|DIB5_RESET_Pin
+                          |DIB3_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -1441,6 +1447,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(CM5_LED_PWR_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : DIB1_CSB_Pin */
+  GPIO_InitStruct.Pin = DIB1_CSB_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(DIB1_CSB_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : FAN_FAULT_Pin */
   GPIO_InitStruct.Pin = FAN_FAULT_Pin;
@@ -1457,10 +1470,16 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : REAR_USB_TOP_FAULT_Pin DIB_SHUTDOWN_Pin RELAY_CS_Pin CM5_BOOT0_Pin
-                           DIB2_CSB_Pin DIB3_CSB_Pin DIB1_BOOT0_Pin DIB2_BOOT0_Pin */
-  GPIO_InitStruct.Pin = REAR_USB_TOP_FAULT_Pin|DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin
-                          |DIB2_CSB_Pin|DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin;
+  /*Configure GPIO pin : REAR_USB_TOP_FAULT_Pin */
+  GPIO_InitStruct.Pin = REAR_USB_TOP_FAULT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(REAR_USB_TOP_FAULT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : DIB_SHUTDOWN_Pin RELAY_CS_Pin CM5_BOOT0_Pin DIB2_CSB_Pin
+                           DIB3_CSB_Pin DIB1_BOOT0_Pin DIB2_BOOT0_Pin */
+  GPIO_InitStruct.Pin = DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
+                          |DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
