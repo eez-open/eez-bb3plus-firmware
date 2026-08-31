@@ -36,7 +36,7 @@ namespace scripting {
 using namespace eez::scpi;
 using namespace eez::psu::scpi;
 
-static EXTRAM_DATA char g_scpiData[SCPI_PARSER_INPUT_BUFFER_LENGTH + 1];
+static char g_scpiData[SCPI_PARSER_INPUT_BUFFER_LENGTH + 1];
 static size_t g_scpiDataLen;
 static int_fast16_t g_lastError;
 
@@ -87,7 +87,7 @@ static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
 };
 
-static EXTRAM_DATA char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
+static char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
 static scpi_error_t g_errorQueueData[SCPI_PARSER_ERROR_QUEUE_SIZE + 1];
 
 scpi_t g_scpiContext; 

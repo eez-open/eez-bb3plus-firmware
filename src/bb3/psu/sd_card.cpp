@@ -21,14 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <gpio.h>
-#include <sdmmc.h>
-#include <fatfs.h>
-#endif
-
 #include <bb3/firmware.h>
-#include <bb3/usb.h>
 
 #include <bb3/psu/psu.h>
 
@@ -48,11 +41,6 @@
 
 #include <eez/fs/fs.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-int g_sdCardIsPresent;
-#endif
-
-#define CONF_DEBOUNCE_TIMEOUT_MS 500
 #define CONF_DOWNLOAD_TIMEOUT_MS 10000
 
 namespace eez {
@@ -67,15 +55,7 @@ namespace sd_card {
 enum State {
     STATE_START,
     STATE_MOUNTED,
-    STATE_MOUNT_FAILED,
-    STATE_UNMOUNTED,
-    STATE_DEBOUNCE
-};
-
-enum Event {
-    EVENT_CARD_PRESENT,
-    EVENT_CARD_NOT_PRESENT,
-    EVENT_DEBOUNCE_TIMEOUT
+    STATE_MOUNT_FAILED
 };
 
 static State g_state;
@@ -88,29 +68,15 @@ static char g_downloadFilePath[MAX_PATH_LENGTH + 1];
 
 static uint16_t g_getInfoVersion;
 
-static uint32_t g_debounceTimeout;
-
 ////////////////////////////////////////////////////////////////////////////////
 
-static void stateTransition(Event event);
-static void testTimeoutEvent(uint32_t &timeout, Event timeoutEvent);
+static bool mount();
+static void setState(State state);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-#if defined(EEZ_PLATFORM_STM32)
-#if 1
-    MX_SDMMC1_SD_Init();
-	g_sdCardIsPresent = HAL_GPIO_ReadPin(SD_DETECT_GPIO_Port, SD_DETECT_Pin) == GPIO_PIN_RESET ? 1 : 0;
-#else
-    g_sdCardIsPresent = false;
-#endif
-    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    stateTransition(EVENT_CARD_PRESENT);
-#endif
+    setState(mount() ? STATE_MOUNTED : STATE_MOUNT_FAILED);
 }
 
 bool test() {
@@ -120,33 +86,6 @@ bool test() {
     }
 
     return g_testResult != TEST_FAILED;
-}
-
-void tick() {
-#if defined(EEZ_PLATFORM_STM32)
-	g_sdCardIsPresent = HAL_GPIO_ReadPin(SD_DETECT_GPIO_Port, SD_DETECT_Pin) == GPIO_PIN_RESET ? 1 : 0;
-    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
-    testTimeoutEvent(g_debounceTimeout, EVENT_DEBOUNCE_TIMEOUT);
-#endif
-}
-
-#if defined(EEZ_PLATFORM_STM32)
-void onSdDetectInterrupt() {
-	// push message into low priority thread queue so onSdDetectInterruptHandler is called inside that thread
-	sendMessageToLowPriorityThread(THREAD_MESSAGE_SD_DETECT_IRQ, 0, 0);
-}
-
-void onSdDetectInterruptHandler() {
-    g_sdCardIsPresent = HAL_GPIO_ReadPin(SD_DETECT_GPIO_Port, SD_DETECT_Pin) == GPIO_PIN_RESET ? 1 : 0;
-    stateTransition(!usb::isMassStorageActive() && g_sdCardIsPresent ? EVENT_CARD_PRESENT : EVENT_CARD_NOT_PRESENT);
-}
-#endif
-
-void reinitialize() {
-#if defined(EEZ_PLATFORM_STM32)
-    FATFS_UnLinkDriver(SDPath);
-    MX_FATFS_Init();
-#endif
 }
 
 int getDiskDriveIndexFromPath(const char *filePath) {
@@ -387,8 +326,6 @@ bool download(const char *filePath, bool truncate, const void *buffer, size_t si
             }
         }
 
-        sd_card::reinitialize();
-
         bool ropened = false;
 
         while (millis() < timeout) {
@@ -398,16 +335,12 @@ bool download(const char *filePath, bool truncate, const void *buffer, size_t si
                     break;
                 }
             }
-
-            sd_card::reinitialize();
         }
 
         if (!ropened) {
             break;
         }
     }
-
-    sd_card::reinitialize();
 
     if (perr) {
         *perr = err;
@@ -1182,16 +1115,10 @@ static bool prepareCard() {
 
 static void unmount() {
     SD.unmount();
-#if defined(EEZ_PLATFORM_STM32)
-    FATFS_UnLinkDriver(SDPath);
-#endif
     g_lastError = SCPI_ERROR_MISSING_MASS_MEDIA;
 }
 
 static bool mount() {
-#if defined(EEZ_PLATFORM_STM32)
-    MX_FATFS_Init();
-#endif
     if (!SD.mount(&g_lastError)) {
         return false;
     }
@@ -1207,65 +1134,6 @@ static bool mount() {
     }
 
     return true;
-}
-
-static void setTimeout(uint32_t &timeout, uint32_t timeoutDuration) {
-    timeout = millis() + timeoutDuration;
-    if (timeout == 0) {
-        timeout = 1;
-    }
-}
-
-static void clearTimeout(uint32_t &timeout) {
-    timeout = 0;
-}
-
-#if defined(EEZ_PLATFORM_STM32)
-static void testTimeoutEvent(uint32_t &timeout, Event timeoutEvent) {
-    if (timeout && (int32_t)(millis() - timeout) >= 0) {
-        clearTimeout(timeout);
-        stateTransition(timeoutEvent);
-    }
-}
-#endif
-
-static void stateTransition(Event event) {
-    if (g_state == STATE_START) {
-        if (event == EVENT_CARD_PRESENT) {
-            if (mount()) {
-                setState(STATE_MOUNTED);
-            } else {
-                setState(STATE_MOUNT_FAILED);
-            }
-        } else if (event == EVENT_CARD_NOT_PRESENT) {
-            setState(STATE_UNMOUNTED);
-        }
-    } else if (g_state == STATE_MOUNTED) {
-        if (event == EVENT_CARD_NOT_PRESENT) {
-            unmount();
-            setState(STATE_UNMOUNTED);
-        }
-    } else if (g_state == STATE_MOUNT_FAILED) {
-        if (event == EVENT_CARD_NOT_PRESENT) {
-            setState(STATE_UNMOUNTED);
-        }
-    } else if (g_state == STATE_UNMOUNTED) {
-        if (event == EVENT_CARD_PRESENT) {
-            setState(STATE_DEBOUNCE);
-            setTimeout(g_debounceTimeout, CONF_DEBOUNCE_TIMEOUT_MS);
-        }
-    } else if (g_state == STATE_DEBOUNCE) {
-        if (event == EVENT_CARD_NOT_PRESENT) {
-            setState(STATE_UNMOUNTED);
-            clearTimeout(g_debounceTimeout);
-        } else if (event == EVENT_DEBOUNCE_TIMEOUT) {
-            if (mount()) {
-                setState(STATE_MOUNTED);
-            } else {
-                setState(STATE_MOUNT_FAILED);
-            }
-        }
-    }
 }
 
 } // namespace sd_card

@@ -52,10 +52,6 @@
 //uint32_t g_debugVar2;
 //uint32_t g_debugVar3;
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-extern RTC_HandleTypeDef hrtc;
-#endif
-
 namespace eez {
 
 using namespace scpi;
@@ -138,9 +134,9 @@ enum Event {
     EVENT_RESET
 };
 
-EXTRAM_DATA dlog_view::Parameters g_recordingParameters;
+dlog_view::Parameters g_recordingParameters;
 
-EXTRAM_DATA dlog_view::Recording g_activeRecording; 
+dlog_view::Recording g_activeRecording; 
 
 State g_state = STATE_IDLE;
 bool g_inStateTransition;
@@ -203,9 +199,6 @@ bool getNextWriteBuffer(const uint8_t *&buffer, uint32_t &bufferSize, bool flush
     buffer = nullptr;
     bufferSize = 0;
 
-#if defined(EEZ_PLATFORM_STM32)
-    taskENTER_CRITICAL();
-#endif
 	int32_t timeDiff = millis() - g_lastSavedBufferTickCount;
 	uint32_t indexDiff = (g_writer.getBufferIndex() - g_lastSavedBufferIndex);
 
@@ -218,9 +211,6 @@ bool getNextWriteBuffer(const uint8_t *&buffer, uint32_t &bufferSize, bool flush
 		if (i <= 0) {
 			i = 0;
 		} else {
-#if defined(EEZ_PLATFORM_STM32)
-            taskEXIT_CRITICAL();
-#endif
 			abortAfterBufferOverflowError(0);
 			return false;
 		}
@@ -239,9 +229,6 @@ bool getNextWriteBuffer(const uint8_t *&buffer, uint32_t &bufferSize, bool flush
 			}
 		}
 	}
-#if defined(EEZ_PLATFORM_STM32)
-    taskEXIT_CRITICAL();
-#endif
 
     return true;
 }
@@ -283,7 +270,6 @@ void fileWrite(bool flush) {
 
         if (err) {
             //DebugLog(debug_log::LEVEL_BASIC, "dlog", "write error");
-            sd_card::reinitialize();
             return;
         }
     }
@@ -351,17 +337,7 @@ static void log() {
 	static uint32_t g_iSample;
 	static uint32_t g_lastTickCountMs;
 
-#if defined(EEZ_PLATFORM_STM32)
-#ifdef EEZ_BB3_PLUS_PORTING
-    uint32_t tickCountMs = 1024 - 4 * hrtc.Instance->SSR;
-#else
 	uint32_t tickCountMs = millis();
-#endif
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-	uint32_t tickCountMs = millis();
-#endif
 
     if (!g_countingStarted) {
         g_seconds = 0;
@@ -371,18 +347,8 @@ static void log() {
         g_lastTickCountMs = tickCountMs;
     }
 
-#if defined(EEZ_PLATFORM_STM32)
-	int32_t diff = tickCountMs - g_lastTickCountMs;
-	if (diff < 0) {
-    	diff += 1024;
-    }
-	g_subsecond += diff / 1024.0;
-#endif
-	
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 	uint32_t diff = tickCountMs - g_lastTickCountMs;
 	g_subsecond += diff / 1000.0;
-#endif
 
 	g_lastTickCountMs = tickCountMs;
 
@@ -1226,16 +1192,8 @@ static int doInitiate(bool traceInitiated) {
 }
 
 static void resetAllParameters() {
-	#if defined(EEZ_PLATFORM_STM32)
-	#pragma GCC diagnostic push
-	#pragma GCC diagnostic ignored "-Wclass-memaccess"
-	#endif
 
 	memset(&g_recordingParameters, 0, sizeof(g_recordingParameters));
-
-	#if defined(EEZ_PLATFORM_STM32)
-	#pragma GCC diagnostic pop
-	#endif
 
     g_recordingParameters.yAxis.unit = UNIT_UNKNOWN;
     g_recordingParameters.yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;

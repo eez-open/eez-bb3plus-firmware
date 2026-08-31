@@ -22,10 +22,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#if EEZ_PLATFORM_STM32
-#include <main.h>
-#endif
-
 #include <eez/gui/gui.h>
 
 #include <bb3/firmware.h>
@@ -47,7 +43,6 @@
 
 #include <bb3/memory.h>
 
-#include <bb3/sysmcu.h>
 
 #include <bb3/dib-generic/dib-generic.h>
 
@@ -71,20 +66,8 @@ scpi_result_t scpi_cmd_debug(scpi_t *context) {
         if (cmd == 24) {
         	DebugLog(debug_log::LEVEL_BASIC, "system", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tristique, nisl vitae interdum molestie, tortor nulla condimentum ligula, et egestas risus tortor sodales augue. Proin a congue arcu. Morbi in odio eu eros tincidunt dictum et at metus. In at quam erat. Mauris est ligula, consequat vehicula felis sit amet, blandit sollicitudin augue. Sed ornare purus ut nisi euismod ultrices. Sed rhoncus eros sapien, ac ullamcorper risus blandit ac. Nulla ac aliquam sapien, nec euismod nibh. Fusce volutpat fermentum libero sit amet iaculis. Donec in augue sapien. Vivamus vitae urna sodales, dapibus nisi sed, rhoncus urna.");
         } else if (cmd == 30) {
-#if defined(EEZ_PLATFORM_STM32)
-            taskENTER_CRITICAL();
-#endif
             while(1);
         } 
-#if defined(EEZ_PLATFORM_STM32)        
-        else if (cmd == 32) {
-            bool enable;
-            if (!SCPI_ParamBool(context, &enable, TRUE)) {
-                return SCPI_RES_ERR;
-            }
-            g_supervisorWatchdogEnabled = enable;
-        } 
-#endif
 		else if (cmd == 34) {
 			g_startTime = millis();
 		} 
@@ -168,11 +151,6 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
             SCPI_ResultText(context, MCU_FIRMWARE_BUILD_DATE " " MCU_FIRMWARE_BUILD_TIME);
             return SCPI_RES_OK;
         } else if (cmd == 25) {
-#if EEZ_PLATFORM_STM32
-        	char idCode[20];
-        	snprintf(idCode, sizeof(idCode), "0x%08X", (unsigned int)DBGMCU->IDCODE);
-            SCPI_ResultText(context, idCode);
-#endif
             return SCPI_RES_OK;
 		} else if (cmd == 34) {
 			SCPI_ResultUInt32(context, millis() - g_startTime);
@@ -205,10 +183,6 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
             SCPI_ResultArbitraryBlock(context, data, strlen(data));
             return SCPI_RES_OK;
         } else if (cmd == 107) {
-            return SCPI_RES_OK;
-        } else if (cmd == 200) {
-            int res = test_sysmcu_bootloader();
-            SCPI_ResultInt(context, res);
             return SCPI_RES_OK;
         } else {
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);

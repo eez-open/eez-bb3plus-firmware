@@ -20,12 +20,6 @@
 
 #include <assert.h>
 
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-#include <main.h>
-#include <gpio.h>
-#include <tim.h>
-#endif
-
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 
@@ -59,50 +53,12 @@ static uint32_t g_toutputPulseStartTickCountMs;
 
 float g_pwmFrequency[NUM_IO_PINS - DOUT1] = { PWM_DEFAULT_FREQUENCY, PWM_DEFAULT_FREQUENCY };
 float g_pwmDuty[NUM_IO_PINS - DOUT1] = { PWM_DEFAULT_DUTY, PWM_DEFAULT_DUTY };
-static uint32_t g_pwmPeriodInt[NUM_IO_PINS - DOUT1];
-static bool g_pwmStarted;
 
 uart::UartMode g_uartMode;
 uint32_t g_uartBaudRate = 115200;
 uint32_t g_uartDataBits = 8;
 uint32_t g_uartStopBits = 1;
 uint32_t g_uartParity = 1;
-
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-static float g_pwmStartedFrequency;
-#endif
-
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-
-int ioPinRead(int pin) {
-    if (pin == EXT_TRIG1) {
-#if EEZ_MCU_REVISION_R1B5
-        return HAL_GPIO_ReadPin(MCU_REV_GPIO(UART_RX_DIN1_GPIO_Port), MCU_REV_GPIO(UART_RX_DIN1_Pin)) ? 1 : 0;
-#else
-        return HAL_GPIO_ReadPin(DIN1_GPIO_Port, DIN1_Pin) ? 1 : 0;
-#endif
-    } {
-    	assert(pin == EXT_TRIG2);
-    	return HAL_GPIO_ReadPin(DIN2_GPIO_Port, DIN2_Pin) ? 1 : 0;
-    }
-}
-
-void ioPinWrite(int pin, int state) {
-    if (pin == DOUT1) {
-#if EEZ_MCU_REVISION_R1B5
-        HAL_GPIO_WritePin(MCU_REV_GPIO(UART_TX_DOUT1_GPIO_Port), MCU_REV_GPIO(UART_TX_DOUT1_Pin), state ? GPIO_PIN_SET : GPIO_PIN_RESET);
-#else
-    	HAL_GPIO_WritePin(DOUT1_GPIO_Port, DOUT1_Pin, state ? GPIO_PIN_SET : GPIO_PIN_RESET);
-#endif
-    } else {
-        assert(pin == DOUT2);
-        HAL_GPIO_WritePin(DOUT2_GPIO_Port, DOUT2_Pin, state ? GPIO_PIN_SET : GPIO_PIN_RESET);
-    }
-}
-
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || !defined(EEZ_BB3_PLUS_PORTING)
 
 static int g_pins[NUM_IO_PINS];
 
@@ -113,8 +69,6 @@ int ioPinRead(int pin) {
 void ioPinWrite(int pin, int state) {
 	g_pins[pin] = state;
 }
-
-#endif
 
 uint8_t isOutputFault() {
 #if OPTION_FAN
@@ -143,140 +97,9 @@ uint8_t isOutputEnabled() {
     return 0;
 }
 
-void initInputPin(int pin) {
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-    const IOPin &ioPin = g_ioPins[pin];
-    if (ioPin.function != FUNCTION_UART) {
-        GPIO_InitTypeDef GPIO_InitStruct = { 0 };
-
-        GPIO_InitStruct.Pin = pin == 0 ? MCU_REV_GPIO(UART_RX_DIN1_Pin) : DIN2_Pin;
-        GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-        GPIO_InitStruct.Pull = ioPin.polarity == io_pins::POLARITY_POSITIVE ? GPIO_PULLDOWN : GPIO_PULLUP;
-        GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-        HAL_GPIO_Init(pin == 0 ? MCU_REV_GPIO(UART_RX_DIN1_GPIO_Port) : DIN2_GPIO_Port, &GPIO_InitStruct);
-    }
-#endif
-}
-
-uint32_t calcPwmDutyInt(float duty, uint32_t periodInt) {
-    return MIN((uint32_t)round((duty / 100.0f) * (periodInt + 1)), 65535);
-}
-
-void updatePwmDuty(int pin) {
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-    float duty = g_pwmDuty[pin - DOUT1];
-    uint32_t periodInt = g_pwmPeriodInt[pin - DOUT1];
-    uint32_t dutyInt = calcPwmDutyInt(duty, periodInt);
-    /* Set the Capture Compare Register value */
-    TIM3->CCR2 = dutyInt;
-#else
-    (void)pin;
-#endif
-}
-
-void calcPwmPrescalerAndPeriod(float frequency, uint32_t &prescalerInt, uint32_t &periodInt) {
-    if (frequency > 0) {
-        double clockFrequency = 216000000.0;
-        double prescaler = frequency < 2000.0 ? 108 : 0;
-        double period = (clockFrequency / 2) / ((prescaler + 1) * frequency) - 1;
-        if (period > 65535.0) {
-            period = 65535.0;
-            prescaler = (clockFrequency / 2) / (frequency * (period + 1)) - 1;
-            if (prescaler > 65535.0) {
-                prescaler = 65535.0;
-            }
-        }
-
-        prescalerInt = MIN((uint32_t)round(prescaler), 65535);
-        periodInt = MIN((uint32_t)round(period), 65535);
-    } else {
-        prescalerInt = 0;
-        periodInt = 0;
-    }
-}
-
-void pwmStop(int pin) {
-    if (g_pwmStarted) {    
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-        HAL_TIM_PWM_Stop(&htim3, TIM_CHANNEL_2);
-        HAL_TIM_PWM_DeInit(&htim3);
-#endif
-        g_pwmStarted = false;
-    }
-
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-    // Configure DOUT2 GPIO pin
-    GPIO_InitTypeDef GPIO_InitStruct = { 0 };
-    GPIO_InitStruct.Pin = DOUT2_Pin;
-    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(DOUT2_GPIO_Port, &GPIO_InitStruct);
-#endif
-
-    ioPinWrite(pin, 0);
-}
-
-void updatePwmFrequency(int pin) {
-	float frequency = g_pwmFrequency[pin - DOUT1];
-    uint32_t prescalerInt;
-    uint32_t periodInt;
-    calcPwmPrescalerAndPeriod(frequency, prescalerInt, periodInt);
-
-    g_pwmPeriodInt[pin - DOUT1] = periodInt; 
-
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-    if (!g_pwmStarted) {
-        MX_TIM3_Init();
-    }
-
-    /* Set the Prescaler value */
-    TIM3->PSC = prescalerInt;
-
-    /* Set the Autoreload value */
-    TIM3->ARR = periodInt;
-
-    updatePwmDuty(pin);
-
-    if (g_powerIsUp && frequency > 0) {
-        if (!g_pwmStarted) {
-            HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
-            g_pwmStarted = true;
-        } else {
-    		if (g_pwmStartedFrequency < 1 && frequency > 2 * g_pwmStartedFrequency) {
-    			// forces an update event
-            	TIM3->EGR |= TIM_EGR_UG;
-    		}
-        }
-
-        g_pwmStartedFrequency = frequency;
-    } else {
-        pwmStop(pin);
-    }
-#endif
-}
-
 void initOutputPin(int pin) {
-    const IOPin &ioPin = g_ioPins[pin];
-
-    if (pin == DOUT1) {
-#if defined EEZ_PLATFORM_STM32 && defined(EEZ_BB3_PLUS_PORTING)
-        if (ioPin.function != FUNCTION_UART) {
-            // Configure DOUT1 GPIO pin
-            GPIO_InitTypeDef GPIO_InitStruct = { 0 };
-            GPIO_InitStruct.Pin = MCU_REV_GPIO(UART_TX_DOUT1_Pin);
-            GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-            GPIO_InitStruct.Pull = GPIO_NOPULL;
-            GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-            HAL_GPIO_Init(MCU_REV_GPIO(UART_TX_DOUT1_GPIO_Port), &GPIO_InitStruct);
-        }
-#endif
-    } else if (pin == DOUT2) {
-        if (ioPin.function == io_pins::FUNCTION_PWM) {
-            updatePwmFrequency(pin);
-        } else {
-            pwmStop(pin);
-        }
+    if (pin == DOUT2 && g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
+        ioPinWrite(pin, 0);
     }
 }
 
@@ -400,25 +223,21 @@ void refresh() {
         uart::refresh();
     }
 
-    for (int pin = 0; pin < NUM_IO_PINS; ++pin) {
-        if (pin < 2) {
-            initInputPin(pin);
-        } else {
-            initOutputPin(pin);
+    for (int pin = DOUT1; pin < NUM_IO_PINS; ++pin) {
+        initOutputPin(pin);
 
-            const IOPin &ioPin = g_ioPins[pin];
-            if (ioPin.function == io_pins::FUNCTION_NONE) {
-                setPinState(pin, false);
-            } else if (ioPin.function == io_pins::FUNCTION_OUTPUT) {
-                setPinState(pin, g_ioPins[pin].state);
-            } else if (ioPin.function == io_pins::FUNCTION_FAULT) {
-                if (g_lastState.outputFault != 2) {
-                    setPinState(pin, g_lastState.outputFault);
-                }
-            } else if (ioPin.function == io_pins::FUNCTION_ON_COUPLE) {
-                if (g_lastState.outputEnabled != 2) {
-                    setPinState(pin, g_lastState.outputEnabled);
-                }
+        const IOPin &ioPin = g_ioPins[pin];
+        if (ioPin.function == io_pins::FUNCTION_NONE) {
+            setPinState(pin, false);
+        } else if (ioPin.function == io_pins::FUNCTION_OUTPUT) {
+            setPinState(pin, g_ioPins[pin].state);
+        } else if (ioPin.function == io_pins::FUNCTION_FAULT) {
+            if (g_lastState.outputFault != 2) {
+                setPinState(pin, g_lastState.outputFault);
+            }
+        } else if (ioPin.function == io_pins::FUNCTION_ON_COUPLE) {
+            if (g_lastState.outputEnabled != 2) {
+                setPinState(pin, g_lastState.outputEnabled);
             }
         }
     }
@@ -551,10 +370,7 @@ bool getPinState(int pin) {
 
 void setPwmFrequency(int pin, float frequency) {
     if (pin >= DOUT1) {
-        if (g_pwmFrequency[pin - DOUT1] != frequency) {
-            g_pwmFrequency[pin - DOUT1] = frequency;
-            updatePwmFrequency(pin);
-        }
+        g_pwmFrequency[pin - DOUT1] = frequency;
     }
 }
 
@@ -567,10 +383,7 @@ float getPwmFrequency(int pin) {
 
 void setPwmDuty(int pin, float duty) {
     if (pin >= DOUT1) {
-        if (g_pwmDuty[pin - DOUT1] != duty) {
-            g_pwmDuty[pin - DOUT1] = duty;
-            updatePwmDuty(pin);
-        }
+        g_pwmDuty[pin - DOUT1] = duty;
     }
 }
 

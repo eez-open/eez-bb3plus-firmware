@@ -18,14 +18,8 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-#include <rtc.h>
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <stdio.h>
 #include <time.h>
-#endif
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/datetime.h>
@@ -39,7 +33,6 @@ namespace rtc {
 
 TestResult g_testResult = TEST_FAILED;
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 static uint32_t g_offset;
 
 void setOffset(uint32_t offset) {
@@ -52,12 +45,10 @@ void setOffset(uint32_t offset) {
         fclose(fp);
     }
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     char *file_path = getConfFilePath("RTC.state");
     FILE *fp = fopen(file_path, "r+b");
     if (fp != NULL) {
@@ -66,7 +57,6 @@ void init() {
     } else {
         setOffset(0);
     }
-#endif
 }
 
 bool test() {
@@ -83,37 +73,24 @@ bool test() {
     return g_testResult != TEST_FAILED;
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 uint32_t nowUtc() {
     time_t now_time_t = time(0);
     struct tm *now_tm = gmtime(&now_time_t);
     return datetime::makeTime(1900 + now_tm->tm_year, now_tm->tm_mon + 1, now_tm->tm_mday,
                               now_tm->tm_hour, now_tm->tm_min, now_tm->tm_sec);
 }
-#endif
 
 bool readDate(uint8_t &year, uint8_t &month, uint8_t &day) {
     if (g_testResult != TEST_OK) {
         return false;
     }
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-    RTC_DateTypeDef date;
-    HAL_RTC_GetDate(&hrtc, &date, FORMAT_BIN);
-    
-    day = date.Date;
-    month = date.Month;
-    year = date.Year;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     int year_, month_, day_, hour_, minute_, second_;
     datetime::breakTime(g_offset + nowUtc(), year_, month_, day_, hour_, minute_, second_);
 
     year = uint8_t(year_ - 2000);
     month = uint8_t(month_);
     day = uint8_t(day_);
-#endif
 
     return true;
 }
@@ -123,24 +100,9 @@ bool writeDate(uint8_t year, uint8_t month, uint8_t day) {
         return false;
     }
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-	RTC_DateTypeDef date;
-
-	date.Year = year;
-	date.Month = month;
-	date.Date = day;
-	
-    // TODO ???
-    date.WeekDay = RTC_WEEKDAY_MONDAY;
-
-	HAL_RTC_SetDate(&hrtc, &date, FORMAT_BIN);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     int year_, month_, day_, hour_, minute_, second_;
     datetime::breakTime(g_offset + nowUtc(), year_, month_, day_, hour_, minute_, second_);
     setOffset(datetime::makeTime(year + 2000, month, day, hour_, minute_, second_) - nowUtc());
-#endif
 
     return true;
 }
@@ -150,23 +112,12 @@ bool readTime(uint8_t &hour, uint8_t &minute, uint8_t &second) {
         return false;
     }
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-	RTC_TimeTypeDef time;
-    HAL_RTC_GetTime(&hrtc, &time, FORMAT_BIN);
-
-    second = time.Seconds;
-    minute = time.Minutes;
-    hour = time.Hours;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     int year_, month_, day_, hour_, minute_, second_;
     datetime::breakTime(g_offset + nowUtc(), year_, month_, day_, hour_, minute_, second_);
 
     hour = uint8_t(hour_);
     minute = uint8_t(minute_);
     second = uint8_t(second_);
-#endif
 
     return true;
 }
@@ -176,37 +127,15 @@ bool writeTime(uint8_t hour, uint8_t minute, uint8_t second) {
         return false;
     }
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-	RTC_TimeTypeDef time;
-
-	time.Hours = hour;
-	time.Minutes = minute;
-	time.Seconds = second;
-
-	time.SubSeconds = 0;
-	time.TimeFormat = RTC_HOURFORMAT_24;
-	time.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
-	time.StoreOperation = RTC_STOREOPERATION_RESET;
-
-	HAL_RTC_SetTime(&hrtc, &time, FORMAT_BIN);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     int year_, month_, day_, hour_, minute_, second_;
     datetime::breakTime(g_offset + nowUtc(), year_, month_, day_, hour_, minute_, second_);
     setOffset(datetime::makeTime(year_, month_, day_, hour, minute, second) - nowUtc());
-#endif
 
     return true;
 }
 
 bool readDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, uint8_t &minute, uint8_t &second) {
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-    readTime(hour, minute, second);
-    readDate(year, month, day);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     int year_, month_, day_, hour_, minute_, second_;
     datetime::breakTime(g_offset + nowUtc(), year_, month_, day_, hour_, minute_, second_);
 
@@ -217,7 +146,6 @@ bool readDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, ui
     hour = uint8_t(hour_);
     minute = uint8_t(minute_);
     second = uint8_t(second_);
-#endif
 
     return true;
 }
@@ -227,14 +155,7 @@ bool writeDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8
         return false;
     }
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-    writeDate(year, month, day);
-    writeTime(hour, minute, second);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     setOffset(datetime::makeTime(year + 2000, month, day, hour, minute, second) - nowUtc());
-#endif
 
     return true;
 }

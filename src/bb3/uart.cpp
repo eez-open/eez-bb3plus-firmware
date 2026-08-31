@@ -25,7 +25,6 @@
 #include <string>
 
 #include <bb3/firmware.h>
-#include <bb3/debug_log.h>
 #include <bb3/memory.h>
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
@@ -35,16 +34,9 @@
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/scpi/psu.h>
 
-#define PHUART &huart4
-
 using namespace eez::scpi;
 using namespace eez::psu;
 using namespace eez::psu::scpi;
-
-uint32_t g_uartBaudRate;
-uint32_t g_uartWordLength;
-uint32_t g_uartStopBits;
-uint32_t g_uartParity;
 
 namespace eez {
 namespace uart {
@@ -53,14 +45,6 @@ namespace uart {
 
 static bool g_initialized = false;
 static bool g_scpiInitialized;
-
-static bool g_dmaStarted;
-static uint8_t g_buffer[128];
-static volatile uint32_t g_RxXferCount;
-
-static bool g_error;
-static bool g_abortCplt;
-static bool g_abortReceiveCplt;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -78,15 +62,9 @@ public:
 	}
 
 	void reset() {
-#ifdef EEZ_PLATFORM_STM32
-		taskENTER_CRITICAL();
-#endif
 		m_head = m_tail;
 		m_full = false;
 
-#ifdef EEZ_PLATFORM_STM32
-		taskEXIT_CRITICAL();
-#endif
 	}
 
 	bool isEmpty() const {
@@ -120,14 +98,8 @@ public:
 	}
 
 	uint8_t get() {
-#ifdef EEZ_PLATFORM_STM32
-		taskENTER_CRITICAL();
-#endif
 
 		if (isEmpty()) {
-#ifdef EEZ_PLATFORM_STM32
-			taskEXIT_CRITICAL();
-#endif
 			return 0;
 		}
 
@@ -135,9 +107,6 @@ public:
 		m_full = false;
 		m_tail = (m_tail + 1) % m_bufferSize;
 
-#ifdef EEZ_PLATFORM_STM32
-		taskEXIT_CRITICAL();
-#endif
 		return val;
 	}
 
@@ -158,11 +127,6 @@ static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 static size_t uartOutputBufferWriteFunc(const char *data, size_t len) {
 	g_messageAvailable = true;
-	if (g_initialized) {
-#ifdef EEZ_PLATFORM_STM32
-		HAL_UART_Transmit(PHUART, (uint8_t *)data, (uint16_t)len, 1000);
-#endif
-	}
     return len;
 }
 
@@ -219,7 +183,7 @@ static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
 };
 
-static EXTRAM_DATA char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
+static char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
 static scpi_error_t g_errorQueueData[SCPI_PARSER_ERROR_QUEUE_SIZE + 1];
 
 scpi_t g_scpiContext;
@@ -230,22 +194,6 @@ static std::string g_scpiInput;
 static std::atomic<bool> g_scpiInputPending(false);
 
 ////////////////////////////////////////////////////////////////////////////////
-
-static void flushRxBuffer(uint16_t RxXferCount) {
-	if (RxXferCount < g_RxXferCount) {
-		auto n = g_RxXferCount - RxXferCount;
-		auto p = g_buffer + sizeof(g_buffer) - g_RxXferCount;
-		for (uint32_t i = 0; i < n; i++) {
-			g_inputBuffer.put(p[i]);
-		}
-
-		g_RxXferCount = RxXferCount;
-
-		if (g_RxXferCount == 0) {
-			g_RxXferCount = sizeof(g_buffer);
-		}
-	}
-}
 
 void init() {
     g_inputBuffer.setBuffer(UART_BUFFER_MEMORY, UART_BUFFER_MEMORY_SIZE);
@@ -266,35 +214,7 @@ void onScpiInputAvailable() {
 }
 
 void tick() {
-	if (g_error) {
-		//DebugLog(debug_log::LEVEL_BASIC, "uart", "UART error");
-		reinit();
-		g_error = false;
-	}
-
-	if (g_abortCplt) {
-		DebugLog(debug_log::LEVEL_BASIC, "uart", "abort cplt");
-		reinit();
-		g_abortCplt = false;
-	}
-
-	if (g_abortReceiveCplt) {
-		DebugLog(debug_log::LEVEL_BASIC, "uart", "abort receive cplt");
-		reinit();
-		g_abortReceiveCplt = false;
-	}
-
 	if (g_initialized) {
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-		taskENTER_CRITICAL();
-		flushRxBuffer(PHUART->hdmarx->Instance->NDTR);
-	    taskEXIT_CRITICAL();
-#endif
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-	    flushRxBuffer(g_RxXferCount);
-#endif
-
 		if (io_pins::g_uartMode == UART_MODE_SCPI) {
 			if (!g_inputBuffer.isEmpty()) {
 				{
@@ -331,149 +251,30 @@ void tick() {
 void refresh() {
     if (g_initialized) {
         if (psu::io_pins::g_ioPins[DIN1].function != psu::io_pins::FUNCTION_UART) {
-#ifdef EEZ_PLATFORM_STM32
-        	if (g_dmaStarted) {
-        		auto result = HAL_UART_DMAStop(PHUART);
-				if (result != HAL_OK) {
-					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
-				}
-        		g_dmaStarted = false;
-        	}
-            HAL_UART_DeInit(PHUART);
-#endif
             g_initialized = false;
         }
     } else {
         if (psu::io_pins::g_ioPins[DIN1].function == psu::io_pins::FUNCTION_UART) {
-#ifdef EEZ_PLATFORM_STM32
-			int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
-
-			g_uartBaudRate = io_pins::g_uartBaudRate;
-			g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
-			g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
-			g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
-
-			MX_UART4_Init();
-#endif
+            g_inputBuffer.reset();
             g_initialized = true;
         }
     }
 
     if (g_initialized) {
     	initScpi();
-
-    	if (!g_dmaStarted) {
-    	    g_inputBuffer.reset();
-    		g_RxXferCount = sizeof(g_buffer);
-
-#ifdef EEZ_PLATFORM_STM32
-				auto result = HAL_UART_Receive_DMA(PHUART, g_buffer, sizeof(g_buffer));
-				if (result != HAL_OK) {
-					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_Receive_DMA error: %d", (int)result);
-				}
-#endif
-        		g_dmaStarted = true;
-        	}
     }
 }
 
 void reinit() {
 	if (g_initialized) {
-#ifdef EEZ_PLATFORM_STM32
-		if (g_dmaStarted) {
-			auto result = HAL_UART_DMAStop(PHUART);
-			if (result != HAL_OK) {
-				DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
-			}
-			g_dmaStarted = false;
-		}
-
-		HAL_UART_DeInit(PHUART);
-#endif
-
-		g_initialized = false;
-
-#ifdef EEZ_PLATFORM_STM32
-		int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
-
-		g_uartBaudRate = io_pins::g_uartBaudRate;
-		g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
-		g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
-		g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
-
-		MX_UART4_Init();
-#endif
-
 		g_inputBuffer.reset();
-		g_RxXferCount = sizeof(g_buffer);
-
-		g_error = false;
-		g_abortCplt = false;
-		g_abortReceiveCplt = false;
-
-#ifdef EEZ_PLATFORM_STM32
-		auto result = HAL_UART_Receive_DMA(PHUART, g_buffer, sizeof(g_buffer));
-		if (result != HAL_OK) {
-			DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_Receive_DMA error: %d", (int)result);
-		}
-#endif
-		g_dmaStarted = true;
-
-        g_initialized = true;
 	}
 }
 
 void disable() {
     if (g_initialized) {
-#ifdef EEZ_PLATFORM_STM32
-		if (g_dmaStarted) {
-			HAL_UART_DMAStop(PHUART);
-			g_dmaStarted = false;
-		}
-		HAL_UART_DeInit(PHUART);
-#endif
 		g_initialized = false;
     }
-}
-
-HAL_StatusTypeDef transmit(uint8_t *data, uint16_t size, uint32_t timeout) {
-    if (!g_initialized) {
-        return HAL_ERROR;
-    }
-
-#ifdef EEZ_PLATFORM_STM32
-    return HAL_UART_Transmit(PHUART, data, size, timeout);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return HAL_ERROR;
-#endif
-}
-
-HAL_StatusTypeDef receive(uint8_t *data, uint16_t size, uint32_t timeout, uint16_t *nreceived) {
-    if (nreceived) {
-        *nreceived = 0;
-    }
-
-    if (!g_initialized) {
-        return HAL_ERROR;
-    }
-
-#if defined(EEZ_PLATFORM_STM32)
-#if defined(EEZ_BB3_PLUS_PORTING)
-    auto result = HAL_UART_Receive(PHUART, data, size, timeout);
-    if (result == HAL_OK || result == HAL_TIMEOUT) {
-    	*nreceived = size - PHUART->RxXferCount;
-    }
-    return result;
-#else
-	return HAL_ERROR;
-#endif
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return HAL_ERROR;
-#endif
 }
 
 bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
@@ -484,13 +285,7 @@ bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
 		return false;
 	}
 
-#ifdef EEZ_PLATFORM_STM32
-    return HAL_UART_Transmit(PHUART, data, size, timeout) == HAL_OK;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return HAL_ERROR;
-#endif
+    return true;
 }
 
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
@@ -525,42 +320,3 @@ void simulatorPut(const char *text, size_t textLen) {
 
 } // uart
 } // eez
-
-#ifdef EEZ_PLATFORM_STM32
-
-extern "C" void HAL_UART_RxHalfCpltCallback(UART_HandleTypeDef *huart) {
-	using namespace eez::uart;
-	if (huart == PHUART) {
-		flushRxBuffer(sizeof(g_buffer) / 2);
-    }
-}
-
-extern "C" void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
-	using namespace eez::uart;
-	if (huart == PHUART) {
-		flushRxBuffer(0);
-    }
-}
-
-extern "C" void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
-	using namespace eez::uart;
-	if (huart == PHUART) {
-		g_error = true;
-	}
-}
-
-extern "C" void HAL_UART_AbortCpltCallback(UART_HandleTypeDef *huart) {
-	using namespace eez::uart;
-	if (huart == PHUART) {
-		g_abortCplt = true;
-	}
-}
-
-extern "C" void HAL_UART_AbortReceiveCpltCallback(UART_HandleTypeDef *huart) {
-	using namespace eez::uart;
-	if (huart == PHUART) {
-		g_abortReceiveCplt = true;
-	}
-}
-
-#endif

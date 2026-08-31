@@ -35,13 +35,9 @@
 #define IDN_MANUFACTURER "Envox"
 
 /// Model description text used for *IDN?
-#if defined(EEZ_PLATFORM_STM32)
-#define IDN_MODEL "EEZ BB3 (STM32)"
-#else
 #define IDN_MODEL "EEZ BB3 (Simulator)"
-#endif
 
-#define MCU_NAME "STM32"
+#define MCU_NAME "CM5"
 
 /// SCPI TCP server port.
 #define TCP_PORT 5025
@@ -169,9 +165,6 @@
 #define CONF_TOUTPUT_PULSE_WIDTH_MS 100
 
 #define CONF_DEFAULT_NTP_SERVER "europe.pool.ntp.org"
-
-/// Query NTP server every 10 minutes if error happened last time
-#define CONF_NTP_PERIOD_AFTER_ERROR_SEC 10L * 60
 
 // Default duration of all animations in seconds
 #define CONF_DEFAULT_ANIMATIONS_DURATION 0.15f

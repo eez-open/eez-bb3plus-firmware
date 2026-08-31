@@ -119,47 +119,7 @@ void onKeyDown(uint16_t param) {
     }    
 }
 
-#if defined(EEZ_PLATFORM_STM32)
-void onKeyboardEvent(USBH_HandleTypeDef *phost) {
-    HID_KEYBD_Info_TypeDef *info = USBH_HID_GetKeybdInfo(phost);
-
-    if (g_keyboardInfo.keys[0] == 0 && info->keys[0] != 0) {
-        sendMessageToGuiThread(GUI_QUEUE_MESSAGE_KEY_DOWN, 
-            (
-                (
-                    (info->lctrl ? KEY_MOD_LCTRL : 0) |
-                    (info->lshift ? KEY_MOD_LSHIFT : 0) |
-                    (info->lalt ? KEY_MOD_LALT : 0) |
-                    (info->lgui ? KEY_MOD_LGUI : 0) |
-                    (info->rctrl ? KEY_MOD_RCTRL : 0) |
-                    (info->rshift ? KEY_MOD_RSHIFT : 0) |
-                    (info->ralt ? KEY_MOD_RALT : 0) |
-                    (info->rgui ? KEY_MOD_RGUI : 0)
-                ) << 8
-            ) | 
-            info->keys[0]
-        );
-    }
-
-    g_keyboardInfo.state = info->state;
-
-    g_keyboardInfo.lctrl = info->lctrl;
-    g_keyboardInfo.lshift = info->lshift;
-    g_keyboardInfo.lalt = info->lalt;
-    g_keyboardInfo.lgui = info->lgui;
-
-    g_keyboardInfo.rctrl = info->rctrl;
-    g_keyboardInfo.rshift = info->rshift;
-    g_keyboardInfo.ralt = info->ralt;
-    g_keyboardInfo.rgui = info->rgui;
-
-    memcpy(g_keyboardInfo.keys, info->keys, 6);
-
-    memset(&mouse::g_mouseInfo, 0, sizeof(mouse::MouseInfo));
-}
-#endif
-
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
 void onKeyboardEvent(SDL_KeyboardEvent *key) {
     uint8_t mod = 
         (key->keysym.mod & KMOD_LCTRL ? KEY_MOD_LCTRL : 0) |

@@ -31,7 +31,7 @@
       "configurations": [
         {
           "objID": "e983be1c-ebd7-890f-b662-bbce244c3ec2",
-          "name": "stm32",
+          "name": "cm5",
           "description": "",
           "properties": ""
         },

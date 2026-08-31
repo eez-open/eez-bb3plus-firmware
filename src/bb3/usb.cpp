@@ -18,13 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <gpio.h>
-#include <usb_device.h>
-#include <usb_host.h>
-#include <usbh_hid.h>
-#endif
-
 #include <bb3/keyboard.h>
 #include <bb3/mouse.h>
 #include <bb3/debug_log.h>
@@ -43,223 +36,18 @@ int g_usbMode = USB_MODE_DISABLED;
 int g_otgMode = USB_MODE_DISABLED;
 int g_usbDeviceClass = USB_DEVICE_CLASS_VIRTUAL_COM_PORT;
 
-#if defined(EEZ_PLATFORM_STM32)
-extern "C" void USBH_HID_EventCallback(USBH_HandleTypeDef *phost) {
-    auto deviceType = USBH_HID_GetDeviceType(phost);
-	if (deviceType == HID_KEYBOARD) {
-        eez::keyboard::onKeyboardEvent(phost);
-	} if (deviceType == HID_MOUSE) {
-        eez::mouse::onMouseEvent(phost);
-	}
-}
-#endif
-
 namespace eez {
 namespace usb {
 
-enum Event {
-    EVENT_OTG_ID_HI,
-    EVENT_OTG_ID_LOW,
-    EVENT_OTG_OC_HI,
-    EVENT_OTG_OC_LOW,
-    EVENT_DEBOUNCE_TIMEOUT
-};
-
-enum State {
-    STATE_UNKNOWN_MODE,
-    STATE_DEVICE_MODE,
-    STATE_HOST_MODE,
-    STATE_DEBOUNCE_DEVICE_MODE,
-    STATE_DEBOUNCE_HOST_MODE,
-	STATE_FAULT_DETECTED
-};
-
-static const int CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS = 100;
-
-State g_state = STATE_UNKNOWN_MODE;
-static uint32_t g_debounceTimeout;
-
-static void testTimeoutEvent(uint32_t &timeout, Event timeoutEvent);
-static void stateTransition(Event event);
-static void setState(State state);
-
-////////////////////////////////////////////////////////////////////////////////
-
 void init() {
-#if defined(EEZ_PLATFORM_STM32)
-    // IMPORTANT: CubeMX doesn't generate code for USBREFCLK selection, we are using 16Mhz which is not default (24 Mhz)
-    #define RCC_PERIPHCLK_USBREF       ((uint64_t)(0x0000000100000000U))
-
-    #define RCC_USBREFCLKSOURCE_16M         (RCC_CCIPR1_USBREFCKSEL_1 | RCC_CCIPR1_USBREFCKSEL_0)
-    #define RCC_USBREFCLKSOURCE_19_2M       RCC_CCIPR1_USBREFCKSEL_3
-    #define RCC_USBREFCLKSOURCE_20M         (RCC_CCIPR1_USBREFCKSEL_3 | RCC_CCIPR1_USBREFCKSEL_0)
-    #define RCC_USBREFCLKSOURCE_24M         (RCC_CCIPR1_USBREFCKSEL_3 | RCC_CCIPR1_USBREFCKSEL_1)
-    #define RCC_USBREFCLKSOURCE_26M         (RCC_CCIPR1_USBREFCKSEL_3 |\
-                                            RCC_CCIPR1_USBREFCKSEL_2 | RCC_CCIPR1_USBREFCKSEL_1)
-    #define RCC_USBREFCLKSOURCE_32M         (RCC_CCIPR1_USBREFCKSEL_3 |\
-                                            RCC_CCIPR1_USBREFCKSEL_1 | RCC_CCIPR1_USBREFCKSEL_0)
-
-    #define __HAL_RCC_USBREF_CONFIG(__USBREF_CLKSOURCE__) \
-    MODIFY_REG(RCC->CCIPR1, RCC_CCIPR1_USBREFCKSEL, (uint32_t)(__USBREF_CLKSOURCE__))
-
-    __HAL_RCC_USBREF_CONFIG(RCC_USBREFCLKSOURCE_16M);
-
-    MX_USB_DEVICE_Init();
-    MX_USB_HOST_Init();
-#endif
-
     psu::serial::g_testResult = TEST_SKIPPED;
     selectUsbMode(psu::persist_conf::getUsbMode(), g_otgMode);
-}
-
-void tick() {
-#if defined(EEZ_PLATFORM_STM32)
-    /*
-    static int lastState;
-    if (HAL_GPIO_ReadPin(USB_OTG_FS_ID_GPIO_Port, USB_OTG_FS_ID_Pin)) {
-        if (!lastState) {
-            DebugLog(debug_log::LEVEL_BASIC, "usb", "USB_OTG_FS_ID_Pin is HIGH");
-        }
-        lastState = 1;
-    } else {
-        if (lastState) {
-            DebugLog(debug_log::LEVEL_BASIC, "usb", "USB_OTG_FS_ID_Pin is LOW");
-        }
-        lastState = 0;
-    }
-    */
-
-    // stateTransition(HAL_GPIO_ReadPin(USB_OTG_FS_OC_GPIO_Port, USB_OTG_FS_OC_Pin) ? EVENT_OTG_OC_HI : EVENT_OTG_OC_LOW);
-    // stateTransition(HAL_GPIO_ReadPin(USB_OTG_FS_ID_GPIO_Port, USB_OTG_FS_ID_Pin) ? EVENT_OTG_ID_HI : EVENT_OTG_ID_LOW);
-    stateTransition(EVENT_OTG_OC_LOW);
-    stateTransition(EVENT_OTG_ID_HI);
-
-    testTimeoutEvent(g_debounceTimeout, EVENT_DEBOUNCE_TIMEOUT);
-
-    MX_USB_HOST_Process();
-    HID_Process();
-
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    stateTransition(EVENT_OTG_OC_LOW);
-    stateTransition(EVENT_OTG_ID_HI);
-
-    testTimeoutEvent(g_debounceTimeout, EVENT_DEBOUNCE_TIMEOUT);
-#endif
-}
-
-static void setTimeout(uint32_t &timeout, uint32_t timeoutDuration) {
-    timeout = millis() + timeoutDuration;
-    if (timeout == 0) {
-        timeout = 1;
-    }
-}
-
-static void clearTimeout(uint32_t &timeout) {
-    timeout = 0;
-}
-
-static void testTimeoutEvent(uint32_t &timeout, Event timeoutEvent) {
-    if (timeout && (int32_t)(millis() - timeout) >= 0) {
-        clearTimeout(timeout);
-        stateTransition(timeoutEvent);
-    }
-}
-
-static void setState(State state) {
-    if (state != g_state) {
-        g_state = state;
-
-        if (g_state == STATE_DEVICE_MODE) {
-            if (g_usbMode == USB_MODE_OTG) {
-                selectUsbMode(g_usbMode, USB_MODE_DEVICE);
-            } else {
-                g_otgMode = USB_MODE_DEVICE;
-            }
-        } else if (g_state == STATE_HOST_MODE) {
-            if (g_usbMode == USB_MODE_OTG) {
-                selectUsbMode(g_usbMode, USB_MODE_HOST);
-            } else {
-                g_otgMode = USB_MODE_HOST;
-            }
-        }
-    }
-}
-
-static void stateTransition(Event event) {
-    if (g_state == STATE_UNKNOWN_MODE) {
-        if (event == EVENT_OTG_ID_LOW) {
-            setState(STATE_DEBOUNCE_HOST_MODE);
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-        } else if (event == EVENT_OTG_ID_HI) {
-            setState(STATE_DEBOUNCE_DEVICE_MODE);
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-        } else if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-            setState(STATE_FAULT_DETECTED);
-        }
-    } else if (g_state == STATE_DEVICE_MODE) {
-        if (event == EVENT_OTG_ID_LOW) {
-            setState(STATE_DEBOUNCE_HOST_MODE);
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-        } else if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-            setState(STATE_FAULT_DETECTED);
-        }
-    } else if (g_state == STATE_HOST_MODE) {
-        if (event == EVENT_OTG_ID_HI) {
-            setState(STATE_DEBOUNCE_DEVICE_MODE);
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-        } else if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-            setState(STATE_FAULT_DETECTED);
-        }
-    } else if (g_state == STATE_DEBOUNCE_DEVICE_MODE) {
-        if (event == EVENT_OTG_ID_LOW) {
-            setState(STATE_HOST_MODE);
-            clearTimeout(g_debounceTimeout);
-        } else if (event == EVENT_DEBOUNCE_TIMEOUT) {
-            setState(STATE_DEVICE_MODE);
-        } else if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-            setState(STATE_FAULT_DETECTED);
-        }
-    } else if (g_state == STATE_DEBOUNCE_HOST_MODE) {
-        if (event == EVENT_OTG_ID_HI) {
-            setState(STATE_DEVICE_MODE);
-            clearTimeout(g_debounceTimeout);
-        } else if (event == EVENT_DEBOUNCE_TIMEOUT) {
-            setState(STATE_HOST_MODE);
-        } else if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-            setState(STATE_FAULT_DETECTED);
-        }
-    } else if (g_state == STATE_FAULT_DETECTED) {
-        if (event == EVENT_OTG_OC_LOW) {
-            setTimeout(g_debounceTimeout, CONF_OTG_ID_DEBOUNCE_TIMEOUT_MS);
-        } else if (event == EVENT_DEBOUNCE_TIMEOUT) {
-            setState(STATE_HOST_MODE);
-        }
-    }
 }
 
 void selectUsbMode(int usbMode, int otgMode) {
     if (g_usbMode == usbMode && g_otgMode == otgMode) {
         return;
     }
-
-#if defined(EEZ_PLATFORM_STM32)
-    if (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) {
-        //taskENTER_CRITICAL();
-        //MX_USB_DEVICE_DeInit();
-        //taskEXIT_CRITICAL();
-    } else if (g_usbMode == USB_MODE_HOST || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_HOST)) {
-        //taskENTER_CRITICAL();
-        //MX_USB_HOST_DeInit();
-        //taskEXIT_CRITICAL();
-    }
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
     if (g_usbMode == USB_MODE_HOST || g_usbMode == USB_MODE_OTG) {
@@ -274,27 +62,6 @@ void selectUsbMode(int usbMode, int otgMode) {
     g_usbMode = usbMode;
 #endif
     g_otgMode = otgMode;
-
-#if defined(EEZ_PLATFORM_STM32)
-    if (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) {
-
-        // Select HS, i.e. Device mode
-        HAL_GPIO_WritePin(USB_HS_SEL_GPIO_Port, USB_HS_SEL_Pin, GPIO_PIN_RESET);
-
-        //taskENTER_CRITICAL();
-        //MX_USB_DEVICE_Init();
-        //taskEXIT_CRITICAL();
-    } else if (g_usbMode == USB_MODE_HOST || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_HOST)) {
-
-        // Select FS, i.e. Host mode
-        HAL_GPIO_WritePin(USB_HS_SEL_GPIO_Port, USB_HS_SEL_Pin, GPIO_PIN_SET);
-
-        //taskENTER_CRITICAL();
-        //MX_USB_HOST_Init();
-        //taskEXIT_CRITICAL();
-    }
-
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
     if (g_usbMode == USB_MODE_HOST || g_usbMode == USB_MODE_OTG) {
@@ -321,19 +88,8 @@ void selectUsbDeviceClass(int usbDeviceClass) {
     }
     
     if (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) {
-#if defined(EEZ_PLATFORM_STM32)
-        //taskENTER_CRITICAL();
-        //MX_USB_DEVICE_DeInit();
-        //taskEXIT_CRITICAL();
-#endif
 
         g_usbDeviceClass = usbDeviceClass;
-
-#if defined(EEZ_PLATFORM_STM32)
-        //taskENTER_CRITICAL();
-        //MX_USB_DEVICE_Init();
-        //taskEXIT_CRITICAL();
-#endif
 
         if (g_usbDeviceClass == USB_DEVICE_CLASS_VIRTUAL_COM_PORT) {
             psu::serial::initScpi();
@@ -352,10 +108,6 @@ bool isMassStorageActive() {
 }
 
 bool isOtgHostModeDetected() {
-#if defined(EEZ_PLATFORM_STM32)
-    // return !HAL_GPIO_ReadPin(USB_OTG_FS_ID_GPIO_Port, USB_OTG_FS_ID_Pin);
-    return false;
-#endif
     return false;
 }
 

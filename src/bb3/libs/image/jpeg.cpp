@@ -23,18 +23,6 @@
 #include <memory.h>
 #include <assert.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#ifdef EEZ_BB3_PLUS_PORTING
-#include <jpeg.h>
-extern "C" {
-#include <jpeg_utils.h>
-#define YCBCR_420_BLOCK_SIZE       384     /* YCbCr 4:2:0 MCU : 4 8x8 blocks of Y + 1 8x8 block of Cb + 1 8x8 block of Cr   */
-#define YCBCR_422_BLOCK_SIZE       256     /* YCbCr 4:2:2 MCU : 2 8x8 blocks of Y + 1 8x8 block of Cb + 1 8x8 block of Cr   */
-#define YCBCR_444_BLOCK_SIZE       192     /* YCbCr 4:4:4 MCU : 1 8x8 block of Y + 1 8x8 block of Cb + 1 8x8 block of Cr   */
-}
-#endif
-#endif
-
 #include "toojpeg.h"
 
 #include <bb3/system.h>
@@ -60,14 +48,6 @@ int jpegEncode(const uint8_t *screenshotPixels, unsigned char **imageData, size_
 }
 
 uint8_t *g_fileData;
-
-#if defined(EEZ_PLATFORM_STM32)
-
-#ifdef EEZ_BB3_PLUS_PORTING
-static bool g_jpegInitialized;
-#endif
-
-#else
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 #define _NJ_INCLUDE_HEADER_ONLY
@@ -108,10 +88,8 @@ extern "C" void njCopyMem(void* dest, const void* src, int size) {
     memcpy(dest, src, size);
 }
 
-#endif
-
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
-#if defined(EEZ_BB3_PLUS_PORTING) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
     eez::File file;
     if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
         return IMAGE_DECODE_ERR_FILE_NOT_FOUND;
@@ -137,90 +115,6 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
         return IMAGE_DECODE_ERR_FILE_READ;
     }
 
-#if defined(EEZ_PLATFORM_STM32)
-    if (!g_jpegInitialized) {
-    	JPEG_InitColorTables();
-
-    	hjpeg.Instance = JPEG;
-    	HAL_JPEG_Init(&hjpeg);
-
-    	g_jpegInitialized = true;
-    }
-
-    uint32_t availableMemoryForDecode = g_fileData - eez::FILE_VIEW_BUFFER;
-
-    if (HAL_JPEG_Decode(&hjpeg, g_fileData, fileSize, eez::FILE_VIEW_BUFFER, availableMemoryForDecode, 5000) != HAL_OK) {
-        return IMAGE_DECODE_ERR_DECODE;
-    }
-
-    JPEG_ConfTypeDef jpegInfo;
-	if (HAL_JPEG_GetInfo(&hjpeg, &jpegInfo) != HAL_OK) {
-        return IMAGE_DECODE_ERR_DECODE;
-	}
-
-    uint32_t width = jpegInfo.ImageWidth;
-    uint32_t height = jpegInfo.ImageHeight;
-    if (width > DISPLAY_WIDTH || height > DISPLAY_HEIGHT) {
-        return IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
-    }
-
-    uint32_t blockSize;
-    uint32_t lineOffset = 0;
-
-    if (jpegInfo.ChromaSubsampling == JPEG_420_SUBSAMPLING) {
-        blockSize = YCBCR_420_BLOCK_SIZE;
-        if ((width % 16) != 0) {
-            lineOffset = 16 - (width % 16);
-        }
-        if ((height % 16) != 0) {
-            jpegInfo.ImageHeight += 16 - (height % 16);
-        }
-    } else if (jpegInfo.ChromaSubsampling == JPEG_422_SUBSAMPLING) {
-        blockSize = YCBCR_422_BLOCK_SIZE;
-        if ((width % 16) != 0) {
-            lineOffset = 16 - (width % 16);
-        }
-        if ((height % 8) != 0) {
-            jpegInfo.ImageHeight += 8 - (height % 8);
-        }
-    } else {
-    	// JPEG_444_SUBSAMPLING
-    	blockSize = YCBCR_444_BLOCK_SIZE;
-        if ((width % 8) != 0) {
-            lineOffset = 8 - (width % 8);
-        }
-        if ((height % 8) != 0) {
-            jpegInfo.ImageHeight += 8 - (height % 8);
-        }
-    }
-
-    jpegInfo.ImageWidth += lineOffset;
-
-    JPEG_YCbCrToRGB_Convert_Function convertFunction;
-    uint32_t numMCUs;
-    if (JPEG_GetDecodeColorConvertFunc(&jpegInfo, &convertFunction, &numMCUs) != HAL_OK) {
-        return IMAGE_DECODE_ERR_DECODE;
-    }
-
-    uint32_t inputBufferSize = numMCUs * blockSize;
-    uint8_t *outputBuffer = eez::FILE_VIEW_BUFFER + inputBufferSize;
-
-    if (inputBufferSize + width * height * 2 > availableMemoryForDecode) {
-        // not enough memory to decode JPEG
-        return IMAGE_DECODE_ERR_NOT_ENOUGH_MEMORY;
-    }
-
-    uint32_t convertedDataCount;
-    convertFunction(eez::FILE_VIEW_BUFFER, outputBuffer, 0, inputBufferSize, &convertedDataCount);
-
-    image->width = width;
-    image->height = height;
-    image->bpp = 16;
-    image->lineOffset = lineOffset;
-    image->pixels = outputBuffer;
-
-    return IMAGE_DECODE_OK;
-#else
     g_decodeDynamicMemory = eez::FILE_VIEW_BUFFER;
 
     njInit();
@@ -242,7 +136,6 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
 
     return IMAGE_DECODE_OK;
 
-#endif
 #else
     return IMAGE_DECODE_ERR_DECODE;
 #endif

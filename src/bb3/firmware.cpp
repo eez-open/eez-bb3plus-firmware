@@ -22,13 +22,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <main.h>
-#ifdef EEZ_BB3_PLUS_PORTING
-#include <usb_device.h>
-#endif
-#endif
-
 #include <eez/core/alloc.h>
 #include <eez/core/eeprom.h>
 #include <eez/core/sound.h>
@@ -80,7 +73,6 @@
 
 #include <bb3/sysmcu.h>
 #include <bb3/persist_conf_file.h>
-#include <bb3/platform/stm32/CM5-H7.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -184,10 +176,6 @@ void boot() {
             moduleRevision = 0;
             firmwareInstalled = true;
         //}
-#else
-        uint16_t moduleType = 0;
-        uint16_t moduleRevision = 0;
-        bool firmwareInstalled = false;
 #endif
         
         g_slots[slotIndex] = createModule(moduleType);
@@ -421,9 +409,6 @@ void shutdown() {
     sendMessageToLowPriorityThread(THREAD_MESSAGE_SHUTDOWN);
     do {
         osDelay(10);
-#ifdef EEZ_BB3_PLUS_PORTING
-        WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-#endif
     } while (isLowPriorityThreadAlive());
 #endif
 
@@ -460,13 +445,7 @@ void shutdown() {
     if (g_restart) {
         delay(800);
 
-#if defined(EEZ_PLATFORM_STM32)
-        NVIC_SystemReset();
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
         psu::gui::showShutdownPage();
-#endif
 
         g_shutdown = true;
 
@@ -484,13 +463,6 @@ void shutdown() {
     std::_Exit(EXIT_SUCCESS);
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
-        while (1) {
-        	WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-        	psu::tick();
-        	osDelay(1);
-        }
-#endif
     }
 }
 

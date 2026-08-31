@@ -73,7 +73,6 @@ void deleteFile();
 
 void openImageFile(const char *filePath, int pageId);
 void openImageFile();
-void openBitFile();
 
 void onEncoder(int couter);
 

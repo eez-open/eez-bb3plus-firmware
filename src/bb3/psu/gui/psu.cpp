@@ -22,10 +22,6 @@
 
 #include <assert.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <usbh_hid_keybd.h>
-#endif
-
 #include <eez/core/sound.h>
 
 #include <bb3/assets.h>
@@ -113,10 +109,6 @@ namespace gui {
 
 PsuAppContext g_psuAppContext;
 
-static unsigned g_skipDateTimeSetup;
-static unsigned g_skipEthernetSetup;
-
-static bool g_showSetupWizardQuestionCalled;
 // power channel of the last output toggle (for the error messages)
 static int g_toggleOutputChannelIndex;
 
@@ -130,7 +122,7 @@ Value g_progress;
 static WidgetCursor g_externalActionWidgetCursor;
 static int16_t g_externalActionId = ACTION_ID_NONE;
 static const size_t MAX_NUM_EXTERNAL_DATA_ITEM_VALUES = 20;
-static EXTRAM_DATA struct {
+static struct {
     Value value;
     char text[128 + 1];
     int textIndex;
@@ -142,7 +134,6 @@ bool g_setFocusCursor = false;
 WidgetCursor g_focusCursorToSet;
 int16_t g_focusDataIdToSet;
 
-bool showSetupWizardQuestion();
 void onEncoder(int counter, bool clicked);
 
 static void moveToNextFocusCursor();
@@ -321,13 +312,6 @@ void PsuAppContext::stateManagment() {
         }
     }
 #endif
-
-    // show startup wizard
-    if (!isFrontPanelLocked() && activePageId == PAGE_ID_MAIN && int32_t(millis() - m_showPageTime) >= 250L) {
-        if (showSetupWizardQuestion()) {
-            return;
-        }
-    }
 
     if (m_pushProgressPage) {
         doShowProgressPage();
@@ -1082,61 +1066,6 @@ void PsuAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool isDateTimeSetupDone() {
-    return persist_conf::devConf.dateValid && persist_conf::devConf.timeValid;
-}
-
-void dateTimeYes() {
-	WidgetCursor widgetCursor;
-    executeAction(widgetCursor, ACTION_ID_SHOW_SYS_SETTINGS_DATE_TIME);
-}
-
-void dateTimeNo() {
-    persist_conf::setSkipDateTimeSetup(1);
-}
-
-void ethernetYes() {
-	WidgetCursor widgetCursor;
-	executeAction(widgetCursor, ACTION_ID_SHOW_SYS_SETTINGS_ETHERNET);
-}
-
-void ethernetNo() {
-    persist_conf::setSkipEthernetSetup(1);
-}
-
-bool showSetupWizardQuestion() {
-    if (!g_showSetupWizardQuestionCalled) {
-        g_showSetupWizardQuestionCalled = true;
-        
-        g_skipDateTimeSetup = persist_conf::devConf.skipDateTimeSetup;
-        g_skipEthernetSetup = persist_conf::devConf.skipEthernetSetup;
-    }
-
-#if defined(EEZ_PLATFORM_STM32)
-
-#if OPTION_ETHERNET
-    if (!g_skipEthernetSetup) {
-        g_skipEthernetSetup = 1;
-        if (!persist_conf::isEthernetEnabled()) {
-            yesNoLater("Do you want to setup ethernet?", ethernetYes, ethernetNo);
-            return true;
-        }
-    }
-#endif // OPTION_ETHERNET
-
-    if (!g_skipDateTimeSetup) {
-        g_skipDateTimeSetup = 1;
-        if (!isDateTimeSetupDone()) {
-            yesNoLater("Do you want to set date and time?", dateTimeYes, dateTimeNo);
-            return true;
-        }
-    }
-
-#endif // EEZ_PLATFORM_STM32
-
-    return false;
-}
-
 static void showSlotSettings(int slotIndex) {
     hmi::selectSlot(slotIndex);
     showPage(channel_dispatcher::getSlotSettingsPageId(slotIndex));
@@ -1302,27 +1231,12 @@ void loadCustomLogo() {
     static const uint32_t CONF_MAX_LOGO_HEIGHT = 136;
 #endif
 
-#ifdef EEZ_PLATFORM_STM32
-    static bool loaded;
-    loaded = false;
-    if (g_isBooted && !isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_LOAD_CUSTOM_LOGO);
-        while (!loaded) {
-        	osDelay(1);
-        }
-        return;
-    }
-#endif
-
     if (imageDecode("/logo.jpg", &g_customLogo) != IMAGE_DECODE_OK || g_customLogo.width > CONF_MAX_LOGO_WIDTH || g_customLogo.height > CONF_MAX_LOGO_HEIGHT) {
         if (imageDecode("/logo.bmp", &g_customLogo) != IMAGE_DECODE_OK || g_customLogo.width > CONF_MAX_LOGO_WIDTH || g_customLogo.height > CONF_MAX_LOGO_HEIGHT) {
             g_customLogo.pixels = nullptr;
         }
     }
 
-#ifdef EEZ_PLATFORM_STM32
-    loaded = true;
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1355,16 +1269,6 @@ Value g_alertMessage2;
 Value g_alertMessage3;
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void yesNoLater(const char *message, void (*yes_callback)(), void (*no_callback)(), void (*later_callback)()) {
-    set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(message));
-
-    g_psuAppContext.m_dialogYesCallback = yes_callback;
-    g_psuAppContext.m_dialogNoCallback = no_callback;
-    g_psuAppContext.m_dialogLaterCallback = later_callback;
-
-    pushPage(PAGE_ID_YES_NO_LATER);
-}
 
 void areYouSure(void (*yes_callback)()) {
 	g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO, "Are you sure?", yes_callback, 0, 0);

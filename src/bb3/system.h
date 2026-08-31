@@ -23,17 +23,11 @@
 #define WATCHDOG_LONG_OPERATION 1
 #define WATCHDOG_HIGH_PRIORITY_THREAD 2
 #define WATCHDOG_GUI_THREAD 3
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-void watchdogReset(int fromTask);
-#define WATCHDOG_RESET(fromTask) watchdogReset(fromTask)
-#else
 #define WATCHDOG_RESET(...) (void)0
-#endif
 
 namespace eez {
 
 void delay(uint32_t millis);
-void delayMicroseconds(uint32_t microseconds);
 
 const char *getSerialNumber();
 

@@ -18,6 +18,10 @@
 
 #pragma once
 
+// the platform part of the boot and of the main loop (cm5/sysmcu.cpp)
+extern "C" void firmware_init(void);
+extern "C" void firmware_tick(void);
+
 namespace eez {
 
 extern bool g_isBooted;

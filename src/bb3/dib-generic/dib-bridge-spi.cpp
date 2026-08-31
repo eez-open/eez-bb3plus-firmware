@@ -29,7 +29,7 @@ uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
 uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
 uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
 
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
 
 #include <stddef.h>
 #include <stdint.h>
@@ -540,99 +540,9 @@ static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int d
     return state == TRANSMIT_DONE_OK ? 1 : -1;
 }
 
-#elif defined(EEZ_PLATFORM_STM32)
-
-#include <main.h>
-#include <spi.h>
-
-// Exchange is started with transmit_start and done in transmit_poll, when
-// the module is ready (IRQ is low). SPI transfer itself is blocking.
-
-struct DibBridgeSpiContext {
-    bool transmitStarted;
-    uint32_t transmitStartTick;
-
-    // frame followed by CRC8
-    uint8_t txBuffer[TRANSFER_SIZE];
-    uint8_t rxBuffer[TRANSFER_SIZE];
-};
-
-static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
-    (void)moduleType;
-
-    if (slotIndex != 0) {
-        return nullptr;
-    }
-
-    return calloc(1, sizeof(DibBridgeSpiContext));
-}
-
-static int dib_bridge_spi_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
-    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
-
-    if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
-        ++g_debugDIBSpiError[0];
-        return -1;
-    }
-
-    // frame shorter than FRAME_SIZE is zero filled
-    memset(context->txBuffer, 0, FRAME_SIZE);
-    memcpy(context->txBuffer, in_data, data_length);
-    context->txBuffer[FRAME_SIZE] = crc8(context->txBuffer, FRAME_SIZE);
-
-    context->transmitStarted = true;
-    context->transmitStartTick = HAL_GetTick();
-
-    return 0;
-}
-
-static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
-    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
-
-    if (!context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
-        ++g_debugDIBSpiError[0];
-        return -1;
-    }
-
-    // wait for the module to be ready
-    if (HAL_GPIO_ReadPin(DIB1_IRQ_GPIO_Port, DIB1_IRQ_Pin) != GPIO_PIN_RESET) {
-        ++g_debugDIBWaitForIrq[0];
-        if (HAL_GetTick() - context->transmitStartTick >= IRQ_TIMEOUT_MS) {
-            context->transmitStarted = false;
-            ++g_debugDIBSpiError[0];
-            return -1;
-        }
-        return 0;
-    }
-
-    context->transmitStarted = false;
-
-    ++g_debugDIBTick[0];
-
-    HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_RESET); // select DIB1
-    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi2, context->txBuffer, context->rxBuffer, TRANSFER_SIZE, IRQ_TIMEOUT_MS);
-    HAL_GPIO_WritePin(DIB1_CSA_GPIO_Port, DIB1_CSA_Pin, GPIO_PIN_SET); // deselect DIB1
-
-    if (status != HAL_OK) {
-        ++g_debugDIBSpiError[0];
-        HAL_SPI_Abort(&hspi2);
-        return -1;
-    }
-
-    if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
-        ++g_debugDIBSpiError[0];
-        return -1;
-    }
-
-    memcpy(out_data, context->rxBuffer, data_length);
-
-    ++g_debugDIBSpiSuccess[0];
-    return 1;
-}
-
 #endif
 
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
 
 DibBridge g_dibBridgeSPI = {
     FRAME_SIZE,

@@ -286,6 +286,4 @@ void allOutputsOff();
 } // namespace dib_generic
 } // namespace eez
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void loadDynamicDibModuleLibraries();
-#endif

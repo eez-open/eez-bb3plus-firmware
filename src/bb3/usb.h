@@ -24,7 +24,6 @@ namespace eez {
 namespace usb {
 
 void init();
-void tick();
 
 void selectUsbMode(int usbMode, int otgMode);
 void selectUsbDeviceClass(int usbDeviceClass);

@@ -28,12 +28,9 @@
 
 #include <bb3/mcu/encoder.h>
 
-#include <bb3/sysmcu.h>
 #include <bb3/mcu/button.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR)	|| defined(EEZ_PLATFORM_CM5_RASPI)
 #include <eez/platform/simulator/events.h>
-#endif
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
@@ -43,23 +40,17 @@ namespace eez {
 namespace mcu {
 namespace encoder {
 
-#if defined(EEZ_PLATFORM_STM32)
-static Button g_encoderSwitch(&g_encoder_sw, false);
-#endif	
-
 static volatile int g_counter;
 
 bool g_accelerationEnabled = false;
 float g_range;
 float g_step;
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 bool g_simulatorClicked;
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 static bool g_hardwareButtonPressed;
 static bool g_hardwareClicked;
 #endif
-#endif	
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -80,7 +71,6 @@ void enableAcceleration(bool enable, float range, float step) {
     g_step = step;
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void write(int counter, bool clicked) {
 	g_counter += getAcceleratedCounter(counter);
 	g_simulatorClicked = clicked;
@@ -98,13 +88,6 @@ void setButtonState(bool pressed) {
     g_hardwareButtonPressed = pressed;
 }
 #endif
-#endif
-
-#if defined(EEZ_PLATFORM_STM32)
-void write(int counter) {
-	g_counter += getAcceleratedCounter(counter);
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -113,17 +96,12 @@ bool isButtonPressed() {
     return g_hardwareButtonPressed;
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
-    return g_encoderSwitch.isPressed();
-#endif
-
 #if defined(EEZ_PLATFORM_SIMULATOR)
     return eez::platform::simulator::isMiddleButtonPressed();
 #endif
 }
 
 static bool isButtonClicked() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     bool clicked = g_simulatorClicked;
     g_simulatorClicked = false;
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -131,11 +109,7 @@ static bool isButtonClicked() {
     g_hardwareClicked = false;
 #endif
     return clicked;
-#endif
 
-#if defined(EEZ_PLATFORM_STM32)
-    return g_encoderSwitch.isClicked();
-#endif
 }
 
 static int getCounter() {

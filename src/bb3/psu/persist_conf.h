@@ -303,8 +303,6 @@ void setDateTimeFormat(unsigned dstRule);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
 
-void setSkipDateTimeSetup(unsigned skipDateTimeSetup);
-void setSkipEthernetSetup(unsigned skipEthernetSetup);
 
 void setUserSwitchAction(UserSwitchAction userSwitchAction);
 

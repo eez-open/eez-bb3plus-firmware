@@ -25,17 +25,11 @@
 #include <thread>
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
-#endif
-
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-#include <usbd_msc_bot.h>
-#endif
 
 #include <eez/core/os.h>
 
@@ -76,24 +70,6 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-
-#include <usbd_msc_bot.h>
-
-USBD_HandleTypeDef *g_pdev;
-
-extern "C" void Call_USBD_MSC_DataIn_InLowPriorityThread(USBD_HandleTypeDef *pdev, uint8_t epnum) {
-    g_pdev = pdev;
-    eez::sendMessageToLowPriorityThread(eez::THREAD_MESSAGE_USBD_MSC_DATAIN, epnum);
-}
-
-extern "C" void Call_MSC_BOT_DataOut_InLowPriorityThread(USBD_HandleTypeDef *pdev, uint8_t epnum) {
-    g_pdev = pdev;
-    eez::sendMessageToLowPriorityThread(eez::THREAD_MESSAGE_USBD_MSC_DATAOUT, epnum);
-}
-
-#endif
-
 namespace eez {
 
 #define CONF_SCREENSHOT_TIMEOUT_MS 2000
@@ -104,13 +80,7 @@ void highPriorityThreadMainLoop(void *);
 
 EEZ_THREAD_DECLARE(highPriority, AboveNormal, 4 * 1024);
 
-#if defined(EEZ_PLATFORM_STM32)
-#define HIGH_PRIORITY_QUEUE_SIZE 50
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #define HIGH_PRIORITY_QUEUE_SIZE 100
-#endif
 
 EEZ_MESSAGE_QUEUE_DECLARE(highPriority, {
 	HighPriorityThreadMessage type;
@@ -161,7 +131,6 @@ void startHighPriorityThread() {
 
 void highPriorityThreadOneIter();
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 // Set only in the thread which handles PSU messages inside sendMessageToPsu,
 // so only that thread is treated as PSU thread.
 thread_local bool g_isForcedPsuThreadMessageHandling = false;
@@ -198,10 +167,6 @@ void wakeUpPsuThread() {
     }
     g_psuThreadWakeUpCondition.notify_one();
 }
-#else
-void wakeUpPsuThread() {
-}
-#endif
 
 void highPriorityThreadMainLoop(void *) {
 #ifdef __EMSCRIPTEN__
@@ -209,7 +174,6 @@ void highPriorityThreadMainLoop(void *) {
 #else
     g_highPriorityTaskHandle = osThreadGetId();
 
-#if defined(EEZ_PLATFORM_CM5_RASPI) || defined(EEZ_PLATFORM_SIMULATOR)
     while (1) {
         while (g_psuThreadMutexWaiters.load() > 0) {
             std::this_thread::yield();
@@ -219,58 +183,30 @@ void highPriorityThreadMainLoop(void *) {
 
         waitForPsuThreadWakeUp();
     }
-#else
-    while (1) {
-        highPriorityThreadOneIter();
-    }
-#endif
 #endif
 }
 
 void highPriorityThreadOneIter() {
-#if defined(EEZ_PLATFORM_STM32)
-    static uint32_t g_lastTickCountMs;
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
-#endif
 
     highPriorityMessageQueueObject obj;
-#if defined(EEZ_PLATFORM_STM32)
-	if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 1)) {
-#else
     if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 0)) {
-#endif
         psu::onThreadMessage(obj.type, obj.param);
 
-#if defined(EEZ_PLATFORM_STM32)
-        uint32_t diffMs = millis() - g_lastTickCountMs;
-        if (diffMs == 0) {
-            return;
-        }
-#endif
 	}
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (g_isForcedPsuThreadMessageHandling) {
         return;
     }
-#endif
-
-#if defined(EEZ_PLATFORM_STM32)
-    g_lastTickCountMs = millis();
-#endif
 
     psu::tick();
 }
 
 bool isPsuThread() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     if (g_isForcedPsuThreadMessageHandling) {
         return true;
     }
-#endif
     return !g_isBooted || osThreadGetId() == g_highPriorityTaskHandle;
 }
 
@@ -284,8 +220,7 @@ void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messagePar
     obj.param = messageParam;
 	EEZ_MESSAGE_QUEUE_PUT(highPriority, obj, timeoutMillisec);
 
-#if defined(EEZ_PLATFORM_SIMULATOR) | defined(EEZ_PLATFORM_CM5_RASPI)
-    // In simulator, force handling of PSU/High priority thread messages immediately - in STM32 this will be done automatically by the FreeRTOS.
+    // force handling of PSU/High priority thread messages immediately
     ++g_psuThreadMutexWaiters;
     std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
     --g_psuThreadMutexWaiters;
@@ -294,7 +229,6 @@ void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messagePar
     g_isForcedPsuThreadMessageHandling = true;
     highPriorityThreadOneIter();
     g_isForcedPsuThreadMessageHandling = wasForcedPsuThreadMessageHandling;
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -374,11 +308,6 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_SHUTDOWN) {
                 g_shutingDown = true;
             }
-#if defined(EEZ_PLATFORM_STM32)
-			else if (type == THREAD_MESSAGE_SD_DETECT_IRQ) {
-				sd_card::onSdDetectInterruptHandler();
-			}
-#endif
             else if (type == THREAD_MESSAGE_DLOG_STATE_TRANSITION) {
                 dlog_record::stateTransition(param);
             } else if (type == THREAD_MESSAGE_DLOG_SHOW_FILE) {
@@ -462,8 +391,6 @@ void lowPriorityThreadOneIter() {
                             }
                         }
                     }
-
-                    sd_card::reinitialize();
                 }
 
                 // timeout
@@ -475,8 +402,6 @@ void lowPriorityThreadOneIter() {
                 file_manager::uploadFile();
             } else if (type == THREAD_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE) {
                 file_manager::openImageFile();
-            } else if (type == THREAD_MESSAGE_FILE_MANAGER_OPEN_BIT_FILE) {
-                file_manager::openBitFile();
             } else if (type == THREAD_MESSAGE_FILE_MANAGER_DELETE_FILE) {
                 file_manager::deleteFile();
             } else if (type == THREAD_MESSAGE_FILE_MANAGER_RENAME_FILE) {
@@ -511,13 +436,6 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_SELECT_USB_DEVICE_CLASS) {
                 usb::selectUsbDeviceClass(param);
             } 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-            else if (type == THREAD_MESSAGE_USBD_MSC_DATAIN) {
-                MSC_BOT_DataIn(g_pdev, param);
-            } else if (type == THREAD_MESSAGE_USBD_MSC_DATAOUT) {
-                MSC_BOT_DataOut(g_pdev, param);
-            }
-#endif 
             else if (type == THREAD_MESSAGE_GENERATE_ERROR) {
                 generateError(param);
             } else if (type == THREAD_MESSAGE_LOAD_CUSTOM_LOGO) {
@@ -568,13 +486,9 @@ void lowPriorityThreadOneIter() {
         mcu::battery::tick();
     }
 
-    sd_card::tick();
-
     eez::psu::dlog_record::fileWrite();
 
     eez::hmi::tick();
-
-    usb::tick();
 
     uart::tick();
 

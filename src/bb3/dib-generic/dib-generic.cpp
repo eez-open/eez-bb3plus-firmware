@@ -54,9 +54,7 @@
 #include "dib-funcgen-scpi.h"
 #include "dib-scpi-client.h"
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <main.h>
-#elif defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/gpio.h>
@@ -64,10 +62,8 @@
 #include <unistd.h>
 #endif
 
-#if !defined(EEZ_PLATFORM_STM32)
 #include <chrono>
 #include <thread>
-#endif
 
 namespace eez {
 
@@ -122,9 +118,6 @@ void GenericModule::boot() {
         bridge = &g_dibBridgeSPI;
         bridgeName = "SPI";
     }
-#else
-    bridge = &g_dibBridgeSPI;
-    bridgeName = "SPI";
 #endif
     void *bridgeContext = bridge->init(slotIndex, moduleType);
     comm.init(this, bridge, bridgeContext);
@@ -1944,9 +1937,7 @@ static bool g_dibSyncSlots[NUM_SLOTS];
 static uint32_t g_dibSyncStateTime;
 
 static void setDibSyncPulse(bool value) {
-#if defined(EEZ_PLATFORM_STM32)
-    HAL_GPIO_WritePin(DIB_SYNC_GPIO_Port, DIB_SYNC_Pin, value ? GPIO_PIN_SET : GPIO_PIN_RESET);
-#elif defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(value);
     if (!value) {
         printf("%d: -------------\n", dibSyncCnt);
@@ -1975,9 +1966,7 @@ void sendDibSync(bool *sendDibSyncToSlots) {
             }
         }
         tick();
-#if !defined(EEZ_PLATFORM_STM32)
         std::this_thread::yield();
-#endif
     }
 
     // Fields queued before SYNC pulse must be processed by the modules before
@@ -2138,9 +2127,7 @@ bool waitDibSync(const bool *slots, uint32_t timeoutMs) {
         if (millis() - startTime >= timeoutMs) {
             return false;
         }
-#if !defined(EEZ_PLATFORM_STM32)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
-#endif
     }
 }
 

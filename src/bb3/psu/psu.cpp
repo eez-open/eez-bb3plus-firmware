@@ -21,10 +21,6 @@
 #include <assert.h>
 #include <stdio.h>
 
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-#include <tim.h>
-#endif
-
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/debug_log.h>
@@ -43,7 +39,6 @@
 #include <bb3/psu/ethernet_scpi.h>
 #include <bb3/psu/ntp.h>
 #endif
-#include <bb3/psu/board.h>
 #include <bb3/psu/datetime.h>
 #include <bb3/psu/persist_conf.h>
 #include <bb3/psu/rtc.h>
@@ -56,7 +51,6 @@
 #include <bb3/psu/io_pins.h>
 #include <bb3/psu/list_program.h>
 #include <bb3/function_generator.h>
-#include <bb3/sysmcu.h>
 #include <bb3/persist_conf_file.h>
 #include <bb3/psu/trigger.h>
 #include <bb3/psu/ontime.h>
@@ -72,8 +66,6 @@
 #include <bb3/mcu/battery.h>
 #include <eez/core/eeprom.h>
 
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 // for home directory (see getConfFilePath)
 #ifdef _WIN32
@@ -93,13 +85,10 @@
 // for load_dib_modules
 #include <bb3/dib-generic/dib-generic.h>
 
-#endif
-
 #include <bb3/dib-generic/dib-generic.h>
 
 #include <bb3/gui/document.h>
 
-#include <bb3/platform/stm32/CM5-H7.h>
 
 namespace eez {
 
@@ -111,8 +100,6 @@ using namespace scpi;
 TestResult g_masterTestResult;
 uint8_t g_numMasterErrors;
 char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
 char *getConfFilePath(const char *file_name) {
     static char file_path[1024];
@@ -162,8 +149,6 @@ char *getConfFilePath(const char *file_name) {
 
     return file_path;
 }
-
-#endif
 
 void generateError(int16_t error) {
     eez::scpi::generateError(error);
@@ -231,10 +216,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         profile::recallStateFromPsuThread();
     } else if (type == PSU_MESSAGE_SLOT_SET_ENABLED) {
         channel_dispatcher::setEnabled((param >> 8) & 0xFF, param & 0xFF ? true : false);
-    } else if (type == PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST) {
-#ifdef EEZ_PLATFORM_STM32
-        test_sysmcu_bootloader();
-#endif
     }
 }
 
@@ -405,8 +386,6 @@ bool powerUp() {
 
     WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
 
-    // turn power on
-    board::powerUp();
     g_powerIsUp = true;
 
     WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
@@ -451,8 +430,6 @@ void powerDownOnlyPowerChannels() {
 
     powerDownChannels(true);
 
-    board::powerDown();
-
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE && channel_dispatcher::getNumPowerChannels(slotIndex) > 0) {
             ontime::g_moduleCounters[slotIndex].stop();
@@ -478,13 +455,6 @@ void powerDown() {
     dlog_record::abort();
 
     powerDownChannels();
-
-#if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
-    HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);
-    HAL_NVIC_DisableIRQ(EXTI15_10_IRQn);
-#endif
-
-    board::powerDown();
 
     g_powerIsUp = false;
 
@@ -596,24 +566,6 @@ void tick3() {
 
 void tick4() {
     datetime::tick();
-
-#if defined(EEZ_PLATFORM_STM32)
-#if 1
-    // call every 10 ms
-    static int counter = 0;
-    if (++counter == 10) {
-        touch::tick();
-        counter = 0;
-    }
-#else
-    static uint32_t last_tick;
-    uint32_t tick = millis();
-    if (tick - last_tick >= 16) {
-        touch::tick();
-        last_tick = tick;
-    }
-#endif
-#endif
 
     if (g_diagCallback) {
         g_diagCallback();

@@ -46,7 +46,7 @@ extern char g_listFilePath[CH_MAX][MAX_PATH_LENGTH];
 namespace psu {
 namespace list {
 
-static EXTRAM_DATA struct {
+static struct {
     float dwellList[MAX_LIST_LENGTH];
     uint16_t dwellListLength;
 
@@ -440,8 +440,6 @@ bool saveList(
                 }
             }
         }
-
-        sd_card::reinitialize();  
     }
 
     if (err) {

@@ -18,10 +18,6 @@
 
 #pragma once
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <api.h>
-#endif
-
 #define DEBUGGER_TCP_PORT 3333
 
 namespace eez {
@@ -72,7 +68,6 @@ void disconnectClients();
 
 void pushEvent(int16_t eventId, const char *text);
 
-void ntpStateTransition(int transition);
 
 }
 }

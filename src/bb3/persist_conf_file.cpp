@@ -1,7 +1,5 @@
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -124,5 +122,3 @@ void tickPersistConfFile(uint64_t now) {
     memcpy(g_lastPersistConf, persistConf, sizeof(g_lastPersistConf));
     g_lastPersistConfValid = true;
 }
-
-#endif

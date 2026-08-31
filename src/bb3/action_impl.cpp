@@ -62,7 +62,7 @@
 
 #include <bb3/slot_types.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/front_panel.h>
 #endif
 
@@ -739,7 +739,7 @@ void action_select_user_switch_action() {
     }
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_SIMULATOR)
 
 void onSetModuleType(uint16_t moduleType) {
     g_frontPanelAppContext.popPage();

@@ -98,7 +98,7 @@ void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
     }
 
     // 4 KB of YT history per field, from the eez allocator as the other
-    // module buffers (external RAM on STM32)
+    // module buffers
     streams = (FieldStream *)alloc(numStreams * sizeof(FieldStream), 0x6f1d42b9);
     if (!streams) {
         printf("Memory allocation failed in DIB module for field streams\n");

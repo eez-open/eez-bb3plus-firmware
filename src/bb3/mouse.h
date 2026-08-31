@@ -18,10 +18,6 @@
 
 #pragma once
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <usbh_hid.h>
-#endif
-
 #include <eez/core/mouse.h>
 
 namespace eez {
@@ -30,10 +26,6 @@ namespace mouse {
 void onPageChanged();
 
 void onMouseDisconnected();
-
-#if defined(EEZ_PLATFORM_STM32)
-void onMouseEvent(USBH_HandleTypeDef *phost);
-#endif
 
 struct MouseInfo {
     uint8_t dx;

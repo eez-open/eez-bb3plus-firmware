@@ -23,10 +23,6 @@
 #include <assert.h>
 #include <ctype.h> 
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <main.h>
-#endif
-
 #include <eez/core/eeprom.h>
 
 #include <bb3/system.h>
@@ -73,39 +69,20 @@ namespace persist_conf {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-EXTRAM_DATA DeviceConfiguration g_devConf;
+DeviceConfiguration g_devConf;
 const DeviceConfiguration &devConf = g_devConf;
-EXTRAM_DATA DeviceConfiguration g_defaultDevConf;
+DeviceConfiguration g_defaultDevConf;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void getSystemDerivedMacAddress(uint8_t *macAddress) {
-#if defined(EEZ_PLATFORM_STM32)
-    uint32_t idw0 = HAL_GetUIDw0();
-    uint32_t idw1 = HAL_GetUIDw1();
-    uint32_t idw2 = HAL_GetUIDw2();
 
-    uint8_t *pIdw0 = (uint8_t *)&idw0;
-    uint8_t *pIdw1 = (uint8_t *)&idw1;
-    uint8_t *pIdw2 = (uint8_t *)&idw2;
-
-
-    macAddress[0] = pIdw0[0] ^ pIdw1[0] ^ pIdw2[3] ^ pIdw2[0];
-    macAddress[1] = pIdw0[1] ^ pIdw1[3] ^ pIdw2[2] ^ pIdw2[1];
-    macAddress[2] = pIdw0[2] ^ pIdw1[1] ^ pIdw2[1] ^ pIdw0[2];
-    macAddress[3] = pIdw0[3] ^ pIdw1[2] ^ pIdw2[0] ^ pIdw0[3];
-    macAddress[4] = pIdw0[0] ^ pIdw1[2] ^ pIdw2[3] ^ pIdw1[3];
-    macAddress[5] = pIdw0[1] ^ pIdw1[1] ^ pIdw2[2] ^ pIdw1[0];
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || EEZ_PLATFORM_CM5_RASPI
     macAddress[0] = 0;
     macAddress[1] = 0;
     macAddress[2] = 0;
     macAddress[3] = 0;
     macAddress[4] = 0;
     macAddress[5] = 0;
-#endif
 
     macAddress[0] |= 0x02; // Locally administered
     macAddress[0] &= 0xFE; // Unicast
@@ -139,11 +116,7 @@ void initDefaultDevConf() {
     // block 4
     g_defaultDevConf.usbMode = USB_MODE_DEVICE;
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     g_defaultDevConf.ethernetEnabled = 1;
-#else
-    g_defaultDevConf.ethernetEnabled = 0;
-#endif
     g_defaultDevConf.ethernetDhcpEnabled = 1;
 
     g_defaultDevConf.encoderConfirmationMode = 0;
@@ -910,14 +883,6 @@ void setDateTimeFormat(unsigned dateTimeFormat) {
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex) {
     g_devConf.selectedThemeIndex = selectedThemeIndex;
-}
-
-void setSkipDateTimeSetup(unsigned skipDateTimeSetup) {
-    g_devConf.skipDateTimeSetup = skipDateTimeSetup;
-}
-
-void setSkipEthernetSetup(unsigned skipEthernetSetup) {
-    g_devConf.skipEthernetSetup = skipEthernetSetup;
 }
 
 void setUserSwitchAction(UserSwitchAction userSwitchAction) {

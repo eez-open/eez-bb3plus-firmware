@@ -20,8 +20,6 @@
 
 #include "dib-bridge-local.h"
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-
 #include <string.h>
 #include <stdio.h>
 
@@ -336,5 +334,3 @@ DibBridge g_dibBridgeLocal = {
     nullptr,
     dib_bridge_local_dib_sync_pulse
 };
-
-#endif

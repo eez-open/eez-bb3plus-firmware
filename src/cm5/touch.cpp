@@ -6,13 +6,12 @@
 
 #include <eez/core/os.h>
 
-#include "../platform/stm32/CM5-H7.h"
-#include "../platform/stm32/touch-gslX680_311_5_F.h"
+#include <bb3/mcu/touch.h>
+
+#include "touch-gslX680_311_5_F.h"
 
 #include "i2c.h"
 #include "ioexp.h"
-
-extern void add_touch_point();
 
 namespace eez {
 namespace gui {

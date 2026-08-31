@@ -1,4 +1,4 @@
-/* / stm32
+/*
  * EEZ Modular Firmware
  * Copyright (C) 2015-present, Envox d.o.o.
  *
@@ -18,14 +18,8 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include "usbd_cdc_if.h"
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #include <stdio.h>
 #include <string.h>
-#endif
 
 #include <bb3/system.h>
 #include <bb3/tasks.h>
@@ -35,40 +29,13 @@
 
 UARTClass Serial;
 
-#if defined(EEZ_PLATFORM_STM32)
-uint8_t *g_buffer;
-uint32_t g_length;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 uint8_t g_serialInputChars[LOW_PRIORITY_THREAD_QUEUE_SIZE + 1];
 int g_serialInputCharPosition = 0;
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(EEZ_PLATFORM_STM32)
-extern "C" void notifySerialLineStateChanged(uint8_t serialLineState) {
-	using namespace eez;
-    sendMessageToLowPriorityThread(SERIAL_LINE_STATE_CHANGED, serialLineState, 0);
-}
-
-extern "C" void notifySerialInput(uint8_t *buffer, uint32_t length) {
-	g_buffer = buffer;
-	g_length = length;
-	using namespace eez;
-	sendMessageToLowPriorityThread(SERIAL_INPUT_AVAILABLE, 0, 0);
-	return;
-}
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
-#if defined(EEZ_PLATFORM_STM32)
-extern USBD_HandleTypeDef hUsbDeviceHS;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void UARTClass::put(int ch) {
     g_serialInputChars[g_serialInputCharPosition] = ch;
     
@@ -77,35 +44,16 @@ void UARTClass::put(int ch) {
     
     g_serialInputCharPosition = (g_serialInputCharPosition + 1) % (LOW_PRIORITY_THREAD_QUEUE_SIZE + 1);
 }
-#endif
 
 void UARTClass::getInputBuffer(int bufferPosition, uint8_t **buffer, uint32_t *length) {
-#if defined(EEZ_PLATFORM_STM32)
-    *buffer = g_buffer;
-    *length = g_length;
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     *buffer = &g_serialInputChars[bufferPosition];
     *length = 1;
-#endif
-}
-
-void UARTClass::releaseInputBuffer() {
-#if defined(EEZ_PLATFORM_STM32)
-	USBD_CDC_ReceivePacket(&hUsbDeviceHS);
-#endif
 }
 
 int UARTClass::write(const char *buffer, int size) {
-#if defined(EEZ_PLATFORM_STM32)
-    CDC_Transmit_HS((uint8_t *)buffer, (uint16_t)size);
-    return size;
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return fwrite(buffer, 1, size, stdout);
-#endif
 }
 
 int UARTClass::print(const char *data) {
@@ -113,63 +61,26 @@ int UARTClass::print(const char *data) {
 }
 
 int UARTClass::println(const char *data) {
-#if defined(EEZ_PLATFORM_STM32)    
-    char buffer[1024];
-    int size = snprintf(buffer, sizeof(buffer), "%s\n", data);
-    return write(buffer, size);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%s\n", data);
-#endif
 }
 
 int UARTClass::print(int value) {
-#if defined(EEZ_PLATFORM_STM32)    
-    char buffer[1024];
-    int size = snprintf(buffer, sizeof(buffer), "%d", value);
-    return write(buffer, size);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%d", value);
-#endif
 }
 
 int UARTClass::println(int value) {
-#if defined(EEZ_PLATFORM_STM32)    
-    char buffer[1024];
-    int size = snprintf(buffer, sizeof(buffer), "%d\n", value);
-    return write(buffer, size);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%d\n", value);
-#endif
 }
 
 int UARTClass::print(float value, int numDigits) {
-#if defined(EEZ_PLATFORM_STM32)    
-    // TODO numDigits
-    char buffer[1024];
-    int size = snprintf(buffer, sizeof(buffer), "%f", value);
-    return write(buffer, size);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%f", value);
-#endif
 }
 
 int UARTClass::println(float value, int numDigits) {
-#if defined(EEZ_PLATFORM_STM32)    
-    // TODO numDigits
-    char buffer[1024];
-    int size = snprintf(buffer, sizeof(buffer), "%f\n", value);
-    return write(buffer, size);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return printf("%f\n", value);
-#endif
 }

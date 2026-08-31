@@ -20,21 +20,6 @@
 
 #include <stdint.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-static const uint32_t DISPLAY_WIDTH = 800;
-static const uint32_t DISPLAY_HEIGHT = 480;
-
-// RGB888
-#define DISPLAY_BPP 16
-
-#define CONF_MEMORY_BEGIN (0x90000000 + 4 * 1024*1024) // 4 MB is for the EXTRAM variables
-#define CONF_MEMORY_SIZE ((32 - 4) * 1024 * 1024)
-#define EEZ_PLATFORM_STM32H7R7xx
-
-#define CONF_MAX_DECOMPRESSED_ASSETS_SIZE 8 * 1024 * 1024
-
-#endif
-
 #if defined(EEZ_PLATFORM_SIMULATOR)
 static const uint32_t DISPLAY_WIDTH = 1840;
 static const uint32_t DISPLAY_HEIGHT = 862;
@@ -130,12 +115,7 @@ static const char *ICON = "eez.png";
 
 #define UTF8_SUPPORT 1
 
-#if defined(EEZ_PLATFORM_STM32)
-static const uint32_t GUI_STATE_BUFFER_SIZE = 64 * 1024;
-#endif
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
-#endif
 
 #define OPTION_KEYPAD 1
 
@@ -167,29 +147,13 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define OPTION_EXT_RTC 1
 #define OPTION_ENCODER 1
 #define OPTION_EXT_EEPROM 1
-#define OPTION_SDRAM 1
-#ifdef EEZ_PLATFORM_STM32
-#define OPTION_ETHERNET 0
-#else
 #define OPTION_ETHERNET 1
-#endif
 #define EEZ_BP3C_REVISION_R3B1 1
 
 #define OPTION_SD_CARD 1
 
-#if EEZ_PLATFORM_STM32
-#define EEPROM_I2C_HANDLE hi2c2
-#define EXTRAM_DATA __attribute__((section(".extram_data")))
-#else
-#define EXTRAM_DATA
-#endif
-
 // #define GUI_CALC_FPS
 // #define NUM_FPS_VALUES 100
 #define EEZ_STYLE_ID_FPS_GRAPH 52
-
-#if EEZ_PLATFORM_STM32
-#define EEZ_NEMA_GFX
-#endif
 
 #define MIN_TOUCH_DETECTION_SIZE 60

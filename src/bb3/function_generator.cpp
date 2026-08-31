@@ -23,10 +23,6 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <main.h>
-#endif
-
 #include <bb3/function_generator.h>
 
 #include <bb3/index.h>

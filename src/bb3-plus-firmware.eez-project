@@ -33,7 +33,7 @@
       "configurations": [
         {
           "objID": "e983be1c-ebd7-890f-b662-bbce244c3ec2",
-          "name": "stm32",
+          "name": "cm5",
           "description": "Modular PSU",
           "properties": "{\n  \"connection\": {\n    \"ethernet\": {\n      \"port\": 5025\n    },\n    \"serial\": {\n      \"baudRates\": [9600, 19200, 38400, 57600, 74880, 115200, 230400, 250000],\n      \"defaultBaudRate\": 115200\n    }\n  },\n  \"channels\": [\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    },\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    }\n  ],\n  \"lists\": {\n    \"maxPoints\": 256,\n    \"minDwell\": 0.0001,\n    \"maxDwell\": 65535,\n    \"dwellDigits\": 4,\n    \"voltageDigits\": 3,\n    \"currentDigits\": 3\n  },\n  \"fileDownload\": {\n    \"shortFileName\": false,\n    \"startCommand\": \"MMEM:DOWN:FNAMe <file>\",\n    \"fileSizeCommand\": \"MMEM:DOWN:SIZE <filesize>\",\n    \"sendChunkCommand\": \"MMEM:DOWN:DATA <chunk>\",\n    \"finishCommand\": \"MMEM:DOWN:FNAMe \\\"\\\"\",\n    \"abortCommand\": \"MMEM:DOWN:ABORt\",\n    \"chunkSize\": 4096,\n    \"favoriteDestinationPaths\": [\n        { \"path\": \"/\"},\n        { \"ext\": \".list\", \"path\": \"/Lists\"},\n        { \"ext\": \".profile\", \"path\": \"/Profiles\" },\n        { \"ext\": \"py\", \"path\": \"/Scripts\" },\n        { \"ext\": \"res\", \"path\": \"/Scripts\" },\n        { \"ext\": \"app\", \"path\": \"/Scripts\" },\n        { \"ext\": \"hex\", \"path\": \"/Updates\" },\n        { \"ext\": \"dlog\", \"path\": \"/Recordings\" }\n   ]\n  }\n}"
         },
@@ -48,17 +48,17 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "gui/document.h",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ENUM stm32}\n\n//${eez-studio DATA_FUNCS_DECL stm32}\n\n//${eez-studio DATA_ARRAY_DECL stm32}\n\n//${eez-studio ACTIONS_ENUM stm32}\n\n//${eez-studio ACTIONS_FUNCS_DECL stm32}\n\n//${eez-studio ACTIONS_ARRAY_DECL stm32}\n\n//${eez-studio GUI_FONTS_ENUM stm32}\n\n//${eez-studio GUI_BITMAPS_ENUM stm32}\n\n//${eez-studio GUI_STYLES_ENUM stm32}\n\n//${eez-studio GUI_THEMES_ENUM stm32}\n\n//${eez-studio GUI_COLORS_ENUM stm32}\n\n//${eez-studio GUI_PAGES_ENUM stm32}\n\n//${eez-studio FLOW_STRUCTS stm32}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio FLOW_STRUCTS simulator}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#include <eez/gui/data.h>\n#include <eez/gui/widget.h>\n\nnamespace eez {\nnamespace gui {\n\n#if defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ENUM cm5}\n\n//${eez-studio DATA_FUNCS_DECL cm5}\n\n//${eez-studio DATA_ARRAY_DECL cm5}\n\n//${eez-studio ACTIONS_ENUM cm5}\n\n//${eez-studio ACTIONS_FUNCS_DECL cm5}\n\n//${eez-studio ACTIONS_ARRAY_DECL cm5}\n\n//${eez-studio GUI_FONTS_ENUM cm5}\n\n//${eez-studio GUI_BITMAPS_ENUM cm5}\n\n//${eez-studio GUI_STYLES_ENUM cm5}\n\n//${eez-studio GUI_THEMES_ENUM cm5}\n\n//${eez-studio GUI_COLORS_ENUM cm5}\n\n//${eez-studio GUI_PAGES_ENUM cm5}\n\n//${eez-studio FLOW_STRUCTS cm5}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED cm5}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ENUM simulator}\n\n//${eez-studio DATA_FUNCS_DECL simulator}\n\n//${eez-studio DATA_ARRAY_DECL simulator}\n\n//${eez-studio ACTIONS_ENUM simulator}\n\n//${eez-studio ACTIONS_FUNCS_DECL simulator}\n\n//${eez-studio ACTIONS_ARRAY_DECL simulator}\n\n//${eez-studio GUI_FONTS_ENUM simulator}\n\n//${eez-studio GUI_BITMAPS_ENUM simulator}\n\n//${eez-studio GUI_STYLES_ENUM simulator}\n\n//${eez-studio GUI_THEMES_ENUM simulator}\n\n//${eez-studio GUI_COLORS_ENUM simulator}\n\n//${eez-studio GUI_PAGES_ENUM simulator}\n\n//${eez-studio FLOW_STRUCTS simulator}\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
           "fileName": "gui/document.cpp",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#include <eez/conf-internal.h>\n\n#if OPTION_DISPLAY\n\n#include <bb3/gui/document.h>\n\n#include <bb3/system.h>\n\nnamespace eez {\nnamespace gui {\n    \n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ARRAY_DEF stm32}\n\n//${eez-studio ACTIONS_ARRAY_DEF stm32}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ARRAY_DEF simulator}\n\n//${eez-studio ACTIONS_ARRAY_DEF simulator}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n\n#endif\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#include <eez/conf-internal.h>\n\n#if OPTION_DISPLAY\n\n#include <bb3/gui/document.h>\n\n#include <bb3/system.h>\n\nnamespace eez {\nnamespace gui {\n    \n#if defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio DATA_ARRAY_DEF cm5}\n\n//${eez-studio ACTIONS_ARRAY_DEF cm5}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED cm5}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio DATA_ARRAY_DEF simulator}\n\n//${eez-studio ACTIONS_ARRAY_DEF simulator}\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED simulator}\n\n#endif\n\n} // namespace gui\n} // namespace eez\n\n#endif\n"
         },
         {
           "objID": "a7d71d8c-804f-2a14-68a3-97c7ebaaad73",
           "fileName": "scpi/commands.h",
-          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio SCPI_COMMANDS_DECL stm32}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio SCPI_COMMANDS_DECL simulator}\n\n#endif\n\n"
+          "template": "/*\n* EEZ Generic Firmware\n* Copyright (C) 2018-present, Envox d.o.o.\n*\n* This program is free software: you can redistribute it and/or modify\n* it under the terms of the GNU General Public License as published by\n* the Free Software Foundation, either version 3 of the License, or\n* (at your option) any later version.\n\n* This program is distributed in the hope that it will be useful,\n* but WITHOUT ANY WARRANTY; without even the implied warranty of\n* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n* GNU General Public License for more details.\n\n* You should have received a copy of the GNU General Public License\n* along with this program.  If not, see http://www.gnu.org/licenses.\n*/\n\n#pragma once\n\n#if defined(EEZ_PLATFORM_CM5_RASPI)\n\n//${eez-studio SCPI_COMMANDS_DECL cm5}\n\n#elif defined(EEZ_PLATFORM_SIMULATOR)\n\n//${eez-studio SCPI_COMMANDS_DECL simulator}\n\n#endif\n\n"
         }
       ],
       "destinationFolder": "bb3",
@@ -354,7 +354,7 @@
         "objID": "1310db69-aec3-5578-1e1b-e5d07a786c40",
         "name": "sys_info_cpu",
         "type": "string",
-        "defaultValue": "\"STM32F7\"",
+        "defaultValue": "\"CM5\"",
         "native": true
       },
       {
@@ -1825,7 +1825,7 @@
         "objID": "15919a57-dfcd-20d5-def7-312e72df1764",
         "name": "master_info_with_fw_ver",
         "type": "string",
-        "defaultValue": "\"STM32F7 R1B5 v1.5\"",
+        "defaultValue": "\"CM5 R1B5 v1.5\"",
         "native": true
       },
       {
@@ -2357,14 +2357,6 @@
       {
         "objID": "aef5635f-078c-4f9d-eb04-ae24a83b54a1",
         "name": "test_touch_canvas",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": true
-      },
-      {
-        "objID": "fda394e1-a655-4517-f557-1aa1d63c26ef",
-        "name": "test_nema_gfx_canvas",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -5445,17 +5437,6 @@
       "userProperties": [],
       "name": "cancel",
       "description": "Cancel action in dialog",
-      "implementationType": "native"
-    },
-    {
-      "objID": "d973e4aa-44bf-283a-6b55-18ddfade4e59",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "later",
-      "description": "Yes action in Yes/No dialog",
       "implementationType": "native"
     },
     {
@@ -13949,153 +13930,6 @@
       "top": 141,
       "width": 566,
       "height": 197,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "4206b44c-0f38-4949-609d-6d289f848cb1",
-      "components": [
-        {
-          "objID": "ff71b17a-2966-4fd1-ebfd-6ee75f5693f1",
-          "type": "Text",
-          "left": 0,
-          "top": 14,
-          "width": 600,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "alert_message",
-          "style": {
-            "objID": "4f21d813-03b8-6046-f479-c60c0ea23547",
-            "useStyle": "yes_no",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "text": "",
-          "focusStyle": {
-            "objID": "ff1dec3c-0003-8dba-0b1f-d6a3f9f20370",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "8db1e6c1-3fdb-4ef1-a7a9-a9fa6547dd84",
-          "type": "Text",
-          "left": 156,
-          "top": 84,
-          "width": 80,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Yes\"",
-          "style": {
-            "objID": "9031a119-716b-fe5b-ac87-03ba3478d775",
-            "useStyle": "yes_no_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "6d62d67c-a6f4-42ef-64fc-fb5dd13dc585",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "yes",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "4a455998-bd90-e1f3-7a3b-ad04cbcf41e9",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "ed2720f5-c418-4287-e228-d206f616130c",
-          "type": "Text",
-          "left": 260,
-          "top": 84,
-          "width": 80,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"No\"",
-          "style": {
-            "objID": "20257a85-32b1-e14b-334b-219153cbef60",
-            "useStyle": "yes_no_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "cf9ade56-b2dd-6286-644c-f865dbc2bd26",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "no",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "185a402e-f6a9-672c-4878-39eca13bf625",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "81ff0a2a-57db-4ddd-d3a5-8bef047c881d",
-          "type": "Text",
-          "left": 355,
-          "top": 84,
-          "width": 106,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Later\"",
-          "style": {
-            "objID": "4a9899a2-5666-76ac-bfdd-4157f8d604a0",
-            "useStyle": "yes_no_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "0fdf1709-4e9e-a371-f889-3e2b682e19d4",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "later",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "463b447d-7fae-f475-aeb0-6172e7794670",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "yes_no_later",
-      "description": "Confirmation message with option Later",
-      "style": "yes_no",
-      "left": 100,
-      "top": 162,
-      "width": 600,
-      "height": 155,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -32870,7 +32704,7 @@
               "type": "Text",
               "left": 20,
               "top": 183,
-              "width": 105,
+              "width": 191,
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
@@ -32902,9 +32736,9 @@
             {
               "objID": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
               "type": "Text",
-              "left": 131,
+              "left": 223,
               "top": 182,
-              "width": 105,
+              "width": 130,
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
@@ -32927,40 +32761,6 @@
               ],
               "focusStyle": {
                 "objID": "9970bb01-daff-4dcc-b2ae-62c1b20e70ff",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "85a9b354-1365-4bb8-daab-5732d713c069",
-              "type": "Text",
-              "left": 248,
-              "top": 182,
-              "width": 105,
-              "height": 70,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"NemaGFX\"",
-              "style": {
-                "objID": "6bb9b0db-bbbe-4dbf-fe3c-3c981c26eaaf",
-                "useStyle": "edit_value_active_S_center",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "6bef40a7-d7a2-442b-89cb-deb7f0c5ae99",
-                  "eventName": "CLICKED",
-                  "handlerType": "flow",
-                  "action": "channel_toggle_output",
-                  "userData": 0
-                }
-              ],
-              "focusStyle": {
-                "objID": "d3d84df1-2fd3-40c6-f49b-98d1d063d959",
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
@@ -33707,17 +33507,6 @@
           "customInputs": [],
           "customOutputs": [],
           "page": "test_agg"
-        },
-        {
-          "objID": "ecc05bd6-c4e3-4079-c54e-d64fecf8dc0b",
-          "type": "ShowPageActionComponent",
-          "left": 595,
-          "top": 517,
-          "width": 96,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "page": "test_nema_gfx"
         }
       ],
       "connectionLines": [
@@ -33733,13 +33522,6 @@
           "source": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
           "output": "CLICKED",
           "target": "519f117b-cdce-44b7-8b9b-76a5f11e18ac",
-          "input": "@seqin"
-        },
-        {
-          "objID": "bfdc16ca-ade9-47a6-b002-0a63784eb706",
-          "source": "85a9b354-1365-4bb8-daab-5732d713c069",
-          "output": "CLICKED",
-          "target": "ecc05bd6-c4e3-4079-c54e-d64fecf8dc0b",
           "input": "@seqin"
         }
       ],
@@ -50696,124 +50478,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "test_agg",
-      "left": 0,
-      "top": 0,
-      "width": 800,
-      "height": 480,
-      "isUsedAsUserWidget": false,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "af8ef996-4350-4f9f-e797-cb5358bc239d",
-      "components": [
-        {
-          "objID": "c83d2e79-4abe-4af2-921c-a43dfa84ae91",
-          "type": "CanvasWidget",
-          "left": 0,
-          "top": 0,
-          "width": 800,
-          "height": 424,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "test_nema_gfx_canvas",
-          "style": {
-            "objID": "2cbe92ce-d6ec-47db-ca9a-6aca185884d7",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": []
-        },
-        {
-          "objID": "a3a84833-767a-4bfd-f8ad-e9bd5d720951",
-          "type": "Container",
-          "left": 0,
-          "top": 424,
-          "width": 800,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "objID": "4ae71946-7970-4c5c-d958-cfa245051d70",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "name": "Status line",
-          "widgets": [
-            {
-              "objID": "ec7148e8-a505-45ca-ba06-62fc3ac2f005",
-              "type": "Text",
-              "left": 0,
-              "top": 0,
-              "width": 68,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"E\"",
-              "style": {
-                "objID": "fc4a3e5a-f7c8-475e-e2e9-cb4b766f9438",
-                "useStyle": "status_icon_enabled",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "89593144-8a59-437c-e984-f95825f3d2f7",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_previous_page",
-                  "userData": 0
-                }
-              ],
-              "focusStyle": {
-                "objID": "ecd61bf2-0e76-481a-f45b-f565b256e61a",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "dfefdeb7-e637-4486-e1b7-854f8e987703",
-              "type": "Text",
-              "left": 68,
-              "top": 0,
-              "width": 732,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Test NemaGFX\"",
-              "style": {
-                "objID": "9ac52f1d-7015-41c2-ff58-e82e7b743ebd",
-                "useStyle": "status_title",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "focusStyle": {
-                "objID": "267b6835-99fa-48a5-b238-b8411226d681",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            }
-          ],
-          "layout": "static"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "test_nema_gfx",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -91957,7 +91621,7 @@
             "name": "SYSTem:DIGital:OUTPut:DATA",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_data",
             "usedIn": [
-              "stm32",
+              "cm5",
               "simulator"
             ],
             "parameters": [
@@ -92005,7 +91669,7 @@
             "name": "SYSTem:DIGital:OUTPut:DATA?",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_data",
             "usedIn": [
-              "stm32",
+              "cm5",
               "simulator"
             ],
             "parameters": [
@@ -96068,21 +95732,21 @@
       "objID": "f5349a55-b115-eab8-f645-04cfc03a6d44",
       "name": "EEZ Bench Box 3",
       "description": "Open source EEZ DIB v1.0 chassis for up to three test and measurements modules",
-      "buildConfiguration": "stm32",
+      "buildConfiguration": "cm5",
       "buildFolder": "build/extensions",
       "image": "images\\bb3_front_panel.png",
       "extensionName": "eez_bb3",
-      "idn": "Envox,EEZ BB3 (STM32)",
-      "idfName": "EEZ BB3 STM32",
-      "idfShortName": "EEZ-BB3-STM32",
+      "idn": "Envox,EEZ BB3 (CM5)",
+      "idfName": "EEZ BB3+ CM5",
+      "idfShortName": "EEZ-BB3-PLUS-CM5",
       "idfFirmwareVersion": "1.8.alpha5",
       "idfGuid": "687b6dee-2093-4c36-afb7-cfc7ea2bf262",
       "idfRevisionNumber": "1.8.alpha5",
       "idfDescription": "EEZ Bench box 3-module T&M chassis",
-      "idfSupportedModels": "EEZ-BB3-STM32",
+      "idfSupportedModels": "EEZ-BB3-PLUS-CM5",
       "idfRevisionComments": "Initial version",
       "idfAuthor": "Envox",
-      "sdlFriendlyName": "EEZ BB3 STM32",
+      "sdlFriendlyName": "EEZ BB3+ CM5",
       "useDashboardProjects": []
     },
     {

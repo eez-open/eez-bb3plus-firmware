@@ -22,13 +22,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#ifdef EEZ_BB3_PLUS_PORTING
-#include <ff_gen_drv.h>
-#include <usbd_def.h>
-#endif
-#endif
-
 #include <eez/conf-internal.h>
 
 #include <bb3/index.h>

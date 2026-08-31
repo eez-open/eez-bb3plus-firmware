@@ -21,23 +21,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#ifdef EEZ_PLATFORM_STM32
-#include "main.h"
-#include "usart.h"
-#endif
-
 namespace eez {
 namespace uart {
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-typedef enum 
-{
-  HAL_OK       = 0x00U,
-  HAL_ERROR    = 0x01U,
-  HAL_BUSY     = 0x02U,
-  HAL_TIMEOUT  = 0x03U
-} HAL_StatusTypeDef;
-#endif
 
 void init();
 void tick();
@@ -48,10 +33,6 @@ void onScpiInputAvailable();
 void refresh();
 void reinit();
 void disable();
-
-// called from flash slave
-HAL_StatusTypeDef transmit(uint8_t *data, uint16_t size, uint32_t timeout);
-HAL_StatusTypeDef receive(uint8_t *data, uint16_t size, uint32_t timeout, uint16_t *nreceived = nullptr);
 
 // called from SCPI
 bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err);

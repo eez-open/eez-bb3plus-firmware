@@ -37,15 +37,6 @@ extern int g_lastError;
 void init();
 bool test();
 
-void tick();
-
-#if defined(EEZ_PLATFORM_STM32)
-void onSdDetectInterrupt();
-void onSdDetectInterruptHandler();
-#endif
-
-void reinitialize();
-
 int getDiskDriveIndexFromPath(const char *filePath);
 
 bool isMounted(const char *filePath, int *err);

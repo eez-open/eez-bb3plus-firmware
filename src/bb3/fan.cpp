@@ -30,10 +30,6 @@
 
 #include <bb3/system.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <i2c.h>
-#endif
-
 #include <bb3/psu/psu.h>
 #include <bb3/psu/gui/psu.h>
 #include <bb3/psu/gui/page_sys_settings.h>

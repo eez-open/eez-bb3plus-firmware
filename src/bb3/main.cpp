@@ -24,8 +24,6 @@ extern "C" void eez_boot(void) {
     eez::boot();
 }
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-
 #include <assert.h>
 #include <stdio.h>
 
@@ -224,7 +222,5 @@ EMSCRIPTEN_BINDINGS(Bindings) {
     emscripten::function("onDebuggerClientConnected", &onDebuggerClientConnected);
     emscripten::function("onDebuggerClientDisconnected", &onDebuggerClientDisconnected);
 };
-
-#endif
 
 #endif

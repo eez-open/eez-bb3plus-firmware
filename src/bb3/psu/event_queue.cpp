@@ -90,7 +90,7 @@ struct QueueEvent {
     // the text of a module event (EVENT_..._MODULE)
     char text[MODULE_EVENT_TEXT_MAX_SIZE];
 };
-static EXTRAM_DATA QueueEvent g_writeQueue[WRITE_QUEUE_MAX_SIZE];
+static QueueEvent g_writeQueue[WRITE_QUEUE_MAX_SIZE];
 static uint8_t g_writeQueueHead = 0;
 static uint8_t g_writeQueueTail = 0;
 static bool g_writeQueueFull;
@@ -118,7 +118,7 @@ struct Event {
     bool isLongMessageText;
     uint32_t logOffset;
 };
-static Event EXTRAM_DATA g_events[EVENTS_BUFFER_SIZE];
+static Event g_events[EVENTS_BUFFER_SIZE];
 static uint32_t g_eventsFromPosition; // position of g_events[0]
 
 static int g_selectedEventIndex = -1;

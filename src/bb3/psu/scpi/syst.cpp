@@ -675,8 +675,6 @@ scpi_result_t scpi_cmd_systemCpuInformationOntimeLastQ(scpi_t *context) {
 scpi_result_t scpi_cmd_systemCpuModelQ(scpi_t *context) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     SCPI_ResultText(context, "Simulator");
-#elif defined(EEZ_PLATFORM_STM32)
-    SCPI_ResultText(context, "STM32F7");
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     SCPI_ResultText(context, "Raspberry Pi CM5");
 #endif
@@ -2007,29 +2005,9 @@ scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *conte
     return SCPI_RES_OK;
 }
 
-#if defined(EEZ_PLATFORM_STM32)
-static scpi_choice_def_t systemMeasureVoltageChoice[] = { 
-    { "RTC", 1 },
-    SCPI_CHOICE_LIST_END 
-};
-#endif
-
-
 scpi_result_t scpi_cmd_systemMeasureScalarVoltageDcQ(scpi_t *context) {
-#if defined(EEZ_PLATFORM_STM32)
-    int32_t choice = 1;
-    if (!SCPI_ParamChoice(context, systemMeasureVoltageChoice, &choice, false)) {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-    }
-
-    // only choice for now is RTC
-    return result_float(context, mcu::battery::g_battery, UNIT_VOLT);
-#else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemDelay(scpi_t *context) {

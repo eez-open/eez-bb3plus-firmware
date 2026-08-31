@@ -135,56 +135,6 @@ void onMouseDisconnected() {
 	g_lastEvent.y = -1;
 }
 
-#if defined(EEZ_PLATFORM_STM32)
-static volatile int16_t g_xMouse = -1;
-static volatile int16_t g_yMouse = -1;
-
-void onMouseEvent(USBH_HandleTypeDef *phost) {
-    HID_MOUSE_Info_TypeDef *info = USBH_HID_GetMouseInfo(phost);
-
-    g_mouseInfo.dx = info->x;
-    g_mouseInfo.dy = info->y;
-
-    if (info->x != 0) {
-        if (g_xMouse == -1) {
-            g_xMouse = getDisplayWidth() / 2;
-        }
-        g_xMouse += (int8_t)info->x;
-        if (g_xMouse < 0) {
-            g_xMouse = 0;
-        }
-        if (g_xMouse >= getDisplayWidth()) {
-            g_xMouse = getDisplayWidth() - 1;
-        }
-    }
-
-    if (info->y != 0) {
-        if (g_yMouse == -1) {
-            g_yMouse = getDisplayHeight() / 2;
-        }
-        g_yMouse += (int8_t)info->y;
-        if (g_yMouse < 0) {
-            g_yMouse = 0;
-        }
-        if (g_yMouse >= getDisplayHeight()) {
-            g_yMouse = getDisplayHeight() - 1;
-        }
-    }
-
-    g_mouseInfo.x = g_xMouse;
-    g_mouseInfo.y = g_yMouse;
-    
-    g_mouseInfo.button1 = info->buttons[0];
-    g_mouseInfo.button2 = info->buttons[1];
-    g_mouseInfo.button3 = info->buttons[2];
-
-    memset(&keyboard::g_keyboardInfo, 0, sizeof(keyboard::KeyboardInfo));
-
-    onMouseEvent();
-}
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 void onMouseEvent(bool mouseButton1IsPressed, int mouseX, int mouseY) {
     g_mouseInfo.x = mouseX;
     g_mouseInfo.y = mouseY;
@@ -194,7 +144,6 @@ void onMouseEvent(bool mouseButton1IsPressed, int mouseX, int mouseY) {
 
     onMouseEvent();
 }
-#endif
 
 bool isMouseEnabled() {
     using namespace eez::usb;

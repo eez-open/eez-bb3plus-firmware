@@ -65,9 +65,9 @@ struct List {
 
 
 static bool g_freeze;
-static EXTRAM_DATA Parameters g_profilesCache[NUM_PROFILE_LOCATIONS];
-static EXTRAM_DATA List g_listsProfile0[CH_MAX];
-static EXTRAM_DATA List g_listsProfile10[CH_MAX];
+static Parameters g_profilesCache[NUM_PROFILE_LOCATIONS];
+static List g_listsProfile0[CH_MAX];
+static List g_listsProfile10[CH_MAX];
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1039,8 +1039,6 @@ static bool saveProfileToFile(const char *filePath, Parameters &profile, List *l
                 }
             }
         }
-
-        sd_card::reinitialize();
     }
 
     if (err) {

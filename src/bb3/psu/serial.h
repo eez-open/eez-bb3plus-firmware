@@ -22,12 +22,9 @@
 
 class UARTClass {
 public:
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     void put(int ch);
-#endif
 
     void getInputBuffer(int bufferPosition, uint8_t **buffer, uint32_t *length);
-    void releaseInputBuffer();
 
     int write(const char *buffer, int size);
     int print(const char *data);

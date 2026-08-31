@@ -70,8 +70,8 @@ static State g_state;
 static uint32_t g_loadingStartTickCount;
 bool g_showLatest = true;
 char g_filePath[MAX_PATH_LENGTH + 1];
-static EXTRAM_DATA Recording g_dlogFile;
-static EXTRAM_DATA Recording g_previousDlogFile;
+static Recording g_dlogFile;
+static Recording g_previousDlogFile;
 static uint32_t g_refreshCounter;
 
 static uint8_t *g_rowDataStart;
@@ -1101,16 +1101,7 @@ bool openFile(const char *filePath, int *err) {
 
 	g_previousDlogFile = g_dlogFile;
 
-#if defined(EEZ_PLATFORM_STM32)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wclass-memaccess"
-#endif
-
 	memset(&g_dlogFile, 0, sizeof(Recording));
-
-#if defined(EEZ_PLATFORM_STM32)
-#pragma GCC diagnostic pop
-#endif
 
 	g_selectedBookmarkIndex = -1;
 	g_bookmarksScrollPosition = 0;
@@ -1283,12 +1274,6 @@ void uploadFile() {
     }
 
     scpi_t *context = nullptr;
-
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
-    if (psu::serial::isConnected()) {
-        context = &psu::serial::g_scpiContext;
-    }
-#endif
 
 #if OPTION_ETHERNET
     if (!context && psu::ethernet::isConnected()) {

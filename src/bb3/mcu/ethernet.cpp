@@ -27,22 +27,7 @@
 #include <stdlib.h>
 #include <memory.h>
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <lwip.h>
-#include <api.h>
-#include <dhcp.h>
-#include <ip_addr.h>
-#include <netif.h>
-#include <ethernetif.h>
-#include <dns.h>
-extern struct netif gnetif;
-extern ip4_addr_t ipaddr;
-ip4_addr_t dns;
-extern ip4_addr_t netmask;
-extern ip4_addr_t gw;
-#endif // EEZ_PLATFORM_STM32
-
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
 #undef INPUT
 #undef OUTPUT
@@ -83,18 +68,12 @@ extern ip4_addr_t gw;
 #include <bb3/psu/persist_conf.h>
 
 #include <bb3/mqtt.h>
-#include <bb3/psu/ntp.h>
 
 using namespace eez::psu::ethernet;
 using namespace eez::scpi;
 
 #include <eez/gui/thread.h>
 using namespace eez::gui;
-
-#define CONF_CONNECT_TIMEOUT 30000
-#define ACCEPT_CLIENT_TIMEOUT 1000
-
-#define STALE_CONNECTION_TIMEOUT 10000
 
 namespace eez {
 namespace mcu {
@@ -104,22 +83,14 @@ static void mainLoop(void *);
 
 EEZ_THREAD_DECLARE(ethernet, Normal, 2048);
 
-#if defined(EEZ_PLATFORM_STM32)
-#define ETHERNET_MESSAGE_QUEUE_SIZE 20
-#endif
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 #define ETHERNET_MESSAGE_QUEUE_SIZE 100
-#endif
 
 EEZ_MESSAGE_QUEUE_DECLARE(ethernet, {
 	uint8_t type;
-	union {
-		struct {
-			int16_t eventId;
-			char text[psu::event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
-		} pushEvent;
-		int transition;
-	};
+	struct {
+		int16_t eventId;
+		char text[psu::event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+	} pushEvent;
 });
 
 void initMessageQueue() {
@@ -136,343 +107,14 @@ enum {
     QUEUE_MESSAGE_DESTROY_TCP_SERVER,
 	QUEUE_MESSAGE_ACCEPT_SCPI_CLIENT,
     QUEUE_MESSAGE_ACCEPT_DEBUGGER_CLIENT,
-    QUEUE_MESSAGE_PUSH_EVENT,
-    QUEUE_MESSAGE_NTP_STATE_TRANSITION
+    QUEUE_MESSAGE_PUSH_EVENT
 };
 
-#if defined(EEZ_PLATFORM_STM32)
-
-enum ConnectionState {
-    CONNECTION_STATE_INITIALIZED,
-    CONNECTION_STATE_CONNECTED,
-    CONNECTION_STATE_CONNECTING,
-    CONNECTION_STATE_CONNECT_ERROR,
-    CONNECTION_STATE_BEGIN_SERVER,
-    CONNECTION_STATE_CLIENT_AVAILABLE,
-    CONNECTION_STATE_DATA_AVAILABLE
-};
-
-static ConnectionState g_connectionState = CONNECTION_STATE_INITIALIZED;
-static uint16_t g_scpiPort;
-
-struct netconn *g_scpiListenConnection;
-struct netconn *g_scpiClientConnection;
-static netbuf *g_scpiInbuf;
-static bool g_acceptScpiClientIsDone;
-
-struct netconn *g_debuggerListenConnection;
-struct netconn *g_debuggerClientConnection;
-static netbuf *g_debuggerInbuf;
-static bool g_acceptDebuggerClientIsDone;
-
-static bool g_checkLinkWhileIdle = false;
-
-static uint32_t g_scpiClientConnectionLastActivity;
-static uint32_t g_numRefusedIncomingConnections;
-
-static void netconnCallback(struct netconn *conn, enum netconn_evt evt, u16_t len) {
-	switch (evt) {
-	case NETCONN_EVT_RCVPLUS:
-		if (conn == g_scpiListenConnection) {
-            g_acceptScpiClientIsDone = false;
-
-            ethernetMessageQueueObject obj;
-            obj.type = QUEUE_MESSAGE_ACCEPT_SCPI_CLIENT;
-            EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
-
-			for (int i = 0; i < ACCEPT_CLIENT_TIMEOUT; i++) {
-                if (g_acceptScpiClientIsDone) {
-                    break;
-                }
-                osDelay(1);
-            }
-		} else if (conn == g_scpiClientConnection) {
-			g_scpiClientConnectionLastActivity = millis();
-			sendMessageToLowPriorityThread(ETHERNET_INPUT_AVAILABLE);
-		} else if (conn == g_debuggerListenConnection) {
-            g_acceptDebuggerClientIsDone = false;
-
-            ethernetMessageQueueObject obj;
-            obj.type = QUEUE_MESSAGE_ACCEPT_DEBUGGER_CLIENT;
-            EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
-
-            for (int i = 0; i < ACCEPT_CLIENT_TIMEOUT; i++) {
-                if (g_acceptDebuggerClientIsDone) {
-                    break;
-                }
-                osDelay(1);
-            }
-		} else if (conn == g_debuggerClientConnection) {
-			sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_INPUT_AVAILABLE);
-		}
-		break;
-
-	case NETCONN_EVT_RCVMINUS:
-		osDelay(0);
-		break;
-
-	case NETCONN_EVT_SENDPLUS:
-		osDelay(0);
-		break;
-
-	case NETCONN_EVT_SENDMINUS:
-		osDelay(0);
-		break;
-
-	case NETCONN_EVT_ERROR:
-        // DebugLog(debug_log::LEVEL_BASIC, "ethernet", "NETCONN_EVT_ERROR");
-		osDelay(0);
-		break;
-	}
-}
-
-static void dhcpStart() {
-    uint32_t connectStart = millis();
-
-    if (psu::persist_conf::isEthernetDhcpEnabled()) {
-        // Start DHCP negotiation for a network interface (IPv4)
-        dhcp_start(&gnetif);
-        while(!dhcp_supplied_address(&gnetif)) {
-            if ((millis() - connectStart) >= CONF_CONNECT_TIMEOUT) {
-                g_connectionState = CONNECTION_STATE_CONNECT_ERROR;
-                sendMessageToLowPriorityThread(ETHERNET_CONNECTED);
-                return;
-            }
-            osDelay(10);
-        }
-    } else {
-        dns_setserver(0, &dns);
-    }
-
-    g_connectionState = CONNECTION_STATE_CONNECTED;
-    sendMessageToLowPriorityThread(ETHERNET_CONNECTED, 1);
-    return;
-}
-
-void destroyScpiTcpServer() {
-    if (g_scpiListenConnection) {
-        auto tmp = g_scpiListenConnection;
-        g_scpiListenConnection = nullptr;
-        netconn_close(tmp);
-        //netconn_shutdown(tmp, true, true);
-        netconn_delete(tmp);
-    }
-}
-
-void destroyDebuggerTcpServer() {
-    if (g_debuggerListenConnection) {
-        auto tmp = g_debuggerListenConnection;
-        g_debuggerListenConnection = nullptr;
-        netconn_close(tmp);
-        //netconn_shutdown(tmp, true, true);
-        netconn_delete(tmp);
-    }
-}
-
-void destroyTcpServer() {
-    destroyScpiTcpServer();
-    destroyDebuggerTcpServer();
-}
-
-static void onEvent(uint8_t eventType) {
-	switch (eventType) {
-	case QUEUE_MESSAGE_CONNECT:
-		{
-            g_checkLinkWhileIdle = true;
-
-            // MX_LWIP_Init();
-
-            // Initilialize the LwIP stack with RTOS
-            tcpip_init(NULL, NULL);
-
-            if (psu::persist_conf::isEthernetDhcpEnabled()) {            
-                ipaddr.addr = 0;
-                dns.addr = 0;
-                netmask.addr = 0;
-                gw.addr = 0;
-            } else {
-            	ipaddr.addr = psu::persist_conf::devConf.ethernetIpAddress;
-                dns.addr = psu::persist_conf::devConf.ethernetDns;
-            	netmask.addr = psu::persist_conf::devConf.ethernetSubnetMask;
-            	gw.addr = psu::persist_conf::devConf.ethernetGateway;
-            }
-
-            // add the network interface (IPv4/IPv6) with RTOS
-            netif_add(&gnetif, &ipaddr, &netmask, &gw, NULL, &ethernetif_init, &tcpip_input);
-
-#if 0
-			netif_set_hostname(&gnetif, psu::persist_conf::devConf.ethernetHostName);
-#endif
-
-            // Registers the default network interface
-            netif_set_default(&gnetif);
-
-            if (netif_is_link_up(&gnetif)) {
-                // When the netif is fully configured this function must be called
-                netif_set_up(&gnetif);
-                dhcpStart();
-            } else {
-                // When the netif link is down this function must be called
-                netif_set_down(&gnetif);
-                g_connectionState = CONNECTION_STATE_CONNECT_ERROR;
-                sendMessageToLowPriorityThread(ETHERNET_CONNECTED);
-            }
-
-		}
-		break;
-
-	case QUEUE_MESSAGE_CREATE_TCP_SERVER:
-	    if (g_scpiClientConnection) {
-	        auto tmp = g_scpiClientConnection;
-		    g_scpiClientConnection = nullptr;
-		    netconn_delete(tmp);
-		    sendMessageToLowPriorityThread(ETHERNET_CLIENT_DISCONNECTED);
-	    }
-
-	    if (g_debuggerClientConnection) {
-	        auto tmp = g_debuggerClientConnection;
-		    g_debuggerClientConnection = nullptr;
-		    netconn_delete(tmp);
-            sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_DISCONNECTED);
-	    }
-
-	    if (g_scpiListenConnection) {
-			break;
-		}
-
-        // create SCPI server
-		g_scpiListenConnection = netconn_new_with_callback(NETCONN_TCP, netconnCallback);
-		if (g_scpiListenConnection == nullptr) {
-			break;
-		}
-
-		if (netconn_bind(g_scpiListenConnection, nullptr, g_scpiPort) != ERR_OK) {
-		    destroyTcpServer();
-			break;
-		}
-
-		netconn_listen(g_scpiListenConnection);
-
-        // create debugger server
-		g_debuggerListenConnection = netconn_new_with_callback(NETCONN_TCP, netconnCallback);
-		if (g_debuggerListenConnection != nullptr) {
-            if (netconn_bind(g_debuggerListenConnection, nullptr, DEBUGGER_TCP_PORT) == ERR_OK) {
-		        netconn_listen(g_debuggerListenConnection);
-            } else {
-                destroyDebuggerTcpServer();
-            }
-        }
-
-		break;
-
-    case QUEUE_MESSAGE_DESTROY_TCP_SERVER:
-        destroyTcpServer();
-        break;
-
-	case QUEUE_MESSAGE_ACCEPT_SCPI_CLIENT:
-		{
-			struct netconn *newConnection;
-			if (netconn_accept(g_scpiListenConnection, &newConnection) == ERR_OK) {
-                netconn *existingConnection = nullptr;
-                if (g_scpiClientConnection) {
-                    auto stale = (millis() - g_scpiClientConnectionLastActivity) > STALE_CONNECTION_TIMEOUT;
-                    if (stale || g_numRefusedIncomingConnections >= 2) {
-                        existingConnection = g_scpiClientConnection;
-                        g_scpiClientConnection = nullptr;
-                        sendMessageToLowPriorityThread(ETHERNET_CLIENT_DISCONNECTED);
-                    } else {
-                        g_numRefusedIncomingConnections++;
-                    }
-                }
-				
-				if (g_scpiClientConnection) {
-					// there is a client already connected, close this connection
-                    g_acceptScpiClientIsDone = true;
-                    osDelay(10);
-					netconn_delete(newConnection);
-				} else {
-					// connection with the client established
-					g_scpiClientConnection = newConnection;
-                    g_scpiClientConnectionLastActivity = millis();
-					sendMessageToLowPriorityThread(ETHERNET_CLIENT_CONNECTED);
-                    g_acceptScpiClientIsDone = true;
-                    g_numRefusedIncomingConnections = 0;                    
-				}
-				
-                if (existingConnection) {
-                    netconn_delete(existingConnection);
-                }				
-			}  else {
-                g_acceptScpiClientIsDone = true;
-            }
-		}
-        break;
-
-    case QUEUE_MESSAGE_ACCEPT_DEBUGGER_CLIENT:
-		{
-			struct netconn *newConnection;
-			if (netconn_accept(g_debuggerListenConnection, &newConnection) == ERR_OK) {
-				if (g_debuggerClientConnection) {
-					// there is a client already connected, close this connection
-                    g_acceptDebuggerClientIsDone = true;
-                    osDelay(10);
-					netconn_delete(newConnection);
-				} else {
-					// connection with the client established
-					g_debuggerClientConnection = newConnection;
-					sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_CONNECTED);
-                    g_acceptDebuggerClientIsDone = true;
-				}
-			}  else {
-                g_acceptDebuggerClientIsDone = true;
-            }
-		}
-		break;
-	}
-}
-
-void onIdle() {
-	if (g_checkLinkWhileIdle) {
-#if 0
-		uint32_t regvalue = 0;
-
-		/* Read PHY_BSR*/
-		HAL_ETH_ReadPHYRegister(&heth, PHY_BSR, &regvalue);
-
-		regvalue &= PHY_LINKED_STATUS;
-#endif
-
-		/* Check whether the netif link down and the PHY link is up */
-		if(
-            !netif_is_link_up(&gnetif) 
-#if 0            
-            && (regvalue)
-#endif
-        ) {
-			/* network cable is connected */
-			netif_set_up(&gnetif);
-			netif_set_link_up(&gnetif);
-            dhcpStart();
-		} else if(
-            netif_is_link_up(&gnetif) 
-#if 0
-            && (!regvalue)
-#endif
-        ) {
-			/* network cable is dis-connected */
-			netif_set_link_down(&gnetif);
-            g_connectionState = CONNECTION_STATE_CONNECT_ERROR;
-            sendMessageToLowPriorityThread(ETHERNET_CONNECTED);
-		}
-	}
-}
-#endif // EEZ_PLATFORM_STM32
-
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
 #define INPUT_BUFFER_SIZE 1024
 
 static uint16_t g_scpiPort;
-static EXTRAM_DATA char g_scpiInputBuffer[INPUT_BUFFER_SIZE];
+static char g_scpiInputBuffer[INPUT_BUFFER_SIZE];
 static uint32_t g_scpiInputBufferLength;
 
 static char g_debuggerInputBuffer[INPUT_BUFFER_SIZE];
@@ -980,27 +622,20 @@ void doWriteDebuggerBuffer(const char *buffer, uint32_t length) {
 #endif // __EMSCRIPTEN__
 
 void oneIter() {
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     // the sockets are polled in onIdle, when there is no message, so don't
     // wait long for a message (it would delay every SCPI command)
     static const uint32_t QUEUE_TIMEOUT_MS = 1;
-#else
-    static const uint32_t QUEUE_TIMEOUT_MS = 10;
-#endif
 
     ethernetMessageQueueObject obj;
     if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, QUEUE_TIMEOUT_MS)) {
         if (obj.type == QUEUE_MESSAGE_PUSH_EVENT) {
             mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.text);
-        } else if (obj.type == QUEUE_MESSAGE_NTP_STATE_TRANSITION) {
-            ntp::stateTransition(obj.transition);
         } else {
             onEvent(obj.type);
         }
     } else {
         onIdle();
         mqtt::tick();
-        ntp::tick();
     }
 }
 
@@ -1017,9 +652,6 @@ void mainLoop(void *) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void begin() {
-#if defined(EEZ_PLATFORM_STM32)
-	g_connectionState = CONNECTION_STATE_CONNECTING;
-#endif
 
     ethernetMessageQueueObject obj;
     obj.type = QUEUE_MESSAGE_CONNECT;
@@ -1027,23 +659,13 @@ void begin() {
 }
 
 IPAddress localIP() {
-#if defined(EEZ_PLATFORM_STM32)
-    return IPAddress(gnetif.ip_addr.addr);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
-#endif
 }
 
 IPAddress subnetMask() {
-#if defined(EEZ_PLATFORM_STM32)
-    return IPAddress(gnetif.netmask.addr);
-#endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     return IPAddress();
-#endif
 }
 
 void beginServer(uint16_t port) {
@@ -1061,81 +683,19 @@ void endServer() {
 }
 
 void getInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-	netbuf *&inbuf,
-	netconn *&clientConnection,
-#else
 	char *inputBuffer, uint32_t &inputBufferLength, 
-#endif
     char **buffer, uint32_t *length
 ) {
-#if defined(EEZ_PLATFORM_STM32)
-	if (!clientConnection) {
-        *buffer = nullptr;
-    	*length = 0;
-		return;
-	}
 
-	if (netconn_recv(clientConnection, &inbuf) != ERR_OK) {
-		goto fail1;
-	}
-
-	if (netconn_err(clientConnection) != ERR_OK) {
-		goto fail2;
-	}
-
-	uint8_t* data;
-	u16_t dataLength;
-	netbuf_data(inbuf, (void**)&data, &dataLength);
-
-    if (dataLength > 0) {
-    	*buffer = (char *)data;
-    	*length = dataLength;
-    } else {
-        netbuf_delete(inbuf);
-        inbuf = nullptr;
-    	*buffer = nullptr;
-    	*length = 0;
-    }
-
-    return;
-
-fail2:
-	netbuf_delete(inbuf);
-	inbuf = nullptr;
-
-fail1:
-	netconn_delete(clientConnection);
-	clientConnection = nullptr;
-	if (clientConnection == g_scpiClientConnection) {
-		sendMessageToLowPriorityThread(ETHERNET_CLIENT_DISCONNECTED);
-	} else if (clientConnection == g_debuggerClientConnection) {
-        sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_DISCONNECTED);
-    }
-
-	*buffer = nullptr;
-	length = 0;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
     *buffer = inputBuffer;
     *length = inputBufferLength;
-#endif
 }
 
 void releaseInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-	netbuf *&inbuf
-#else
 	char *inputBuffer, uint32_t &inputBufferLength
-#endif
 ) {
-#if defined(EEZ_PLATFORM_STM32)
-	netbuf_delete(inbuf);
-	inbuf = nullptr;
-#endif
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
     inputBufferLength = 0;
 #endif
 
@@ -1146,32 +706,19 @@ void releaseInputBuffer(
 
 void getScpiInputBuffer(char **buffer, uint32_t *length) {
 	getInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-		g_scpiInbuf,
-		g_scpiClientConnection,
-#else
 		g_scpiInputBuffer, g_scpiInputBufferLength,
-#endif
         buffer, length);
 }
 
 void releaseScpiInputBuffer() {
     releaseInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-		g_scpiInbuf
-#else
 		g_scpiInputBuffer, g_scpiInputBufferLength
-#endif
     );
 }
 
 int writeScpiBuffer(const char *buffer, uint32_t length) {
-#if defined(EEZ_PLATFORM_STM32)
-    netconn_write(g_scpiClientConnection, (void *)buffer, (uint16_t)length, NETCONN_COPY);
-    return length;
-#endif
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
     int numWritten = write(g_scpiClientSocket, buffer, length);
     osDelay(1);
     return numWritten;
@@ -1185,32 +732,19 @@ int writeScpiBuffer(const char *buffer, uint32_t length) {
 
 void getDebuggerInputBuffer(char **buffer, uint32_t *length) {
 	getInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-		g_debuggerInbuf,
-		g_debuggerClientConnection,
-#else
 		g_debuggerInputBuffer, g_debuggerInputBufferLength,
-#endif
         buffer, length);
 }
 
 void releaseDebuggerInputBuffer() {
     releaseInputBuffer(
-#if defined(EEZ_PLATFORM_STM32)
-		g_debuggerInbuf
-#else
 		g_debuggerInputBuffer, g_debuggerInputBufferLength
-#endif
     );
 }
 
 int writeDebuggerBuffer(const char *buffer, uint32_t length) {
-#if defined(EEZ_PLATFORM_STM32)
-    netconn_write(g_debuggerClientConnection, (void *)buffer, (uint16_t)length, NETCONN_COPY);
-    return length;
-#endif
 
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
     int numWritten = write(g_debuggerClientSocket, buffer, length);
     osDelay(1);
     return numWritten;
@@ -1223,15 +757,8 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length) {
 }
 
 void disconnectClients() {
-#if defined(EEZ_PLATFORM_STM32)
-	netconn_delete(g_scpiClientConnection);
-	g_scpiClientConnection = nullptr;
 
-	netconn_delete(g_debuggerClientConnection);
-	g_debuggerClientConnection = nullptr;
-#endif
-
-#if (defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)) && !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__)
     stop(g_scpiClientSocket);
     stop(g_debuggerClientSocket);
 #endif    
@@ -1243,15 +770,6 @@ void pushEvent(int16_t eventId, const char *text) {
         obj.type = QUEUE_MESSAGE_PUSH_EVENT;
         obj.pushEvent.eventId = eventId;
         stringCopy(obj.pushEvent.text, sizeof(obj.pushEvent.text), text ? text : "");
-		EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, 0);
-    }
-}
-
-void ntpStateTransition(int transition) {
-    if (!g_shutdownInProgress) {
-        ethernetMessageQueueObject obj;
-        obj.type = QUEUE_MESSAGE_NTP_STATE_TRANSITION;
-        obj.transition = transition;
 		EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, 0);
     }
 }

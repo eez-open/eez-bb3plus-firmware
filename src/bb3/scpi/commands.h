@@ -18,7 +18,7 @@
 
 #pragma once
 
-#if defined(EEZ_PLATFORM_STM32) || defined(EEZ_PLATFORM_CM5_RASPI)
+#if defined(EEZ_PLATFORM_CM5_RASPI)
 
 #define SCPI_COMMANDS \
     SCPI_COMMAND("*CLS", scpi_cmd_coreCls) \

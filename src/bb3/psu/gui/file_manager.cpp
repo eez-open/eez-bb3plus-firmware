@@ -749,10 +749,6 @@ void openFile() {
         openImageFile(filePath, gui::PAGE_ID_IMAGE_VIEW);
     } else if (fileItem->type == FILE_TYPE_MICROPYTHON) {
         scripting::startScript(filePath);
-    } else if (fileItem->type == FILE_TYPE_OTHER) {
-        if (endsWithNoCase(filePath, ".bit")) {
-            sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_OPEN_BIT_FILE);
-        }
     }
 }
 
@@ -769,18 +765,6 @@ void openImageFile(const char *filePath, int pageId) {
 
 void openImageFile() {
     g_imageLoadResult = imageDecode(g_imageFilePath, &g_openedImage);
-}
-
-void openBitFile() {
-    auto fileItem = getFileItem(g_selectedFileIndex);
-    if (fileItem) {
-        char filePath[MAX_PATH_LENGTH + 1];
-        if (makeAbsolutePath(fileItem->name, filePath)) {
-#ifdef EEZ_BB3_PLUS_PORTING
-            fpga::prog(filePath);
-#endif
-        }
-    }
 }
 
 bool isUploadFileEnabled() {
@@ -813,12 +797,6 @@ void uploadFile() {
     }
 
     scpi_t *context = nullptr;
-
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
-    if (psu::serial::isConnected()) {
-        context = &psu::serial::g_scpiContext;
-    }
-#endif
 
 #if OPTION_ETHERNET
     if (!context && psu::ethernet::isConnected()) {

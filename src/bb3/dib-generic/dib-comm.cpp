@@ -20,9 +20,7 @@
 #include <stdio.h>
 #include <memory.h>
 
-#if !defined(EEZ_PLATFORM_STM32)
 #include <thread>
-#endif
 
 #include <eez/conf-internal.h>
 
@@ -148,9 +146,7 @@ void DibComm::closeFrame() {
         }
         // only frames from txQueue are sent here, txFrame is not finished
         tick(false);
-#if !defined(EEZ_PLATFORM_STM32)
         std::this_thread::yield();
-#endif
     }
 
     int i = (txQueueHead + txQueueCount) % TX_QUEUE_SIZE;
@@ -199,9 +195,7 @@ bool DibComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
 
     int result;
     while ((result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->FRAME_SIZE)) == 0) {
-#if !defined(EEZ_PLATFORM_STM32)
         std::this_thread::yield();
-#endif
     }
 
     return reportTransmitResult(result > 0);

@@ -9,7 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "CM5-STM32H7/touch-gslX680_311_5_F.h"
+#include "../touch-gslX680_311_5_F.h"
 
 #define DEFAULT_I2C_DEVICE "/dev/i2c-8"
 #define TCA9554A_ADDRESS 0x39

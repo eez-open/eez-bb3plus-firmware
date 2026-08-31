@@ -72,7 +72,6 @@ void showShutdownPage();
 extern Value g_alertMessage2;
 extern Value g_alertMessage3;
 
-void yesNoLater(const char *message, void (*yes_callback)(), void (*no_callback)(), void (*later_callback)() = 0);
 void areYouSure(void (*yes_callback)());
 void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*no_callback)() = 0, void (*cancel_callback)() = 0);
 

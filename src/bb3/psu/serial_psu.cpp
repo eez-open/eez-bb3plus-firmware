@@ -39,7 +39,7 @@ namespace serial {
 TestResult g_testResult = TEST_FAILED;
 
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 16 * 1024;
-static EXTRAM_DATA char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
+static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 size_t serialWrite(const char *data, size_t len) {
     g_messageAvailable = true;
@@ -98,7 +98,7 @@ static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
 };
 
-static EXTRAM_DATA char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
+static char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
 static scpi_error_t g_errorQueueData[SCPI_PARSER_ERROR_QUEUE_SIZE + 1];
 
 scpi_t g_scpiContext;
@@ -132,7 +132,6 @@ void onQueueMessage(uint32_t type, uint32_t param) {
         if (g_testResult == TEST_OK) {
             input(g_scpiContext, (const char *)buffer, length);
         }
-        Serial.releaseInputBuffer();
     }
 }
 

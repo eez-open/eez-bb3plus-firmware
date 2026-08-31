@@ -46,15 +46,6 @@
 #include <bb3/fan.h>
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
-#include <tcpip.h>
-#include <api.h>
-#include <mqtt.h>
-#include <mqtt_priv.h>
-#include <ip_addr.h>
-#include <dns.h>
-#endif
-
 #if defined(EEZ_PLATFORM_SIMULATOR)
 extern "C" {
 #include <mqtt.h>
@@ -74,9 +65,6 @@ using namespace psu;
 namespace mqtt {
 
 static const uint32_t RECONNECT_AFTER_ERROR_MS = 10000;
-#if defined(EEZ_PLATFORM_STM32)
-static const uint32_t CONF_DNS_TIMEOUT_MS = 10000;
-#endif
 static const uint32_t CONF_STARTING_TIMEOUT_MS = 2000; // wait a acouple of seconds, after ethernet is ready, before starting MQTT connect 
 
 static const size_t MAX_PUB_TOPIC_LENGTH = 128;
@@ -275,62 +263,6 @@ void onIncomingPublish(const char *topic, const char *payload) {
     }
 }    
 
-#if defined(EEZ_PLATFORM_STM32)
-static ip_addr_t g_ipaddr;
-static mqtt_client_t g_client;
-static size_t g_payloadLen;
-static uint32_t g_dnsStartedTick;
-
-static void dnsFoundCallback(const char* hostname, const ip_addr_t *ipaddr, void *arg) {
-    if (ipaddr != NULL) {
-        g_ipaddr = *ipaddr;
-        setState(CONNECTION_STATE_DNS_FOUND);
-    } else {
-        setState(CONNECTION_STATE_ERROR);
-        if (g_lastError != EEZ_MQTT_ERROR_DNS) {
-            g_lastError = EEZ_MQTT_ERROR_DNS;
-            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "dns error: server not found");
-        }
-    }
-}
-
-static void connectCallback(mqtt_client_t *client, void *arg, mqtt_connection_status_t status) {
-    if (status == MQTT_CONNECT_ACCEPTED) {
-        setState(CONNECTION_STATE_CONNECTED);
-    } else {
-        setState(CONNECTION_STATE_ERROR);
-        if (g_lastError != EEZ_MQTT_ERROR_CONNECT) {
-            g_lastError = EEZ_MQTT_ERROR_CONNECT;
-            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %d", (int)status);
-        }
-    }
-}
-
-static void requestCallback(void *arg, err_t err) {
-	g_publishing = false;
-}
-
-void incomingPublishCallback(void *arg, const char *topic, u32_t tot_len) {
-    // DebugLog(debug_log::LEVEL_BASIC, "mqtt", "Incoming publish: %s, %d", topic, (int)tot_len);
-    size_t topicLen = MIN(strlen(topic) + 1, MAX_TOPIC_LEN);
-    stringCopy(g_topic, topicLen, topic);
-
-    g_payloadLen = 0;
-}
-
-void incomingDataCallback(void *arg, const u8_t *data, u16_t len, u8_t flags) {
-    // DebugLog(debug_log::LEVEL_BASIC, "mqtt", "Incoming data: %.*s, %d", len, data, (int)flags);
-    if (g_payloadLen + len < MAX_PAYLOAD_LEN) {
-        memcpy(g_payload + g_payloadLen, data, len);
-        g_payloadLen += len;
-        if (flags == MQTT_DATA_FLAG_LAST) {
-            g_payload[g_payloadLen] = 0;
-            onIncomingPublish(g_topic, g_payload);
-        }
-    }
-}
-#endif
-
 #if defined(EEZ_PLATFORM_SIMULATOR)
 static int g_sockfd;
 static uint8_t g_sendbuf[4096]; /* sendbuf should be large enough to hold multiple whole mqtt messages */
@@ -352,26 +284,6 @@ void incomingPublishCallback(void** unused, struct mqtt_response_publish *publis
 #endif
 
 bool publish(char *topic, char *payload, bool retain) {
-#if defined(EEZ_PLATFORM_STM32)
-	g_publishing = true;
-    LOCK_TCPIP_CORE();
-    err_t result = mqtt_publish(&g_client, topic, payload, strlen(payload), 0, retain ? 1 : 0, requestCallback, nullptr);
-    UNLOCK_TCPIP_CORE();
-    if (result != ERR_OK) {
-    	g_publishing = false;
-        if (result != ERR_MEM) {
-            if (g_lastError != EEZ_MQTT_ERROR_PUBLISH) {
-                g_lastError = EEZ_MQTT_ERROR_PUBLISH;
-                DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "publish error: %d", (int)result);
-            }
-
-            if (result == ERR_CONN) {
-                reconnect();
-            }
-        }
-        return false;
-    }
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
     mqtt_publish(&g_client, topic, payload, strlen(payload), MQTT_PUBLISH_QOS_0 | (retain ? MQTT_PUBLISH_RETAIN : 0));
@@ -492,9 +404,6 @@ const char *getClientId() {
     static char g_clientId[50 + 1] = { 0 };
 
     if (!g_clientId[0]) {
-#if defined(EEZ_PLATFORM_STM32)
-        snprintf(g_clientId, sizeof(g_clientId), "BB3_STM32_%s", getSerialNumber());
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         snprintf(g_clientId, sizeof(g_clientId), "BB3_Simulator_%s", getSerialNumber());
@@ -519,12 +428,6 @@ void setState(ConnectionState connectionState) {
 
         char subTopicDcpsupply[MAX_SUB_TOPIC_LENGTH + 1];
         snprintf(subTopicDcpsupply, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_DCPSUPPLY_PATTERN, persist_conf::devConf.ethernetHostName);
-
-#if defined(EEZ_PLATFORM_STM32)
-        mqtt_set_inpub_callback(&g_client, incomingPublishCallback, incomingDataCallback, nullptr);
-        mqtt_subscribe(&g_client, subTopicSystem, 0, requestCallback, nullptr);
-        mqtt_subscribe(&g_client, subTopicDcpsupply, 0, requestCallback, nullptr);
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_subscribe(&g_client, subTopicSystem, 0);
@@ -564,13 +467,6 @@ void tick() {
             setState(CONNECTION_STATE_DISCONNECT);
             return;
         }
-
-#if defined(EEZ_PLATFORM_STM32)
-        if (!mqtt_client_is_connected(&g_client)) {
-            setState(CONNECTION_STATE_RECONNECT);
-            return;
-        }
-#endif
 
         uint32_t period = (uint32_t)roundf(persist_conf::devConf.mqttPeriod * 1000);
 
@@ -780,13 +676,6 @@ void tick() {
     }
 
     else if (g_connectionState == CONNECTION_STATE_ETHERNET_NOT_CONNECTED) {
-#if defined(EEZ_PLATFORM_STM32)
-        if (mqtt_client_is_connected(&g_client)) {
-            LOCK_TCPIP_CORE();
-            mqtt_disconnect(&g_client);
-            UNLOCK_TCPIP_CORE();
-        }
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_disconnect(&g_client);
@@ -809,24 +698,6 @@ void tick() {
     }
 
     else if (g_connectionState == CONNECTION_STATE_CONNECT) {
-#if defined(EEZ_PLATFORM_STM32)
-        ip_addr_set_zero(&g_ipaddr);
-        ip_addr_t ipaddr;
-        err_t err = dns_gethostbyname(persist_conf::devConf.mqttHost, &ipaddr, dnsFoundCallback, NULL);
-        if (err == ERR_OK) {
-            setState(CONNECTION_STATE_DNS_FOUND);
-            g_ipaddr = ipaddr;
-        } else if (err == ERR_INPROGRESS) {
-            g_dnsStartedTick = millis();
-            setState(CONNECTION_STATE_DNS_IN_PROGRESS);
-        } else {
-            setState(CONNECTION_STATE_ERROR);
-            if (g_lastError != EEZ_MQTT_ERROR_DNS) {
-                g_lastError = EEZ_MQTT_ERROR_DNS;
-                DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "dns error: %d", (int)err);
-            }
-        }
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         char port[16];
@@ -863,13 +734,6 @@ void tick() {
     }
 
     else if (g_connectionState == CONNECTION_STATE_DISCONNECT || g_connectionState == CONNECTION_STATE_RECONNECT) {
-#if defined(EEZ_PLATFORM_STM32)
-        if (mqtt_client_is_connected(&g_client)) {
-            LOCK_TCPIP_CORE();
-            mqtt_disconnect(&g_client);
-            UNLOCK_TCPIP_CORE();
-        }
-#endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_disconnect(&g_client);
@@ -890,30 +754,6 @@ void tick() {
         }
     }
 
-#if defined(EEZ_PLATFORM_STM32)
-    else if (g_connectionState == CONNECTION_STATE_DNS_FOUND) {
-        mqtt_connect_client_info_t clientInfo;
-        clientInfo.client_id = getClientId();
-        clientInfo.client_user = *persist_conf::devConf.mqttUsername ? persist_conf::devConf.mqttUsername : nullptr;
-        clientInfo.client_pass = *persist_conf::devConf.mqttPassword ? persist_conf::devConf.mqttPassword : nullptr;
-        clientInfo.keep_alive = 60; // seconds
-        clientInfo.will_topic = nullptr; // not used
-
-        memset(&g_client, 0, sizeof(g_client));
-
-        err_t result = mqtt_client_connect(&g_client, &g_ipaddr, persist_conf::devConf.mqttPort, connectCallback, nullptr, &clientInfo);
-        if (result == ERR_OK) {
-            setState(CONNECTION_STATE_CONNECTING);
-        } else {
-            setState(CONNECTION_STATE_ERROR);
-            DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "connect error: %d", (int)result);
-        }
-    } else if (g_connectionState == CONNECTION_STATE_DNS_IN_PROGRESS) {
-        if (tickCount - g_dnsStartedTick > CONF_DNS_TIMEOUT_MS) {
-            reconnect();
-        }
-    }
-#endif
 }
 
 void reconnect() {

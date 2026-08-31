@@ -20,10 +20,6 @@
 
 #include <stdint.h>
 
-#if !defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_STM32) && !defined(EEZ_PLATFORM_CM5_RASPI)
-#define EEZ_PLATFORM_STM32
-#endif
-
 #include <bb3/tasks.h>
 
 #include <bb3/psu/conf.h>
@@ -50,9 +46,7 @@ extern uint8_t g_numMasterErrors;
 static const size_t MASTER_ERROR_MESSAGE_SIZE = 100;
 extern char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 char *getConfFilePath(const char *file_name);
-#endif
 
 void generateError(int16_t error);
 void generateChannelError(int16_t error, int powerChannelIndex);

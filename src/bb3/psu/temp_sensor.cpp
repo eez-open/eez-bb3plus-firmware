@@ -76,15 +76,6 @@ float TempSensor::doRead() {
     return simulator::getTemperature(type);
 #endif
 
-#if defined(EEZ_PLATFORM_STM32)
-#if OPTION_AUX_TEMP_SENSOR
-    if (type == AUX) {
-        return aux_ps::fan::readTemperature();
-    }
-#endif
-
-    return NAN;
-#endif
 }
 
 void TempSensor::testTemperatureValidity(float& value) {
@@ -100,9 +91,6 @@ void TempSensor::testTemperatureValidity(float& value) {
 }
 
 bool TempSensor::test() {
-#ifdef EEZ_BB3_PLUS_PORTING
-    g_testResult = TEST_OK;
-#else
     if (isInstalled()) {
         uint32_t start = millis();
     	do {
@@ -121,7 +109,6 @@ bool TempSensor::test() {
     } else {
         g_testResult = TEST_SKIPPED;
     }
-#endif
 
     return g_testResult != TEST_FAILED;
 }
