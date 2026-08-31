@@ -817,7 +817,7 @@ int main(void)
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  //MX_GPIO_Init();
+  // MX_GPIO_Init();
   MX_DMA_Init();
   MX_RTC_Init();
   MX_ADC1_Init();
@@ -1422,8 +1422,8 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
-                          |DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, DIB_SHUTDOWN_Pin|RELAY_CS_Pin|DIB2_CSB_Pin|DIB3_CSB_Pin
+                          |DIB1_BOOT0_Pin|DIB2_BOOT0_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, FLEX_CMD_Pin|DIB1_RESET_Pin|TEST_LED_Pin, GPIO_PIN_RESET);
@@ -1476,10 +1476,10 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(REAR_USB_TOP_FAULT_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : DIB_SHUTDOWN_Pin RELAY_CS_Pin CM5_BOOT0_Pin DIB2_CSB_Pin
-                           DIB3_CSB_Pin DIB1_BOOT0_Pin DIB2_BOOT0_Pin */
-  GPIO_InitStruct.Pin = DIB_SHUTDOWN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
-                          |DIB3_CSB_Pin|DIB1_BOOT0_Pin|DIB2_BOOT0_Pin;
+  /*Configure GPIO pins : DIB_SHUTDOWN_Pin RELAY_CS_Pin DIB2_CSB_Pin DIB3_CSB_Pin
+                           DIB1_BOOT0_Pin DIB2_BOOT0_Pin */
+  GPIO_InitStruct.Pin = DIB_SHUTDOWN_Pin|RELAY_CS_Pin|DIB2_CSB_Pin|DIB3_CSB_Pin
+                          |DIB1_BOOT0_Pin|DIB2_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -1490,6 +1490,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : CM5_BOOT0_Pin */
+  GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : RTC_OUT_Pin */
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
