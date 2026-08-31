@@ -226,13 +226,6 @@ eez_err_t Module::setChannelColor(int subchannelIndex, uint8_t color) {
     return SCPI_ERROR_HARDWARE_MISSING;
 }
 
-bool Module::getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 #ifdef EEZ_PLATFORM_SIMULATOR
 #endif
 
@@ -250,40 +243,12 @@ bool Module::setSourceMode(int subchannelIndex, SourceMode mode, int *err) {
     return false;
 }
 
-bool Module::outputEnable(int subchannelIndex, bool enable, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::isOutputEnabled(int subchannelIndex, bool &enabled, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
-bool Module::getMeasuredVoltage(int subchannelIndex, float &value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
-}
-
 float Module::getVoltageMinValue(int subchannelIndex) {
     return NAN;
 }
 
 float Module::getVoltageMaxValue(int subchannelIndex) {
     return NAN;
-}
-
-bool Module::getMeasuredCurrent(int subchannelIndex, float &value, int *err) {
-    if (err) {
-        *err = SCPI_ERROR_HARDWARE_MISSING;
-    }
-    return false;
 }
 
 float Module::getCurrentMinValue(int subchannelIndex) {

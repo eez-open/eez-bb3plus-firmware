@@ -52,12 +52,6 @@ eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     return g_slots[slotIndex]->setChannelColor(subchannelIndex, color);
 }
 
-bool getDigitalInputData(ChannelAddress channelAddress, uint8_t &data, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDigitalInputData(subchannelIndex, data, err);
-}
-
 bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -80,24 +74,6 @@ float getCurrentMaxValue(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getCurrentMaxValue(subchannelIndex);
-}
-
-bool getMeasuredVoltage(ChannelAddress channelAddress, float &value, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getMeasuredVoltage(subchannelIndex, value, err);
-}
-
-bool getMeasuredCurrent(ChannelAddress channelAddress, float &value, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getMeasuredCurrent(subchannelIndex, value, err);
-}
-
-bool outputEnable(ChannelAddress channelAddress, bool enable, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->outputEnable(subchannelIndex, enable, err);
 }
 
 int getNumFunctionGeneratorResources(ChannelAddress channelAddress) {
@@ -128,12 +104,6 @@ float getVoltageMaxValue(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->getVoltageMaxValue(subchannelIndex);
-}
-
-bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->isOutputEnabled(subchannelIndex, enabled, err);
 }
 
 const char *getChannelLabel(ChannelAddress channelAddress) {

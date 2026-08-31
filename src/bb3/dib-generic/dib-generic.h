@@ -162,9 +162,6 @@ public:
     bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err) override;
     bool setSourceMode(int subchannelIndex, SourceMode mode, int *err) override;
 
-    bool outputEnable(int subchannelIndex, bool enable, int *err) override;
-    bool isOutputEnabled(int subchannelIndex, bool &enabled, int *err) override;
-
     float getMaxTemperature() override;
 
     void queueFields();
@@ -198,15 +195,11 @@ public:
     bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) override;
     bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) override;
 
-    // Measured values of the non-power channels: the newest YT value of the
-    // stream of the channel measurement, the range of the analog inputs.
-    bool getMeasuredVoltage(int subchannelIndex, float &value, int *err) override;
-    bool getMeasuredCurrent(int subchannelIndex, float &value, int *err) override;
+    // the range of the analog inputs
     float getVoltageMinValue(int subchannelIndex) override;
     float getVoltageMaxValue(int subchannelIndex) override;
     float getCurrentMinValue(int subchannelIndex) override;
     float getCurrentMaxValue(int subchannelIndex) override;
-    bool getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) override;
 
     // Index of the sampled custom field with the measurement
     // (BB3P_MEASUREMENT_...) of the channel, -1 if none.

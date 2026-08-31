@@ -56,8 +56,6 @@ struct WaveformParameters {
 	uint32_t moduleVersion;
 };
 
-WaveformParameters *getWaveformParameters(ChannelAddress channelAddress, int resourceIndex);
-
 void resetProfileParameters(psu::profile::Parameters &profileParams);
 void getProfileParameters(psu::profile::Parameters &profileParams);
 void setProfileParameters(const psu::profile::Parameters &profileParams);
@@ -70,26 +68,6 @@ void removeChannelWaveformParameters(ChannelAddress channelAddress, int resource
 void removeAllChannels();
 
 void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resourceIndex);
-
-bool getWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform &waveform, int *err);
-bool setWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform waveform, int *err);
-
-bool getFrequency(ChannelAddress channelAddress, int resourceIndex, float &frequency, int *err);
-bool setFrequency(ChannelAddress channelAddress, int resourceIndex, float frequency, int *err);
-
-bool getPhaseShift(ChannelAddress channelAddress, int resourceIndex, float &phaseShift, int *err);
-bool setPhaseShift(ChannelAddress channelAddress, int resourceIndex, float phaseShift, int *err);
-
-bool getAmplitude(ChannelAddress channelAddress, int resourceIndex, float &amplitude, int *err);
-bool setAmplitude(ChannelAddress channelAddress, int resourceIndex, float amplitude, int *err);
-
-bool getOffset(ChannelAddress channelAddress, int resourceIndex, float &offset, int *err);
-bool setOffset(ChannelAddress channelAddress, int resourceIndex, float offset, int *err);
-
-bool getDutyCycle(ChannelAddress channelAddress, int resourceIndex, float &dutyCycle, int *err);
-bool setDutyCycle(ChannelAddress channelAddress, int resourceIndex, float dutyCycle, int *err);
-
-bool getResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err);
 
 void reset();
 

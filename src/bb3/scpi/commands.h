@@ -73,8 +73,6 @@
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \
     SCPI_COMMAND("INSTrument[:SELect]?", scpi_cmd_instrumentSelectQ) \
-    SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
-    SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
     SCPI_COMMAND("MEMory:STATe:DELete", scpi_cmd_memoryStateDelete) \
@@ -114,8 +112,6 @@
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
-    SCPI_COMMAND("OUTPut[:STATe]", scpi_cmd_outputState) \
-    SCPI_COMMAND("OUTPut[:STATe]?", scpi_cmd_outputStateQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
@@ -163,20 +159,6 @@
     SCPI_COMMAND("SENSe:DLOG:TRACe[:DATA]", scpi_cmd_senseDlogTraceData) \
     SCPI_COMMAND("SENSe:DLOG:TRACe:BOOKmark", scpi_cmd_senseDlogTraceBookmark) \
     SCPI_COMMAND("SENSe:DLOG:CLEar", scpi_cmd_senseDlogClear) \
-    SCPI_COMMAND("[SOURce#]:CURRent:MODE", scpi_cmd_sourceCurrentMode) \
-    SCPI_COMMAND("[SOURce#]:CURRent:MODE?", scpi_cmd_sourceCurrentModeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:SHAPe", scpi_cmd_sourceCurrentFunctionShape) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:SHAPe?", scpi_cmd_sourceCurrentFunctionShapeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:FREQuency", scpi_cmd_sourceCurrentFunctionFrequency) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:FREQuency?", scpi_cmd_sourceCurrentFunctionFrequencyQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:PHASeshift", scpi_cmd_sourceCurrentFunctionPhaseshift) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:PHASeshift?", scpi_cmd_sourceCurrentFunctionPhaseshiftQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:AMPLitude", scpi_cmd_sourceCurrentFunctionAmplitude) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:AMPLitude?", scpi_cmd_sourceCurrentFunctionAmplitudeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:OFFSet", scpi_cmd_sourceCurrentFunctionOffset) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:OFFSet?", scpi_cmd_sourceCurrentFunctionOffsetQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:DUTY", scpi_cmd_sourceCurrentFunctionDuty) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:DUTY?", scpi_cmd_sourceCurrentFunctionDutyQ) \
     SCPI_COMMAND("[SOURce#]:LIST:COUNt", scpi_cmd_sourceListCount) \
     SCPI_COMMAND("[SOURce#]:LIST:COUNt?", scpi_cmd_sourceListCountQ) \
     SCPI_COMMAND("[SOURce#]:LIST:CURRent[:LEVel]", scpi_cmd_sourceListCurrentLevel) \
@@ -185,20 +167,6 @@
     SCPI_COMMAND("[SOURce#]:LIST:DWELl?", scpi_cmd_sourceListDwellQ) \
     SCPI_COMMAND("[SOURce#]:LIST:VOLTage[:LEVel]", scpi_cmd_sourceListVoltageLevel) \
     SCPI_COMMAND("[SOURce#]:LIST:VOLTage[:LEVel]?", scpi_cmd_sourceListVoltageLevelQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:MODE", scpi_cmd_sourceVoltageMode) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:MODE?", scpi_cmd_sourceVoltageModeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:SHAPe", scpi_cmd_sourceVoltageFunctionShape) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:SHAPe?", scpi_cmd_sourceVoltageFunctionShapeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:FREQuency", scpi_cmd_sourceVoltageFunctionFrequency) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:FREQuency?", scpi_cmd_sourceVoltageFunctionFrequencyQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:PHASeshift", scpi_cmd_sourceVoltageFunctionPhaseshift) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:PHASeshift?", scpi_cmd_sourceVoltageFunctionPhaseshiftQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:AMPLitude", scpi_cmd_sourceVoltageFunctionAmplitude) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:AMPLitude?", scpi_cmd_sourceVoltageFunctionAmplitudeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet", scpi_cmd_sourceVoltageFunctionOffset) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet?", scpi_cmd_sourceVoltageFunctionOffsetQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY", scpi_cmd_sourceVoltageFunctionDuty) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY?", scpi_cmd_sourceVoltageFunctionDutyQ) \
     SCPI_COMMAND("STATus:OPERation:CONDition?", scpi_cmd_statusOperationConditionQ) \
     SCPI_COMMAND("STATus:OPERation:ENABle", scpi_cmd_statusOperationEnable) \
     SCPI_COMMAND("STATus:OPERation:ENABle?", scpi_cmd_statusOperationEnableQ) \
@@ -449,8 +417,6 @@
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \
     SCPI_COMMAND("INSTrument[:SELect]?", scpi_cmd_instrumentSelectQ) \
-    SCPI_COMMAND("MEASure[:SCALar]:CURRent[:DC]?", scpi_cmd_measureScalarCurrentDcQ) \
-    SCPI_COMMAND("MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_measureScalarVoltageDcQ) \
     SCPI_COMMAND("MEMory:NSTates?", scpi_cmd_memoryNstatesQ) \
     SCPI_COMMAND("MEMory:STATe:CATalog?", scpi_cmd_memoryStateCatalogQ) \
     SCPI_COMMAND("MEMory:STATe:DELete", scpi_cmd_memoryStateDelete) \
@@ -490,8 +456,6 @@
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
-    SCPI_COMMAND("OUTPut[:STATe]", scpi_cmd_outputState) \
-    SCPI_COMMAND("OUTPut[:STATe]?", scpi_cmd_outputStateQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
@@ -539,20 +503,6 @@
     SCPI_COMMAND("SENSe:DLOG:TRACe[:DATA]", scpi_cmd_senseDlogTraceData) \
     SCPI_COMMAND("SENSe:DLOG:TRACe:BOOKmark", scpi_cmd_senseDlogTraceBookmark) \
     SCPI_COMMAND("SENSe:DLOG:CLEar", scpi_cmd_senseDlogClear) \
-    SCPI_COMMAND("[SOURce#]:CURRent:MODE", scpi_cmd_sourceCurrentMode) \
-    SCPI_COMMAND("[SOURce#]:CURRent:MODE?", scpi_cmd_sourceCurrentModeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:SHAPe", scpi_cmd_sourceCurrentFunctionShape) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:SHAPe?", scpi_cmd_sourceCurrentFunctionShapeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:FREQuency", scpi_cmd_sourceCurrentFunctionFrequency) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:FREQuency?", scpi_cmd_sourceCurrentFunctionFrequencyQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:PHASeshift", scpi_cmd_sourceCurrentFunctionPhaseshift) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:PHASeshift?", scpi_cmd_sourceCurrentFunctionPhaseshiftQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:AMPLitude", scpi_cmd_sourceCurrentFunctionAmplitude) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:AMPLitude?", scpi_cmd_sourceCurrentFunctionAmplitudeQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:OFFSet", scpi_cmd_sourceCurrentFunctionOffset) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:OFFSet?", scpi_cmd_sourceCurrentFunctionOffsetQ) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:DUTY", scpi_cmd_sourceCurrentFunctionDuty) \
-    SCPI_COMMAND("[SOURce#]:CURRent:FUNCtion:DUTY?", scpi_cmd_sourceCurrentFunctionDutyQ) \
     SCPI_COMMAND("[SOURce#]:LIST:COUNt", scpi_cmd_sourceListCount) \
     SCPI_COMMAND("[SOURce#]:LIST:COUNt?", scpi_cmd_sourceListCountQ) \
     SCPI_COMMAND("[SOURce#]:LIST:CURRent[:LEVel]", scpi_cmd_sourceListCurrentLevel) \
@@ -561,20 +511,6 @@
     SCPI_COMMAND("[SOURce#]:LIST:DWELl?", scpi_cmd_sourceListDwellQ) \
     SCPI_COMMAND("[SOURce#]:LIST:VOLTage[:LEVel]", scpi_cmd_sourceListVoltageLevel) \
     SCPI_COMMAND("[SOURce#]:LIST:VOLTage[:LEVel]?", scpi_cmd_sourceListVoltageLevelQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:MODE", scpi_cmd_sourceVoltageMode) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:MODE?", scpi_cmd_sourceVoltageModeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:SHAPe", scpi_cmd_sourceVoltageFunctionShape) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:SHAPe?", scpi_cmd_sourceVoltageFunctionShapeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:FREQuency", scpi_cmd_sourceVoltageFunctionFrequency) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:FREQuency?", scpi_cmd_sourceVoltageFunctionFrequencyQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:PHASeshift", scpi_cmd_sourceVoltageFunctionPhaseshift) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:PHASeshift?", scpi_cmd_sourceVoltageFunctionPhaseshiftQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:AMPLitude", scpi_cmd_sourceVoltageFunctionAmplitude) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:AMPLitude?", scpi_cmd_sourceVoltageFunctionAmplitudeQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet", scpi_cmd_sourceVoltageFunctionOffset) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:OFFSet?", scpi_cmd_sourceVoltageFunctionOffsetQ) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY", scpi_cmd_sourceVoltageFunctionDuty) \
-    SCPI_COMMAND("[SOURce#]:VOLTage:FUNCtion:DUTY?", scpi_cmd_sourceVoltageFunctionDutyQ) \
     SCPI_COMMAND("STATus:OPERation:CONDition?", scpi_cmd_statusOperationConditionQ) \
     SCPI_COMMAND("STATus:OPERation:ENABle", scpi_cmd_statusOperationEnable) \
     SCPI_COMMAND("STATus:OPERation:ENABle?", scpi_cmd_statusOperationEnableQ) \

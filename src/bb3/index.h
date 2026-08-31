@@ -192,20 +192,12 @@ struct Module {
     virtual eez_err_t getChannelColor(int subchannelIndex, uint8_t &color);
     virtual eez_err_t setChannelColor(int subchannelIndex, uint8_t color);
 
-    virtual bool getDigitalInputData(int subchannelIndex, uint8_t &data, int *err);
-
     virtual bool getSourceMode(int subchannelIndex, SourceMode &mode, int *err);
     virtual bool setSourceMode(int subchannelIndex, SourceMode mode, int *err);
 
-    
-    virtual bool outputEnable(int subchannelIndex, bool enable, int *err);
-    virtual bool isOutputEnabled(int subchannelIndex, bool &enabled, int *err);
-
-    virtual bool getMeasuredVoltage(int subchannelIndex, float &value, int *err);
     virtual float getVoltageMinValue(int subchannelIndex);
     virtual float getVoltageMaxValue(int subchannelIndex);
 
-    virtual bool getMeasuredCurrent(int subchannelIndex, float &value, int *err);
     virtual float getCurrentMinValue(int subchannelIndex);
     virtual float getCurrentMaxValue(int subchannelIndex);
 

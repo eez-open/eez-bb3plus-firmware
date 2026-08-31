@@ -59,29 +59,7 @@ using namespace scpi;
 namespace psu {
 namespace dlog_record {
 
-// The values of the columns that are not from the field sample streams: of
-// the power channels as BB3+ last read them from the module, of the other
-// channels from the module (GenericModule::getMeasuredVoltage, ...).
-
-static float getUValue(ChannelAddress channelAddress) {
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    if (powerChannelIndex != -1) {
-        return power_channels::getUMon(powerChannelIndex);
-    }
-    float value = 0;
-    channel_dispatcher::getMeasuredVoltage(channelAddress, value, nullptr);
-    return value;
-}
-
-static float getIValue(ChannelAddress channelAddress) {
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    if (powerChannelIndex != -1) {
-        return power_channels::getIMon(powerChannelIndex);
-    }
-    float value = 0;
-    channel_dispatcher::getMeasuredCurrent(channelAddress, value, nullptr);
-    return value;
-}
+// The Y axis ranges of the columns.
 
 static float getUMin(ChannelAddress channelAddress) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
@@ -148,7 +126,6 @@ bool g_traceInitiated;
 
 static uint32_t g_countingStarted;
 static double g_currentTime;
-static double g_nextTime;
 
 static unsigned int g_lastSavedBufferIndex;
 static uint32_t g_lastSavedBufferTickCount;
@@ -306,35 +283,11 @@ static void setState(State newState) {
     }
 }
 
-// Writes the value of the item, the time is now.
-static void writeItemValue(const dlog_view::DlogItem &dlogItem) {
-    if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-        g_writer.flushBits();
-        g_writer.writeFloat(getUValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
-    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-        g_writer.flushBits();
-        g_writer.writeFloat(getIValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}));
-    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P)  {
-        g_writer.flushBits();
-        g_writer.writeFloat(
-            getUValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) *
-            getIValue(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})
-        );
-    } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
-        uint8_t data;
-        channel_dispatcher::getDigitalInputData(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, data, nullptr);
-        if (data & (1 << (dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0))) {
-            g_writer.writeBit(1);
-        } else {
-            g_writer.writeBit(0);
-        }
-    }
-}
-
-static void log() {
+// The time of a recording logged with the SCPI command
+// `SENSe:DLOG:TRACe[:DATA]`, the other recordings get it from their rows.
+static void updateTraceTime() {
 	static uint32_t g_seconds;
 	static double g_subsecond;
-	static uint32_t g_iSample;
 	static uint32_t g_lastTickCountMs;
 
 	uint32_t tickCountMs = millis();
@@ -342,7 +295,6 @@ static void log() {
     if (!g_countingStarted) {
         g_seconds = 0;
         g_subsecond = 0;
-        g_iSample = 0;
         g_countingStarted = true;
         g_lastTickCountMs = tickCountMs;
     }
@@ -358,49 +310,21 @@ static void log() {
     }
 
     g_currentTime = g_seconds + g_subsecond;
-
-    if (g_traceInitiated) {
-        // data is logged with the SCPI command `SENSe:DLOG:TRACe[:DATA]`
-        return;
-    }
-
-    while (g_currentTime >= g_nextTime) {
-        if (g_activeRecording.parameters.dataContainsSampleValidityBit) {
-            g_writer.writeBit(1); // mark as valid sample
-        }
-
-        // write sample
-        for (int i = 0; i < g_activeRecording.parameters.numDlogItems; i++) {
-            writeItemValue(g_activeRecording.parameters.dlogItems[i]);
-        }
-
-        g_writer.flushBits();
-
-        ++g_activeRecording.size;
-
-        g_nextTime = ++g_iSample * g_activeRecording.parameters.period;
-
-        if (g_nextTime > g_activeRecording.parameters.duration) {
-            stateTransition(EVENT_FINISH);
-            break;
-        }
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Data logging from the field sample streams of the DIB modules
 //
-// U and I of a power channel whose module samples ch_u_mon and ch_i_mon (P is
-// U * I), the analog inputs (ain<n>) and the digital input pins (din, a bit
-// field) are read from the field sample streams: the module samples them at
-// the dlog period (or faster, if the YT history of the slot needs it), all the
-// streams start at the same DIB SYNC pulse and a row is written when all of
-// them have the samples for it. The modules sample on their own clocks, so
-// with more than one module a DIB SYNC pulse every second tells where each
-// stream is and the samples of the other streams are mapped to the rows of
-// the reference stream (the fastest one, see chooseReferenceStream): a sample
-// is dropped or repeated as the clocks drift apart. The other columns get
-// their value when the row is written.
+// All the columns are read from the field sample streams: U and I of a power
+// channel (P is U * I), the analog inputs and the digital input pins (a bit
+// field). The module samples them at the dlog period (or faster, if the YT
+// history of the slot needs it), all the streams start at the same DIB SYNC
+// pulse and a row is written when all of them have the samples for it. The
+// modules sample on their own clocks, so with more than one module a DIB SYNC
+// pulse every second tells where each stream is and the samples of the other
+// streams are mapped to the rows of the reference stream (the fastest one, see
+// chooseReferenceStream): a sample is dropped or repeated as the clocks drift
+// apart.
 
 // samples kept per stream, 1 s at 128 kSPS
 static const uint32_t STREAM_RING_SIZE = 1 << 17;
@@ -607,17 +531,13 @@ enum StreamState {
 // the PSU thread does the rest
 static std::atomic<int> g_streamState{STREAM_IDLE};
 
-// the active (or the last) recording is from the streams
-static bool g_streamMode;
-
 static DlogStream g_streams[MAX_STREAMS];
 static int g_numStreams;
 static bool g_streamSlots[NUM_SLOTS];
 static int g_numStreamModules;
 
-// stream (index in g_streams) of each column, -1 if not from the streams,
-// the second one for P (U * I), and the bit of a digital input pin column
-// (-1 if not)
+// stream (index in g_streams) of each column, the second one for P (U * I,
+// -1 if not), and the bit of a digital input pin column (-1 if not)
 static int8_t g_columnStream[MAX_NUM_OF_Y_AXES];
 static int8_t g_columnStream2[MAX_NUM_OF_Y_AXES];
 static int8_t g_columnBit[MAX_NUM_OF_Y_AXES];
@@ -713,8 +633,9 @@ static void chooseReferenceStream(const dlog_view::Parameters &parameters) {
     }
 }
 
-// Finds the streams of the columns (low priority thread, STREAM_IDLE),
-// returns true if any column is from them.
+// Finds the streams of the columns (low priority thread, STREAM_IDLE), false
+// if a column has no stream: the channel doesn't sample its measurement (e.g.
+// the module is gone) or there is no memory for the samples.
 static bool initStreams(dlog_view::Parameters &parameters) {
     g_numStreams = 0;
     g_numStreamModules = 0;
@@ -739,38 +660,27 @@ static bool initStreams(dlog_view::Parameters &parameters) {
                     g_streams[g_columnStream[i]].bits = true;
                 }
             }
-            continue;
-        }
-
-        if (dlogItem.resourceType != DLOG_RESOURCE_TYPE_U && dlogItem.resourceType != DLOG_RESOURCE_TYPE_I && dlogItem.resourceType != DLOG_RESOURCE_TYPE_P) {
-            continue;
-        }
-
-        // both or none of the channel
-        if (
-            dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, BB3P_MEASUREMENT_VOLTAGE) == -1 ||
-            dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, BB3P_MEASUREMENT_CURRENT) == -1
-        ) {
-            continue;
-        }
-
-        if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
+        } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
             g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
         } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
             g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
-        } else {
+        } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
             // P = U * I
             g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
             g_columnStream2[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
             if (g_columnStream2[i] == -1) {
-                g_columnStream[i] = -1;
+                return false;
             }
+        }
+
+        if (g_columnStream[i] == -1) {
+            return false;
         }
     }
 
     chooseReferenceStream(parameters);
 
-    return g_numStreams > 0;
+    return true;
 }
 
 static void samplesLost() {
@@ -848,9 +758,8 @@ static bool initRows() {
         stream.anchorPosition = stream.startPosition;
     }
 
-    // rows at 0, period, ... up to the duration, as in log(), the period is
-    // a float (rounded), so a duration of a whole number of periods counts
-    // as such
+    // rows at 0, period, ... up to the duration, the period is a float
+    // (rounded), so a duration of a whole number of periods counts as such
     double periods = g_activeRecording.parameters.duration / g_rowPeriod;
     double nearest = floor(periods + 0.5);
     if (fabs(periods - nearest) <= periods * 1e-6) {
@@ -928,24 +837,18 @@ static void writeRows() {
         }
 
         for (int i = 0; i < g_activeRecording.parameters.numDlogItems; i++) {
+            float value = values[g_columnStream[i]];
+            if (g_columnStream2[i] != -1) {
+                value *= values[g_columnStream2[i]];
+            }
+            if (isNaN(value)) {
+                samplesLost();
+            }
             if (g_columnBit[i] != -1) {
-                float value = values[g_columnStream[i]];
-                if (isNaN(value)) {
-                    samplesLost();
-                }
                 g_writer.writeBit(!isNaN(value) && (((int)value >> g_columnBit[i]) & 1));
-            } else if (g_columnStream[i] != -1) {
-                float value = values[g_columnStream[i]];
-                if (g_columnStream2[i] != -1) {
-                    value *= values[g_columnStream2[i]];
-                }
-                if (isNaN(value)) {
-                    samplesLost();
-                }
+            } else {
                 g_writer.flushBits();
                 g_writer.writeFloat(value);
-            } else {
-                writeItemValue(g_activeRecording.parameters.dlogItems[i]);
             }
         }
 
@@ -1044,6 +947,20 @@ static int doStartImmediately() {
         return err;
     }
 
+    for (int8_t dlogItemIndex = 0; dlogItemIndex < g_recordingParameters.numDlogItems; ++dlogItemIndex) {
+        auto &dlogItem = g_recordingParameters.dlogItems[dlogItemIndex];
+        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+    }
+
+    // the PSU thread stops the streams of the previous recording
+    while (g_streamState != STREAM_IDLE) {
+        osDelay(1);
+    }
+
+    if (!g_traceInitiated && !initStreams(g_recordingParameters)) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+
     err = fileOpen();
     if (err != SCPI_RES_OK) {
         return err;
@@ -1051,7 +968,6 @@ static int doStartImmediately() {
 
     g_countingStarted = false;
     g_currentTime = 0;
-    g_nextTime = 0;
     g_lastSavedBufferIndex = 0;
 
     memcpy(&g_activeRecording.parameters, &g_recordingParameters, sizeof(dlog_view::Parameters));
@@ -1060,11 +976,6 @@ static int doStartImmediately() {
 
     g_activeRecording.xAxisOffset = 0.0;
     g_activeRecording.xAxisDiv = 1.0 * g_activeRecording.parameters.period * dlog_view::WIDTH_PER_DIVISION;
-
-    for (int8_t dlogItemIndex = 0; dlogItemIndex < g_activeRecording.parameters.numDlogItems; ++dlogItemIndex) {
-        auto &dlogItem = g_activeRecording.parameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
-    }
 
     if (!g_traceInitiated) {
         g_activeRecording.parameters.xAxis.unit = UNIT_SECOND;
@@ -1151,18 +1062,13 @@ static int doStartImmediately() {
 
     g_activeRecording.parameters.bookmarksSize = 0;
 
-    // the PSU thread stops the streams of the previous recording
-    while (g_streamState != STREAM_IDLE) {
-        osDelay(1);
-    }
-    g_streamMode = !g_traceInitiated && initStreams(g_activeRecording.parameters);
     g_rowPeriod = 0;
     g_maxRows = 0;
     g_samplesLostReported = false;
 
     setState(STATE_EXECUTING);
 
-    if (g_streamMode) {
+    if (!g_traceInitiated) {
         g_streamState = STREAM_STARTING;
     }
 
@@ -1223,10 +1129,10 @@ static void doFinish(bool afterError) {
 	g_file.seek(g_writer.getFinishTimeFieldOffset());
 	g_file.write(&g_activeRecording.parameters.finalDuration, 8);
 
-    if (!g_traceInitiated) {
+    if (!g_traceInitiated && g_rowPeriod > 0) {
         // write X axis step
 	    g_file.seek(g_writer.getXAxisStepFieldOffset());
-        float xAxisStep = g_streamMode && g_rowPeriod > 0 ? (float)g_rowPeriod : g_activeRecording.parameters.finalDuration / (g_activeRecording.size - 1);
+        float xAxisStep = (float)g_rowPeriod;
 	    g_file.write(&xAxisStep, 4);
     }
 
@@ -1468,13 +1374,13 @@ void tick() {
         streamTick();
         return;
     }
-    if (g_state == STATE_EXECUTING && !g_streamMode && g_nextTime <= g_activeRecording.parameters.duration && !g_inStateTransition) {
-        log();
+    if (g_state == STATE_EXECUTING && g_traceInitiated && !g_inStateTransition) {
+        updateTraceTime();
     }
 }
 
 void log(float *values) {
-	if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
+	if (g_state == STATE_EXECUTING && !g_inStateTransition) {
         for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
             g_writer.writeFloat(*values++);
         }
@@ -1483,7 +1389,7 @@ void log(float *values) {
 }
 
 void log(uint32_t bits) {
-	if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
+	if (g_state == STATE_EXECUTING && !g_inStateTransition) {
         g_writer.writeBit(1); // mark as valid sample
 
         for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
@@ -1502,7 +1408,7 @@ void log(uint32_t bits) {
 }
 
 void logBookmark(const char *text, size_t textLen) {
-    if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
+    if (g_state == STATE_EXECUTING && !g_inStateTransition) {
         if (!g_bookmarksFileOpened) {
             char filePath[MAX_PATH_LENGTH];
 

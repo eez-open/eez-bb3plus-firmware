@@ -32,20 +32,15 @@ namespace psu {
 namespace channel_dispatcher {
 
 ////////////////////////////////////////////////////////////////////////////////
-// Channel values, output, source mode
+// Channel ranges, source mode
 ////////////////////////////////////////////////////////////////////////////////
 
-bool getDigitalInputData(ChannelAddress channelAddress, uint8_t &data, int *err);
 bool getSourceMode(ChannelAddress channelAddress, SourceMode &mode, int *err);
 bool setSourceMode(ChannelAddress channelAddress, SourceMode mode, int *err);
-bool getMeasuredVoltage(ChannelAddress channelAddress, float &value, int *err);
-bool getMeasuredCurrent(ChannelAddress channelAddress, float &value, int *err);
 float getVoltageMinValue(ChannelAddress channelAddress);
 float getVoltageMaxValue(ChannelAddress channelAddress);
 float getCurrentMinValue(ChannelAddress channelAddress);
 float getCurrentMaxValue(ChannelAddress channelAddress);
-bool outputEnable(ChannelAddress channelAddress, bool enable, int *err);
-bool isOutputEnabled(ChannelAddress channelAddress, bool &enabled, int *err);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator resources

@@ -975,9 +975,8 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Values of the non-power channels, for the data logging: the sampled field
-// with the measurement of the channel, the range of the analog inputs from
-// the module (DibChannel::rangeUpper)
+// For the data logging: the sampled field with the measurement of the channel,
+// the range of the analog inputs from the module (DibChannel::rangeUpper)
 
 int GenericModule::findMeasurementField(int subchannelIndex, uint8_t measurement) {
     if (!assets) {
@@ -1006,30 +1005,6 @@ Unit GenericModule::getAnalogInputUnit(int subchannelIndex) {
     return metadata->customFields[fieldIndex]->unit == UNIT_AMPER ? UNIT_AMPER : UNIT_VOLT;
 }
 
-// the newest YT value of the field, false if none
-static bool getNewestYtValue(GenericModule *module, int fieldIndex, float &value) {
-    uint32_t position;
-    float period;
-    if (fieldIndex == -1 || !module->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, &value, 1, position, period)) {
-        return false;
-    }
-    return !isNaN(value);
-}
-
-bool GenericModule::getMeasuredVoltage(int subchannelIndex, float &value, int *err) {
-    if (getAnalogInputUnit(subchannelIndex) != UNIT_VOLT || !getNewestYtValue(this, findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG), value)) {
-        return Module::getMeasuredVoltage(subchannelIndex, value, err);
-    }
-    return true;
-}
-
-bool GenericModule::getMeasuredCurrent(int subchannelIndex, float &value, int *err) {
-    if (getAnalogInputUnit(subchannelIndex) != UNIT_AMPER || !getNewestYtValue(this, findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG), value)) {
-        return Module::getMeasuredCurrent(subchannelIndex, value, err);
-    }
-    return true;
-}
-
 // the range of the analog input, -full scale .. full scale
 float GenericModule::getVoltageMinValue(int subchannelIndex) {
     DibChannel *channel = findChannel(subchannelIndex);
@@ -1049,15 +1024,6 @@ float GenericModule::getCurrentMinValue(int subchannelIndex) {
 float GenericModule::getCurrentMaxValue(int subchannelIndex) {
     DibChannel *channel = findChannel(subchannelIndex);
     return channel && getAnalogInputUnit(subchannelIndex) == UNIT_AMPER ? channel->rangeUpper : Module::getCurrentMaxValue(subchannelIndex);
-}
-
-bool GenericModule::getDigitalInputData(int subchannelIndex, uint8_t &data, int *err) {
-    int fieldIndex = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL);
-    if (fieldIndex == -1) {
-        return Module::getDigitalInputData(subchannelIndex, data, err);
-    }
-    data = (uint8_t)getDibField(fieldIndex).getInt();
-    return true;
 }
 
 void GenericModule::queueFields() {
@@ -1523,14 +1489,17 @@ eez_err_t GenericModule::setChannelColor(int subchannelIndex, uint8_t color) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Data logging resources: U, I and P of the power channels, the channels
-// with a sampled field of their measurement (the analog inputs and the pins
-// of the digital inputs)
+// Data logging resources: the channels with the sampled fields of their
+// measurements, U, I and P of the power channels, the analog inputs and the
+// pins of the digital inputs
 
 int GenericModule::getNumDlogResources(int subchannelIndex) {
     if (findPowerChannel(subchannelIndex)) {
-        // U, I and P
-        return 3;
+        // U, I and P = U * I
+        bool sampled =
+            findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_VOLTAGE) != -1 &&
+            findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_CURRENT) != -1;
+        return sampled ? 3 : 0;
     }
     if (findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1) {
         return NUM_DIGITAL_PINS;
@@ -1781,39 +1750,7 @@ bool GenericModule::setSourceMode(int subchannelIndex, SourceMode mode, int *err
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Output and temperature of the power channels
-
-bool GenericModule::outputEnable(int subchannelIndex, bool enable, int *err) {
-    if (!findPowerChannel(subchannelIndex)) {
-        return Module::outputEnable(subchannelIndex, enable, err);
-    }
-
-    ChannelAddress channelAddress(slotIndex, subchannelIndex);
-    if (isPsuThread()) {
-        client.post([channelAddress, enable] {
-            ScpiClient(channelAddress).command("OUTP", { enable });
-        });
-        return true;
-    }
-
-    int result = ScpiClient(channelAddress).command("OUTP", { enable });
-    if (result) {
-        if (err) {
-            *err = result;
-        }
-        return false;
-    }
-    return true;
-}
-
-bool GenericModule::isOutputEnabled(int subchannelIndex, bool &enabled, int *err) {
-    DibChannel *powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
-        return Module::isOutputEnabled(subchannelIndex, enabled, err);
-    }
-    enabled = powerChannel->isOutputEnabled();
-    return true;
-}
+// Temperature of the power channels
 
 // the highest temperature of the power channels, for the fan control
 float GenericModule::getMaxTemperature() {

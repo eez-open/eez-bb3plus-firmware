@@ -20,7 +20,7 @@
 
 #include <bb3/psu/psu.h>
 
-#include <bb3/psu/channel_dispatcher.h>
+#include <bb3/psu/persist_conf.h>
 #include <bb3/psu/profile.h>
 #include <bb3/psu/scpi/psu.h>
 #include <bb3/psu/trigger.h>
@@ -30,50 +30,6 @@ namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
-
-
-scpi_result_t scpi_cmd_outputState(scpi_t *context) {
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelList channelList;
-    param_channels(context, channelList);
-    if (channelList.numChannels == 0) {
-        return SCPI_RES_ERR;
-    }
-
-    for (int i = 0; i < channelList.numChannels; i++) {
-        int err;
-        if (!channel_dispatcher::outputEnable(channelList.channels[i], enable, &err)) {
-            SCPI_ErrorPush(context, err);
-            return SCPI_RES_ERR;
-        }
-    }
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_outputStateQ(scpi_t *context) {
-    ChannelList channelList;
-    param_channels(context, channelList);
-    if (channelList.numChannels == 0) {
-        return SCPI_RES_ERR;
-    }
-
-    for (int i = 0; i < channelList.numChannels; i++) {
-        bool enabled;
-        int err;
-        if (!channel_dispatcher::isOutputEnabled(channelList.channels[i], enabled, &err)) {
-            SCPI_ErrorPush(context, err);
-            return SCPI_RES_ERR;
-        }
-        SCPI_ResultBool(context, enabled);
-    }
-
-    return SCPI_RES_OK;
-}
 
 scpi_result_t scpi_cmd_outputProtectionCouple(scpi_t *context) {
     bool enable;
