@@ -132,7 +132,7 @@ static const size_t EVENT_QUEUE_SIZE = 10;
 struct {
     struct {
         int16_t eventId;
-        int8_t powerChannelIndex;
+        char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     } buffer[EVENT_QUEUE_SIZE];
     int head;
     int tail;
@@ -419,16 +419,12 @@ bool publish(const char *pubTopic, float value, bool retain) {
     return publish(topic, payload, retain);
 }
 
-bool publishEvent(int16_t eventId, bool retain, int8_t powerChannelIndex) {
+bool publishEvent(int16_t eventId, const char *text, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
     snprintf(topic, sizeof(topic), PUB_TOPIC_SYSTEM_EVENT, persist_conf::devConf.ethernetHostName);
 
-    char format[MAX_PAYLOAD_LENGTH + 1];
-    snprintf(format, MAX_PAYLOAD_LENGTH, "[%d, \"%s\", \"%s\"]", (int)eventId, event_queue::getEventTypeName(eventId), event_queue::getEventMessage(eventId));
-    format[MAX_PAYLOAD_LENGTH] = 0;
-
     char payload[MAX_PAYLOAD_LENGTH + 1];
-    snprintf(payload, MAX_PAYLOAD_LENGTH, format, (int)(powerChannelIndex + 1));
+    snprintf(payload, MAX_PAYLOAD_LENGTH, "[%d, \"%s\", \"%s\"]", (int)eventId, event_queue::getEventTypeName(eventId), text);
     payload[MAX_PAYLOAD_LENGTH] = 0;
 
     return publish(topic, payload, retain);
@@ -508,8 +504,8 @@ const char *getClientId() {
     return g_clientId;
 }
 
-bool peekEvent(int16_t &eventId, int8_t &powerChannelIndex);
-bool getEvent(int16_t &eventId, int8_t &powerChannelIndex);
+bool peekEvent(int16_t &eventId, const char *&text);
+void removeEvent();
 
 void setState(ConnectionState connectionState) {
     if (connectionState == CONNECTION_STATE_CONNECTED) {
@@ -591,10 +587,10 @@ void tick() {
 
         // publish events from event view
         int16_t eventId;
-        int8_t powerChannelIndex;
-        if (peekEvent(eventId, powerChannelIndex)) {
-            if (publishEvent(eventId, true, powerChannelIndex)) {
-                getEvent(eventId, powerChannelIndex);
+        const char *text;
+        if (peekEvent(eventId, text)) {
+            if (publishEvent(eventId, text, true)) {
+                removeEvent();
                 if (g_publishing) {
                     return;
                 }
@@ -934,13 +930,13 @@ void reconnect() {
     }
 }
 
-void pushEvent(int16_t eventId, int8_t powerChannelIndex) {
-    if (g_connectionState == CONNECTION_STATE_CONNECTED && publishEvent(eventId, true, powerChannelIndex)) {
+void pushEvent(int16_t eventId, const char *text) {
+    if (g_connectionState == CONNECTION_STATE_CONNECTED && publishEvent(eventId, text, true)) {
         return;
     }
 
     g_eventQueue.buffer[g_eventQueue.head].eventId = eventId;
-	g_eventQueue.buffer[g_eventQueue.head].powerChannelIndex = powerChannelIndex;
+    stringCopy(g_eventQueue.buffer[g_eventQueue.head].text, sizeof(g_eventQueue.buffer[g_eventQueue.head].text), text);
 
     // advance
     if (g_eventQueue.full) {
@@ -950,26 +946,19 @@ void pushEvent(int16_t eventId, int8_t powerChannelIndex) {
     g_eventQueue.full = g_eventQueue.head == g_eventQueue.tail;
 }
 
-bool peekEvent(int16_t &eventId, int8_t &powerChannelIndex) {
+bool peekEvent(int16_t &eventId, const char *&text) {
     if (g_eventQueue.full || g_eventQueue.tail != g_eventQueue.head) {
         eventId = g_eventQueue.buffer[g_eventQueue.tail].eventId;
-        powerChannelIndex = g_eventQueue.buffer[g_eventQueue.tail].powerChannelIndex;
+        text = g_eventQueue.buffer[g_eventQueue.tail].text;
         return true;
     }
 
     return false;
 }
 
-bool getEvent(int16_t &eventId, int8_t &powerChannelIndex) {
-    if (g_eventQueue.full || g_eventQueue.tail != g_eventQueue.head) {
-        eventId = g_eventQueue.buffer[g_eventQueue.tail].eventId;
-        powerChannelIndex = g_eventQueue.buffer[g_eventQueue.tail].powerChannelIndex;
-        g_eventQueue.tail = (g_eventQueue.tail + 1) % EVENT_QUEUE_SIZE;
-        g_eventQueue.full = false;
-        return true;
-    }
-
-    return false;
+void removeEvent() {
+    g_eventQueue.tail = (g_eventQueue.tail + 1) % EVENT_QUEUE_SIZE;
+    g_eventQueue.full = false;
 }
 
 } // mqtt

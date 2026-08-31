@@ -539,19 +539,6 @@ static Unit getYAxisUnit(Recording& recording, int dlogValueIndex) {
     return recording.parameters.yAxisScaleType == dlog_file::SCALE_LINEAR ? recording.parameters.yAxes[dlogValueIndex].unit : UNIT_UNKNOWN;
 }
 
-float getYAxisRangeMax(Recording& recording, int dlogValueIndex) {
-    return recording.parameters.yAxes[dlogValueIndex].range.max;
-}
-
-float getYAxisResolution(Recording& recording, int dlogValueIndex) {
-    if (recording.parameters.yAxes[dlogValueIndex].unit == UNIT_AMPER) {
-        if (getYAxisRangeMax(recording, dlogValueIndex) <= 0.05f) {
-            return 0.00001f;
-        }
-    }
-    return 0.001f;
-}
-
 static uint32_t getPosition(Recording& recording) {
     if (&recording == &dlog_record::g_activeRecording) {
         return recording.size > (uint32_t)VIEW_WIDTH ? recording.size - VIEW_WIDTH : 0;
@@ -2663,13 +2650,6 @@ void data_dlog_current_time(DataOperationEnum operation, const WidgetCursor &wid
 void data_dlog_file_length(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value(dlog_record::getFileLength(), VALUE_TYPE_FILE_LENGTH);
-    }
-}
-
-void data_dlog_value_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor, VALUE_TYPE_DLOG_VALUE_LABEL);
     }
 }
 

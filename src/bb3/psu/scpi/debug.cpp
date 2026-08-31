@@ -44,8 +44,6 @@
 
 #include <eez/core/eeprom.h>
 
-#include <bb3/bp3c/flash_slave.h>
-#include <bb3/bp3c/io_exp.h>
 
 #include <bb3/memory.h>
 
@@ -72,11 +70,6 @@ scpi_result_t scpi_cmd_debug(scpi_t *context) {
     if (SCPI_ParamInt32(context, &cmd, false)) {
         if (cmd == 24) {
         	DebugLog(debug_log::LEVEL_BASIC, "system", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tristique, nisl vitae interdum molestie, tortor nulla condimentum ligula, et egestas risus tortor sodales augue. Proin a congue arcu. Morbi in odio eu eros tincidunt dictum et at metus. In at quam erat. Mauris est ligula, consequat vehicula felis sit amet, blandit sollicitudin augue. Sed ornare purus ut nisi euismod ultrices. Sed rhoncus eros sapien, ac ullamcorper risus blandit ac. Nulla ac aliquam sapien, nec euismod nibh. Fusce volutpat fermentum libero sit amet iaculis. Donec in augue sapien. Vivamus vitae urna sodales, dapibus nisi sed, rhoncus urna.");
-        } else if (cmd == 27) {
-            int32_t relay;
-            if (SCPI_ParamInt32(context, &relay, true)) {
-                bp3c::io_exp::switchChannelCoupling(relay);
-            }
         } else if (cmd == 30) {
 #if defined(EEZ_PLATFORM_STM32)
             taskENTER_CRITICAL();
@@ -171,12 +164,7 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
 #ifdef DEBUG
     int32_t cmd;
     if (SCPI_ParamInt32(context, &cmd, false)) {
-        if (cmd == 23) {
-            bp3c::io_exp::init();
-            bp3c::io_exp::test();
-            SCPI_ResultBool(context, bp3c::io_exp::g_testResult == TEST_OK);
-            return SCPI_RES_OK;
-        } else if (cmd == 24) {
+        if (cmd == 24) {
             SCPI_ResultText(context, MCU_FIRMWARE_BUILD_DATE " " MCU_FIRMWARE_BUILD_TIME);
             return SCPI_RES_OK;
         } else if (cmd == 25) {
@@ -285,51 +273,13 @@ scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_debugDownloadFirmware(scpi_t *context) {
-#if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    int32_t slotIndex;
-    if (!SCPI_ParamInt32(context, &slotIndex, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (slotIndex < 1 || slotIndex > 3) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    char hexFilePath[MAX_PATH_LENGTH + 1];
-    if (!getFilePath(context, hexFilePath, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    bool ate = false;
-    if (!SCPI_ParamBool(context, &ate, false)) {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-    }
-
-    if (bp3c::flash_slave::g_bootloaderMode) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    bp3c::flash_slave::start(slotIndex - 1, hexFilePath, ate);
-
-    return SCPI_RES_OK;
-#else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;
-#endif // DEBUG
 }
 
 scpi_result_t scpi_cmd_debugDownloadFirmwareQ(scpi_t *context) {
-#if defined(DEBUG) && defined(EEZ_PLATFORM_STM32)
-    SCPI_ResultBool(context, bp3c::flash_slave::g_bootloaderMode || bp3c::flash_slave::g_ate);
-    return SCPI_RES_OK;
-#else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
     return SCPI_RES_ERR;
-#endif // DEBUG
 }
 
 scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {

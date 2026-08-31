@@ -29,10 +29,6 @@ namespace mouse {
 
 void onPageChanged();
 
-void onMouseXMove(int x);
-void onMouseYMove(int y);
-void onMouseButtonDown(int button);
-void onMouseButtonUp(int button);
 void onMouseDisconnected();
 
 #if defined(EEZ_PLATFORM_STM32)

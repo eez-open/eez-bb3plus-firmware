@@ -75,13 +75,6 @@ scpi_result_t scpi_cmd_outputStateQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static const scpi_choice_def_t outputTackChoices[] = {
-    {"OFF", 0},
-    {"ON",  1},
-    {"ALL", 2},
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
-
 scpi_result_t scpi_cmd_outputProtectionCouple(scpi_t *context) {
     bool enable;
     if (!SCPI_ParamBool(context, &enable, TRUE)) {

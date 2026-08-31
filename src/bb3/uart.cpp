@@ -34,7 +34,6 @@
 #include <bb3/psu/io_pins.h>
 #include <bb3/psu/dlog_record.h>
 #include <bb3/psu/scpi/psu.h>
-#include <bb3/bp3c/flash_slave.h>
 
 #define PHUART &huart4
 
@@ -285,7 +284,7 @@ void tick() {
 		g_abortReceiveCplt = false;
 	}
 
-	if (g_initialized && !bp3c::flash_slave::g_bootloaderMode) {
+	if (g_initialized) {
 #if defined(EEZ_PLATFORM_STM32) && defined(EEZ_BB3_PLUS_PORTING)
 		taskENTER_CRITICAL();
 		flushRxBuffer(PHUART->hdmarx->Instance->NDTR);
@@ -331,7 +330,7 @@ void tick() {
 
 void refresh() {
     if (g_initialized) {
-        if (!bp3c::flash_slave::g_bootloaderMode && psu::io_pins::g_ioPins[DIN1].function != psu::io_pins::FUNCTION_UART) {
+        if (psu::io_pins::g_ioPins[DIN1].function != psu::io_pins::FUNCTION_UART) {
 #ifdef EEZ_PLATFORM_STM32
         	if (g_dmaStarted) {
         		auto result = HAL_UART_DMAStop(PHUART);
@@ -345,21 +344,14 @@ void refresh() {
             g_initialized = false;
         }
     } else {
-        if (bp3c::flash_slave::g_bootloaderMode || psu::io_pins::g_ioPins[DIN1].function == psu::io_pins::FUNCTION_UART) {
+        if (psu::io_pins::g_ioPins[DIN1].function == psu::io_pins::FUNCTION_UART) {
 #ifdef EEZ_PLATFORM_STM32
-			if (bp3c::flash_slave::g_bootloaderMode) {
-				g_uartBaudRate = 115200;
-				g_uartWordLength = UART_WORDLENGTH_9B;
-				g_uartStopBits = UART_STOPBITS_1;
-				g_uartParity = UART_PARITY_EVEN;
-			} else {
-				int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
+			int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
 
-				g_uartBaudRate = io_pins::g_uartBaudRate;
-				g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
-				g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
-				g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
-			}
+			g_uartBaudRate = io_pins::g_uartBaudRate;
+			g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
+			g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
+			g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
 
 			MX_UART4_Init();
 #endif
@@ -368,22 +360,11 @@ void refresh() {
     }
 
     if (g_initialized) {
-    	if (bp3c::flash_slave::g_bootloaderMode) {
-        	if (g_dmaStarted) {
-#ifdef EEZ_PLATFORM_STM32
-        		auto result = HAL_UART_DMAStop(PHUART);
-				if (result != HAL_OK) {
-					DebugLogError(debug_log::LEVEL_BASIC, "uart", "HAL_UART_DMAStop error: %d", (int)result);
-				}
-#endif
-        		g_dmaStarted = false;
-        	}
-    	} else {
-            initScpi();
+    	initScpi();
 
-            if (!g_dmaStarted) {
-                g_inputBuffer.reset();
-            	g_RxXferCount = sizeof(g_buffer);
+    	if (!g_dmaStarted) {
+    	    g_inputBuffer.reset();
+    		g_RxXferCount = sizeof(g_buffer);
 
 #ifdef EEZ_PLATFORM_STM32
 				auto result = HAL_UART_Receive_DMA(PHUART, g_buffer, sizeof(g_buffer));
@@ -393,7 +374,6 @@ void refresh() {
 #endif
         		g_dmaStarted = true;
         	}
-    	}
     }
 }
 
@@ -414,19 +394,12 @@ void reinit() {
 		g_initialized = false;
 
 #ifdef EEZ_PLATFORM_STM32
-		if (bp3c::flash_slave::g_bootloaderMode) {
-			g_uartBaudRate = 115200;
-			g_uartWordLength = UART_WORDLENGTH_9B;
-			g_uartStopBits = UART_STOPBITS_1;
-			g_uartParity = UART_PARITY_EVEN;
-		} else {
-			int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
+		int dataBits = io_pins::g_uartDataBits + (io_pins::g_uartParity == 0 ? 0 : 1);
 
-			g_uartBaudRate = io_pins::g_uartBaudRate;
-			g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
-			g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
-			g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
-		}
+		g_uartBaudRate = io_pins::g_uartBaudRate;
+		g_uartWordLength = dataBits == 7 ? UART_WORDLENGTH_7B : dataBits == 8 ? UART_WORDLENGTH_8B : UART_WORDLENGTH_9B;
+		g_uartStopBits = io_pins::g_uartStopBits == 1 ? UART_STOPBITS_1 : UART_STOPBITS_2;
+		g_uartParity = io_pins::g_uartParity == 0 ? UART_PARITY_NONE : io_pins::g_uartParity == 1 ? UART_PARITY_EVEN : UART_PARITY_ODD;
 
 		MX_UART4_Init();
 #endif
@@ -504,7 +477,7 @@ HAL_StatusTypeDef receive(uint8_t *data, uint16_t size, uint32_t timeout, uint16
 }
 
 bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
-	if (!g_initialized || bp3c::flash_slave::g_bootloaderMode || io_pins::g_uartMode != UART_MODE_BUFFER) {
+	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
 		if (*err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
 		}
@@ -521,7 +494,7 @@ bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
 }
 
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
-	if (!g_initialized || bp3c::flash_slave::g_bootloaderMode || io_pins::g_uartMode != UART_MODE_BUFFER) {
+	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
 		if (*err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
 		}

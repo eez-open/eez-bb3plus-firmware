@@ -46,29 +46,11 @@
 /// SCPI TCP server port.
 #define TCP_PORT 5025
 
-/// Name of the DAC chip.
-#define DAC_NAME "DAC8552"
-
-/// Allowed difference, in percentage, between DAC and ADC value during testing.
-#define DAC_TEST_TOLERANCE 4.0f
-
-/// Max. number of tries during DAC testing before giving up.
-#define DAC_TEST_MAX_TRIES 3
-
-/// Name of the ADC chip.
-#define ADC_NAME "ADS1120"
-
-/// Maximum number of attempts to recover from ADC timeout before giving up.
-#define MAX_ADC_TIMEOUT_RECOVERY_ATTEMPTS 3
-
 /// Password minimum length in number characters.
 #define PASSWORD_MIN_LENGTH 4
 
 /// Password maximum length in number of characters.
 #define PASSWORD_MAX_LENGTH 16
-
-/// Default calibration remark text.
-#define CALIBRATION_REMARK_INIT "Not calibrated"
 
 /// Temperature reading interval.
 #define TEMP_SENSOR_READ_EVERY_MS 1000
@@ -102,17 +84,6 @@
 /// depends on ADC_SPS value). You can use the following value, which
 /// will be subtracted from the OVP and OCP delay, to correct this error.
 /// Value is given in seconds.
-#if defined(EEZ_PLATFORM_STM32)
-#define PROT_DELAY_CORRECTION 0.002f
-#else
-#define PROT_DELAY_CORRECTION -0.002f
-#endif
-
-/// This is the delay period, after the channel output went OFF,
-/// after which we shall turn DP off.
-/// Value is given in milliseconds.
-#define DP_OFF_DELAY_PERIOD 10
-
 /// Text returned by the SYStem:CAPability command
 #define STR_SYST_CAP "DCPSUPPLY WITH (MEASURE|MULTIPLE|TRIGGER)"
 
@@ -151,9 +122,6 @@
 /// Min. PWM after which fan failed will be asserted if RPM is not measured
 #define FAN_FAILED_THRESHOLD 15
 
-/// Max. allowed output current (in ampers) if fan or temp. sensor is invalid.
-#define ERR_MAX_CURRENT 2.0f
-
 /// Nominal fan RPM (for PWM=255).
 #define FAN_NOMINAL_RPM 4500
 
@@ -172,32 +140,7 @@
 #define DEFAULT_ETHERNET_HOST_NAME "EEZ-BB3"
 #define ETHERNET_HOST_NAME_SIZE 63
 
-/// How much to wait (in seconds) for a lease for an IP address from a DHCP server
-/// until we declare ethernet initialization failure.
-#define ETHERNET_DHCP_TIMEOUT 15
-
-/// Output power is monitored and if its go below DP_NEG_LEV
-/// that is negative value in Watts (default -5 W),
-/// and that condition lasts more then DP_NEG_DELAY seconds (default 5 s),
-/// down-programmer circuit has to be switched off.
-#define DP_NEG_LEV -2.0f // -5 W
-
-/// See DP_NEG_LEV in seconds.
-#define DP_NEG_DELAY 1
-
-/// Number of history values shown in YT diagram. This value must be power of 2 and
-/// greater then width of YT widget.
-#define CHANNEL_HISTORY_SIZE 1024
-
-#define GUI_YT_VIEW_RATE_DEFAULT 0.005f
-#define GUI_YT_VIEW_RATE_MIN 0.001f
-#define GUI_YT_VIEW_RATE_MAX 300.0f
-
 #define MAX_LIST_LENGTH 256
-
-#define LIST_DWELL_MIN 0.0001f
-#define LIST_DWELL_MAX 65535.0f
-#define LIST_DWELL_DEF 0.01f
 
 #define MAX_LIST_COUNT 65535
 
@@ -222,29 +165,14 @@
 #define DISPLAY_BRIGHTNESS_MAX 20
 #define DISPLAY_BRIGHTNESS_DEFAULT 15
 
-#define DISPLAY_BACKGROUND_COLOR_R 80
-#define DISPLAY_BACKGROUND_COLOR_G 128
-#define DISPLAY_BACKGROUND_COLOR_B 255
-
-/// Number of values used for ADC averaging
-#define NUM_ADC_AVERAGING_VALUES 10
-
 /// Width of the trigger output pulse, in milliseconds.
 #define CONF_TOUTPUT_PULSE_WIDTH_MS 100
-
-/// Duration of BP LED's flash during boot and test
-#define CONF_BP_TEST_FLASH_DURATION_MS 500
 
 #define CONF_DEFAULT_NTP_SERVER "europe.pool.ntp.org"
 
 /// Query NTP server every 10 minutes if error happened last time
 #define CONF_NTP_PERIOD_AFTER_ERROR_SEC 10L * 60
 
-/// To prevent too fast switching betweeen current ranges
-#define CURRENT_AUTO_RANGE_SWITCHING_DELAY_MS 5
-
 // Default duration of all animations in seconds
 #define CONF_DEFAULT_ANIMATIONS_DURATION 0.15f
 
-#define CONF_LIST_COUNDOWN_DISPLAY_THRESHOLD 5 // 5 seconds
-#define CONF_RAMP_COUNDOWN_DISPLAY_THRESHOLD 5 // 5 seconds

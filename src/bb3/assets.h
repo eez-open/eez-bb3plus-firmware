@@ -27,7 +27,6 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 
 bool loadScriptExternalAssets(const char *filePath, int *err);
 void unloadScriptExternalAssets();
-void freeScriptExternalAssets();
 
 int getExternalAssetsPageId(Assets *assets, int pageId);
 int resolveExternalPageHook(int pageId, Assets **assets);

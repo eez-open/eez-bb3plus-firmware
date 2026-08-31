@@ -120,12 +120,6 @@ scpi_result_t scpi_cmd_instrumentNselectQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_instrumentMemoryQ(scpi_t *context) {
-    // slot EEPROM is not supported
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
 void dumpCatalog(scpi_t *context, bool dumpIndex) {
     bool catalogEmpty = true;
 

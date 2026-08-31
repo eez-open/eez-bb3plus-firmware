@@ -72,8 +72,6 @@
 #include <bb3/mcu/battery.h>
 #include <eez/core/eeprom.h>
 
-#include <bb3/bp3c/io_exp.h>
-#include <bb3/bp3c/flash_slave.h>
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
 
@@ -229,16 +227,10 @@ void onThreadMessage(uint8_t type, uint32_t param) {
         restart();
     } else if (type == PSU_MESSAGE_SHUTDOWN) {
         shutdown();
-    } else if (type == PSU_MESSAGE_FLASH_SLAVE_START) {
-        bp3c::flash_slave::doStart();
-    } else if (type == PSU_MESSAGE_FLASH_SLAVE_LEAVE_BOOTLOADER_MODE) {
-        bp3c::flash_slave::leaveBootloaderMode();
     } else if (type == PSU_MESSAGE_RECALL_STATE) {
         profile::recallStateFromPsuThread();
     } else if (type == PSU_MESSAGE_SLOT_SET_ENABLED) {
         channel_dispatcher::setEnabled((param >> 8) & 0xFF, param & 0xFF ? true : false);
-    } else if (type == PSU_MESSAGE_SAVE_SERIAL_NO) {
-        persist_conf::saveSerialNo(param);
     } else if (type == PSU_MESSAGE_SYSMCU_BOOTLOADER_TEST) {
 #ifdef EEZ_PLATFORM_STM32
         test_sysmcu_bootloader();
@@ -416,10 +408,6 @@ bool powerUp() {
     // turn power on
     board::powerUp();
     g_powerIsUp = true;
-
-    WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-
-    bp3c::io_exp::hardResetModules();
 
     WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
 

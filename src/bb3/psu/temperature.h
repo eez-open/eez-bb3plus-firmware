@@ -37,7 +37,6 @@ void init();
 bool test();
 void tick();
 
-float getMaxChannelTemperature();
 
 class TempSensorTemperature {
 public:

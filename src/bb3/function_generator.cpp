@@ -75,19 +75,6 @@ static EnumItem g_waveformEnumDefinition[] = {
 	{ 0, 0 }
 };
 
-const char *g_waveformShortLabel[10] = {
-	"None",
-	"\u00C9",
-	"\u00C3",
-	"\u00CA",
-	"\u00CB",
-	"\u00C4",
-	"\u00C5",
-	"\u00C6",
-	"\u00C7",
-	"\u00C8"
-};
-
 ////////////////////////////////////////////////////////////////////////////////
 
 struct AllResources {
@@ -1081,33 +1068,6 @@ void removeAllChannels() {
 	gui::refreshScreen();
 }
 
-void removePowerChannels() {
-	for (int i = 0; i < g_selectedResources.m_numResources; ) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-		if (!power_channels::isPowerChannel(ChannelAddress{slotIndex, subchannelIndex})) {
-			i++;
-			continue;
-		}
-
-		removeChannelWaveformParameters(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex);
-	}
-}
-
-bool onTriggerModeChanged(ChannelAddress channelAddress, int resourceIndex, TriggerMode triggerMode, int *err) {
-	if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-		if (!addChannelWaveformParameters(channelAddress, resourceIndex, err)) {
-            return false;
-        }
-	} else {
-        removeChannelWaveformParameters(channelAddress, resourceIndex);
-    }
-	return true;
-}
-
 void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resourceIndex) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -1129,26 +1089,6 @@ void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resou
 			break;
 		}
 	}
-}
-
-int getNumChannelsInFunctionGeneratorTriggerMode() {
-	int count = 0;
-
-	for (int i = 0; i < g_selectedResources.m_numResources; i++) {
-		int slotIndex;
-		int subchannelIndex;
-		int resourceIndex;
-		AllResources::findResource(g_selectedResources.m_waveformParameters[i].absoluteResourceIndex, slotIndex, subchannelIndex, resourceIndex);
-
-		TriggerMode triggerMode;
-		channel_dispatcher::getTriggerMode(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, triggerMode, nullptr);
-
-		if (triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-			count++;
-		}
-	}
-
-	return count;
 }
 
 bool getWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform &waveform, int *err) {
@@ -1498,113 +1438,6 @@ bool getResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionG
 	resourceType = waveformParameters->resourceType;
 
 	return true;
-}
-
-bool setResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-	if (!addChannelWaveformParameters(channelAddress, resourceIndex, err)) {
-		return false;
-	}
-	
-	WaveformParameters *waveformParameters = getWaveformParameters(channelAddress, resourceIndex);
-	
-	if (channel_dispatcher::getFunctionGeneratorResourceType(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex) != FUNCTION_GENERATOR_RESOURCE_TYPE_U_AND_I) {
-		if (err) {
-			*err = SCPI_ERROR_EXECUTION_ERROR;
-		}
-		return false;
-	}
-
-	float minFreq;
-	float maxFreq;
-	channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, minFreq, maxFreq);
-
-	if (waveformParameters->frequency < minFreq) {
-		waveformParameters->frequency = minFreq;
-	} else if (waveformParameters->frequency > minFreq) {
-		waveformParameters->frequency = maxFreq;
-	}
-
-	float minAmpl;
-	float maxAmpl;
-	channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{slotIndex, subchannelIndex}, resourceIndex, waveformParameters->resourceType, minAmpl, maxAmpl);
-	if (waveformParameters->frequency > maxAmpl - minAmpl) {
-		waveformParameters->frequency = maxAmpl - minAmpl;
-	}
-	if (waveformParameters->waveform != WAVEFORM_DC) {
-		if (waveformParameters->offset < minAmpl) {
-			waveformParameters->offset = minAmpl;
-		} else if (waveformParameters->offset > maxAmpl) {
-			waveformParameters->offset = maxAmpl;
-		}
-	}
-
- 	waveformParameters->resourceType = resourceType;
-	channel_dispatcher::setSourceMode(channelAddress,
-		resourceType == FUNCTION_GENERATOR_RESOURCE_TYPE_I ? SOURCE_MODE_CURRENT : SOURCE_MODE_VOLTAGE, nullptr);
-
-	g_functionGeneratorPage.init();
-
-
-	return true;
-}
-
-void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstSubchannelIndex, int resourceIndex) {
-	WaveformParameters *srcWaveformParameters = getWaveformParameters(ChannelAddress{srcSlotIndex, srcSubchannelIndex}, resourceIndex);
-	WaveformParameters *dstWaveformParameters = getWaveformParameters(ChannelAddress{dstSlotIndex, dstSubchannelIndex}, resourceIndex);
-	if (srcWaveformParameters && dstWaveformParameters) {
-		auto temp = dstWaveformParameters->absoluteResourceIndex;
-		memcpy(dstWaveformParameters, srcWaveformParameters, sizeof(WaveformParameters));
-		dstWaveformParameters->absoluteResourceIndex = temp;
-
-		WaveformParameters &waveformParameters = *dstWaveformParameters;
-
-		float min;
-		float max;
-		channel_dispatcher::getFunctionGeneratorAmplitudeInfo(ChannelAddress{dstSlotIndex, dstSubchannelIndex}, resourceIndex, waveformParameters.resourceType, min, max);
-		if (waveformParameters.waveform == WAVEFORM_DC) {
-			if (waveformParameters.amplitude < min) {
-				waveformParameters.amplitude = min;
-			}
-			if (waveformParameters.amplitude > max) {
-				waveformParameters.amplitude = max;
-			}
-		} else if (waveformParameters.waveform == WAVEFORM_HALF_RECTIFIED || waveformParameters.waveform == WAVEFORM_FULL_RECTIFIED) {
-			if (waveformParameters.offset < min) {
-				waveformParameters.offset = min;
-			}
-			if (waveformParameters.offset + waveformParameters.amplitude > max) {
-				waveformParameters.offset -= (waveformParameters.offset + waveformParameters.amplitude) - max;
-				if (waveformParameters.offset < min) {
-					waveformParameters.amplitude -= min - waveformParameters.offset;
-					waveformParameters.offset = min;
-				}
-			}
-		} else {
-			if (waveformParameters.offset - waveformParameters.amplitude / 2.0f < min) {
-				waveformParameters.offset += min - (waveformParameters.offset - waveformParameters.amplitude / 2.0f);
-			}
-
-			if (waveformParameters.offset + waveformParameters.amplitude / 2 > max) {
-				waveformParameters.offset -= (waveformParameters.offset + waveformParameters.amplitude / 2) - max;
-				if (waveformParameters.offset - waveformParameters.amplitude / 2.0f < min) {
-					waveformParameters.amplitude -= min - (waveformParameters.offset - waveformParameters.amplitude / 2.0f);
-					waveformParameters.offset = min + waveformParameters.amplitude / 2.0f;
-				}
-			}
-		}
-
-		channel_dispatcher::getFunctionGeneratorFrequencyInfo(ChannelAddress{dstSlotIndex, dstSubchannelIndex}, resourceIndex, min, max);
-		if (dstWaveformParameters->frequency < min) {
-			dstWaveformParameters->frequency = min;
-		}
-		if (dstWaveformParameters->frequency > max) {
-			dstWaveformParameters->frequency = max;
-		}
-
-		sendParameters(*dstWaveformParameters);
-	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2112,12 +1945,6 @@ void action_function_generator_item_toggle_checked() {
 void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		value = g_waveformEnumDefinition[g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform - 1].menuLabel;
-	}
-}
-
-void data_function_generator_waveform_short_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_waveformShortLabel[g_functionGeneratorPage.m_selectedResources.m_waveformParameters[g_functionGeneratorPage.m_selectedItem].waveform];
 	}
 }
 

@@ -75,7 +75,6 @@
 #include <bb3/mcu/encoder.h>
 #endif
 #include <bb3/slot_types.h>
-#include <bb3/bp3c/io_exp.h>
 
 #include <bb3/flow/flow.h>
 
@@ -144,7 +143,6 @@ void boot() {
     eeprom::init();
     eeprom::test();
 
-    bp3c::io_exp::init();
 
     psu::ontime::g_mcuCounter.init();
 
@@ -200,7 +198,6 @@ void boot() {
 
         if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
             psu::channel_dispatcher::setModuleEnabledField(slotIndex, psu::persist_conf::isSlotEnabled(slotIndex));
-            psu::persist_conf::loadModuleConf(slotIndex);
             psu::ontime::g_moduleCounters[slotIndex].init();
             numInstalledModules++;
         }
@@ -313,12 +310,6 @@ bool testMaster() {
     if (!mcu::battery::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", BATT" : "BATT");
-    }
-
-    // test BP3c
-    if (!bp3c::io_exp::test()) {
-        g_numMasterErrors++;
-        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", BP3C" : "BP3C");
     }
 
 	if (g_numMasterErrors > 0) {

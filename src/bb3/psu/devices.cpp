@@ -194,17 +194,6 @@ bool getDevice(int deviceIndex, Device &device) {
     return false;
 }
 
-bool anyFailed() {
-    Device device;
-    for (int i = 0; getDevice(i, device); ++i) {
-        if (device.testResult == TEST_FAILED) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 #define APPEND_CHAR(C)                                                                             \
     nextIndex = index + 1;                                                                         \
     if (nextIndex > MAX_LENGTH)                                                                    \
@@ -220,29 +209,6 @@ bool anyFailed() {
         break;                                                                                     \
     memcpy(result + index, str, strLength);                                                        \
     index = nextIndex
-
-void getSelfTestResultString(char *result, int MAX_LENGTH) {
-    int index = 0;
-    int nextIndex;
-    const char *str;
-    int strLength;
-
-    Device device;
-    for (int deviceIndex = 0; getDevice(deviceIndex, device); deviceIndex++) {
-        if (device.testResult == TEST_FAILED) {
-            if (index > 0) {
-                APPEND_CHAR('\n');
-            }
-            APPEND_CHAR('-');
-            APPEND_CHAR(' ');
-            APPEND_STRING(device.name);
-            APPEND_CHAR(' ');
-            APPEND_STRING(getTestResultString(device.testResult));
-        }
-    }
-
-    *(result + index) = 0;
-}
 
 const char *getInstalledString(bool installed) {
     if (installed)

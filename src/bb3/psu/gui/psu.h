@@ -52,8 +52,10 @@ extern Value g_focusEditValue;
 bool isFocusChanged();
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)() = 0);
-
-Unit getCurrentEncoderUnit();
+// The error event of a module: the message with the action that opens the
+// settings page of the module. If the power channel is tripped, the message
+// closes when the trip is cleared.
+void moduleErrorMessage(const char *text, int slotIndex, int powerChannelIndex);
 
 bool isEncoderEnabledInActivePage();
 
@@ -73,12 +75,6 @@ extern Value g_alertMessage3;
 void yesNoLater(const char *message, void (*yes_callback)(), void (*no_callback)(), void (*later_callback)() = 0);
 void areYouSure(void (*yes_callback)());
 void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*no_callback)() = 0, void (*cancel_callback)() = 0);
-
-void dialogYes();
-void dialogNo();
-void dialogCancel();
-void dialogOk();
-void dialogLater();
 
 void showMainPage();
 void goBack();

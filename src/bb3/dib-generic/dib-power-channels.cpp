@@ -122,29 +122,9 @@ bool isOutputEnabled(int powerChannelIndex) {
     return powerChannel && powerChannel->isOutputEnabled();
 }
 
-bool isCvMode(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel && (powerChannel->operCondition & BB3P_OPER_CV);
-}
-
-bool isCcMode(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel && (powerChannel->operCondition & BB3P_OPER_CC);
-}
-
 bool isTripped(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     return powerChannel && powerChannel->isTripped();
-}
-
-bool isFault(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel && (powerChannel->quesCondition & BB3P_QUES_FAULT);
-}
-
-bool isCalibrated(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel && powerChannel->calibrated;
 }
 
 #define CHANNEL_VALUE(name, defaultValue) \

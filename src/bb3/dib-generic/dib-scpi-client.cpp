@@ -581,24 +581,6 @@ int ScpiClient::queryInt(const char *header, std::initializer_list<ScpiArg> args
     return result.getInt(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
 }
 
-int ScpiClient::queryBool(const char *header, std::initializer_list<ScpiArg> args, bool &value) const {
-    ScpiResult result;
-    int err = query(header, args, result);
-    if (err) {
-        return err;
-    }
-    return result.getBool(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
-}
-
-int ScpiClient::queryText(const char *header, std::initializer_list<ScpiArg> args, std::string &text) const {
-    ScpiResult result;
-    int err = query(header, args, result);
-    if (err) {
-        return err;
-    }
-    return result.getText(0, text) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
-}
-
 int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const {
     if (isPsuThread()) {
         // the PSU thread exchanges the frames, it can't wait for the response

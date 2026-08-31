@@ -45,9 +45,6 @@ enum TriggerOnListStop {
     TRIGGER_ON_LIST_STOP_STANDBY
 };
 
-static const float OUTPUT_DELAY_DURATION_MIN_VALUE = 0.001f;
-static const float OUTPUT_DELAY_DURATION_MAX_VALUE = 10.0f;
-
 static const float RAMP_DURATION_MIN_VALUE = 0.002f;
 static const float RAMP_DURATION_MAX_VALUE = 10.0f;
 
@@ -69,13 +66,7 @@ bool isOk(int powerChannelIndex);
 
 // status of the channel, from the module (STATus:INSTrument:ISUMmary?)
 bool isOutputEnabled(int powerChannelIndex);
-bool isCvMode(int powerChannelIndex);
-bool isCcMode(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
-/// the module reports a fault of the channel (e.g. power not OK)
-bool isFault(int powerChannelIndex);
-/// the calibration is enabled (CALibration:STATe?)
-bool isCalibrated(int powerChannelIndex);
 
 // values read every second: VOLTage?, CURRent?, MEASure:VOLTage?,
 // MEASure:CURRent?, MEASure:TEMPerature? (NAN if not measured)

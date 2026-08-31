@@ -92,10 +92,6 @@ void delay(uint32_t millis) {
 #endif
 }
 
-uint32_t micros() {
-	return osKernelGetTickCount() * 1000;
-}
-
 void delayMicroseconds(uint32_t microseconds) {
 #if defined(EEZ_PLATFORM_STM32)
 	while (microseconds--) {

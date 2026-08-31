@@ -45,7 +45,6 @@ inline bool isExecuting() { return g_state == STATE_EXECUTING; }
 inline bool isTraceExecuting() { return g_state == STATE_EXECUTING && g_traceInitiated; }
 inline bool isInStateTransition() { return g_inStateTransition; }
 
-bool isModuleAtSlotRecording(int slotIndex);
 double getCurrentTime();
 uint32_t getFileLength();
 
@@ -65,16 +64,12 @@ void toggleStart();
 void toggleStop();
 void abort();
 void abortAfterBufferOverflowError(int detectionSource);
-void abortAfterMassStorageError();
 void reset();
 
 void init();
 void tick();
 void log(float *values);
 void log(uint32_t bits);
-void logInt16(uint8_t *values, uint32_t bits);
-void logInt24(uint8_t *values, uint32_t bits);
-void logInvalid();
 void logBookmark(const char *text, size_t textLen);
 
 void fileWrite(bool flush = false);

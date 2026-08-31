@@ -68,13 +68,10 @@ void getStepValues(StepValues &stepValues);
 static const int NUM_STEPS = 4;
 
 int getStepIndex();
-void setStepIndex(int value);
 
 #if OPTION_ENCODER
 void onEncoder(int counter);
 #endif
-
-void switchToNextStepIndex();
 
 extern EncoderMode g_frequencyEncoderMode;
 extern EncoderMode g_smallFrequencyEncoderMode;

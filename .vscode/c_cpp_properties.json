@@ -11,11 +11,11 @@
             "browse": {
                 "path": [
                     "${workspaceFolder}",
-                    "${workspaceFolder}/eez/src",
-                    "${workspaceFolder}/eez/src/bb3",
-                    "${workspaceFolder}/eez/src/eez-framework/src",
-                    "${workspaceFolder}/eez/src/micropython",
-                    "${workspaceFolder}/eez/src/cm5-raspii"
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/src/bb3",
+                    "${workspaceFolder}/src/eez-framework/src",
+                    "${workspaceFolder}/src/micropython",
+                    "${workspaceFolder}/src/cm5"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             },
@@ -27,18 +27,18 @@
             "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x86/cl.exe",
             "intelliSenseMode": "windows-msvc-x86",
             "includePath": [
-                "${workspaceFolder}/eez/src",
-                "${workspaceFolder}/eez/src/bb3/conf",
-                "${workspaceFolder}/eez/src/bb3/scpi",
-                "${workspaceFolder}/eez/src/eez-framework/src",
-                "${workspaceFolder}/eez/src/eez-framework/src/eez/libs/agg",
-                "${workspaceFolder}/eez/src/eez-framework/src/eez/libs/libscpi/inc",
-                "${workspaceFolder}/eez/src/eez-framework/src/eez/platform/simulator",
-                "${workspaceFolder}/eez/src/micropython",
-                "${workspaceFolder}/eez/src/micropython/ports/bb3",
-                "${workspaceFolder}/eez/src/bb3/libs/mqtt",
-                "${workspaceFolder}/eez/src/simulator/win32",
-                "${workspaceFolder}/bb3-plus-dib-interface"
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/src/bb3/conf",
+                "${workspaceFolder}/src/bb3/scpi",
+                "${workspaceFolder}/src/eez-framework/src",
+                "${workspaceFolder}/src/eez-framework/src/eez/libs/agg",
+                "${workspaceFolder}/src/eez-framework/src/eez/libs/libscpi/inc",
+                "${workspaceFolder}/src/eez-framework/src/eez/platform/simulator",
+                "${workspaceFolder}/src/bb3/libs/mqtt",
+                "${workspaceFolder}/src/simulator/win32",
+                "${workspaceFolder}/bb3-plus-dib-interface",
+                "${workspaceFolder}/../SDL2-2.0.14/include"
+
             ],
             "defines": [
                 "EEZ_PLATFORM_SIMULATOR",
@@ -55,11 +55,10 @@
             "browse": {
                 "path": [
                     "${workspaceFolder}",
-                    "${workspaceFolder}/eez/src",
-                    "${workspaceFolder}/eez/src/bb3",
-                    "${workspaceFolder}/eez/src/eez-framework/src",
-                    "${workspaceFolder}/eez/src/micropython",
-                    "${workspaceFolder}/eez/src/cm5-raspii"
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/src/bb3",
+                    "${workspaceFolder}/src/eez-framework/src",
+                    "${workspaceFolder}/src/cm5"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             },

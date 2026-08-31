@@ -59,9 +59,6 @@ bool isListEmpty(int iChannel);
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2);
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
 bool areListLengthsEquivalent(int iChannel);
-bool areVoltageAndDwellListLengthsEquivalent(int iChannel);
-bool areCurrentAndDwellListLengthsEquivalent(int iChannel);
-bool areVoltageAndCurrentListLengthsEquivalent(int iChannel);
 
 // the steps against the limits of the channel, from the module (not from the
 // PSU thread)

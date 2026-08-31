@@ -68,13 +68,8 @@ bool addChannelWaveformParameters(ChannelAddress channelAddress, int resourceInd
 
 void removeChannelWaveformParameters(ChannelAddress channelAddress, int resourceIndex);
 void removeAllChannels();
-void removePowerChannels();
-
-bool onTriggerModeChanged(ChannelAddress channelAddress, int resourceIndex, TriggerMode triggerMode, int *err);
 
 void selectWaveformParametersForChannel(ChannelAddress channelAddress, int resourceIndex);
-
-int getNumChannelsInFunctionGeneratorTriggerMode();
 
 bool getWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform &waveform, int *err);
 bool setWaveform(ChannelAddress channelAddress, int resourceIndex, Waveform waveform, int *err);
@@ -95,9 +90,6 @@ bool getDutyCycle(ChannelAddress channelAddress, int resourceIndex, float &dutyC
 bool setDutyCycle(ChannelAddress channelAddress, int resourceIndex, float dutyCycle, int *err);
 
 bool getResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType &resourceType, int *err);
-bool setResourceType(ChannelAddress channelAddress, int resourceIndex, FunctionGeneratorResourceType resourceType, int *err);
-
-void copyTo(int srcSlotIndex, int srcSubchannelIndex, int dstSlotIndex, int dstSubchannelIndex, int resourceIndex);
 
 void reset();
 
@@ -109,7 +101,6 @@ void abort();
 extern eez::gui::SetPage *g_pFunctionGeneratorPage;
 extern eez::gui::SetPage *g_pFunctionGeneratorSelectChannelsPage;
 
-extern const char *g_waveformShortLabel[10];
 
 } // namespace function_generator
 } // namespace eez

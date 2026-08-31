@@ -85,14 +85,6 @@ scpi_result_t scpi_cmd_triggerSequenceSourceQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static scpi_choice_def_t triggerOnListStopChoice[] = {
-    { "OFF", TRIGGER_ON_LIST_STOP_OUTPUT_OFF },
-    { "FIRSt", TRIGGER_ON_LIST_STOP_SET_TO_FIRST_STEP },
-    { "LAST", TRIGGER_ON_LIST_STOP_SET_TO_LAST_STEP },
-    { "STANdbay", TRIGGER_ON_LIST_STOP_STANDBY },
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
-
 scpi_result_t scpi_cmd_initiateImmediate(scpi_t *context) {
     int result = trigger::initiate();
     if (result != SCPI_RES_OK) {

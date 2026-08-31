@@ -180,9 +180,6 @@ private:
 // if the record is not for a slot.
 void message(int level, const char *category, const char *severity, int slotIndex, const char *format, ...) DEBUG_LOG_PRINTF_FORMAT(5, 6);
 
-// MicroPython output (LEVEL_BASIC).
-void scriptOutput(const char *text, size_t length);
-
 } // namespace debug_log
 } // namespace eez
 

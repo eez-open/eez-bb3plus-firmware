@@ -30,10 +30,6 @@
 #include <eez/platform/simulator/events.h>
 
 // SIMULATOR SPECIFC CONFIG
-#define SIM_LOAD_MIN 0
-#define SIM_LOAD_DEF 1000.0f
-#define SIM_LOAD_MAX 10000000.0F
-
 #define SIM_TEMP_MIN 0
 #define SIM_TEMP_DEF 25.0f
 #define SIM_TEMP_MAX 120.0f
@@ -44,46 +40,6 @@ namespace psu {
 using namespace simulator;
 
 namespace scpi {
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool get_resistance_from_param(scpi_t *context, const scpi_number_t &param, float &value) {
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = SIM_LOAD_MAX;
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = SIM_LOAD_MIN;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = SIM_LOAD_DEF;
-        } else if (param.content.tag == SCPI_NUM_INF) {
-            value = INFINITY;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_OHM) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-        if (value < SIM_LOAD_MIN || value > SIM_LOAD_MAX) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-    return true;
-}
-
-static bool get_resistance_param(scpi_t *context, float &value) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_resistance_from_param(context, param, value);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

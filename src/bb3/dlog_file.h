@@ -207,16 +207,12 @@ public:
     void writeUint8(uint8_t value);
     void writeUint16(uint16_t value);
     void writeUint32(uint32_t value);
-    void writeUint64(uint64_t value);
     void writeFloat(float value);
     void writeDouble(double value);
 
-    void writeInt16(uint8_t *value);
-    void writeInt24(uint8_t *value);
 
     void flushBits();
 
-    uint8_t *getBuffer() { return m_buffer; }
     uint32_t getBufferIndex() { return m_bufferIndex; }
     uint32_t getDataOffset() { return m_dataOffset; }
     uint32_t getFinishTimeFieldOffset() { return m_finalDurationFieldOffset; }
@@ -224,7 +220,6 @@ public:
     uint32_t getDataSizeFieldOffset() { return m_dataSizeFieldOffset; };
     uint32_t getBookmarksSizeFieldOffset() { return m_bookmarksSizeFieldOffset; };
     uint32_t getFileLength() { return m_fileLength; }
-    uint32_t getBitMask() { return m_bitMask; }
 
 private:
     uint8_t *m_buffer;
@@ -241,7 +236,6 @@ private:
 
     void writeUint8Field(uint8_t id, uint8_t value);
     void writeUint8FieldWithIndex(uint8_t id, uint8_t value, uint8_t index);
-    void writeUint16Field(uint8_t id, uint16_t value);
     void writeUint16FieldWithIndex(uint8_t id, uint16_t value, uint8_t index);
     void writeUint32Field(uint8_t id, uint32_t value);
     void writeFloatField(uint8_t id, float value);

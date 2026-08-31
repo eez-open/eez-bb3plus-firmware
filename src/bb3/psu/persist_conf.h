@@ -37,7 +37,6 @@
 namespace eez {
 namespace psu {
 
-
 } // namespace psu
 } // namespace eez
 
@@ -75,7 +74,7 @@ struct DeviceConfiguration {
     char systemPassword[PASSWORD_MAX_LENGTH + 1];
     char calibrationPassword[PASSWORD_MAX_LENGTH + 1];
 
-    unsigned skipChannelCalibrations : 6;
+    unsigned reservedNotUsed1 : 6; // was skipChannelCalibrations
     unsigned skipDateTimeSetup : 1;
     unsigned skipEthernetSetup : 1;
 
@@ -240,15 +239,6 @@ void setSlotViewHideErrorSlots(bool hideErrorSlots);
 bool getSlotViewHideNotificationsBar();
 void setSlotViewHideNotificationsBar(bool hideErrorSlots);
 
-void toggleMaxSlotIndex(int slotIndex);
-
-int getMaxSubchannelIndex();
-
-int getMaxChannelIndex();
-
-void setMaxChannelIndex(int powerChannelIndex);
-void toggleMaxChannelIndex(int powerChannelIndex);
-
 uint32_t readTotalOnTime(int type);
 bool writeTotalOnTime(int type, uint32_t time);
 
@@ -313,7 +303,6 @@ void setDateTimeFormat(unsigned dstRule);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
 
-void setSkipChannelCalibrations(unsigned skipChannelCalibrations);
 void setSkipDateTimeSetup(unsigned skipDateTimeSetup);
 void setSkipEthernetSetup(unsigned skipEthernetSetup);
 
@@ -342,33 +331,6 @@ void setPowerLineFrequency(int powerLineFrequency);
 
 void setOverlayVisibility(uint8_t overlayVisibility);
 void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized);
-
-////////////////////////////////////////////////////////////////////////////////
-
-struct ModuleConfiguration {
-    BlockHeader header;
-    union {
-        uint8_t chCalEnabled;
-        uint8_t afeVersion;
-    };
-};
-
-extern ModuleConfiguration g_moduleConf[NUM_SLOTS];
-
-bool loadSerialNo(int slotIndex);
-bool saveSerialNo(int slotIndex);
-
-void loadModuleConf(int slotIndex);
-bool saveModuleConf(int slotIndex);
-
-
-uint8_t getAfeVersion(int slotIndex);
-void setAfeVersion(int slotIndex, uint8_t afeVersion);
-
-
-
-uint32_t readCounter(int slotIndex, int counterIndex);
-bool writeCounter(int slotIndex, int counterIndex, uint32_t counter);
 
 } // namespace persist_conf
 } // namespace psu

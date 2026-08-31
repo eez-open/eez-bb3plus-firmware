@@ -1287,15 +1287,6 @@ static void doFinish(bool afterError) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool isModuleAtSlotRecording(int slotIndex) {
-	for (int i = 0; i < g_recordingParameters.numDlogItems; i++) {
-		if (g_recordingParameters.dlogItems[i].slotIndex == slotIndex) {
-			return true;
-		}
-	}
-	return false;
-}
-
 double getCurrentTime() {
     return g_currentTime;
 }
@@ -1500,10 +1491,6 @@ void abortAfterBufferOverflowError(int detectionSource) {
     stateTransition(detectionSource ? EVENT_ABORT_AFTER_BUFFER_OVERFLOW_ERROR_SLAVE : EVENT_ABORT_AFTER_BUFFER_OVERFLOW_ERROR_MASTER);
 }
 
-void abortAfterMassStorageError() {
-    stateTransition(EVENT_ABORT_AFTER_MASS_STORAGE_ERROR);
-}
-
 void reset() {
 	abort();
     stateTransition(EVENT_RESET);
@@ -1552,85 +1539,6 @@ void log(uint32_t bits) {
 
         g_writer.flushBits();
 
-        ++g_activeRecording.size;
-    }
-}
-
-void logInt16(uint8_t *values, uint32_t bits) {
-	if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
-        g_writer.writeBit(1); // mark as valid sample
-
-        for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
-            if (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT) {
-                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
-                    g_writer.writeBit(1);
-                } else {
-                    g_writer.writeBit(0);
-                }
-            } else {
-                g_writer.flushBits();
-			    g_writer.writeInt16(values);
-                values += 2;
-            }
-        }
-
-        g_writer.flushBits();
-
-        ++g_activeRecording.size;
-    }
-}
-
-void logInt24(uint8_t *values, uint32_t bits) {
-	if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
-        g_writer.writeBit(1); // mark as valid sample
-
-        for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
-            if (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT) {
-                if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
-                    g_writer.writeBit(1);
-                } else {
-                    g_writer.writeBit(0);
-                }
-            } else {
-                g_writer.flushBits();
-			    g_writer.writeInt24(values);
-                values += 3;
-            }
-        }
-
-        g_writer.flushBits();
-
-        ++g_activeRecording.size;
-    }
-}
-
-void logInvalid() {
-	if (g_state == STATE_EXECUTING && g_nextTime < g_activeRecording.parameters.duration && !g_inStateTransition) {
-        if (g_activeRecording.parameters.dataContainsSampleValidityBit) {
-            g_writer.writeBit(0); // mark as invalid sample
-        }
-
-        for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
-            auto dataType = g_activeRecording.parameters.yAxes[yAxisIndex].dataType;
-            
-            if (dataType == dlog_file::DATA_TYPE_BIT) {
-                g_writer.writeBit(0);
-            } else {
-                g_writer.flushBits();
-
-                if (dataType == dlog_file::DATA_TYPE_INT16_BE) {
-                    g_writer.writeUint16(0);
-                } else if (dataType == dlog_file::DATA_TYPE_INT24_BE) {
-                    g_writer.writeInt24(0);
-                } else if (dataType == dlog_file::DATA_TYPE_FLOAT) {
-                    g_writer.writeFloat(NAN);
-                } else {
-                    assert(false);
-                }
-            }
-        }
-
-        g_writer.flushBits();
         ++g_activeRecording.size;
     }
 }

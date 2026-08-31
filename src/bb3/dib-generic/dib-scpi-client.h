@@ -143,14 +143,6 @@ public:
     int queryInt(const char *header, int &value) const {
         return queryInt(header, {}, value);
     }
-    int queryBool(const char *header, std::initializer_list<ScpiArg> args, bool &value) const;
-    int queryBool(const char *header, bool &value) const {
-        return queryBool(header, {}, value);
-    }
-    int queryText(const char *header, std::initializer_list<ScpiArg> args, std::string &text) const;
-    int queryText(const char *header, std::string &text) const {
-        return queryText(header, {}, text);
-    }
 
 private:
     int slotIndex;

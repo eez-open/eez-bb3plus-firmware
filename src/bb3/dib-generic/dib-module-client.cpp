@@ -131,7 +131,7 @@ void ModuleClient::threadMain() {
             std::unique_lock<std::mutex> lock(jobsMutex);
             uint32_t waitMs = feedLists || pollTrigger ? ListFeeder::POLL_PERIOD_MS : IDLE_PERIOD_MS;
             wakeUp.wait_for(lock, std::chrono::milliseconds(waitMs), [this] {
-                return !jobs.empty() || funcgenRefreshRequested || statusRequestSeq != statusPolledSeq;
+                return !jobs.empty() || (funcgenRefreshRequested && !feedLists) || statusRequestSeq != statusPolledSeq;
             });
         }
 
@@ -177,13 +177,16 @@ void ModuleClient::threadMain() {
         }
 
         // the limits too after a command forwarded to the module (e.g. a
-        // range change) or a change BB3+ made
-        uint32_t count = getForwardedCommandCount(module->slotIndex);
-        bool changed = funcgenRefreshRequested.exchange(false) || count != forwardedCommandCount;
-        if (changed || now - funcgenPollTime >= FUNCGEN_POLL_PERIOD_MS) {
-            forwardedCommandCount = count;
-            funcgenPollTime = now;
-            readFuncgen(changed);
+        // range change) or a change BB3+ made; it takes a while, so it waits
+        // for the end of a list run, the lists are fed without pauses
+        if (!feedLists) {
+            uint32_t count = getForwardedCommandCount(module->slotIndex);
+            bool changed = funcgenRefreshRequested.exchange(false) || count != forwardedCommandCount;
+            if (changed || now - funcgenPollTime >= FUNCGEN_POLL_PERIOD_MS) {
+                forwardedCommandCount = count;
+                funcgenPollTime = now;
+                readFuncgen(changed);
+            }
         }
 
         if (now - datetimeSentTime >= DATETIME_PERIOD_MS) {
@@ -377,7 +380,7 @@ void ModuleClient::applyStatus(DibChannel *channel, const ChannelStatus &status)
 
 // the event to the event log, with the label of the channel
 void ModuleClient::pushEvent(const Event &event) {
-    char text[64];
+    char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     DibChannel *channel = module->findChannel(event.channel);
     if (channel && channel->isPowerChannel()) {
         snprintf(text, sizeof(text), "%s %s", power_channels::getLabelOrDefault(channel->powerChannelIndex), event.text.c_str());
@@ -391,7 +394,7 @@ void ModuleClient::pushEvent(const Event &event) {
         event.type == BB3P_EVENT_TYPE_ERROR ? event_queue::EVENT_TYPE_ERROR :
         event.type == BB3P_EVENT_TYPE_WARNING ? event_queue::EVENT_TYPE_WARNING :
         event_queue::EVENT_TYPE_INFO;
-    event_queue::pushModuleEvent(eventType, text);
+    event_queue::pushModuleEvent(eventType, text, module->slotIndex, channel ? channel->powerChannelIndex : -1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -422,7 +425,6 @@ void ModuleClient::readLimits(DibChannel *channel) {
     channel->iMax = iMax;
     channel->pMax = pMax;
     channel->uRampDurationMin = uRampDurationMin;
-    channel->limitsReceived = true;
 }
 
 void ModuleClient::pollValues() {
@@ -446,10 +448,6 @@ void ModuleClient::pollValues() {
             }
             if (scpi.has("MEAS:TEMP?")) {
                 channel->temperature = !scpi.queryNumber("MEAS:TEMP?", value) ? value : NAN;
-            }
-            bool calibrated;
-            if (scpi.has("CAL:STAT?") && !scpi.queryBool("CAL:STAT?", calibrated)) {
-                channel->calibrated = calibrated;
             }
         } else if (channel->channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
             // the range of the analog input, for the data logging
@@ -516,7 +514,6 @@ void ModuleClient::readFuncgenCatalog(DibChannel *channel) {
     {
         std::lock_guard<std::mutex> lock(module->clientMutex);
         channel->funcgenResources = resources;
-        channel->funcgenCatalogReceived = true;
     }
     g_funcgenCatalogVersion++;
 }
@@ -602,6 +599,9 @@ void ModuleClient::readFuncgen(bool withLimits) {
         bool ok = true;
         for (size_t j = 0; j < resources.size() && ok; j++) {
             ok = readFuncgenResource(channel, (int)j, resources[j], withLimits);
+            if (pollTrigger) {
+                pollTriggerState();
+            }
         }
         if (!ok) {
             continue;
@@ -672,6 +672,10 @@ void ModuleClient::pollTriggerState() {
     int state;
     if (!ScpiClient(module->slotIndex).queryInt("TRIG:STAT?", state)) {
         triggerState = (uint8_t)state;
+        if (state == BB3P_TRIGGER_STATE_FINISHED) {
+            pollTrigger = false;
+            feedLists = false;
+        }
     }
 }
 

@@ -99,10 +99,6 @@ void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t manda
     }
 }
 
-int getNumSlotChannels(int slotIndex) {
-    return channel_dispatcher::getNumSubchannels(slotIndex);
-}
-
 bool isValidChannelAddress(ChannelAddress channelAddress) {
     return channel_dispatcher::isValidSubchannelIndex(channelAddress);
 }
@@ -251,27 +247,6 @@ bool getChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, scpi_b
     return false;
 }
 
-bool getChannelFromCommandNumber(scpi_t *context, ChannelAddress &channelAddress) {
-    int32_t absoluteChannelIndex;
-    SCPI_CommandNumbers(context, &absoluteChannelIndex, 1, 0);
-    if (absoluteChannelIndex != 0) {
-        absoluteChannelIndex--;
-        if (!absoluteChannelIndexToChannelAddress(absoluteChannelIndex, channelAddress)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-            return false;
-        }
-        return true;
-    } else {
-        auto selectedChannel = getSelectedChannel(context);
-        if (selectedChannel) {
-            channelAddress = *selectedChannel;
-            return true;
-        }
-    }
-
-    return false;
-}
-
 bool getSelectedPowerChannel(scpi_t *context, ChannelAddress &channelAddress) {
     auto selectedChannel = getSelectedChannel(context);
     if (selectedChannel && power_channels::isPowerChannel(*selectedChannel)) {
@@ -359,15 +334,6 @@ bool param_temp_sensor(scpi_t *context, int32_t &sensor) {
     return true;
 }
 
-bool get_power_param(scpi_t *context, float &value, float min, float max, float def) {
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return false;
-    }
-
-    return get_power_from_param(context, param, value, min, max, def);
-}
-
 bool get_temperature_param(scpi_t *context, float &value, float min, float max, float def) {
     scpi_number_t param;
     if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
@@ -384,34 +350,6 @@ bool get_duration_param(scpi_t *context, float &value, float min, float max, flo
     }
 
     return get_duration_from_param(context, param, value, min, max, def);
-}
-
-bool get_power_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min,
-                          float max, float def) {
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MAX) {
-            value = max;
-        } else if (param.content.tag == SCPI_NUM_MIN) {
-            value = min;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            value = def;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return false;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return false;
-        }
-
-        value = (float)param.content.value;
-        if (value < min || value > max) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return false;
-        }
-    }
-    return true;
 }
 
 bool get_temperature_from_param(scpi_t *context, const scpi_number_t &param, float &value,

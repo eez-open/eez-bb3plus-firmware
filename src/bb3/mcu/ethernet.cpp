@@ -17,6 +17,7 @@
  */
 
 #include <eez/conf-internal.h>
+#include <eez/core/util.h>
 
 #include <stdint.h>
 
@@ -77,6 +78,7 @@ extern ip4_addr_t gw;
 #include <bb3/system.h>
 #include <bb3/mcu/ethernet.h>
 #include <bb3/psu/psu.h>
+#include <bb3/psu/event_queue.h>
 #include <bb3/psu/ethernet_scpi.h>
 #include <bb3/psu/persist_conf.h>
 
@@ -114,7 +116,7 @@ EEZ_MESSAGE_QUEUE_DECLARE(ethernet, {
 	union {
 		struct {
 			int16_t eventId;
-			int8_t powerChannelIndex;
+			char text[psu::event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
 		} pushEvent;
 		int transition;
 	};
@@ -989,7 +991,7 @@ void oneIter() {
     ethernetMessageQueueObject obj;
     if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, QUEUE_TIMEOUT_MS)) {
         if (obj.type == QUEUE_MESSAGE_PUSH_EVENT) {
-            mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.powerChannelIndex);
+            mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.text);
         } else if (obj.type == QUEUE_MESSAGE_NTP_STATE_TRANSITION) {
             ntp::stateTransition(obj.transition);
         } else {
@@ -1037,26 +1039,6 @@ IPAddress localIP() {
 IPAddress subnetMask() {
 #if defined(EEZ_PLATFORM_STM32)
     return IPAddress(gnetif.netmask.addr);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return IPAddress();
-#endif
-}
-
-IPAddress gatewayIP() {
-#if defined(EEZ_PLATFORM_STM32)
-    return IPAddress(gnetif.gw.addr);
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
-    return IPAddress();
-#endif
-}
-
-IPAddress dnsServerIP() {
-#if defined(EEZ_PLATFORM_STM32)
-    return IPAddress();
 #endif
 
 #if defined(EEZ_PLATFORM_SIMULATOR) || defined(EEZ_PLATFORM_CM5_RASPI)
@@ -1255,12 +1237,12 @@ void disconnectClients() {
 #endif    
 }
 
-void pushEvent(int16_t eventId, int8_t powerChannelIndex) {
+void pushEvent(int16_t eventId, const char *text) {
     if (!g_shutdownInProgress) {
         ethernetMessageQueueObject obj;
         obj.type = QUEUE_MESSAGE_PUSH_EVENT;
         obj.pushEvent.eventId = eventId;
-        obj.pushEvent.powerChannelIndex = powerChannelIndex;
+        stringCopy(obj.pushEvent.text, sizeof(obj.pushEvent.text), text ? text : "");
 		EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, 0);
     }
 }

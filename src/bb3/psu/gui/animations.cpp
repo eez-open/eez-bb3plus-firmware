@@ -31,17 +31,9 @@ static const Rect g_displayRect = { 0, 0, 800, 480 };
 
 static const Rect g_displayRectOut = { 0, -480, 800, 480 };
 
-static const Rect g_workingAreaRectTop = { 0, -424, 800, 424 };
 //static const Rect g_workingAreaRectBottom = { 0, 424, 800, 424 };
 static const Rect g_workingAreaRectLeft = { -800, 0, 800, 424 };
 static const Rect g_workingAreaRectRight = { 800, 0, 800, 424 };
-
-static const Rect g_workingAreaRectWithoutHeader = { 0, 56, 800, 366 };
-static const Rect g_workingAreaRectLeftWithoutHeader = { -800, 56, 800, 366 };
-static const Rect g_workingAreaRectRightWithoutHeader = { 800, 56, 800, 366 };
-
-static const Rect g_statusLineRect = { 0, 424, 800, 56 };
-static const Rect g_statusLineRectBottom = { 0, 480, 800, 56 };
 
 static const Rect g_rightDrawerClosed = { 800, 0, 267, 480 };
 static const Rect g_rightDrawerOpened = { 533, 0, 267, 480 };
@@ -96,41 +88,11 @@ void animateSlideRight() {
     g_animationState.easingRects = remapInOutQuad;
 }
 
-void animateSlideLeftWithoutHeader() {
-	int i = 0;
-
-	g_animRects[i++] = { BUFFER_OLD, g_workingAreaRectWithoutHeader, g_workingAreaRectLeftWithoutHeader, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-	g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectRightWithoutHeader, g_workingAreaRectWithoutHeader, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_psuAppContext, BUFFER_NEW, i);
-
-	g_animationState.easingRects = remapInOutQuad;
-}
-
-void animateSlideRightWithoutHeader() {
-	int i = 0;
-
-	g_animRects[i++] = { BUFFER_OLD, g_workingAreaRectWithoutHeader, g_workingAreaRectRightWithoutHeader, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-	g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectLeftWithoutHeader, g_workingAreaRectWithoutHeader, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_psuAppContext, BUFFER_NEW, i);
-
-	g_animationState.easingRects = remapInOutQuad;
-}
-
 void animateFadeOutFadeIn() {
     int i = 0;
     g_animRects[i++] = { BUFFER_SOLID_COLOR, g_displayRect, g_displayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_OLD, g_displayRect, g_displayRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, g_displayRect, g_displayRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * psu::persist_conf::devConf.animationsDuration);
-}
-
-void animateFadeOutFadeInWorkingArea() {
-    int i = 0;
-    g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-    g_animRects[i++] = { BUFFER_OLD, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-    g_animRects[i++] = { BUFFER_NEW, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
     animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * psu::persist_conf::devConf.animationsDuration);
 }
 

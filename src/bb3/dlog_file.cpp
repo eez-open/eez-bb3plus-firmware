@@ -207,18 +207,6 @@ void Writer::writeUint32(uint32_t value) {
 	writeUint8(*p);
 }
 
-void Writer::writeUint64(uint64_t value) {
-	auto p = (uint8_t *)&value;
-    writeUint8(*p++);
-    writeUint8(*p++);
-    writeUint8(*p++);
-    writeUint8(*p++);
-	writeUint8(*p++);
-	writeUint8(*p++);
-	writeUint8(*p++);
-	writeUint8(*p);
-}
-
 void Writer::writeFloat(float value) {
 	auto p = (uint8_t *)&value;
     writeUint8(*p++);
@@ -239,28 +227,6 @@ void Writer::writeDouble(double value) {
 	writeUint8(*p);
 }
 
-void Writer::writeInt16(uint8_t *value) {
-	if (value) {
-		writeUint8(*value++);
-		writeUint8(*value);
-	} else {
-		writeUint8(0);
-		writeUint8(0);
-	}
-}
-
-void Writer::writeInt24(uint8_t *value) {
-	if (value) {
-		writeUint8(*value++);
-		writeUint8(*value++);
-		writeUint8(*value);
-	} else {
-		writeUint8(0);
-		writeUint8(0);
-		writeUint8(0);
-	}
-}
-
 void Writer::writeUint8Field(uint8_t id, uint8_t value) {
     writeUint16(sizeof(uint16_t) + sizeof(uint8_t) + sizeof(uint8_t));
     writeUint8(id);
@@ -272,12 +238,6 @@ void Writer::writeUint8FieldWithIndex(uint8_t id, uint8_t value, uint8_t index) 
     writeUint8(id);
     writeUint8(index);
     writeUint8(value);
-}
-
-void Writer::writeUint16Field(uint8_t id, uint16_t value) {
-    writeUint16(sizeof(uint16_t) + sizeof(uint8_t) + sizeof(uint16_t));
-    writeUint8(id);
-    writeUint16(value);
 }
 
 void Writer::writeUint16FieldWithIndex(uint8_t id, uint16_t value, uint8_t index) {

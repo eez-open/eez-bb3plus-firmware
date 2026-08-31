@@ -37,38 +37,6 @@ using namespace eez::function_generator;
 namespace eez {
 namespace psu {
 namespace scpi {
-
-////////////////////////////////////////////////////////////////////////////////
-
-scpi_result_t get_source_value(scpi_t *context, Unit unit, float value, float min, float max, float def) {
-    int32_t spec;
-    if (!SCPI_ParamChoice(context, scpi_special_numbers_def, &spec, false)) {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (spec == SCPI_NUM_MIN) {
-            value = min;
-        } else if (spec == SCPI_NUM_MAX) {
-            value = max;
-        } else if (spec == SCPI_NUM_DEF) {
-            value = def;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    }
-
-    return result_float(context, value, unit);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////////////////
-
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // the limit of the power channel from the module (VOLTage:LIMit?, CURRent:LIMit?
@@ -352,12 +320,6 @@ scpi_result_t scpi_cmd_sourceListVoltageLevelQ(scpi_t *context) {
 
     return SCPI_RES_OK;
 }
-
-static scpi_choice_def_t g_sourceModeChoice[] = {
-    { "CURRent", SOURCE_MODE_CURRENT },
-    { "VOLTage", SOURCE_MODE_VOLTAGE },
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1233,50 +1195,6 @@ scpi_result_t scpi_cmd_sourceCurrentFunctionDutyQ(scpi_t *context) {
     }
 
     SCPI_ResultFloat(context, param);
-
-	return SCPI_RES_OK;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-scpi_result_t getFunctionParamDigital(scpi_t *context, ChannelAddress &channelAddress, int32_t &pin, float &param) {
-    auto pChannelAddress = getSelectedChannel(context);
-    if (!pChannelAddress) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-    channelAddress = *pChannelAddress;
-
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
-
-	if (!SCPI_ParamFloat(context, &param, true)) {
-		return SCPI_RES_ERR;
-	}
-
-	return SCPI_RES_OK;
-}
-
-scpi_result_t getFunctionChannelDigital(scpi_t *context, ChannelAddress &channelAddress, int32_t &pin) {
-    auto pChannelAddress = getSelectedChannel(context);
-    if (!pChannelAddress) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-    channelAddress = *pChannelAddress;
-
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
 
 	return SCPI_RES_OK;
 }

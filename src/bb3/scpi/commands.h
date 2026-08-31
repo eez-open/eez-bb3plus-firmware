@@ -106,6 +106,7 @@
     SCPI_COMMAND("MMEMory:LOCK?", scpi_cmd_mmemoryLockQ) \
     SCPI_COMMAND("MMEMory:MDIRectory", scpi_cmd_mmemoryMdirectory) \
     SCPI_COMMAND("MMEMory:MOVE", scpi_cmd_mmemoryMove) \
+    SCPI_COMMAND("MMEMory:RDIRectory", scpi_cmd_mmemoryRdirectory) \
     SCPI_COMMAND("MMEMory:STORe:LIST#", scpi_cmd_mmemoryStoreList) \
     SCPI_COMMAND("MMEMory:STORe:PROFile", scpi_cmd_mmemoryStoreProfile) \
     SCPI_COMMAND("MMEMory:TIME?", scpi_cmd_mmemoryTimeQ) \
@@ -283,6 +284,7 @@
     SCPI_COMMAND("SYSTem:CPU:INFOrmation:ONTime:LAST?", scpi_cmd_systemCpuInformationOntimeLastQ) \
     SCPI_COMMAND("SYSTem:CPU:INFOrmation:ONTime:TOTal?", scpi_cmd_systemCpuInformationOntimeTotalQ) \
     SCPI_COMMAND("SYSTem:CPU:MODel?", scpi_cmd_systemCpuModelQ) \
+    SCPI_COMMAND("SYSTem:CPU:OPTion?", scpi_cmd_systemCpuOptionQ) \
     SCPI_COMMAND("SYSTem:CPU:SNO?", scpi_cmd_systemCpuSnoQ) \
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
     SCPI_COMMAND("SYSTem:DATE", scpi_cmd_systemDate) \
@@ -480,6 +482,7 @@
     SCPI_COMMAND("MMEMory:LOCK?", scpi_cmd_mmemoryLockQ) \
     SCPI_COMMAND("MMEMory:MDIRectory", scpi_cmd_mmemoryMdirectory) \
     SCPI_COMMAND("MMEMory:MOVE", scpi_cmd_mmemoryMove) \
+    SCPI_COMMAND("MMEMory:RDIRectory", scpi_cmd_mmemoryRdirectory) \
     SCPI_COMMAND("MMEMory:STORe:LIST#", scpi_cmd_mmemoryStoreList) \
     SCPI_COMMAND("MMEMory:STORe:PROFile", scpi_cmd_mmemoryStoreProfile) \
     SCPI_COMMAND("MMEMory:TIME?", scpi_cmd_mmemoryTimeQ) \
@@ -657,6 +660,7 @@
     SCPI_COMMAND("SYSTem:CPU:INFOrmation:ONTime:LAST?", scpi_cmd_systemCpuInformationOntimeLastQ) \
     SCPI_COMMAND("SYSTem:CPU:INFOrmation:ONTime:TOTal?", scpi_cmd_systemCpuInformationOntimeTotalQ) \
     SCPI_COMMAND("SYSTem:CPU:MODel?", scpi_cmd_systemCpuModelQ) \
+    SCPI_COMMAND("SYSTem:CPU:OPTion?", scpi_cmd_systemCpuOptionQ) \
     SCPI_COMMAND("SYSTem:CPU:SNO?", scpi_cmd_systemCpuSnoQ) \
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
     SCPI_COMMAND("SYSTem:DATE", scpi_cmd_systemDate) \

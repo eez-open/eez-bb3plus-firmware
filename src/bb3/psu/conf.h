@@ -51,11 +51,6 @@ option.
 /// Default OTP level
 #define OTP_AUX_DEFAULT_LEVEL 50.0f
 
-/// Is channel OTP enabled by default?
-#define OTP_CH_DEFAULT_STATE 1
-
 /// Default channel OTP delay
 #define OTP_CH_DEFAULT_DELAY 30.0f
 
-/// Default channel OTP level
-#define OTP_CH_DEFAULT_LEVEL 60.0f

@@ -32,7 +32,6 @@ void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t manda
 void param_channels(scpi_t *context, scpi_parameter_t *parameter, ChannelList &channelList, scpi_bool_t skip_channel_check = FALSE);
 
 bool getChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, scpi_bool_t mandatory = FALSE);
-bool getChannelFromCommandNumber(scpi_t *context, ChannelAddress &channelAddress);
 
 bool absoluteChannelIndexToChannelAddress(int absoluteChannelIndex, ChannelAddress &channelAddress);
 
@@ -45,16 +44,13 @@ bool checkPowerChannel(scpi_t *context, int powerChannelIndex);
 
 bool param_temp_sensor(scpi_t *context, int32_t &sensor);
 
-bool get_power_param(scpi_t *context, float &value, float min, float max, float def);
 bool get_temperature_param(scpi_t *context, float &value, float min, float max, float def);
 bool get_duration_param(scpi_t *context, float &value, float min, float max, float def);
 
-bool get_power_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
 bool get_temperature_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
 bool get_duration_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
 
 
-scpi_result_t get_source_value(scpi_t *context, Unit unit, float value, float min, float max, float def);
 
 scpi_result_t result_float(scpi_t *context, float value, Unit unit);
 bool get_profile_location_param(scpi_t *context, int &location, bool all_locations = false);

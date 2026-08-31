@@ -70,7 +70,6 @@ namespace persist_conf {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const uint16_t MODULE_CONF_VERSION = 1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -913,10 +912,6 @@ void setSelectedThemeIndex(uint8_t selectedThemeIndex) {
     g_devConf.selectedThemeIndex = selectedThemeIndex;
 }
 
-void setSkipChannelCalibrations(unsigned skipChannelCalibrations) {
-    g_devConf.skipChannelCalibrations = skipChannelCalibrations;
-}
-
 void setSkipDateTimeSetup(unsigned skipDateTimeSetup) {
     g_devConf.skipDateTimeSetup = skipDateTimeSetup;
 }
@@ -991,61 +986,6 @@ void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffset
     g_devConf.overlayYOffsetMinimized = yOffsetMinimized;
     g_devConf.overlayXOffsetMaximized = xOffsetMaximized;
     g_devConf.overlayYOffsetMaximized = yOffsetMaximized;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-ModuleConfiguration g_moduleConf[NUM_SLOTS];
-
-struct ModuleSerialNo {
-    BlockHeader header;
-    uint32_t idw0;
-    uint32_t idw1;
-    uint32_t idw2;
-};
-
-bool loadSerialNo(int slotIndex) {
-    return false;
-}
-
-bool saveSerialNo(int slotIndex) {
-    return false;
-}
-
-static void initModuleConf(int slotIndex) {
-    ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
-    memset(&moduleConf, 0, sizeof(ModuleConfiguration));
-    moduleConf.header.checksum = 0;
-    moduleConf.header.version = MODULE_CONF_VERSION;
-    moduleConf.chCalEnabled = 0x00;
-}
-
-void loadModuleConf(int slotIndex) {
-    initModuleConf(slotIndex);
-}
-
-bool saveModuleConf(int slotIndex) {
-    return false;
-}
-
-uint8_t getAfeVersion(int slotIndex) {
-    ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
-    return moduleConf.afeVersion;
-}
-
-void setAfeVersion(int slotIndex, uint8_t afeVersion) {
-    ModuleConfiguration &moduleConf = g_moduleConf[slotIndex];
-    moduleConf.afeVersion = afeVersion;
-    saveModuleConf(slotIndex);
-}
-
-uint32_t readCounter(int slotIndex, int counterIndex) {
-    // no valid counter stored
-    return 0;
-}
-
-bool writeCounter(int slotIndex, int counterIndex, uint32_t counter) {
-    return false;
 }
 
 } // namespace persist_conf

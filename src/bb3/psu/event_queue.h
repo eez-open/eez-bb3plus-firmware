@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <stddef.h>
+
 namespace eez {
 namespace psu {
 namespace event_queue {
@@ -28,6 +30,9 @@ static const int EVENT_TYPE_NONE = 0;
 static const int EVENT_TYPE_INFO = 2;
 static const int EVENT_TYPE_WARNING = 3;
 static const int EVENT_TYPE_ERROR = 4;
+
+// the text of a module event, with the terminating zero
+static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -51,16 +56,9 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_SCPI_ERROR(SCPI_ERROR_CH4_OUTPUT_FAULT_DETECTED, "CH4 output fault")                     \
     EVENT_SCPI_ERROR(SCPI_ERROR_CH5_OUTPUT_FAULT_DETECTED, "CH5 output fault")                     \
     EVENT_SCPI_ERROR(SCPI_ERROR_CH6_OUTPUT_FAULT_DETECTED, "CH6 output fault")                     \
-    EVENT_ERROR(CH_OVP_TRIPPED, 0, "Ch%d OVP tripped")                                             \
-    EVENT_ERROR(CH_OCP_TRIPPED, 10, "Ch%d OCP tripped")                                            \
-    EVENT_ERROR(CH_OPP_TRIPPED, 20, "Ch%d OPP tripped")                                            \
     EVENT_ERROR(FILE_UPLOAD_FAILED, 30, "File upload failed")                                      \
     EVENT_ERROR(FILE_DOWNLOAD_FAILED, 31, "File download failed")                                  \
-    EVENT_ERROR(CH_IOEXP_RESET_DETECTED, 40, "Ch%d IOEXP reset detected")                          \
-    EVENT_ERROR(CH_IOEXP_FAULT_MATCH_DETECTED, 50, "Ch%d IOEXP fault match detected")              \
     EVENT_ERROR(AUX_OTP_TRIPPED, 60, "AUX OTP tripped")                                            \
-    EVENT_ERROR(CH_OTP_TRIPPED, 70, "CH%d OTP tripped")                                            \
-    EVENT_ERROR(CH_REMOTE_SENSE_REVERSE_POLARITY_DETECTED, 80, "CH%d rsense reverse polarity detected") \
 	EVENT_ERROR(EEPROM_MCU_READ_ERROR, 86, "EEPROM read error on MCU")                             \
 	EVENT_ERROR(EEPROM_SLOT1_READ_ERROR, 87, "EEPROM read error on module 1")                      \
 	EVENT_ERROR(EEPROM_SLOT2_READ_ERROR, 88, "EEPROM read error on module 2")                      \
@@ -120,7 +118,6 @@ static const int EVENT_TYPE_ERROR = 4;
 	EVENT_ERROR(SLOT2_FIRMWARE_MISMATCH, 161, "Firmware mismatch on module 2")                     \
 	EVENT_ERROR(SLOT3_FIRMWARE_MISMATCH, 162, "Firmware mismatch on module 3")                     \
     EVENT_ERROR(MODULE, 170, "%s")                                                                 \
-    EVENT_WARNING(CH_CALIBRATION_DISABLED, 0, "Ch%d calibration disabled")                         \
     EVENT_WARNING(ETHERNET_NOT_CONNECTED, 20, "Ethernet not connected")                            \
     EVENT_WARNING(AUTO_RECALL_VALUES_MISMATCH, 21, "Auto-recall values mismatch")                  \
     EVENT_WARNING(NTP_REFRESH_FAILED, 22, "NTP refresh failed")                                    \
@@ -139,13 +136,7 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_INFO(ETHERNET_ENABLED, 7, "Ethernet enabled")                                            \
     EVENT_INFO(ETHERNET_DISABLED, 8, "Ethernet disabled")                                          \
     EVENT_INFO(SYSTEM_PASSWORD_CHANGED, 9, "System password changed")                              \
-    EVENT_INFO(CH_OUTPUT_ENABLED, 10, "Ch%d output on")                                            \
     EVENT_INFO(SYSTEM_DATE_TIME_CHANGED_DST, 20, "Date/time changed (DST)")                        \
-    EVENT_INFO(CH_OUTPUT_DISABLED, 30, "Ch%d output off")                                          \
-    EVENT_INFO(CH_REMOTE_SENSE_ENABLED, 40, "Ch%d remote sense enabled")                           \
-    EVENT_INFO(CH_REMOTE_SENSE_DISABLED, 50, "Ch%d remote sense disabled")                         \
-    EVENT_INFO(CH_REMOTE_PROG_ENABLED, 60, "Ch%d remote prog enabled")                             \
-    EVENT_INFO(CH_REMOTE_PROG_DISABLED, 70, "Ch%d remote prog disabled")                           \
     EVENT_INFO(RECALL_FROM_PROFILE_0, 80, "Recall from profile 0")                                 \
     EVENT_INFO(RECALL_FROM_PROFILE_1, 81, "Recall from profile 1")                                 \
     EVENT_INFO(RECALL_FROM_PROFILE_2, 82, "Recall from profile 2")                                 \
@@ -166,11 +157,6 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_7, 97, "Default profile changed to 7")                   \
     EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_8, 98, "Default profile changed to 8")                   \
     EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_9, 99, "Default profile changed to 9")                   \
-    EVENT_INFO(CH_CALIBRATION_ENABLED, 100, "Ch%d calibration enabled")                            \
-    EVENT_INFO(COUPLED_IN_PARALLEL, 110, "Coupled in parallel")                                    \
-    EVENT_INFO(COUPLED_IN_SERIES, 111, "Coupled in series")                                        \
-    EVENT_INFO(CHANNELS_UNCOUPLED, 112, "Channels uncoupled")                                      \
-    EVENT_INFO(CHANNELS_TRACKED, 113, "Channels operates in track mode")                           \
     EVENT_INFO(OUTPUT_PROTECTION_COUPLED, 114, "Output protection coupled")                        \
     EVENT_INFO(OUTPUT_PROTECTION_DECOUPLED, 115, "Output protection decoupled")                    \
     EVENT_INFO(SHUTDOWN_WHEN_PROTECTION_TRIPPED_ENABLED, 116, "Shutdown when tripped enabled")     \
@@ -182,8 +168,6 @@ static const int EVENT_TYPE_ERROR = 4;
     EVENT_INFO(RECALL_FROM_FILE, 122, "Recall from file")                                          \
     EVENT_INFO(FILE_UPLOAD_SUCCEEDED, 123, "File upload succeeded")                                \
     EVENT_INFO(FILE_DOWNLOAD_SUCCEEDED, 124, "File download succeeded")                            \
-    EVENT_INFO(COUPLED_IN_COMMON_GND, 125, "Coupled in common GND")                                \
-    EVENT_INFO(COUPLED_IN_SPLIT_RAILS, 126, "Coupled in split rails")                              \
 	EVENT_INFO(SCREENSHOT_SAVED, 127, "A screenshot was saved")                                    \
     EVENT_INFO(SYSTEM_RESTART, 128, "System restart")                                              \
     EVENT_INFO(SYSTEM_SHUTDOWN, 129, "System shutdown")                                            \
@@ -218,18 +202,18 @@ void tick();
 void shutdownSave();
 
 int16_t getLastErrorEventId();
-int16_t getLastErrorEventChannelIndex();
 
 const char *getEventTypeName(int16_t eventId);
 const char *getEventMessage(int16_t eventId);
 
 void setFilter(int filter);
 
-void pushEvent(int16_t eventId, int powerChannelIndex = -1);
-void pushChannelEvent(int16_t eventId, int powerChannelIndex);
+void pushEvent(int16_t eventId);
 // Event of a DIB module (SYSTem:EVENt?) with its text, the type is
-// EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO.
-void pushModuleEvent(int eventType, const char *text);
+// EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. The power channel
+// is -1 if the event is not for a power channel. An error is shown with
+// gui::moduleErrorMessage.
+void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerChannelIndex);
 
 void markAsRead();
 void moveToTop();

@@ -54,7 +54,7 @@ Value MakeScpiErrorValue(int16_t errorCode);
 Value MakeLogEventValue(psu::event_queue::Event *e);
 void eventValueToText(const Value &value, char *text, int count);
 bool compareEventValues(const Value &a, const Value &b);
-Value MakeLogEventMessageValue(int16_t eventId, int powerChannelIndex);
+Value MakeLogEventMessageValue(int16_t eventId);
 
 } // namespace gui
 } // namespace eez

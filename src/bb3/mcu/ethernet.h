@@ -54,8 +54,6 @@ void begin();
 
 IPAddress localIP();
 IPAddress subnetMask();
-IPAddress gatewayIP();
-IPAddress dnsServerIP();
 
 void beginServer(uint16_t port);
 void endServer();
@@ -72,7 +70,7 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length);
 
 void disconnectClients();
 
-void pushEvent(int16_t eventId, int8_t powerChannelIndex);
+void pushEvent(int16_t eventId, const char *text);
 
 void ntpStateTransition(int transition);
 

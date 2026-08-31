@@ -139,26 +139,11 @@ bool areListLengthsEquivalent(int i) {
                                           g_channelsLists[i].currentListLength);
 }
 
-bool areVoltageAndDwellListLengthsEquivalent(int i) {
-    return areListLengthsEquivalent(g_channelsLists[i].voltageListLength,
-                                    g_channelsLists[i].dwellListLength);
-}
-
-bool areCurrentAndDwellListLengthsEquivalent(int i) {
-    return areListLengthsEquivalent(g_channelsLists[i].currentListLength,
-                                    g_channelsLists[i].dwellListLength);
-}
-
-bool areVoltageAndCurrentListLengthsEquivalent(int i) {
-    return areListLengthsEquivalent(g_channelsLists[i].voltageListLength,
-                                    g_channelsLists[i].currentListLength);
-}
-
 // The steps against the limits of the channel (VOLTage:LIMit?, CURRent:LIMit?
 // and POWer:LIMit? of the module), the module rounds the values.
 int checkLimits(int iChannel) {
     dib_generic::ScpiClient scpi(power_channels::getChannelAddress(iChannel));
-    float uLimit, iLimit, pLimit;
+    float uLimit = 0, iLimit = 0, pLimit = 0;
     int err = scpi.queryNumber("VOLT:LIM?", uLimit);
     if (!err) {
         err = scpi.queryNumber("CURR:LIM?", iLimit);

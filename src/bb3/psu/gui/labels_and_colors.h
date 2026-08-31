@@ -31,7 +31,6 @@ public:
     static int g_colorIndex;
 	static uint16_t g_colorDataId;
 
-    static const char *getSlotLabel(int slotIndex);
     static const char *getSlotLabelOrDefault(int slotIndex);
     static void setSlotLabel(int slotIndex, const char *label);
     static bool isSlotLabelModified(int slotIndex);
@@ -40,16 +39,12 @@ public:
     static void setSlotColor(int slotIndex, uint8_t color);
     static bool isSlotColorModified(int slotIndex);
 
-    static void editChannelLabel(ChannelAddress channelAddress);
-
     static const char *getChannelLabel(ChannelAddress channelAddress);
     static const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
     static void setChannelLabel(ChannelAddress channelAddress, const char *label);
-    static bool isChannelLabelModified(ChannelAddress channelAddress);
     
     static uint8_t getChannelColor(ChannelAddress channelAddress);
     static void setChannelColor(ChannelAddress channelAddress, uint8_t color);
-    static bool isChannelColorModified(ChannelAddress channelAddress);
 
     void pageAlloc();
 
@@ -57,11 +52,7 @@ public:
     void set();
 
 private:
-    static int g_editSlotIndex;
-    static int g_editSubchannelIndex;
 
-    static void onSetChannelLabel(char *value);
-    static void onSetChannelDefaultLabel();
 };
 
 } // namespace gui

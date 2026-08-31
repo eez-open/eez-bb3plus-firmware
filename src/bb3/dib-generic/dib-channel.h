@@ -114,13 +114,12 @@ struct DibChannel {
 
     // power channel values, read every second: the set values, the measured
     // values (MEASure:VOLTage? and :CURRent?), the temperature (NAN if not
-    // measured), the calibration enabled (CALibration:STATe?)
+    // measured)
     float uSet = 0;
     float iSet = 0;
     float uMon = 0;
     float iMon = 0;
     float temperature = NAN;
-    bool calibrated = true;
 
     // power channel limits, read after connect: VOLTage? MIN, MAX,
     // CURRent? MIN, MAX, POWer:LIMit? MAX, VOLTage:RAMP:DURation? MIN
@@ -130,7 +129,6 @@ struct DibChannel {
     float iMax = 0;
     float pMax = 0;
     float uRampDurationMin = psu::RAMP_DURATION_MIN_VALUE;
-    bool limitsReceived = false;
 
     // analog input: the full scale of the range in use
     // (SENSe:{VOLTage|CURRent}:RANGe:UPPer?), read every second, for the
@@ -139,7 +137,6 @@ struct DibChannel {
 
     // function generator resources, protected by GenericModule::clientMutex
     std::vector<FuncgenResource> funcgenResources;
-    bool funcgenCatalogReceived = false;
     // the newest read of the resources state written so far: a read started
     // before a newer one finished is dropped (GenericModule::takeReadTicket)
     uint32_t funcgenReadTicket = 0;

@@ -100,10 +100,6 @@ void tick() {
     }
 }
 
-float getMaxChannelTemperature() {
-    return g_lastMaxChannelTemperature;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 TempSensorTemperature::TempSensorTemperature(int sensorIndex_)

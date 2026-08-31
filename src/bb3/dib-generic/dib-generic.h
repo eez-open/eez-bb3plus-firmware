@@ -110,7 +110,6 @@ public:
     bool isPowerChannel(int subchannelIndex);
     bool isValidSubchannelIndex(int subchannelIndex) override;
     int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) override;
-    bool hasOnlyPowerChannels();
     void initChannels();
     void tick() override;
     void registerScpiCommands();
@@ -234,15 +233,6 @@ public:
     void logMetadataLine(const char *format, ...);
     void logAssetsMetadata();
     void logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
-
-    struct Flag {
-        uint32_t mask;
-        const char *name;
-    };
-
-    void logFlags(const char *name, uint32_t value, const Flag *flags);
-
-    void logFloatList(const char *name, const ListOfFundamentalType<float> &list);
 };
 
 // the module in the slot, nullptr if none

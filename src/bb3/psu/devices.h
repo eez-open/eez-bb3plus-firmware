@@ -60,9 +60,6 @@ struct Device {
 
 bool getDevice(int deviceIndex, Device &device);
 
-bool anyFailed();
-void getSelfTestResultString(char *, int MAX_LENGTH);
-
 const char *getInstalledString(bool installed);
 const char *getTestResultString(TestResult g_testResult);
 

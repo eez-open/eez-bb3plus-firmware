@@ -44,7 +44,7 @@ struct DibChannel;
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
 /// - reads the values of the power channels every second (the set values,
-///   the measured values, the temperature, the calibration state),
+///   the measured values, the temperature),
 /// - reads the power channel limits and the function generator resources
 ///   after connect, and the state of the resources (trigger modes, waveform
 ///   parameters, limits) after a command forwarded to the module and every 2

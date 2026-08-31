@@ -32,7 +32,6 @@ void watchdogReset(int fromTask);
 
 namespace eez {
 
-uint32_t micros();
 void delay(uint32_t millis);
 void delayMicroseconds(uint32_t microseconds);
 

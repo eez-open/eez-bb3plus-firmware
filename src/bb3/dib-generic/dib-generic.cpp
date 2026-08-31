@@ -272,10 +272,6 @@ int GenericModule::getSubchannelIndexFromRelativeChannelIndex(int relativeChanne
     return relativeChannelIndex;
 }
 
-bool GenericModule::hasOnlyPowerChannels() {
-    return numPowerChannels > 0 && numPowerChannels == numChannels;
-}
-
 void GenericModule::initChannels() {
     if (!enabled) {
         return;
@@ -1379,152 +1375,20 @@ void GenericModule::logAssetsMetadata() {
 }
 
 void GenericModule::logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
+    const char *type =
+        channelMetadata->type == DIB_CHANNEL_TYPE_POWER ? "POWER" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_RELAY ? "RELAY" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE ? "ROUTE" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
+        channelMetadata->type == DIB_CHANNEL_TYPE_USER ? "USER" :
+        "UNKNOWN";
     logMetadataLine("Channel @n%02d", subchannelIndex + 1);
-
-    if (channelMetadata->type == DIB_CHANNEL_TYPE_POWER) {
-        logMetadataLine("  Type: POWER");
-
-        PowerChannelMetadata *powerChannelMetadata = (PowerChannelMetadata *)channelMetadata;
-
-        static const Flag FEATURE_FLAGS[] = {
-            { CH_FEATURE_VOLT, "VOLT" },
-            { CH_FEATURE_CURRENT, "CURRENT" },
-            { CH_FEATURE_POWER, "POWER" },
-            { CH_FEATURE_OE, "OE" },
-            { CH_FEATURE_RPROG, "RPROG" },
-            { CH_FEATURE_RPOL, "RPOL" },
-            { CH_FEATURE_CURRENT_DUAL_RANGE, "CURRENT_DUAL_RANGE" },
-            { CH_FEATURE_HW_OVP, "HW_OVP" },
-            { CH_FEATURE_COUPLING, "COUPLING" },
-            { CH_FEATURE_DINPUT, "DINPUT" },
-            { CH_FEATURE_DOUTPUT, "DOUTPUT" },
-            { 0, nullptr }
-        };
-        logFlags("FEATURES", powerChannelMetadata->FEATURES, FEATURE_FLAGS);
-
-        logMetadataLine("  U_MIN: %f", powerChannelMetadata->U_MIN);
-        logMetadataLine("  U_DEF: %f", powerChannelMetadata->U_DEF);
-        logMetadataLine("  U_MAX: %f", powerChannelMetadata->U_MAX);
-        
-        logMetadataLine("  U_MIN_STEP: %f", powerChannelMetadata->U_MIN_STEP);
-        logMetadataLine("  U_DEF_STEP: %f", powerChannelMetadata->U_DEF_STEP);
-        logMetadataLine("  U_MAX_STEP: %f", powerChannelMetadata->U_MAX_STEP);
-
-        logMetadataLine("  I_MIN: %f", powerChannelMetadata->I_MIN);
-        logMetadataLine("  I_DEF: %f", powerChannelMetadata->I_DEF);
-        logMetadataLine("  I_MAX: %f", powerChannelMetadata->I_MAX);
-        
-        logMetadataLine("  I_MON_MIN: %f", powerChannelMetadata->I_MON_MIN);
-
-        logMetadataLine("  I_MIN_STEP: %f", powerChannelMetadata->I_MIN_STEP);
-        logMetadataLine("  I_DEF_STEP: %f", powerChannelMetadata->I_DEF_STEP);
-        logMetadataLine("  I_MAX_STEP: %f", powerChannelMetadata->I_MAX_STEP);
-
-        logMetadataLine("  I_LOW_RANGE_MAX: %f", powerChannelMetadata->I_LOW_RANGE_MAX);
-
-        logFloatList("U_CAL_POINTS", powerChannelMetadata->U_CAL_POINTS);
-        logMetadataLine("  U_CAL_I_SET: %f", powerChannelMetadata->U_CAL_I_SET);
-
-        logFloatList("I_CAL_POINTS", powerChannelMetadata->I_CAL_POINTS);
-        logMetadataLine("  I_CAL_U_SET: %f", powerChannelMetadata->I_CAL_U_SET);
-
-        logFloatList("I_LOW_RANGE_CAL_POINTS", powerChannelMetadata->I_LOW_RANGE_CAL_POINTS);
-        logMetadataLine("  I_LOW_RANGE_CAL_U_SET: %f", powerChannelMetadata->I_LOW_RANGE_CAL_U_SET);
-
-        static const Flag PROTECTION_FLAGS[] = {
-            { OVP_DEFAULT_STATE, "OVP" },
-            { OCP_DEFAULT_STATE, "OCP" },
-            { OPP_DEFAULT_STATE, "OPP" },
-            { 0, nullptr }
-        };
-        logFlags("PROTECTION_DEFAULT_STATE", powerChannelMetadata->PROTECTION_DEFAULT_STATE, PROTECTION_FLAGS);
-
-        logMetadataLine("  OVP_MIN_DELAY: %f", powerChannelMetadata->OVP_MIN_DELAY);
-        logMetadataLine("  OVP_DEFAULT_DELAY: %f", powerChannelMetadata->OVP_DEFAULT_DELAY);
-        logMetadataLine("  OVP_MAX_DELAY: %f", powerChannelMetadata->OVP_MAX_DELAY);
-
-        logMetadataLine("  OCP_MIN_DELAY: %f", powerChannelMetadata->OCP_MIN_DELAY);
-        logMetadataLine("  OCP_DEFAULT_DELAY: %f", powerChannelMetadata->OCP_DEFAULT_DELAY);
-        logMetadataLine("  OCP_MAX_DELAY: %f", powerChannelMetadata->OCP_MAX_DELAY);
-
-        logMetadataLine("  OPP_MIN_DELAY: %f", powerChannelMetadata->OPP_MIN_DELAY);
-        logMetadataLine("  OPP_DEFAULT_DELAY: %f", powerChannelMetadata->OPP_DEFAULT_DELAY);
-        logMetadataLine("  OPP_MAX_DELAY: %f", powerChannelMetadata->OPP_MAX_DELAY);
-        logMetadataLine("  OPP_MIN_LEVEL: %f", powerChannelMetadata->OPP_MIN_LEVEL);
-        logMetadataLine("  OPP_DEFAULT_LEVEL: %f", powerChannelMetadata->OPP_DEFAULT_LEVEL);
-
-        logMetadataLine("  PTOT: %f", powerChannelMetadata->PTOT);
-
-        logMetadataLine("  U_RESOLUTION: %f", powerChannelMetadata->U_RESOLUTION);
-        logMetadataLine("  U_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->U_RESOLUTION_DURING_CALIBRATION);
-        logMetadataLine("  I_RESOLUTION: %f", powerChannelMetadata->I_RESOLUTION);
-        logMetadataLine("  I_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->I_RESOLUTION_DURING_CALIBRATION);
-        logMetadataLine("  I_LOW_RESOLUTION: %f", powerChannelMetadata->I_LOW_RESOLUTION);
-        logMetadataLine("  I_LOW_RESOLUTION_DURING_CALIBRATION: %f", powerChannelMetadata->I_LOW_RESOLUTION_DURING_CALIBRATION);
-        logMetadataLine("  P_RESOLUTION: %f", powerChannelMetadata->P_RESOLUTION);
-
-        logMetadataLine("  VOLTAGE_GND_OFFSET: %f", powerChannelMetadata->VOLTAGE_GND_OFFSET);
-        logMetadataLine("  CURRENT_GND_OFFSET: %f", powerChannelMetadata->CURRENT_GND_OFFSET);
-
-        logMetadataLine("  CALIBRATION_DATA_TOLERANCE_PERCENT: %f", powerChannelMetadata->CALIBRATION_DATA_TOLERANCE_PERCENT);
-        logMetadataLine("  CALIBRATION_MID_TOLERANCE_PERCENT: %f", powerChannelMetadata->CALIBRATION_MID_TOLERANCE_PERCENT);
-
-        logMetadataLine("  MON_REFRESH_RATE_MS: %u", (unsigned int)powerChannelMetadata->MON_REFRESH_RATE_MS);
-
-        logMetadataLine("  U_RAMP_DURATION_MIN_VALUE: %f", powerChannelMetadata->U_RAMP_DURATION_MIN_VALUE);
-
-        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT);
-        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE);
-        logMetadataLine("  OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE: %f", powerChannelMetadata->OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE);
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT) {
-        logMetadataLine("  Type: DIGITAL_INPUT");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT) {
-        logMetadataLine("  Type: DIGITAL_OUTPUT");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
-        logMetadataLine("  Type: ANALOG_INPUT");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT) {
-        logMetadataLine("  Type: ANALOG_OUTPUT");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE) {
-        logMetadataLine("  Type: PWM_SOURCE");
-
-        PWMSourceChannelMetadata *pwmSourceChannelMetadata = (PWMSourceChannelMetadata *)channelMetadata;
-
-        logMetadataLine("  MIN_FREQUENCY: %f", pwmSourceChannelMetadata->MIN_FREQUENCY);
-        logMetadataLine("  MAX_FREQUENCY: %f", pwmSourceChannelMetadata->MAX_FREQUENCY);
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_RELAY) {
-        logMetadataLine("  Type: RELAY");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE) {
-        logMetadataLine("  Type: ROUTE");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE) {
-        logMetadataLine("  Type: TEMPERATURE");
-    } else if (channelMetadata->type == DIB_CHANNEL_TYPE_USER) {
-        logMetadataLine("  Type: USER");
-    } else {
-        logMetadataLine("  Type: UNKNOWN");
-    }
-}
-
-void GenericModule::logFlags(const char *name, uint32_t value, const Flag *flags) {
-    std::string text;
-    for (const Flag *flag = flags; flag->name; flag++) {
-        if (value & flag->mask) {
-            if (!text.empty()) {
-                text += " | ";
-            }
-            text += flag->name;
-        }
-    }
-    logMetadataLine("  %s: %s", name, text.c_str());
-}
-
-void GenericModule::logFloatList(const char *name, const ListOfFundamentalType<float> &list) {
-    std::string text;
-    for (uint32_t i = 0; i < list.count; i++) {
-        char value[32];
-        snprintf(value, sizeof(value), i > 0 ? ", %f" : "%f", list[i]);
-        text += value;
-    }
-    logMetadataLine("  %s: %s", name, text.c_str());
+    logMetadataLine("  Type: %s", type);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

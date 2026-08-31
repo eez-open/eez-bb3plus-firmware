@@ -72,10 +72,6 @@ int Counter::getType() {
     return typeAndIsActive & ~0x80;
 }
 
-void Counter::setType(int type) {
-    typeAndIsActive = type;
-}
-
 bool Counter::isActive() {
     return (typeAndIsActive & 0x80) != 0;
 }

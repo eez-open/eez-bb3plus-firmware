@@ -51,29 +51,6 @@ typedef BB3P_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
 static BB3P_DIBModuleLibrary *g_dibModuleLibraries[16];
 static int g_numDibModuleLibraries;
 
-void getFromData(const uint8_t* data, uint8_t field_tag, uint8_t** field_address, uint32_t* field_length) {
-    const uint8_t* ptr = data;
-    while (true) {
-        uint8_t tag = *ptr;
-        ptr++;
-        uint32_t length = *(uint32_t*)ptr;
-        ptr += 4;
-        if (tag == field_tag) {
-            *field_address = (uint8_t*)ptr;
-            *field_length = length;
-            return;
-        }
-        else {
-            ptr += length;
-        }
-        if (tag == 0) {
-            break;
-        }
-    }
-    *field_address = nullptr;
-    *field_length = 0;
-}
-
 static const char *prefix = "dib-module-";
 static const size_t prefix_len = 11;
 

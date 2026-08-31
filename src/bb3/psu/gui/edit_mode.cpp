@@ -357,20 +357,12 @@ int getStepIndex() {
     return g_stepIndex;
 }
 
-void setStepIndex(int value) {
-    g_stepIndex = value;
-}
-
 #define PAGE_ID_CH_SETTINGS_LISTS 0
 
 void getStepValues(StepValues &stepValues) {
 	stepValues.count = 0;
 
     getEncoderStepValues(g_focusCursor, g_focusDataId, stepValues);
-}
-
-void switchToNextStepIndex() {
-    setStepIndex(getStepIndex() + 1);
 }
 
 void increment(int counter, bool playClick) {

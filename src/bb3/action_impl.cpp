@@ -61,8 +61,6 @@
 #endif
 
 #include <bb3/slot_types.h>
-#include <bb3/bp3c/flash_slave.h>
-#include <bb3/bp3c/io_exp.h>
 
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(EEZ_PLATFORM_CM5_RASPI)
 #include <bb3/platform/simulator/front_panel.h>
@@ -151,16 +149,6 @@ void action_show_sys_settings_serial() {
 
 void action_show_sys_settings_ethernet() {
     pushPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-}
-
-void action_show_sys_settings_ethernet_error() {
-#if OPTION_ETHERNET    
-    if (persist_conf::devConf.mqttEnabled && mqtt::g_connectionState == mqtt::CONNECTION_STATE_ERROR) {
-        pushPage(PAGE_ID_SYS_SETTINGS_MQTT);
-    } else {
-        pushPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-    }
-#endif
 }
 
 void action_show_sys_settings_protections() {
@@ -419,39 +407,6 @@ void action_sys_settings_encoder_toggle_confirmation_mode() {
 #if OPTION_ENCODER
     ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
 #endif
-}
-
-void action_channel_lists_previous_page() {
-}
-
-void action_channel_lists_next_page() {
-}
-
-void action_show_channel_lists_insert_menu() {
-}
-
-void action_channel_lists_insert_row_above() {
-}
-
-void action_channel_lists_insert_row_below() {
-}
-
-void action_show_channel_lists_delete_menu() {
-}
-
-void action_channel_lists_delete_row() {
-}
-
-void action_channel_lists_clear_column() {
-}
-
-void action_channel_lists_delete_rows() {
-}
-
-void action_channel_lists_delete_all() {
-}
-
-void action_show_channel_lists_file_menu() {
 }
 
 // Lists of the power channel of the selected slot (e.g. from the list editor of
@@ -840,7 +795,7 @@ void action_mqtt_toggle() {
 }
 
 void onFirmwareSelected(const char *filePath) {
-    bp3c::flash_slave::start(hmi::g_selectedSlotIndex, filePath);
+    // the firmware update of a module is not implemented yet
 }
 
 bool firmareFileNameFilter(const char *fileName) {

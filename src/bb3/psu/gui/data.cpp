@@ -60,7 +60,6 @@
 #include <bb3/fan.h>
 #endif
 
-#include <bb3/bp3c/flash_slave.h>
 
 #include <bb3/psu/psu.h>
 #include <bb3/psu/channel_dispatcher.h>
@@ -366,24 +365,6 @@ Value MakeValue(float value, Unit unit, uint16_t options) {
     return Value(value, unit, options);
 }
 
-Value MakeStepValuesValue(const StepValues *stepValues) {
-    Value value;
-    value.type = VALUE_TYPE_STEP_VALUES;
-    value.options = 0;
-    value.unit = UNIT_UNKNOWN;
-    value.pVoidValue = (void *)stepValues;
-    return value;
-}
-
-Value MakeFloatListValue(float *pFloat) {
-    Value value;
-    value.type = VALUE_TYPE_FLOAT_LIST;
-    value.options = 0;
-    value.unit = UNIT_UNKNOWN;
-    value.pFloatValue = pFloat;
-    return value;
-}
-
 Value MakeLessThenMinMessageValue(float float_, const Value &value_) {
     Value value;
     if (value_.getType() == VALUE_TYPE_INT32) {
@@ -437,10 +418,10 @@ Value MakeScpiErrorValue(int16_t errorCode) {
     return value;
 }
 
-Value MakeLogEventMessageValue(int16_t eventId, int powerChannelIndex) {
+Value MakeLogEventMessageValue(int16_t eventId) {
     Value value;
     value.pairOfInt16Value.first = eventId;
-    value.pairOfInt16Value.second = powerChannelIndex;
+    value.pairOfInt16Value.second = 0;
     value.type = VALUE_TYPE_LOG_EVENT_MESSAGE;
     return value;
 }
@@ -685,7 +666,7 @@ bool compare_LOG_EVENT_MESSAGE_value(const Value &a, const Value &b) {
 }
 
 void LOG_EVENT_MESSAGE_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, event_queue::getEventMessage(value.getFirstInt16()), value.getSecondInt16() + 1);
+    stringCopy(text, count, event_queue::getEventMessage(value.getFirstInt16()));
 }
 
 const char *LOG_EVENT_MESSAGE_value_type_name(const Value &value) {
@@ -1499,19 +1480,6 @@ void data_channel_on_time_last(DataOperationEnum operation, const WidgetCursor &
 }
 
 void data_channel_protection_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void getProtectionDelayStepValues(StepValues *stepValues) {
-    static float values[] = { 1.0f, 5.0f, 10.0f, 20.0f };
- 
-    stepValues->values = values;
-    stepValues->count = sizeof(values) / sizeof(float);
-    stepValues->unit = UNIT_SECOND;
-
-    stepValues->encoderSettings.accelerationEnabled = true;
-    stepValues->encoderSettings.range = 10.0f * stepValues->values[0];
-    stepValues->encoderSettings.step = stepValues->values[0];
-    stepValues->encoderSettings.mode = edit_mode_step::g_protectionDelayEncoderMode;
 }
 
 void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -3345,11 +3313,7 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
         int slotIndex = hmi::g_selectedSlotIndex;
         if (channel_dispatcher::isModuleEnabled(slotIndex)) {
             if (channel_dispatcher::isFirmwareInstalled(slotIndex)) {
-                if (bp3c::flash_slave::g_bootloaderMode) {
-                    value = "";
-                } else {
-                    value = "Error";
-                }
+                value = "Error";
             } else {
                 value = "No firmware";
             }

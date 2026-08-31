@@ -28,10 +28,7 @@ void animateSlideUp();
 void animateSlideDown();
 void animateSlideLeft();
 void animateSlideRight();
-void animateSlideLeftWithoutHeader();
-void animateSlideRightWithoutHeader();
 void animateFadeOutFadeIn();
-void animateFadeOutFadeInWorkingArea();
 void animateFadeOutFadeIn(const Rect &rect);
 
 } // namespace gui

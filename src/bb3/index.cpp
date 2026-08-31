@@ -381,16 +381,6 @@ Module *createModule(uint16_t moduleType) {
     return &noneModule;    
 }
 
-int getNumModules() {
-    int count = 0;
-    for (int i = 0; i < NUM_SLOTS; i++) {
-        if (psu::channel_dispatcher::getModuleType(i) != MODULE_TYPE_NONE) {
-            count++;
-        }
-    }
-    return count;
-}
-
 void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
     uint32_t idw0 = psu::channel_dispatcher::getIdw0(slotIndex);
     uint32_t idw1 = psu::channel_dispatcher::getIdw1(slotIndex);

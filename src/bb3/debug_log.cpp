@@ -52,7 +52,6 @@ static const size_t WRITE_THRESHOLD = 256 * 1024;
 static const size_t MAX_FILE_SIZE = 64 * 1024 * 1024;
 
 // longer MicroPython output lines are split
-static const size_t MAX_SCRIPT_LINE_LENGTH = 1024;
 
 std::atomic<int> g_level(LEVEL_DIB);
 
@@ -396,24 +395,6 @@ void message(int level, const char *category, const char *severity, int slotInde
     record.vmsg(format, args);
     va_end(args);
     record.write();
-}
-
-void scriptOutput(const char *text, size_t length) {
-    // MicroPython writes a line in more parts, the line is written when it
-    // is finished (or too long)
-    thread_local std::string line;
-    for (size_t i = 0; i < length; i++) {
-        char ch = text[i];
-        if (ch == '\n' || line.size() == MAX_SCRIPT_LINE_LENGTH) {
-            Record record(LEVEL_BASIC, "script");
-            record.str("msg", line.data(), line.size());
-            record.write();
-            line.clear();
-        }
-        if (ch != '\n' && ch != '\r') {
-            line += ch;
-        }
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

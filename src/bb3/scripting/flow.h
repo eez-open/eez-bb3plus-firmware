@@ -29,7 +29,6 @@ void startFlowScript();
 void stopFlowScript();
 
 void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId);
-void doExecuteFlowAction();
 
 } // scripting
 } // eez

@@ -33,7 +33,6 @@
 #include <bb3/index.h>
 #include <bb3/system.h>
 #include <bb3/function_generator.h>
-#include <bb3/bp3c/io_exp.h>
 
 #include <bb3/gui/document.h>
 

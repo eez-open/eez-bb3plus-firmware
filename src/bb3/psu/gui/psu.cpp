@@ -97,6 +97,14 @@
 
 using namespace eez::psu::gui;
 
+namespace eez {
+namespace psu {
+namespace gui {
+static bool isTripCleared(const Value &message);
+}
+}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace eez {
@@ -105,7 +113,6 @@ namespace gui {
 
 PsuAppContext g_psuAppContext;
 
-static unsigned g_skipChannelCalibrations;
 static unsigned g_skipDateTimeSetup;
 static unsigned g_skipEthernetSetup;
 
@@ -365,33 +372,23 @@ void PsuAppContext::stateManagment() {
     //
     if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE) {
         ToastMessagePage *page = (ToastMessagePage *)getActivePage();
+
+        bool dismissPage = false;
+
         if (page->messageValue.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
-
             int16_t eventId = page->messageValue.getFirstInt16();
-            int powerChannelIndex = page->messageValue.getSecondInt16();
-            int slotIndex, subchannelIndex;
-            psu::power_channels::getChannelAddress(powerChannelIndex, slotIndex, subchannelIndex);
-
-            bool dismissPage = false;
-
-            if (eventId == event_queue::EVENT_ERROR_CH_OVP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OVP) || !psu::power_channels::isTripped(powerChannelIndex);
-            } else if (eventId == event_queue::EVENT_ERROR_CH_OCP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OCP) || !psu::power_channels::isTripped(powerChannelIndex);
-            } else if (eventId == event_queue::EVENT_ERROR_CH_OPP_TRIPPED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_OPP) || !psu::power_channels::isTripped(powerChannelIndex);
-            } else if (eventId == event_queue::EVENT_ERROR_CH_REMOTE_SENSE_REVERSE_POLARITY_DETECTED) {
-                dismissPage = !eez::scpi::is_ques_bit_enabled(powerChannelIndex, QUES_ISUM_RPOL);
-            } else if (
+            if (
                 eventId >= event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR &&
                 eventId <= event_queue::EVENT_ERROR_SLOT3_SYNC_ERROR
             ) {
                 dismissPage = psu::channel_dispatcher::getTestResult(eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR) == TEST_OK;
             }
+        } else {
+            dismissPage = isTripCleared(page->messageValue);
+        }
 
-            if (dismissPage) {
-                popPage();
-            }
+        if (dismissPage) {
+            popPage();
         }
     }
     //
@@ -563,9 +560,7 @@ bool PsuAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
 }
 
 bool PsuAppContext::isAutoRepeatAction(int action) {
-    return action == ACTION_ID_KEYPAD_BACK ||
-        action == ACTION_ID_CHANNEL_LISTS_PREVIOUS_PAGE ||
-        action == ACTION_ID_CHANNEL_LISTS_NEXT_PAGE;
+    return action == ACTION_ID_KEYPAD_BACK;
 }
 
 void PsuAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) {
@@ -1087,17 +1082,6 @@ void PsuAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool isChannelCalibrationsDone() {
-    for (int i = 0; i < CH_NUM; ++i) {
-        int slotIndex, subchannelIndex;
-        psu::power_channels::getChannelAddress(i, slotIndex, subchannelIndex);
-        if (psu::power_channels::isOk(i) && !psu::power_channels::isCalibrated(i)) {
-            return false;
-        }
-    }
-    return true;
-}
-
 bool isDateTimeSetupDone() {
     return persist_conf::devConf.dateValid && persist_conf::devConf.timeValid;
 }
@@ -1124,7 +1108,6 @@ bool showSetupWizardQuestion() {
     if (!g_showSetupWizardQuestionCalled) {
         g_showSetupWizardQuestionCalled = true;
         
-        g_skipChannelCalibrations = persist_conf::devConf.skipChannelCalibrations;
         g_skipDateTimeSetup = persist_conf::devConf.skipDateTimeSetup;
         g_skipEthernetSetup = persist_conf::devConf.skipEthernetSetup;
     }
@@ -1154,61 +1137,37 @@ bool showSetupWizardQuestion() {
     return false;
 }
 
-// protection tripped message action: the settings page of the module
-static void showChannelSettings(int iChannel) {
-    auto channelAddress = power_channels::getChannelAddress(iChannel);
-    hmi::selectSlot(channelAddress.slotIndex);
-    showPage(channel_dispatcher::getSlotSettingsPageId(channelAddress.slotIndex));
+static void showSlotSettings(int slotIndex) {
+    hmi::selectSlot(slotIndex);
+    showPage(channel_dispatcher::getSlotSettingsPageId(slotIndex));
 }
 
-static void show_ovp_settings(int iChannel) {
-    showChannelSettings(iChannel);
+// the message of a tripped power channel (a new message replaces the shown one)
+static struct {
+    int powerChannelIndex = -1;
+    char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+} g_tripMessage;
+
+void moduleErrorMessage(const char *text, int slotIndex, int powerChannelIndex) {
+    if (powerChannelIndex != -1 && power_channels::isTripped(powerChannelIndex)) {
+        stringCopy(g_tripMessage.text, sizeof(g_tripMessage.text), text);
+        g_tripMessage.powerChannelIndex = powerChannelIndex;
+    }
+    g_psuAppContext.errorMessageWithAction(Value::makeStringRef(text, -1, 0x3a5c91e2), showSlotSettings, "Settings", slotIndex);
 }
 
-static void show_ocp_settings(int iChannel) {
-    showChannelSettings(iChannel);
-}
-
-static void show_opp_settings(int iChannel) {
-    showChannelSettings(iChannel);
-}
-
-static void show_otp_settings(int iChannel) {
-    showChannelSettings(iChannel);
+static bool isTripCleared(const Value &message) {
+    if (g_tripMessage.powerChannelIndex == -1 || !message.isString() || strcmp(message.getString(), g_tripMessage.text) != 0) {
+        return false;
+    }
+    if (power_channels::isTripped(g_tripMessage.powerChannelIndex)) {
+        return false;
+    }
+    g_tripMessage.powerChannelIndex = -1;
+    return true;
 }
 
 void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
-    if (value.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
-		if (value.getFirstInt16() == event_queue::EVENT_ERROR_CH_OVP_TRIPPED) {
-			if (ok_callback) {
-				ok_callback();
-			}
-			g_psuAppContext.errorMessageWithAction(value, show_ovp_settings, "OVP Settings", value.getSecondInt16());
-			return;
-
-		} else if (value.getFirstInt16() == event_queue::EVENT_ERROR_CH_OCP_TRIPPED) {
-			if (ok_callback) {
-				ok_callback();
-			}
-			g_psuAppContext.errorMessageWithAction(value, show_ocp_settings, "OCP Settings", value.getSecondInt16());
-			return;
-
-		} else if (value.getFirstInt16() == event_queue::EVENT_ERROR_CH_OPP_TRIPPED) {
-			if (ok_callback) {
-				ok_callback();
-			}
-			g_psuAppContext.errorMessageWithAction(value, show_opp_settings, "OPP Settings", value.getSecondInt16());
-			return;
-
-		} else if (value.getFirstInt16() == event_queue::EVENT_ERROR_CH_OTP_TRIPPED) {
-			if (ok_callback) {
-				ok_callback();
-			}
-			g_psuAppContext.errorMessageWithAction(value, show_otp_settings, "OTP Settings", value.getSecondInt16());
-			return;
-		}
-	}
-
     if (ok_callback) {
         ok_callback();
     }
@@ -1484,19 +1443,6 @@ static void moveToNextFocusCursor() {
         g_focusCursor = g_nextFocusCursor;
         g_focusDataId = g_nextFocusDataId;
     }
-}
-
-Unit getCurrentEncoderUnit() {
-    Page *activePage = getActivePage();
-    if (activePage) {
-        Unit unit = activePage->getEncoderUnit();
-        if (unit != UNIT_UNKNOWN) {
-            return unit;
-        }
-    }
-
-    auto editValue = getEditValue(g_focusCursor, g_focusDataId);
-    return editValue.getUnit();
 }
 
 void onEncoder(int counter, bool clicked) {

@@ -68,7 +68,6 @@
 #include <bb3/psu/gui/file_manager.h>
 #include <bb3/psu/gui/page_user_profiles.h>
 
-#include <bb3/bp3c/flash_slave.h>
 
 #include <bb3/mcu/battery.h>
 
@@ -484,8 +483,6 @@ void lowPriorityThreadOneIter() {
                 file_manager::doRenameFile();
             } else if (type == THREAD_MESSAGE_DLOG_UPLOAD_FILE) {
                 dlog_view::uploadFile();
-            } else if (type == THREAD_MESSAGE_FLASH_SLAVE_UPLOAD_HEX_FILE) {
-                bp3c::flash_slave::uploadHexFile();
             } else if (type == THREAD_MESSAGE_PROFILE_SAVE) {
                 profile::saveIfDirty();
             } else if (type == THREAD_MESSAGE_RECALL_PROFILE) {
@@ -624,10 +621,6 @@ void startScpiThread() {
 #ifndef __EMSCRIPTEN__
 	EEZ_THREAD_CREATE(scpi, scpiThreadMainLoop);
 #endif
-}
-
-bool isScpiThread() {
-    return osThreadGetId() == g_scpiTaskHandle;
 }
 
 void scpiThreadMainLoop(void *) {

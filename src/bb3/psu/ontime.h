@@ -41,7 +41,6 @@ class Counter {
     Counter(int type);
 
     int getType();
-    void setType(int type);
 
     bool isActive();
 

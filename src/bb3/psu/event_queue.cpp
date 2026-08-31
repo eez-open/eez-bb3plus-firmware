@@ -84,12 +84,9 @@ static const size_t EVENT_MESSAGE_MAX_SIZE = 256;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
-
 struct QueueEvent {
     uint32_t dateTime;
     int16_t eventId;
-    int16_t powerChannelIndex;
     // the text of a module event (EVENT_..._MODULE)
     char text[MODULE_EVENT_TEXT_MAX_SIZE];
 };
@@ -113,7 +110,6 @@ static uint32_t g_displayFromPosition;
 static uint32_t g_previousDisplayFromPosition = -1;
 
 static int16_t g_lastErrorEventId;
-static int16_t g_lastErrorEventChannelIndex;
 
 struct Event {
     uint32_t dateTime;
@@ -129,7 +125,7 @@ static int g_selectedEventIndex = -1;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void addEventToWriteQueue(int16_t eventId, int powerChannelIndex, const char *text = nullptr);
+static void addEventToWriteQueue(int16_t eventId, const char *text = nullptr);
 static bool getEventFromWriteQueue(QueueEvent *queueEvent);
 static const char *getQueueEventMessage(const QueueEvent *event, char *buffer, size_t bufferSize);
 
@@ -195,16 +191,11 @@ int16_t getLastErrorEventId() {
     return g_lastErrorEventId;
 }
 
-int16_t getLastErrorEventChannelIndex() {
-    return g_lastErrorEventChannelIndex;
-}
-
 const char *getEventTypeName(int16_t eventId) {
     return EVENT_TYPE_NAMES[getEventType(eventId)];
 }
 
-// Message (printf format with %d for the channel if the event is for a
-// channel) or nullptr.
+// Message or nullptr.
 static const char *findEventMessage(int16_t eventId) {
     const char *p_message = 0;
 
@@ -277,67 +268,63 @@ const char *getEventMessage(int16_t eventId) {
     return 0;
 }
 
-static void writeEventToDebugLog(int16_t eventId, int powerChannelIndex) {
+static void writeEventToDebugLog(int16_t eventId) {
     int eventType = getEventType(eventId);
 
     debug_log::Record record(debug_log::LEVEL_BASIC, "event");
     record.severity(eventType == EVENT_TYPE_ERROR ? "error" : eventType == EVENT_TYPE_WARNING ? "warning" : "info");
     record.num("id", eventId);
     const char *message = findEventMessage(eventId);
-    if (message && powerChannelIndex != -1) {
-        record.msg(message, powerChannelIndex + 1);
-    } else {
-        record.str("msg", message ? message : "");
-    }
+    record.str("msg", message ? message : "");
     record.write();
 }
 
-void pushEvent(int16_t eventId, int powerChannelIndex) {
-    addEventToWriteQueue(eventId, powerChannelIndex);
+#if OPTION_DISPLAY
+static bool isErrorMessageAllowed() {
+    int activePageId = getActivePageId();
+    return
+        g_isBooted &&
+        activePageId != PAGE_ID_NONE &&
+        activePageId != PAGE_ID_STANDBY &&
+        activePageId != PAGE_ID_ENTERING_STANDBY &&
+        activePageId != PAGE_ID_WELCOME &&
+        activePageId != PAGE_ID_SAVING &&
+        activePageId != PAGE_ID_SHUTDOWN &&
+        activePageId != PAGE_ID_DISPLAY_OFF;
+}
+#endif
+
+void pushEvent(int16_t eventId) {
+    addEventToWriteQueue(eventId);
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
-        writeEventToDebugLog(eventId, powerChannelIndex);
+        writeEventToDebugLog(eventId);
     }
 
 #if OPTION_ETHERNET
-    eez::mcu::ethernet::pushEvent(eventId, (int8_t)powerChannelIndex);
+    eez::mcu::ethernet::pushEvent(eventId, getEventMessage(eventId));
 #endif
 
     if (getEventType(eventId) == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
-        g_lastErrorEventChannelIndex = powerChannelIndex;
 
         sound::playBeep();
 
 #if OPTION_DISPLAY
-        int activePageId = getActivePageId();
-        if (
-            g_isBooted && 
-            activePageId != PAGE_ID_NONE &&
-            activePageId != PAGE_ID_STANDBY &&
-            activePageId != PAGE_ID_ENTERING_STANDBY &&
-            activePageId != PAGE_ID_WELCOME &&
-            activePageId != PAGE_ID_SAVING &&
-            activePageId != PAGE_ID_SHUTDOWN &&
-            activePageId != PAGE_ID_DISPLAY_OFF
-        ) {
-            psuErrorMessage(0, MakeLogEventMessageValue(eventId, powerChannelIndex));
+        if (isErrorMessageAllowed()) {
+            psuErrorMessage(0, MakeLogEventMessageValue(eventId));
         }
 #endif
     }
 }
 
-void pushChannelEvent(int16_t eventId, int powerChannelIndex) {
-    pushEvent(eventId, powerChannelIndex);
-}
-
-void pushModuleEvent(int eventType, const char *text) {
+void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerChannelIndex) {
     int16_t eventId =
         eventType == EVENT_TYPE_ERROR ? EVENT_ERROR_MODULE :
         eventType == EVENT_TYPE_WARNING ? EVENT_WARNING_MODULE :
         EVENT_INFO_MODULE;
 
-    addEventToWriteQueue(eventId, -1, text);
+    addEventToWriteQueue(eventId, text);
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         debug_log::Record record(debug_log::LEVEL_BASIC, "event");
@@ -347,25 +334,18 @@ void pushModuleEvent(int eventType, const char *text) {
         record.write();
     }
 
+#if OPTION_ETHERNET
+    eez::mcu::ethernet::pushEvent(eventId, text);
+#endif
+
     if (eventType == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
-        g_lastErrorEventChannelIndex = -1;
 
         sound::playBeep();
 
 #if OPTION_DISPLAY
-        int activePageId = getActivePageId();
-        if (
-            g_isBooted &&
-            activePageId != PAGE_ID_NONE &&
-            activePageId != PAGE_ID_STANDBY &&
-            activePageId != PAGE_ID_ENTERING_STANDBY &&
-            activePageId != PAGE_ID_WELCOME &&
-            activePageId != PAGE_ID_SAVING &&
-            activePageId != PAGE_ID_SHUTDOWN &&
-            activePageId != PAGE_ID_DISPLAY_OFF
-        ) {
-            psuErrorMessage(0, Value::makeStringRef(text, -1, 0x3a5c91e2));
+        if (isErrorMessageAllowed()) {
+            gui::moduleErrorMessage(text, slotIndex, powerChannelIndex);
         }
 #endif
     }
@@ -373,7 +353,6 @@ void pushModuleEvent(int eventType, const char *text) {
 
 void markAsRead() {
     g_lastErrorEventId = EVENT_TYPE_NONE;
-    g_lastErrorEventChannelIndex = -1;
 }
 
 void moveToTop() {
@@ -414,23 +393,16 @@ static bool isModuleEvent(int16_t eventId) {
     return eventId == EVENT_ERROR_MODULE || eventId == EVENT_WARNING_MODULE || eventId == EVENT_INFO_MODULE;
 }
 
-// the message of the event, with the channel number or the module text
+// the message of the event, the module text for a module event
 static const char *getQueueEventMessage(const QueueEvent *event, char *buffer, size_t bufferSize) {
-    if (isModuleEvent(event->eventId)) {
-        stringCopy(buffer, bufferSize, event->text);
-    } else if (event->powerChannelIndex == -1) {
-        stringCopy(buffer, bufferSize, getEventMessage(event->eventId));
-    } else {
-        snprintf(buffer, bufferSize, getEventMessage(event->eventId), event->powerChannelIndex + 1);
-    }
+    stringCopy(buffer, bufferSize, isModuleEvent(event->eventId) ? event->text : getEventMessage(event->eventId));
     return buffer;
 }
 
-static void addEventToWriteQueue(int16_t eventId, int powerChannelIndex, const char *text) {
+static void addEventToWriteQueue(int16_t eventId, const char *text) {
     if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
         g_writeQueue[g_writeQueueHead].dateTime = datetime::now();
         g_writeQueue[g_writeQueueHead].eventId = eventId;
-        g_writeQueue[g_writeQueueHead].powerChannelIndex = powerChannelIndex;
         stringCopy(g_writeQueue[g_writeQueueHead].text, sizeof(g_writeQueue[g_writeQueueHead].text), text ? text : "");
 
         if (g_writeQueueFull) {
