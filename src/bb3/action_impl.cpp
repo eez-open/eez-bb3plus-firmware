@@ -279,60 +279,6 @@ void action_select_slot_view_display_mode() {
     popPage();
 }
 
-void action_ethernet_toggle() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetPage *)getActivePage())->toggle();
-    #endif
-}
-
-void action_ethernet_toggle_dhcp() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetPage *)getActivePage())->toggleDhcp();
-    #endif
-}
-
-void action_ethernet_edit_mac_address() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetPage *)getActivePage())->editMacAddress();
-    #endif
-}
-
-void action_ethernet_edit_static_address() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetPage *)getActivePage())->editStaticAddress();
-    #endif
-}
-
-void action_ethernet_edit_host_name() {
-#if OPTION_ETHERNET
-    edit_mode::editValue(DATA_ID_ETHERNET_HOST_NAME);
-#endif
-}
-
-void action_ethernet_edit_ip_address() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetStaticPage *)getActivePage())->editIpAddress();
-    #endif
-}
-
-void action_ethernet_edit_dns() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetStaticPage *)getActivePage())->editDns();
-    #endif
-}
-
-void action_ethernet_edit_gateway() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetStaticPage *)getActivePage())->editGateway();
-    #endif
-}
-
-void action_ethernet_edit_subnet_mask() {
-    #if OPTION_ETHERNET
-    ((SysSettingsEthernetStaticPage *)getActivePage())->editSubnetMask();
-    #endif
-}
-
 void action_ethernet_edit_scpi_port() {
     #if OPTION_ETHERNET
     ((SysSettingsEthernetPage *)getActivePage())->editScpiPort();

@@ -275,9 +275,6 @@ const char *validateEthernetHostName(const char *hostName);
 bool setEthernetHostName(const char *hostName);
 bool setEthernetSubnetMask(uint32_t subnetMask);
 bool setEthernetScpiPort(uint16_t scpiPort);
-bool setEthernetSettings(bool enable, bool dhcpEnable, uint32_t ipAddress, uint32_t dns,
-                         uint32_t gateway, uint32_t subnetMask, uint16_t scpiPort,
-                         uint8_t *macAddress, const char *hostName);
 
 void enableNtp(bool enable);
 bool isNtpEnabled();

@@ -50,6 +50,8 @@ void begin();
 
 IPAddress localIP();
 IPAddress subnetMask();
+void getMacAddress(uint8_t *macAddress);
+const char *getHostName();
 
 void beginServer(uint16_t port);
 void endServer();

@@ -1589,7 +1589,6 @@ static EventQueuePage g_EventQueuePage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
 #if OPTION_ETHERNET
 static SysSettingsEthernetPage g_SysSettingsEthernetPage;
-static SysSettingsEthernetStaticPage g_SysSettingsEthernetStaticPage;
 static SysSettingsMqttPage g_SysSettingsMqttPage;
 #endif
 static SysSettingsProtectionsPage g_SysSettingsProtectionsPage;
@@ -1620,9 +1619,6 @@ Page *getPageFromIdHook(int pageId) {
 #if OPTION_ETHERNET
     case PAGE_ID_SYS_SETTINGS_ETHERNET:
         page = &g_SysSettingsEthernetPage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC:
-        page = &g_SysSettingsEthernetStaticPage;
         break;
     case PAGE_ID_SYS_SETTINGS_MQTT:
         page = &g_SysSettingsMqttPage;

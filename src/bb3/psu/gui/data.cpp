@@ -58,6 +58,7 @@
 #include <bb3/mcu/battery.h>
 #if OPTION_ETHERNET
 #include <bb3/psu/ethernet_scpi.h>
+#include <bb3/mcu/ethernet.h>
 #include <bb3/mqtt.h>
 #endif
 #include <bb3/psu/event_queue.h>
@@ -1932,12 +1933,7 @@ void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &wi
 void data_ethernet_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 #if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-        if (page) {
-            value = page->m_enabled;
-        } else {
-            value = persist_conf::isEthernetEnabled();
-        }
+        value = persist_conf::isEthernetEnabled();
     }
 #endif
 }
@@ -1992,22 +1988,7 @@ void data_mqtt_in_error(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_ethernet_ip_address(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 #if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetStaticPage *page = (SysSettingsEthernetStaticPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC);
-        if (page) {
-            value = Value(page->m_ipAddress, VALUE_TYPE_IP_ADDRESS);
-        } else {
-            SysSettingsEthernetPage *page =
-                (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-            if (page) {
-                if (page->m_dhcpEnabled) {
-                    value = Value(ethernet::getIpAddress(), VALUE_TYPE_IP_ADDRESS);
-                } else {
-                    value = Value(page->m_ipAddress, VALUE_TYPE_IP_ADDRESS);
-                }
-            } else {
-                value = Value(psu::persist_conf::devConf.ethernetIpAddress, VALUE_TYPE_IP_ADDRESS);
-            }
-        }
+        value = Value(ethernet::getIpAddress(), VALUE_TYPE_IP_ADDRESS);
     }
 #endif
 }
@@ -2015,57 +1996,7 @@ void data_ethernet_ip_address(DataOperationEnum operation, const WidgetCursor &w
 void data_ethernet_host_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 #if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-        if (page) {
-            value = page->m_hostName;
-        } else {
-            value = persist_conf::devConf.ethernetHostName;
-        }
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(ETHERNET_HOST_NAME_SIZE, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_IS_VALID_VALUE) {
-        value = persist_conf::validateEthernetHostName(value.getString());
-    } else if (operation == DATA_OPERATION_SET) {
-        SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-        if (page) {
-            stringCopy(page->m_hostName, sizeof(page->m_hostName), value.getString());
-        }
-    }
-#endif
-}
-
-void data_ethernet_dns(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
-    if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetStaticPage *page =
-            (SysSettingsEthernetStaticPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC);
-        if (page) {
-            value = Value(page->m_dns, VALUE_TYPE_IP_ADDRESS);
-        }
-    }
-#endif
-}
-
-void data_ethernet_gateway(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
-    if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetStaticPage *page =
-            (SysSettingsEthernetStaticPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC);
-        if (page) {
-            value = Value(page->m_gateway, VALUE_TYPE_IP_ADDRESS);
-        }
-    }
-#endif
-}
-
-void data_ethernet_subnet_mask(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
-    if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetStaticPage *page =
-            (SysSettingsEthernetStaticPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC);
-        if (page) {
-            value = Value(page->m_subnetMask, VALUE_TYPE_IP_ADDRESS);
-        }
+        value = mcu::ethernet::getHostName();
     }
 #endif
 }
@@ -2090,29 +2021,13 @@ void data_ethernet_is_connected(DataOperationEnum operation, const WidgetCursor 
 #endif
 }
 
-void data_ethernet_dhcp(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
-    if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetPage *page =
-            (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-        if (page) {
-            value = page->m_dhcpEnabled;
-        }
-    }
-#endif
-}
-
 void data_ethernet_mac(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 #if OPTION_ETHERNET
     static uint8_t g_macAddressData[6];
 
     if (operation == DATA_OPERATION_GET) {
-        SysSettingsEthernetPage *page =
-            (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-        if (page) {
-            memcpy(g_macAddressData, page->m_macAddress, 6);
-            value = MakeMacAddressValue(g_macAddressData);
-        }
+        mcu::ethernet::getMacAddress(g_macAddressData);
+        value = MakeMacAddressValue(g_macAddressData);
     }
 #endif
 }

@@ -43,8 +43,10 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <memory.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <stdio.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -658,7 +660,34 @@ void begin() {
 	EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
 }
 
+// The network is configured by the OS, so the interface is queried directly.
+// These are cheap syscalls, called by the GUI on every refresh of the page.
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+#define NETWORK_INTERFACE "eth0"
+
+static bool queryInterface(unsigned long request, ifreq &ifr) {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) {
+        return false;
+    }
+
+    memset(&ifr, 0, sizeof(ifr));
+    stringCopy(ifr.ifr_name, sizeof(ifr.ifr_name), NETWORK_INTERFACE);
+    bool result = ioctl(fd, request, &ifr) == 0;
+
+    close(fd);
+
+    return result;
+}
+#endif
+
 IPAddress localIP() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    ifreq ifr;
+    if (queryInterface(SIOCGIFADDR, ifr)) {
+        return IPAddress(((sockaddr_in *)&ifr.ifr_addr)->sin_addr.s_addr);
+    }
+#endif
 
     return IPAddress();
 }
@@ -666,6 +695,29 @@ IPAddress localIP() {
 IPAddress subnetMask() {
 
     return IPAddress();
+}
+
+void getMacAddress(uint8_t *macAddress) {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    ifreq ifr;
+    if (queryInterface(SIOCGIFHWADDR, ifr)) {
+        memcpy(macAddress, ifr.ifr_hwaddr.sa_data, 6);
+        return;
+    }
+#endif
+
+    memset(macAddress, 0, 6);
+}
+
+const char *getHostName() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    static char hostName[ETHERNET_HOST_NAME_SIZE + 1];
+    if (gethostname(hostName, sizeof(hostName)) == 0) {
+        return hostName;
+    }
+#endif
+
+    return psu::persist_conf::devConf.ethernetHostName;
 }
 
 void beginServer(uint16_t port) {

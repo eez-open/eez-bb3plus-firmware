@@ -86,86 +86,22 @@ class SysSettingsDateTimePage : public SetPage {
 #if OPTION_ETHERNET
 
 class SysSettingsEthernetPage : public SetPage {
-    friend class SysSettingsEthernetStaticPage;
-
   public:
     void pageAlloc();
 
-    void toggle();
-    void toggleDhcp();
-    void editStaticAddress();
     void editScpiPort();
-    void editMacAddress();
 
     int getDirty();
     void set();
 
-    bool m_enabled;
-    bool m_dhcpEnabled;
     uint16_t m_scpiPort;
 
-    uint8_t m_macAddress[6];
-
-    char m_hostName[ETHERNET_HOST_NAME_SIZE + 1];
-
-    uint32_t m_ipAddress;
-
   private:
-    bool m_enabledOrig;
-
-    bool m_dhcpEnabledOrig;
-
-    uint32_t m_ipAddressOrig;
-
-    uint32_t m_dnsOrig;
-    uint32_t m_dns;
-
-    uint32_t m_gatewayOrig;
-    uint32_t m_gateway;
-
-    uint32_t m_subnetMaskOrig;
-    uint32_t m_subnetMask;
-
     uint16_t m_scpiPortOrig;
 
-    uint8_t m_macAddressOrig[6];
-    
-    char m_hostNameOrig[ETHERNET_HOST_NAME_SIZE + 1];
-
     static void onSetScpiPort(float value);
-    static void onSetMacAddress(char *value);
 
     static void applyAndRestart();
-};
-
-class SysSettingsEthernetStaticPage : public SetPage {
-  public:
-    void pageAlloc();
-
-    void editIpAddress();
-    void editDns();
-    void editGateway();
-    void editSubnetMask();
-
-    int getDirty();
-    void set();
-
-    uint32_t m_ipAddress;
-    uint32_t m_dns;
-    uint32_t m_gateway;
-    uint32_t m_subnetMask;
-
-  private:
-    enum Field { FIELD_IP_ADDRESS, FIELD_DNS, FIELD_GATEWAY, FIELD_SUBNET_MASK };
-
-    uint32_t m_ipAddressOrig;
-    uint32_t m_dnsOrig;
-    uint32_t m_gatewayOrig;
-    uint32_t m_subnetMaskOrig;
-    uint32_t *m_editAddress;
-
-    void editAddress(uint32_t &address);
-    static void onAddressSet(uint32_t address);
 };
 
 class SysSettingsMqttPage : public SetPage {

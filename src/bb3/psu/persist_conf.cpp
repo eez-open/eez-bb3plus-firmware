@@ -751,46 +751,6 @@ bool setEthernetScpiPort(uint16_t scpiPort) {
 #endif
 }
 
-bool setEthernetSettings(bool enable, bool dhcpEnable, uint32_t ipAddress, uint32_t dns,
-                         uint32_t gateway, uint32_t subnetMask, uint16_t scpiPort,
-                         uint8_t *macAddress, const char *hostName) {
-#if OPTION_ETHERNET
-    unsigned ethernetEnabled = enable ? 1 : 0;
-    unsigned ethernetDhcpEnabled = dhcpEnable ? 1 : 0;
-
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetEnabled != ethernetEnabled ||
-        g_devConf.ethernetDhcpEnabled != ethernetDhcpEnabled ||
-        memcmp(g_devConf.ethernetMacAddress, macAddress, 6) != 0 ||
-        g_devConf.ethernetIpAddress != ipAddress || g_devConf.ethernetDns != dns ||
-        g_devConf.ethernetGateway != gateway || g_devConf.ethernetSubnetMask != subnetMask ||
-        g_devConf.ethernetScpiPort != scpiPort || strcmp(hostName, g_devConf.ethernetHostName)) {
-
-        if (g_devConf.ethernetEnabled != ethernetEnabled) {
-            g_devConf.ethernetEnabled = ethernetEnabled;
-            event_queue::pushEvent(g_devConf.ethernetEnabled
-                                       ? event_queue::EVENT_INFO_ETHERNET_ENABLED
-                                       : event_queue::EVENT_INFO_ETHERNET_DISABLED);
-        }
-
-        g_devConf.ethernetDhcpEnabled = ethernetDhcpEnabled;
-        memcpy(g_devConf.ethernetMacAddress, macAddress, 6);
-        g_devConf.ethernetIpAddress = ipAddress;
-        g_devConf.ethernetDns = dns;
-        g_devConf.ethernetGateway = gateway;
-        g_devConf.ethernetSubnetMask = subnetMask;
-        g_devConf.ethernetScpiPort = scpiPort;
-        stringCopy(g_devConf.ethernetHostName, sizeof(g_devConf.ethernetHostName), hostName);
-
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-
-    return true;
-#else
-    return false;
-#endif
-}
-
 void enableNtp(bool enable) {
     g_devConf.ntpEnabled = enable ? 1 : 0;
 }

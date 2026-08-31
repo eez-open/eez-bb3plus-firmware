@@ -359,29 +359,7 @@ void SysSettingsDateTimePage::doSet() {
 #if OPTION_ETHERNET
 
 void SysSettingsEthernetPage::pageAlloc() {
-    m_enabledOrig = m_enabled = persist_conf::isEthernetEnabled();
-    m_dhcpEnabledOrig = m_dhcpEnabled = persist_conf::isEthernetDhcpEnabled();
-    m_ipAddressOrig = m_ipAddress = persist_conf::devConf.ethernetIpAddress;
-    m_dnsOrig = m_dns = persist_conf::devConf.ethernetDns;
-    m_gatewayOrig = m_gateway = persist_conf::devConf.ethernetGateway;
-    m_subnetMaskOrig = m_subnetMask = persist_conf::devConf.ethernetSubnetMask;
     m_scpiPortOrig = m_scpiPort = persist_conf::devConf.ethernetScpiPort;
-    memcpy(m_macAddressOrig, persist_conf::devConf.ethernetMacAddress, 6);
-    memcpy(m_macAddress, persist_conf::devConf.ethernetMacAddress, 6);
-    stringCopy(m_hostNameOrig, sizeof(m_hostNameOrig), persist_conf::devConf.ethernetHostName);
-    stringCopy(m_hostName, sizeof(m_hostName), persist_conf::devConf.ethernetHostName);
-}
-
-void SysSettingsEthernetPage::toggle() {
-    m_enabled = !m_enabled;
-}
-
-void SysSettingsEthernetPage::toggleDhcp() {
-    m_dhcpEnabled = !m_dhcpEnabled;
-}
-
-void SysSettingsEthernetPage::editStaticAddress() {
-    pushPage(PAGE_ID_SYS_SETTINGS_ETHERNET_STATIC);
 }
 
 void SysSettingsEthernetPage::onSetScpiPort(float value) {
@@ -408,52 +386,14 @@ void SysSettingsEthernetPage::editScpiPort() {
     startNumericKeypad(0, Value((int)m_scpiPort, VALUE_TYPE_PORT), options, onSetScpiPort, 0, 0);
 }
 
-void SysSettingsEthernetPage::onSetMacAddress(char *value) {
-    uint8_t macAddress[6];
-    if (!parseMacAddress(value, strlen(value), macAddress)) {
-		g_psuAppContext.errorMessage("Invalid MAC address!");
-        return;
-    }
-
-    SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-    memcpy(page->m_macAddress, macAddress, 6);
-
-    popPage();
-}
-
-void SysSettingsEthernetPage::editMacAddress() {
-    char macAddressStr[18];
-    macAddressToString(m_macAddress, macAddressStr);
-    startTextKeypad(0, macAddressStr, 0, 32, false, onSetMacAddress, popPage);
-}
-
 int SysSettingsEthernetPage::getDirty() {
-    return 
-        m_enabledOrig != m_enabled ||
-        m_dhcpEnabledOrig != m_dhcpEnabled ||
-        m_ipAddressOrig != m_ipAddress ||
-        m_dnsOrig != m_dns ||
-        m_gatewayOrig != m_gateway ||
-        m_subnetMaskOrig != m_subnetMask ||
-        m_scpiPortOrig != m_scpiPort ||
-        memcmp(m_macAddress, m_macAddressOrig, 6) != 0 ||
-        strcmp(m_hostName, m_hostNameOrig) != 0;
+    return m_scpiPortOrig != m_scpiPort;
 }
 
 void SysSettingsEthernetPage::applyAndRestart() {
     SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getActivePage();
 
-    persist_conf::setEthernetSettings(
-        page->m_enabled, 
-        page->m_dhcpEnabled, 
-        page->m_ipAddress, 
-        page->m_dns, 
-        page->m_gateway, 
-        page->m_subnetMask, 
-        page->m_scpiPort, 
-        page->m_macAddress, 
-        page->m_hostName
-    );
+    persist_conf::setEthernetScpiPort(page->m_scpiPort);
 
     eez::restart();
 }
@@ -461,63 +401,6 @@ void SysSettingsEthernetPage::applyAndRestart() {
 void SysSettingsEthernetPage::set() {
     if (getDirty()) {
         g_psuAppContext.yesNoDialog(PAGE_ID_INFO_RESTART, "", applyAndRestart, popPage, popPage);
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void SysSettingsEthernetStaticPage::pageAlloc() {
-    SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-
-    m_ipAddressOrig = m_ipAddress = page->m_ipAddress;
-    m_dnsOrig = m_dns = page->m_dns;
-    m_gatewayOrig = m_gateway = page->m_gateway;
-    m_subnetMaskOrig = m_subnetMask = page->m_subnetMask;
-}
-
-void SysSettingsEthernetStaticPage::onAddressSet(uint32_t address) {
-    popPage();
-    SysSettingsEthernetStaticPage *page = (SysSettingsEthernetStaticPage *)getActivePage();
-    *page->m_editAddress = address;
-}
-
-void SysSettingsEthernetStaticPage::editAddress(uint32_t &address) {
-    m_editAddress = &address;
-    NumericKeypadOptions options;
-    startNumericKeypad(0, Value((uint32_t)address, VALUE_TYPE_IP_ADDRESS), options, 0, onAddressSet, 0);
-}
-
-void SysSettingsEthernetStaticPage::editIpAddress() {
-    editAddress(m_ipAddress);
-}
-
-void SysSettingsEthernetStaticPage::editDns() {
-    editAddress(m_dns);
-}
-
-void SysSettingsEthernetStaticPage::editGateway() {
-    editAddress(m_gateway);
-}
-
-void SysSettingsEthernetStaticPage::editSubnetMask() {
-    editAddress(m_subnetMask);
-}
-
-int SysSettingsEthernetStaticPage::getDirty() {
-    return m_ipAddressOrig != m_ipAddress || m_dnsOrig != m_dns || m_gatewayOrig != m_gateway ||
-           m_subnetMaskOrig != m_subnetMask;
-}
-
-void SysSettingsEthernetStaticPage::set() {
-    if (getDirty()) {
-        SysSettingsEthernetPage *page = (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-
-        page->m_ipAddress = m_ipAddress;
-        page->m_dns = m_dns;
-        page->m_gateway = m_gateway;
-        page->m_subnetMask = m_subnetMask;
-
-        popPage();
     }
 }
 
