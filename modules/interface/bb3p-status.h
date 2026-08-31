@@ -6,8 +6,8 @@
     in bb3p-dib-module.h), shared by the DIB module firmwares:
 
     - per channel the QUEStionable and OPERation condition registers (the
-      bits are the BB3 INSTrument summary bits, QUES_ISUM_... and
-      OPER_ISUM_...) and the event registers, which latch the condition bits
+      bits are the BB3 INSTrument summary bits, BB3P_QUES_... and
+      BB3P_OPER_...) and the event registers, which latch the condition bits
       that went from 0 to 1, so BB3+ sees a short trip between its polls,
 
     - the event queue (separate from the SCPI error queue) with the events

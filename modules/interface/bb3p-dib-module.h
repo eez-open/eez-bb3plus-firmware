@@ -256,6 +256,11 @@ All predefined BB3+ field tags.
                                      quoted-string text without the channel
                                      (e.g. "OCP tripped"), BB3+ adds it
 
+    BB3+ puts the events in its event log and publishes them on MQTT. An error
+    is also shown on the display, with a button that opens the slot settings
+    page of the module; if its channel is tripped (OVP, OCP, OPP) the message
+    closes when the trip is cleared.
+
     See bb3p-status.h (the module side, shared by the modules).
 
     Trigger (internal). BB3+ runs the trigger subsystem (INITiate, TRIGger,
