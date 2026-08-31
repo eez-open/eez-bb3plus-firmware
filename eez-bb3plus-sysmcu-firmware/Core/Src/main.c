@@ -469,6 +469,31 @@ bool usb_hub_quick_setup(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+// CM5_BOOT0 is an input until FLEX_CMD goes HIGH for the first time, from then
+// on it is an output with the inverse of the FLEX_CMD level.
+void flex_cmd_toggle(void) {
+	static bool flex_cmd;
+	static bool cm5_boot0_is_output;
+
+	flex_cmd = !flex_cmd;
+	HAL_GPIO_WritePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin, flex_cmd ? GPIO_PIN_SET : GPIO_PIN_RESET);
+
+	// level is set first, so the pin doesn't glitch when it becomes an output
+	HAL_GPIO_WritePin(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin, flex_cmd ? GPIO_PIN_RESET : GPIO_PIN_SET);
+
+	if (!cm5_boot0_is_output) {
+		GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+		GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
+		GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+		GPIO_InitStruct.Pull = GPIO_NOPULL;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+		HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
+
+		cm5_boot0_is_output = true;
+	}
+}
+
 int32_t encoder_value_delta;
 bool encoder_sw;
 
@@ -491,7 +516,7 @@ void encoder_tick(void) {
           encoder_sw = last_stable ? false : true;
 
           if (encoder_sw) {
-            HAL_GPIO_TogglePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin);
+            flex_cmd_toggle();
             beep(1);
           }
 			  }
@@ -1538,7 +1563,7 @@ static void MX_GPIO_Init(void)
 
 /**
   * @brief GPIO Initialization Function for R1B2. This is MX_GPIO_Init() as it
-  *        was generated for R1B2, with CM5_BOOT0 not configured. Only the pins
+  *        was generated for R1B2, with CM5_BOOT0 as input. Only the pins
   *        which moved in R1B3 use the R1B2_* defines.
   * @param None
   * @retval None
@@ -1642,6 +1667,12 @@ static void MX_GPIO_Init_R1B2(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : CM5_BOOT0_Pin */
+  GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : RTC_OUT_Pin */
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
