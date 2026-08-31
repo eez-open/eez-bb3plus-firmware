@@ -33668,15 +33668,11 @@
       },
       {
         "objID": "55e62b0e-f397-44b0-88f0-6fd3ab8a0768",
-        "type": "PWMSource",
-        "MIN_FREQUENCY": 0.1,
-        "MAX_FREQUENCY": 1000000
+        "type": "PWMSource"
       },
       {
         "objID": "1f5fb3ad-0b6e-411d-ad64-01eb6c6c53cc",
-        "type": "PWMSource",
-        "MIN_FREQUENCY": 0.1,
-        "MAX_FREQUENCY": 1000000
+        "type": "PWMSource"
       }
     ],
     "moduleDataItems": [
