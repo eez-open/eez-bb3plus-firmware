@@ -48,6 +48,13 @@ inline bool isInStateTransition() { return g_inStateTransition; }
 double getCurrentTime();
 uint32_t getFileLength();
 
+// What can be logged on a channel: the measurements it has sampled fields for,
+// U, I and P of a power channel, the value of an analog input and the pins of
+// a digital input.
+int getNumResources(ChannelAddress channelAddress);
+DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex);
+const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex);
+
 // The shortest period: dlog_view::PERIOD_MIN or shorter if a module samples
 // the U and I of its power channel faster (field sample streams).
 float getMinPeriod();
@@ -69,13 +76,14 @@ void reset();
 void init();
 void tick();
 void log(float *values);
-void log(uint32_t bits);
 void logBookmark(const char *text, size_t textLen);
 
 void fileWrite(bool flush = false);
 void stateTransition(int event, int *perr = nullptr);
 
 const char *getLatestFilePath();
+
+eez::gui::SetPage *getParamsPage();
 
 } // namespace dlog_record
 } // namespace psu

@@ -72,23 +72,6 @@ static const size_t SLOT_LABEL_MAX_LENGTH = 10;
 
 typedef int eez_err_t;
 
-enum DlogResourceType {
-    DLOG_RESOURCE_TYPE_NONE,
-
-    DLOG_RESOURCE_TYPE_U,
-    DLOG_RESOURCE_TYPE_I,
-    DLOG_RESOURCE_TYPE_P,
-    
-    DLOG_RESOURCE_TYPE_DIN0,
-    DLOG_RESOURCE_TYPE_DIN1,
-    DLOG_RESOURCE_TYPE_DIN2,
-    DLOG_RESOURCE_TYPE_DIN3,
-    DLOG_RESOURCE_TYPE_DIN4,
-    DLOG_RESOURCE_TYPE_DIN5,
-    DLOG_RESOURCE_TYPE_DIN6,
-    DLOG_RESOURCE_TYPE_DIN7,
-};
-
 struct Module {
     uint16_t moduleType;
     const char *moduleName;
@@ -169,16 +152,6 @@ struct Module {
 
     virtual eez_err_t getChannelColor(int subchannelIndex, uint8_t &color);
     virtual eez_err_t setChannelColor(int subchannelIndex, uint8_t color);
-
-    virtual float getVoltageMinValue(int subchannelIndex);
-    virtual float getVoltageMaxValue(int subchannelIndex);
-
-    virtual float getCurrentMinValue(int subchannelIndex);
-    virtual float getCurrentMaxValue(int subchannelIndex);
-
-    virtual int getNumDlogResources(int subchannelIndex);
-    virtual DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex);
-    virtual const char *getDlogResourceLabel(int subchannelIndex, int resourceIndex);
 
     virtual const char *getPinoutFile();
 

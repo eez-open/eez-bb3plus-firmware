@@ -136,10 +136,6 @@ public:
     eez_err_t getChannelColor(int subchannelIndex, uint8_t &color) override;
     eez_err_t setChannelColor(int subchannelIndex, uint8_t color) override;
 
-    int getNumDlogResources(int subchannelIndex) override;
-    DlogResourceType getDlogResourceType(int subchannelIndex, int resourceIndex) override;
-    const char *getDlogResourceLabel(int subchannelIndex, int resourceIndex) override;
-
     float getMaxTemperature() override;
 
     void queueFields();
@@ -173,19 +169,6 @@ public:
     bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) override;
     bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) override;
 
-    // the range of the analog inputs
-    float getVoltageMinValue(int subchannelIndex) override;
-    float getVoltageMaxValue(int subchannelIndex) override;
-    float getCurrentMinValue(int subchannelIndex) override;
-    float getCurrentMaxValue(int subchannelIndex) override;
-
-    // Index of the sampled custom field with the measurement
-    // (BB3P_MEASUREMENT_...) of the channel, -1 if none.
-    int findMeasurementField(int subchannelIndex, uint8_t measurement);
-    // UNIT_VOLT or UNIT_AMPER of the analog input (the unit of its sampled
-    // field), UNIT_UNKNOWN if not an analog input
-    Unit getAnalogInputUnit(int subchannelIndex);
-
     // index of the custom field with the name, -1 if not found (or the assets
     // are not received yet)
     int findDibField(const char *name);
@@ -218,18 +201,6 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue);
 // YT history of the DIB field, see flow::getDibFieldYtHistoryHook
 bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 
-// Data logging from the field sample streams (psu/dlog_record.cpp), PSU
-// thread. Index of the sampled custom field with the measurement
-// (BB3P_MEASUREMENT_...) of the channel and its max sample rate, -1 if none.
-int findMeasurementField(int slotIndex, int subchannelIndex, uint8_t measurement, float *maxSampleRate = nullptr);
-// highest max sample rate of the sampled fields of the module that are not
-// bit fields, 0 if none
-float getMaxSampleRate(int slotIndex);
-// see FieldStreams::startDlog, FieldStreams::getDlogPeriod and
-// FieldStreams::stopDlog
-float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period);
-float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period);
-void stopDlogFieldStream(int slotIndex, int fieldIndex);
 // DIB SYNC can be sent now: no DIB SYNC in progress and no "apply on DIB
 // SYNC" command executing
 bool isDibSyncIdle();

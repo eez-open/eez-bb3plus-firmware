@@ -450,13 +450,6 @@ void ModuleClient::pollValues() {
             if (scpi.has("MEAS:TEMP?")) {
                 channel->temperature = !scpi.queryNumber("MEAS:TEMP?", value) ? value : NAN;
             }
-        } else if (channel->channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT) {
-            // the range of the analog input, for the data logging
-            float value;
-            const char *header = module->getAnalogInputUnit(i) == UNIT_AMPER ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?";
-            if (scpi.has(header) && !scpi.queryNumber(header, value)) {
-                channel->rangeUpper = value;
-            }
         }
     }
 }

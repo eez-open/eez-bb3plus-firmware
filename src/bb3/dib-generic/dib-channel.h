@@ -101,11 +101,6 @@ struct DibChannel {
     float pMax = 0;
     float uRampDurationMin = psu::RAMP_DURATION_MIN_VALUE;
 
-    // analog input: the full scale of the range in use
-    // (SENSe:{VOLTage|CURRent}:RANGe:UPPer?), read every second, for the
-    // data logging
-    float rangeUpper = 0;
-
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
     {

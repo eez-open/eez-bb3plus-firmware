@@ -256,7 +256,7 @@ scpi_result_t scpi_cmd_senseDlogPeriod(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-    dlog_record::g_recordingParameters.setPeriod(period);
+    dlog_record::g_recordingParameters.period = period;
 
     return SCPI_RES_OK;
 }

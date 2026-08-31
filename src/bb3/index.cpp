@@ -229,34 +229,6 @@ eez_err_t Module::setChannelColor(int subchannelIndex, uint8_t color) {
 #ifdef EEZ_PLATFORM_SIMULATOR
 #endif
 
-float Module::getVoltageMinValue(int subchannelIndex) {
-    return NAN;
-}
-
-float Module::getVoltageMaxValue(int subchannelIndex) {
-    return NAN;
-}
-
-float Module::getCurrentMinValue(int subchannelIndex) {
-    return NAN;
-}
-
-float Module::getCurrentMaxValue(int subchannelIndex) {
-    return NAN;
-}
-
-int Module::getNumDlogResources(int subchannelIndex) {
-    return 0;
-}
-
-DlogResourceType Module::getDlogResourceType(int subchannelIndex, int resourceIndex) {
-    return DLOG_RESOURCE_TYPE_NONE;
-}
-
-const char *Module::getDlogResourceLabel(int subchannelIndex, int resourceIndex) {
-    return "";
-}
-
 const char *Module::getPinoutFile() {
     return nullptr;
 }

@@ -51,30 +51,6 @@ eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     return g_slots[slotIndex]->setChannelColor(subchannelIndex, color);
 }
 
-float getCurrentMinValue(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getCurrentMinValue(subchannelIndex);
-}
-
-float getCurrentMaxValue(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getCurrentMaxValue(subchannelIndex);
-}
-
-float getVoltageMinValue(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getVoltageMinValue(subchannelIndex);
-}
-
-float getVoltageMaxValue(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getVoltageMaxValue(subchannelIndex);
-}
-
 const char *getChannelLabel(ChannelAddress channelAddress) {
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
@@ -98,28 +74,6 @@ eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int 
     int slotIndex = channelAddress.slotIndex;
     int subchannelIndex = channelAddress.subchannelIndex;
     return g_slots[slotIndex]->setChannelLabel(subchannelIndex, label, length);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// Dlog resources (per subchannel) and dlog start/stop (per slot).
-////////////////////////////////////////////////////////////////////////////////
-
-int getNumDlogResources(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getNumDlogResources(subchannelIndex);
-}
-
-DlogResourceType getDlogResourceType(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDlogResourceType(subchannelIndex, resourceIndex);
-}
-
-const char *getDlogResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    return g_slots[slotIndex]->getDlogResourceLabel(subchannelIndex, resourceIndex);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

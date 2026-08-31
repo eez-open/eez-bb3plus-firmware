@@ -973,58 +973,6 @@ bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_
     return false;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// For the data logging: the sampled field with the measurement of the channel,
-// the range of the analog inputs from the module (DibChannel::rangeUpper)
-
-int GenericModule::findMeasurementField(int subchannelIndex, uint8_t measurement) {
-    if (!assets) {
-        return -1;
-    }
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if (
-            (customField->flags & DIB_FIELD_FLAG_SAMPLED) &&
-            customField->measurement == measurement &&
-            customField->measurementChannel == subchannelIndex
-        ) {
-            return (int)fieldIndex;
-        }
-    }
-    return -1;
-}
-
-Unit GenericModule::getAnalogInputUnit(int subchannelIndex) {
-    int fieldIndex = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_ANALOG);
-    if (fieldIndex == -1) {
-        return UNIT_UNKNOWN;
-    }
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    return metadata->customFields[fieldIndex]->unit == UNIT_AMPER ? UNIT_AMPER : UNIT_VOLT;
-}
-
-// the range of the analog input, -full scale .. full scale
-float GenericModule::getVoltageMinValue(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_VOLT ? -channel->rangeUpper : Module::getVoltageMinValue(subchannelIndex);
-}
-
-float GenericModule::getVoltageMaxValue(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_VOLT ? channel->rangeUpper : Module::getVoltageMaxValue(subchannelIndex);
-}
-
-float GenericModule::getCurrentMinValue(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_AMPER ? -channel->rangeUpper : Module::getCurrentMinValue(subchannelIndex);
-}
-
-float GenericModule::getCurrentMaxValue(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    return channel && getAnalogInputUnit(subchannelIndex) == UNIT_AMPER ? channel->rangeUpper : Module::getCurrentMaxValue(subchannelIndex);
-}
-
 void GenericModule::queueFields() {
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
@@ -1037,7 +985,7 @@ void GenericModule::queueFields() {
     }
 
     if (assets) {
-        fieldStreams.queueFields(this);
+        fieldStreams.queueFields();
     }
 
     // the custom fields before the SCPI request: the module applies the
@@ -1488,68 +1436,6 @@ eez_err_t GenericModule::setChannelColor(int subchannelIndex, uint8_t color) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Data logging resources: the channels with the sampled fields of their
-// measurements, U, I and P of the power channels, the analog inputs and the
-// pins of the digital inputs
-
-int GenericModule::getNumDlogResources(int subchannelIndex) {
-    if (findPowerChannel(subchannelIndex)) {
-        // U, I and P = U * I
-        bool sampled =
-            findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_VOLTAGE) != -1 &&
-            findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_CURRENT) != -1;
-        return sampled ? 3 : 0;
-    }
-    if (findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1) {
-        return NUM_DIGITAL_PINS;
-    }
-    if (getAnalogInputUnit(subchannelIndex) != UNIT_UNKNOWN) {
-        return 1;
-    }
-    return Module::getNumDlogResources(subchannelIndex);
-}
-
-DlogResourceType GenericModule::getDlogResourceType(int subchannelIndex, int resourceIndex) {
-    if (findPowerChannel(subchannelIndex)) {
-        static const DlogResourceType g_resourceTypes[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
-        return g_resourceTypes[resourceIndex];
-    }
-    if (findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1) {
-        return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
-    }
-    Unit unit = getAnalogInputUnit(subchannelIndex);
-    if (unit != UNIT_UNKNOWN) {
-        return unit == UNIT_AMPER ? DLOG_RESOURCE_TYPE_I : DLOG_RESOURCE_TYPE_U;
-    }
-    return Module::getDlogResourceType(subchannelIndex, resourceIndex);
-}
-
-static char g_resourceLabel[20];
-
-const char *GenericModule::getDlogResourceLabel(int subchannelIndex, int resourceIndex) {
-    DibChannel *powerChannel = findPowerChannel(subchannelIndex);
-    if (powerChannel) {
-        static const char *g_resourceTypeLabels[] = { "U", "I", "P" };
-        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %s", power_channels::getLabelOrDefault(powerChannel->powerChannelIndex), g_resourceTypeLabels[resourceIndex]);
-        return g_resourceLabel;
-    }
-
-    DibChannel *channel = findChannel(subchannelIndex);
-    bool isDigital = findMeasurementField(subchannelIndex, BB3P_MEASUREMENT_DIGITAL) != -1;
-    if (!channel || (!isDigital && getAnalogInputUnit(subchannelIndex) == UNIT_UNKNOWN)) {
-        return Module::getDlogResourceLabel(subchannelIndex, resourceIndex);
-    }
-
-    const char *label = *channel->label ? channel->label : channel->getDefaultLabel();
-    if (isDigital) {
-        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s %d", label, resourceIndex + 1);
-    } else {
-        snprintf(g_resourceLabel, sizeof(g_resourceLabel), "%s", label);
-    }
-    return g_resourceLabel;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 // Temperature of the power channels
 
 // the highest temperature of the power channels, for the fan control
@@ -1782,60 +1668,6 @@ void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
     GenericModule *module = (GenericModule *)g_slots[slotIndex];
     uint16_t fieldIndex = dibFieldId & 0xFFFF;
     module->setDibField(fieldIndex, sourceValue);
-}
-
-int findMeasurementField(int slotIndex, int subchannelIndex, uint8_t measurement, float *maxSampleRate) {
-    GenericModule *module = getGenericModule(slotIndex);
-    if (!module || !module->assets) {
-        return -1;
-    }
-    int fieldIndex = module->findMeasurementField(subchannelIndex, measurement);
-    FieldStream *stream = fieldIndex != -1 ? module->fieldStreams.findStream(fieldIndex) : nullptr;
-    if (!stream) {
-        return -1;
-    }
-    if (maxSampleRate) {
-        *maxSampleRate = stream->maxSampleRate;
-    }
-    return fieldIndex;
-}
-
-float getMaxSampleRate(int slotIndex) {
-    GenericModule *module = getGenericModule(slotIndex);
-    if (!module) {
-        return 0;
-    }
-    float maxSampleRate = 0;
-    for (unsigned i = 0; i < module->fieldStreams.numStreams; i++) {
-        const FieldStream &stream = module->fieldStreams.streams[i];
-        if (!stream.bits && stream.maxSampleRate > maxSampleRate) {
-            maxSampleRate = stream.maxSampleRate;
-        }
-    }
-    return maxSampleRate;
-}
-
-float startDlogFieldStream(int slotIndex, int fieldIndex, FieldStreamSink *sink, float period) {
-    GenericModule *module = getGenericModule(slotIndex);
-    if (!module) {
-        return 0;
-    }
-    return module->fieldStreams.startDlog(module, fieldIndex, sink, period);
-}
-
-float getDlogFieldStreamPeriod(int slotIndex, int fieldIndex, float period) {
-    GenericModule *module = getGenericModule(slotIndex);
-    if (!module) {
-        return 0;
-    }
-    return module->fieldStreams.getDlogPeriod(fieldIndex, period);
-}
-
-void stopDlogFieldStream(int slotIndex, int fieldIndex) {
-    GenericModule *module = getGenericModule(slotIndex);
-    if (module) {
-        module->fieldStreams.stopDlog(fieldIndex);
-    }
 }
 
 bool isDibSyncIdle() {

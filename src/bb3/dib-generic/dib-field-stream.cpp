@@ -85,7 +85,9 @@ void FieldStream::addSample(float value, float ytPeriod) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
+void FieldStreams::init(GenericModule *module_, const Metadata *metadata) {
+    module = module_;
+
     numStreams = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
         if (metadata->customFields[fieldIndex]->flags & DIB_FIELD_FLAG_SAMPLED) {
@@ -112,6 +114,9 @@ void FieldStreams::init(GenericModule *module, const Metadata *metadata) {
         if (customField->flags & DIB_FIELD_FLAG_SAMPLED) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
+            stream.measurement = customField->measurement;
+            stream.measurementChannel = customField->measurementChannel;
+            stream.unit = customField->unit;
             stream.maxSampleRate = customField->maxSampleRate;
             stream.bits = customField->valueType == VALUE_TYPE_INT32;
             stream.generation = 0;
@@ -139,7 +144,7 @@ void FieldStreams::resetSentState() {
     }
 }
 
-void FieldStreams::queueFields(GenericModule *module) {
+void FieldStreams::queueFields() {
     if (numStreams == 0) {
         return;
     }
@@ -189,7 +194,7 @@ void FieldStreams::queueFields(GenericModule *module) {
             lostSink->onFieldStreamLost();
         }
 
-        queueStreamField(module, stream, 0);
+        queueStreamField(stream, 0);
     }
 }
 
@@ -211,7 +216,7 @@ void FieldStreams::restart(FieldStream &stream, float period) {
     stream.resetYtValue();
 }
 
-void FieldStreams::queueStreamField(GenericModule *module, const FieldStream &stream, uint8_t flags) {
+void FieldStreams::queueStreamField(const FieldStream &stream, uint8_t flags) {
     // u16 field index, u8 generation, u8 flags, f32 period
     uint8_t value[8];
     memcpy(value, &stream.fieldIndex, sizeof(uint16_t));
@@ -235,7 +240,7 @@ float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
     return limitPeriod(*stream, streamPeriod);
 }
 
-float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period) {
+float FieldStreams::startDlog(int fieldIndex, FieldStreamSink *sink, float period) {
     FieldStream *stream = findStream(fieldIndex);
     if (!stream) {
         return 0;
@@ -250,7 +255,7 @@ float FieldStreams::startDlog(GenericModule *module, int fieldIndex, FieldStream
         stream->dlogGeneration = stream->generation;
     }
 
-    queueStreamField(module, *stream, BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC);
+    queueStreamField(*stream, BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC);
 
     return streamPeriod;
 }
@@ -422,6 +427,25 @@ FieldStream *FieldStreams::findStream(int fieldIndex) {
         }
     }
     return nullptr;
+}
+
+FieldStream *FieldStreams::findMeasurement(int subchannelIndex, uint8_t measurement) {
+    for (unsigned i = 0; i < numStreams; i++) {
+        if (streams[i].measurement == measurement && streams[i].measurementChannel == subchannelIndex) {
+            return &streams[i];
+        }
+    }
+    return nullptr;
+}
+
+float FieldStreams::getMaxSampleRate() {
+    float maxSampleRate = 0;
+    for (unsigned i = 0; i < numStreams; i++) {
+        if (!streams[i].bits && streams[i].maxSampleRate > maxSampleRate) {
+            maxSampleRate = streams[i].maxSampleRate;
+        }
+    }
+    return maxSampleRate;
 }
 
 bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {

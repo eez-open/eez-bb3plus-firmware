@@ -51,6 +51,11 @@ struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;
 
     uint16_t fieldIndex;
+    // what the field measures (BB3P_MEASUREMENT_...), the module channel and
+    // the eez Unit of the values
+    uint8_t measurement;
+    uint8_t measurementChannel;
+    uint16_t unit;
     float maxSampleRate;
     // integer field: the bit pattern of e.g. the digital inputs (bit 0 is the
     // first pin), streamed at its max sample rate
@@ -102,6 +107,8 @@ struct FieldStreams {
     static constexpr float YT_PERIOD_MIN = 0.001f;
     static constexpr float YT_PERIOD_MAX = 300.0f;
 
+    GenericModule *module = nullptr;
+
     FieldStream *streams = nullptr;
     unsigned numStreams = 0;
 
@@ -114,14 +121,14 @@ struct FieldStreams {
     // GUI and SCPI threads
     std::mutex mutex;
 
-    void init(GenericModule *module, const Metadata *metadata);
+    void init(GenericModule *module_, const Metadata *metadata);
 
     // Sends the FIELD_STREAMs again (with a new generation), after resync.
     void resetSentState();
 
     // PSU thread, every frame: clears the YT histories when the YT period
     // changes and queues FIELD_STREAM for each stream whose period changed.
-    void queueFields(GenericModule *module);
+    void queueFields();
 
     // FIELD_SAMPLES received from the module (PSU thread). Returns the number
     // of samples, adds the number of lost samples to lostSamples.
@@ -135,7 +142,7 @@ struct FieldStreams {
     // (BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC), with the period, or shorter
     // if the YT history needs it, and the samples go to the sink too. Returns
     // the period asked for, 0 if the field is not sampled.
-    float startDlog(GenericModule *module, int fieldIndex, FieldStreamSink *sink, float period);
+    float startDlog(int fieldIndex, FieldStreamSink *sink, float period);
     // The period startDlog would ask for, 0 if the field is not sampled.
     float getDlogPeriod(int fieldIndex, float period);
     // No more samples go to the sink, the stream goes on at the YT period.
@@ -143,11 +150,17 @@ struct FieldStreams {
 
     // stream of the custom field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
+    // stream of the measurement (BB3P_MEASUREMENT_...) of the channel, nullptr
+    // if none
+    FieldStream *findMeasurement(int subchannelIndex, uint8_t measurement);
+    // highest max sample rate of the streams that are not bit fields, 0 if
+    // none
+    float getMaxSampleRate();
 
 private:
     static float limitPeriod(const FieldStream &stream, float period);
     void restart(FieldStream &stream, float period);
-    void queueStreamField(GenericModule *module, const FieldStream &stream, uint8_t flags);
+    void queueStreamField(const FieldStream &stream, uint8_t flags);
 
 public:
 

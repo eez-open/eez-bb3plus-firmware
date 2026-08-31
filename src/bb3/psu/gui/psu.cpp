@@ -1655,7 +1655,7 @@ Page *getPageFromIdHook(int pageId) {
         page = &g_LabelsAndColorsPage;
         break;
     case PAGE_ID_DLOG_PARAMS:
-        page = psu::dlog_view::getParamsPage();
+        page = psu::dlog_record::getParamsPage();
         break;
     case PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR:
         page = function_generator::g_pFunctionGeneratorPage;

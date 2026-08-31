@@ -47,6 +47,7 @@
 #include <bb3/memory.h>
 
 #include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 
 //uint32_t g_debugVar1;
 //uint32_t g_debugVar2;
@@ -59,36 +60,79 @@ using namespace scpi;
 namespace psu {
 namespace dlog_record {
 
-// The Y axis ranges of the columns.
+////////////////////////////////////////////////////////////////////////////////
 
-static float getUMin(ChannelAddress channelAddress) {
+static dib_generic::FieldStream *findMeasurement(ChannelAddress channelAddress, uint8_t measurement) {
+    auto module = dib_generic::getGenericModule(channelAddress.slotIndex);
+    return module ? module->fieldStreams.findMeasurement(channelAddress.subchannelIndex, measurement) : nullptr;
+}
+
+int getNumResources(ChannelAddress channelAddress) {
+    if (power_channels::isPowerChannel(channelAddress)) {
+        // U, I and P = U * I
+        bool sampled = findMeasurement(channelAddress, BB3P_MEASUREMENT_VOLTAGE) && findMeasurement(channelAddress, BB3P_MEASUREMENT_CURRENT);
+        return sampled ? 3 : 0;
+    }
+    if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
+        return dib_generic::NUM_DIGITAL_PINS;
+    }
+    return findMeasurement(channelAddress, BB3P_MEASUREMENT_ANALOG) ? 1 : 0;
+}
+
+DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex) {
+    if (power_channels::isPowerChannel(channelAddress)) {
+        static const DlogResourceType RESOURCE_TYPES[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
+        return RESOURCE_TYPES[resourceIndex];
+    }
+    if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
+        return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
+    }
+    auto analogInput = findMeasurement(channelAddress, BB3P_MEASUREMENT_ANALOG);
+    if (analogInput) {
+        return analogInput->unit == UNIT_AMPER ? DLOG_RESOURCE_TYPE_I : DLOG_RESOURCE_TYPE_U;
+    }
+    return DLOG_RESOURCE_TYPE_NONE;
+}
+
+const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
+    static char g_label[20];
+
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? power_channels::getUMin(powerChannelIndex) : channel_dispatcher::getVoltageMinValue(channelAddress);
+    if (powerChannelIndex != -1) {
+        static const char *RESOURCE_LABELS[] = { "U", "I", "P" };
+        snprintf(g_label, sizeof(g_label), "%s %s", power_channels::getLabelOrDefault(powerChannelIndex), RESOURCE_LABELS[resourceIndex]);
+    } else if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
+        snprintf(g_label, sizeof(g_label), "%s %d", channel_dispatcher::getChannelLabelOrDefault(channelAddress), resourceIndex + 1);
+    } else {
+        snprintf(g_label, sizeof(g_label), "%s", channel_dispatcher::getChannelLabelOrDefault(channelAddress));
+    }
+    return g_label;
 }
 
-static float getUMax(ChannelAddress channelAddress) {
+// The Y axis range of a column: the limits of the power channel, the range the
+// analog input uses now (not from the PSU thread).
+static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range &range) {
+    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? power_channels::getUMax(powerChannelIndex) : channel_dispatcher::getVoltageMaxValue(channelAddress);
+
+    if (powerChannelIndex == -1) {
+        float upper = 0;
+        dib_generic::ScpiClient(channelAddress).queryNumber(dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?", upper);
+        range.min = -upper;
+        range.max = upper;
+    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
+        range.min = power_channels::getUMin(powerChannelIndex);
+        range.max = power_channels::getUMax(powerChannelIndex);
+    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
+        range.min = power_channels::getIMin(powerChannelIndex);
+        range.max = power_channels::getIMax(powerChannelIndex);
+    } else {
+        range.min = 0;
+        range.max = power_channels::getPMax(powerChannelIndex);
+    }
 }
 
-static float getIMin(ChannelAddress channelAddress) {
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? power_channels::getIMin(powerChannelIndex) : channel_dispatcher::getCurrentMinValue(channelAddress);
-}
-
-static float getIMax(ChannelAddress channelAddress) {
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? power_channels::getIMax(powerChannelIndex) : channel_dispatcher::getCurrentMaxValue(channelAddress);
-}
-
-static float getPMin(ChannelAddress channelAddress) {
-    return 0;
-}
-
-static float getPMax(ChannelAddress channelAddress) {
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? power_channels::getPMax(powerChannelIndex) : 0;
-}
+////////////////////////////////////////////////////////////////////////////////
 
 #define CHUNK_SIZE (64 * 1024)
 
@@ -553,13 +597,13 @@ static uint32_t g_lastDibSyncTime;
 static uint32_t g_lastRowTime;
 static bool g_samplesLostReported;
 
-// Index in g_streams of the sampled field of the module in the slot, added
-// if needed, -1 if the field is not sampled.
-static int findStream(int slotIndex, int fieldIndex) {
-    if (fieldIndex == -1) {
-        return -1;
-    }
+static dib_generic::FieldStreams &getFieldStreams(const DlogStream &stream) {
+    return dib_generic::getGenericModule(stream.slotIndex)->fieldStreams;
+}
 
+// Index in g_streams of the sampled field of the module in the slot, added
+// if needed, -1 if there are no more streams or no memory for the samples.
+static int findStream(int slotIndex, int fieldIndex) {
     for (int i = 0; i < g_numStreams; i++) {
         if (g_streams[i].slotIndex == slotIndex && g_streams[i].fieldIndex == fieldIndex) {
             return i;
@@ -590,7 +634,8 @@ static int findStream(int slotIndex, int fieldIndex) {
 
 // the stream of the measurement (BB3P_MEASUREMENT_...) of the channel
 static int findStream(const dlog_view::DlogItem &dlogItem, uint8_t measurement) {
-    return findStream(dlogItem.slotIndex, dib_generic::findMeasurementField(dlogItem.slotIndex, dlogItem.subchannelIndex, measurement));
+    auto fieldStream = findMeasurement(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, measurement);
+    return fieldStream ? findStream(dlogItem.slotIndex, fieldStream->fieldIndex) : -1;
 }
 
 // The rows are the samples of the reference stream (g_streams[0]) or their
@@ -601,7 +646,7 @@ static void chooseReferenceStream(const dlog_view::Parameters &parameters) {
     int reference = 0;
     float referencePeriod = 0;
     for (int i = 0; i < g_numStreams; i++) {
-        float streamPeriod = dib_generic::getDlogFieldStreamPeriod(g_streams[i].slotIndex, g_streams[i].fieldIndex, parameters.period);
+        float streamPeriod = getFieldStreams(g_streams[i]).getDlogPeriod(g_streams[i].fieldIndex, parameters.period);
         if (i == 0 ||
             (g_streams[reference].bits && !g_streams[i].bits) ||
             (g_streams[reference].bits == g_streams[i].bits && streamPeriod < referencePeriod)
@@ -694,7 +739,7 @@ static void samplesLost() {
 static void startStreams() {
     for (int i = 0; i < g_numStreams; i++) {
         DlogStream &stream = g_streams[i];
-        float period = dib_generic::startDlogFieldStream(stream.slotIndex, stream.fieldIndex, &stream, g_activeRecording.parameters.period);
+        float period = getFieldStreams(stream).startDlog(stream.fieldIndex, &stream, g_activeRecording.parameters.period);
         if (i == 0) {
             g_referenceStreamPeriod = period;
         }
@@ -707,7 +752,7 @@ static void startStreams() {
 
 static void stopStreams() {
     for (int i = 0; i < g_numStreams; i++) {
-        dib_generic::stopDlogFieldStream(g_streams[i].slotIndex, g_streams[i].fieldIndex);
+        getFieldStreams(g_streams[i]).stopDlog(g_streams[i].fieldIndex);
     }
 }
 
@@ -929,7 +974,8 @@ static void streamTick() {
 float getMinPeriod() {
     float minPeriod = dlog_view::PERIOD_MIN;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        float rate = dib_generic::getMaxSampleRate(slotIndex);
+        auto module = dib_generic::getGenericModule(slotIndex);
+        float rate = module ? module->fieldStreams.getMaxSampleRate() : 0;
         if (rate > 0 && 1.0f / rate < minPeriod) {
             minPeriod = 1.0f / rate;
         }
@@ -949,7 +995,7 @@ static int doStartImmediately() {
 
     for (int8_t dlogItemIndex = 0; dlogItemIndex < g_recordingParameters.numDlogItems; ++dlogItemIndex) {
         auto &dlogItem = g_recordingParameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = channel_dispatcher::getDlogResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+        dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
     }
 
     // the PSU thread stops the streams of the previous recording
@@ -991,21 +1037,12 @@ static int doStartImmediately() {
             yAxis.transformOffset = 0.0;
             yAxis.transformScale = 1.0;
 
-            if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-                yAxis.unit = UNIT_VOLT;
-                yAxis.range.min = getUMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = getUMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
-            } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-                yAxis.unit = UNIT_AMPER;
-                yAxis.range.min = getIMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = getIMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) ? power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}) : -1;
-            } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
-                yAxis.unit = UNIT_WATT;
-                yAxis.range.min = getPMin(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.range.max = getPMax(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
-                yAxis.dlogChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex});
+            ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
+
+            if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I || dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
+                yAxis.unit = dlogItem.resourceType == DLOG_RESOURCE_TYPE_U ? UNIT_VOLT : dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_WATT;
+                getYAxisRange(dlogItem, yAxis.range);
+                yAxis.dlogChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
                 yAxis.dataType = dlog_file::DATA_TYPE_BIT;
                 yAxis.unit = UNIT_NONE;
@@ -1014,7 +1051,7 @@ static int doStartImmediately() {
                 yAxis.dlogChannelIndex = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
             }
 
-            stringCopy(yAxis.label, sizeof(yAxis.label), channel_dispatcher::getDlogResourceLabel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex));
+            stringCopy(yAxis.label, sizeof(yAxis.label), getResourceLabel(channelAddress, dlogItem.resourceIndex));
         }
 
         g_activeRecording.parameters.numYAxes = g_activeRecording.parameters.numDlogItems;
@@ -1388,25 +1425,6 @@ void log(float *values) {
     }
 }
 
-void log(uint32_t bits) {
-	if (g_state == STATE_EXECUTING && !g_inStateTransition) {
-        g_writer.writeBit(1); // mark as valid sample
-
-        for (int yAxisIndex = 0; yAxisIndex < g_activeRecording.parameters.numYAxes; yAxisIndex++) {
-            assert (g_activeRecording.parameters.yAxes[yAxisIndex].dataType == dlog_file::DATA_TYPE_BIT);
-            if (bits & (1 << g_activeRecording.parameters.yAxes[yAxisIndex].dlogChannelIndex)) {
-                g_writer.writeBit(1);
-            } else {
-                g_writer.writeBit(0);
-            }
-        }
-
-        g_writer.flushBits();
-
-        ++g_activeRecording.size;
-    }
-}
-
 void logBookmark(const char *text, size_t textLen) {
     if (g_state == STATE_EXECUTING && !g_inStateTransition) {
         if (!g_bookmarksFileOpened) {
@@ -1552,5 +1570,117 @@ const char *getLatestFilePath() {
 }
 
 } // namespace dlog_record
+
+////////////////////////////////////////////////////////////////////////////////
+// The columns of a recording
+
+namespace dlog_view {
+
+// the resource of the channel with the type, -1 if none
+static int findResourceIndex(ChannelAddress channelAddress, DlogResourceType resourceType) {
+	int numResources = dlog_record::getNumResources(channelAddress);
+	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
+		if (dlog_record::getResourceType(channelAddress, resourceIndex) == resourceType) {
+			return resourceIndex;
+		}
+	}
+	return -1;
+}
+
+bool Parameters::isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex) {
+	return isDlogItemEnabled(channelAddress, resourceIndex) || numDlogItems < MAX_NUM_OF_Y_AXES;
+}
+
+eez_err_t Parameters::enableDlogItem(ChannelAddress channelAddress, int resourceIndex, bool enable) {
+	int dlogItemIndex;
+	bool enabled = findDlogItemIndex(channelAddress, resourceIndex, dlogItemIndex);
+	if (enable) {
+		if (!enabled) {
+			if (numDlogItems == MAX_NUM_OF_Y_AXES) {
+				return SCPI_ERROR_TOO_MUCH_DATA;
+			}
+
+			if (resourceIndex >= dlog_record::getNumResources(channelAddress)) {
+				return SCPI_ERROR_HARDWARE_MISSING;
+			}
+
+			if (dlogItemIndex < numDlogItems) {
+				for (int i = numDlogItems - 1; i >= dlogItemIndex; i--) {
+					memcpy(dlogItems + i + 1, dlogItems + i, sizeof(DlogItem));
+				}
+			}
+
+			dlogItems[dlogItemIndex].slotIndex = channelAddress.slotIndex;
+			dlogItems[dlogItemIndex].subchannelIndex = channelAddress.subchannelIndex;
+			dlogItems[dlogItemIndex].resourceIndex = resourceIndex;
+			dlogItems[dlogItemIndex].resourceType = dlog_record::getResourceType(channelAddress, resourceIndex);
+
+			numDlogItems++;
+
+			eez::gui::refreshScreen();
+		}
+	} else {
+		if (enabled) {
+			for (int i = dlogItemIndex + 1; i < numDlogItems; i++) {
+				memcpy(dlogItems + i - 1, dlogItems + i, sizeof(DlogItem));
+			}
+
+			numDlogItems--;
+
+			dlogItems[numDlogItems].slotIndex = 0;
+			dlogItems[numDlogItems].subchannelIndex = 0;
+			dlogItems[numDlogItems].resourceIndex = 0;
+			dlogItems[numDlogItems].resourceType = 0;
+
+			eez::gui::refreshScreen();
+		}
+	}
+
+	return SCPI_RES_OK;
+}
+
+eez_err_t Parameters::enableDlogItem(ChannelAddress channelAddress, DlogResourceType resourceType, bool enable) {
+	int resourceIndex = findResourceIndex(channelAddress, resourceType);
+	return resourceIndex != -1 ? enableDlogItem(channelAddress, resourceIndex, enable) : SCPI_ERROR_HARDWARE_MISSING;
+}
+
+bool Parameters::isDlogItemEnabled(ChannelAddress channelAddress, int resourceIndex) {
+	int dlogItemIndex;
+	return findDlogItemIndex(channelAddress, resourceIndex, dlogItemIndex);
+}
+
+bool Parameters::isDlogItemEnabled(ChannelAddress channelAddress, DlogResourceType resourceType) {
+	int resourceIndex = findResourceIndex(channelAddress, resourceType);
+	return resourceIndex != -1 && isDlogItemEnabled(channelAddress, resourceIndex);
+}
+
+bool Parameters::findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex) {
+    int slotIndex = channelAddress.slotIndex;
+    int subchannelIndex = channelAddress.subchannelIndex;
+	for (dlogItemIndex = 0; dlogItemIndex < numDlogItems; dlogItemIndex++) {
+		if (slotIndex < dlogItems[dlogItemIndex].slotIndex) {
+			return false;
+		}
+
+		if (slotIndex == dlogItems[dlogItemIndex].slotIndex) {
+			if (subchannelIndex < dlogItems[dlogItemIndex].subchannelIndex) {
+				return false;
+			}
+
+			if (subchannelIndex == dlogItems[dlogItemIndex].subchannelIndex) {
+				if (resourceIndex < dlogItems[dlogItemIndex].resourceIndex) {
+					return false;
+				}
+
+				if (resourceIndex == dlogItems[dlogItemIndex].resourceIndex) {
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+} // namespace dlog_view
 } // namespace psu
 } // namespace eez

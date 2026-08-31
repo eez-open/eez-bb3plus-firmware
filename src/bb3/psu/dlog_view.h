@@ -55,6 +55,24 @@ OFFSET    TYPE    WIDTH    DESCRIPTION
 */
 
 namespace eez {
+
+enum DlogResourceType {
+    DLOG_RESOURCE_TYPE_NONE,
+
+    DLOG_RESOURCE_TYPE_U,
+    DLOG_RESOURCE_TYPE_I,
+    DLOG_RESOURCE_TYPE_P,
+
+    DLOG_RESOURCE_TYPE_DIN0,
+    DLOG_RESOURCE_TYPE_DIN1,
+    DLOG_RESOURCE_TYPE_DIN2,
+    DLOG_RESOURCE_TYPE_DIN3,
+    DLOG_RESOURCE_TYPE_DIN4,
+    DLOG_RESOURCE_TYPE_DIN5,
+    DLOG_RESOURCE_TYPE_DIN6,
+    DLOG_RESOURCE_TYPE_DIN7,
+};
+
 namespace psu {
 namespace dlog_view {
 
@@ -123,7 +141,6 @@ struct Parameters : public dlog_file::Parameters {
     int numDlogItems = 0;
 
     bool isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex);
-    bool isDlogItemAvailable(ChannelAddress channelAddress, DlogResourceType resourceType);
 
     eez_err_t enableDlogItem(ChannelAddress channelAddress, int resourceIndex, bool enable);
     eez_err_t enableDlogItem(ChannelAddress channelAddress, DlogResourceType resourceType, bool enable);
@@ -132,13 +149,8 @@ struct Parameters : public dlog_file::Parameters {
 
     trigger::Source triggerSource = trigger::SOURCE_IMMEDIATE;
 
-	// returns the number of items that are disabled
-	// because period is below min. period
-	void setPeriod(float value);
-
 private:
     bool findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex);
-    bool findDlogItemIndex(ChannelAddress channelAddress, DlogResourceType resourceType, int &dlogItemIndex);
 };
 
 struct DlogValueParams {
@@ -210,8 +222,6 @@ bool isMulipleValuesOverlayHeuristic(Recording &recording);
 void getLabel(Recording& recording, int valueIndex, char *text, int count);
 
 void uploadFile();
-
-eez::gui::SetPage *getParamsPage();
 
 float getSample(Recording &recording, uint8_t *rowData, unsigned columnIndex);
 
