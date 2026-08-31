@@ -174,10 +174,6 @@ static uint8_t hw_current_range(void) {
     return ch.output_enabled ? ch.current_range : CH_CURRENT_RANGE_HIGH;
 }
 
-static float range_max(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
-}
-
 static float range_dac_full_scale(uint8_t range) {
     return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / 100.0f : CH_I_DAC_FULL_SCALE;
 }
@@ -245,10 +241,6 @@ static uint8_t range_at(uint32_t seq, uint32_t *end_seq, bool *has_end) {
         *has_end = true;
     }
     return range_history[i].range;
-}
-
-float ch_get_dual_range_max(void) {
-    return range_max(ch.current_range);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1050,10 +1042,6 @@ void ch_measure_now(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-float ch_get_power(void) {
-    return ch_round_power(ch.u_mon.avg * ch.i_mon.avg);
-}
 
 const char *ch_get_mode_str(void) {
     if (ch.cv_mode) {

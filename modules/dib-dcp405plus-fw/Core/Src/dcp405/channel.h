@@ -442,7 +442,6 @@ void ch_set_current_range_selection_mode(uint8_t mode);
 void ch_set_auto_select_current_range(bool enable);
 // Used by the calibration procedure to select the range directly.
 void ch_set_current_range(uint8_t range);
-float ch_get_dual_range_max(void);
 
 // Set value to the DAC value (calibrated), not clamped to the DAC range.
 float ch_voltage_to_dac(float value);
@@ -466,9 +465,6 @@ void ch_set_calibration_enabled(bool enable);
 // (more than two points), then use ch_mon_raw_to_value.
 bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
 float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw);
-
-// Power from the averaged values
-float ch_get_power(void);
 
 // "CV", "CC" or "UR"
 const char *ch_get_mode_str(void);
