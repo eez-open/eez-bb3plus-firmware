@@ -37,7 +37,6 @@
 
 
 namespace eez {
-namespace psu {
 namespace io_pins {
 
 IOPin g_ioPins[4];
@@ -395,5 +394,4 @@ float getPwmDuty(int pin) {
 }
 
 } // namespace io_pins
-} // namespace psu
 } // namespace eez

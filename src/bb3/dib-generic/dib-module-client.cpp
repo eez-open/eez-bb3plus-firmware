@@ -43,8 +43,6 @@
 namespace eez {
 namespace dib_generic {
 
-using namespace psu;
-
 static const uint32_t STATUS_POLL_PERIOD_MS = 100;
 // the end of the trigger (BB3+ idle again) soon after the module
 static const uint32_t TRIGGER_POLL_PERIOD_MS = ListFeeder::POLL_PERIOD_MS;

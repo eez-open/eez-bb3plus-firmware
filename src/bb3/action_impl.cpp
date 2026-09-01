@@ -69,8 +69,6 @@
 #include <bb3/gui/document.h>
 
 using namespace eez::gui;
-using namespace eez::psu;
-using namespace eez::psu::gui;
 
 namespace eez {
 namespace gui {
@@ -448,7 +446,7 @@ void action_shutdown() {
 
 void action_turn_display_off() {
     popPage();
-    psu::persist_conf::setDisplayState(0);
+    persist_conf::setDisplayState(0);
 }
 
 void action_io_pin_toggle_polarity() {
@@ -516,7 +514,7 @@ void action_select_theme() {
 
 void onSetAnimationsDuration(float value) {
     popPage();
-    psu::persist_conf::setAnimationsDuration(value);
+    persist_conf::setAnimationsDuration(value);
 }
 
 void action_edit_animations_duration() {
@@ -532,7 +530,7 @@ void action_edit_animations_duration() {
     options.flags.signButtonEnabled = false;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, Value(psu::persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
+    startNumericKeypad(0, Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
 }
 
 void action_user_switch1_clicked() {
@@ -581,7 +579,7 @@ void action_user_switch3_clicked() {
 }
 
 void action_user_switch4_clicked() {
-	if (g_shutdownInProgress || psu::persist_conf::devConf.displayState == 0) {
+	if (g_shutdownInProgress || persist_conf::devConf.displayState == 0) {
 		return;
 	}
 
@@ -610,7 +608,7 @@ void action_user_switch4_clicked() {
         if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE && !((ToastMessagePage *)getActivePage())->hasAction()) {
             popPage();
         }
-        psu::gui::edit_mode_step::switchToNextEncoderMode();
+        gui::edit_mode_step::switchToNextEncoderMode();
 		refreshScreen();
 #endif
         break;
@@ -816,7 +814,7 @@ void action_show_display_test_page() {
 }
 
 void action_toggle_display_test_color_index() {
-    psu::gui::g_displayTestColorIndex = (psu::gui::g_displayTestColorIndex + 1) % 4;
+    gui::g_displayTestColorIndex = (gui::g_displayTestColorIndex + 1) % 4;
 }
 
 void onSetNtpRefreshFrequency(float value) {

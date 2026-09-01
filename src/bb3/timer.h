@@ -19,11 +19,10 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 
-class Interval {
+class PeriodTimer {
 public:
-	Interval(uint32_t interval);
+	PeriodTimer(uint32_t interval);
 
     void reset();
 
@@ -46,5 +45,4 @@ private:
 };
 
 
-}
-} // namespace eez::psu
+} // namespace eez

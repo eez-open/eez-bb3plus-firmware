@@ -59,7 +59,7 @@
 
 #include <bb3/gui/document.h>
 
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
 namespace gui {
@@ -163,12 +163,12 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
             if (makeAbsolutePath(name, filePath)) {
                 File file;
                 if (file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-                    psu::sd_card::BufferedFileRead bufferedFile(file);
+                    sd_card::BufferedFileRead bufferedFile(file);
 
-                    psu::sd_card::matchZeroOrMoreSpaces(bufferedFile);
-                    if (psu::sd_card::match(bufferedFile, '#')) {
-                        psu::sd_card::matchZeroOrMoreSpaces(bufferedFile);
-                        psu::sd_card::matchUntil(bufferedFile, '\n', description, MAX_FILE_DESCRIPTION_LENGTH);
+                    sd_card::matchZeroOrMoreSpaces(bufferedFile);
+                    if (sd_card::match(bufferedFile, '#')) {
+                        sd_card::matchZeroOrMoreSpaces(bufferedFile);
+                        sd_card::matchUntil(bufferedFile, '\n', description, MAX_FILE_DESCRIPTION_LENGTH);
                         description[MAX_FILE_DESCRIPTION_LENGTH] = 0;
                     }
 
@@ -226,7 +226,7 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
     int minute = fileInfo->getModifiedMinute();
     int second = fileInfo->getModifiedSecond();
 
-    fileItem->dateTime = psu::datetime::makeTime(year, month, day, hour, minute, second);
+    fileItem->dateTime = datetime::makeTime(year, month, day, hour, minute, second);
 
     g_filesCount++;
 }
@@ -302,18 +302,18 @@ int compareFunc(const void *p1, const void *p2, SortFilesOption sortFilesOption)
 } 
 
 int compareFunc(const void *p1, const void *p2) {
-    int result = compareFunc(p1, p2, psu::persist_conf::devConf.sortFilesOption);
+    int result = compareFunc(p1, p2, persist_conf::devConf.sortFilesOption);
     if (result != 0) {
         return result;
     }
 
-    if (psu::persist_conf::devConf.sortFilesOption == SORT_FILES_BY_NAME_ASC || psu::persist_conf::devConf.sortFilesOption == SORT_FILES_BY_NAME_DESC) {
+    if (persist_conf::devConf.sortFilesOption == SORT_FILES_BY_NAME_ASC || persist_conf::devConf.sortFilesOption == SORT_FILES_BY_NAME_DESC) {
         int result = compareFunc(p1, p2, SORT_FILES_BY_SIZE_ASC);
         if (result != 0) {
             return result;
         }
         return compareFunc(p1, p2, SORT_FILES_BY_TIME_ASC);
-    } else if (psu::persist_conf::devConf.sortFilesOption == SORT_FILES_BY_SIZE_ASC || psu::persist_conf::devConf.sortFilesOption == SORT_FILES_BY_SIZE_DESC) {
+    } else if (persist_conf::devConf.sortFilesOption == SORT_FILES_BY_SIZE_ASC || persist_conf::devConf.sortFilesOption == SORT_FILES_BY_SIZE_DESC) {
         int result = compareFunc(p1, p2, SORT_FILES_BY_NAME_ASC);
         if (result != 0) {
             return result;
@@ -367,7 +367,7 @@ void doLoadDirectory() {
     int err;
 
     static char g_loadDirectoryPath[MAX_PATH_LENGTH + 1];
-    if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && psu::sd_card::catalog(g_loadDirectoryPath, 0, catalogCallback, &numFiles, &err)) {
+    if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && sd_card::catalog(g_loadDirectoryPath, 0, catalogCallback, &numFiles, &err)) {
         sort();
         setFilesStartPosition(g_savedFilesStartPosition);
         g_state = STATE_READY;
@@ -377,7 +377,7 @@ void doLoadDirectory() {
 }
 
 void onSdCardMountedChange() {
-    if (psu::sd_card::isMounted(nullptr, nullptr)) {
+    if (sd_card::isMounted(nullptr, nullptr)) {
         g_state = STATE_STARTING;
     } else {
         g_state = STATE_NOT_PRESENT;
@@ -434,11 +434,11 @@ void toggleListViewOption() {
 }
 
 SortFilesOption getSortFilesOption() {
-    return psu::persist_conf::devConf.sortFilesOption;
+    return persist_conf::devConf.sortFilesOption;
 }
 
 void setSortFilesOption(SortFilesOption sortFilesOption) {
-    psu::persist_conf::setSortFilesOption(sortFilesOption);
+    persist_conf::setSortFilesOption(sortFilesOption);
 
     sort();
 
@@ -740,8 +740,8 @@ void openFile() {
     }
 
     if (fileItem->type == FILE_TYPE_DLOG) {
-        psu::dlog_view::g_showLatest = false;
-        psu::dlog_view::openFile(filePath);
+        dlog_view::g_showLatest = false;
+        dlog_view::openFile(filePath);
         pushPage(gui::PAGE_ID_DLOG_VIEW);
     } else if (fileItem->type == FILE_TYPE_IMAGE) {
         char filePath[MAX_PATH_LENGTH + 1];
@@ -769,13 +769,13 @@ void openImageFile() {
 
 bool isUploadFileEnabled() {
 #if !defined(EEZ_PLATFORM_SIMULATOR)
-    if (psu::serial::isConnected()) {
+    if (serial::isConnected()) {
         return true;
     }
 #endif
 
 #if OPTION_ETHERNET
-    if (psu::ethernet::isConnected()) {
+    if (ethernet::isConnected()) {
         return true;
     }
 #endif
@@ -799,8 +799,8 @@ void uploadFile() {
     scpi_t *context = nullptr;
 
 #if OPTION_ETHERNET
-    if (!context && psu::ethernet::isConnected()) {
-        context = &psu::ethernet::g_scpiContext;
+    if (!context && ethernet::isConnected()) {
+        context = &ethernet::g_scpiContext;
     }
 #endif
 
@@ -815,7 +815,7 @@ void uploadFile() {
     }
 
     int err;
-    if (!psu::scpi::mmemUpload(filePath, context, &err)) {
+    if (!scpi::mmemUpload(filePath, context, &err)) {
 		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
@@ -873,7 +873,7 @@ void doRenameFile() {
     }
 
     int err;
-    if (!psu::sd_card::moveFile(srcFilePath, dstFilePath, &err)) {
+    if (!sd_card::moveFile(srcFilePath, dstFilePath, &err)) {
 		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
@@ -924,7 +924,7 @@ void deleteFile() {
     }
 
     int err;
-    if (!psu::sd_card::deleteFile(filePath, &err)) {
+    if (!sd_card::deleteFile(filePath, &err)) {
 		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
@@ -1027,7 +1027,7 @@ void newFile() {
 bool isStorageAlarm() {
     uint64_t usedSpace;
     uint64_t freeSpace;
-    if (psu::sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
+    if (sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
         auto totalSpace = usedSpace + freeSpace;
         auto percent = (int)floor(100.0 * freeSpace / totalSpace);
         if (percent >= 10) {
@@ -1040,7 +1040,7 @@ bool isStorageAlarm() {
 void getStorageInfo(Value& value) {
     if (!g_fileBrowserMode && g_state == STATE_READY) {
         if (isStorageAlarm() || isRootDirectory()) {
-            value = Value((uint32_t)psu::sd_card::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
+            value = Value((uint32_t)sd_card::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
         } else {
             value = Value(g_filesCount, VALUE_TYPE_FOLDER_INFO);
         }

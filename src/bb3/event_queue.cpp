@@ -52,10 +52,9 @@
 
 #include <bb3/gui/document.h>
 
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace event_queue {
 
 static const int EVENTS_PER_PAGE = 8;
@@ -835,12 +834,10 @@ static Event *getSelectedEvent() {
 }
 
 } // namespace event_queue
-} // namespace psu
 
 namespace gui {
 
-using namespace psu;
-using namespace psu::event_queue;
+using namespace event_queue;
 
 static event_queue::Event *getEventFromValue(const Value &value) {
     for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {

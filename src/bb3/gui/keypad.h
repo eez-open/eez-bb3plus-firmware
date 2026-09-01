@@ -21,7 +21,6 @@
 #include <eez/gui/keypad.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -31,7 +30,7 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class NumericKeypad : public eez::gui::NumericKeypad {
+class DeviceNumericKeypad : public NumericKeypad {
 public:
 #if OPTION_ENCODER
 	void onEncoderClicked() override;
@@ -53,7 +52,7 @@ private:
 	void showGreaterThanMaxErrorMessage() override;
 };
 
-NumericKeypad *startNumericKeypad(
+DeviceNumericKeypad *startNumericKeypad(
 	AppContext *appContext,
 	const char *label,
 	const Value &value,
@@ -63,7 +62,7 @@ NumericKeypad *startNumericKeypad(
 	void(*cancel)()
 );
 
-NumericKeypad *startNumericKeypad(
+DeviceNumericKeypad *startNumericKeypad(
 	const char *label,
 	const Value &value,
 	NumericKeypadOptions &options,
@@ -81,8 +80,7 @@ enum {
 };
 
 extern Keypad g_keypad;
-extern NumericKeypad g_numericKeypad;
+extern DeviceNumericKeypad g_numericKeypad;
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

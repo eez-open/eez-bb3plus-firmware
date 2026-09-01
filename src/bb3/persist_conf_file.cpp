@@ -64,7 +64,7 @@ bool loadPersistConfFile() {
         persistConf[index] = (uint8_t)((high << 4) | low);
     }
 
-    eez::psu::persist_conf::setPersistConf(persistConf, sizeof(persistConf));
+    eez::persist_conf::setPersistConf(persistConf, sizeof(persistConf));
     memcpy(g_lastPersistConf, persistConf, sizeof(g_lastPersistConf));
     g_lastPersistConfValid = true;
     return true;
@@ -108,7 +108,7 @@ void tickPersistConfFile(uint64_t now) {
     }
 
     uint8_t persistConf[PERSIST_CONF_SIZE] = {};
-    eez::psu::persist_conf::getPersistConf(persistConf, sizeof(persistConf));
+    eez::persist_conf::getPersistConf(persistConf, sizeof(persistConf));
     if (g_lastPersistConfValid && memcmp(g_lastPersistConf, persistConf, sizeof(persistConf)) == 0) {
         return;
     }

@@ -50,10 +50,9 @@
 
 #include <bb3/dib-generic/dib-scpi-client.h>
 
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -584,7 +583,7 @@ void SysSettingsTemperaturePage::onFanSpeedSet(float value) {
 }
 
 void SysSettingsTemperaturePage::isFanPWMMeasuringDone() {
-    auto page = (psu::gui::SysSettingsTemperaturePage *)psu::gui::getPage(PAGE_ID_SYS_SETTINGS_TEMPERATURE);
+    auto page = (gui::SysSettingsTemperaturePage *)gui::getPage(PAGE_ID_SYS_SETTINGS_TEMPERATURE);
     if (!page->fanPWMMeasuringInProgress) {
         hideAsyncOperationInProgress();
     }
@@ -1181,7 +1180,6 @@ void SysSettingsRampAndDelayPage::drawRamp(const WidgetCursor &widgetCursor, int
 }
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 #endif

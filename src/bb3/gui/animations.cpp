@@ -35,11 +35,8 @@ static const Rect g_displayRectOut = { 0, -480, 800, 480 };
 static const Rect g_workingAreaRectLeft = { -800, 0, 800, 424 };
 static const Rect g_workingAreaRectRight = { 800, 0, 800, 424 };
 
-static const Rect g_rightDrawerClosed = { 800, 0, 267, 480 };
-static const Rect g_rightDrawerOpened = { 533, 0, 267, 480 };
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 const Rect g_workingAreaRect = { 0, 0, 800, 424 };
@@ -93,7 +90,7 @@ void animateFadeOutFadeIn() {
     g_animRects[i++] = { BUFFER_SOLID_COLOR, g_displayRect, g_displayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_OLD, g_displayRect, g_displayRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, g_displayRect, g_displayRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * psu::persist_conf::devConf.animationsDuration);
+    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
 }
 
 void animateFadeOutFadeIn(const Rect &rect) {
@@ -101,29 +98,10 @@ void animateFadeOutFadeIn(const Rect &rect) {
     g_animRects[i++] = { BUFFER_SOLID_COLOR, rect, rect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_OLD, rect, rect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, rect, rect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * psu::persist_conf::devConf.animationsDuration);
-}
-
-void animateRightDrawerOpen() {
-	int i = 0;
-
-	g_animRects[i++] = { BUFFER_NEW, g_rightDrawerClosed, g_rightDrawerOpened, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_psuAppContext, BUFFER_OLD, i);
-    g_animationState.easingRects = remapCubic;
-}
-
-void animateRightDrawerClose() {
-	int i = 0;
-
-	g_animRects[i++] = { BUFFER_OLD, g_rightDrawerOpened, g_rightDrawerClosed, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_psuAppContext, BUFFER_NEW, i);
-    g_animationState.easingRects = remapCubic;
+    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
 }
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 #endif

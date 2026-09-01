@@ -43,7 +43,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -231,7 +230,7 @@ void startDownloading() {
     g_downloading = true;
     g_downloaded = 0;
 #if OPTION_DISPLAY
-    psu::gui::showProgressPage("Downloading...", abortDownloading);
+    gui::showProgressPage("Downloading...", abortDownloading);
 #endif
 }
 
@@ -243,7 +242,7 @@ void finishDownloading(int16_t eventId) {
     }
     event_queue::pushEvent(eventId);
 #if OPTION_DISPLAY
-    psu::gui::hideProgressPage();
+    gui::hideProgressPage();
 #endif
     g_downloading = false;
     g_downloadFilePath[0] = 0;
@@ -328,7 +327,7 @@ scpi_result_t scpi_cmd_mmemoryDownloadData(scpi_t *context) {
 
 #if OPTION_DISPLAY
     g_downloaded += size;
-    psu::gui::updateProgressPage(g_downloaded, g_downloadSize);
+    gui::updateProgressPage(g_downloaded, g_downloadSize);
 #endif
 
     return SCPI_RES_OK;
@@ -385,14 +384,14 @@ scpi_result_t scpi_cmd_mmemoryCopy(scpi_t *context) {
     }
 
 #if OPTION_DISPLAY
-    psu::gui::showProgressPage("Copying...");
+    gui::showProgressPage("Copying...");
 #endif
 
     int err = 0;
     bool result = sd_card::copyFile(sourcePath, destinationPath, true, &err);
 
 #if OPTION_DISPLAY
-    psu::gui::hideProgressPage();
+    gui::hideProgressPage();
 #endif
 
     if (!result) {
@@ -643,5 +642,4 @@ scpi_result_t scpi_cmd_mmemoryStoreProfile(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

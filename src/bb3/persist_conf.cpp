@@ -59,7 +59,6 @@ using namespace eez::gui::display;
 #include <bb3/fan.h>
 
 namespace eez {
-namespace psu {
 namespace persist_conf {
 
 #define CONF_MAX_NUMBER_OF_SAVE_ERRORS_ALLOWED 2
@@ -914,9 +913,8 @@ void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffset
 }
 
 } // namespace persist_conf
-} // namespace psu
 } // namespace eez
 
 extern "C" void getMacAddress(uint8_t macAddress[]) {
-    memcpy(macAddress, eez::psu::persist_conf::g_devConf.ethernetMacAddress, 6);
+    memcpy(macAddress, eez::persist_conf::g_devConf.ethernetMacAddress, 6);
 }

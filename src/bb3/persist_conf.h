@@ -35,7 +35,6 @@
 #define MCU_REVISION_TAG  0xABCD
 
 namespace eez {
-namespace psu {
 /// Store/restore of persistent configuration data (device configuration, calibration parameters, ...) using external EEPROM.
 namespace persist_conf {
 
@@ -322,7 +321,6 @@ void setOverlayVisibility(uint8_t overlayVisibility);
 void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized);
 
 } // namespace persist_conf
-} // namespace psu
 } // namespace eez
 
 extern "C" void getMacAddress(uint8_t macAddress[]);

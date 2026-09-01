@@ -54,7 +54,6 @@ void generateChannelError(int16_t error, int powerChannelIndex);
 void onSdCardFileChangeHook(const char *filePath1, const char *filePath2 = nullptr);
 
 /// PSU firmware.
-namespace psu {
 
 void init();
 
@@ -104,5 +103,4 @@ void exit();
 } // namespace simulator
 #endif
 
-} // namespace psu
 } // namespace eez

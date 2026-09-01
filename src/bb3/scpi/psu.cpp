@@ -40,7 +40,6 @@
 #include <bb3/serial_psu.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -441,5 +440,4 @@ void OutputBufferWriter::flush() {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

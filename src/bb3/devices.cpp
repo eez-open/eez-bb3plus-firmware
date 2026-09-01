@@ -38,7 +38,6 @@
 #endif
 
 namespace eez {
-namespace psu {
 namespace devices {
 
 scpi_choice_def_t g_deviceChoice[] = {
@@ -231,5 +230,4 @@ const char *getTestResultString(TestResult g_testResult) {
 }
 
 } // namespace devices
-} // namespace psu
 } // namespace eez

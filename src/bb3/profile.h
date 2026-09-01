@@ -25,7 +25,6 @@
 #define PROFILE_EXT ".profile"
 
 namespace eez {
-namespace psu {
 /// PSU configuration profiles (save, recall, ...).
 namespace profile {
 
@@ -270,5 +269,4 @@ private:
     }
 
 }
-}
-} // namespace eez::psu::profile
+} // namespace profile

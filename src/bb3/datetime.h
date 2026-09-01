@@ -19,7 +19,6 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 /// System date and time.
 namespace datetime {
 
@@ -83,5 +82,4 @@ struct DateTime {
 };
 
 } // namespace datetime
-} // namespace psu
 } // namespace eez

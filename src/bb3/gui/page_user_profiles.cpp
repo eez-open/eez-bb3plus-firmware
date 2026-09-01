@@ -36,10 +36,9 @@
 
 #include <bb3/gui/document.h>
 
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 static int g_selectedProfileLocation = -1;
@@ -254,7 +253,6 @@ void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
 }
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 #endif

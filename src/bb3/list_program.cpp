@@ -43,7 +43,6 @@ namespace eez {
 
 extern char g_listFilePath[CH_MAX][MAX_PATH_LENGTH];
 
-namespace psu {
 namespace list {
 
 static struct {
@@ -267,7 +266,7 @@ bool loadList(
 
 #if OPTION_DISPLAY
         if (showProgress) {
-            psu::gui::updateProgressPage(file.tell(), totalSize);
+            gui::updateProgressPage(file.tell(), totalSize);
         }
 #endif
     }
@@ -398,7 +397,7 @@ bool saveList(
 
 #if OPTION_DISPLAY
         if (showProgress) {
-            psu::gui::updateProgressPage(i, maxListLength);
+            gui::updateProgressPage(i, maxListLength);
         }
 #endif
     }
@@ -467,5 +466,4 @@ bool saveList(int iChannel, const char *filePath, int *err) {
 }
 
 } // namespace list
-} // namespace psu
 } // namespace eez

@@ -21,7 +21,6 @@
 #include <bb3/timer.h>
 
 namespace eez {
-namespace psu {
 namespace ontime {
 
 void counterToString(char *str, size_t count, uint32_t counterTime);
@@ -59,12 +58,11 @@ class Counter {
     uint32_t lastTime;
     uint32_t lastTick;
     uint32_t fractionTime;
-    Interval writeInterval;
+    PeriodTimer writeInterval;
 };
 
 extern ontime::Counter g_mcuCounter;
 extern ontime::Counter g_moduleCounters[];
 
 } // namespace ontime
-} // namespace psu
 } // namespace eez

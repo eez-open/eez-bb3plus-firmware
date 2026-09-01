@@ -163,9 +163,9 @@ void unloadScriptExternalAssets() {
 			}
 		}
 
-		eez::psu::gui::g_psuAppContext.removeExternalPagesFromTheStack();
+		eez::gui::g_psuAppContext.removeExternalPagesFromTheStack();
 
-		eez::psu::gui::g_focusCursor = eez::gui::WidgetCursor();
+		eez::gui::g_focusCursor = eez::gui::WidgetCursor();
 	}
 }
 

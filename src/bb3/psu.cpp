@@ -163,15 +163,6 @@ void generateChannelError(int16_t error, int powerChannelIndex) {
     }
 }
 
-namespace psu {
-
-using namespace scpi;
-
-}
-} // namespacee eez::psu
-
-namespace eez {
-namespace psu {
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -613,7 +604,7 @@ void init() {
 }
 
 void tick() {
-    psu::tick();
+    eez::tick();
 }
 
 void setTemperature(int sensor, float value) {
@@ -633,5 +624,4 @@ void exit() {
 
 #endif
 
-} // namespace psu
 } // namespace eez

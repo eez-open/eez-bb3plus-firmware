@@ -21,7 +21,6 @@
 #include <bb3/scpi/psu.h>
 
 namespace eez {
-namespace psu {
 namespace ethernet {
 
 extern TestResult g_testResult;
@@ -43,5 +42,4 @@ bool isConnected();
 void update();
 
 } // namespace ethernet
-} // namespace psu
 } // namespace eez

@@ -21,7 +21,6 @@
 #include <stddef.h>
 
 namespace eez {
-namespace psu {
 namespace event_queue {
 
 // 1 was EVENT_TYPE_DEBUG, the debug traces are in the debug log now (see
@@ -221,5 +220,4 @@ void moveToTop();
 void onEncoder(int couter);
 
 } // namespace event_queue
-} // namespace psu
 } // namespace eez

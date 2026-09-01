@@ -51,7 +51,6 @@
 #include <bb3/mcu/battery.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2473,5 +2472,4 @@ scpi_result_t scpi_cmd_systemCommunicateUartStopQ(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

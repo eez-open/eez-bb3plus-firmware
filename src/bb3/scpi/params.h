@@ -21,7 +21,6 @@
 #include <bb3/psu.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 extern scpi_choice_def_t temp_sensor_choice[];
@@ -62,5 +61,4 @@ bool checkPassword(scpi_t *context, const char *againstPassword);
 bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParameterSpecified = nullptr);
 
 }
-}
-} // namespace eez::psu::scpi
+} // namespace scpi

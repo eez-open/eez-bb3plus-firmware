@@ -19,7 +19,6 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 void checkPassword(const char *label, const char *password, void (*ok)());
@@ -28,5 +27,4 @@ void editSystemPassword();
 void editCalibrationPassword();
 
 }
-}
-} // namespace eez::psu::gui
+} // namespace gui

@@ -136,7 +136,7 @@ void highPriorityThreadOneIter();
 thread_local bool g_isForcedPsuThreadMessageHandling = false;
 
 // sendMessageToPsu handles the message in the calling thread, this makes sure
-// that PSU thread work (message handling and psu::tick) is never done in two
+// that PSU thread work (message handling and tick) is never done in two
 // threads at the same time. Recursive because sendMessageToPsu can be called
 // while already handling a PSU message.
 static std::recursive_mutex g_psuThreadMutex;
@@ -148,7 +148,7 @@ static std::atomic<int> g_psuThreadMutexWaiters(0);
 
 // PSU thread waits at most PSU_THREAD_PERIOD between iterations, less if it
 // is woken up with wakeUpPsuThread. Without it PSU thread would use whole CPU
-// core, because nothing in psu::tick is blocking.
+// core, because nothing in tick is blocking.
 static const auto PSU_THREAD_PERIOD = std::chrono::microseconds(500);
 static std::mutex g_psuThreadWakeUpMutex;
 static std::condition_variable g_psuThreadWakeUpCondition;
@@ -192,7 +192,7 @@ void highPriorityThreadOneIter() {
 
     highPriorityMessageQueueObject obj;
     if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 0)) {
-        psu::onThreadMessage(obj.type, obj.param);
+        onThreadMessage(obj.type, obj.param);
 
 	}
 
@@ -200,7 +200,7 @@ void highPriorityThreadOneIter() {
         return;
     }
 
-    psu::tick();
+    tick();
 }
 
 bool isPsuThread() {
@@ -265,7 +265,6 @@ void lowPriorityThreadMainLoop(void *) {
 }
 
 void lowPriorityThreadOneIter() {
-    using namespace psu;
 
     static const uint32_t INTERVAL = 25;
     static uint32_t g_lastTickCountMs;
@@ -317,7 +316,7 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_DLOG_LOAD_BOOKMARKS) {
                 dlog_view::loadBookmarks();
             } else if (type == THREAD_MESSAGE_ABORT_DOWNLOADING) {
-                psu::scpi::abortDownloading();
+                scpi::abortDownloading();
             } else if (type == THREAD_MESSAGE_SCREENSHOT) {
                 if (!sd_card::isMounted(nullptr, nullptr)) {
                     g_screenshotGenerating = false;
@@ -327,7 +326,7 @@ void lowPriorityThreadOneIter() {
 
                 if (dlog_record::isExecuting() && dlog_record::g_recordingParameters.period < 1.0f) {
                     g_screenshotGenerating = false;
-                    psu::gui::g_psuAppContext.infoMessage("Taking a screenshot is not possible during DLOG recording.");
+                    gui::g_psuAppContext.infoMessage("Taking a screenshot is not possible during DLOG recording.");
                     return;
                 }
 
@@ -382,7 +381,7 @@ void lowPriorityThreadOneIter() {
                         if (written == imageDataSize) {
                             if (file.close()) {
                                 // success!
-                                psu::gui::g_psuAppContext.infoMessage("Screenshot saved");
+                                gui::g_psuAppContext.infoMessage("Screenshot saved");
                                 event_queue::pushEvent(event_queue::EVENT_INFO_SCREENSHOT_SAVED);
                                 onSdCardFileChangeHook(filePath);
                                 display::releaseScreenshot();
@@ -418,17 +417,17 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_LOAD_PROFILE) {
                 profile::loadProfileParametersToCache(param);
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_SAVE) {
-                psu::gui::UserProfilesPage::doSaveProfile();
+                gui::UserProfilesPage::doSaveProfile();
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_RECALL) {
-                psu::gui::UserProfilesPage::doRecallProfile();
+                gui::UserProfilesPage::doRecallProfile();
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_IMPORT) {
-                psu::gui::UserProfilesPage::doImportProfile();
+                gui::UserProfilesPage::doImportProfile();
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_EXPORT) {
-                psu::gui::UserProfilesPage::doExportProfile();
+                gui::UserProfilesPage::doExportProfile();
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_DELETE) {
-                psu::gui::UserProfilesPage::doDeleteProfile();
+                gui::UserProfilesPage::doDeleteProfile();
             } else if (type == THREAD_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK) {
-                psu::gui::UserProfilesPage::doEditRemark();
+                gui::UserProfilesPage::doEditRemark();
             } else if (type == THREAD_MESSAGE_SOUND_TICK) {
                 sound::tick();
             } else if (type == THREAD_MESSAGE_SELECT_USB_MODE) {
@@ -439,11 +438,11 @@ void lowPriorityThreadOneIter() {
             else if (type == THREAD_MESSAGE_GENERATE_ERROR) {
                 generateError(param);
             } else if (type == THREAD_MESSAGE_LOAD_CUSTOM_LOGO) {
-                psu::gui::loadCustomLogo();
+                gui::loadCustomLogo();
             } else if (type == THREAD_MESSAGE_AUTO_START_SCRIPT) {
             	scripting::autoStart();
             } else if (type == THREAD_MESSAGE_AUTO_RECALL) {
-                psu::autoRecall();
+                autoRecall();
                 g_autoRecallFinished = true;
             } 
         }
@@ -478,7 +477,7 @@ void lowPriorityThreadOneIter() {
 
         ontime::g_mcuCounter.tick();
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+            if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
                 ontime::g_moduleCounters[slotIndex].tick();
             }
         }
@@ -486,7 +485,7 @@ void lowPriorityThreadOneIter() {
         mcu::battery::tick();
     }
 
-    eez::psu::dlog_record::fileWrite();
+    eez::dlog_record::fileWrite();
 
     eez::hmi::tick();
 
@@ -538,7 +537,6 @@ void startScpiThread() {
 }
 
 void scpiThreadMainLoop(void *) {
-    using namespace psu;
 
     g_scpiTaskHandle = osThreadGetId();
 

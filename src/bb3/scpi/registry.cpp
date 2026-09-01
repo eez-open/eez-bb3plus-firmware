@@ -95,7 +95,7 @@ std::shared_ptr<const ScpiTable> buildTable() {
     std::map<std::string, size_t> entryIndexes;
 
     // built-in commands first, in their original order
-    for (const scpi_command_t *command = psu::scpi::getBuiltinCommands(); command->pattern; command++) {
+    for (const scpi_command_t *command = scpi::getBuiltinCommands(); command->pattern; command++) {
         if (entryIndexes.find(command->pattern) == entryIndexes.end()) {
             entryIndexes[command->pattern] = table->entries.size();
         }

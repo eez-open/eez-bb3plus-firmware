@@ -28,7 +28,6 @@ using namespace eez::gui;
 #include <bb3/channel_dispatcher.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 class SysSettingsDateTimePage : public SetPage {
@@ -345,5 +344,4 @@ private:
 };
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

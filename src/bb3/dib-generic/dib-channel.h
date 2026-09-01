@@ -74,7 +74,7 @@ struct DibChannel {
     // power channel: the absolute channel index (CHn), -1 for the other
     // channels, its label and color
     int powerChannelIndex = -1;
-    char powerLabel[psu::power_channels::CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
+    char powerLabel[power_channels::CHANNEL_LABEL_MAX_LENGTH + 1] = { 0 };
     uint8_t color = 0;
 
     // QUEStionable and OPERation condition (BB3P_QUES_..., BB3P_OPER_...),
@@ -99,7 +99,7 @@ struct DibChannel {
     float iMin = 0;
     float iMax = 0;
     float pMax = 0;
-    float uRampDurationMin = psu::RAMP_DURATION_MIN_VALUE;
+    float uRampDurationMin = eez::RAMP_DURATION_MIN_VALUE;
 
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)

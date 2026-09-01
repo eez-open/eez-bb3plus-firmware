@@ -31,7 +31,6 @@
 #include <bb3/dib-generic/dib-scpi-client.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -318,5 +317,4 @@ scpi_result_t scpi_cmd_sourceListVoltageLevelQ(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

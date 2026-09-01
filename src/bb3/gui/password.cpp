@@ -30,7 +30,6 @@
 #include <scpi/scpi.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 static void (*g_checkPasswordOkCallback)();
@@ -135,7 +134,6 @@ void editCalibrationPassword() {
 }
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 #endif

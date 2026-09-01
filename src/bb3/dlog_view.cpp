@@ -53,7 +53,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
 namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -148,7 +147,7 @@ void init() {
 }
 
 void tick() {
-	if (psu::gui::isPageOnStack(PAGE_ID_DLOG_VIEW) && &getRecording() == &g_dlogFile && g_state == STATE_READY) {
+	if (gui::isPageOnStack(PAGE_ID_DLOG_VIEW) && &getRecording() == &g_dlogFile && g_state == STATE_READY) {
 		loadSamples();
 
 		if (g_bookmarksScrollPosition != g_loadedBookmarksScrollPosition) {
@@ -236,23 +235,23 @@ void stateManagment() {
 
 	auto isExecuting = dlog_record::isExecuting();
 	if (!isExecuting && g_wasExecuting) {
-		if (psu::gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
-			if (psu::gui::isExternalPageOnStack()) {
-				psu::gui::removePageFromStack(PAGE_ID_DLOG_VIEW);
+		if (gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
+			if (gui::isExternalPageOnStack()) {
+				gui::removePageFromStack(PAGE_ID_DLOG_VIEW);
 			} else {
 				openFile(dlog_record::getLatestFilePath());
 			}
 		} else {
-			if (psu::gui::isExternalPageOnStack()) {
+			if (gui::isExternalPageOnStack()) {
 			} else {
 				gui::showPage(PAGE_ID_DLOG_VIEW);
 				openFile(dlog_record::getLatestFilePath());
 			}
 		}
 	} else if (isExecuting && !g_wasExecuting) {
-		if (!psu::gui::isExternalPageOnStack()) {
+		if (!gui::isExternalPageOnStack()) {
             g_showLatest = true;
-            if (!psu::gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
+            if (!gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
                 gui::showPage(PAGE_ID_DLOG_VIEW);
             } else {
                 eez::gui::refreshScreen();
@@ -1273,8 +1272,8 @@ void uploadFile() {
     scpi_t *context = nullptr;
 
 #if OPTION_ETHERNET
-    if (!context && psu::ethernet::isConnected()) {
-        context = &psu::ethernet::g_scpiContext;
+    if (!context && ethernet::isConnected()) {
+        context = &ethernet::g_scpiContext;
     }
 #endif
 
@@ -1283,16 +1282,13 @@ void uploadFile() {
     }
 
     int err;
-    psu::scpi::mmemUpload(g_filePath, context, &err);
+    scpi::mmemUpload(g_filePath, context, &err);
 }
 
 } // namespace dlog_view
-} // namespace psu
 
 namespace gui {
 
-using namespace psu;
-using namespace psu::gui;
 using namespace dlog_record;
 using namespace dlog_view;
 
@@ -1489,7 +1485,7 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
     } else if (operation == DATA_OPERATION_YT_DATA_GET_STYLE) {
         uint8_t dlogValueIndex = value.getUInt8();
         uint8_t numYtGraphStyles = g_ytGraphStylesSize;
-        if (psu::dlog_view::isMulipleValuesOverlayHeuristic(recording)) {
+        if (dlog_view::isMulipleValuesOverlayHeuristic(recording)) {
             value = Value(g_ytGraphStyles[dlogValueIndex % numYtGraphStyles], VALUE_TYPE_UINT16);
         } else {
             if (
@@ -2150,7 +2146,7 @@ void data_dlog_bookmarks(DataOperationEnum operation, const WidgetCursor &widget
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        psu::gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
+        gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
     } else if (operation == DATA_OPERATION_SET) {
 		setBookmarksScrollPosition((uint32_t)value.getFloat());
 	}
@@ -2281,7 +2277,7 @@ void data_dlog_y_values(DataOperationEnum operation, const WidgetCursor &widgetC
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        psu::gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
+        gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
     } else if (operation == DATA_OPERATION_SET) {
 		setYValuesScrollPosition((uint32_t)value.getFloat());
 	}

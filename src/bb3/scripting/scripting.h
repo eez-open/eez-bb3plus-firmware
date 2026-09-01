@@ -62,11 +62,11 @@ void resetSettings();
 bool isAutoStartEnabled();
 void autoStart();
 
-void resetProfileParameters(psu::profile::Parameters &profileParams);
-void getProfileParameters(psu::profile::Parameters &profileParams);
-void setProfileParameters(const psu::profile::Parameters &profileParams);
-bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams);
-bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Parameters &profileParams);
+void resetProfileParameters(profile::Parameters &profileParams);
+void getProfileParameters(profile::Parameters &profileParams);
+void setProfileParameters(const profile::Parameters &profileParams);
+bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameters &profileParams);
+bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profileParams);
 
 void getAutoStartConfirmationMessage(char *text, int count);
 

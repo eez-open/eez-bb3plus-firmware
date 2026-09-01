@@ -29,17 +29,15 @@
 #include <scpi/scpi.h>
 #include <bb3/scpi/sequencing.h>
 
-using namespace eez::psu;
-
 namespace eez {
 namespace scpi {
 
 void resetContext(scpi_t *context) {
-    auto psuContext = (eez::psu::scpi::scpi_psu_t *)context->user_context;
+    auto psuContext = (eez::scpi::scpi_psu_t *)context->user_context;
 
     if (CH_NUM > 0) {
         psuContext->selectedChannels.numChannels = 1;
-        psuContext->selectedChannels.channels[0] = psu::power_channels::getChannelAddress(0);
+        psuContext->selectedChannels.channels[0] = power_channels::getChannelAddress(0);
     } else {
         psuContext->selectedChannels.numChannels = 0;
     }
@@ -50,13 +48,13 @@ void resetContext(scpi_t *context) {
 
 void resetContext() {
     // SYST:ERR:COUN? 0
-    if (psu::serial::g_testResult == TEST_OK) {
-        scpi::resetContext(&psu::serial::g_scpiContext);
+    if (serial::g_testResult == TEST_OK) {
+        scpi::resetContext(&serial::g_scpiContext);
     }
 
 #if OPTION_ETHERNET
-    if (psu::ethernet::g_testResult == TEST_OK) {
-        scpi::resetContext(&psu::ethernet::g_scpiContext);
+    if (ethernet::g_testResult == TEST_OK) {
+        scpi::resetContext(&ethernet::g_scpiContext);
     }
 #endif
 }
@@ -67,17 +65,17 @@ void generateError(int error) {
     } else {
         // the contexts can be executing a command in another thread, the
         // error is pushed at their next input
-        if (psu::serial::g_testResult == TEST_OK && psu::serial::isConnected()) {
-            eez::scpi::queueError(&psu::serial::g_scpiContext, (int16_t)error);
+        if (serial::g_testResult == TEST_OK && serial::isConnected()) {
+            eez::scpi::queueError(&serial::g_scpiContext, (int16_t)error);
         }
 
 #if OPTION_ETHERNET
-        if (psu::ethernet::g_testResult == TEST_OK && psu::ethernet::isConnected()) {
-            eez::scpi::queueError(&psu::ethernet::g_scpiContext, (int16_t)error);
+        if (ethernet::g_testResult == TEST_OK && ethernet::isConnected()) {
+            eez::scpi::queueError(&ethernet::g_scpiContext, (int16_t)error);
         }
 #endif
 
-        psu::event_queue::pushEvent(error);
+        event_queue::pushEvent(error);
     }
 }
 

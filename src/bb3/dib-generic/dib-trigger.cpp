@@ -30,8 +30,6 @@
 namespace eez {
 namespace dib_generic {
 
-using namespace psu;
-
 static bool g_listExitStandby;
 
 static const uint32_t DIB_SYNC_TIMEOUT_MS = 200;
@@ -66,7 +64,7 @@ static int startLists(GenericModule *module) {
 
         TriggerMode uMode;
         TriggerMode iMode;
-        psu::power_channels::getTriggerModes(channel->powerChannelIndex, uMode, iMode);
+        power_channels::getTriggerModes(channel->powerChannelIndex, uMode, iMode);
         if (uMode != TRIGGER_MODE_LIST) {
             continue;
         }

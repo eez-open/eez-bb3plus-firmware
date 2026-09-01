@@ -44,7 +44,7 @@ using namespace gui;
 
 void Module::setEnabled(bool value) {
     enabled = value;
-    psu::persist_conf::setSlotEnabled(slotIndex, value);
+    persist_conf::setSlotEnabled(slotIndex, value);
 }
 
 TestResult Module::getTestResult() {
@@ -105,7 +105,7 @@ void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOpti
     color = parameters->color;
 }
 
-bool Module::writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) {
+bool Module::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
     auto parameters = (ProfileParameters *)buffer;
 
     WRITE_PROPERTY("label", parameters->label);
@@ -114,7 +114,7 @@ bool Module::writeProfileProperties(psu::profile::WriteContext &ctx, const uint8
     return true;
 }
 
-bool Module::readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) {
+bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
     auto parameters = (ProfileParameters *)buffer;
 
     READ_STRING_PROPERTY("label", parameters->label, SLOT_LABEL_MAX_LENGTH);
@@ -262,9 +262,9 @@ Module *createModule(uint16_t moduleType) {
 }
 
 void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
-    uint32_t idw0 = psu::channel_dispatcher::getIdw0(slotIndex);
-    uint32_t idw1 = psu::channel_dispatcher::getIdw1(slotIndex);
-    uint32_t idw2 = psu::channel_dispatcher::getIdw2(slotIndex);
+    uint32_t idw0 = channel_dispatcher::getIdw0(slotIndex);
+    uint32_t idw1 = channel_dispatcher::getIdw1(slotIndex);
+    uint32_t idw2 = channel_dispatcher::getIdw2(slotIndex);
     if (idw0 != 0 || idw1 != 0 || idw2 != 0) {
         snprintf(serialStr, 9, "%08X", (unsigned int)idw0);
         snprintf(serialStr + 8, 9, "%08X", (unsigned int)idw1);
@@ -331,8 +331,8 @@ bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serial
         return false;
     }
 
-    psu::channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
-    psu::persist_conf::saveSerialNo(slotIndex);
+    channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
+    persist_conf::saveSerialNo(slotIndex);
 
     return true;
 #endif

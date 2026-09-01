@@ -64,7 +64,7 @@ int FrontPanelAppContext::getLongTouchActionHook(const WidgetCursor &widgetCurso
 
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(&psu::gui::g_psuAppContext);
+        value = Value(&gui::g_psuAppContext);
     }
 }
 

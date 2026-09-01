@@ -24,8 +24,7 @@
 #include <bb3/channel_dispatcher.h>
 #include <bb3/gui/psu.h>
 
-using namespace eez::psu;
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
 namespace hmi {

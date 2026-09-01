@@ -76,7 +76,7 @@ struct ScpiTable {
 };
 
 // Registers a context so it gets the current table. Called from
-// psu::scpi::init after SCPI_Init.
+// scpi::init after SCPI_Init.
 void registerContext(scpi_t *context);
 
 // Called by the context at the start of its input, switches the context to

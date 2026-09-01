@@ -38,11 +38,10 @@
 #include <bb3/gui/document.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 Keypad g_keypad;
-NumericKeypad g_numericKeypad;
+DeviceNumericKeypad g_numericKeypad;
 
 void startTextKeypad(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)(), void(*setDefault)()) {
 	g_keypad.start(&g_psuAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
@@ -56,17 +55,17 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool NumericKeypad::getText(char *text, size_t count) {
+bool DeviceNumericKeypad::getText(char *text, size_t count) {
 	if (m_state == START && m_editMode && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
 		edit_mode::getCurrentValue().toText(text, (int)count);
 		return false;
 	}
-	return eez::gui::NumericKeypad::getText(text, count);
+	return NumericKeypad::getText(text, count);
 }
 
 // The label and the range of a keypad started with a label (e.g. ShowKeypad in
 // a flow, DISP:INPUT?), otherwise the info text of the edited value.
-void NumericKeypad::getInfoText(char *text, int count) {
+void DeviceNumericKeypad::getInfoText(char *text, int count) {
 	if (m_editMode || !*m_label) {
 		edit_mode::getInfoText(text, count);
 		return;
@@ -85,25 +84,25 @@ void NumericKeypad::getInfoText(char *text, int count) {
 	}
 }
 
-void NumericKeypad::showLessThanMinErrorMessage() {
+void DeviceNumericKeypad::showLessThanMinErrorMessage() {
 	psuErrorMessage(0, MakeLessThenMinMessageValue(m_options.min, m_startValue));
 }
 
-void NumericKeypad::showGreaterThanMaxErrorMessage() {
+void DeviceNumericKeypad::showGreaterThanMaxErrorMessage() {
 	psuErrorMessage(0, MakeGreaterThenMaxMessageValue(m_options.max, m_startValue));
 }
 
 #if OPTION_ENCODER
 
-void NumericKeypad::onEncoderClicked() {
+void DeviceNumericKeypad::onEncoderClicked() {
 	ok();
 }
 
-float NumericKeypad::getPrecision() {
+float DeviceNumericKeypad::getPrecision() {
 	return m_options.encoderPrecision;
 }
 
-void NumericKeypad::onEncoder(int counter) {
+void DeviceNumericKeypad::onEncoder(int counter) {
 	if (m_state == START) {
 		if (m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
 			return;
@@ -139,7 +138,7 @@ void NumericKeypad::onEncoder(int counter) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-NumericKeypad *startNumericKeypad(
+DeviceNumericKeypad *startNumericKeypad(
 	AppContext *appContext,
 	const char *label,
 	const Value &value,
@@ -154,7 +153,7 @@ NumericKeypad *startNumericKeypad(
 	return &g_numericKeypad;
 }
 
-NumericKeypad *startNumericKeypad(
+DeviceNumericKeypad *startNumericKeypad(
 	const char *label,
 	const Value &value,
 	NumericKeypadOptions &options,
@@ -164,16 +163,6 @@ NumericKeypad *startNumericKeypad(
 ) {
 	return startNumericKeypad(&g_psuAppContext, label, value, options, okFloat, okUint32, cancel);
 }
-
-} // namespace gui
-} // namespace psu
-} // namespace eez
-
-namespace eez {
-namespace gui {
-
-using namespace eez::psu;
-using namespace eez::psu::gui;
 
 void executeNumericKeypadOptionHook(int optionActionIndex) {
 	auto numericKeypad = getActiveNumericKeypad();

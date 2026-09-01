@@ -55,7 +55,7 @@ void setStateIdle() {
 
 	freeMpMemory();
 
-	sendMessageToGuiThread(eez::psu::gui::GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS);
+	sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS);
 }
 
 bool loadScript(int *err = nullptr) {
@@ -90,7 +90,7 @@ bool startScript(const char *filePath, int *err) {
 			}
 
 			if (*err == SCPI_RES_OK && !isAutoScriptRunning()) {
-				psu::gui::showAsyncOperationInProgress();
+				gui::showAsyncOperationInProgress();
 			}
 		} else {
 			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
@@ -116,8 +116,8 @@ void doStopScript() {
 		startThread();
 	}
 
-	psu::gui::hideAsyncOperationInProgress();
-	psu::gui::clearTextMessage();
+	gui::hideAsyncOperationInProgress();
+	gui::clearTextMessage();
 
 	char scriptName[64];
 	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
@@ -161,7 +161,6 @@ void onLowPriorityQueueMessage(uint32_t type, uint32_t param) {
 namespace gui {
 
 using namespace ::eez::scripting;
-using namespace ::eez::psu::gui;
 
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {

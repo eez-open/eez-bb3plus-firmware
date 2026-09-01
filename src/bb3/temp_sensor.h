@@ -19,12 +19,11 @@
 #pragma once
 
 // the temperatures of the power channels are measured by the modules (see
-// psu::power_channels::getTemperature)
+// power_channels::getTemperature)
 #define TEMP_SENSORS \
     TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED)
 
 namespace eez {
-namespace psu {
 namespace temp_sensor {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -71,5 +70,4 @@ private:
 extern TempSensor sensors[NUM_TEMP_SENSORS];
 
 }
-}
-} // namespace eez::psu::temp_sensor
+} // namespace temp_sensor

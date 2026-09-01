@@ -49,7 +49,6 @@
 extern bool g_supervisorWatchdogEnabled;
 
 namespace eez {
-namespace psu {
 
 #ifdef DEBUG
 using namespace debug;
@@ -409,5 +408,4 @@ scpi_result_t scpi_cmd_debugLogLevelQ(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

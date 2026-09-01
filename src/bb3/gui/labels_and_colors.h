@@ -23,7 +23,6 @@
 using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 class LabelsAndColorsPage : public SetPage {
@@ -56,5 +55,4 @@ private:
 };
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

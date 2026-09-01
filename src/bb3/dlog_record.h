@@ -22,7 +22,6 @@
 #include <bb3/dlog_view.h>
 
 namespace eez {
-namespace psu {
 namespace dlog_record {
 
 extern dlog_view::Parameters g_recordingParameters;
@@ -86,5 +85,4 @@ const char *getLatestFilePath();
 eez::gui::SetPage *getParamsPage();
 
 } // namespace dlog_record
-} // namespace psu
 } // namespace eez

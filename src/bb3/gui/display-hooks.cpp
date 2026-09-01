@@ -30,11 +30,11 @@ namespace gui {
 namespace display {
 
 uint8_t getDisplayBackgroundLuminosityStepHook() {
-	return psu::persist_conf::devConf.displayBackgroundLuminosityStep;
+	return persist_conf::devConf.displayBackgroundLuminosityStep;
 }
 
 uint8_t getSelectedThemeIndexHook() {
-	return psu::persist_conf::devConf.selectedThemeIndex;
+	return persist_conf::devConf.selectedThemeIndex;
 }
 
 void turnOnDisplayStartHook() {

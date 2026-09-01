@@ -35,8 +35,6 @@
 namespace eez {
 namespace dib_generic {
 
-using namespace psu;
-
 // bytes of one step in LIST:BUFFer:DATA: f32 voltage, current and dwell
 static const uint32_t STEP_SIZE = 3 * sizeof(float);
 

@@ -19,7 +19,6 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 namespace rtc {
 
 extern TestResult g_testResult;
@@ -37,5 +36,4 @@ bool readDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, ui
 bool writeDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute, uint8_t second);
 
 }
-}
-} // namespace eez::psu::rtc
+} // namespace rtc

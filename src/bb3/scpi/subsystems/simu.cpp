@@ -35,7 +35,6 @@
 #define SIM_TEMP_MAX 120.0f
 
 namespace eez {
-namespace psu {
 
 using namespace simulator;
 
@@ -180,13 +179,11 @@ scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez
 
 #else
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 scpi_result_t scpi_cmd_simulatorTemperature(scpi_t *context) {
@@ -245,7 +242,6 @@ scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez
 
 #endif

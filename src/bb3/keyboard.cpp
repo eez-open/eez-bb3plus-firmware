@@ -32,8 +32,6 @@
 #include <bb3/gui/document.h>
 
 using namespace eez::gui;
-using namespace eez::psu;
-using namespace eez::psu::gui;
 
 namespace eez {
 namespace keyboard {

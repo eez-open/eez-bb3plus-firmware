@@ -29,7 +29,6 @@
 using namespace eez::scripting;
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 scpi_result_t scpi_cmd_scriptRun(scpi_t *context) {
@@ -120,5 +119,4 @@ scpi_result_t scpi_cmd_scriptRecallConfirmationQ(scpi_t *context) {
 }
 
 } // scpi
-} // psu
 } // eez

@@ -35,7 +35,6 @@
 #endif
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -80,5 +79,4 @@ scpi_result_t scpi_cmd_diagnosticInformationRegsQ(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

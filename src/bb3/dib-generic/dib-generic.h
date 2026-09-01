@@ -166,8 +166,8 @@ public:
     void resetProfileToDefaults(uint8_t *buffer) override;
     void getProfileParameters(uint8_t *buffer) override;
     void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) override;
-    bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) override;
-    bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) override;
+    bool writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) override;
+    bool readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) override;
 
     // index of the custom field with the name, -1 if not found (or the assets
     // are not received yet)
@@ -192,7 +192,7 @@ public:
 // the module in the slot, nullptr if none
 GenericModule *getGenericModule(int slotIndex);
 
-// power channels registry (CHn numbering), see psu::power_channels
+// power channels registry (CHn numbering), see power_channels
 int addPowerChannel(DibChannel *powerChannel);
 DibChannel *getPowerChannel(int powerChannelIndex);
 

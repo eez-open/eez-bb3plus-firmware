@@ -34,7 +34,6 @@ namespace scripting {
 ////////////////////////////////////////////////////////////////////////////////
 
 using namespace eez::scpi;
-using namespace eez::psu::scpi;
 
 static char g_scpiData[SCPI_PARSER_INPUT_BUFFER_LENGTH + 1];
 static size_t g_scpiDataLen;
@@ -65,7 +64,7 @@ int SCPI_Error(scpi_t *context, int_fast16_t err) {
         DebugLogError(debug_log::LEVEL_BASIC, "script", "SCPI error %d,\"%s\"", (int16_t)err, SCPI_ErrorTranslate(err));
 
         if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
-            psu::scpi::onBufferOverrun(*context);
+            scpi::onBufferOverrun(*context);
         }
     }
 
@@ -97,7 +96,7 @@ static const char *g_commandOrQueryText;
 ////////////////////////////////////////////////////////////////////////////////
 
 void initScpiContext() {
-	eez::psu::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "script");
+	eez::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "script");
 }
 
 void executeScpi(const char *commandOrQueryText, bool executeInLowPriorityThread) {

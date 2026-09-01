@@ -29,11 +29,11 @@ namespace scripting {
 static bool g_autoStartScriptIsRunning;
 
 void afterScriptCleanup(bool wasException) {
-	psu::gui::hideAsyncOperationInProgress();
-	psu::gui::clearTextMessage();
+	gui::hideAsyncOperationInProgress();
+	gui::clearTextMessage();
 	if (g_autoStartScriptIsRunning) {
 		if (wasException) {
-			psu::gui::showMainPage();
+			gui::showMainPage();
 		}
 	}
 

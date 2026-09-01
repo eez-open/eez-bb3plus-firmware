@@ -26,7 +26,6 @@
 #include <bb3/gui/page_event_queue.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 void EventQueuePage::pageAlloc() {
@@ -39,7 +38,6 @@ void EventQueuePage::onEncoder(int counter) {
 }
 
 }
-}
-} // namespace eez::psu::gui
+} // namespace gui
 
 #endif

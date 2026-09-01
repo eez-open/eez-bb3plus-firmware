@@ -38,8 +38,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
-
 using namespace scpi;
 
 namespace ethernet {
@@ -205,7 +203,6 @@ void update() {
 }
 
 } // namespace ethernet
-} // namespace psu
 } // namespace eez
 
 #endif

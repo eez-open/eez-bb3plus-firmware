@@ -49,7 +49,6 @@
 #define CONF_PROFILE_SAVE_TIMEOUT_MS 2000
 
 namespace eez {
-namespace psu {
 namespace profile {
 
 struct List {
@@ -648,7 +647,7 @@ static void saveState(Parameters &profile, List *lists) {
     profile.uartStopBits = io_pins::g_uartStopBits;
     profile.uartParity = io_pins::g_uartParity;
 
-    eez::psu::gui::edit_mode_step::getProfileParameters(profile);
+    eez::gui::edit_mode_step::getProfileParameters(profile);
 
 	function_generator::getProfileParameters(profile);
     scripting::getProfileParameters(profile);
@@ -739,7 +738,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
     io_pins::g_uartParity = profile.uartParity;
     io_pins::refresh();
 
-    eez::psu::gui::edit_mode_step::setProfileParameters(profile);
+    eez::gui::edit_mode_step::setProfileParameters(profile);
 
 	function_generator::setProfileParameters(profile);
     scripting::setProfileParameters(profile);
@@ -870,7 +869,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     static const int TEMP_SENSOR_PROGRESS_WEIGHT = 5;
     size_t totalSize = 2 + CH_MAX * CH_PROGRESS_WEIGHT + temp_sensor::NUM_TEMP_SENSORS * TEMP_SENSOR_PROGRESS_WEIGHT;
     if (showProgress) {
-        psu::gui::updateProgressPage(processedSoFar, totalSize);
+        gui::updateProgressPage(processedSoFar, totalSize);
     }
 #endif
 
@@ -881,7 +880,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
 #if OPTION_DISPLAY
     if (showProgress) {
         processedSoFar++;
-        psu::gui::updateProgressPage(1, totalSize);
+        gui::updateProgressPage(1, totalSize);
     }
 #endif
 
@@ -902,7 +901,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
 #if OPTION_DISPLAY
     if (showProgress) {
         processedSoFar++;
-        psu::gui::updateProgressPage(2, totalSize);
+        gui::updateProgressPage(2, totalSize);
     }
 #endif
 
@@ -944,7 +943,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
 #if OPTION_DISPLAY
         if (showProgress) {
             processedSoFar += CH_PROGRESS_WEIGHT;
-            psu::gui::updateProgressPage(processedSoFar, totalSize);
+            gui::updateProgressPage(processedSoFar, totalSize);
         }
 #endif
     }
@@ -965,7 +964,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
 #if OPTION_DISPLAY
         if (showProgress) {
             processedSoFar += TEMP_SENSOR_PROGRESS_WEIGHT;
-            psu::gui::updateProgressPage(processedSoFar, totalSize);
+            gui::updateProgressPage(processedSoFar, totalSize);
         }
 #endif
     }
@@ -994,7 +993,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     WRITE_PROPERTY("stopBits", parameters.uartStopBits);
     WRITE_PROPERTY("parity", parameters.uartParity);
 
-    if (!eez::psu::gui::edit_mode_step::writeProfileProperties(ctx, parameters)) {
+    if (!eez::gui::edit_mode_step::writeProfileProperties(ctx, parameters)) {
         return false;
     }
 
@@ -1081,7 +1080,7 @@ bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &paramete
     while (true) {
 #if OPTION_DISPLAY
         if (showProgress) {
-            psu::gui::updateProgressPage(file.tell(), totalSize);
+            gui::updateProgressPage(file.tell(), totalSize);
         }
 #endif
 
@@ -1393,7 +1392,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_PROPERTY("parity", parameters.uartParity);
     }
 
-    if (eez::psu::gui::edit_mode_step::readProfileProperties(ctx, parameters)) {
+    if (eez::gui::edit_mode_step::readProfileProperties(ctx, parameters)) {
         return true;
     }
 
@@ -1509,5 +1508,4 @@ static bool isProfile0Dirty() {
 }
 
 } // namespace profile
-} // namespace psu
 } // namespace eez

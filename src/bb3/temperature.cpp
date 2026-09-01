@@ -37,7 +37,6 @@
 #include <eez/core/sound.h>
 
 namespace eez {
-namespace psu {
 namespace temperature {
 
 #define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) TempSensorTemperature(temp_sensor::NAME)
@@ -196,5 +195,4 @@ void TempSensorTemperature::protection_enter() {
 }
 
 } // namespace temperature
-} // namespace psu
 } // namespace eez

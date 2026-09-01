@@ -29,7 +29,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -350,5 +349,4 @@ scpi_result_t scpi_cmd_statusPreset(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

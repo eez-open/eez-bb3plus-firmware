@@ -628,7 +628,7 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
     if (transactResult == DibScpiTransport::RESULT_OK) {
         err = decodeResponse(metadata, meta, response, result);
         if (err && channel >= 0) {
-            err = toPowerChannelError(err, psu::power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
+            err = toPowerChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
         }
     } else if (transactResult == DibScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;

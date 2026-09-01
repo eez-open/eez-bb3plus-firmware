@@ -67,7 +67,7 @@ bool loadFlowScript(int *err) {
 
 void startFlowScript() {
 	if (!isGuiThread()) {
-		sendMessageToGuiThread(eez::psu::gui::GUI_QUEUE_MESSAGE_FLOW_START);
+		sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_FLOW_START);
 		return;
 	}
 
@@ -79,7 +79,7 @@ void startFlowScript() {
 
 	flow::start(g_scriptExternalAssets);
 
-	psu::gui::g_psuAppContext.dialogOpen(nullptr);
+	gui::g_psuAppContext.dialogOpen(nullptr);
 }
 
 void flowTick() {
@@ -90,13 +90,13 @@ void flowTick() {
 
 void stopFlowScript() {
 	if (!isGuiThread()) {
-		sendMessageToGuiThread(eez::psu::gui::GUI_QUEUE_MESSAGE_FLOW_STOP);
+		sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_FLOW_STOP);
 		osDelay(0);
 		return;
 	}
 
-	psu::gui::hideAsyncOperationInProgress();
-	psu::gui::clearTextMessage();
+	gui::hideAsyncOperationInProgress();
+	gui::clearTextMessage();
 	unloadScriptExternalAssets();
 
 	flow::stop(g_scriptExternalAssets);
@@ -123,9 +123,7 @@ void dataOperation(int16_t dataId, DataOperationEnum operation, const gui::Widge
 }
 
 } // scripting
-} // eez
 
-namespace eez {
 namespace flow {
 
 bool isFlowRunning() {
@@ -133,11 +131,11 @@ bool isFlowRunning() {
 }
 
 void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay) {
-	eez::psu::gui::replacePage(pageId);
+	eez::gui::replacePage(pageId);
 }
 
 void showKeyboard(Value label, Value initialText, Value minChars, Value maxChars, bool isPassword, void(*onOk)(char *), void(*onCancel)()) {
-	eez::psu::gui::startTextKeypad(label.getString(), initialText.getString(), minChars.toInt32(), maxChars.toInt32(), isPassword, onOk, onCancel);
+	eez::gui::startTextKeypad(label.getString(), initialText.getString(), minChars.toInt32(), maxChars.toInt32(), isPassword, onOk, onCancel);
 }
 
 void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit, void(*onOk)(float), void(*onCancel)()) {
@@ -149,7 +147,7 @@ void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit
 	options.flags.signButtonEnabled = options.min < 0;
 	options.flags.dotButtonEnabled = true;
 
-	eez::psu::gui::startNumericKeypad(&eez::psu::gui::g_psuAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
+	eez::gui::startNumericKeypad(&eez::gui::g_psuAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
 }
 
 void stopScript() {

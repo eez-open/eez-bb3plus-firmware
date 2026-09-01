@@ -24,7 +24,6 @@
 #include <bb3/scpi/psu.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -188,5 +187,4 @@ scpi_result_t scpi_cmd_memoryStateFreezeQ(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

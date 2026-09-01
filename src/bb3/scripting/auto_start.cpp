@@ -62,12 +62,12 @@ bool isAutoStartEnabled() {
 }
 
 void doAutoStart() {
-	psu::gui::popPage();
+	gui::popPage();
     startScript(g_scriptingParameters.autoStartScript);
 }
 
 void skipAutoStart() {
-	psu::gui::popPage();
+	gui::popPage();
 	g_autoStartScriptIsRunning = false;
 }
 
@@ -80,9 +80,9 @@ void getAutoStartConfirmationMessage(char *text, int count) {
 void clearAutoStartScript() {
 	g_scriptingParameters.autoStartScript[0] = 0;
 	g_scriptParametersVersion++;
-	int location = psu::persist_conf::getProfileAutoRecallLocation();
+	int location = persist_conf::getProfileAutoRecallLocation();
 	if (location != 0) {
-		psu::profile::saveToLocation(location);
+		profile::saveToLocation(location);
 	}
 }
 
@@ -94,12 +94,12 @@ void autoStart() {
             }
         
             if (mcu::encoder::isButtonPressed()) {
-                psu::gui::g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START_SKIPPED, Value(), clearAutoStartScript, nullptr, nullptr);
+                gui::g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START_SKIPPED, Value(), clearAutoStartScript, nullptr, nullptr);
 			} else {
-				if (psu::sd_card::exists(g_scriptingParameters.autoStartScript, nullptr)) {
+				if (sd_card::exists(g_scriptingParameters.autoStartScript, nullptr)) {
 					g_autoStartScriptIsRunning = true;
 					if (g_scriptingParameters.options.autoStartConfirmation) {
-						psu::gui::g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START, Value(0, VALUE_TYPE_AUTO_START_SCRIPT_CONFIRMATION_MESSAGE), doAutoStart, skipAutoStart, skipAutoStart);
+						gui::g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START, Value(0, VALUE_TYPE_AUTO_START_SCRIPT_CONFIRMATION_MESSAGE), doAutoStart, skipAutoStart, skipAutoStart);
                     } else {
 						startScript(g_scriptingParameters.autoStartScript);
                     }

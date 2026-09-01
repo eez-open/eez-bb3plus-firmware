@@ -57,7 +57,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
 namespace dlog_record {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1372,7 +1371,7 @@ void toggleStart() {
 			int err = trigger::startImmediately();
 			if (err != SCPI_RES_OK && err != SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE) {
 				dlog_record::g_recordingParameters.filePath[0] = 0;
-				eez::psu::gui::psuErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
+				eez::gui::psuErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
 				return;
 			}
 		}
@@ -1682,5 +1681,4 @@ bool Parameters::findDlogItemIndex(ChannelAddress channelAddress, int resourceIn
 }
 
 } // namespace dlog_view
-} // namespace psu
 } // namespace eez

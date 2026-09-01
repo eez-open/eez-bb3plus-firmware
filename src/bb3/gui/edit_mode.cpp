@@ -43,7 +43,6 @@
 #include <bb3/gui/document.h>
 
 namespace eez {
-namespace psu {
 namespace gui {
 namespace edit_mode {
 
@@ -470,7 +469,7 @@ float getEncoderStepValue() {
 }
 
 void switchToNextEncoderMode() {
-    if (psu::gui::isEncoderEnabledInActivePage() || getActivePageId() == PAGE_ID_CH_SETTINGS_LISTS) {
+    if (gui::isEncoderEnabledInActivePage() || getActivePageId() == PAGE_ID_CH_SETTINGS_LISTS) {
 		StepValues stepValues;
 		getStepValues(stepValues);
 
@@ -634,7 +633,6 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
 } // namespace edit_mode_step
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 #endif

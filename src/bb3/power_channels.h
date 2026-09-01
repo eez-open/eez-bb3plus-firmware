@@ -36,8 +36,6 @@ enum TriggerMode {
 /// The SCPI mnemonics, by TriggerMode.
 static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FUNC" };
 
-namespace psu {
-
 // Power channels are the channels of the DIB modules (e.g. DCP405+) of the
 // type POWER. The module runs the channel (settings, protections,
 // calibration, ramps, lists, function generator waveforms) and defines its
@@ -118,5 +116,4 @@ void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMo
 int setTriggerModes(int powerChannelIndex, TriggerMode mode);
 
 } // namespace power_channels
-} // namespace psu
 } // namespace eez

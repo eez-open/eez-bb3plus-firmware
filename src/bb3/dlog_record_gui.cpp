@@ -45,7 +45,6 @@ namespace eez {
 
 using namespace scpi;
 
-namespace psu {
 namespace dlog_record {
 
 using dlog_view::Parameters;
@@ -117,7 +116,7 @@ public:
         }
 
         if (n >= MAX_PATH_LENGTH + 1) {
-            psu::gui::g_psuAppContext.errorMessage("File name too big!");
+            gui::g_psuAppContext.errorMessage("File name too big!");
             return;
         }
 
@@ -186,11 +185,11 @@ public:
     }
 
     static void editFileName() {
-        psu::gui::startTextKeypad(0, DlogParamsPage::g_parameters.filePath, 0, MAX_PATH_LENGTH, false, onSetFileName, 0);
+        gui::startTextKeypad(0, DlogParamsPage::g_parameters.filePath, 0, MAX_PATH_LENGTH, false, onSetFileName, 0);
     }
 
     static void selectTriggerSource() {
-        psu::gui::pushSelectFromEnumPage(ENUM_DEFINITION_TRIGGER_SOURCE, g_parameters.triggerSource, 0, onSelectTriggerSource);
+        gui::pushSelectFromEnumPage(ENUM_DEFINITION_TRIGGER_SOURCE, g_parameters.triggerSource, 0, onSelectTriggerSource);
     }
 
 private:
@@ -209,12 +208,12 @@ private:
     }
 
     static void onSetFileName(char *value) {
-        psu::gui::popPage();
+        gui::popPage();
         stringCopy(g_parameters.filePath, sizeof(g_parameters.filePath), value);
     }
 
     static void onSelectTriggerSource(uint16_t value) {
-        psu::gui::popPage();
+        gui::popPage();
         g_parameters.triggerSource = (trigger::Source)value;
     }
 
@@ -232,12 +231,9 @@ SetPage *getParamsPage() {
 }
 
 } // namespace dlog_record
-} // namespace psu
 
 namespace gui {
 
-using namespace psu;
-using namespace psu::gui;
 using namespace dlog_record;
 using namespace dlog_view;
 
@@ -429,7 +425,7 @@ void action_dlog_item_toggle() {
 }
 
 void action_dlog_toggle() {
-    if (psu::gui::isPageOnStack(PAGE_ID_DLOG_PARAMS)) {
+    if (gui::isPageOnStack(PAGE_ID_DLOG_PARAMS)) {
         g_dlogParamsPage.start();
     } else {
         toggleStop();

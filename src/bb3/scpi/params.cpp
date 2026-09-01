@@ -26,7 +26,6 @@
 #include <bb3/ontime.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -557,5 +556,4 @@ bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParame
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

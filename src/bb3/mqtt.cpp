@@ -60,8 +60,6 @@ extern "C" {
 
 namespace eez {
 
-using namespace psu;
-
 namespace mqtt {
 
 static const uint32_t RECONNECT_AFTER_ERROR_MS = 10000;
@@ -217,10 +215,10 @@ void onIncomingPublish(const char *topic, const char *payload) {
         } else if (strcmp(p, "display/window/text") == 0) {
             int length = (int)strlen(payload);
             if (length > 0) {
-                psu::gui::setTextMessage(payload, length);
+                gui::setTextMessage(payload, length);
             }
         } else if (strcmp(p, "display/window/text/clear") == 0) {
-            psu::gui::clearTextMessage();
+            gui::clearTextMessage();
         } else if (strcmp(p, "profile/recall") == 0) {
             char *endptr;
             int location = strtol(payload, &endptr, 10);

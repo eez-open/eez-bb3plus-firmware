@@ -21,7 +21,6 @@
 #include <bb3/scpi/psu.h>
 
 namespace eez {
-namespace psu {
 namespace serial {
 
 extern TestResult g_testResult;
@@ -35,5 +34,4 @@ void onQueueMessage(uint32_t type, uint32_t param);
 bool isConnected();
 
 }
-}
-} // namespace eez::psu::serial
+} // namespace serial

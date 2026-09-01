@@ -49,7 +49,6 @@ SdFat SD;
 
 using namespace scpi;
 
-namespace psu {
 namespace sd_card {
 
 enum State {
@@ -247,7 +246,7 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
     size_t uploaded = 0;
 
 #if OPTION_DISPLAY
-    psu::gui::showProgressPage("Uploading...");
+    gui::showProgressPage("Uploading...");
 #endif
 
     *err = SCPI_RES_OK;
@@ -265,8 +264,8 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
         uploaded += size;
 
 #if OPTION_DISPLAY
-        if (!psu::gui::updateProgressPage(uploaded, totalSize)) {
-            psu::gui::hideProgressPage();
+        if (!gui::updateProgressPage(uploaded, totalSize)) {
+            gui::hideProgressPage();
             event_queue::pushEvent(event_queue::EVENT_WARNING_FILE_UPLOAD_ABORTED);
             if (err) {
                 *err = SCPI_ERROR_FILE_TRANSFER_ABORTED;
@@ -292,7 +291,7 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
     callback(param, NULL, -1);
 
 #if OPTION_DISPLAY
-    psu::gui::hideProgressPage();
+    gui::hideProgressPage();
 #endif
 
     return result;
@@ -421,7 +420,7 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
 
 #if OPTION_DISPLAY
         if (showProgress) {
-            if (!psu::gui::updateProgressPage(totalWritten, totalSize)) {
+            if (!gui::updateProgressPage(totalWritten, totalSize)) {
                 sourceFile.close();
                 destinationFile.close();
 
@@ -430,7 +429,7 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
                     *err = SCPI_ERROR_MASS_STORAGE_ERROR;
                 }
                 
-                psu::gui::hideProgressPage();
+                gui::hideProgressPage();
                 return false;
             }
         }
@@ -1137,5 +1136,4 @@ static bool mount() {
 }
 
 } // namespace sd_card
-} // namespace psu
 } // namespace eez

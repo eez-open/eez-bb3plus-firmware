@@ -105,18 +105,18 @@ void boot() {
 
     eez::flow::init();
 
-    psu::serial::initScpi();
+    serial::initScpi();
 
     #if OPTION_ETHERNET
-    psu::ethernet::initScpi();
+    ethernet::initScpi();
 #endif
 
-    psu::event_queue::init();
+    event_queue::init();
 
     initAllocHeap(ALLOC_BUFFER, ALLOC_BUFFER_SIZE);
 
 #ifdef EEZ_PLATFORM_SIMULATOR
-    eez::psu::simulator::init();
+    eez::simulator::init();
 #endif
 
 #if OPTION_ETHERNET
@@ -127,18 +127,18 @@ void boot() {
     initScpiMessageQueue();
 
     // INIT
-    psu::init();
+    init();
 
-    psu::rtc::init();
-    psu::datetime::init();
+    rtc::init();
+    datetime::init();
 
     eeprom::init();
     eeprom::test();
 
 
-    psu::ontime::g_mcuCounter.init();
+    ontime::g_mcuCounter.init();
 
-    psu::persist_conf::init();
+    persist_conf::init();
 
     debug_log::init();
 
@@ -146,7 +146,7 @@ void boot() {
     
     gui::startThread();
 
-    psu::sd_card::init();
+    sd_card::init();
 
     display::turnOn();
 
@@ -161,7 +161,7 @@ void boot() {
             moduleRevision = 0;
             firmwareInstalled = true;
         } else {
-            psu::channel_dispatcher::setTestResult(slotIndex, TEST_SKIPPED);
+            channel_dispatcher::setTestResult(slotIndex, TEST_SKIPPED);
             moduleType = MODULE_TYPE_NONE;
             moduleRevision = 0;
             firmwareInstalled = false;
@@ -179,46 +179,46 @@ void boot() {
 #endif
         
         g_slots[slotIndex] = createModule(moduleType);
-        psu::channel_dispatcher::setSlotIndexField(slotIndex);
-        psu::channel_dispatcher::setModuleEnabledField(slotIndex, true);
-        psu::channel_dispatcher::setModuleRevision(slotIndex, moduleRevision);
-        psu::channel_dispatcher::setFirmwareInstalled(slotIndex, firmwareInstalled);
+        channel_dispatcher::setSlotIndexField(slotIndex);
+        channel_dispatcher::setModuleEnabledField(slotIndex, true);
+        channel_dispatcher::setModuleRevision(slotIndex, moduleRevision);
+        channel_dispatcher::setFirmwareInstalled(slotIndex, firmwareInstalled);
 
-        if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
-            psu::channel_dispatcher::setModuleEnabledField(slotIndex, psu::persist_conf::isSlotEnabled(slotIndex));
-            psu::ontime::g_moduleCounters[slotIndex].init();
+        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+            channel_dispatcher::setModuleEnabledField(slotIndex, persist_conf::isSlotEnabled(slotIndex));
+            ontime::g_moduleCounters[slotIndex].init();
             numInstalledModules++;
         }
 
-        psu::channel_dispatcher::boot(slotIndex);
+        channel_dispatcher::boot(slotIndex);
     }
 
 
-    psu::gui::showWelcomePage();
+    gui::showWelcomePage();
 
     sound::init();
 
     usb::init();
 
-    psu::serial::init();
+    serial::init();
 
-    psu::profile::init();
+    profile::init();
 
-    psu::list::init();
+    list::init();
 
 #if OPTION_ETHERNET
-    psu::ethernet::init();
+    ethernet::init();
 #endif
 
 #if OPTION_FAN
     aux_ps::fan::init();
 #endif
 
-    psu::temperature::init();
+    temperature::init();
 
     mcu::battery::init();
 
-    psu::trigger::init();
+    trigger::init();
 
     // TEST
 
@@ -226,8 +226,8 @@ void boot() {
 
     g_bootTestSuccess &= testMaster();
 
-    psu::psuReset();
-    psu::io_pins::refresh();
+    psuReset();
+    io_pins::refresh();
 
     // play beep if there is an error during boot procedure
     if (!g_bootTestSuccess) {
@@ -263,12 +263,12 @@ bool testMaster() {
     }
 #endif
 
-    if (!psu::rtc::test()) {
+    if (!rtc::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", RTC" : "RTC");
     }
 
-    if (!psu::datetime::test()) {
+    if (!datetime::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", DateTime" : "DateTime");
     }
@@ -278,19 +278,19 @@ bool testMaster() {
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", EEPROM" : "EEPROM");
     }
 
-    if (!psu::sd_card::test()) {
+    if (!sd_card::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", SD card" : "SD card");
     }
 
 #if OPTION_ETHERNET
-    if (!psu::ethernet::test()) {
+    if (!ethernet::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", ETH" : "ETH");
     }
 #endif
 
-    if (!psu::temperature::test()) {
+    if (!temperature::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", TEMP" : "TEMP");
     }
@@ -312,15 +312,15 @@ bool testMaster() {
 bool doTest() {
     bool testResult = true;
 
-    psu::profile::saveToLocation(10);
-    psu::psuReset();
-    psu::io_pins::refresh();
+    profile::saveToLocation(10);
+    psuReset();
+    io_pins::refresh();
 
     testResult &= testMaster();
 
-    psu::initChannels();
+    initChannels();
 
-    psu::profile::recallFromLocation(10);
+    profile::recallFromLocation(10);
 
     if (!testResult) {
         sound::playBeep();
@@ -330,7 +330,6 @@ bool doTest() {
 }
 
 bool test() {
-    using namespace psu;
 
     static bool g_testResult;
     static bool g_testFinished;
@@ -353,7 +352,6 @@ bool test() {
 }
 
 bool reset() {
-    using namespace psu;
 
     if (!isPsuThread()) {
         sendMessageToPsu(PSU_MESSAGE_RESET);
@@ -372,7 +370,7 @@ bool reset() {
 void standBy() {
     sendMessageToLowPriorityThread(THREAD_MESSAGE_PROFILE_SAVE);
 
-    psu::changePowerState(false);
+    changePowerState(false);
 }
 
 static bool g_restart;
@@ -383,10 +381,9 @@ void restart() {
 }
 
 void shutdown() {
-    using namespace psu;
 
     if (!isPsuThread()) {
-        psu::gui::showSavingPage();
+        gui::showSavingPage();
         sendMessageToPsu(PSU_MESSAGE_SHUTDOWN);
         return;
     }
@@ -415,10 +412,10 @@ void shutdown() {
     profile::saveIfDirty();
 
     dib_generic::allOutputsOff();
-    psu::tick();
+    tick();
 
-    if (psu::g_powerIsUp) {
-    	psu::changePowerState(false);
+    if (g_powerIsUp) {
+    	changePowerState(false);
     }
 
     osDelay(50);
@@ -428,7 +425,7 @@ void shutdown() {
     // save on-time counters
     persist_conf::writeTotalOnTime(ontime::g_mcuCounter.getType(), ontime::g_mcuCounter.getTotalTime());
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (psu::channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
             persist_conf::writeTotalOnTime(ontime::g_moduleCounters[slotIndex].getType(), ontime::g_moduleCounters[slotIndex].getTotalTime());
         }
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
@@ -436,7 +433,7 @@ void shutdown() {
 
     //
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        psu::channel_dispatcher::writeUnsavedData(slotIndex);
+        channel_dispatcher::writeUnsavedData(slotIndex);
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
 
@@ -445,7 +442,7 @@ void shutdown() {
     if (g_restart) {
         delay(800);
 
-        psu::gui::showShutdownPage();
+        gui::showShutdownPage();
 
         g_shutdown = true;
 
@@ -453,7 +450,7 @@ void shutdown() {
     std::_Exit(EXIT_SUCCESS);
 #endif
     } else {
-        psu::gui::showShutdownPage();
+        gui::showShutdownPage();
 
         osDelay(100);
 

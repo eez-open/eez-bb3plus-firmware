@@ -32,7 +32,7 @@ namespace scpi {
 namespace {
 
 ContextLock &getContextLock(scpi_t *context) {
-    return ((psu::scpi::scpi_psu_t *)context->user_context)->contextLock;
+    return ((scpi::scpi_psu_t *)context->user_context)->contextLock;
 }
 
 // There are no threads until boot is finished (and never in Emscripten build).
@@ -111,8 +111,8 @@ bool execute(scpi_t *context, const char *text, size_t length) {
     }
 
     ContextGuard guard(context);
-    psu::scpi::input(*context, text, length);
-    psu::scpi::input(*context, "\r\n", 2);
+    scpi::input(*context, text, length);
+    scpi::input(*context, "\r\n", 2);
     return true;
 }
 

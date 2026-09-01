@@ -22,7 +22,6 @@
 using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 class EventQueuePage : public Page {
@@ -32,5 +31,4 @@ public:
 };
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

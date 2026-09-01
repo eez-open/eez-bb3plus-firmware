@@ -36,7 +36,6 @@
 #include <bb3/gui/document.h>
 
 namespace eez {
-namespace psu {
 namespace channel_dispatcher {
 
 uint8_t getChannelColor(ChannelAddress channelAddress) {
@@ -322,14 +321,13 @@ const char *getPinoutFile(int slotIndex) {
     return g_slots[slotIndex]->getPinoutFile();
 }
 
-bool writeProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer) {
+bool writeProfileProperties(int slotIndex, profile::WriteContext &ctx, const uint8_t *buffer) {
     return g_slots[slotIndex]->writeProfileProperties(ctx, buffer);
 }
 
-bool readProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer) {
+bool readProfileProperties(int slotIndex, profile::ReadContext &ctx, uint8_t *buffer) {
     return g_slots[slotIndex]->readProfileProperties(ctx, buffer);
 }
 
 } // namespace channel_dispatcher
-} // namespace psu
 } // namespace eez

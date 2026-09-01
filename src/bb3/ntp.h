@@ -32,5 +32,5 @@ void testNtpServer(const char *ntpServer);
 bool isTestNtpServerDone(bool &testResult);
 
 }
-} // namespace eez::psu::ntp
+} // namespace ntp
 

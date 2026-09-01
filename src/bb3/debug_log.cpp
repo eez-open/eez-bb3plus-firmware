@@ -90,7 +90,7 @@ static void threadMain();
 void init() {
     std::thread(threadMain).detach();
 
-    int level = psu::persist_conf::devConf.debugLogLevel;
+    int level = persist_conf::devConf.debugLogLevel;
     if (level < LEVEL_OFF || level > LEVEL_MAX) {
         level = LEVEL_OFF;
     }
@@ -113,7 +113,7 @@ void setLevel(int level) {
             message(LEVEL_BASIC, "log", nullptr, -1, "Debug log level changed from %d to %d", oldLevel, level);
         }
     }
-    psu::persist_conf::setDebugLogLevel((uint8_t)level);
+    persist_conf::setDebugLogLevel((uint8_t)level);
 }
 
 uint64_t getTimeUs() {
@@ -464,7 +464,7 @@ static void writePending() {
     std::lock_guard<std::mutex> fileLock(g_state->fileMutex);
 
     // records wait in memory until the SD card is mounted
-    if (!psu::sd_card::isMounted(nullptr, nullptr)) {
+    if (!sd_card::isMounted(nullptr, nullptr)) {
         return;
     }
 

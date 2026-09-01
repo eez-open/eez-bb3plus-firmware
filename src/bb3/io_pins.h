@@ -29,7 +29,6 @@ static const uint8_t NUM_IO_PINS = 4;
 #include <bb3/uart.h>
 
 namespace eez {
-namespace psu {
 namespace io_pins {
 
 enum Polarity {
@@ -102,5 +101,4 @@ bool getIsInhibitedByUser();
 void setIsInhibitedByUser(bool isInhibitedByUser);
 
 }
-}
-} // namespace eez::psu::io_pins
+} // namespace io_pins

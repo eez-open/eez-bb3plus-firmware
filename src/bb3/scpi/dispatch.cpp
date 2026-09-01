@@ -223,7 +223,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
         if (!present) {
             // as in the built-in commands, the selected channel
-            ChannelAddress *selectedChannel = psu::scpi::getSelectedChannel(context);
+            ChannelAddress *selectedChannel = scpi::getSelectedChannel(context);
             if (!selectedChannel) {
                 return RESOLVE_NO_TARGET;
             }
@@ -233,7 +233,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
         // (@...) channel list or CHn power channel, as in the built-in commands
         ChannelList channelList;
-        psu::scpi::param_channels(context, &param, channelList);
+        scpi::param_channels(context, &param, channelList);
         if (channelList.numChannels == 0) {
             if (!SCPI_ParamErrorOccurred(context)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -274,11 +274,11 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
                 return RESOLVE_ERROR;
             }
 
-            if (!psu::scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
+            if (!scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
                 return RESOLVE_ERROR;
             }
-        } else if (!psu::scpi::getSelectedPowerChannel(context, channelAddress)) {
+        } else if (!scpi::getSelectedPowerChannel(context, channelAddress)) {
             return RESOLVE_NO_TARGET;
         }
 
@@ -294,14 +294,14 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
         ChannelAddress channelAddress;
         if (channelNumber != 0) {
-            if (!psu::scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
+            if (!scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
                 return RESOLVE_ERROR;
             }
         } else {
             // without the suffix, the selected channel of any type (e.g.
             // analog output), as in the built-in commands
-            ChannelAddress *selectedChannel = psu::scpi::getSelectedChannel(context);
+            ChannelAddress *selectedChannel = scpi::getSelectedChannel(context);
             if (!selectedChannel) {
                 return RESOLVE_NO_TARGET;
             }
@@ -326,7 +326,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
     }
 
     case BB3P_SCPI_ADDRESSING_SELECTED: {
-        auto psuContext = (psu::scpi::scpi_psu_t *)context->user_context;
+        auto psuContext = (scpi::scpi_psu_t *)context->user_context;
         if (psuContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
         }
@@ -342,7 +342,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             targets.push_back(Target{ firstProvider.module->slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
             return RESOLVE_OK;
         }
-        auto psuContext = (psu::scpi::scpi_psu_t *)context->user_context;
+        auto psuContext = (scpi::scpi_psu_t *)context->user_context;
         if (psuContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
         }
@@ -388,7 +388,7 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
             channels = target.channels;
         } else {
             ChannelList channelList;
-            psu::scpi::param_channels(context, &param, channelList);
+            scpi::param_channels(context, &param, channelList);
             if (channelList.numChannels == 0) {
                 if (!SCPI_ParamErrorOccurred(context)) {
                     SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -588,7 +588,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 
         if (paramMeta.flags & dib_generic::SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
             // the module gets only the result of the check
-            if (!psu::scpi::checkPassword(context, psu::persist_conf::devConf.calibrationPassword)) {
+            if (!scpi::checkPassword(context, persist_conf::devConf.calibrationPassword)) {
                 return false;
             }
             w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
@@ -667,7 +667,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 // dib_generic::toPowerChannelError), -1 if none
 int getTargetPowerChannelIndex(const Target &target) {
     int subchannelIndex = target.localChannel != BB3P_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
-    return subchannelIndex != -1 ? psu::power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
+    return subchannelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
 }
 
 // Pushes the module errors and writes the results. Returns false if there
@@ -727,7 +727,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             if (ok) {
                 Unit unit = itemMeta ? getUnit(itemMeta->unit) : UNIT_NONE;
                 if (unit != UNIT_NONE) {
-                    psu::scpi::result_float(context, (float)value, unit);
+                    scpi::result_float(context, (float)value, unit);
                 } else {
                     SCPI_ResultDouble(context, value);
                 }
@@ -749,7 +749,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
                 // short form of the enum member name, as the built-in commands
                 const char *name = itemMeta ? provider.module->getEnumMemberName(itemMeta->enumIndex, value) : nullptr;
                 if (name) {
-                    psu::scpi::resultChoiceName(context, (scpi_choice_def_t *)provider.module->getEnumChoices(itemMeta->enumIndex), value);
+                    scpi::resultChoiceName(context, (scpi_choice_def_t *)provider.module->getEnumChoices(itemMeta->enumIndex), value);
                 } else {
                     SCPI_ResultInt32(context, value);
                 }

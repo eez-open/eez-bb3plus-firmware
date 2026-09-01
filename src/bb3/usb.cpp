@@ -40,8 +40,8 @@ namespace eez {
 namespace usb {
 
 void init() {
-    psu::serial::g_testResult = TEST_SKIPPED;
-    selectUsbMode(psu::persist_conf::getUsbMode(), g_otgMode);
+    serial::g_testResult = TEST_SKIPPED;
+    selectUsbMode(persist_conf::getUsbMode(), g_otgMode);
 }
 
 void selectUsbMode(int usbMode, int otgMode) {
@@ -70,16 +70,16 @@ void selectUsbMode(int usbMode, int otgMode) {
     }
 #endif
 
-    psu::persist_conf::setUsbMode(g_usbMode);
+    persist_conf::setUsbMode(g_usbMode);
 
     if (isVirtualComPortActive()) {
-        psu::serial::initScpi();
+        serial::initScpi();
     }
 
-    psu::serial::g_testResult = g_usbMode != USB_MODE_DISABLED ? TEST_OK : TEST_SKIPPED;
+    serial::g_testResult = g_usbMode != USB_MODE_DISABLED ? TEST_OK : TEST_SKIPPED;
 
     using namespace eez::gui;
-    sendMessageToGuiThread(eez::psu::gui::GUI_QUEUE_MESSAGE_MOUSE_DISCONNECTED);
+    sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_MOUSE_DISCONNECTED);
 }
 
 void selectUsbDeviceClass(int usbDeviceClass) {
@@ -92,7 +92,7 @@ void selectUsbDeviceClass(int usbDeviceClass) {
         g_usbDeviceClass = usbDeviceClass;
 
         if (g_usbDeviceClass == USB_DEVICE_CLASS_VIRTUAL_COM_PORT) {
-            psu::serial::initScpi();
+            serial::initScpi();
         }
     } else {
         g_usbDeviceClass = usbDeviceClass;

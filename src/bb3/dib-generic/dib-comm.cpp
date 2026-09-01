@@ -170,7 +170,7 @@ bool DibComm::reportTransmitResult(bool ok) {
         if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
             reportError("error", "Declared in error after %u consecutive transmit failures", consecutiveTransmitErrors);
             slotInError = true;
-            psu::event_queue::pushEvent(psu::event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
+            event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
             module->setTestResult(TEST_FAILED);
             // module commands are not available while the slot is in error
             eez::scpi::unregisterModuleCommands(module->slotIndex);

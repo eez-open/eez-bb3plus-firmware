@@ -87,8 +87,7 @@
 #include <string.h>
 #include <bb3/dib-generic/dib-bridge-spi.h>
 
-using namespace eez::psu;
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
 namespace gui {
@@ -1565,7 +1564,7 @@ bool getSysInfoHasError() {
         // Battery
         mcu::battery::g_testResult == TEST_FAILED ||
         // SD card
-        !eez::psu::sd_card::isMounted(nullptr, &err);
+        !eez::sd_card::isMounted(nullptr, &err);
 }
 
 void data_sys_info_has_error(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1630,8 +1629,8 @@ void data_battery(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
     	int err;
-        if (eez::psu::sd_card::isMounted(nullptr, &err)) {
-            if (eez::psu::sd_card::isBusy()) {
+        if (eez::sd_card::isMounted(nullptr, &err)) {
+            if (eez::sd_card::isBusy()) {
                 value = 5; // busy
             } else {
                 value = 1; // present
@@ -2407,11 +2406,11 @@ void data_io_pin_pwm_frequency(DataOperationEnum operation, const WidgetCursor &
         stepValues->encoderSettings.range = step * 5.0f;
         stepValues->encoderSettings.step = step;
 
-        stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_frequencyEncoderMode;
+        stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_frequencyEncoderMode;
 
         value = 1;
     } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        eez::psu::gui::edit_mode_step::g_frequencyEncoderMode = (EncoderMode)value.getInt();
+        eez::gui::edit_mode_step::g_frequencyEncoderMode = (EncoderMode)value.getInt();
     }
 }
 
@@ -2459,11 +2458,11 @@ void data_io_pin_pwm_duty(DataOperationEnum operation, const WidgetCursor &widge
         stepValues->encoderSettings.range = 100.0f;
         stepValues->encoderSettings.step = 1.0f;
 
-        stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_dutyEncoderMode;
+        stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_dutyEncoderMode;
 
         value = 1;
     } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        eez::psu::gui::edit_mode_step::g_dutyEncoderMode = (EncoderMode)value.getInt();
+        eez::gui::edit_mode_step::g_dutyEncoderMode = (EncoderMode)value.getInt();
     } 
 }
 
@@ -2951,13 +2950,13 @@ void data_progress(DataOperationEnum operation, const WidgetCursor &widgetCursor
 
 void data_selected_theme(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		value = getThemeName(psu::persist_conf::devConf.selectedThemeIndex);
+		value = getThemeName(persist_conf::devConf.selectedThemeIndex);
 	}
 }
 
 void data_animations_duration(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(psu::persist_conf::devConf.animationsDuration, UNIT_SECOND);
+        value = Value(persist_conf::devConf.animationsDuration, UNIT_SECOND);
     }
 }
 
@@ -3244,7 +3243,7 @@ void data_usb_device_class(DataOperationEnum operation, const WidgetCursor &widg
 
 void data_display_test_color_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = psu::gui::g_displayTestColorIndex;
+        value = gui::g_displayTestColorIndex;
     }
 }
 

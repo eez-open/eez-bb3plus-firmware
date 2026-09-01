@@ -29,7 +29,6 @@
 #endif
 
 namespace eez {
-namespace psu {
 
 using namespace scpi;
 
@@ -126,5 +125,4 @@ float TempSensor::read() {
 }
 
 } // namespace temp_sensor
-} // namespace psu
 } // namespace eez

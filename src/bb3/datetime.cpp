@@ -29,7 +29,6 @@
 #include <bb3/scpi/psu.h>
 
 namespace eez {
-namespace psu {
 namespace datetime {
 
 #define SECONDS_PER_MINUTE 60UL
@@ -535,5 +534,4 @@ bool DateTime::operator!=(const DateTime &rhs) {
 }
 
 } // namespace datetime
-} // namespace psu
 } // namespace eez

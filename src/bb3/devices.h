@@ -21,7 +21,6 @@
 #include <scpi/scpi.h>
 
 namespace eez {
-namespace psu {
 namespace devices {
 
 enum DeviceId {
@@ -64,5 +63,4 @@ const char *getInstalledString(bool installed);
 const char *getTestResultString(TestResult g_testResult);
 
 } // namespace devices
-} // namespace psu
 } // namespace eez

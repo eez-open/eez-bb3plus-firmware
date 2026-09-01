@@ -6,9 +6,6 @@
 
 namespace eez {
 
-namespace psu {
-}
-
 namespace gui {
 
 #define ENUM_DEFINITIONS \
@@ -51,7 +48,7 @@ Value MakeLessThenMinMessageValue(float float_, const Value &value_);
 Value MakeGreaterThenMaxMessageValue(float float_, const Value &value_);
 Value MakeScpiErrorValue(int16_t errorCode);
 
-Value MakeLogEventValue(psu::event_queue::Event *e);
+Value MakeLogEventValue(event_queue::Event *e);
 void eventValueToText(const Value &value, char *text, int count);
 bool compareEventValues(const Value &a, const Value &b);
 Value MakeLogEventMessageValue(int16_t eventId);

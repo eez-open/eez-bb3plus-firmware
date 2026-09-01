@@ -90,20 +90,17 @@
 #define CONF_GUI_DISPLAY_OFF_PAGE_TIMEOUT_MS 2000
 #define CONF_GUI_WELCOME_PAGE_TIMEOUT_MS 1200
 
-using namespace eez::psu::gui;
+using namespace eez::gui;
 
 namespace eez {
-namespace psu {
 namespace gui {
 static bool isTripCleared(const Value &message);
-}
 }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 PsuAppContext g_psuAppContext;
@@ -246,11 +243,11 @@ void PsuAppContext::stateManagment() {
 
     // turn display on/off depending on displayState
     if (
-        psu::persist_conf::devConf.displayState == 0 && activePageId != PAGE_ID_DISPLAY_OFF
+        persist_conf::devConf.displayState == 0 && activePageId != PAGE_ID_DISPLAY_OFF
     ) {
         showPage(PAGE_ID_DISPLAY_OFF);
         return;
-    } else if (psu::persist_conf::devConf.displayState == 1 && activePageId == PAGE_ID_DISPLAY_OFF) {
+    } else if (persist_conf::devConf.displayState == 1 && activePageId == PAGE_ID_DISPLAY_OFF) {
 		eez::gui::display::turnOn();
         showPage(getMainPageId());
         return;
@@ -364,7 +361,7 @@ void PsuAppContext::stateManagment() {
                 eventId >= event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR &&
                 eventId <= event_queue::EVENT_ERROR_SLOT3_SYNC_ERROR
             ) {
-                dismissPage = psu::channel_dispatcher::getTestResult(eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR) == TEST_OK;
+                dismissPage = channel_dispatcher::getTestResult(eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR) == TEST_OK;
             }
         } else {
             dismissPage = isTripCleared(page->messageValue);
@@ -376,11 +373,11 @@ void PsuAppContext::stateManagment() {
     }
     //
     if (hmi::g_selectedSlotIndex != -1) {
-        auto slotSettingsPageId = psu::channel_dispatcher::getSlotSettingsPageId(hmi::g_selectedSlotIndex);
-        if (psu::gui::isPageOnStack(slotSettingsPageId) && psu::channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) != TEST_OK) {
-            psu::gui::showPage(PAGE_ID_SLOT_SETTINGS);
-        } else if (psu::gui::isPageOnStack(PAGE_ID_SLOT_SETTINGS) && psu::channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) == TEST_OK) {
-            psu::gui::showPage(slotSettingsPageId);
+        auto slotSettingsPageId = channel_dispatcher::getSlotSettingsPageId(hmi::g_selectedSlotIndex);
+        if (gui::isPageOnStack(slotSettingsPageId) && channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) != TEST_OK) {
+            gui::showPage(PAGE_ID_SLOT_SETTINGS);
+        } else if (gui::isPageOnStack(PAGE_ID_SLOT_SETTINGS) && channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) == TEST_OK) {
+            gui::showPage(slotSettingsPageId);
         }
     }
 
@@ -557,10 +554,10 @@ void PsuAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEve
     if (touchEvent.type == EVENT_TYPE_LONG_TOUCH) {
         if (activePageId == PAGE_ID_NONE || activePageId == PAGE_ID_STANDBY) {
             // wake up on long touch
-            psu::changePowerState(true);
+            eez::changePowerState(true);
         } else if (activePageId == PAGE_ID_DISPLAY_OFF) {
             // turn ON display on long touch
-            psu::persist_conf::setDisplayState(1);
+            persist_conf::setDisplayState(1);
         }
     }
 
@@ -1109,20 +1106,11 @@ WidgetCursor g_focusCursor;
 int16_t g_focusDataId = DATA_ID_NONE;
 Value g_focusEditValue;
 
-} // gui
-} // psu
-namespace gui {
-using namespace psu::gui;
-
 void setFocusCursor(const WidgetCursor &widgetCursor, int16_t dataId) {
     g_setFocusCursor = true;
     g_focusCursorToSet = widgetCursor;
 	g_focusDataIdToSet = dataId;
 }
-
-} // namespace gui
-namespace psu {
-namespace gui {
 
 bool isFocusChanged() {
     return g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED;
@@ -1191,30 +1179,30 @@ bool isEncoderEnabledInActivePage() {
 static void doUnlockFrontPanel() {
     popPage();
 
-    psu::persist_conf::lockFrontPanel(false);
+    persist_conf::lockFrontPanel(false);
 	g_psuAppContext.infoMessage("Front panel is unlocked!");
 }
 
 static void checkPasswordToUnlockFrontPanel() {
-    checkPassword("Password: ", psu::persist_conf::devConf.systemPassword, doUnlockFrontPanel);
+    checkPassword("Password: ", persist_conf::devConf.systemPassword, doUnlockFrontPanel);
 }
 
 void lockFrontPanel() {
-    psu::persist_conf::lockFrontPanel(true);
+    persist_conf::lockFrontPanel(true);
 	g_psuAppContext.infoMessage("Front panel is locked!");
 }
 
 void unlockFrontPanel() {
-    if (strlen(psu::persist_conf::devConf.systemPassword) > 0) {
+    if (strlen(persist_conf::devConf.systemPassword) > 0) {
         checkPasswordToUnlockFrontPanel();
     } else {
-        psu::persist_conf::lockFrontPanel(false);
+        persist_conf::lockFrontPanel(false);
 		g_psuAppContext.infoMessage("Front panel is unlocked!");
     }
 }
 
 bool isFrontPanelLocked() {
-    return psu::g_rlState != psu::RL_STATE_LOCAL;
+    return eez::g_rlState != eez::RL_STATE_LOCAL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1414,11 +1402,11 @@ void onEncoder(int counter, bool clicked) {
         }
 
         if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
-            ((eez::psu::gui::NumericKeypad *)getActiveKeypad())->onEncoder(counter);
+            ((DeviceNumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #if defined(EEZ_PLATFORM_SIMULATOR)
         else if (activePageId == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD) {
-            ((eez::psu::gui::NumericKeypad *)getActiveKeypad())->onEncoder(counter);
+            ((DeviceNumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #endif
         else if (activePageId == PAGE_ID_FILE_MANAGER || activePageId == PAGE_ID_FILE_BROWSER) {
@@ -1455,11 +1443,11 @@ void onEncoder(int counter, bool clicked) {
         } else {
             int activePageId = getActivePageId();
             if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
-                ((NumericKeypad *)getActiveKeypad())->onEncoderClicked();
+                ((DeviceNumericKeypad *)getActiveKeypad())->onEncoderClicked();
             }
 #if defined(EEZ_PLATFORM_SIMULATOR)
             else if (activePageId == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD) {
-                ((NumericKeypad *)getActiveKeypad())->onEncoderClicked();
+                ((DeviceNumericKeypad *)getActiveKeypad())->onEncoderClicked();
             }
 #endif
             else if (activePage) {
@@ -1537,7 +1525,6 @@ bool isExternalPageOnStack() {
 }
 
 } // namespace gui
-} // namespace psu
 } // namespace eez
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1578,8 +1565,6 @@ static bool styleGetSmallerFontHook(font::Font &font) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-using namespace eez::psu::gui;
 
 static EventQueuePage g_EventQueuePage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
@@ -1655,7 +1640,7 @@ Page *getPageFromIdHook(int pageId) {
         page = &g_LabelsAndColorsPage;
         break;
     case PAGE_ID_DLOG_PARAMS:
-        page = psu::dlog_record::getParamsPage();
+        page = dlog_record::getParamsPage();
         break;
     case PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR:
         page = function_generator::g_pFunctionGeneratorPage;
@@ -1675,8 +1660,6 @@ Page *getPageFromIdHook(int pageId) {
 }
 
 int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
-    using namespace psu;
-    using namespace psu::gui;
 
     auto action = getWidgetAction(widgetCursor);        
 
@@ -1698,9 +1681,9 @@ int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
 
 uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
     if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        auto &recording = psu::dlog_view::getRecording();
-        int dlogValueIndex = !psu::dlog_view::isMulipleValuesOverlayHeuristic(recording) || psu::persist_conf::devConf.viewFlags.dlogViewLegendViewOption == psu::persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
-            ? recording.selectedValueIndex : psu::dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
+        auto &recording = dlog_view::getRecording();
+        int dlogValueIndex = !dlog_view::isMulipleValuesOverlayHeuristic(recording) || persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+            ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
         style = ytDataGetStyle(widgetCursor, DATA_ID_RECORDING, dlogValueIndex);
     }
     return style->color;
@@ -1708,9 +1691,9 @@ uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *s
 
 uint16_t overrideActiveStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
     if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        auto &recording = psu::dlog_view::getRecording();
-        int dlogValueIndex = !psu::dlog_view::isMulipleValuesOverlayHeuristic(recording) || psu::persist_conf::devConf.viewFlags.dlogViewLegendViewOption == psu::persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
-            ? recording.selectedValueIndex : psu::dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
+        auto &recording = dlog_view::getRecording();
+        int dlogValueIndex = !dlog_view::isMulipleValuesOverlayHeuristic(recording) || persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+            ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
         style = ytDataGetStyle(widgetCursor, DATA_ID_RECORDING, dlogValueIndex);
     }
     return style->activeColor;
@@ -1720,20 +1703,20 @@ uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
         if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
             if (hmi::g_selectedSubchannelIndex >= 0) {
-                if (psu::power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
-                    uint8_t channelColor = psu::channel_dispatcher::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
+                if (power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
+                    uint8_t channelColor = channel_dispatcher::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
                     if (channelColor) {
                         return color + channelColor - 1;
                     } else {
-                        return color + psu::power_channels::getPowerChannelIndex(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
+                        return color + power_channels::getPowerChannelIndex(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
                     }
                 }
             }
-            auto slotColor = psu::channel_dispatcher::getColor(hmi::g_selectedSlotIndex);
+            auto slotColor = channel_dispatcher::getColor(hmi::g_selectedSlotIndex);
             if (slotColor) {
                 return color + slotColor - 1;
             } else {
-                return color + psu::CH_NUM + hmi::g_selectedSlotIndex;
+                return color + eez::CH_NUM + hmi::g_selectedSlotIndex;
             }
         }
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR) {
@@ -1741,14 +1724,14 @@ uint16_t transformColorHook(uint16_t color) {
         if (color) {
             return COLOR_ID_CHANNEL1 + color - 1;
         } else {
-            return COLOR_ID_CHANNEL1 + psu::CH_NUM + hmi::g_selectedSlotIndex;
+            return COLOR_ID_CHANNEL1 + eez::CH_NUM + hmi::g_selectedSlotIndex;
         }
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR_TEXT) {
         uint8_t color = LabelsAndColorsPage::getSlotColor(hmi::g_selectedSlotIndex);
         if (color) {
             return COLOR_ID_CHANNEL1_TEXT + color - 1;
         } else {
-            return COLOR_ID_CHANNEL1_TEXT + psu::CH_NUM + hmi::g_selectedSlotIndex;
+            return COLOR_ID_CHANNEL1_TEXT + eez::CH_NUM + hmi::g_selectedSlotIndex;
         }
     } else if (color == COLOR_ID_PICK_COLOR) {
         return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::g_colorIndex;
@@ -1805,7 +1788,7 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
 }
 
 float getDefaultAnimationDurationHook() {
-    return psu::persist_conf::devConf.animationsDuration;
+    return persist_conf::devConf.animationsDuration;
 }
 
 void executeExternalActionHook(const WidgetCursor &widgetCursor, int16_t actionId, void *param) {
@@ -1871,8 +1854,6 @@ void onUncaughtScriptExceptionHook() {
 
 namespace eez {
 namespace gui {
-
-using namespace psu::gui;
 
 int getExtraLongTouchActionHook() {
     return ACTION_ID_NONE;

@@ -915,7 +915,7 @@ void playPowerUp(PlayPowerUpCondition condition) {
 		(condition == PLAY_POWER_UP_CONDITION_TEST_SUCCESSFUL && g_playPowerUpCondition == PLAY_POWER_UP_CONDITION_WELCOME_PAGE_IS_ACTIVE)
 	) {
 		g_playPowerUpCondition = PLAY_POWER_UP_CONDITION_NONE;
-    	if (psu::persist_conf::isSoundEnabled()) {
+    	if (persist_conf::isSoundEnabled()) {
 			playTune(POWER_UP_TUNE);
     	}
 	} else {
@@ -923,7 +923,7 @@ void playPowerUp(PlayPowerUpCondition condition) {
 	}
 #else
 	if (condition == PLAY_POWER_UP_CONDITION_TEST_SUCCESSFUL) {
-    	if (psu::persist_conf::isSoundEnabled()) {
+    	if (persist_conf::isSoundEnabled()) {
 			playTune(POWER_UP_TUNE);
     	}
 	}
@@ -931,25 +931,25 @@ void playPowerUp(PlayPowerUpCondition condition) {
 }
 
 void playPowerDown() {
-    if (psu::persist_conf::isSoundEnabled()) {
+    if (persist_conf::isSoundEnabled()) {
 		playTune(POWER_DOWN_TUNE);
     }
 }
 
 void playBeep(bool force) {
-    if (force || psu::persist_conf::isSoundEnabled()) {
+    if (force || persist_conf::isSoundEnabled()) {
 		playTune(BEEP_TUNE);
     }
 }
 
 void playClick() {
-    if (psu::persist_conf::isClickSoundEnabled()) {
+    if (persist_conf::isClickSoundEnabled()) {
 		playTune(CLICK_TUNE);
     }
 }
 
 void playShutter() {
-    if (psu::persist_conf::isSoundEnabled()) {
+    if (persist_conf::isSoundEnabled()) {
 		playTune(SHUTTER_TUNE);
     }
 }

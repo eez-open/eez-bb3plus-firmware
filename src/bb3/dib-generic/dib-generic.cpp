@@ -69,8 +69,6 @@ namespace eez {
 namespace gui {
 }
 
-using namespace psu;
-
 namespace dib_generic {
 
 int dibSyncCnt;
@@ -169,7 +167,7 @@ void GenericModule::boot() {
 
             DibChannel *channel = new DibChannel(channelType, slotIndex, i);
 
-            if (channelType == DIB_CHANNEL_TYPE_POWER && psu::CH_NUM < CH_MAX) {
+            if (channelType == DIB_CHANNEL_TYPE_POWER && eez::CH_NUM < CH_MAX) {
                 numPowerChannels++;
                 addPowerChannel(channel);
             }
@@ -516,7 +514,7 @@ static bool isSupportedFieldType(uint16_t valueType) {
 }
 
 // the field value as a profile property (text), by its type
-static bool writeFieldProperty(psu::profile::WriteContext &ctx, const char *name, uint16_t valueType, const uint8_t *raw) {
+static bool writeFieldProperty(profile::WriteContext &ctx, const char *name, uint16_t valueType, const uint8_t *raw) {
     Value value = rawToValue(valueType, UNIT_NONE, raw);
     switch (valueType) {
     case VALUE_TYPE_UINT32: return ctx.property(name, (unsigned int)value.getUInt32());
@@ -529,7 +527,7 @@ static bool writeFieldProperty(psu::profile::WriteContext &ctx, const char *name
 }
 
 // true if the property is the one being read (as ReadContext::property)
-static bool readFieldProperty(psu::profile::ReadContext &ctx, const char *name, uint16_t valueType, uint8_t *raw) {
+static bool readFieldProperty(profile::ReadContext &ctx, const char *name, uint16_t valueType, uint8_t *raw) {
     switch (valueType) {
     case VALUE_TYPE_UINT32: { unsigned int v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value((uint32_t)v, VALUE_TYPE_UINT32), raw); return true; }
     case VALUE_TYPE_INT64: { int64_t v; if (!ctx.property(name, v)) return false; valueToRaw(valueType, Value(v, VALUE_TYPE_INT64), raw); return true; }
@@ -782,7 +780,7 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
         }
     }
 
-    if (recallOptions & psu::profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
+    if (recallOptions & profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
         // after the restored fields: the custom fields are put in the frames
         // before the SCPI request (queueFields), the module applies them
         // first
@@ -797,7 +795,7 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
     }
 }
 
-bool GenericModule::writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer) {
+bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
     if (!Module::writeProfileProperties(ctx, buffer)) {
         return false;
     }
@@ -864,7 +862,7 @@ bool GenericModule::writeProfileProperties(psu::profile::WriteContext &ctx, cons
     return true;
 }
 
-bool GenericModule::readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer) {
+bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
     if (Module::readProfileProperties(ctx, buffer)) {
         return true;
     }

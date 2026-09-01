@@ -243,7 +243,7 @@ static bool getResourceType(const std::string &name, ResourceType &type) {
 void readCatalog(int slotIndex) {
 	std::vector<Resource> resources;
 
-	int numSubchannels = psu::channel_dispatcher::getNumSubchannels(slotIndex);
+	int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
 	for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
 		ScpiClient scpi(ChannelAddress(slotIndex, subchannelIndex));
 

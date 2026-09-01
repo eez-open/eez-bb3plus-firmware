@@ -49,9 +49,7 @@
 
 using namespace eez::function_generator;
 using namespace eez::gui;
-using namespace eez::psu;
-using namespace eez::psu::gui;
-using namespace eez::psu::profile;
+using namespace eez::profile;
 
 namespace eez {
 namespace function_generator {
@@ -666,23 +664,23 @@ eez::gui::SetPage *g_pFunctionGeneratorSelectChannelsPage = &g_functionGenerator
 // The options of the pages, the modules keep the resources (the persistent
 // fields of the module profile)
 
-void resetProfileParameters(psu::profile::Parameters &profileParams) {
+void resetProfileParameters(profile::Parameters &profileParams) {
 	profileParams.functionGeneratorParameters.options.isAmpl = 1;
 	profileParams.functionGeneratorParameters.options.isFreq = 1;
 	profileParams.functionGeneratorParameters.previewPeriod = PREVIEW_PERIOD_DEF;
 }
 
-void getProfileParameters(psu::profile::Parameters &profileParams) {
+void getProfileParameters(profile::Parameters &profileParams) {
 	profileParams.functionGeneratorParameters.options = g_options;
 	profileParams.functionGeneratorParameters.previewPeriod = g_previewPeriod;
 }
 
-void setProfileParameters(const psu::profile::Parameters &profileParams) {
+void setProfileParameters(const profile::Parameters &profileParams) {
 	g_options = profileParams.functionGeneratorParameters.options;
 	g_previewPeriod = profileParams.functionGeneratorParameters.previewPeriod;
 }
 
-bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams) {
+bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameters &profileParams) {
 	ctx.group("funcgen_options");
 	WRITE_PROPERTY("isFreq", profileParams.functionGeneratorParameters.options.isFreq);
 	WRITE_PROPERTY("isAmpl", profileParams.functionGeneratorParameters.options.isAmpl);
@@ -691,7 +689,7 @@ bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile:
 	return true;
 }
 
-bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Parameters &profileParams) {
+bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profileParams) {
 	if (ctx.matchGroup("funcgen_options")) {
 		READ_FLAG("isFreq", profileParams.functionGeneratorParameters.options.isFreq);
 		READ_FLAG("isAmpl", profileParams.functionGeneratorParameters.options.isAmpl);
@@ -825,7 +823,7 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
 
 			value = 1;
 		} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-			psu::gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
+			gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
 		} else if (operation == DATA_OPERATION_SET) {
 			g_functionGeneratorPage.setScrollPosition((uint32_t)value.getFloat());
 		}
@@ -1115,10 +1113,10 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
 		} else {
 			getDurationStepValues(resource, stepValues);
 		}
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode;
+		stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode;
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorFrequencyEncoderMode = (EncoderMode)value.getInt();
     } else if (operation == DATA_OPERATION_SET) {
 		if (g_options.isFreq) {
 			resource.frequency = value.getFloat();
@@ -1185,11 +1183,11 @@ void data_function_generator_phase_shift(DataOperationEnum operation, const Widg
 			getPhaseShiftStepValues(stepValues);
 		}
 
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode;
+		stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode;
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorPhaseShiftEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		if (g_options.isFreq) {
 			resource.phaseShift = value.getFloat();
@@ -1281,11 +1279,11 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 		pStepValues->encoderSettings.range = range;
 		pStepValues->encoderSettings.step = pStepValues->values[0];
 
-		pStepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode;
+		pStepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode;
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		float amplitude = roundPrec(value.getFloat(), stepValues.values[0]);
 		if (g_options.isAmpl || resource.waveform == WAVEFORM_DC) {
@@ -1379,11 +1377,11 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 		pStepValues->encoderSettings.range = range;
 		pStepValues->encoderSettings.step = pStepValues->values[0];
 
-		pStepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode;
+		pStepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode;
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorOffsetEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		float offset = roundPrec(value.getFloat(), stepValues.values[0]);
 		if (g_options.isAmpl) {
@@ -1453,11 +1451,11 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 			getPhaseShiftStepValues(stepValues);
 		}
 
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode;
+		stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode;
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorDutyCycleEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		if (g_options.isFreq) {
 			resource.dutyCycle = value.getFloat();
@@ -1634,11 +1632,11 @@ void data_function_generator_preview_period(DataOperationEnum operation, const W
 			getPhaseShiftStepValues(stepValues);
 		}
 
-		stepValues->encoderSettings.mode = eez::psu::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode;
+		stepValues->encoderSettings.mode = eez::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode;
 
 		value = 1;
 	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		eez::psu::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode = (EncoderMode)value.getInt();
+		eez::gui::edit_mode_step::g_functionGeneratorPreviewPeriodEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		g_previewPeriod = value.getFloat();
 		refreshScreen();

@@ -28,7 +28,6 @@ class File;
 
 //extern SdFat SD;
 
-namespace psu {
 namespace sd_card {
 
 extern TestResult g_testResult;
@@ -119,5 +118,4 @@ bool match(BufferedFileRead &file, float &result);
 bool match(BufferedFileRead &file, double &result);
 
 } // namespace sd_card
-} // namespace psu
 } // namespace eez

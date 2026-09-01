@@ -28,7 +28,6 @@
 #include <scpi/scpi.h>
 
 namespace eez {
-namespace psu {
 namespace rtc {
 
 TestResult g_testResult = TEST_FAILED;
@@ -161,5 +160,4 @@ bool writeDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8
 }
 
 } // namespace rtc
-} // namespace psu
 } // namespace eez

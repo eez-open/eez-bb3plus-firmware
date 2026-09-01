@@ -25,7 +25,6 @@ namespace eez {
 // forward declaration
 class File;
     
-namespace psu {
 
 // forward declaration
 namespace sd_card {
@@ -101,5 +100,4 @@ bool saveList(
 bool saveList(int iChannel, const char *filePath, int *err);
 
 }
-}
-} // namespace eez::psu::list
+} // namespace list

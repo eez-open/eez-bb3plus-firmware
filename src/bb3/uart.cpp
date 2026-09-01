@@ -35,8 +35,6 @@
 #include <bb3/scpi/psu.h>
 
 using namespace eez::scpi;
-using namespace eez::psu;
-using namespace eez::psu::scpi;
 
 namespace eez {
 namespace uart {
@@ -250,11 +248,11 @@ void tick() {
 
 void refresh() {
     if (g_initialized) {
-        if (psu::io_pins::g_ioPins[DIN1].function != psu::io_pins::FUNCTION_UART) {
+        if (io_pins::g_ioPins[DIN1].function != io_pins::FUNCTION_UART) {
             g_initialized = false;
         }
     } else {
-        if (psu::io_pins::g_ioPins[DIN1].function == psu::io_pins::FUNCTION_UART) {
+        if (io_pins::g_ioPins[DIN1].function == io_pins::FUNCTION_UART) {
             g_inputBuffer.reset();
             g_initialized = true;
         }

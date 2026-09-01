@@ -73,7 +73,6 @@ enum DlogResourceType {
     DLOG_RESOURCE_TYPE_DIN7,
 };
 
-namespace psu {
 namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -230,5 +229,4 @@ void appendLiveBookmark(uint32_t position, const char *bookmarkText, size_t book
 ////////////////////////////////////////////////////////////////////////////////
 
 } // namespace dlog_view
-} // namespace psu
 } // namespace eez

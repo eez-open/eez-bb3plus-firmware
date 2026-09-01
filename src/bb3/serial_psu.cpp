@@ -30,7 +30,6 @@ namespace eez {
 
 using namespace scpi;
     
-namespace psu {
 
 using namespace scpi;
 
@@ -144,5 +143,4 @@ void initScpi() {
 }
 
 } // namespace serial
-} // namespace psu
 } // namespace eez

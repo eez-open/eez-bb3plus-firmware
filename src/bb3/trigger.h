@@ -19,7 +19,6 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 namespace trigger {
 
 static const float DELAY_DEFAULT = 0;
@@ -65,5 +64,4 @@ void abortInPsuThread();
 void tick();
 
 }
-}
-} // namespace eez::psu::trigger
+} // namespace trigger

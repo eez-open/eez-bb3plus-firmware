@@ -24,7 +24,7 @@
 namespace eez {
 namespace scripting {
 
-extern eez::psu::profile::ScriptingParameters g_scriptingParameters;
+extern eez::profile::ScriptingParameters g_scriptingParameters;
 extern uint32_t g_scriptParametersVersion;
 
 } // scripting

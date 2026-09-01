@@ -19,7 +19,6 @@
 #pragma once
 
 namespace eez {
-namespace psu {
 namespace gui {
 
 extern const Rect g_workingAreaRect;
@@ -32,5 +31,4 @@ void animateFadeOutFadeIn();
 void animateFadeOutFadeIn(const Rect &rect);
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

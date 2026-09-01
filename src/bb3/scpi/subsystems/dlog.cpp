@@ -26,7 +26,6 @@
 #include <bb3/dlog_record.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 scpi_result_t scpi_cmd_abortDlog(scpi_t *context) {
@@ -895,5 +894,4 @@ scpi_result_t scpi_cmd_senseDlogTraceBookmark(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

@@ -31,7 +31,7 @@
 namespace eez {
 namespace scripting {
 
-eez::psu::profile::ScriptingParameters g_scriptingParameters = { "", 1 };
+eez::profile::ScriptingParameters g_scriptingParameters = { "", 1 };
 uint32_t g_scriptParametersVersion;
 
 void resetSettings() {
@@ -40,27 +40,27 @@ void resetSettings() {
 	g_scriptParametersVersion++;
 }
 
-void resetProfileParameters(psu::profile::Parameters &profileParams) {
+void resetProfileParameters(profile::Parameters &profileParams) {
     profileParams.scriptingParameters.autoStartScript[0] = 0;
     profileParams.scriptingParameters.options.autoStartConfirmation = 1;
 }
 
-void getProfileParameters(psu::profile::Parameters &profileParams) {
+void getProfileParameters(profile::Parameters &profileParams) {
     memcpy(&profileParams.scriptingParameters, &g_scriptingParameters, sizeof(profileParams.scriptingParameters));
 }
 
-void setProfileParameters(const psu::profile::Parameters &profileParams) {
+void setProfileParameters(const profile::Parameters &profileParams) {
     memcpy(&g_scriptingParameters, &profileParams.scriptingParameters, sizeof(g_scriptingParameters));
 }
 
-bool writeProfileProperties(psu::profile::WriteContext &ctx, const psu::profile::Parameters &profileParams) {
+bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameters &profileParams) {
 	ctx.group("scripting");
 	WRITE_PROPERTY("autoStartConfirmation", profileParams.scriptingParameters.options.autoStartConfirmation);
 	WRITE_PROPERTY("autoStartScript", profileParams.scriptingParameters.autoStartScript);
 	return true;
 }
 
-bool readProfileProperties(psu::profile::ReadContext &ctx, psu::profile::Parameters &profileParams) {
+bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profileParams) {
 	if (ctx.matchGroup("scripting")) {
 		READ_FLAG("autoStartConfirmation", profileParams.scriptingParameters.options.autoStartConfirmation);
 		READ_STRING_PROPERTY("autoStartScript", profileParams.scriptingParameters.autoStartScript, sizeof(profileParams.scriptingParameters.autoStartScript));

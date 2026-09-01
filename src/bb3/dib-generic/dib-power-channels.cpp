@@ -33,7 +33,6 @@
 #include "dib-scpi-client.h"
 
 namespace eez {
-namespace psu {
 
 int CH_NUM = 0;
 
@@ -46,29 +45,27 @@ using namespace dib_generic;
 static DibChannel *g_powerChannels[CH_MAX];
 
 } // namespace power_channels
-} // namespace psu
 
 namespace dib_generic {
 
 int addPowerChannel(DibChannel *powerChannel) {
-    if (psu::CH_NUM >= CH_MAX) {
+    if (eez::CH_NUM >= CH_MAX) {
         return -1;
     }
-    powerChannel->powerChannelIndex = psu::CH_NUM;
-    psu::power_channels::g_powerChannels[psu::CH_NUM] = powerChannel;
-    return psu::CH_NUM++;
+    powerChannel->powerChannelIndex = eez::CH_NUM;
+    power_channels::g_powerChannels[eez::CH_NUM] = powerChannel;
+    return eez::CH_NUM++;
 }
 
 DibChannel *getPowerChannel(int powerChannelIndex) {
-    if (powerChannelIndex < 0 || powerChannelIndex >= psu::CH_NUM) {
+    if (powerChannelIndex < 0 || powerChannelIndex >= eez::CH_NUM) {
         return nullptr;
     }
-    return psu::power_channels::g_powerChannels[powerChannelIndex];
+    return power_channels::g_powerChannels[powerChannelIndex];
 }
 
 } // namespace dib_generic
 
-namespace psu {
 namespace power_channels {
 
 static DibChannel *get(int powerChannelIndex) {
@@ -238,5 +235,4 @@ int setTriggerModes(int powerChannelIndex, TriggerMode mode) {
 }
 
 } // namespace power_channels
-} // namespace psu
 } // namespace eez

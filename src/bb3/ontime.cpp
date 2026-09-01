@@ -29,7 +29,6 @@
 #define MIN_TO_MS (60L * 1000L)
 
 namespace eez {
-namespace psu {
 namespace ontime {
 
 ontime::Counter g_mcuCounter(ontime::ON_TIME_COUNTER_MCU);
@@ -119,5 +118,4 @@ uint32_t Counter::getLastTime() {
 }
 
 } // namespace ontime
-} // namespace psu
 } // namespace eez

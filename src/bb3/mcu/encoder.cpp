@@ -146,7 +146,7 @@ static int getAcceleratedCounter(int increment) {
     const float MIN_VELOCITY = 1.0f;
     const float MAX_VELOCITY = g_range / 12.0f / g_step;
 
-    uint8_t speedOption = increment > 0 ? psu::persist_conf::devConf.encoderMovingSpeedUp : psu::persist_conf::devConf.encoderMovingSpeedDown;
+    uint8_t speedOption = increment > 0 ? persist_conf::devConf.encoderMovingSpeedUp : persist_conf::devConf.encoderMovingSpeedDown;
     float maxVelocity = remap(
         1.0f * speedOption, 
         1.0f * MIN_MOVING_SPEED, MAX_VELOCITY / (MAX_MOVING_SPEED - MIN_MOVING_SPEED + 1), 

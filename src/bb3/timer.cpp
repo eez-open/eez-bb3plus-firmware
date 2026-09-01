@@ -24,17 +24,16 @@
 #include <bb3/system.h>
 
 namespace eez {
-namespace psu {
 
-Interval::Interval(uint32_t interval) : m_interval(interval) {
+PeriodTimer::PeriodTimer(uint32_t interval) : m_interval(interval) {
     reset();
 }
 
-void Interval::reset() {
+void PeriodTimer::reset() {
     m_nextTick = millis() + m_interval;
 }
 
-bool Interval::test() {
+bool PeriodTimer::test() {
     uint32_t tick = millis();
     int32_t diff = tick - m_nextTick;
     if (diff > 0) {
@@ -63,5 +62,4 @@ bool Timer::isRunning(uint32_t tickCount) {
     return m_isRunning;
 }
 
-} // namespace psu
 } // namespace eez

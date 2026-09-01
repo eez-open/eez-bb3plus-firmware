@@ -48,8 +48,8 @@ void initMemory() {
     VRAM_SCREENSHOOT_JPEG_OUT_BUFFER = allocBuffer(VRAM_SCREENSHOOT_JPEG_OUT_BUFFER_SIZE);
 
     eez::uart::init();
-    eez::psu::dlog_view::init();
-    eez::psu::dlog_record::init();
+    eez::dlog_view::init();
+    eez::dlog_record::init();
 }
 
 } // bb3

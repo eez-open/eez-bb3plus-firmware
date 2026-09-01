@@ -25,7 +25,6 @@
 #include <bb3/scpi/sequencing.h>
 
 namespace eez {
-namespace psu {
 /// SCPI commands.
 namespace scpi {
 
@@ -89,5 +88,4 @@ private:
 int printError(scpi_t *context, int_fast16_t err, OutputBufferWriter &outputBufferWriter);
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

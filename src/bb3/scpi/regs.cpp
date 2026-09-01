@@ -25,8 +25,7 @@
 #include <bb3/ethernet_scpi.h>
 #endif
 
-using namespace eez::psu;
-using namespace eez::psu::scpi;
+using namespace eez::scpi;
 
 namespace eez {
 namespace scpi {

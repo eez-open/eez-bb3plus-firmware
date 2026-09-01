@@ -71,7 +71,7 @@
 
 #include <bb3/mqtt.h>
 
-using namespace eez::psu::ethernet;
+using namespace eez::ethernet;
 using namespace eez::scpi;
 
 #include <eez/gui/thread.h>
@@ -91,7 +91,7 @@ EEZ_MESSAGE_QUEUE_DECLARE(ethernet, {
 	uint8_t type;
 	struct {
 		int16_t eventId;
-		char text[psu::event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+		char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
 	} pushEvent;
 });
 
@@ -717,7 +717,7 @@ const char *getHostName() {
     }
 #endif
 
-    return psu::persist_conf::devConf.ethernetHostName;
+    return persist_conf::devConf.ethernetHostName;
 }
 
 void beginServer(uint16_t port) {

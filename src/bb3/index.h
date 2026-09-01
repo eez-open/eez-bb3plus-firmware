@@ -30,13 +30,11 @@
 
 namespace eez {
 
-namespace psu {
     namespace profile {
         class WriteContext;
         class ReadContext;
         struct List;
     }
-}
 
 namespace gui {
     class Page;
@@ -118,8 +116,8 @@ struct Module {
     virtual void resetProfileToDefaults(uint8_t *buffer);
     virtual void getProfileParameters(uint8_t *buffer);
     virtual void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions);
-    virtual bool writeProfileProperties(psu::profile::WriteContext &ctx, const uint8_t *buffer);
-    virtual bool readProfileProperties(psu::profile::ReadContext &ctx, uint8_t *buffer);
+    virtual bool writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer);
+    virtual bool readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer);
 
     virtual void resetConfiguration();
 

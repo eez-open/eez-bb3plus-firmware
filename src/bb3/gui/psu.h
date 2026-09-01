@@ -36,10 +36,7 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param);
 // slot of the module whose page the widget is on (the flow of the module
 // assets), otherwise the selected slot
 int getModuleSlotIndex(const WidgetCursor &widgetCursor);
-} // namespace gui
 
-namespace psu {
-namespace gui {
 
 // output on/off or trigger initiate/abort, see the implementation
 void channelToggleOutput(int powerChannelIndex);
@@ -282,9 +279,8 @@ inline void pushPage(int pageId, Page *page = nullptr) {
     g_psuAppContext.pushPage(pageId, page);
 }
 
-inline void popPage() {
-    g_psuAppContext.popPage();
-}
+// defined by the framework (eez/gui/gui.cpp)
+void popPage();
 
 inline void removePageFromStack(int pageId) {
     g_psuAppContext.removePageFromStack(pageId);
@@ -403,5 +399,4 @@ extern int g_displayTestColorIndex;
 bool isExternalPageOnStack();
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

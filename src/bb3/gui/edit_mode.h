@@ -21,7 +21,6 @@
 #include <eez/gui/keypad.h>
 
 namespace eez {
-namespace psu {
 
 namespace profile {
     struct Parameters;
@@ -111,5 +110,4 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profi
 } // namespace edit_mode_step
 
 } // namespace gui
-} // namespace psu
 } // namespace eez

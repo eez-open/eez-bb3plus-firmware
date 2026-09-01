@@ -25,10 +25,9 @@
 
 namespace eez {
 
-namespace psu {
 // Dispatches the channel operations to the module in the slot (see struct
 // Module in bb3/index.h). The power channels are run by the modules, see
-// psu::power_channels.
+// power_channels.
 namespace channel_dispatcher {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -105,9 +104,8 @@ int getNumSubchannels(int slotIndex);
 int getSubchannelIndexFromRelativeChannelIndex(int slotIndex, int relativeChannelIndex);
 const char *getPinoutFile(int slotIndex);
 
-bool writeProfileProperties(int slotIndex, psu::profile::WriteContext &ctx, const uint8_t *buffer);
-bool readProfileProperties(int slotIndex, psu::profile::ReadContext &ctx, uint8_t *buffer);
+bool writeProfileProperties(int slotIndex, profile::WriteContext &ctx, const uint8_t *buffer);
+bool readProfileProperties(int slotIndex, profile::ReadContext &ctx, uint8_t *buffer);
 
 } // namespace channel_dispatcher
-} // namespace psu
 } // namespace eez

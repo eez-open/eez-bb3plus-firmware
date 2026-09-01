@@ -35,7 +35,6 @@
 #include <bb3/dlog_record.h>
 
 namespace eez {
-namespace psu {
 namespace trigger {
 
 // The trigger subsystem (INITiate, TRIGger, ABORt, the delay and the
@@ -336,5 +335,4 @@ void tick() {
 }
 
 } // namespace trigger
-} // namespace psu
 } // namespace eez

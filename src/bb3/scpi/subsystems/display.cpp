@@ -40,7 +40,6 @@
 #include <bb3/gui/document.h>
 
 namespace eez {
-namespace psu {
 namespace scpi {
 
 scpi_result_t scpi_cmd_displayBrightness(scpi_t *context) {
@@ -139,12 +138,12 @@ scpi_result_t scpi_cmd_displayWindowText(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (len > psu::gui::PsuAppContext::MAX_TEXT_MESSAGE_LEN) {
+    if (len > gui::PsuAppContext::MAX_TEXT_MESSAGE_LEN) {
         SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
         return SCPI_RES_ERR;
     }
 
-    psu::gui::setTextMessage(text, (unsigned int)len);
+    gui::setTextMessage(text, (unsigned int)len);
 
     return SCPI_RES_OK;
 #else
@@ -155,7 +154,7 @@ scpi_result_t scpi_cmd_displayWindowText(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayWindowTextQ(scpi_t *context) {
 #if OPTION_DISPLAY
-    SCPI_ResultText(context, psu::gui::getTextMessage());
+    SCPI_ResultText(context, gui::getTextMessage());
     return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
@@ -165,7 +164,7 @@ scpi_result_t scpi_cmd_displayWindowTextQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayWindowTextClear(scpi_t *context) {
 #if OPTION_DISPLAY
-    psu::gui::clearTextMessage();
+    gui::clearTextMessage();
     return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
@@ -215,7 +214,7 @@ scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayWindowHome(scpi_t *context) {
 #if OPTION_DISPLAY
-    psu::gui::showMainPage();
+    gui::showMainPage();
     return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
@@ -232,9 +231,9 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
     }
 
     if (isFilePathSpecified) {
-        psu::dlog_view::g_showLatest = false;
+        dlog_view::g_showLatest = false;
         int err;
-        if (!psu::dlog_view::openFile(filePath, &err)) {
+        if (!dlog_view::openFile(filePath, &err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
@@ -248,7 +247,7 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
         }
     }
 
-    psu::gui::pushPage(PAGE_ID_DLOG_VIEW);
+    gui::pushPage(PAGE_ID_DLOG_VIEW);
     return SCPI_RES_OK;
 #else
     SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
@@ -345,7 +344,7 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
         memcpy(value, valueText, valueTextLen);
         value[valueTextLen] = 0;
 
-        const char *result = psu::gui::g_psuAppContext.textInput(label, min, max, value);
+        const char *result = gui::g_psuAppContext.textInput(label, min, max, value);
         if (result) {
             SCPI_ResultText(context, result);
         }
@@ -419,7 +418,7 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
  
-        float result = psu::gui::g_psuAppContext.numberInput(label, (Unit)unit, min, max, value);
+        float result = gui::g_psuAppContext.numberInput(label, (Unit)unit, min, max, value);
         if (!isNaN(result)) {
             SCPI_ResultFloat(context, result);
         }        
@@ -447,7 +446,7 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (psu::gui::g_psuAppContext.integerInput(label, min, max, value)) {
+        if (gui::g_psuAppContext.integerInput(label, min, max, value)) {
             SCPI_ResultInt32(context, value);
         }
     } else {
@@ -456,7 +455,7 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        using namespace eez::psu::gui;
+        using namespace eez::gui;
 
         static const int MAX_MENU_ITEM_TEXT_LENGTH = 20;
         static char menuItemTexts[MAX_MENU_ITEMS][MAX_MENU_ITEM_TEXT_LENGTH + 1];
@@ -486,7 +485,7 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
 
         menuItems[i] = nullptr;
 
-        int result = psu::gui::g_psuAppContext.menuInput(label, (MenuType)menuType, menuItems);
+        int result = gui::g_psuAppContext.menuInput(label, (MenuType)menuType, menuItems);
         SCPI_ResultInt(context, result + 1);
     }
 
@@ -544,7 +543,7 @@ scpi_result_t scpi_cmd_displayWindowSelectQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    int result = psu::gui::g_psuAppContext.select(options, defaultSelection);
+    int result = gui::g_psuAppContext.select(options, defaultSelection);
     SCPI_ResultInt(context, result);
 
     return SCPI_RES_OK;
@@ -562,7 +561,7 @@ scpi_result_t scpi_cmd_displayWindowDialogOpen(scpi_t *context) {
     }
 
     int err;
-    if (!eez::loadScriptExternalAssets(filePath, &err) || !psu::gui::g_psuAppContext.dialogOpen(&err)) {
+    if (!eez::loadScriptExternalAssets(filePath, &err) || !gui::g_psuAppContext.dialogOpen(&err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -592,8 +591,8 @@ scpi_result_t scpi_cmd_displayWindowDialogActionQ(scpi_t *context) {
     }
 
     const char *selectedActionName;
-    int result = psu::gui::g_psuAppContext.dialogAction(timeoutMs, selectedActionName);
-    if (result == psu::gui::DIALOG_ACTION_RESULT_SELECTED_ACTION) {
+    int result = gui::g_psuAppContext.dialogAction(timeoutMs, selectedActionName);
+    if (result == gui::DIALOG_ACTION_RESULT_SELECTED_ACTION) {
         SCPI_ResultText(context, selectedActionName);
     } else {
         SCPI_ResultBool(context, result);
@@ -629,7 +628,6 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
     dataItemName[valueTextLen] = 0;
 
 	using namespace eez::gui;
-	using namespace eez::psu::gui;
 	
 	WidgetCursor widgetCursor;
 	widgetCursor.appContext = &g_psuAppContext;
@@ -672,7 +670,7 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
         }
 
         Value dataValue = eez::gui::MakeValue(value, (Unit)unit);
-        psu::gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataValue);
+        gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataValue);
     } else if (type == VALUE_TYPE_INT32) {
         int32_t value;
         if (!SCPI_ParamInt(context, &value, true)) {
@@ -680,7 +678,7 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
         }
 
         Value dataValue(value);
-        psu::gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataValue);
+        gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataValue);
     } else if (type == VALUE_TYPE_STRING) {
         const char *valueText;
         size_t valueTextLen;
@@ -695,7 +693,7 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
         memcpy(dataItemValue, valueText, valueTextLen);
         dataItemValue[valueTextLen] = 0;
 
-        psu::gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataItemValue);
+        gui::g_psuAppContext.dialogSetDataItemValue(dataId, dataItemValue);
     }
 
     return SCPI_RES_OK;
@@ -707,7 +705,7 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayWindowDialogClose(scpi_t *context) {
 #if OPTION_DISPLAY
-    psu::gui::g_psuAppContext.dialogClose();
+    gui::g_psuAppContext.dialogClose();
 
     return SCPI_RES_OK;
 #else
@@ -731,7 +729,7 @@ scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
     memcpy(message, valueText, valueTextLen);
     message[valueTextLen] = 0;
     
-    psu::gui::g_psuAppContext.errorMessage(message);
+    gui::g_psuAppContext.errorMessage(message);
 
     return SCPI_RES_OK;
 #else
@@ -741,5 +739,4 @@ scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
 }
 
 } // namespace scpi
-} // namespace psu
 } // namespace eez

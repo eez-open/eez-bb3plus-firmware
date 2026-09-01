@@ -21,7 +21,6 @@
 #include <bb3/temp_sensor.h>
 
 namespace eez {
-namespace psu {
 
 /// Temperature measurement and protection.
 namespace temperature {
@@ -69,5 +68,4 @@ private:
 extern TempSensorTemperature sensors[temp_sensor::NUM_TEMP_SENSORS];
 
 }
-}
-} // namespace eez::psu::temperature
+} // namespace temperature
