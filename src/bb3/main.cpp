@@ -39,9 +39,9 @@ extern "C" void eez_boot(void) {
 
 #include <bb3/mcu/encoder.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/serial_psu.h>
-#include <bb3/psu/sd_card.h>
+#include <bb3/psu.h>
+#include <bb3/serial_psu.h>
+#include <bb3/sd_card.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -133,8 +133,8 @@ void consoleInputTask(void *) {
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/serial_psu.h>
+#include <bb3/psu.h>
+#include <bb3/serial_psu.h>
 
 void eez_serial_put(int ch) {
     Serial.put(ch);

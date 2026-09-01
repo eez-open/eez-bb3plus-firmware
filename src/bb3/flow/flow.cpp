@@ -25,7 +25,7 @@
 
 #include <bb3/assets.h>
 #include <bb3/hmi.h>
-#include <bb3/psu/gui/psu.h>
+#include <bb3/gui/psu.h>
 
 namespace eez {
 

@@ -26,14 +26,14 @@
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/persist_conf.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/datetime.h>
-#include <bb3/psu/event_queue.h>
-#include <bb3/psu/io_pins.h>
-#include <bb3/psu/trigger.h>
+#include <bb3/psu.h>
+#include <bb3/profile.h>
+#include <bb3/persist_conf.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/datetime.h>
+#include <bb3/event_queue.h>
+#include <bb3/io_pins.h>
+#include <bb3/trigger.h>
 #include <bb3/function_generator.h>
 
 #include <bb3/scpi/scpi.h>

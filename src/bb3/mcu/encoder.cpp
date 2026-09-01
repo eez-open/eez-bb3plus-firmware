@@ -32,9 +32,9 @@
 
 #include <eez/platform/simulator/events.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/persist_conf.h>
+#include <bb3/psu.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/persist_conf.h>
 
 namespace eez {
 namespace mcu {

@@ -23,7 +23,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/tasks.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/scpi/psu.h>
 #include <bb3/scpi/sequencing.h>
 
 namespace eez {

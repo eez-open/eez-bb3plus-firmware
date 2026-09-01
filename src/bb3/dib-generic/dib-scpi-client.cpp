@@ -31,7 +31,7 @@
 
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu/power_channels.h>
+#include <bb3/power_channels.h>
 
 #include "dib-generic.h"
 #include "dib-scpi-client.h"

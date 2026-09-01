@@ -31,9 +31,9 @@
 #include <bb3/function_generator.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/datetime.h>
-#include <bb3/psu/event_queue.h>
+#include <bb3/psu.h>
+#include <bb3/datetime.h>
+#include <bb3/event_queue.h>
 #include <bb3/scpi/regs.h>
 
 #include "dib-generic.h"

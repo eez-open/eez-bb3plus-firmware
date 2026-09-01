@@ -21,7 +21,7 @@
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 
-#include <bb3/psu/gui/psu.h>
+#include <bb3/gui/psu.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
@@ -29,8 +29,8 @@
 #include <bb3/scripting/scpi_context.h>
 #include <bb3/scripting/thread.h>
 
-#include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/psu.h>
+#include <bb3/gui/keypad.h>
+#include <bb3/gui/psu.h>
 
 #include <eez/flow/flow.h>
 

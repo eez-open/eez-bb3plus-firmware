@@ -28,7 +28,7 @@ struct GenericModule;
 struct Metadata;
 
 // Gets the samples of a field stream for the data logging
-// (psu/dlog_record.cpp), called in the PSU thread.
+// (dlog_record.cpp), called in the PSU thread.
 struct FieldStreamSink {
     // count samples from the sequence number seq (from 0 at the stream
     // start), period is the stream period as produced by the module

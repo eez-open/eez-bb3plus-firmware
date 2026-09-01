@@ -20,7 +20,7 @@
 namespace eez {
 namespace dib_generic {
 
-// The modules in the BB3+ trigger (psu/trigger.cpp), see "Trigger" in
+// The modules in the BB3+ trigger (trigger.cpp), see "Trigger" in
 // bb3p-dib-module.h. The functions send the module SCPI commands, so they
 // can't be called from the PSU thread (see runJob).
 

@@ -42,25 +42,25 @@
 #include <bb3/usb.h>
 #include <bb3/scpi/sequencing.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/datetime.h>
-#include <bb3/psu/dlog_record.h>
-#include <bb3/psu/dlog_view.h>
+#include <bb3/psu.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/datetime.h>
+#include <bb3/dlog_record.h>
+#include <bb3/dlog_view.h>
 #if OPTION_ETHERNET
-#include <bb3/psu/ethernet_scpi.h>
+#include <bb3/ethernet_scpi.h>
 #endif
-#include <bb3/psu/event_queue.h>
-#include <bb3/psu/list_program.h>
-#include <bb3/psu/ontime.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/sd_card.h>
-#include <bb3/psu/serial_psu.h>
+#include <bb3/event_queue.h>
+#include <bb3/list_program.h>
+#include <bb3/ontime.h>
+#include <bb3/profile.h>
+#include <bb3/sd_card.h>
+#include <bb3/serial_psu.h>
 #include <bb3/function_generator.h>
 
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/file_manager.h>
-#include <bb3/psu/gui/page_user_profiles.h>
+#include <bb3/gui/psu.h>
+#include <bb3/gui/file_manager.h>
+#include <bb3/gui/page_user_profiles.h>
 
 
 #include <bb3/mcu/battery.h>

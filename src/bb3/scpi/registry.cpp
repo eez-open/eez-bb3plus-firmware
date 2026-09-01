@@ -26,7 +26,7 @@
 #include <bb3p-dib-module.h>
 
 #include <bb3/index.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/scpi/psu.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
 

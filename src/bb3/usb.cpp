@@ -26,11 +26,11 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
-#include <bb3/psu/serial_psu.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
+#include <bb3/serial_psu.h>
 
-#include <bb3/psu/gui/psu.h>
+#include <bb3/gui/psu.h>
 
 int g_usbMode = USB_MODE_DISABLED;
 int g_otgMode = USB_MODE_DISABLED;

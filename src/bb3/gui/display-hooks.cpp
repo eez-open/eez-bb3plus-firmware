@@ -22,8 +22,8 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
 
 namespace eez {
 namespace gui {

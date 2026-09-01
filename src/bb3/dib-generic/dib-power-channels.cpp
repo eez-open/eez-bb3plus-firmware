@@ -25,8 +25,8 @@
 #include <scpi/scpi.h>
 
 #include <bb3/tasks.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/power_channels.h>
+#include <bb3/psu.h>
+#include <bb3/power_channels.h>
 
 #include "dib-generic.h"
 #include "dib-channel.h"

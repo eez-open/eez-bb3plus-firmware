@@ -26,7 +26,7 @@
 
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu/event_queue.h>
+#include <bb3/event_queue.h>
 #include <bb3/scpi/registry.h>
 
 #include <bb3p-dib-module.h>

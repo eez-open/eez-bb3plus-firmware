@@ -20,10 +20,10 @@
 
 #include <stdio.h>
 
-#include <bb3/psu/psu.h>
+#include <bb3/psu.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/file_manager.h>
+#include <bb3/gui/psu.h>
+#include <bb3/gui/file_manager.h>
 
 #include <bb3/scripting/auto_start.h>
 #include <bb3/scripting/flow.h>

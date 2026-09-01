@@ -20,7 +20,7 @@
 
 #include <stdio.h>
 
-#include <bb3/psu/gui/psu.h>
+#include <bb3/gui/psu.h>
 #include <bb3/debug_log.h>
 
 #include <bb3/mcu/encoder.h>

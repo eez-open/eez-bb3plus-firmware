@@ -21,9 +21,9 @@
 #include <bb3/file_type.h>
 #include <eez/core/util.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/list_program.h>
+#include <bb3/psu.h>
+#include <bb3/profile.h>
+#include <bb3/list_program.h>
 
 namespace eez {
 

@@ -29,10 +29,10 @@
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/io_pins.h>
-#include <bb3/psu/dlog_record.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/psu.h>
+#include <bb3/io_pins.h>
+#include <bb3/dlog_record.h>
+#include <bb3/scpi/psu.h>
 
 using namespace eez::scpi;
 using namespace eez::psu;

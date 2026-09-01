@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include <bb3/persist_conf_file.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
 #include <bb3/sysmcu.h>
 #include <eez/fs/fs.h>
 

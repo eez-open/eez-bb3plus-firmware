@@ -18,11 +18,11 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/scpi/psu.h>
-#include <bb3/psu/serial_psu.h>
+#include <bb3/psu.h>
+#include <bb3/scpi/psu.h>
+#include <bb3/serial_psu.h>
 #if OPTION_ETHERNET
-#include <bb3/psu/ethernet_scpi.h>
+#include <bb3/ethernet_scpi.h>
 #endif
 
 using namespace eez::psu;

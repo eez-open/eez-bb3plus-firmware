@@ -20,9 +20,9 @@
 
 #include <bb3/hmi.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/gui/psu.h>
+#include <bb3/psu.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/gui/psu.h>
 
 using namespace eez::psu;
 using namespace eez::psu::gui;

@@ -36,8 +36,8 @@
 #include <eez/core/os.h>
 
 #include <bb3/memory.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
 
 #define NOTE_B0 31.0f
 #define NOTE_C1 33.0f

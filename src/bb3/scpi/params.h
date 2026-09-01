@@ -1,0 +1,66 @@
+/*
+ * EEZ Modular Firmware
+ * Copyright (C) 2015-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
+#pragma once
+
+#include <bb3/psu.h>
+
+namespace eez {
+namespace psu {
+namespace scpi {
+
+extern scpi_choice_def_t temp_sensor_choice[];
+extern scpi_choice_def_t internal_external_choice[];
+extern scpi_choice_def_t unitChoice[];
+
+void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t mandatory = FALSE, scpi_bool_t skip_channel_check = FALSE);
+void param_channels(scpi_t *context, scpi_parameter_t *parameter, ChannelList &channelList, scpi_bool_t skip_channel_check = FALSE);
+
+bool getChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, scpi_bool_t mandatory = FALSE);
+
+bool absoluteChannelIndexToChannelAddress(int absoluteChannelIndex, ChannelAddress &channelAddress);
+
+ChannelAddress *getSelectedChannel(scpi_t *context);
+
+bool getSelectedPowerChannel(scpi_t *context, ChannelAddress &channelAddress);
+bool getPowerChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, scpi_bool_t mandatory = FALSE, scpi_bool_t skip_channel_check = FALSE);
+bool getPowerChannelFromCommandNumber(scpi_t *context, ChannelAddress &channelAddress);
+bool checkPowerChannel(scpi_t *context, int powerChannelIndex);
+
+bool param_temp_sensor(scpi_t *context, int32_t &sensor);
+
+bool get_temperature_param(scpi_t *context, float &value, float min, float max, float def);
+bool get_duration_param(scpi_t *context, float &value, float min, float max, float def);
+
+bool get_temperature_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
+bool get_duration_from_param(scpi_t *context, const scpi_number_t &param, float &value, float min, float max, float def);
+
+
+
+scpi_result_t result_float(scpi_t *context, float value, Unit unit);
+bool get_profile_location_param(scpi_t *context, int &location, bool all_locations = false);
+
+void outputOnTime(scpi_t* context, uint32_t time);
+bool checkPassword(scpi_t *context, const char *againstPassword);
+
+// returns current directory if parameter is not specified
+bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParameterSpecified = nullptr);
+
+}
+}
+} // namespace eez::psu::scpi

@@ -24,7 +24,7 @@
 
 #include <bb3/system.h>
 #include <bb3/firmware.h>
-#include <bb3/psu/conf_advanced.h>
+#include <bb3/conf_advanced.h>
 
 namespace eez {
 

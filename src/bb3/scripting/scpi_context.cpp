@@ -20,10 +20,10 @@
 
 #include <eez/core/sound.h>
 
-#include <bb3/psu/psu.h>
+#include <bb3/psu.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu/datetime.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/datetime.h>
+#include <bb3/scpi/psu.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/thread.h>

@@ -33,15 +33,15 @@
 #include <eez/core/util.h>
 #include <bb3/system.h>
 #include <eez/gui/gui.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/power_channels.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/trigger.h>
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/edit_mode.h>
+#include <bb3/psu.h>
+#include <bb3/power_channels.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/profile.h>
+#include <bb3/trigger.h>
+#include <bb3/gui/psu.h>
+#include <bb3/gui/edit_mode.h>
 
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/scpi/psu.h>
 
 #include <bb3/gui/document.h>
 

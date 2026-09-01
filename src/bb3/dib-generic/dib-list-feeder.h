@@ -28,7 +28,7 @@ namespace eez {
 namespace dib_generic {
 
 /// Feeds the steps of the lists of a power channel (kept on BB3+,
-/// psu/list_program.h) to the module while the trigger runs, see "Lists" in
+/// list_program.h) to the module while the trigger runs, see "Lists" in
 /// bb3p-dib-module.h: LIST:BUFFer:DEFine and the first steps at INITiate,
 /// then LIST:BUFFer:STATe? and :DATA with the steps the module has room for.
 /// If all the steps of one pass through the lists fit in the module buffer,

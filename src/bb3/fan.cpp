@@ -22,17 +22,17 @@
 
 #include <bb3/fan.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/power_channels.h>
-#include <bb3/psu/scpi/psu.h>
-#include <bb3/psu/temperature.h>
-#include <bb3/psu/persist_conf.h>
+#include <bb3/psu.h>
+#include <bb3/power_channels.h>
+#include <bb3/scpi/psu.h>
+#include <bb3/temperature.h>
+#include <bb3/persist_conf.h>
 
 #include <bb3/system.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/page_sys_settings.h>
+#include <bb3/psu.h>
+#include <bb3/gui/psu.h>
+#include <bb3/gui/page_sys_settings.h>
 
 #include <bb3/gui/document.h>
 

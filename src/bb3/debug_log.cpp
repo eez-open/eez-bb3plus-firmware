@@ -32,9 +32,9 @@
 #include <eez/fs/fs.h>
 
 #include <bb3/debug_log.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
-#include <bb3/psu/sd_card.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
+#include <bb3/sd_card.h>
 
 namespace eez {
 namespace debug_log {

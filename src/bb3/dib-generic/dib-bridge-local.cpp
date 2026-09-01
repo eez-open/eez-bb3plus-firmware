@@ -25,7 +25,7 @@
 
 #include <eez/flow/flow.h>
 
-#include <bb3/psu/gui/data.h>
+#include <bb3/gui/data.h>
 
 #include <bb3p-dib-module.h>
 

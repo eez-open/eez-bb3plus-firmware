@@ -32,29 +32,29 @@
 #include <bb3/hmi.h>
 #include <bb3/usb.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/event_queue.h>
-#include <bb3/psu/persist_conf.h>
-#include <bb3/psu/trigger.h>
-#include <bb3/psu/dlog_record.h>
-#include <bb3/psu/dlog_view.h>
-#include <bb3/psu/ntp.h>
+#include <bb3/psu.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/event_queue.h>
+#include <bb3/persist_conf.h>
+#include <bb3/trigger.h>
+#include <bb3/dlog_record.h>
+#include <bb3/dlog_view.h>
+#include <bb3/ntp.h>
 
-#include <bb3/psu/gui/psu.h>
-#include <bb3/psu/gui/animations.h>
-#include <bb3/psu/gui/edit_mode.h>
-#include <bb3/psu/gui/keypad.h>
-#include <bb3/psu/gui/page_sys_settings.h>
-#include <bb3/psu/gui/page_user_profiles.h>
-#include <bb3/psu/gui/password.h>
-#include <bb3/psu/gui/file_manager.h>
-#include <bb3/psu/list_program.h>
+#include <bb3/gui/psu.h>
+#include <bb3/gui/animations.h>
+#include <bb3/gui/edit_mode.h>
+#include <bb3/gui/keypad.h>
+#include <bb3/gui/page_sys_settings.h>
+#include <bb3/gui/page_user_profiles.h>
+#include <bb3/gui/password.h>
+#include <bb3/gui/file_manager.h>
+#include <bb3/list_program.h>
 #include <bb3/dib-generic/dib-generic.h>
 
 #include <eez/gui/touch_calibration.h>
 
-#include <bb3/psu/sd_card.h>
+#include <bb3/sd_card.h>
 
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>

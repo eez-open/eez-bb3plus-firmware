@@ -25,8 +25,8 @@
 #include <scpi/scpi.h>
 
 #include <bb3/system.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/list_program.h>
+#include <bb3/psu.h>
+#include <bb3/list_program.h>
 
 #include "dib-generic.h"
 #include "dib-list-feeder.h"

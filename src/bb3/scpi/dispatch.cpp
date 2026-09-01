@@ -35,11 +35,11 @@
 #include <bb3/index.h>
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/persist_conf.h>
-#include <bb3/psu/power_channels.h>
-#include <bb3/psu/scpi/psu.h>
-#include <bb3/psu/scpi/params.h>
+#include <bb3/psu.h>
+#include <bb3/persist_conf.h>
+#include <bb3/power_channels.h>
+#include <bb3/scpi/psu.h>
+#include <bb3/scpi/params.h>
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/scpi/registry.h>

@@ -24,9 +24,9 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/power_channels.h>
-#include <bb3/psu/profile.h>
+#include <bb3/psu.h>
+#include <bb3/power_channels.h>
+#include <bb3/profile.h>
 
 // The function generator. The modules generate the waveforms and own the
 // trigger modes and the waveform parameters, BB3+ is a SCPI client of them:

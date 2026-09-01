@@ -31,9 +31,9 @@
 #include <eez/flow/debugger.h>
 #include <eez/flow/hooks.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/datetime.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/psu.h>
+#include <bb3/datetime.h>
+#include <bb3/scpi/psu.h>
 
 using namespace eez::gui;
 

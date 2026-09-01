@@ -21,7 +21,7 @@
 
 #include <bb3p-dib-module.h>
 
-#include <bb3/psu/power_channels.h>
+#include <bb3/power_channels.h>
 
 #include "dib-generic.h"
 #include "dib-scpi-client.h"

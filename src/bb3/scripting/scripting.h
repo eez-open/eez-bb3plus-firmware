@@ -21,8 +21,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/profile.h>
+#include <bb3/psu.h>
+#include <bb3/profile.h>
 
 #include <eez/gui/gui.h>
 

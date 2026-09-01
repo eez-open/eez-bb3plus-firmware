@@ -29,16 +29,16 @@
 #include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/system.h>
 
-#include <bb3/psu/psu.h>
-#include <bb3/psu/trigger.h>
-#include <bb3/psu/ethernet_scpi.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/event_queue.h>
-#include <bb3/psu/profile.h>
-#include <bb3/psu/temperature.h>
-#include <bb3/psu/ontime.h>
-#include <bb3/psu/trigger.h>
-#include <bb3/psu/gui/psu.h>
+#include <bb3/psu.h>
+#include <bb3/trigger.h>
+#include <bb3/ethernet_scpi.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/event_queue.h>
+#include <bb3/profile.h>
+#include <bb3/temperature.h>
+#include <bb3/ontime.h>
+#include <bb3/trigger.h>
+#include <bb3/gui/psu.h>
 
 #include <bb3/mcu/battery.h>
 

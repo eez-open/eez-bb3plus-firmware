@@ -26,8 +26,8 @@
 
 #include <bb3/keyboard.h>
 #include <bb3/mouse.h>
-#include <bb3/psu/psu.h>
-#include <bb3/psu/gui/psu.h>
+#include <bb3/psu.h>
+#include <bb3/gui/psu.h>
 
 #include <bb3/gui/document.h>
 

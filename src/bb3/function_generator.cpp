@@ -29,8 +29,8 @@
 #include <bb3/function_generator.h>
 
 #include <bb3/index.h>
-#include <bb3/psu/channel_dispatcher.h>
-#include <bb3/psu/scpi/psu.h>
+#include <bb3/channel_dispatcher.h>
+#include <bb3/scpi/psu.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
 

@@ -25,7 +25,7 @@
 #include <bb3p-dib-module.h>
 
 #include <bb3/index.h>
-#include <bb3/psu/power_channels.h>
+#include <bb3/power_channels.h>
 
 #include "dib-metadata.h"
 
