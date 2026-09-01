@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -30,7 +30,7 @@
 
 #include <bb3/index.h>
 #include <bb3/channel_dispatcher.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
 

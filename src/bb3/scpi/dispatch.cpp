@@ -35,10 +35,10 @@
 #include <bb3/index.h>
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 #include <bb3/power_channels.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/scpi/params.h>
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/dib-generic/dib-scpi-client.h>
@@ -326,11 +326,11 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
     }
 
     case BB3P_SCPI_ADDRESSING_SELECTED: {
-        auto psuContext = (scpi::scpi_psu_t *)context->user_context;
-        if (psuContext->selectedChannels.numChannels == 0) {
+        auto userContext = (scpi::scpi_user_context_t *)context->user_context;
+        if (userContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
         }
-        const ChannelAddress &channelAddress = psuContext->selectedChannels.channels[0];
+        const ChannelAddress &channelAddress = userContext->selectedChannels.channels[0];
         targets.push_back(Target{ channelAddress.slotIndex, channelAddress.subchannelIndex, {}, false });
         return RESOLVE_OK;
     }
@@ -342,11 +342,11 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             targets.push_back(Target{ firstProvider.module->slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
             return RESOLVE_OK;
         }
-        auto psuContext = (scpi::scpi_psu_t *)context->user_context;
-        if (psuContext->selectedChannels.numChannels == 0) {
+        auto userContext = (scpi::scpi_user_context_t *)context->user_context;
+        if (userContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
         }
-        targets.push_back(Target{ psuContext->selectedChannels.channels[0].slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
+        targets.push_back(Target{ userContext->selectedChannels.channels[0].slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
         return RESOLVE_OK;
     }
     }
@@ -840,9 +840,9 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // PSU thread exchanges the frames with the modules, it can't wait for
+    // High priority thread exchanges the frames with the modules, it can't wait for
     // the response
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }

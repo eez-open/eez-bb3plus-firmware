@@ -18,9 +18,9 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
-#include <bb3/scpi/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
+#include <bb3/serial_scpi.h>
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #endif
@@ -47,7 +47,7 @@ void scpi_reg_set(scpi_reg_name_t name, scpi_reg_val_t val) {
  * @param context
  * @param name - register name
  */
-static void psu_reg_update(scpi_t *context, scpi_psu_reg_name_t name) {
+static void user_reg_update(scpi_t *context, scpi_user_reg_name_t name) {
     reg_set(context, name, reg_get(context, name));
 }
 
@@ -58,8 +58,8 @@ static void psu_reg_update(scpi_t *context, scpi_psu_reg_name_t name) {
  * @param mask name of mask register (enable register)
  * @param bits bits to clear or set in STB
  */
-static void psu_reg_update_ieee488_reg(scpi_t *context, scpi_reg_val_t val,
-                                       scpi_psu_reg_name_t mask, scpi_reg_name_t ieee488RegName,
+static void user_reg_update_ieee488_reg(scpi_t *context, scpi_reg_val_t val,
+                                       scpi_user_reg_name_t mask, scpi_reg_name_t ieee488RegName,
                                        scpi_reg_val_t bits) {
     if (val & reg_get(context, mask)) {
         SCPI_RegSetBits(context, ieee488RegName, bits);
@@ -69,134 +69,134 @@ static void psu_reg_update_ieee488_reg(scpi_t *context, scpi_reg_val_t val,
 }
 
 /**
- * Set PSU register bits
+ * Set user register bits
  * @param name - register name
  * @param bits bit mask
  */
-void psu_reg_set_bits(scpi_t *context, scpi_psu_reg_name_t name, scpi_reg_val_t bits) {
+void user_reg_set_bits(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_val_t bits) {
     reg_set(context, name, reg_get(context, name) | bits);
 }
 
 /**
- * Clear PSU register bits
+ * Clear user register bits
  * @param name - register name
  * @param bits bit mask
  */
-void psu_reg_clear_bits(scpi_t *context, scpi_psu_reg_name_t name, scpi_reg_val_t bits) {
+void user_reg_clear_bits(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_val_t bits) {
     reg_set(context, name, reg_get(context, name) & ~bits);
 }
 
 /**
- * Update PSU register according to value and its mask register
+ * Update user register according to value and its mask register
  * @param context
  * @param val value of register
  * @param mask name of mask register (enable register)
  * @param bits bits to clear or set in STB
  */
-static void psu_reg_update_psu_reg(scpi_t *context, scpi_reg_val_t val, scpi_psu_reg_name_t mask,
-                                   scpi_psu_reg_name_t psuRegName, scpi_reg_val_t bits) {
+static void user_reg_update_user_reg(scpi_t *context, scpi_reg_val_t val, scpi_user_reg_name_t mask,
+                                   scpi_user_reg_name_t userRegName, scpi_reg_val_t bits) {
     if (val & reg_get(context, mask)) {
-        psu_reg_set_bits(context, psuRegName, bits);
+        user_reg_set_bits(context, userRegName, bits);
     } else {
-        psu_reg_clear_bits(context, psuRegName, bits);
+        user_reg_clear_bits(context, userRegName, bits);
     }
-    psu_reg_update(context, psuRegName);
+    user_reg_update(context, userRegName);
 }
 
 /**
- * Update PSU register according to value
+ * Update user register according to value
  * @param context
  * @param val value of register
  * @param mask name of mask register (enable register)
  * @param bits bits to clear or set in STB
  */
-static void psu_reg_update_psu_reg(scpi_t *context, scpi_reg_val_t val,
-                                   scpi_psu_reg_name_t psuRegName, scpi_reg_val_t bits) {
+static void user_reg_update_user_reg(scpi_t *context, scpi_reg_val_t val,
+                                   scpi_user_reg_name_t userRegName, scpi_reg_val_t bits) {
     if (val) {
-        psu_reg_set_bits(context, psuRegName, bits);
+        user_reg_set_bits(context, userRegName, bits);
     } else {
-        psu_reg_clear_bits(context, psuRegName, bits);
+        user_reg_clear_bits(context, userRegName, bits);
     }
-    psu_reg_update(context, psuRegName);
+    user_reg_update(context, userRegName);
 }
 
 /**
- * Get PSU specific register value
+ * Get user register value
  * @param name - register name
  * @return register value
  */
-scpi_reg_val_t reg_get(scpi_t *context, scpi_psu_reg_name_t name) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
-    if ((name < SCPI_PSU_REG_COUNT) && (psu_context->registers != NULL)) {
-        return psu_context->registers[name];
+scpi_reg_val_t reg_get(scpi_t *context, scpi_user_reg_name_t name) {
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    if ((name < SCPI_USER_REG_COUNT) && (userContext->registers != NULL)) {
+        return userContext->registers[name];
     } else {
         return 0;
     }
 }
 
 /**
- * Set PSU specific register value
+ * Set user register value
  * @param name - register name
  * @param val - new value
  */
-void reg_set(scpi_t *context, scpi_psu_reg_name_t name, scpi_reg_val_t val) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
-    if ((name >= SCPI_PSU_REG_COUNT) || (psu_context->registers == NULL)) {
+void reg_set(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_val_t val) {
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    if ((name >= SCPI_USER_REG_COUNT) || (userContext->registers == NULL)) {
         return;
     }
 
     /* set register value */
-    psu_context->registers[name] = val;
+    userContext->registers[name] = val;
 
     switch (name) {
-    case SCPI_PSU_REG_QUES_INST_COND:
-        psu_reg_update_psu_reg(context, val, SCPI_PSU_REG_QUES_COND, QUES_ISUM);
+    case SCPI_USER_REG_QUES_INST_COND:
+        user_reg_update_user_reg(context, val, SCPI_USER_REG_QUES_COND, QUES_ISUM);
         break;
-    case SCPI_PSU_REG_QUES_INST_EVENT:
-        psu_reg_update_ieee488_reg(context, val, SCPI_PSU_REG_QUES_INST_ENABLE, SCPI_REG_QUES,
+    case SCPI_USER_REG_QUES_INST_EVENT:
+        user_reg_update_ieee488_reg(context, val, SCPI_USER_REG_QUES_INST_ENABLE, SCPI_REG_QUES,
                                    QUES_ISUM);
         break;
-    case SCPI_PSU_REG_QUES_INST_ENABLE:
-        psu_reg_update(context, SCPI_PSU_REG_QUES_INST_EVENT);
+    case SCPI_USER_REG_QUES_INST_ENABLE:
+        user_reg_update(context, SCPI_USER_REG_QUES_INST_EVENT);
         break;
 
-    case SCPI_PSU_REG_OPER_INST_COND:
-        psu_reg_update_psu_reg(context, val, SCPI_PSU_REG_OPER_COND, OPER_ISUM);
+    case SCPI_USER_REG_OPER_INST_COND:
+        user_reg_update_user_reg(context, val, SCPI_USER_REG_OPER_COND, OPER_ISUM);
         break;
-    case SCPI_PSU_REG_OPER_INST_EVENT:
-        psu_reg_update_ieee488_reg(context, val, SCPI_PSU_REG_OPER_INST_ENABLE, SCPI_REG_OPER,
+    case SCPI_USER_REG_OPER_INST_EVENT:
+        user_reg_update_ieee488_reg(context, val, SCPI_USER_REG_OPER_INST_ENABLE, SCPI_REG_OPER,
                                    OPER_ISUM);
         break;
-    case SCPI_PSU_REG_OPER_INST_ENABLE:
-        psu_reg_update(context, SCPI_PSU_REG_OPER_INST_EVENT);
+    case SCPI_USER_REG_OPER_INST_ENABLE:
+        user_reg_update(context, SCPI_USER_REG_OPER_INST_EVENT);
         break;
 
     default:
     	break;
     }
 
-    if (name >= SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1 && name < SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1;
-        psu_reg_update_psu_reg(context, val, SCPI_PSU_REG_QUES_INST_COND, QUES_ISUM_N(instrumentIndex));
-    } else if (name >= SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 && name < SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1;
-        psu_reg_update_psu_reg(context, val, (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + instrumentIndex), SCPI_PSU_REG_QUES_INST_EVENT, QUES_ISUM_N(instrumentIndex));
-    } else if (name >= SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 && name < SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_QUES_INST_ISUM_ENABLE1;
-        psu_reg_update(context, (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 + instrumentIndex));
-    } else if (name >= SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1 && name < SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1;
-        psu_reg_update_psu_reg(context, val, SCPI_PSU_REG_OPER_INST_COND, OPER_ISUM_N(instrumentIndex));
-    } else if (name >= SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 && name < SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1;
-        psu_reg_update_psu_reg(context, val, (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + instrumentIndex), SCPI_PSU_REG_OPER_INST_EVENT, OPER_ISUM_N(instrumentIndex));
-    } else if (name >= SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 && name < SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1 + NUM_REG_INSTRUMENTS) {
-        int instrumentIndex = name - SCPI_PSU_CH_REG_OPER_INST_ISUM_ENABLE1;
-        psu_reg_update(context, (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 + instrumentIndex));
+    if (name >= SCPI_USER_CH_REG_QUES_INST_ISUM_COND1 && name < SCPI_USER_CH_REG_QUES_INST_ISUM_COND1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_QUES_INST_ISUM_COND1;
+        user_reg_update_user_reg(context, val, SCPI_USER_REG_QUES_INST_COND, QUES_ISUM_N(instrumentIndex));
+    } else if (name >= SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1 && name < SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1;
+        user_reg_update_user_reg(context, val, (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1 + instrumentIndex), SCPI_USER_REG_QUES_INST_EVENT, QUES_ISUM_N(instrumentIndex));
+    } else if (name >= SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1 && name < SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1;
+        user_reg_update(context, (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1 + instrumentIndex));
+    } else if (name >= SCPI_USER_CH_REG_OPER_INST_ISUM_COND1 && name < SCPI_USER_CH_REG_OPER_INST_ISUM_COND1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_OPER_INST_ISUM_COND1;
+        user_reg_update_user_reg(context, val, SCPI_USER_REG_OPER_INST_COND, OPER_ISUM_N(instrumentIndex));
+    } else if (name >= SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1 && name < SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1;
+        user_reg_update_user_reg(context, val, (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 + instrumentIndex), SCPI_USER_REG_OPER_INST_EVENT, OPER_ISUM_N(instrumentIndex));
+    } else if (name >= SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 && name < SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 + NUM_REG_INSTRUMENTS) {
+        int instrumentIndex = name - SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1;
+        user_reg_update(context, (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1 + instrumentIndex));
     }
 }
 
-void reg_set(scpi_psu_reg_name_t name, scpi_reg_val_t val) {
+void reg_set(scpi_user_reg_name_t name, scpi_reg_val_t val) {
     if (serial::g_testResult == TEST_OK) {
         reg_set(&serial::g_scpiContext, name, val);
     }
@@ -219,10 +219,10 @@ void reg_set_esr_bits(int bit_mask) {
 }
 
 void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
-    scpi_reg_val_t val = reg_get(context, SCPI_PSU_REG_QUES_COND);
+    scpi_reg_val_t val = reg_get(context, SCPI_USER_REG_QUES_COND);
     if (on) {
         if (!(val & bit_mask)) {
-            reg_set(context, SCPI_PSU_REG_QUES_COND, val | bit_mask);
+            reg_set(context, SCPI_USER_REG_QUES_COND, val | bit_mask);
 
             // set event on raising condition
             val = SCPI_RegGet(context, SCPI_REG_QUES);
@@ -230,7 +230,7 @@ void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
         }
     } else {
         if (val & bit_mask) {
-            reg_set(context, SCPI_PSU_REG_QUES_COND, val & ~bit_mask);
+            reg_set(context, SCPI_USER_REG_QUES_COND, val & ~bit_mask);
         }
     }
 }
@@ -251,14 +251,14 @@ void reg_set_ques_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on)
         return;
     }
 
-    scpi_psu_reg_name_t reg_name = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_COND1 + iChannel);
+    scpi_user_reg_name_t reg_name = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_COND1 + iChannel);
     scpi_reg_val_t val = reg_get(context, reg_name);
     if (on) {
         if (!(val & bit_mask)) {
             reg_set(context, reg_name, val | bit_mask);
 
             // set event on raising condition
-            reg_name = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_QUES_INST_ISUM_EVENT1 + iChannel);
+            reg_name = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1 + iChannel);
             val = reg_get(context, reg_name);
             reg_set(context, reg_name, val | bit_mask);
         }
@@ -281,10 +281,10 @@ void reg_set_ques_isum_bit(int iChannel, int bit_mask, bool on) {
 }
 
 void reg_set_oper_bit(scpi_t *context, int bit_mask, bool on) {
-    scpi_reg_val_t val = reg_get(context, SCPI_PSU_REG_OPER_COND);
+    scpi_reg_val_t val = reg_get(context, SCPI_USER_REG_OPER_COND);
     if (on) {
         if (!(val & bit_mask)) {
-            reg_set(context, SCPI_PSU_REG_OPER_COND, val | bit_mask);
+            reg_set(context, SCPI_USER_REG_OPER_COND, val | bit_mask);
 
             // set event on raising condition
             val = SCPI_RegGet(context, SCPI_REG_OPER);
@@ -292,7 +292,7 @@ void reg_set_oper_bit(scpi_t *context, int bit_mask, bool on) {
         }
     } else {
         if (val & bit_mask) {
-            reg_set(context, SCPI_PSU_REG_OPER_COND, val & ~bit_mask);
+            reg_set(context, SCPI_USER_REG_OPER_COND, val & ~bit_mask);
         }
     }
 }
@@ -314,14 +314,14 @@ void reg_set_oper_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on)
         return;
     }
 
-    scpi_psu_reg_name_t reg_name = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_COND1 + iChannel);
+    scpi_user_reg_name_t reg_name = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_COND1 + iChannel);
     scpi_reg_val_t val = reg_get(context, reg_name);
     if (on) {
         if (!(val & bit_mask)) {
             reg_set(context, reg_name, val | bit_mask);
 
             // set event on raising condition
-            reg_name = (scpi_psu_reg_name_t)(SCPI_PSU_CH_REG_OPER_INST_ISUM_EVENT1 + iChannel);
+            reg_name = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1 + iChannel);
             val = reg_get(context, reg_name);
             reg_set(context, reg_name, val | bit_mask);
         }

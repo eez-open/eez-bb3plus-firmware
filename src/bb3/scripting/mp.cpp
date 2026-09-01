@@ -20,7 +20,7 @@
 
 #include <stdio.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/debug_log.h>
 
 #include <eez/fs/fs.h>
@@ -31,6 +31,7 @@
 #include <bb3/scripting/internal.h>
 #include <bb3/scripting/scpi_context.h>
 #include <bb3/scripting/thread.h>
+#include <bb3/scpi/scpi.h>
 
 #ifdef _MSC_VER
 #pragma warning( push )
@@ -134,7 +135,7 @@ bool loadMpScript(int *err) {
 		if (err) {
 			*err = SCPI_ERROR_FILE_NOT_FOUND;
 		} else {
-			generateError(SCPI_ERROR_FILE_NOT_FOUND);
+			scpi::generateError(SCPI_ERROR_FILE_NOT_FOUND);
 		}
 		goto ErrorNoClose;
 	}
@@ -146,7 +147,7 @@ bool loadMpScript(int *err) {
 		if (err) {
 			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
 		} else {
-			generateError(SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
+			scpi::generateError(SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
 		}
 		goto Error;
 	}
@@ -159,7 +160,7 @@ bool loadMpScript(int *err) {
 		if (err) {
 			*err = SCPI_ERROR_MASS_STORAGE_ERROR;
 		} else {
-			generateError(SCPI_ERROR_MASS_STORAGE_ERROR);
+			scpi::generateError(SCPI_ERROR_MASS_STORAGE_ERROR);
 		}
 
 		goto Error;
@@ -172,7 +173,7 @@ bool loadMpScript(int *err) {
 		if (err) {
 			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
 		} else {
-			generateError(SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
+			scpi::generateError(SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
 		}
 
 		goto ErrorNoClose;

@@ -20,7 +20,7 @@
 
 #include <bb3/mcu/battery.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <scpi/scpi.h>
 

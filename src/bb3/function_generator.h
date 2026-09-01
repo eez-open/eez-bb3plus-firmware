@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -24,7 +24,7 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/power_channels.h>
 #include <bb3/profile.h>
 
@@ -112,7 +112,7 @@ bool getSelectedResource(int index, Resource &resource);
 uint32_t getStateVersion();
 
 // Changes in the module, the resource is read again after them. They wait for
-// the module, so not from the PSU thread. They return 0 or the SCPI error.
+// the module, so not from the high priority thread. They return 0 or the SCPI error.
 
 // to (or out of) the function generator: trigger mode FUNCgen or FIXed
 int setSelected(const Resource &resource, bool selected);

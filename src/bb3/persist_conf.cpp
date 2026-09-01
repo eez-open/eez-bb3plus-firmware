@@ -18,7 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#include <eez/conf-internal.h>
 
 #include <assert.h>
 #include <ctype.h> 
@@ -28,15 +27,14 @@
 #include <bb3/system.h>
 #include <bb3/usb.h>
 #include <bb3/tasks.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/mcu/encoder.h>
 #include <bb3/dlog_record.h>
 #include <bb3/event_queue.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/ntp.h>
 #if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
 #endif
 #if OPTION_DISPLAY
 #include <eez/gui/gui.h>

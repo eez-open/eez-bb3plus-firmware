@@ -18,10 +18,10 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <bb3/channel_dispatcher.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/temp_sensor.h>
 #include <bb3/ontime.h>
 
@@ -65,9 +65,9 @@ scpi_choice_def_t internal_external_choice[] = {
 
 // returns selected channel if number of selected channels is 1
 ChannelAddress *getSelectedChannel(scpi_t *context) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
-    if (psu_context->selectedChannels.numChannels == 1) {
-        return &psu_context->selectedChannels.channels[0];
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    if (userContext->selectedChannels.numChannels == 1) {
+        return &userContext->selectedChannels.channels[0];
     }
     return nullptr;
 }
@@ -509,7 +509,7 @@ void cleanupPath(char *filePath) {
 }
 
 bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParameterSpecified) {
-    scpi_psu_t *psuContext = (scpi_psu_t *)context->user_context;
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
     const char *filePathParam;
     size_t filePathParamLen;
@@ -526,13 +526,13 @@ bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParame
             filePath[filePathParamLen] = 0;
         } else {
             // no, combine with current directory to get absolute path
-            size_t currentDirectoryLen = strlen(psuContext->currentDirectory);
+            size_t currentDirectoryLen = strlen(userContext->currentDirectory);
             size_t filePathLen = currentDirectoryLen + 1 + filePathParamLen;
             if (filePathLen > MAX_PATH_LENGTH) {
                 SCPI_ErrorPush(context, SCPI_ERROR_FILE_NAME_ERROR);
                 return false;
             }
-            memcpy(filePath, psuContext->currentDirectory, currentDirectoryLen);
+            memcpy(filePath, userContext->currentDirectory, currentDirectoryLen);
             filePath[currentDirectoryLen] = '/';
             memcpy(filePath + currentDirectoryLen + 1, filePathParam, filePathParamLen);
             filePath[filePathLen] = 0;
@@ -544,7 +544,7 @@ bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParame
         if (SCPI_ParamErrorOccurred(context)) {
             return false;
         }
-        stringCopy(filePath, sizeof(filePath), psuContext->currentDirectory);
+        stringCopy(filePath, sizeof(filePath), userContext->currentDirectory);
         if (isParameterSpecified) {
             *isParameterSpecified = false;
         }

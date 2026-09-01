@@ -36,7 +36,7 @@
 #include <eez/core/os.h>
 
 #include <bb3/memory.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 
 #define NOTE_B0 31.0f
@@ -896,7 +896,7 @@ static void playTune(int iTune) {
 		g_playNextTuneIndex = iTune;
     	if (
 			isLowPriorityThread() ||
-			isPsuThread() ||
+			isHighPriorityThread() ||
 			g_playNextTuneIndex == POWER_UP_TUNE ||
 			(g_playNextTuneIndex == BEEP_TUNE && !g_isBooted)
 		) {

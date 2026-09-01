@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <eez/conf-internal.h>
 

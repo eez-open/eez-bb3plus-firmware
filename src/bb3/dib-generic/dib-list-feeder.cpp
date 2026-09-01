@@ -25,7 +25,7 @@
 #include <scpi/scpi.h>
 
 #include <bb3/system.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/list_program.h>
 
 #include "dib-generic.h"

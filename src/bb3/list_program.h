@@ -60,7 +60,7 @@ bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
 bool areListLengthsEquivalent(int iChannel);
 
 // the steps against the limits of the channel, from the module (not from the
-// PSU thread)
+// high priority thread)
 int checkLimits(int iChannel);
 
 bool loadList(

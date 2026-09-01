@@ -21,12 +21,12 @@
 #include <float.h>
 #include <assert.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>

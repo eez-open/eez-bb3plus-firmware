@@ -21,7 +21,8 @@
 #include <stdio.h>
 #include <time.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/datetime.h>
 #include <bb3/rtc.h>
 
@@ -66,7 +67,7 @@ bool test() {
 #endif
 
     if (g_testResult == TEST_FAILED) {
-        generateError(SCPI_ERROR_RTC_TEST_FAILED);
+        scpi::generateError(SCPI_ERROR_RTC_TEST_FAILED);
     }
 
     return g_testResult != TEST_FAILED;

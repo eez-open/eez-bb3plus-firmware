@@ -20,7 +20,7 @@
 
 #include <bb3/memory.h>
 #include <bb3/uart.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/dlog_view.h>
 #include <bb3/dlog_record.h>
 

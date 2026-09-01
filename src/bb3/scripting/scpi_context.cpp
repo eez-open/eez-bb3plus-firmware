@@ -20,10 +20,10 @@
 
 #include <eez/core/sound.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/datetime.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/thread.h>
@@ -79,8 +79,8 @@ scpi_result_t SCPI_Reset(scpi_t *context) {
     return eez::reset() ? SCPI_RES_OK : SCPI_RES_ERR;
 }
 
-static scpi_reg_val_t g_scpiPsuRegs[SCPI_PSU_REG_COUNT];
-static scpi_psu_t g_scpiPsuContext = { g_scpiPsuRegs };
+static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
+static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
 
 static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
@@ -96,7 +96,7 @@ static const char *g_commandOrQueryText;
 ////////////////////////////////////////////////////////////////////////////////
 
 void initScpiContext() {
-	eez::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "script");
+	eez::scpi::init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "script");
 }
 
 void executeScpi(const char *commandOrQueryText, bool executeInLowPriorityThread) {

@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -27,13 +27,13 @@
 #include <bb3/system.h>
 #include <bb3/hmi.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog_view.h>
 #include <bb3/dlog_record.h>
-#include <bb3/scpi/psu.h>
-#include <bb3/serial_psu.h>
-#include <bb3/gui/psu.h>
+#include <bb3/scpi/scpi.h>
+#include <bb3/serial_scpi.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #if OPTION_ETHERNET
@@ -1366,7 +1366,7 @@ void animateRightDrawerOpen() {
 
 	g_animRects[i++] = { BUFFER_NEW, g_rightDrawerClosed, g_rightDrawerOpened, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-	animateRects(&g_psuAppContext, BUFFER_OLD, i);
+	animateRects(&g_deviceAppContext, BUFFER_OLD, i);
 	g_animationState.easingRects = remapOutCubic;
 	g_animationState.easingOpacity = remapCubic;
 }
@@ -1399,7 +1399,7 @@ void animateRightDrawerClose() {
 	}
 	g_animRects[i++] = { BUFFER_OLD, g_rightDrawerOpened, g_rightDrawerClosed, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-	animateRects(&g_psuAppContext, BUFFER_NEW, i);
+	animateRects(&g_deviceAppContext, BUFFER_NEW, i);
 	g_animationState.easingRects = remapCubic;
 	g_animationState.easingOpacity = remapOutCubic;
 }

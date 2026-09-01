@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -39,7 +39,6 @@
 
 #include <bb3/scpi/regs.h>
 
-#include <bb3/psu.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/devices.h>
 #include <bb3/event_queue.h>
@@ -47,10 +46,9 @@
 #include <bb3/trigger.h>
 #include <bb3/dlog_view.h>
 #include <bb3/dlog_record.h>
-#include <bb3/dlog_view.h>
 #include <bb3/sd_card.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
@@ -103,7 +101,7 @@ static bool isTripCleared(const Value &message);
 namespace eez {
 namespace gui {
 
-PsuAppContext g_psuAppContext;
+DeviceAppContext g_deviceAppContext;
 
 // power channel of the last output toggle (for the error messages)
 static int g_toggleOutputChannelIndex;
@@ -145,14 +143,14 @@ const uint8_t g_ytGraphStylesSize = sizeof(g_ytGraphStyles) / sizeof(uint16_t);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-PsuAppContext::PsuAppContext() {
+DeviceAppContext::DeviceAppContext() {
     app_context_id = APP_CONTEXT_ID_DEVICE;
 
     m_pushProgressPage = false;
     m_popProgressPage = false;
 }
 
-void PsuAppContext::stateManagment() {
+void DeviceAppContext::stateManagment() {
     AppContext::stateManagment();
 
     if (getActivePageId() == PAGE_ID_WELCOME) {
@@ -394,7 +392,7 @@ void PsuAppContext::stateManagment() {
     }
 }
 
-int PsuAppContext::getMainPageId() {
+int DeviceAppContext::getMainPageId() {
     return PAGE_ID_MAIN;
 }
 
@@ -416,7 +414,7 @@ bool isSysSettingsSubPage(int pageId) {
 		pageId == PAGE_ID_SYS_SETTINGS_SCRIPTING;
 }
 
-void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
+void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
 
     g_focusEditValue = Value();
@@ -520,30 +518,30 @@ void PsuAppContext::onPageChanged(int previousPageId, int activePageId, bool act
     }
 }
 
-void PsuAppContext::onBeforePushPage(int pageId) {
+void DeviceAppContext::onBeforePushPage(int pageId) {
     // main menu is not kept on the stack when another page is opened from it
     if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
         popPage();
     }
 }
 
-void PsuAppContext::onBeforeShowPage(int pageId) {
+void DeviceAppContext::onBeforeShowPage(int pageId) {
     // main menu is not kept on the stack when another page is opened from it
     if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
         popPage();
     }
 }
 
-bool PsuAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
+bool DeviceAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
     return (widgetCursor.cursor == -1 || widgetCursor == g_focusCursor) && widgetCursor.widget->data == g_focusDataId && action != ACTION_ID_EDIT_NO_FOCUS && isEncoderEnabledInActivePage();
 }
 
-bool PsuAppContext::isAutoRepeatAction(int action) {
+bool DeviceAppContext::isAutoRepeatAction(int action) {
     return action == ACTION_ID_KEYPAD_BACK;
 }
 
-void PsuAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) {
+void DeviceAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) {
     if (isFrontPanelLocked()) {
         errorMessage("Front panel is locked!");
         return;
@@ -564,11 +562,11 @@ void PsuAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEve
     AppContext::onPageTouch(foundWidget, touchEvent);
 }
 
-bool PsuAppContext::testExecuteActionOnTouchDown(int action) {
+bool DeviceAppContext::testExecuteActionOnTouchDown(int action) {
     return /*action == ACTION_ID_CHANNEL_TOGGLE_OUTPUT || */isAutoRepeatAction(action);
 }
 
-bool PsuAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
+bool DeviceAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
     if (g_focusCursor == widgetCursor && g_focusDataId == id && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
         return true;
     }
@@ -576,12 +574,12 @@ bool PsuAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
     return AppContext::isBlinking(widgetCursor, id);
 }
 
-bool PsuAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
+bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
     // same rule as for the scroll bars (ACTION_ID_SCROLL)
     return !isFrontPanelLocked();
 }
 
-bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
+bool DeviceAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
     if (action) {
         if (isFrontPanelLocked()) {
@@ -613,14 +611,14 @@ bool PsuAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
     return AppContext::isWidgetActionEnabled(widgetCursor);
 }
 
-void PsuAppContext::doShowProgressPage() {
+void DeviceAppContext::doShowProgressPage() {
     set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_progressMessage));
     m_dialogCancelCallback = m_progressAbortCallback;
     pushPage(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
     m_pushProgressPage = false;
 }
 
-void PsuAppContext::showProgressPage(const char *message, void (*abortCallback)()) {
+void DeviceAppContext::showProgressPage(const char *message, void (*abortCallback)()) {
     m_progressMessage = message;
     m_progressWithoutAbort = false;
     m_progressAbortCallback = abortCallback;
@@ -632,7 +630,7 @@ void PsuAppContext::showProgressPage(const char *message, void (*abortCallback)(
     }
 }
 
-void PsuAppContext::showProgressPageWithoutAbort(const char *message) {
+void DeviceAppContext::showProgressPageWithoutAbort(const char *message) {
     m_progressMessage = message;
     m_progressWithoutAbort = true;
     m_pushProgressPage = true;
@@ -643,7 +641,7 @@ void PsuAppContext::showProgressPageWithoutAbort(const char *message) {
     }
 }
 
-bool PsuAppContext::updateProgressPage(size_t processedSoFar, size_t totalSize) {
+bool DeviceAppContext::updateProgressPage(size_t processedSoFar, size_t totalSize) {
     if (totalSize > 0) {
         g_progress = Value((int)round((processedSoFar * 1.0f / totalSize) * 100.0f), VALUE_TYPE_PERCENTAGE);
     } else {
@@ -657,12 +655,12 @@ bool PsuAppContext::updateProgressPage(size_t processedSoFar, size_t totalSize) 
     return isPageOnStack(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
 }
 
-void PsuAppContext::doHideProgressPage() {
+void DeviceAppContext::doHideProgressPage() {
     removePageFromStack(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
     m_popProgressPage = false;
 }
 
-void PsuAppContext::hideProgressPage() {
+void DeviceAppContext::hideProgressPage() {
     if (m_pushProgressPage) {
         m_pushProgressPage = false;
     } else {
@@ -674,14 +672,14 @@ void PsuAppContext::hideProgressPage() {
     }
 }
 
-void PsuAppContext::showAsyncOperationInProgress(const char *message, void (*checkStatus)()) {
+void DeviceAppContext::showAsyncOperationInProgress(const char *message, void (*checkStatus)()) {
     m_asyncOperationInProgressParams.message = message;
     m_asyncOperationInProgressParams.checkStatus = checkStatus;
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_ASYNC_OPERATION_IN_PROGRESS);
 }
 
-void PsuAppContext::doShowAsyncOperationInProgress() {
+void DeviceAppContext::doShowAsyncOperationInProgress() {
     set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_asyncOperationInProgressParams.message));
 
     if (getActivePageId() != PAGE_ID_ASYNC_OPERATION_IN_PROGRESS) {
@@ -690,55 +688,55 @@ void PsuAppContext::doShowAsyncOperationInProgress() {
     }
 }
 
-void PsuAppContext::hideAsyncOperationInProgress() {
+void DeviceAppContext::hideAsyncOperationInProgress() {
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_HIDE_ASYNC_OPERATION_IN_PROGRESS);
 }
 
-void PsuAppContext::doHideAsyncOperationInProgress() {
+void DeviceAppContext::doHideAsyncOperationInProgress() {
     removePageFromStack(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS);
 }
 
-uint32_t PsuAppContext::getAsyncInProgressStartTime() {
+uint32_t DeviceAppContext::getAsyncInProgressStartTime() {
     return m_asyncOperationInProgressParams.startTime;
 }
 
-void PsuAppContext::setTextMessage(const char *message, unsigned int len) {
+void DeviceAppContext::setTextMessage(const char *message, unsigned int len) {
     stringCopy(m_textMessage, MIN(len + 1, sizeof(m_textMessage)), message);
 	DebugLog(debug_log::LEVEL_BASIC, "gui", "Display text changed: %s", m_textMessage);
     m_showTextMessage = true;
 }
 
-void PsuAppContext::clearTextMessage() {
+void DeviceAppContext::clearTextMessage() {
     m_clearTextMessage =  true;
 }
 
-const char *PsuAppContext::getTextMessage() {
+const char *DeviceAppContext::getTextMessage() {
     return m_textMessage;
 }
 
-uint8_t PsuAppContext::getTextMessageVersion() {
+uint8_t DeviceAppContext::getTextMessageVersion() {
     return m_textMessageVersion;
 }
 
-void PsuAppContext::showUncaughtScriptExceptionMessage() {
+void DeviceAppContext::showUncaughtScriptExceptionMessage() {
     m_showUncaughtScriptExceptionMessage = true;
 }
 
 void TextInputParams::onSet(char *value) {
-    g_psuAppContext.m_textInputParams.m_input = value;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_textInputParams.m_input = value;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
 void TextInputParams::onCancel() {
-    g_psuAppContext.m_textInputParams.m_input = nullptr;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_textInputParams.m_input = nullptr;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
-const char *PsuAppContext::textInput(const char *label, size_t minChars, size_t maxChars, const char *value) {
+const char *DeviceAppContext::textInput(const char *label, size_t minChars, size_t maxChars, const char *value) {
     m_inputLabel = label[0] ? label : nullptr;
     m_textInputParams.m_minChars = minChars;
     m_textInputParams.m_maxChars = maxChars;
@@ -755,25 +753,25 @@ const char *PsuAppContext::textInput(const char *label, size_t minChars, size_t 
     return m_textInputParams.m_input;
 }
 
-void PsuAppContext::doShowTextInput() {
+void DeviceAppContext::doShowTextInput() {
     startTextKeypad(m_inputLabel, m_textInputParams.m_input, (int)m_textInputParams.m_minChars, (int)m_textInputParams.m_maxChars, false, m_textInputParams.onSet, m_textInputParams.onCancel);
 }
 
 void NumberInputParams::onSet(float value) {
-    g_psuAppContext.m_numberInputParams.m_input = value;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_numberInputParams.m_input = value;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
 void NumberInputParams::onCancel() {
-    g_psuAppContext.m_numberInputParams.m_input = NAN;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_numberInputParams.m_input = NAN;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
-float PsuAppContext::numberInput(const char *label, Unit unit, float min, float max, float value) {
+float DeviceAppContext::numberInput(const char *label, Unit unit, float min, float max, float value) {
     m_inputLabel = label[0] ? label : nullptr;
 
     m_numberInputParams.m_options = NumericKeypadOptions();
@@ -798,26 +796,26 @@ float PsuAppContext::numberInput(const char *label, Unit unit, float min, float 
     return m_numberInputParams.m_input;
 }
 
-void PsuAppContext::doShowNumberInput() {
+void DeviceAppContext::doShowNumberInput() {
     startNumericKeypad(this, m_inputLabel, Value(m_numberInputParams.m_input, m_numberInputParams.m_options.editValueUnit), m_numberInputParams.m_options, m_numberInputParams.onSet, nullptr, m_numberInputParams.onCancel);
 }
 
 void IntegerInputParams::onSet(float value) {
-    g_psuAppContext.m_integerInputParams.m_input = (int32_t)value;
-    g_psuAppContext.m_integerInputParams.canceled = false;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_integerInputParams.m_input = (int32_t)value;
+    g_deviceAppContext.m_integerInputParams.canceled = false;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
 void IntegerInputParams::onCancel() {
-    g_psuAppContext.m_integerInputParams.canceled = true;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_integerInputParams.canceled = true;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
-bool PsuAppContext::integerInput(const char *label, int32_t min, int32_t max, int32_t &value) {
+bool DeviceAppContext::integerInput(const char *label, int32_t min, int32_t max, int32_t &value) {
     m_inputLabel = label[0] ? label : nullptr;
 
     m_numberInputParams.m_options = NumericKeypadOptions();
@@ -847,11 +845,11 @@ bool PsuAppContext::integerInput(const char *label, int32_t min, int32_t max, in
     return false;
 }
 
-void PsuAppContext::doShowIntegerInput() {
+void DeviceAppContext::doShowIntegerInput() {
     startNumericKeypad(this, m_inputLabel, Value((float)m_integerInputParams.m_input, UNIT_UNKNOWN), m_integerInputParams.m_options, m_integerInputParams.onSet, nullptr, m_integerInputParams.onCancel);
 }
 
-bool PsuAppContext::dialogOpen(int *err) {
+bool DeviceAppContext::dialogOpen(int *err) {
     if (isGuiThread()) {
         if (!isExternalPageOnStack()) {
             dialogResetDataItemValues();
@@ -874,7 +872,7 @@ bool PsuAppContext::dialogOpen(int *err) {
     return true;
 }
 
-DialogActionResult PsuAppContext::dialogAction(uint32_t timeoutMs, const char *&selectedActionName) {
+DialogActionResult DeviceAppContext::dialogAction(uint32_t timeoutMs, const char *&selectedActionName) {
     if (timeoutMs != 0) {
         timeoutMs = millis() + timeoutMs;
         if (timeoutMs == 0) {
@@ -899,14 +897,14 @@ DialogActionResult PsuAppContext::dialogAction(uint32_t timeoutMs, const char *&
     return isExternalPageOnStack() ? DIALOG_ACTION_RESULT_TIMEOUT : DIALOG_ACTION_RESULT_EXIT;
 }
 
-void PsuAppContext::dialogResetDataItemValues() {
+void DeviceAppContext::dialogResetDataItemValues() {
     for (uint32_t i = 0; i < MAX_NUM_EXTERNAL_DATA_ITEM_VALUES; i++) {
         g_externalDataItemValues[i].value = Value();
         g_externalDataItemValues[i].textIndex = 0;
     }
 }
 
-void PsuAppContext::dialogSetDataItemValue(int16_t dataId, Value& value) {
+void DeviceAppContext::dialogSetDataItemValue(int16_t dataId, Value& value) {
     if (dataId < 0) {
         dataId = -dataId;
     }
@@ -916,7 +914,7 @@ void PsuAppContext::dialogSetDataItemValue(int16_t dataId, Value& value) {
     }
 }
 
-void PsuAppContext::dialogSetDataItemValue(int16_t dataId, const char *str) {
+void DeviceAppContext::dialogSetDataItemValue(int16_t dataId, const char *str) {
     if (dataId < 0) {
         dataId = -dataId;
     }
@@ -933,7 +931,7 @@ void PsuAppContext::dialogSetDataItemValue(int16_t dataId, const char *str) {
     }
 }
 
-void PsuAppContext::dialogClose() {
+void DeviceAppContext::dialogClose() {
     if (isGuiThread()) {
         if (isExternalPageOnStack()) {
             removePageFromStack(getExternalAssetsMainPageId());
@@ -943,7 +941,7 @@ void PsuAppContext::dialogClose() {
     }
 }
 
-int PsuAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
+int DeviceAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
     if (
         action == ACTION_ID_SYS_FRONT_PANEL_LOCK ||
@@ -955,7 +953,7 @@ int PsuAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
     return AppContext::getLongTouchActionHook(widgetCursor);
 }
 
-bool PsuAppContext::isExternalPageOnStack() {
+bool DeviceAppContext::isExternalPageOnStack() {
     for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
         if (m_pageNavigationStack[i].pageId < 0) {
             Assets* assets;
@@ -969,7 +967,7 @@ bool PsuAppContext::isExternalPageOnStack() {
     return false;
 }
 
-void PsuAppContext::removeExternalPagesFromTheStack() {
+void DeviceAppContext::removeExternalPagesFromTheStack() {
 	for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
 		if (m_pageNavigationStack[i].pageId < 0) {
             Assets *assets;
@@ -983,13 +981,13 @@ void PsuAppContext::removeExternalPagesFromTheStack() {
 }
 
 void MenuInputParams::onSet(int value) {
-    g_psuAppContext.m_menuInputParams.m_input = value;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_menuInputParams.m_input = value;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
-int PsuAppContext::menuInput(const char *label, MenuType menuType, const char **menuItems) {
+int DeviceAppContext::menuInput(const char *label, MenuType menuType, const char **menuItems) {
     m_inputLabel = label[0] ? label : nullptr;
 
     m_menuInputParams.m_type = menuType;
@@ -1005,11 +1003,11 @@ int PsuAppContext::menuInput(const char *label, MenuType menuType, const char **
     return m_menuInputParams.m_input;
 }
 
-void PsuAppContext::doShowMenuInput() {
+void DeviceAppContext::doShowMenuInput() {
     showMenu(this, m_inputLabel, m_menuInputParams.m_type, m_menuInputParams.m_items, m_menuInputParams.onSet);
 }
 
-int PsuAppContext::select(const char **options, int defaultSelection) {
+int DeviceAppContext::select(const char **options, int defaultSelection) {
     m_selectParams.m_options = options;
     m_selectParams.m_defaultSelection = defaultSelection;
 
@@ -1035,7 +1033,7 @@ void SelectParams::enumDefinition(DataOperationEnum operation, const WidgetCurso
     if (operation == DATA_OPERATION_GET_VALUE) {
         value = (uint16_t)(cursor + 1);
     } else if (operation == DATA_OPERATION_GET_LABEL) {
-        const char *label = g_psuAppContext.m_selectParams.m_options[cursor];
+        const char *label = g_deviceAppContext.m_selectParams.m_options[cursor];
         if (label) {
             value = label;
         }
@@ -1043,21 +1041,21 @@ void SelectParams::enumDefinition(DataOperationEnum operation, const WidgetCurso
 }
 
 void SelectParams::onSelect(uint16_t value) {
-    g_psuAppContext.m_selectParams.m_input = value;
-    g_psuAppContext.m_inputReady = true;
+    g_deviceAppContext.m_selectParams.m_input = value;
+    g_deviceAppContext.m_inputReady = true;
 
     popPage();
 }
 
-void PsuAppContext::doShowSelect() {
+void DeviceAppContext::doShowSelect() {
     pushSelectFromEnumPage(SelectParams::enumDefinition, m_selectParams.m_defaultSelection, nullptr, SelectParams::onSelect, false, true);
 }
 
-bool PsuAppContext::canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) {
+bool DeviceAppContext::canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) {
     return false;
 }
 
-void PsuAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
+void DeviceAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1078,7 +1076,7 @@ void moduleErrorMessage(const char *text, int slotIndex, int powerChannelIndex) 
         stringCopy(g_tripMessage.text, sizeof(g_tripMessage.text), text);
         g_tripMessage.powerChannelIndex = powerChannelIndex;
     }
-    g_psuAppContext.errorMessageWithAction(Value::makeStringRef(text, -1, 0x3a5c91e2), showSlotSettings, "Settings", slotIndex);
+    g_deviceAppContext.errorMessageWithAction(Value::makeStringRef(text, -1, 0x3a5c91e2), showSlotSettings, "Settings", slotIndex);
 }
 
 static bool isTripCleared(const Value &message) {
@@ -1092,12 +1090,12 @@ static bool isTripCleared(const Value &message) {
     return true;
 }
 
-void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
+void showErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
     if (ok_callback) {
         ok_callback();
     }
 
-	g_psuAppContext.errorMessage(value);
+	g_deviceAppContext.errorMessage(value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1125,7 +1123,7 @@ uint32_t g_focusEditValueChangedTime;
 
 static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
-    return (g_psuAppContext.isWidgetActionEnabled(widgetCursor) && (action == ACTION_ID_EDIT || action == ACTION_ID_SCROLL)) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
+    return (g_deviceAppContext.isWidgetActionEnabled(widgetCursor) && (action == ACTION_ID_EDIT || action == ACTION_ID_SCROLL)) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
 }
 
 static bool g_focusCursorIsEnabled;
@@ -1180,7 +1178,7 @@ static void doUnlockFrontPanel() {
     popPage();
 
     persist_conf::lockFrontPanel(false);
-	g_psuAppContext.infoMessage("Front panel is unlocked!");
+	g_deviceAppContext.infoMessage("Front panel is unlocked!");
 }
 
 static void checkPasswordToUnlockFrontPanel() {
@@ -1189,7 +1187,7 @@ static void checkPasswordToUnlockFrontPanel() {
 
 void lockFrontPanel() {
     persist_conf::lockFrontPanel(true);
-	g_psuAppContext.infoMessage("Front panel is locked!");
+	g_deviceAppContext.infoMessage("Front panel is locked!");
 }
 
 void unlockFrontPanel() {
@@ -1197,7 +1195,7 @@ void unlockFrontPanel() {
         checkPasswordToUnlockFrontPanel();
     } else {
         persist_conf::lockFrontPanel(false);
-		g_psuAppContext.infoMessage("Front panel is unlocked!");
+		g_deviceAppContext.infoMessage("Front panel is unlocked!");
     }
 }
 
@@ -1258,11 +1256,11 @@ Value g_alertMessage3;
 ////////////////////////////////////////////////////////////////////////////////
 
 void areYouSure(void (*yes_callback)()) {
-	g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO, "Are you sure?", yes_callback, 0, 0);
+	g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Are you sure?", yes_callback, 0, 0);
 }
 
 void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*no_callback)(), void (*cancel_callback)()) {
-	g_psuAppContext.yesNoDialog(PAGE_ID_ARE_YOU_SURE_WITH_MESSAGE, message, yes_callback, no_callback, cancel_callback);
+	g_deviceAppContext.yesNoDialog(PAGE_ID_ARE_YOU_SURE_WITH_MESSAGE, message, yes_callback, no_callback, cancel_callback);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1394,7 +1392,7 @@ void onEncoder(int counter, bool clicked) {
             } else {
                 Value result = set(g_focusCursor, g_focusDataId, MakeValue(newValue, value.getUnit()));
                 if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    psuErrorMessage(g_focusCursor.cursor, result);
+                    showErrorMessage(g_focusCursor.cursor, result);
                 }
             }
         } else {
@@ -1431,7 +1429,7 @@ void onEncoder(int counter, bool clicked) {
                 // confirmation
                 Value result = set(g_focusCursor, g_focusDataId, g_focusEditValue);
                 if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    psuErrorMessage(g_focusCursor.cursor, result);
+                    showErrorMessage(g_focusCursor.cursor, result);
                 } else {
                     g_focusEditValue = Value();
                 }
@@ -1465,7 +1463,7 @@ static void channelInitiateTrigger() {
     int err = trigger::initiate();
     if (err != SCPI_RES_OK) {
         if (!(err >= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED && err <= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED)) {
-            psuErrorMessage(g_toggleOutputChannelIndex, MakeScpiErrorValue(err));
+            showErrorMessage(g_toggleOutputChannelIndex, MakeScpiErrorValue(err));
         }
     }
 }
@@ -1506,14 +1504,14 @@ void channelToggleOutput(int powerChannelIndex) {
         }
         power_channels::outputEnable(powerChannelIndex, false);
     } else if (power_channels::isTripped(powerChannelIndex)) {
-        g_psuAppContext.errorMessage("Channel is tripped!");
+        g_deviceAppContext.errorMessage("Channel is tripped!");
     } else if (triggerModeEnabled) {
         if (trigger::isIdle()) {
             channelInitiateTrigger();
         } else if (trigger::isInitiated()) {
             trigger::abort();
         } else {
-            g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_L, "Trigger is active. Re-initiate trigger?", channelReinitiateTrigger, 0, 0);
+            g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_L, "Trigger is active. Re-initiate trigger?", channelReinitiateTrigger, 0, 0);
         }
     } else {
         power_channels::outputEnable(powerChannelIndex, true);
@@ -1521,7 +1519,7 @@ void channelToggleOutput(int powerChannelIndex) {
 }
 
 bool isExternalPageOnStack() {
-	return g_psuAppContext.isExternalPageOnStack();
+	return g_deviceAppContext.isExternalPageOnStack();
 }
 
 } // namespace gui
@@ -1536,7 +1534,7 @@ void stateManagmentHook() {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     g_frontPanelAppContext.stateManagment();
 #endif
-    g_psuAppContext.stateManagment();
+    g_deviceAppContext.stateManagment();
 
 	scripting::flowTick();
 
@@ -1663,7 +1661,7 @@ int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
 
     auto action = getWidgetAction(widgetCursor);        
 
-    if (action != ACTION_ID_NONE && !g_psuAppContext.isWidgetActionEnabled(widgetCursor)) {
+    if (action != ACTION_ID_NONE && !g_deviceAppContext.isWidgetActionEnabled(widgetCursor)) {
         if (styleId == STYLE_ID_ENCODER_CURSOR_14_ENABLED) {
             return STYLE_ID_ENCODER_CURSOR_14_DISABLED;
         } else if (styleId == STYLE_ID_ENCODER_CURSOR_14_RIGHT_ENABLED) {
@@ -1741,7 +1739,7 @@ uint16_t transformColorHook(uint16_t color) {
 
 AppContext *getAppContextFromId(int16_t id) {
     if (id == APP_CONTEXT_ID_DEVICE) {
-        return &g_psuAppContext;
+        return &g_deviceAppContext;
     }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -1765,23 +1763,23 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED) {
         g_UserProfilesPage.onAsyncOperationFinished(param);
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_TEXT_INPUT) {
-        g_psuAppContext.doShowTextInput();
+        g_deviceAppContext.doShowTextInput();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_NUMBER_INPUT) {
-        g_psuAppContext.doShowNumberInput();
+        g_deviceAppContext.doShowNumberInput();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_INTEGER_INPUT) {
-        g_psuAppContext.doShowIntegerInput();
+        g_deviceAppContext.doShowIntegerInput();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_MENU_INPUT) {
-        g_psuAppContext.doShowMenuInput();
+        g_deviceAppContext.doShowMenuInput();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_SELECT) {
-        g_psuAppContext.doShowSelect();
+        g_deviceAppContext.doShowSelect();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_DIALOG_OPEN) {
-        g_psuAppContext.dialogOpen(nullptr);
+        g_deviceAppContext.dialogOpen(nullptr);
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_DIALOG_CLOSE) {
-        g_psuAppContext.dialogClose();
+        g_deviceAppContext.dialogClose();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_SHOW_ASYNC_OPERATION_IN_PROGRESS) {
-        g_psuAppContext.doShowAsyncOperationInProgress();
+        g_deviceAppContext.doShowAsyncOperationInProgress();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_HIDE_ASYNC_OPERATION_IN_PROGRESS) {
-        g_psuAppContext.doHideAsyncOperationInProgress();
+        g_deviceAppContext.doHideAsyncOperationInProgress();
     } else if (type == GUI_QUEUE_MESSAGE_KEY_DOWN) {
         keyboard::onKeyDown((uint16_t)param);
     }
@@ -1843,8 +1841,8 @@ namespace eez {
 namespace scripting {
 
 void onUncaughtScriptExceptionHook() {
-    g_psuAppContext.dialogClose();
-    g_psuAppContext.showUncaughtScriptExceptionMessage();
+    g_deviceAppContext.dialogClose();
+    g_deviceAppContext.showUncaughtScriptExceptionMessage();
 }
 
 } // scripting

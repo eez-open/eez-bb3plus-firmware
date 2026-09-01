@@ -24,9 +24,9 @@
 
 #include <bb3/hmi.h>
 #include <bb3/memory.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/labels_and_colors.h>
 
 #include <bb3/gui/document.h>

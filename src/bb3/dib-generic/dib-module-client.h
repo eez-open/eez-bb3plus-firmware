@@ -40,7 +40,7 @@ struct DibChannel;
 /// background. A thread per module:
 ///
 /// - polls the module status every 100 ms (*STB?, the details only when it
-///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the PSU thread
+///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the high priority thread
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
 /// - reads the values of the power channels every second (the set values,
@@ -52,14 +52,14 @@ struct DibChannel;
 /// - sends the date and time after connect and every minute,
 /// - polls the trigger state (every 10 ms) and feeds the lists while the
 ///   trigger runs,
-/// - runs the jobs other threads give it (post), e.g. the PSU thread, which
+/// - runs the jobs other threads give it (post), e.g. the high priority thread, which
 ///   can't wait for the module.
 struct ModuleClient {
     void start(GenericModule *module);
 
     // The job runs in the module thread.
     void post(std::function<void()> job);
-    // In the module thread if called from the PSU thread, otherwise now.
+    // In the module thread if called from the high priority thread, otherwise now.
     void run(std::function<void()> job);
     // Waits until the jobs posted so far are done, false on timeout.
     bool waitJobs(uint32_t timeoutMs);
@@ -72,11 +72,11 @@ struct ModuleClient {
     void refreshFuncgen();
 
     // The status is polled at once (the module thread), the request is done
-    // when the PSU thread applied it: waitStatus(requestStatus()).
+    // when the high priority thread applied it: waitStatus(requestStatus()).
     uint32_t requestStatus();
     bool waitStatus(uint32_t requestSeq, uint32_t timeoutMs);
 
-    // PSU thread: applies the status received from the module and pushes
+    // High priority thread: applies the status received from the module and pushes
     // the events.
     void tick();
 
@@ -112,7 +112,7 @@ private:
     uint32_t datetimeSentTime = 0;
     uint32_t triggerPollTime = 0;
 
-    // received status, until the PSU thread applies it (tick)
+    // received status, until the high priority thread applies it (tick)
     struct ChannelStatus {
         uint16_t quesCondition;
         uint16_t quesEvent;
@@ -130,7 +130,7 @@ private:
     std::vector<Event> receivedEvents;
 
     // status requests (requestStatus): the last one polled (statusMutex) and
-    // the last one applied by the PSU thread
+    // the last one applied by the high priority thread
     std::atomic<uint32_t> statusRequestSeq{0};
     std::atomic<uint32_t> statusPolledSeq{0};
     std::atomic<uint32_t> statusAppliedSeq{0};
@@ -155,17 +155,17 @@ private:
 /// Runs the job in the thread for the jobs of all the modules (e.g. the
 /// trigger, which starts the modules together).
 void postJob(std::function<void()> job);
-/// In that thread if called from the PSU thread, otherwise now.
+/// In that thread if called from the high priority thread, otherwise now.
 void runJob(std::function<void()> job);
 
 /// Waits until the jobs posted to the module clients so far are done, e.g. the
-/// *RST of the modules the PSU thread posted at the reset of BB3+. Not from the
-/// PSU thread, nothing is done there.
+/// *RST of the modules the high priority thread posted at the reset of BB3+. Not from the
+/// high priority thread, nothing is done there.
 void waitForModuleJobs();
 
 /// The status of the modules in the BB3+ status registers is the status they
 /// have now, e.g. after a command forwarded to the module (the status queries
-/// of BB3+ call it). Not from the PSU thread, nothing is done there.
+/// of BB3+ call it). Not from the high priority thread, nothing is done there.
 void syncStatus();
 
 } // namespace dib_generic

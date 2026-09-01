@@ -104,14 +104,14 @@ uint8_t getColor(int powerChannelIndex);
 void setColor(int powerChannelIndex, uint8_t color);
 
 /// OUTPut of the channel (applied on the next DIB SYNC), returns 0 or the
-/// SCPI error (always 0 from the PSU thread, the command is sent later).
+/// SCPI error (always 0 from the high priority thread, the command is sent later).
 int outputEnable(int powerChannelIndex, bool enable);
 
 /// Trigger modes of the voltage and the current, from the module
 /// ({VOLTage|CURRent}:MODE?), TRIGGER_MODE_FIXED if it can't be read. Not from
-/// the PSU thread.
+/// the high priority thread.
 void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode);
-/// Sets both trigger modes, returns 0 or the SCPI error. Not from the PSU
+/// Sets both trigger modes, returns 0 or the SCPI error. Not from the high priority
 /// thread.
 int setTriggerModes(int powerChannelIndex, TriggerMode mode);
 

@@ -27,7 +27,7 @@ All commands are declared once in `eez/src/bb3/scpi/commands.h` as an X-macro:
     ...
 ```
 
-`eez/src/bb3/scpi/psu.cpp` expands it twice: once to forward-declare every handler and once to
+`eez/src/bb3/scpi/scpi.cpp` expands it twice: once to forward-declare every handler and once to
 build the `scpi_command_t` array passed to `SCPI_Init`:
 
 ```cpp
@@ -67,14 +67,14 @@ list, so calling `SCPI_ParamX` repeatedly walks through the comma-separated para
 
 | Interface | File | Context |
 |---|---|---|
-| Serial / USB-CDC | `bb3/serial_psu.cpp` | `psu::serial::g_scpiContext` |
-| Ethernet (TCP) | `bb3/ethernet_scpi.cpp` | `psu::ethernet::g_scpiContext` |
+| Serial / USB-CDC | `bb3/serial_scpi.cpp` | `serial::g_scpiContext` |
+| Ethernet (TCP) | `bb3/ethernet_scpi.cpp` | `ethernet::g_scpiContext` |
 | UART (CM5 link) | `bb3/uart.cpp` | uart context |
 | Scripting (MicroPython `eez` module, `SCPI` flow component) | `bb3/scripting/scpi_context.cpp`, `bb3/flow/components/scpi.cpp` | private contexts |
 
-`context->user_context` points at a firmware-specific `scpi_psu_t` (see `bb3/scpi/psu.h`), which
+`context->user_context` points at a firmware-specific `scpi_user_context_t` (see `bb3/scpi/scpi.h`), which
 holds the selected channels, the current mass-memory directory and buffer-overrun state. Handlers get
-it with `(scpi_psu_t *)context->user_context`.
+it with `(scpi_user_context_t *)context->user_context`.
 
 ### 0.4 Interface callbacks (implemented by the firmware, called by the library)
 
@@ -85,7 +85,7 @@ These are the *only* places where the library calls back into firmware code:
 |---|---|
 | `SCPI_Write(context, data, len)` | Receives all result text. Writes into an `OutputBufferWriter` that is flushed to the serial/Ethernet/UART/script buffer. The Ethernet/serial writers also set `g_messageAvailable = true` so the MAV bit can be set in the STB. |
 | `SCPI_Flush(context)` | Flushes the `OutputBufferWriter` at the end of a response. |
-| `SCPI_Error(context, err)` | Called whenever an error is pushed. Delegates to `scpi::printError()` (`bb3/scpi/psu.cpp`) which prints `**ERROR [datetime]: <code>,"<text>"`, plays a beep, and (in the scripting context) records the error for the caller. |
+| `SCPI_Error(context, err)` | Called whenever an error is pushed. Delegates to `scpi::printError()` (`bb3/scpi/scpi.cpp`) which prints `**ERROR [datetime]: <code>,"<text>"`, plays a beep, and (in the scripting context) records the error for the caller. |
 | `SCPI_Control(context, ctrl, val)` | SRQ / control-register notifications. Debug print on the real interfaces, no-op for the scripting context. |
 | `SCPI_Reset(context)` | `*RST` hook; calls `eez::reset()`. |
 
@@ -190,7 +190,7 @@ if (listLength == 0) { SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER); ..
 
 File paths are always read through the project helper `getFilePath()` (`bb3/scpi/params.cpp`),
 which wraps `SCPI_ParamCharacters`, length-checks against `MAX_PATH_LENGTH`, and makes relative
-paths absolute using `scpi_psu_t::currentDirectory`.
+paths absolute using `scpi_user_context_t::currentDirectory`.
 
 ```cpp
 const char *timeZoneStr; size_t timeZoneStrLength;
@@ -385,12 +385,12 @@ Standard system-error commands delegate straight to libscpi: `SCPI_SystemErrorNe
 | Function | Uses | Description |
 |---|---|---|
 | `SCPI_RegGet(context, name)` | ~8 | Read a register (`SCPI_REG_STB`, `SCPI_REG_QUES`, `SCPI_REG_OPER`, ...). |
-| `SCPI_RegSet(context, name, val)` | ~13 | Overwrite a register. Used to set the MAV bit in `STB` after a response is written (`psu.cpp`), and for QUEStionable/OPERation condition registers (`bb3/scpi/regs.cpp`). |
+| `SCPI_RegSet(context, name, val)` | ~13 | Overwrite a register. Used to set the MAV bit in `STB` after a response is written (`scpi.cpp`), and for QUEStionable/OPERation condition registers (`bb3/scpi/regs.cpp`). |
 | `SCPI_RegSetBits(context, name, bits)` | 3 | OR bits into a register (e.g. `SCPI_REG_ESR` for OPC / error flags in both serial and Ethernet contexts). |
 | `SCPI_RegClearBits(context, name, bits)` | 1 | Clear bits. |
 
-The project-specific `SCPI_PSU_REG_*` registers (beyond the IEEE 488.2 standard ones) are defined
-in `scpi_psu_t` and `regs.cpp`; `regs.cpp` has helpers that update both the serial and the Ethernet
+The project-specific `SCPI_USER_REG_*` registers (beyond the IEEE 488.2 standard ones) are defined
+in `scpi_user_context_t` and `regs.cpp`; `regs.cpp` has helpers that update both the serial and the Ethernet
 contexts so the registers stay in sync.
 
 ### 3.3 Standard IEEE 488.2 command implementations
@@ -407,7 +407,7 @@ library's implementations; some wrappers add firmware behaviour (e.g. `*STB?` cl
 
 | Function | Uses | Description |
 |---|---|---|
-| `SCPI_Init(context, commands, interface, units, idn1..idn4, input_buffer, input_buffer_length, error_queue, error_queue_size)` | 1 | Initialises a `scpi_t`. Wrapped by `scpi::init()` in `bb3/scpi/psu.cpp`, which every interface (serial, Ethernet, UART, scripting, flow component) calls once with its own buffers. Passes `scpi_units_def` (unit table), the IDN strings (`IDN_MANUFACTURER`, `IDN_MODEL`, serial number, `MCU_FIRMWARE`), the input buffer, and the error queue storage. Afterwards the firmware sets `context.user_context = &scpi_psu_context`. |
+| `SCPI_Init(context, commands, interface, units, idn1..idn4, input_buffer, input_buffer_length, error_queue, error_queue_size)` | 1 | Initialises a `scpi_t`. Wrapped by `scpi::init()` in `bb3/scpi/scpi.cpp`, which every interface (serial, Ethernet, UART, scripting, flow component) calls once with its own buffers. Passes `scpi_units_def` (unit table), the IDN strings (`IDN_MANUFACTURER`, `IDN_MODEL`, serial number, `MCU_FIRMWARE`), the input buffer, and the error queue storage. Afterwards the firmware sets `context.user_context = &scpi_user_context`. |
 | `SCPI_Input(context, data, len)` | 2 | Feeds received bytes to the parser; the library tokenises, matches against the command table, and invokes handlers as soon as a full command line (terminated by LF) is available. Returns `-1` on input-buffer overrun, in which case `onBufferOverrun()` empties the buffer, discards input until 500 ms of idle, and the error `SCPI_ERROR_INPUT_BUFFER_OVERRUN` is raised. `SCPI_Input(&context, 0, 0)` (`emptyBuffer()`) resets the input buffer without data. Wrapped by `scpi::input()` which also manages the MAV bit. |
 
 ### 3.5 Interface callbacks (implemented, not called by firmware)
@@ -428,7 +428,7 @@ flow component). They are never called directly from handlers; see §0.4.
 | `scpi_parameter_t`, `SCPI_TOKEN_*` | Raw parameter and its lexical type. |
 | `scpi_array_format_t`: `SCPI_FORMAT_ASCII` | Array output format (only ASCII is used). |
 | `SCPI_ERROR_*` | Standard and firmware-specific error codes. |
-| `SCPI_REG_*`, `SCPI_PSU_REG_*` | Status register names. |
+| `SCPI_REG_*`, `SCPI_USER_REG_*` | Status register names. |
 | `SCPI_EXPR_OK`, `SCPI_EXPR_NO_MORE` | Results from `SCPI_ExprNumericListEntryInt`. |
 
 ---

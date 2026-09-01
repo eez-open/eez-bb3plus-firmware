@@ -18,7 +18,8 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/index.h>
 #include <bb3/scpi/regs.h>
@@ -82,7 +83,7 @@ void TempSensor::testTemperatureValidity(float& value) {
     if (isTemperatureValueInvalid) {
         if (g_testResult == TEST_OK) {
             g_testResult = TEST_FAILED;
-            generateError(scpi_error);
+            scpi::generateError(scpi_error);
         }
     } else {
         g_testResult = TEST_OK;
@@ -103,7 +104,7 @@ bool TempSensor::test() {
         
         if (g_testResult != TEST_OK) {
             g_testResult = TEST_FAILED;
-            generateError(scpi_error);
+            scpi::generateError(scpi_error);
         }
     } else {
         g_testResult = TEST_SKIPPED;

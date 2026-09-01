@@ -25,9 +25,9 @@
 #include <eez/gui/keypad.h>
 #include <eez/gui/widgets/display_data.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
 
@@ -44,13 +44,13 @@ Keypad g_keypad;
 DeviceNumericKeypad g_numericKeypad;
 
 void startTextKeypad(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)(), void(*setDefault)()) {
-	g_keypad.start(&g_psuAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
-	g_psuAppContext.pushPage(PAGE_ID_KEYPAD, &g_keypad);
+	g_keypad.start(&g_deviceAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
+	g_deviceAppContext.pushPage(PAGE_ID_KEYPAD, &g_keypad);
 }
 
 void startTextKeypadWithReplacePage(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)()) {
-	g_keypad.start(&g_psuAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, nullptr);
-	g_psuAppContext.replacePage(PAGE_ID_KEYPAD, &g_keypad);
+	g_keypad.start(&g_deviceAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, nullptr);
+	g_deviceAppContext.replacePage(PAGE_ID_KEYPAD, &g_keypad);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -85,11 +85,11 @@ void DeviceNumericKeypad::getInfoText(char *text, int count) {
 }
 
 void DeviceNumericKeypad::showLessThanMinErrorMessage() {
-	psuErrorMessage(0, MakeLessThenMinMessageValue(m_options.min, m_startValue));
+	showErrorMessage(0, MakeLessThenMinMessageValue(m_options.min, m_startValue));
 }
 
 void DeviceNumericKeypad::showGreaterThanMaxErrorMessage() {
-	psuErrorMessage(0, MakeGreaterThenMaxMessageValue(m_options.max, m_startValue));
+	showErrorMessage(0, MakeGreaterThenMaxMessageValue(m_options.max, m_startValue));
 }
 
 #if OPTION_ENCODER
@@ -161,7 +161,7 @@ DeviceNumericKeypad *startNumericKeypad(
 	void(*okUint32)(uint32_t),
 	void(*cancel)()
 ) {
-	return startNumericKeypad(&g_psuAppContext, label, value, options, okFloat, okUint32, cancel);
+	return startNumericKeypad(&g_deviceAppContext, label, value, options, okFloat, okUint32, cancel);
 }
 
 void executeNumericKeypadOptionHook(int optionActionIndex) {

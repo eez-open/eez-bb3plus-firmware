@@ -1,5 +1,5 @@
 /* / mcu / sound.h
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -33,10 +33,10 @@
 #include <bb3/mcu/encoder.h>
 #endif
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/profile.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
 
@@ -78,8 +78,8 @@ static void clearEditValue() {
 
 void enter(bool setFocus) {
 #if OPTION_ENCODER
-    if (setFocus && !isActive(&g_psuAppContext)) {
-        if (!g_psuAppContext.isFocusWidget(getFoundWidgetAtDown()) || g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
+    if (setFocus && !isActive(&g_deviceAppContext)) {
+        if (!g_deviceAppContext.isFocusWidget(getFoundWidgetAtDown()) || g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             g_hooks.setFocusCursor(getFoundWidgetAtDown(), getFoundWidgetAtDown().widget->data);
             return;
         }
@@ -96,7 +96,7 @@ void enter(bool setFocus) {
     g_hooks.setFocusCursor(widgetCursor, newDataId);
     update(widgetCursor, newDataId);
 
-    if (!isActive(&g_psuAppContext)) {
+    if (!isActive(&g_deviceAppContext)) {
         pushPage(PAGE_ID_NUMERIC_KEYPAD);
     }
 
@@ -145,7 +145,7 @@ bool setValue(float floatValue) {
     Value value = MakeValue(floatValue, getUnit());
     Value result = set(widgetCursor, dataId, value);
     if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-        psuErrorMessage(widgetCursor.cursor, result);
+        showErrorMessage(widgetCursor.cursor, result);
         return false;
     }
     g_editValue = value;
@@ -247,7 +247,7 @@ static void onSetStringValue(char *value) {
         set(g_editValueWidgetCursor, g_editValueDataId, value);
         clearEditValue();
     } else {
-		g_psuAppContext.errorMessage(errMessage);
+		g_deviceAppContext.errorMessage(errMessage);
     }
 }
 
@@ -335,7 +335,7 @@ void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allo
     options.flags.signButtonEnabled = options.min < 0;
     options.flags.dotButtonEnabled = true;
 
-    g_numericKeypad.init(&g_psuAppContext, 0, editValue, options, onKeypadOk, 0, 0);
+    g_numericKeypad.init(&g_deviceAppContext, 0, editValue, options, onKeypadOk, 0, 0);
     g_numericKeypad.m_editMode = true;
 }
 
@@ -481,9 +481,9 @@ void switchToNextEncoderMode() {
         setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
 
 		if (encoderMode == ENCODER_MODE_AUTO) {
-			g_psuAppContext.infoMessage("Auto");
+			g_deviceAppContext.infoMessage("Auto");
 		} else {
-			g_psuAppContext.infoMessage(getCurrentEncoderStepValue());
+			g_deviceAppContext.infoMessage(getCurrentEncoderStepValue());
 		}
 	}
 }

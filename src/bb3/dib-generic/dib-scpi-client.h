@@ -43,7 +43,7 @@
 //
 // The channel is always the one given to the client (never the selected
 // channel), the errors are returned (they don't go to any SCPI error queue).
-// The calls wait for the module response, so they can't be made from the PSU
+// The calls wait for the module response, so they can't be made from the high priority
 // thread (it exchanges the frames with the modules).
 
 namespace eez {

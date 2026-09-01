@@ -23,7 +23,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/tasks.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/scpi/sequencing.h>
 
 namespace eez {
@@ -32,7 +32,7 @@ namespace scpi {
 namespace {
 
 ContextLock &getContextLock(scpi_t *context) {
-    return ((scpi::scpi_psu_t *)context->user_context)->contextLock;
+    return ((scpi::scpi_user_context_t *)context->user_context)->contextLock;
 }
 
 // There are no threads until boot is finished (and never in Emscripten build).
@@ -106,7 +106,7 @@ void unlockContext(scpi_t *context) {
 }
 
 bool execute(scpi_t *context, const char *text, size_t length) {
-    if (isMultiThreaded() && isPsuThread()) {
+    if (isMultiThreaded() && isHighPriorityThread()) {
         return false;
     }
 

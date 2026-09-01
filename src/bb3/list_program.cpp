@@ -18,20 +18,18 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <math.h>
 
 #include <scpi/scpi.h>
 
 #include <bb3/system.h>
-#include <bb3/firmware.h>
 
-#include <bb3/psu.h>
 #include <bb3/list_program.h>
 #include <bb3/sd_card.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
 

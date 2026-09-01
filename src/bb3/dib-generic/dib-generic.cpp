@@ -26,7 +26,7 @@
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>
 #include <bb3/channel_dispatcher.h>
@@ -226,7 +226,7 @@ DibScpiTransport *getScpiTransport(int slotIndex) {
 }
 
 void GenericModule::resync() {
-    // called from the GUI thread, the reset is done in tick() (PSU thread)
+    // called from the GUI thread, the reset is done in tick() (high priority thread)
     if (comm.bridgeContext) {
         comm.resyncRequested = true;
     }
@@ -625,7 +625,7 @@ uint32_t GenericModule::getProfileVariableValue(int profileVariableIndex) {
     return raw;
 }
 
-// Called from the PSU thread while the module flows run in the GUI thread: the
+// Called from the high priority thread while the module flows run in the GUI thread: the
 // values are plain integers and floats, the scrollbar position is changed in
 // place (as DATA_OPERATION_YT_DATA_SET_POSITION does).
 void GenericModule::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
@@ -1543,7 +1543,7 @@ GenericModule *getGenericModule(int slotIndex) {
     return module && module->moduleType >= MODULE_TYPE_GENERIC ? (GenericModule *)module : nullptr;
 }
 
-// DIB SYNC is done in steps from tick(), so the PSU thread doesn't wait for
+// DIB SYNC is done in steps from tick(), so the high priority thread doesn't wait for
 // the modules: DIB_SYNC field is queued to the modules and, after all of them
 // acknowledged it (or after DIB_SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
 // cleared after DIB_SYNC_PULSE_MS.

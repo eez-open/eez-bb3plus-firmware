@@ -26,7 +26,6 @@
 #include <eez/core/unit.h>
 
 #include <bb3/dlog_file.h>
-#include <bb3/firmware.h>
 
 namespace eez {
 

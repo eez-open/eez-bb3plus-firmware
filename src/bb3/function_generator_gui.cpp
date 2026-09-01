@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -33,15 +33,15 @@
 #include <eez/core/util.h>
 #include <bb3/system.h>
 #include <eez/gui/gui.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/power_channels.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/profile.h>
 #include <bb3/trigger.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/document.h>
 
@@ -651,7 +651,7 @@ private:
 
 			int err = setSelected(resource, selected);
 			if (err) {
-				psuErrorMessage(0, MakeScpiErrorValue(err));
+				showErrorMessage(0, MakeScpiErrorValue(err));
 			}
 		}
 	}
@@ -977,7 +977,7 @@ void data_function_generator_waveform_label(DataOperationEnum operation, const W
 
 static void showError(int err) {
 	if (err) {
-		psuErrorMessage(0, MakeScpiErrorValue(err));
+		showErrorMessage(0, MakeScpiErrorValue(err));
 	}
 }
 

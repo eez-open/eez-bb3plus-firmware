@@ -459,8 +459,8 @@ static void workerThread(DibBridgeSpiContext *context) {
         // release: rxBuffer is written before the caller sees the done state
         context->transmitState.store(result == 0 ? TRANSMIT_DONE_OK : TRANSMIT_DONE_ERROR, std::memory_order_release);
 
-        // PSU thread handles the received frame and starts the next exchange
-        eez::wakeUpPsuThread();
+        // High priority thread handles the received frame and starts the next exchange
+        eez::wakeUpHighPriorityThread();
     }
 }
 

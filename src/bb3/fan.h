@@ -21,7 +21,6 @@
 #include <stdint.h>
 
 #include <eez/core/os.h>
-#include <bb3/firmware.h>
 
 #define FAN_MODE_AUTO 0
 #define FAN_MODE_MANUAL 1

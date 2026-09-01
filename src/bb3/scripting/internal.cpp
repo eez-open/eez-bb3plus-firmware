@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/internal.h>

@@ -20,10 +20,10 @@
 
 #if OPTION_DISPLAY
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/password.h>
 
@@ -46,7 +46,7 @@ static void checkPasswordOkCallback(char *text) {
     } else {
         // entered password doesn't match,
         popPage();
-		g_psuAppContext.errorMessage("Invalid password!");
+		g_deviceAppContext.errorMessage("Invalid password!");
     }
 }
 
@@ -62,7 +62,7 @@ static void onRetypeNewPasswordOk(char *text) {
     if (strlen(g_newPassword) != textLen || strncmp(g_newPassword, text, textLen) != 0) {
         // retyped new password doesn't match
         popPage();
-		g_psuAppContext.errorMessage("Password doesn't match!");
+		g_deviceAppContext.errorMessage("Password doesn't match!");
         return;
     }
 
@@ -89,9 +89,9 @@ static void onNewPasswordOk(char *text) {
     if (!isOk) {
         // invalid password, return to keypad
         if (err == SCPI_ERROR_PASSWORD_TOO_SHORT || err == SCPI_ERROR_PASSWORD_TOO_SHORT) {
-			g_psuAppContext.errorMessage("Password too short!");
+			g_deviceAppContext.errorMessage("Password too short!");
         } else {
-			g_psuAppContext.errorMessage("Password too long!");
+			g_deviceAppContext.errorMessage("Password too long!");
         }
         return;
     }

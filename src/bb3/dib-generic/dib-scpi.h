@@ -31,7 +31,7 @@ struct DibComm;
 // Sends SCPI requests to the module and receives the responses, see
 // BB3P_FIELD_TAG_SCPI_REQUEST in bb3p-dib-module.h. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
-// and waits for the response, the chunks are sent and received on the PSU
+// and waits for the response, the chunks are sent and received on the high priority
 // thread (queueChunk and onResponseField).
 struct DibScpiTransport {
     // max. request and response body size, from the module metadata
@@ -44,10 +44,10 @@ struct DibScpiTransport {
         RESULT_NOT_AVAILABLE
     };
 
-    // Must not be called from the PSU thread.
+    // Must not be called from the high priority thread.
     Result transact(const std::vector<uint8_t> &request, uint32_t timeoutMs, std::vector<uint8_t> &response);
 
-    // PSU thread
+    // High priority thread
     void queueChunk(DibComm &comm);
     void onResponseField(const uint8_t *value, uint32_t length);
     void cancel();

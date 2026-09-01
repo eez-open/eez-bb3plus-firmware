@@ -18,9 +18,8 @@
 
 #include <eez/conf-internal.h>
 
-#include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <string.h>
 #include <stdlib.h>
@@ -32,8 +31,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 
-#include <bb3/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #endif
@@ -41,12 +39,11 @@
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/persist_conf.h>
 #include <bb3/dlog_view.h>
 
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/keypad.h>
@@ -682,13 +679,13 @@ void selectFile(uint32_t fileIndex) {
                             if (makeAbsolutePath(fileName, filePath)) {
                                 scripting::startScript(filePath);
                             } else {
-								g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+								g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
                             }
                         } else {
-							g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+							g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
                         }
                     } else {
-						g_psuAppContext.infoMessage("Script is already running!");
+						g_deviceAppContext.infoMessage("Script is already running!");
                     }
                 } else {
                     pushPage(PAGE_ID_FILE_MENU);
@@ -735,7 +732,7 @@ void openFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
@@ -810,13 +807,13 @@ void uploadFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
     int err;
     if (!scpi::mmemUpload(filePath, context, &err)) {
-		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
 
@@ -847,7 +844,7 @@ void doRenameFile() {
     // source file path
     char srcFilePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, srcFilePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
@@ -857,7 +854,7 @@ void doRenameFile() {
     char dstFileName[MAX_PATH_LENGTH + 1];
     
     if (strlen(g_fileNameWithoutExtension) + (extension ? strlen(extension) : 0) > MAX_PATH_LENGTH) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
     
@@ -868,13 +865,13 @@ void doRenameFile() {
     
     char dstFilePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(dstFileName, dstFilePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
     int err;
     if (!sd_card::moveFile(srcFilePath, dstFilePath, &err)) {
-		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
 
@@ -919,13 +916,13 @@ void deleteFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
     int err;
     if (!sd_card::deleteFile(filePath, &err)) {
-		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
 
@@ -965,7 +962,7 @@ void FileBrowserPage::set() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
@@ -1001,7 +998,7 @@ void onNewFileOk(char *fileNameWithoutExtension) {
 
     char fileName[MAX_PATH_LENGTH + 1];
     if (strlen(fileNameWithoutExtension) + strlen(extension) > MAX_PATH_LENGTH) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 
@@ -1010,7 +1007,7 @@ void onNewFileOk(char *fileNameWithoutExtension) {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileName, filePath)) {
-		g_psuAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
         return;
     }
 

@@ -21,7 +21,7 @@
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
@@ -30,11 +30,11 @@
 #include <bb3/scripting/thread.h>
 
 #include <bb3/gui/keypad.h>
-#include <bb3/gui/psu.h>
 
 #include <eez/flow/flow.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/scpi/scpi.h>
 
 namespace eez {
 namespace scripting {
@@ -54,7 +54,7 @@ bool loadFlowScript(int *err) {
 		setStateIdle();
 
 		if (err == &localErr) {
-			generateError(*err);
+			scpi::generateError(*err);
 		}
 
 		return false;
@@ -79,7 +79,7 @@ void startFlowScript() {
 
 	flow::start(g_scriptExternalAssets);
 
-	gui::g_psuAppContext.dialogOpen(nullptr);
+	gui::g_deviceAppContext.dialogOpen(nullptr);
 }
 
 void flowTick() {
@@ -147,7 +147,7 @@ void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit
 	options.flags.signButtonEnabled = options.min < 0;
 	options.flags.dotButtonEnabled = true;
 
-	eez::gui::startNumericKeypad(&eez::gui::g_psuAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
+	eez::gui::startNumericKeypad(&eez::gui::g_deviceAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
 }
 
 void stopScript() {

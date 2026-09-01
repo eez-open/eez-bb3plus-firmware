@@ -23,13 +23,9 @@
 #include <bb3/firmware.h>
 #include <bb3/usb.h>
 
-#include <bb3/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 
 namespace eez {
-
-using namespace scpi;
-    
 
 using namespace scpi;
 
@@ -90,8 +86,8 @@ scpi_result_t SCPI_Reset(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static scpi_reg_val_t g_scpiPsuRegs[SCPI_PSU_REG_COUNT];
-static scpi_psu_t g_scpiPsuContext = { g_scpiPsuRegs };
+static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
+static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
 
 static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
@@ -139,7 +135,7 @@ bool isConnected() {
 }
 
 void initScpi() {
-    scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "serial");
+    scpi::init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "serial");
 }
 
 } // namespace serial

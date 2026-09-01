@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <stdio.h>
 

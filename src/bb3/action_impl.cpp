@@ -32,7 +32,6 @@
 #include <bb3/hmi.h>
 #include <bb3/usb.h>
 
-#include <bb3/psu.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
@@ -41,7 +40,7 @@
 #include <bb3/dlog_view.h>
 #include <bb3/ntp.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
@@ -372,7 +371,7 @@ static void onListFileImport(const char *filePath) {
     if (iChannel != -1 && list::loadList(iChannel, filePath, &err)) {
         g_listsVersion++;
     } else {
-        g_psuAppContext.errorMessage("List import failed!");
+        g_deviceAppContext.errorMessage("List import failed!");
     }
 }
 
@@ -380,7 +379,7 @@ static void onListFileExport(const char *filePath) {
     int iChannel = getSelectedSlotPowerChannelIndex();
     int err;
     if (iChannel == -1 || !list::saveList(iChannel, filePath, &err)) {
-        g_psuAppContext.errorMessage("List export failed!");
+        g_deviceAppContext.errorMessage("List export failed!");
     }
 }
 
@@ -436,12 +435,12 @@ void action_stand_by() {
 
 void action_restart() {
     popPage();
-    g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to restart?", eez::restart, nullptr, nullptr);
+    g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to restart?", eez::restart, nullptr, nullptr);
 }
 
 void action_shutdown() {
     popPage();
-	g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to shutdown?", eez::shutdown, nullptr, nullptr);
+	g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to shutdown?", eez::shutdown, nullptr, nullptr);
 }
 
 void action_turn_display_off() {
@@ -589,7 +588,7 @@ void action_user_switch4_clicked() {
     }
 
     if (isFrontPanelLocked()) {
-		g_psuAppContext.errorMessage("Front panel is locked!");
+		g_deviceAppContext.errorMessage("Front panel is locked!");
         return;
     }
 
@@ -691,9 +690,9 @@ void onSetModuleType(uint16_t moduleType) {
     writeSlotModuleType(hmi::g_selectedSlotIndex, moduleType);
 
 #ifdef __EMSCRIPTEN__
-    g_psuAppContext.infoMessage("Reload page to apply change!");
+    g_deviceAppContext.infoMessage("Reload page to apply change!");
 #else
-	g_psuAppContext.infoMessage("Restart program to apply change!");
+	g_deviceAppContext.infoMessage("Restart program to apply change!");
 #endif
 }
 
@@ -760,7 +759,7 @@ void action_channel_update_firmware() {
     if (getActivePageId() == PAGE_ID_MAIN) {
         hmi::selectSlot(getFoundWidgetAtDown().cursor);
     }
-	g_psuAppContext.yesNoDialog(PAGE_ID_YES_NO_FLASH_SLAVE, nullptr, onSelectFirmware, nullptr, nullptr);
+	g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_FLASH_SLAVE, nullptr, onSelectFirmware, nullptr, nullptr);
 }
 
 void action_show_sys_settings_ramp_and_delay() {
@@ -810,7 +809,7 @@ void action_select_usb_device_class() {
 
 void action_show_display_test_page() {
     pushPage(PAGE_ID_SYS_SETTINGS_DISPLAY_TEST);
-	g_psuAppContext.infoMessage("Switch colors by screen tap or encoder.\nTo exit push encoder or user switch.", nullptr, "Close");
+	g_deviceAppContext.infoMessage("Switch colors by screen tap or encoder.\nTo exit push encoder or user switch.", nullptr, "Close");
 }
 
 void action_toggle_display_test_color_index() {

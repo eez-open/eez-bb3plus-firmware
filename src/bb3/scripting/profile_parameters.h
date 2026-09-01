@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/profile.h>
 
 namespace eez {

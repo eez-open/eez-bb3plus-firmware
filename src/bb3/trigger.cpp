@@ -20,7 +20,8 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/io_pins.h>
 #include <bb3/list_program.h>
@@ -49,7 +50,7 @@ float g_triggerDelay;
 bool g_triggerContinuousInitializationEnabled;
 bool g_triggerInitiateAll;
 
-// set by the PSU thread and the threads that execute the SCPI commands
+// set by the high priority thread and the threads that execute the SCPI commands
 static std::atomic<State> g_state{STATE_IDLE};
 static uint32_t g_triggeredTime;
 
@@ -110,7 +111,7 @@ void setSource(Source triggerSource) {
 // After the trigger delay the execution starts once, in the thread that
 // takes the state from TRIGGERED: the thread that generated the trigger
 // (without delay, e.g. INITiate or *TRG, which return after the modules
-// started) or the PSU thread (tick).
+// started) or the high priority thread (tick).
 void check(uint32_t currentTime) {
     if (currentTime - g_triggeredTime >= g_triggerDelay * 1000L) {
         State triggered = STATE_TRIGGERED;
@@ -147,7 +148,7 @@ int generateTrigger(Source source, bool checkImmediatelly) {
     }
 
     if (seqInitiated) {
-        // the time before the state, the PSU thread checks the delay
+        // the time before the state, the high priority thread checks the delay
         g_triggeredTime = millis();
 
         setState(STATE_TRIGGERED);
@@ -216,27 +217,27 @@ int startImmediately() {
         g_dibModulesStarting = false;
     });
 
-    if (!isPsuThread()) {
-    	sendMessageToPsu(PSU_MESSAGE_TRIGGER_START_IMMEDIATELY, 0, 0);
+    if (!isHighPriorityThread()) {
+    	sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TRIGGER_START_IMMEDIATELY, 0, 0);
     } else {
-        startImmediatelyInPsuThread();
+        startImmediatelyInHighPriorityThread();
     }
 
     return SCPI_RES_OK;
 }
 
-void startImmediatelyInPsuThread() {
+void startImmediatelyInHighPriorityThread() {
 	function_generator::executionStart();
 }
 
 int initiate() {
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         // e.g. the continuous initiation, the modules are initiated by the
         // job
         dib_generic::postJob([] {
             int err = initiate();
             if (err) {
-                generateError(err);
+                scpi::generateError(err);
             }
         });
         return SCPI_RES_OK;
@@ -302,14 +303,14 @@ bool isActive() {
 void abort() {
     dib_generic::runJob(dib_generic::abortModules);
 
-    if (!isPsuThread()) {
-        sendMessageToPsu(PSU_MESSAGE_TRIGGER_ABORT, 0, 0);
+    if (!isHighPriorityThread()) {
+        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT, 0, 0);
     } else {
-        abortInPsuThread();
+        abortInHighPriorityThread();
     }
 }
 
-void abortInPsuThread() {
+void abortInHighPriorityThread() {
     function_generator::abort();
     g_dibModulesActive = false;
 

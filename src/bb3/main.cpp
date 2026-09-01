@@ -34,13 +34,11 @@ extern "C" void eez_boot(void) {
 #include <eez/core/os.h>
 #include <eez/gui/thread.h>
 
-#include <bb3/firmware.h>
 #include <bb3/tasks.h>
 
 #include <bb3/mcu/encoder.h>
 
-#include <bb3/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/sd_card.h>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -124,17 +122,13 @@ void consoleInputTask(void *) {
 #endif
 
 #ifdef __EMSCRIPTEN__
-#include <stdio.h>
 #include <string>
 
 #include <emscripten.h>
 #include <emscripten/bind.h>
 
 #include <eez/gui/gui.h>
-#include <eez/gui/thread.h>
 
-#include <bb3/psu.h>
-#include <bb3/serial_psu.h>
 
 void eez_serial_put(int ch) {
     Serial.put(ch);

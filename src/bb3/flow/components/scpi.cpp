@@ -31,9 +31,9 @@
 #include <eez/flow/debugger.h>
 #include <eez/flow/hooks.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/datetime.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 using namespace eez::gui;
 
@@ -84,8 +84,8 @@ scpi_result_t SCPI_Reset(scpi_t *context) {
     return eez::reset() ? SCPI_RES_OK : SCPI_RES_ERR;
 }
 
-static scpi_reg_val_t g_scpiPsuRegs[SCPI_PSU_REG_COUNT];
-static scpi_psu_t g_scpiPsuContext = { g_scpiPsuRegs };
+static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
+static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
 
 static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
@@ -242,13 +242,13 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 		g_scpiDataLen = 0;
 		g_lastError = 0;
 
-		g_scpiPsuContext.debugLogSlotIndex = slotIndex;
+		g_scpiUserContext.debugLogSlotIndex = slotIndex;
 		input(g_scpiContext,
 			(const char*)commandOrQueryText,
 			strlen(commandOrQueryText)
 		);
 		input(g_scpiContext, "\r\n", 2);
-		g_scpiPsuContext.debugLogSlotIndex = -1;
+		g_scpiUserContext.debugLogSlotIndex = -1;
 
 		return SCPI_RESULT_STATUS_READY;
 	}
@@ -266,7 +266,7 @@ void scpiComponentInit() {
 	}
 	g_scpiComponentInitialized = true;
 
-	eez::scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "flow");
+	eez::scpi::init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "flow");
 
 	ScpiComponentExecutionState::g_waitingForScpiResult = nullptr;
 }
@@ -279,13 +279,13 @@ void executeScpi() {
 	g_scpiDataLen = 0;
 	g_lastError = 0;
 
-	g_scpiPsuContext.debugLogSlotIndex = ScpiComponentExecutionState::g_waitingForScpiResult->slotIndex;
+	g_scpiUserContext.debugLogSlotIndex = ScpiComponentExecutionState::g_waitingForScpiResult->slotIndex;
 	input(g_scpiContext,
 		(const char *)ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText,
 		strlen(ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText)
 	);
 	input(g_scpiContext, "\r\n", 2);
-	g_scpiPsuContext.debugLogSlotIndex = -1;
+	g_scpiUserContext.debugLogSlotIndex = -1;
 
 	ScpiComponentExecutionState::g_scpiResultIsReady = true;
 }

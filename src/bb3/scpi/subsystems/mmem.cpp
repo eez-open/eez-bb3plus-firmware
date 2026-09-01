@@ -22,19 +22,19 @@
 
 #include <bb3/file_type.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>
 #include <bb3/profile.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 
 #include <bb3/sd_card.h>
 
 #if OPTION_DISPLAY
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #endif
 
 #include <bb3/system.h>
@@ -67,16 +67,16 @@ scpi_result_t scpi_cmd_mmemoryCdirectory(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    scpi_psu_t *psuContext = (scpi_psu_t *)context->user_context;
-    stringCopy(psuContext->currentDirectory, sizeof(psuContext->currentDirectory), dirPath);
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    stringCopy(userContext->currentDirectory, sizeof(userContext->currentDirectory), dirPath);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_mmemoryCdirectoryQ(scpi_t *context) {
-    scpi_psu_t *psuContext = (scpi_psu_t *)context->user_context;
-    if (psuContext->currentDirectory[0]) {
-        SCPI_ResultText(context, psuContext->currentDirectory);
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    if (userContext->currentDirectory[0]) {
+        SCPI_ResultText(context, userContext->currentDirectory);
     } else {
         SCPI_ResultText(context, "/");
     }

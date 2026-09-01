@@ -71,7 +71,7 @@ void tick();
 void onTrigger();
 void refresh();
 
-// When PSU is in inhibited state all outputs are disabled and execution of LIST on channels is stopped.
+// When BB3+ is in inhibited state all outputs are disabled and execution of LIST on channels is stopped.
 bool isInhibited();
 
 void setPinPolarity(int pin, unsigned polarity);

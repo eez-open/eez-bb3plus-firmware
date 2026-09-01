@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -20,9 +20,9 @@
 
 #include <stdio.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/dlog_record.h>
 
 namespace eez {

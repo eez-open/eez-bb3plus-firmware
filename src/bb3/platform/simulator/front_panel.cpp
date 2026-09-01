@@ -24,9 +24,9 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <bb3/gui/document.h>
 
@@ -64,7 +64,7 @@ int FrontPanelAppContext::getLongTouchActionHook(const WidgetCursor &widgetCurso
 
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(&gui::g_psuAppContext);
+        value = Value(&gui::g_deviceAppContext);
     }
 }
 

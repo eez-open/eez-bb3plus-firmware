@@ -24,18 +24,18 @@
 #include <bb3/hmi.h>
 #include <bb3/scripting/scripting.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 #include <bb3/sd_card.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 
 #include <bb3/function_generator.h>
@@ -133,7 +133,7 @@ bool recallFromLocation(int location) {
     if (location == NUM_PROFILE_LOCATIONS - 1) {
         int err;
         if (!doRecallFromLastLocation(&err)) {
-            generateError(err);
+            scpi::generateError(err);
             return false;
         }
         return true;
@@ -237,7 +237,7 @@ bool saveToLocation(int location) {
     if (location == NUM_PROFILE_LOCATIONS - 1) {
         int err;
         if (!doSaveToLastLocation(&err)) {
-            generateError(err);
+            scpi::generateError(err);
             return false;
         }
         return true;
@@ -447,7 +447,7 @@ void loadProfileParametersToCache(int location) {
         int err;
         if (!loadProfileFromFile(filePath, g_profilesCache[location], nullptr, 0, false, &err)) {
             if (err != SCPI_ERROR_FILE_NOT_FOUND && err != SCPI_ERROR_MISSING_MASS_MEDIA) {
-                generateError(err);
+                scpi::generateError(err);
             }
         }
 
@@ -463,7 +463,7 @@ static void loadProfileName(int location) {
     int err;
     if (!loadProfileFromFile(filePath, g_profilesCache[location], nullptr, LOAD_PROFILE_FROM_FILE_OPTION_ONLY_NAME, false, &err)) {
         if (err != SCPI_ERROR_FILE_NOT_FOUND && err != SCPI_ERROR_MISSING_MASS_MEDIA) {
-            generateError(err);
+            scpi::generateError(err);
         }
     }
     g_profilesCache[location].loadStatus = LOAD_STATUS_ONLY_NAME;
@@ -664,23 +664,23 @@ static struct {
     bool isDone;
 } g_recallStateParams;
 
-void recallStateFromPsuThread() {
+void recallStateFromHighPriorityThread() {
     g_recallStateParams.result = recallState(*g_recallStateParams.profile, g_recallStateParams.lists, g_recallStateParams.recallOptions, g_recallStateParams.err);
     g_recallStateParams.isDone = true;
 }
 
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err) {
-    if (g_isBooted && !isPsuThread()) {
+    if (g_isBooted && !isHighPriorityThread()) {
         g_recallStateParams.profile = &profile;
         g_recallStateParams.lists = lists;
         g_recallStateParams.recallOptions = recallOptions;
         g_recallStateParams.err= err;
         g_recallStateParams.isDone = false;
-        sendMessageToPsu(PSU_MESSAGE_RECALL_STATE);
+        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_RECALL_STATE);
         while (!g_recallStateParams.isDone) {
             osDelay(1);
         }
-        // the module commands the PSU thread posted (e.g. the outputs off)
+        // the module commands the high priority thread posted (e.g. the outputs off)
         if (!(recallOptions & RECALL_OPTION_NO_WAIT_FOR_MODULES)) {
             dib_generic::waitForModuleJobs();
         }
@@ -1059,7 +1059,7 @@ static void saveStateToProfile0(bool merge) {
 
     int err;
     if (!saveProfileToFile(filePath, g_profilesCache[0], g_listsProfile0, false, &err)) {
-        generateError(err);
+        scpi::generateError(err);
         return;
     }
 }

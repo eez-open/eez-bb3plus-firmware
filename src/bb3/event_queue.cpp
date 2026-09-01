@@ -24,11 +24,10 @@
 #include <eez/core/os.h>
 #include <eez/core/sound.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <scpi/scpi.h>
 
-#include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/debug_log.h>
 
@@ -44,7 +43,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #endif
 
@@ -311,7 +310,7 @@ void pushEvent(int16_t eventId) {
 
 #if OPTION_DISPLAY
         if (isErrorMessageAllowed()) {
-            psuErrorMessage(0, MakeLogEventMessageValue(eventId));
+            showErrorMessage(0, MakeLogEventMessageValue(eventId));
         }
 #endif
     }

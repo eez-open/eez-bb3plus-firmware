@@ -18,16 +18,15 @@
 
 #include <eez/conf-internal.h>
 
-#include <eez/conf-internal.h>
 
 #if OPTION_DISPLAY
 
 #include <string.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/page_user_profiles.h>
 #include <bb3/gui/file_manager.h>
@@ -248,7 +247,7 @@ void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
     if (err == SCPI_RES_OK) {
         // infoMessage("Done!");
     } else {
-		g_psuAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
 

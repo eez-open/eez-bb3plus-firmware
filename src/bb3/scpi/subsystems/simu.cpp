@@ -18,9 +18,9 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #ifdef EEZ_PLATFORM_SIMULATOR
 

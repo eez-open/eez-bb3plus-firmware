@@ -25,7 +25,7 @@
 #define PROFILE_EXT ".profile"
 
 namespace eez {
-/// PSU configuration profiles (save, recall, ...).
+/// Configuration profiles (save, recall, ...).
 namespace profile {
 
 // module settings saved in the profile, e.g. the persistent custom fields and
@@ -155,7 +155,7 @@ bool recallFromLocation(int location);
 bool recallFromLocation(int location, int recallOptions, bool showProgress, int *err);
 bool recallFromFile(const char *filePath, int recallOptions, bool showProgress, int *err);
 
-void recallStateFromPsuThread();
+void recallStateFromHighPriorityThread();
 
 bool saveToLocation(int location);
 bool saveToLocation(int location, const char *name, bool showProgress, int *err);

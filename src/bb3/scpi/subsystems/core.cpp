@@ -20,9 +20,8 @@
 
 #include <eez/core/eeprom.h>
 #include <bb3/firmware.h>
-#include <bb3/psu.h>
 #include <bb3/profile.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/dib-generic/dib-module-client.h>
 
@@ -62,7 +61,7 @@ scpi_result_t scpi_cmd_coreOpcQ(scpi_t *context) {
 /**
  * Implement IEEE488.2 *RCL
  *
- * Recalls the PSU state stored in the specified storage location.
+ * Recalls the state stored in the specified storage location.
  *
  * Return SCPI_RES_OK
  */
@@ -88,7 +87,7 @@ scpi_result_t scpi_cmd_coreRst(scpi_t *context) {
 /**
  * Implement IEEE488.2 *SAV
  *
- * Stores the current PSU state in the specified storage location
+ * Stores the current state in the specified storage location
  *
  * Return SCPI_RES_OK
  */

@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -29,16 +29,16 @@
 #include <eez/core/sound.h>
 #include <bb3/system.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/sd_card.h>
 #include <bb3/io_pins.h>
 #include <bb3/dlog_record.h>
 #include <bb3/event_queue.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #include <eez/gui/widgets/yt_graph.h>
 
@@ -109,7 +109,7 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
 }
 
 // The Y axis range of a column: the limits of the power channel, the range the
-// analog input uses now (not from the PSU thread).
+// analog input uses now (not from the high priority thread).
 static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range &range) {
     ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
@@ -563,7 +563,7 @@ struct DlogStream : public dib_generic::FieldStreamSink {
 
 enum StreamState {
     STREAM_IDLE,
-    // the PSU thread starts the streams
+    // the high priority thread starts the streams
     STREAM_STARTING,
     // waits for the streams to start (FIELD_SYNC) and the first samples
     STREAM_WAITING,
@@ -571,7 +571,7 @@ enum StreamState {
 };
 
 // set by doStartImmediately (low priority thread) when it is STREAM_IDLE,
-// the PSU thread does the rest
+// the high priority thread does the rest
 static std::atomic<int> g_streamState{STREAM_IDLE};
 
 static DlogStream g_streams[MAX_STREAMS];
@@ -997,7 +997,7 @@ static int doStartImmediately() {
         dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
     }
 
-    // the PSU thread stops the streams of the previous recording
+    // the high priority thread stops the streams of the previous recording
     while (g_streamState != STREAM_IDLE) {
         osDelay(1);
     }
@@ -1332,7 +1332,7 @@ void stateTransition(int event, int* perr) {
         *perr = err;
     } else {
         if (err != SCPI_RES_OK) {
-            generateError(err);
+            scpi::generateError(err);
         }
     }
 
@@ -1371,7 +1371,7 @@ void toggleStart() {
 			int err = trigger::startImmediately();
 			if (err != SCPI_RES_OK && err != SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE) {
 				dlog_record::g_recordingParameters.filePath[0] = 0;
-				eez::gui::psuErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
+				eez::gui::showErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
 				return;
 			}
 		}

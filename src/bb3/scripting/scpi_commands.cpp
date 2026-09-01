@@ -20,8 +20,8 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/psu.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/profile_parameters.h>

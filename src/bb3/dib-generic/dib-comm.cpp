@@ -258,7 +258,7 @@ bool DibComm::isDibSyncAckReceived() {
     return dibSyncAckReceived;
 }
 
-// Called every PSU tick, never waits for the module.
+// Called every tick of the high priority thread, never waits for the module.
 //
 // Fixed frame size bridge: if the exchange in progress is finished the
 // received frame is handled. Then, if there is no exchange in progress, the

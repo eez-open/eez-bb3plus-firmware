@@ -18,7 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#include <eez/conf-internal.h>
 
 #if OPTION_DISPLAY
 
@@ -29,7 +28,6 @@
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
 
-#include <bb3/psu.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/persist_conf.h>
@@ -40,7 +38,7 @@
 #include <bb3/mcu/ethernet.h>
 #endif
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/page_sys_settings.h>
 
@@ -275,7 +273,7 @@ void SysSettingsDateTimePage::checkTestNtpServerStatus() {
             SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getActivePage();
             page->doSet();
         } else {
-			g_psuAppContext.errorMessage("Unable to connect to NTP server!");
+			g_deviceAppContext.errorMessage("Unable to connect to NTP server!");
         }
     }
 }
@@ -301,12 +299,12 @@ void SysSettingsDateTimePage::set() {
 void SysSettingsDateTimePage::doSet() {
     if (!ntpEnabled) {
         if (!datetime::isValidDate(uint8_t(dateTime.year - 2000), dateTime.month, dateTime.day)) {
-			g_psuAppContext.errorMessage("Invalid date!");
+			g_deviceAppContext.errorMessage("Invalid date!");
             return;
         }
 
         if (!datetime::isValidTime(dateTime.hour, dateTime.minute, dateTime.second)) {
-			g_psuAppContext.errorMessage("Invalid time!");
+			g_deviceAppContext.errorMessage("Invalid time!");
             popPage();
             return;
         }
@@ -363,7 +361,7 @@ void SysSettingsEthernetPage::pageAlloc() {
 void SysSettingsEthernetPage::onSetScpiPort(float value) {
     auto port = (uint16_t)value;
     if (port == DEBUGGER_TCP_PORT) {
-		g_psuAppContext.errorMessage("Port " QUOTE(DEBUGGER_TCP_PORT) " is reserved!");
+		g_deviceAppContext.errorMessage("Port " QUOTE(DEBUGGER_TCP_PORT) " is reserved!");
         return;
     }
 
@@ -398,7 +396,7 @@ void SysSettingsEthernetPage::applyAndRestart() {
 
 void SysSettingsEthernetPage::set() {
     if (getDirty()) {
-        g_psuAppContext.yesNoDialog(PAGE_ID_INFO_RESTART, "", applyAndRestart, popPage, popPage);
+        g_deviceAppContext.yesNoDialog(PAGE_ID_INFO_RESTART, "", applyAndRestart, popPage, popPage);
     }
 }
 
@@ -616,12 +614,12 @@ void SysSettingsTemperaturePage::setParams() {
     persist_conf::setFanSettings(fanMode, (uint8_t)roundf(fanSpeedPercentage.getFloat()), fanSpeedPWM);
 
     popPage();
-	g_psuAppContext.infoMessage("Aux temp. protection changed!");
+	g_deviceAppContext.infoMessage("Aux temp. protection changed!");
 }
 
 void SysSettingsTemperaturePage::clear() {
     temperature::sensors[temp_sensor::AUX].clearProtection();
-	g_psuAppContext.infoMessage("Cleared!");
+	g_deviceAppContext.infoMessage("Cleared!");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -664,7 +662,7 @@ void SysSettingsEncoderPage::set() {
     if (getDirty()) {
         persist_conf::setEncoderSettings(confirmationMode, movingSpeedDown, movingSpeedUp);
         popPage();
-		g_psuAppContext.infoMessage("Encoder settings changed!");
+		g_deviceAppContext.infoMessage("Encoder settings changed!");
     }
 }
 
@@ -1064,7 +1062,7 @@ void SysSettingsRampAndDelayPage::set() {
     }
 
     if (err) {
-        psuErrorMessage(0, MakeScpiErrorValue(err));
+        showErrorMessage(0, MakeScpiErrorValue(err));
         return;
     }
 

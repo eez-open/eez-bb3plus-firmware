@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 #include <bb3/temp_sensor.h>
 #include <bb3/index.h>

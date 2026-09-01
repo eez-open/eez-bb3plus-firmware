@@ -78,7 +78,7 @@ struct DibChannel {
     uint8_t color = 0;
 
     // QUEStionable and OPERation condition (BB3P_QUES_..., BB3P_OPER_...),
-    // from STATus:INSTrument:ISUMmary?, set by the PSU thread
+    // from STATus:INSTrument:ISUMmary?, set by the high priority thread
     uint16_t quesCondition = 0;
     uint16_t operCondition = BB3P_OPER_OE_OFF;
     bool statusReceived = false;

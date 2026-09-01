@@ -20,9 +20,9 @@
 
 #include <stdio.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/debug_log.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
 
 #include <bb3/scripting/auto_start.h>

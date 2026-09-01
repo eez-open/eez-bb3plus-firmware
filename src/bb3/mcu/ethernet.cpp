@@ -45,7 +45,6 @@
 #include <memory.h>
 #include <net/if.h>
 #include <netinet/in.h>
-#include <stdio.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -64,7 +63,6 @@
 #include <bb3/debug_log.h>
 #include <bb3/system.h>
 #include <bb3/mcu/ethernet.h>
-#include <bb3/psu.h>
 #include <bb3/event_queue.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/persist_conf.h>

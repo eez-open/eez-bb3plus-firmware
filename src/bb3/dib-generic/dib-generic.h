@@ -39,7 +39,7 @@ extern int dibSyncCnt;
 // Starts DIB SYNC for the modules in sendDibSyncToSlots, it is finished in
 // tick() without waiting for the modules.
 void sendDibSync(bool *sendDibSyncToSlots);
-// Called every PSU tick, after all the modules ticks.
+// Called every tick of the high priority thread, after all the modules ticks.
 void tick();
 
 /// DIB module (GenericModule is every module BB3+ supports): BB3+ talks to it
@@ -69,7 +69,7 @@ struct GenericModule : public Module {
 
     // setDibField can be called from the GUI thread, so it only stores the
     // value and marks the field dirty. Dirty fields are queued for sending
-    // in queueFields(), from the PSU thread. customFieldsMutex protects
+    // in queueFields(), from the high priority thread. customFieldsMutex protects
     // customFields and customFieldsDirty.
     bool *customFieldsDirty;
     std::mutex customFieldsMutex;
@@ -207,7 +207,7 @@ bool isDibSyncIdle();
 // DIB SYNC to the modules in the slots, joined with the other requests
 void requestDibSync(const bool *slots);
 // Waits until the DIB SYNC requested so far to the modules in the slots is done
-// (its pulse), false on timeout. Not from the PSU thread.
+// (its pulse), false on timeout. Not from the high priority thread.
 bool waitDibSync(const bool *slots, uint32_t timeoutMs);
 
 // Transport for the SCPI commands forwarded to the module in the slot,

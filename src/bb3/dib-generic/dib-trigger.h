@@ -22,7 +22,7 @@ namespace dib_generic {
 
 // The modules in the BB3+ trigger (trigger.cpp), see "Trigger" in
 // bb3p-dib-module.h. The functions send the module SCPI commands, so they
-// can't be called from the PSU thread (see runJob).
+// can't be called from the high priority thread (see runJob).
 
 /// INITiate of all the modules, then the lists of the power channels in the
 /// trigger mode LIST are defined in the modules and their first steps sent.

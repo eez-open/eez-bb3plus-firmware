@@ -39,7 +39,7 @@
 //   forwarded to the DIB modules run in the caller's thread.
 // - Errors generated outside of the command execution (generateError) are
 //   queued and pushed to the context when it is next used.
-// - The PSU thread must never execute SCPI: it exchanges the frames with the
+// - The high priority thread must never execute SCPI: it exchanges the frames with the
 //   DIB modules, so it can't wait for their response.
 
 namespace eez {
@@ -76,7 +76,7 @@ private:
 
 // Executes one complete program message (a command line without the
 // terminator) and waits until it is finished. Can be called from any thread
-// except the PSU thread. Returns false if it can't be executed.
+// except the high priority thread. Returns false if it can't be executed.
 bool execute(scpi_t *context, const char *text, size_t length);
 
 // Queues the error, it is pushed to the context at its next input. Can be

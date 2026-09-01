@@ -26,15 +26,15 @@ namespace eez {
 #define LOW_PRIORITY_THREAD_QUEUE_SIZE 10
 
 enum HighPriorityThreadMessage {
-    PSU_MESSAGE_CHANGE_POWER_STATE,
-    PSU_MESSAGE_RESET,
-    PSU_MESSAGE_TEST,
-    PSU_MESSAGE_TRIGGER_START_IMMEDIATELY,
-    PSU_MESSAGE_TRIGGER_ABORT,
-    PSU_MESSAGE_HARD_RESET,
-    PSU_MESSAGE_SHUTDOWN,
-    PSU_MESSAGE_RECALL_STATE,
-    PSU_MESSAGE_SLOT_SET_ENABLED,
+    HIGH_PRIORITY_MESSAGE_CHANGE_POWER_STATE,
+    HIGH_PRIORITY_MESSAGE_RESET,
+    HIGH_PRIORITY_MESSAGE_TEST,
+    HIGH_PRIORITY_MESSAGE_TRIGGER_START_IMMEDIATELY,
+    HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT,
+    HIGH_PRIORITY_MESSAGE_HARD_RESET,
+    HIGH_PRIORITY_MESSAGE_SHUTDOWN,
+    HIGH_PRIORITY_MESSAGE_RECALL_STATE,
+    HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED,
 };
 
 enum LowPriorityThreadMessage {
@@ -108,12 +108,12 @@ extern bool g_screenshotGenerating;
 void initHighPriorityMessageQueue();
 void startHighPriorityThread();
 
-bool isPsuThread();
-// Wakes up PSU thread if it is waiting for the next iteration, so it handles
-// the event (e.g. finished DIB module exchange) right away. Can be called from
-// any thread.
-void wakeUpPsuThread();
-void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
+bool isHighPriorityThread();
+// Wakes up the high priority thread if it is waiting for the next iteration, so
+// it handles the event (e.g. finished DIB module exchange) right away. Can be
+// called from any thread.
+void wakeUpHighPriorityThread();
+void sendMessageToHighPriorityThread(HighPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
 
 void initLowPriorityMessageQueue();
 void startLowPriorityThread();

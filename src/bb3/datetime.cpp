@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 
 #include <stdio.h>
@@ -26,7 +26,7 @@
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/rtc.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 namespace eez {
 namespace datetime {
@@ -208,7 +208,7 @@ bool test() {
     }
 
     if (g_testResult == TEST_FAILED) {
-        generateError(SCPI_ERROR_DATETIME_TEST_FAILED);
+        scpi::generateError(SCPI_ERROR_DATETIME_TEST_FAILED);
     }
 
     setQuesBits(QUES_TIME, g_testResult != TEST_OK);

@@ -32,7 +32,7 @@
 #include <eez/fs/fs.h>
 
 #include <bb3/debug_log.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 #include <bb3/sd_card.h>
 

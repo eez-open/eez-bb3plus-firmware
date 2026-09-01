@@ -24,12 +24,11 @@
 #include <bb3/usb.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
-#include <bb3/psu.h>
 
 #include <stdio.h>
 
-#include <bb3/scpi/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/scpi/scpi.h>
+#include <bb3/serial_scpi.h>
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #include <bb3/ntp.h>
@@ -41,7 +40,7 @@
 #include <bb3/profile.h>
 #include <eez/core/sound.h>
 #if OPTION_DISPLAY
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #endif
 #include <bb3/io_pins.h>
 #include <bb3/ontime.h>
@@ -480,7 +479,7 @@ scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    sendMessageToPsu(PSU_MESSAGE_SLOT_SET_ENABLED, (slotIndex << 8) | (enabled ? 1 : 0));
+    sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED, (slotIndex << 8) | (enabled ? 1 : 0));
 
     return SCPI_RES_OK;
 }

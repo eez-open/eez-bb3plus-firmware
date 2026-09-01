@@ -23,11 +23,11 @@
 #include <bb3/system.h>
 #include <bb3/index.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/devices.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/temperature.h>
 
 #if OPTION_FAN

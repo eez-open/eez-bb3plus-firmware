@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2015-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -23,8 +23,8 @@
 #include <bb3/hmi.h>
 #include <eez/gui/gui.h>
 
-#include <bb3/psu.h>
-#include <bb3/gui/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 
 static const Rect g_displayRect = { 0, 0, 800, 480 };
@@ -49,7 +49,7 @@ void animateSlideUp() {
 
     g_animRects[i++] = { BUFFER_OLD, g_displayRect, g_displayRectOut, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    animateRects(&g_psuAppContext, BUFFER_NEW, i);
+    animateRects(&g_deviceAppContext, BUFFER_NEW, i);
 }
 
 void animateSlideDown() {
@@ -60,7 +60,7 @@ void animateSlideDown() {
 
     g_animRects[i++] = { BUFFER_NEW, g_displayRectOut, g_displayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    animateRects(&g_psuAppContext, BUFFER_OLD, i);
+    animateRects(&g_deviceAppContext, BUFFER_OLD, i);
 }
 
 void animateSlideLeft() {
@@ -69,7 +69,7 @@ void animateSlideLeft() {
     g_animRects[i++] = { BUFFER_OLD, g_workingAreaRect, g_workingAreaRectLeft, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectRight, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    animateRects(&g_psuAppContext, BUFFER_NEW, i);
+    animateRects(&g_deviceAppContext, BUFFER_NEW, i);
 
     g_animationState.easingRects = remapInOutQuad;
 }
@@ -80,7 +80,7 @@ void animateSlideRight() {
     g_animRects[i++] = { BUFFER_OLD, g_workingAreaRect, g_workingAreaRectRight, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, g_workingAreaRectLeft, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
-    animateRects(&g_psuAppContext, BUFFER_NEW, i);
+    animateRects(&g_deviceAppContext, BUFFER_NEW, i);
 
     g_animationState.easingRects = remapInOutQuad;
 }
@@ -90,7 +90,7 @@ void animateFadeOutFadeIn() {
     g_animRects[i++] = { BUFFER_SOLID_COLOR, g_displayRect, g_displayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_OLD, g_displayRect, g_displayRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, g_displayRect, g_displayRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
+    animateRects(&g_deviceAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
 }
 
 void animateFadeOutFadeIn(const Rect &rect) {
@@ -98,7 +98,7 @@ void animateFadeOutFadeIn(const Rect &rect) {
     g_animRects[i++] = { BUFFER_SOLID_COLOR, rect, rect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_OLD, rect, rect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
     g_animRects[i++] = { BUFFER_NEW, rect, rect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-    animateRects(&g_psuAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
+    animateRects(&g_deviceAppContext, BUFFER_NEW, i, 2 * persist_conf::devConf.animationsDuration);
 }
 
 } // namespace gui

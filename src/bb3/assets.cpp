@@ -28,7 +28,7 @@
 #include <scpi/scpi.h>
 
 #include <bb3/assets.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/libs/lzma/lzma_decode.h>
 
 namespace eez {
@@ -163,7 +163,7 @@ void unloadScriptExternalAssets() {
 			}
 		}
 
-		eez::gui::g_psuAppContext.removeExternalPagesFromTheStack();
+		eez::gui::g_deviceAppContext.removeExternalPagesFromTheStack();
 
 		eez::gui::g_focusCursor = eez::gui::WidgetCursor();
 	}

@@ -21,7 +21,7 @@
 #include <bb3/file_type.h>
 #include <eez/core/util.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/profile.h>
 #include <bb3/list_program.h>
 

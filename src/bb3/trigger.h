@@ -50,7 +50,7 @@ State getState();
 bool isInitiated(Source source);
 int generateTrigger(Source source, bool checkImmediatelly = true);
 int startImmediately();
-void startImmediatelyInPsuThread();
+void startImmediatelyInHighPriorityThread();
 int initiate();
 int enableInitiateContinuous(bool enable);
 void enableInitiateAll(bool enable);
@@ -59,7 +59,7 @@ bool isInitiated();
 bool isTriggered();
 bool isActive();
 void abort();
-void abortInPsuThread();
+void abortInHighPriorityThread();
 
 void tick();
 

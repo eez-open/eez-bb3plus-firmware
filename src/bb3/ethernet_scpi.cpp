@@ -24,10 +24,9 @@
 
 #include <bb3/firmware.h>
 
-#include <bb3/psu.h>
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
 
 #include <bb3/mcu/ethernet.h>
@@ -35,8 +34,6 @@
 #define CONF_CHECK_DHCP_LEASE_SEC 60
 
 namespace eez {
-
-using namespace scpi;
 
 using namespace scpi;
 
@@ -96,8 +93,8 @@ scpi_result_t SCPI_Reset(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static scpi_reg_val_t g_scpiPsuRegs[SCPI_PSU_REG_COUNT];
-static scpi_psu_t g_scpiPsuContext = { g_scpiPsuRegs };
+static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
+static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
 
 static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
@@ -124,12 +121,12 @@ void init() {
 }
 
 void initScpi() {
-    scpi::init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "ethernet");
+    scpi::init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "ethernet");
 }
 
 bool test() {
     if (g_testResult == TEST_FAILED) {
-        generateError(SCPI_ERROR_ETHERNET_TEST_FAILED);
+        scpi::generateError(SCPI_ERROR_ETHERNET_TEST_FAILED);
     }
 
     return g_testResult != TEST_FAILED;

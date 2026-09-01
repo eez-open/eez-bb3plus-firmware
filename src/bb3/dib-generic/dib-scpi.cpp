@@ -55,7 +55,7 @@ DibScpiTransport::Result DibScpiTransport::transact(const std::vector<uint8_t> &
     active = true;
 
     lock.unlock();
-    wakeUpPsuThread();
+    wakeUpHighPriorityThread();
     lock.lock();
 
     bool received = responseReceived.wait_for(lock, std::chrono::milliseconds(timeoutMs), [this] { return done; });

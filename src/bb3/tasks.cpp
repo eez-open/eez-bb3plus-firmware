@@ -42,7 +42,8 @@
 #include <bb3/usb.h>
 #include <bb3/scpi/sequencing.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog_record.h>
@@ -55,10 +56,10 @@
 #include <bb3/ontime.h>
 #include <bb3/profile.h>
 #include <bb3/sd_card.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/function_generator.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/page_user_profiles.h>
 
@@ -131,41 +132,45 @@ void startHighPriorityThread() {
 
 void highPriorityThreadOneIter();
 
-// Set only in the thread which handles PSU messages inside sendMessageToPsu,
-// so only that thread is treated as PSU thread.
-thread_local bool g_isForcedPsuThreadMessageHandling = false;
+// Set only in the thread which handles the messages inside
+// sendMessageToHighPriorityThread, so only that thread is treated as the high
+// priority thread.
+thread_local bool g_isForcedHighPriorityThreadMessageHandling = false;
 
-// sendMessageToPsu handles the message in the calling thread, this makes sure
-// that PSU thread work (message handling and tick) is never done in two
-// threads at the same time. Recursive because sendMessageToPsu can be called
-// while already handling a PSU message.
-static std::recursive_mutex g_psuThreadMutex;
+// sendMessageToHighPriorityThread handles the message in the calling thread,
+// this makes sure that the work of the high priority thread (message handling
+// and tick) is never done in two threads at the same time. Recursive because
+// sendMessageToHighPriorityThread can be called while already handling a
+// message.
+static std::recursive_mutex g_highPriorityThreadMutex;
 
-// Number of threads waiting in sendMessageToPsu. PSU thread doesn't start the
-// next iteration while there are any, otherwise, because it loops without
-// sleeping, it could keep getting the mutex before them.
-static std::atomic<int> g_psuThreadMutexWaiters(0);
+// Number of threads waiting in sendMessageToHighPriorityThread. High priority
+// thread doesn't start the next iteration while there are any, otherwise,
+// because it loops without sleeping, it could keep getting the mutex before
+// them.
+static std::atomic<int> g_highPriorityThreadMutexWaiters(0);
 
-// PSU thread waits at most PSU_THREAD_PERIOD between iterations, less if it
-// is woken up with wakeUpPsuThread. Without it PSU thread would use whole CPU
-// core, because nothing in tick is blocking.
-static const auto PSU_THREAD_PERIOD = std::chrono::microseconds(500);
-static std::mutex g_psuThreadWakeUpMutex;
-static std::condition_variable g_psuThreadWakeUpCondition;
-static bool g_psuThreadWakeUp = false;
+// High priority thread waits at most HIGH_PRIORITY_THREAD_PERIOD between
+// iterations, less if it is woken up with wakeUpHighPriorityThread. Without it
+// high priority thread would use whole CPU core, because nothing in tick is
+// blocking.
+static const auto HIGH_PRIORITY_THREAD_PERIOD = std::chrono::microseconds(500);
+static std::mutex g_highPriorityThreadWakeUpMutex;
+static std::condition_variable g_highPriorityThreadWakeUpCondition;
+static bool g_highPriorityThreadWakeUp = false;
 
-static void waitForPsuThreadWakeUp() {
-    std::unique_lock<std::mutex> lock(g_psuThreadWakeUpMutex);
-    g_psuThreadWakeUpCondition.wait_for(lock, PSU_THREAD_PERIOD, [] { return g_psuThreadWakeUp; });
-    g_psuThreadWakeUp = false;
+static void waitForHighPriorityThreadWakeUp() {
+    std::unique_lock<std::mutex> lock(g_highPriorityThreadWakeUpMutex);
+    g_highPriorityThreadWakeUpCondition.wait_for(lock, HIGH_PRIORITY_THREAD_PERIOD, [] { return g_highPriorityThreadWakeUp; });
+    g_highPriorityThreadWakeUp = false;
 }
 
-void wakeUpPsuThread() {
+void wakeUpHighPriorityThread() {
     {
-        std::lock_guard<std::mutex> lock(g_psuThreadWakeUpMutex);
-        g_psuThreadWakeUp = true;
+        std::lock_guard<std::mutex> lock(g_highPriorityThreadWakeUpMutex);
+        g_highPriorityThreadWakeUp = true;
     }
-    g_psuThreadWakeUpCondition.notify_one();
+    g_highPriorityThreadWakeUpCondition.notify_one();
 }
 
 void highPriorityThreadMainLoop(void *) {
@@ -175,20 +180,20 @@ void highPriorityThreadMainLoop(void *) {
     g_highPriorityTaskHandle = osThreadGetId();
 
     while (1) {
-        while (g_psuThreadMutexWaiters.load() > 0) {
+        while (g_highPriorityThreadMutexWaiters.load() > 0) {
             std::this_thread::yield();
         }
 
         highPriorityThreadOneIter();
 
-        waitForPsuThreadWakeUp();
+        waitForHighPriorityThreadWakeUp();
     }
 #endif
 }
 
 void highPriorityThreadOneIter() {
 
-    std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
+    std::lock_guard<std::recursive_mutex> lock(g_highPriorityThreadMutex);
 
     highPriorityMessageQueueObject obj;
     if (EEZ_MESSAGE_QUEUE_GET(highPriority, obj, 0)) {
@@ -196,21 +201,21 @@ void highPriorityThreadOneIter() {
 
 	}
 
-    if (g_isForcedPsuThreadMessageHandling) {
+    if (g_isForcedHighPriorityThreadMessageHandling) {
         return;
     }
 
     tick();
 }
 
-bool isPsuThread() {
-    if (g_isForcedPsuThreadMessageHandling) {
+bool isHighPriorityThread() {
+    if (g_isForcedHighPriorityThreadMessageHandling) {
         return true;
     }
     return !g_isBooted || osThreadGetId() == g_highPriorityTaskHandle;
 }
 
-void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messageParam, uint32_t timeoutMillisec) {
+void sendMessageToHighPriorityThread(HighPriorityThreadMessage messageType, uint32_t messageParam, uint32_t timeoutMillisec) {
     if (!g_highPriorityMessageQueueId) {
         return;
     }
@@ -220,15 +225,15 @@ void sendMessageToPsu(HighPriorityThreadMessage messageType, uint32_t messagePar
     obj.param = messageParam;
 	EEZ_MESSAGE_QUEUE_PUT(highPriority, obj, timeoutMillisec);
 
-    // force handling of PSU/High priority thread messages immediately
-    ++g_psuThreadMutexWaiters;
-    std::lock_guard<std::recursive_mutex> lock(g_psuThreadMutex);
-    --g_psuThreadMutexWaiters;
+    // force handling of high priority thread messages immediately
+    ++g_highPriorityThreadMutexWaiters;
+    std::lock_guard<std::recursive_mutex> lock(g_highPriorityThreadMutex);
+    --g_highPriorityThreadMutexWaiters;
 
-    bool wasForcedPsuThreadMessageHandling = g_isForcedPsuThreadMessageHandling;
-    g_isForcedPsuThreadMessageHandling = true;
+    bool wasForcedHighPriorityThreadMessageHandling = g_isForcedHighPriorityThreadMessageHandling;
+    g_isForcedHighPriorityThreadMessageHandling = true;
     highPriorityThreadOneIter();
-    g_isForcedPsuThreadMessageHandling = wasForcedPsuThreadMessageHandling;
+    g_isForcedHighPriorityThreadMessageHandling = wasForcedHighPriorityThreadMessageHandling;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -302,7 +307,7 @@ void lowPriorityThreadOneIter() {
             if (type == THREAD_MESSAGE_SAVE_LIST) {
                 int err;
                 if (!list::saveList(param, &g_listFilePath[param][0], &err)) {
-                    generateError(err);
+                    scpi::generateError(err);
                 }
             } else if (type == THREAD_MESSAGE_SHUTDOWN) {
                 g_shutingDown = true;
@@ -320,13 +325,13 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_SCREENSHOT) {
                 if (!sd_card::isMounted(nullptr, nullptr)) {
                     g_screenshotGenerating = false;
-                    generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
+                    scpi::generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
                     return;
                 }
 
                 if (dlog_record::isExecuting() && dlog_record::g_recordingParameters.period < 1.0f) {
                     g_screenshotGenerating = false;
-                    gui::g_psuAppContext.infoMessage("Taking a screenshot is not possible during DLOG recording.");
+                    gui::g_deviceAppContext.infoMessage("Taking a screenshot is not possible during DLOG recording.");
                     return;
                 }
 
@@ -381,7 +386,7 @@ void lowPriorityThreadOneIter() {
                         if (written == imageDataSize) {
                             if (file.close()) {
                                 // success!
-                                gui::g_psuAppContext.infoMessage("Screenshot saved");
+                                gui::g_deviceAppContext.infoMessage("Screenshot saved");
                                 event_queue::pushEvent(event_queue::EVENT_INFO_SCREENSHOT_SAVED);
                                 onSdCardFileChangeHook(filePath);
                                 display::releaseScreenshot();
@@ -412,7 +417,7 @@ void lowPriorityThreadOneIter() {
             } else if (type == THREAD_MESSAGE_RECALL_PROFILE) {
                 int err;
                 if (!profile::recallFromLocation(param, 0, false, &err)) {
-                    generateError(err);
+                    scpi::generateError(err);
                 }
             } else if (type == THREAD_MESSAGE_LOAD_PROFILE) {
                 profile::loadProfileParametersToCache(param);
@@ -436,7 +441,7 @@ void lowPriorityThreadOneIter() {
                 usb::selectUsbDeviceClass(param);
             } 
             else if (type == THREAD_MESSAGE_GENERATE_ERROR) {
-                generateError(param);
+                scpi::generateError(param);
             } else if (type == THREAD_MESSAGE_LOAD_CUSTOM_LOGO) {
                 gui::loadCustomLogo();
             } else if (type == THREAD_MESSAGE_AUTO_START_SCRIPT) {

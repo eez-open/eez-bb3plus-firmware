@@ -15,7 +15,7 @@
 #include <unistd.h>
 
 #include <bb3/mcu/encoder.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/persist_conf_file.h>
 #include <bb3/sysmcu.h>
 

@@ -25,7 +25,7 @@
 #include <scpi/scpi.h>
 
 #include <bb3/tasks.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/power_channels.h>
 
 #include "dib-generic.h"
@@ -198,7 +198,7 @@ int outputEnable(int powerChannelIndex, bool enable) {
     }
 
     ChannelAddress channelAddress = powerChannel->channelAddress;
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         GenericModule *module = getGenericModule(channelAddress.slotIndex);
         if (module) {
             module->client.post([channelAddress, enable] {

@@ -25,7 +25,7 @@
 
 #include <bb3/assets.h>
 #include <bb3/hmi.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 namespace eez {
 
@@ -68,7 +68,7 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
         if (externalPageId != EEZ_PAGE_ID_NONE) {
             // GenericModule::boot sets reserved to the slot index
             hmi::selectSlot(flowState->assets->reserved);
-            auto &appContext = gui::g_psuAppContext;
+            auto &appContext = gui::g_deviceAppContext;
             if (appContext.isPageOnStack(externalPageId)) {
                 while (appContext.getActivePageId() != externalPageId) {
                     appContext.popPage();

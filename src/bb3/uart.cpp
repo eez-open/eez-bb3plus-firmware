@@ -29,10 +29,9 @@
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
 
-#include <bb3/psu.h>
 #include <bb3/io_pins.h>
 #include <bb3/dlog_record.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 using namespace eez::scpi;
 
@@ -174,8 +173,8 @@ scpi_result_t SCPI_Reset(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static scpi_reg_val_t g_scpiPsuRegs[SCPI_PSU_REG_COUNT];
-static scpi_psu_t g_scpiPsuContext = { g_scpiPsuRegs };
+static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
+static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
 
 static scpi_interface_t g_scpiInterface = {
     SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
@@ -303,7 +302,7 @@ bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
 
 void initScpi() {
     if (!g_scpiInitialized) {
-        init(g_scpiContext, g_scpiPsuContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "uart");
+        init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "uart");
         g_scpiInitialized = true;
     }
 }

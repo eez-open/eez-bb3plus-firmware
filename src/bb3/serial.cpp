@@ -24,8 +24,8 @@
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 
-#include <bb3/psu.h>
-#include <bb3/serial_psu.h>
+#include <bb3/firmware.h>
+#include <bb3/serial_scpi.h>
 
 UARTClass Serial;
 

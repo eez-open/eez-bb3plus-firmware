@@ -23,7 +23,6 @@
 
 #include <bb3/firmware.h>
 
-#include <bb3/psu.h>
 
 #include <scpi/scpi.h>
 
@@ -32,10 +31,10 @@
 #include <bb3/list_program.h>
 #include <bb3/profile.h>
 #include <bb3/sd_card.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 #if OPTION_DISPLAY
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
 #endif
 
@@ -81,7 +80,7 @@ void init() {
 bool test() {
     if (g_testResult == TEST_FAILED) {
         g_lastError = SCPI_ERROR_MISSING_MASS_MEDIA;
-        generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
+        scpi::generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
     }
 
     return g_testResult != TEST_FAILED;

@@ -18,13 +18,13 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <bb3/index.h>
 
 #include <float.h>
 
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>

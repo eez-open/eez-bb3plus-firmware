@@ -22,12 +22,11 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <eez/conf-internal.h>
 
 #include <bb3/index.h>
 
 #include <bb3/gui/document.h>
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>

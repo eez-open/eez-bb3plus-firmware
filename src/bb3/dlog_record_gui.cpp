@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -27,13 +27,13 @@
 #include <bb3/system.h>
 #include <bb3/hmi.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog_view.h>
 #include <bb3/dlog_record.h>
-#include <bb3/scpi/psu.h>
-#include <bb3/gui/psu.h>
+#include <bb3/scpi/scpi.h>
+#include <bb3/gui/app_context.h>
 
 #include <eez/gui/gui.h>
 
@@ -116,7 +116,7 @@ public:
         }
 
         if (n >= MAX_PATH_LENGTH + 1) {
-            gui::g_psuAppContext.errorMessage("File name too big!");
+            gui::g_deviceAppContext.errorMessage("File name too big!");
             return;
         }
 

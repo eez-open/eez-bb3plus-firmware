@@ -23,7 +23,6 @@
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 
-#include <bb3/psu.h>
 
 #if OPTION_FAN
 #include <bb3/fan.h>

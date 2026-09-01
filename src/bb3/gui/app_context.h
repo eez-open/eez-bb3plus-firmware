@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -48,7 +48,7 @@ extern int16_t g_focusDataId;
 extern Value g_focusEditValue;
 bool isFocusChanged();
 
-void psuErrorMessage(const Cursor cursor, Value value, void (*ok_callback)() = 0);
+void showErrorMessage(const Cursor cursor, Value value, void (*ok_callback)() = 0);
 // The error event of a module: the message with the action that opens the
 // settings page of the module. If the power channel is tripped, the message
 // closes when the trip is cleared.
@@ -131,11 +131,11 @@ enum DialogActionResult {
     DIALOG_ACTION_RESULT_SELECTED_ACTION
 };
 
-class PsuAppContext : public AppContext {
+class DeviceAppContext : public AppContext {
     friend void eez::gui::onGuiQueueMessageHook(uint8_t type, int16_t param);
 
 public:
-    PsuAppContext();
+    DeviceAppContext();
 
     void stateManagment() override;
 
@@ -241,65 +241,65 @@ private:
     void doShowSelect();
 };
 
-extern PsuAppContext g_psuAppContext;
+extern DeviceAppContext g_deviceAppContext;
 
 inline int getActivePageId() {
-    return g_psuAppContext.getActivePageId();
+    return g_deviceAppContext.getActivePageId();
 }
 
 inline Page *getActivePage() {
-    return g_psuAppContext.getActivePage();
+    return g_deviceAppContext.getActivePage();
 }
 
 inline int getPreviousPageId() {
-    return g_psuAppContext.getPreviousPageId();
+    return g_deviceAppContext.getPreviousPageId();
 }
 
 inline bool isPageOnStack(int pageId) {
-    return g_psuAppContext.isPageOnStack(pageId);
+    return g_deviceAppContext.isPageOnStack(pageId);
 }
 
 inline Page *getPage(int pageId) {
-    return g_psuAppContext.getPage(pageId);
+    return g_deviceAppContext.getPage(pageId);
 }
 
 inline int getNumPagesOnStack() {
-    return g_psuAppContext.getNumPagesOnStack();
+    return g_deviceAppContext.getNumPagesOnStack();
 }
 
 inline void showPage(int pageId) {
-    g_psuAppContext.showPage(pageId);
+    g_deviceAppContext.showPage(pageId);
 }
 
 inline void replacePage(int pageId, Page *page = nullptr) {
-    g_psuAppContext.replacePage(pageId, page);
+    g_deviceAppContext.replacePage(pageId, page);
 }
 
 inline void pushPage(int pageId, Page *page = nullptr) {
-    g_psuAppContext.pushPage(pageId, page);
+    g_deviceAppContext.pushPage(pageId, page);
 }
 
 // defined by the framework (eez/gui/gui.cpp)
 void popPage();
 
 inline void removePageFromStack(int pageId) {
-    g_psuAppContext.removePageFromStack(pageId);
+    g_deviceAppContext.removePageFromStack(pageId);
 }
 
 inline void showProgressPage(const char *message, void (*abortCallback)() = 0) {
-    g_psuAppContext.showProgressPage(message, abortCallback);
+    g_deviceAppContext.showProgressPage(message, abortCallback);
 }
 
 inline void showProgressPageWithoutAbort(const char *message) {
-    g_psuAppContext.showProgressPageWithoutAbort(message);
+    g_deviceAppContext.showProgressPageWithoutAbort(message);
 }
 
 inline bool updateProgressPage(size_t processedSoFar, size_t totalSize) {
-    return g_psuAppContext.updateProgressPage(processedSoFar, totalSize);
+    return g_deviceAppContext.updateProgressPage(processedSoFar, totalSize);
 }
 
 inline void hideProgressPage() {
-    g_psuAppContext.hideProgressPage();
+    g_deviceAppContext.hideProgressPage();
 }
 
 void pushSelectFromEnumPage(
@@ -320,7 +320,7 @@ inline void pushSelectFromEnumPage(
     bool smallFont = false,
     bool showRadioButtonIcon = true
 ) {
-    pushSelectFromEnumPage(&g_psuAppContext, enumDefinition, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
+    pushSelectFromEnumPage(&g_deviceAppContext, enumDefinition, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
 }
 
 inline void pushSelectFromEnumPage(
@@ -331,7 +331,7 @@ inline void pushSelectFromEnumPage(
     bool smallFont = false,
     bool showRadioButtonIcon = true
 ) {
-	SelectFromEnumPage::pushSelectFromEnumPage(&g_psuAppContext, enumItems, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
+	SelectFromEnumPage::pushSelectFromEnumPage(&g_deviceAppContext, enumItems, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
 }
 
 inline void pushSelectFromEnumPage(
@@ -342,31 +342,31 @@ inline void pushSelectFromEnumPage(
     bool smallFont = false,
     bool showRadioButtonIcon = true
 ) {
-	SelectFromEnumPage::pushSelectFromEnumPage(&g_psuAppContext, enumDefinitionFunc, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
+	SelectFromEnumPage::pushSelectFromEnumPage(&g_deviceAppContext, enumDefinitionFunc, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
 }
 
 inline void showAsyncOperationInProgress(const char *message = nullptr, void (*checkStatus)() = nullptr) {
-    g_psuAppContext.showAsyncOperationInProgress(message, checkStatus);
+    g_deviceAppContext.showAsyncOperationInProgress(message, checkStatus);
 }
 
 inline void hideAsyncOperationInProgress() {
-    g_psuAppContext.hideAsyncOperationInProgress();
+    g_deviceAppContext.hideAsyncOperationInProgress();
 }
 
 inline void setTextMessage(const char *message, unsigned int len) {
-	g_psuAppContext.setTextMessage(message, len);
+	g_deviceAppContext.setTextMessage(message, len);
 }
 
 inline void clearTextMessage() {
-    g_psuAppContext.clearTextMessage();
+    g_deviceAppContext.clearTextMessage();
 }
 
 inline const char *getTextMessage() {
-    return g_psuAppContext.getTextMessage();
+    return g_deviceAppContext.getTextMessage();
 }
 
 inline uint8_t getTextMessageVersion() {
-    return g_psuAppContext.getTextMessageVersion();
+    return g_deviceAppContext.getTextMessageVersion();
 }
 
 extern const uint16_t g_ytGraphStyles[];

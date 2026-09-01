@@ -1,5 +1,5 @@
 /*
-* EEZ PSU Firmware
+* EEZ Modular Firmware
 * Copyright (C) 2018-present, Envox d.o.o.
 *
 * This program is free software: you can redistribute it and/or modify
@@ -19,7 +19,6 @@
 #include <eez/conf-internal.h>
 #include <eez/flow/private.h>
 
-#include <eez/conf-internal.h>
 
 #if OPTION_DISPLAY
 
@@ -48,7 +47,7 @@
 #endif
 
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 #include <bb3/channel_dispatcher.h>
 #include <bb3/dlog_record.h>
 #include <bb3/dlog_view.h>
@@ -63,14 +62,14 @@
 #endif
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>
 #include <bb3/ontime.h>
 #include <bb3/sd_card.h>
 #include <bb3/ntp.h>
 
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/keypad.h>
@@ -3048,7 +3047,7 @@ void data_can_show_previous_page(DataOperationEnum operation, const WidgetCursor
 
 void data_async_progress(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto x = ((millis() / 40) * 40 - g_psuAppContext.getAsyncInProgressStartTime()) % 1000;
+        auto x = ((millis() / 40) * 40 - g_deviceAppContext.getAsyncInProgressStartTime()) % 1000;
         if (x < 500) {
             x = x * 75 / 500;
         } else {

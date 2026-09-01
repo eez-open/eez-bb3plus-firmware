@@ -31,7 +31,6 @@
 #include <bb3/function_generator.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
-#include <bb3/psu.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/scpi/regs.h>
@@ -59,7 +58,7 @@ static const int MAX_EVENTS_PER_POLL = 8;
 ////////////////////////////////////////////////////////////////////////////////
 
 // The threads of the clients start working after the boot: before it every
-// thread is "the PSU thread" (isPsuThread()), the SCPI client refuses it.
+// thread is "the high priority thread" (isHighPriorityThread()), the SCPI client refuses it.
 static void waitForBoot() {
     while (!g_isBooted) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -81,7 +80,7 @@ void ModuleClient::post(std::function<void()> job) {
 }
 
 void ModuleClient::run(std::function<void()> job) {
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         post(std::move(job));
     } else {
         job();
@@ -258,7 +257,7 @@ void ModuleClient::pollStatus() {
                 ChannelStatus &status = receivedStatus[i];
                 status.quesCondition = (uint16_t)quesCondition;
                 status.operCondition = (uint16_t)operCondition;
-                // the events the PSU thread didn't take yet are kept
+                // the events the high priority thread didn't take yet are kept
                 status.quesEvent |= (uint16_t)quesEvent;
                 status.operEvent |= (uint16_t)operEvent;
             }
@@ -300,7 +299,7 @@ bool ModuleClient::waitStatus(uint32_t requestSeq, uint32_t timeoutMs) {
     return true;
 }
 
-// PSU thread
+// High priority thread
 void ModuleClient::tick() {
     std::vector<ChannelStatus> status;
     std::vector<Event> events;
@@ -534,7 +533,7 @@ void postJob(std::function<void()> job) {
 }
 
 void runJob(std::function<void()> job) {
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         postJob(std::move(job));
     } else {
         job();
@@ -542,7 +541,7 @@ void runJob(std::function<void()> job) {
 }
 
 void waitForModuleJobs() {
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         return;
     }
 
@@ -555,7 +554,7 @@ void waitForModuleJobs() {
 }
 
 void syncStatus() {
-    if (isPsuThread()) {
+    if (isHighPriorityThread()) {
         return;
     }
 

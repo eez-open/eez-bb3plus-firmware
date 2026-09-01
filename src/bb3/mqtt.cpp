@@ -29,7 +29,6 @@
 #include <bb3/dib-generic/dib-scpi-client.h>
 #include <bb3/system.h>
 
-#include <bb3/psu.h>
 #include <bb3/trigger.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/channel_dispatcher.h>
@@ -37,8 +36,7 @@
 #include <bb3/profile.h>
 #include <bb3/temperature.h>
 #include <bb3/ontime.h>
-#include <bb3/trigger.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <bb3/mcu/battery.h>
 
@@ -181,7 +179,7 @@ bool match(const char **pTopic, const char *pattern) {
 }
 
 // VOLTage or CURRent of the power channel, sent by the module thread (this
-// can be the PSU thread)
+// can be the high priority thread)
 static void setChannelValue(int powerChannelIndex, const char *header, float value) {
     ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
     auto module = dib_generic::getGenericModule(channelAddress.slotIndex);

@@ -20,12 +20,12 @@
 
 #include <float.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <bb3/io_pins.h>
 #include <bb3/list_program.h>
 #include <bb3/profile.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>

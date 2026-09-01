@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <stdio.h>
 
@@ -27,7 +27,7 @@
 #endif
 
 #include <bb3/channel_dispatcher.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 
 namespace eez {
 namespace scpi {
@@ -35,9 +35,9 @@ namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
 static void selectChannel(scpi_t *context, ChannelAddress &channelAddress) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
-    psu_context->selectedChannels.numChannels = 1;
-    psu_context->selectedChannels.channels[0] = channelAddress;
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
+    userContext->selectedChannels.numChannels = 1;
+    userContext->selectedChannels.channels[0] = channelAddress;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -60,12 +60,12 @@ scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentSelectQ(scpi_t *context) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
-	if (psu_context->selectedChannels.numChannels > 0) {
-		for (int i = 0; i < psu_context->selectedChannels.numChannels; i++) {
+	if (userContext->selectedChannels.numChannels > 0) {
+		for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
 			char buffer[20];
-			snprintf(buffer, sizeof(buffer), "(@%d%02d)", psu_context->selectedChannels.channels[i].slotIndex + 1, psu_context->selectedChannels.channels[i].subchannelIndex + 1);
+			snprintf(buffer, sizeof(buffer), "(@%d%02d)", userContext->selectedChannels.channels[i].slotIndex + 1, userContext->selectedChannels.channels[i].subchannelIndex + 1);
 			SCPI_ResultCharacters(context, buffer, strlen(buffer));
 		}
 		return SCPI_RES_OK;
@@ -102,12 +102,12 @@ scpi_result_t scpi_cmd_instrumentNselect(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentNselectQ(scpi_t *context) {
-    scpi_psu_t *psu_context = (scpi_psu_t *)context->user_context;
+    scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
-	if (psu_context->selectedChannels.numChannels > 0) {
-		for (int i = 0; i < psu_context->selectedChannels.numChannels; i++) {
-			if (power_channels::isPowerChannel(psu_context->selectedChannels.channels[i])) {
-				SCPI_ResultInt(context, power_channels::getPowerChannelIndex(psu_context->selectedChannels.channels[i]) + 1);
+	if (userContext->selectedChannels.numChannels > 0) {
+		for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
+			if (power_channels::isPowerChannel(userContext->selectedChannels.channels[i])) {
+				SCPI_ResultInt(context, power_channels::getPowerChannelIndex(userContext->selectedChannels.channels[i]) + 1);
 			} else {
 				SCPI_ResultInt(context, 0);
 			}

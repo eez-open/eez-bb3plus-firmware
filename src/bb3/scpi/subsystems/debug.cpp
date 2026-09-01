@@ -29,14 +29,13 @@
 #include <bb3/debug_log.h>
 #include <eez/core/alloc.h>
 
-#include <bb3/psu.h>
 #include <bb3/channel_dispatcher.h>
-#include <bb3/serial_psu.h>
+#include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
 #include <bb3/ontime.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/event_queue.h>
-#include <bb3/gui/psu.h>
+#include <bb3/gui/app_context.h>
 
 #include <eez/core/eeprom.h>
 
@@ -267,7 +266,7 @@ scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
 }
 
 // The DEBUg:DIB and DEBUg:LOG commands are not in the project, they are added
-// in psu.cpp.
+// in scpi.cpp.
 
 // <slot>, <field name> parameters: the module in the slot and the index of
 // its custom field

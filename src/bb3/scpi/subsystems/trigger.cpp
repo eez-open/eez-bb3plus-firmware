@@ -18,12 +18,12 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/psu.h>
+#include <bb3/firmware.h>
 
 #include <bb3/channel_dispatcher.h>
 #include <bb3/io_pins.h>
 #include <bb3/profile.h>
-#include <bb3/scpi/psu.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 #include <bb3/dlog_record.h>
 
