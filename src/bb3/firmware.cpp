@@ -184,15 +184,17 @@ void boot() {
             firmwareInstalled = false;
         }
 #elif EEZ_PLATFORM_CM5_RASPI
-        uint16_t moduleType = 0;
+        uint16_t moduleType;
         uint16_t moduleRevision = 0;
-        bool firmwareInstalled = false;
-
-        //if (slotIndex != 0) {
+        bool firmwareInstalled;
+        if (dib_generic::isModulePresent(slotIndex)) {
             moduleType = MODULE_TYPE_GENERIC;
-            moduleRevision = 0;
             firmwareInstalled = true;
-        //}
+        } else {
+            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
+            moduleType = MODULE_TYPE_NONE;
+            firmwareInstalled = false;
+        }
 #endif
         
         g_slots[slotIndex] = createModule(moduleType);

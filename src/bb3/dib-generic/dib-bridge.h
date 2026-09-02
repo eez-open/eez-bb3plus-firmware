@@ -32,6 +32,10 @@ typedef struct {
     // frame, of any size up to FRAME_SIZE, only when it has something to send.
     bool VARIABLE_FRAME_SIZE;
 
+    // Called at boot, before init: returns true if there is a module in the
+    // slot. nullptr if the bridge can't tell.
+    bool (*is_module_present)(uint8_t slotIndex);
+
     // Returns bridge context or nullptr if module is not available.
     void *(*init)(uint8_t slotIndex, uint16_t moduleType);
 

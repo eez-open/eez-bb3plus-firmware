@@ -149,6 +149,9 @@ struct DibBridgeSpiContext {
     // the next transfer
     bool irqTimedOut;
 
+    // set when there was no response of a module, see transferFrame
+    bool noModule;
+
     unsigned consecutiveErrors;
     uint64_t nextOpenAttemptMs;
 
@@ -251,9 +254,6 @@ static bool openDevices(DibBridgeSpiContext *context) {
         closeDevices(context);
         return false;
     }
-
-    fprintf(stderr, "DIB%d: using %s at %.4f MHz, IRQ %s:%u\n",
-        context->slotIndex + 1, spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset);
 
     context->consecutiveErrors = 0;
     return true;
@@ -370,7 +370,8 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
 }
 
 // Exchanges txBuffer, prepared by transmit_start, with the module into
-// rxBuffer. Called from the worker thread. Returns 0 on success.
+// rxBuffer. Called from the worker thread, or from is_module_present before
+// there is one. Returns 0 on success.
 static int transferFrame(DibBridgeSpiContext *context) {
     ++g_debugDIBTick[context->slotIndex];
 
@@ -424,6 +425,7 @@ static int transferFrame(DibBridgeSpiContext *context) {
     bool irqTimedOut = context->irqTimedOut;
     context->irqTimedOut = false;
     if (irqTimedOut && isAllZeros(context->rxBuffer, TRANSFER_SIZE)) {
+        context->noModule = true;
         errno = ENODEV;
         reportError(context, "SPI transfer", false);
         return -1;
@@ -465,6 +467,40 @@ static void workerThread(DibBridgeSpiContext *context) {
     }
 }
 
+// Exchanges empty frames, as it is done all the time with a module. Without a
+// module the second frame times out waiting for IRQ and the third one is the
+// no response of transferFrame. Everything else (e.g. a CRC error, the first
+// frame of a module can have it) is a module.
+static bool dib_bridge_spi_is_module_present(uint8_t slotIndex) {
+    if (slotIndex >= NUM_DIB_RESOURCES) {
+        return false;
+    }
+
+    DibBridgeSpiContext *context = new DibBridgeSpiContext();
+
+    context->slotIndex = slotIndex;
+    context->spiFd = -1;
+    context->irqFd = -1;
+
+    bool present = false;
+    if (openDevices(context)) {
+        // txBuffer is all zeros, that is an empty frame with a valid CRC
+        for (int i = 0; i < 3 && !context->noModule; i++) {
+            transferFrame(context);
+        }
+        present = !context->noModule;
+        closeDevices(context);
+    }
+
+    if (!present) {
+        fprintf(stderr, "DIB%d: no module\n", slotIndex + 1);
+    }
+
+    delete context;
+
+    return present;
+}
+
 static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
     (void)moduleType;
 
@@ -483,6 +519,10 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
         delete context;
         return nullptr;
     }
+
+    fprintf(stderr, "DIB%d: using %s at %.4f MHz, IRQ %s:%u\n",
+        slotIndex + 1, DIB_RESOURCES[slotIndex].SPI_DEVICE, SPI_SPEED_HZ / 1000000.0,
+        DIB_RESOURCES[slotIndex].GPIO_CHIP, DIB_RESOURCES[slotIndex].IRQ_OFFSET);
 
     // context is never freed, so the thread runs until the program exits
     std::thread(workerThread, context).detach();
@@ -548,6 +588,7 @@ static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int d
 DibBridge g_dibBridgeSPI = {
     FRAME_SIZE,
     false,
+    dib_bridge_spi_is_module_present,
     dib_bridge_spi_init,
     dib_bridge_spi_transmit_start,
     dib_bridge_spi_transmit_poll,

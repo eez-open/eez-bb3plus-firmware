@@ -328,6 +328,7 @@ static void dib_bridge_local_dib_sync_pulse(void *context_) {
 DibBridge g_dibBridgeLocal = {
     FRAME_SIZE,
     false,
+    nullptr,
     dib_bridge_local_init,
     dib_bridge_local_transmit_start,
     dib_bridge_local_transmit_poll,

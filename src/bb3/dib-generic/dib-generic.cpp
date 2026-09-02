@@ -101,21 +101,29 @@ GenericModule::GenericModule() {
     customFieldsDirty = nullptr;
 }
 
-void GenericModule::boot() {
-    DibBridge *bridge;
-    const char *bridgeName;
+static DibBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
-    bridge = &g_dibBridgeLocal;
     bridgeName = "local";
+    return &g_dibBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     if (slotIndex == 0) {
-        bridge = &g_dibBridgeUSB;
         bridgeName = "USB";
-    } else {
-        bridge = &g_dibBridgeSPI;
-        bridgeName = "SPI";
+        return &g_dibBridgeUSB;
     }
+    bridgeName = "SPI";
+    return &g_dibBridgeSPI;
 #endif
+}
+
+bool isModulePresent(int slotIndex) {
+    const char *bridgeName;
+    DibBridge *bridge = getBridge(slotIndex, bridgeName);
+    return !bridge->is_module_present || bridge->is_module_present(slotIndex);
+}
+
+void GenericModule::boot() {
+    const char *bridgeName;
+    DibBridge *bridge = getBridge(slotIndex, bridgeName);
     void *bridgeContext = bridge->init(slotIndex, moduleType);
     comm.init(this, bridge, bridgeContext);
     if (bridgeContext) {
@@ -218,7 +226,7 @@ DibScpiTransport *getScpiTransport(int slotIndex) {
         return nullptr;
     }
     // module commands are registered only by GenericModule::boot
-    auto module = static_cast<GenericModule *>(g_slots[slotIndex]);
+    GenericModule *module = getGenericModule(slotIndex);
     if (!module || !module->assets || !module->comm.bridgeContext || module->comm.slotInError) {
         return nullptr;
     }

@@ -72,6 +72,11 @@ void ModuleClient::start(GenericModule *module_) {
 }
 
 void ModuleClient::post(std::function<void()> job) {
+    if (!module) {
+        // not started: a module without assets, nothing would ever run the job
+        return;
+    }
+
     {
         std::lock_guard<std::mutex> lock(jobsMutex);
         jobs.push_back(std::move(job));

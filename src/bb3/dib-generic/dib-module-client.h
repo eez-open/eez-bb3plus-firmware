@@ -58,7 +58,7 @@ struct DibChannel;
 struct ModuleClient {
     void start(GenericModule *module);
 
-    // The job runs in the module thread.
+    // The job runs in the module thread, it is dropped if there is no thread.
     void post(std::function<void()> job);
     // In the module thread if called from the high priority thread, otherwise now.
     void run(std::function<void()> job);
