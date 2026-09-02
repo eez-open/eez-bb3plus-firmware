@@ -1330,7 +1330,8 @@ enum PagesEnum {
     PAGE_ID_DLOG_VIEW_DRAWER = 69,
     PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 70,
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
+    PAGE_ID_MAIN_MENU_BUTTONS = 73
 };
 
 enum FlowStructures {
@@ -1436,7 +1437,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[289611];
+extern const uint8_t assets[289720];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2782,9 +2783,10 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 70,
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
-    PAGE_ID_FRONT_PANEL = 73,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 74,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 75
+    PAGE_ID_MAIN_MENU_BUTTONS = 73,
+    PAGE_ID_FRONT_PANEL = 74,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 75,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 76
 };
 
 enum FlowStructures {
@@ -2890,7 +2892,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[318742];
+extern const uint8_t assets[318857];
 
 #endif
 

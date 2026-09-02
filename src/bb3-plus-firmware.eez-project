@@ -11590,1252 +11590,56 @@
           ]
         },
         {
-          "objID": "fb88a585-8061-4ab3-f9b5-1b4480b755eb",
-          "type": "Container",
-          "left": 140,
-          "top": 210,
+          "objID": "9544bd06-870b-4274-9859-5de3451c65a6",
+          "type": "UserWidgetWidget",
+          "left": 70,
+          "top": 160,
           "width": 660,
           "height": 270,
           "customInputs": [],
           "customOutputs": [],
+          "visible": "!(slot_view_configuration_layout == SlotViewConfigurationLayout.ThreeRows || \nslot_view_configuration_layout == SlotViewConfigurationLayout.TwoRows)",
           "style": {
-            "objID": "ffbe5d47-398c-4cb4-a890-b9e2281080e4",
+            "objID": "4578a672-db3e-49bb-a3b3-dbb3d8f6b645",
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": [],
-            "opacity": 160
+            "backgroundColor": "transparent"
           },
+          "allowOverlapping": true,
           "timeline": [],
           "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "d7a2108e-d03c-437a-fbd1-89ef22440d78",
-              "type": "Select",
-              "left": 10,
-              "top": 10,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_info_sdcard_status",
-              "style": {
-                "objID": "158b0ff0-a248-4f65-f7f7-37fa4957eca6",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "ecf277f6-046a-4841-90f1-39f764d0c2bf",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                  "style": {
-                    "objID": "daccf363-e5b4-4d9e-9682-8f3552fbbb7d",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "cb04358e-3434-4f06-8943-c4b023fe8dfb",
-                  "type": "Select",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "dlog_toggle_state",
-                  "style": {
-                    "objID": "fa181f36-1c6c-4b6d-fdfa-fd6db041256e",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "e519b501-e930-46ae-814b-b623905ae7f6",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
-                      "style": {
-                        "objID": "74333634-b134-4ae8-8a9c-c7f6fc5008f1",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "f3e919b9-6893-4536-cb27-d30c3ac514c1",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "show_dlog_params",
-                          "userData": 0
-                        }
-                      ]
-                    },
-                    {
-                      "objID": "b4d98254-fd3a-480b-e31a-174102d5e351",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStop\"",
-                      "style": {
-                        "objID": "1daa4a5b-027e-4aab-9844-2feb27d3d7ab",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": [],
-                        "color": "0xFF0000"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "b354feb0-d4be-40d3-cbd4-89bbdd20d87d",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "dlog_toggle",
-                          "userData": 0
-                        }
-                      ]
-                    },
-                    {
-                      "objID": "ab225d4e-26ef-49bb-fce0-6022de3598de",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
-                      "style": {
-                        "objID": "a6b2da2d-f908-44b6-acb8-e4ec4282de96",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "345cafbe-d21a-455f-e73f-dd3506406fa4",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "trigger_generate_manual",
-                          "userData": 0
-                        }
-                      ]
-                    },
-                    {
-                      "objID": "902d9436-4527-4932-a906-f4b19e6eae95",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                      "style": {
-                        "objID": "1d42665e-c526-40b6-e438-a1d67cdc6901",
-                        "useStyle": "main_menu_text_disabled",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    },
-                    {
-                      "objID": "c09d21cd-5173-42f6-a665-92159cafbbb5",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                      "style": {
-                        "objID": "7d811090-3d55-43af-ddb3-fb8407a4e726",
-                        "useStyle": "main_menu_text_disabled",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    },
-                    {
-                      "objID": "712ec7ac-54f1-4925-ec85-49ecb7bcf983",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                      "style": {
-                        "objID": "188fc021-ac15-475a-ec17-3c0fcd98d13b",
-                        "useStyle": "main_menu_text_disabled",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    }
-                  ]
-                },
-                {
-                  "objID": "057d2c64-49f3-4950-a690-4d88e1133d03",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                  "style": {
-                    "objID": "0e9db0c8-e046-4d77-cd46-6fc33920210d",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "4fb8f2a2-5b9d-49a1-8e2e-e07b57e3a8c3",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                  "style": {
-                    "objID": "5578db41-96e7-40fe-a7e5-26817eaf31bb",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "2c37e7d2-e811-47ff-a93a-a2ae284caf85",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                  "style": {
-                    "objID": "7a0bbf34-1f0c-48fe-f087-4bf79cfd6337",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "5976e1b7-2826-4ff7-eb4a-1f2e747827bc",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
-                  "style": {
-                    "objID": "4ad26fd0-d78f-49f9-fa57-41246c4fefe0",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            },
-            {
-              "objID": "83a616c1-eab6-4045-bd6f-f2024bef59e5",
-              "type": "Select",
-              "left": 140,
-              "top": 10,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_info_sdcard_status",
-              "style": {
-                "objID": "c8ae09e7-d028-4cb3-d034-aa930da96950",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "8c85d863-503a-4968-f571-01975c5fcad8",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                  "style": {
-                    "objID": "1d14e474-d578-4e26-f242-d44586cb43a1",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "b43d9b65-181a-424b-e18d-6178a848909c",
-                  "type": "Select",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "recording_ready",
-                  "style": {
-                    "objID": "9506c516-5875-4d83-c8a8-9bb958d660df",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "2d18a785-553f-47c0-d127-2c950914aac6",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                      "style": {
-                        "objID": "4c68c967-fe67-4f9d-80df-d72625cc8437",
-                        "useStyle": "main_menu_text_disabled",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    },
-                    {
-                      "objID": "755369c3-db0e-4b96-cf97-0dba8bd24d3f",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                      "style": {
-                        "objID": "2103de30-d008-4cf5-ae51-9b1c7ad66a75",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "1b02a7e3-bd7f-4077-e92e-f7eb54b95f75",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "show_dlog_view",
-                          "userData": 0
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "objID": "86ed333c-4348-4c7d-aca0-637c5f1e6344",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                  "style": {
-                    "objID": "49bfc2c7-07ee-485b-9f8f-e0366e30f74e",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "94aa57fe-27df-4612-c4a6-a26338e1f340",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                  "style": {
-                    "objID": "a1bedbf8-d9fc-440f-e352-9067d5ce7f13",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "40674c1e-8126-4ea3-ed48-72d6419fe4f1",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                  "style": {
-                    "objID": "f0d3bf51-77fc-450d-f82f-086f9fa29579",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "f4ab917f-117a-4470-daae-502939c9a5de",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
-                  "style": {
-                    "objID": "bab5cd0f-f240-41a2-c037-72921ae72354",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            },
-            {
-              "objID": "5ad1b41d-fa39-48c5-dc19-476a73f3cfa4",
-              "type": "Select",
-              "left": 270,
-              "top": 10,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_info_sdcard_status",
-              "style": {
-                "objID": "179b173c-376a-4d41-aded-367a864be9dd",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "a955eef3-d7f3-4f37-d7d9-52de6471de9f",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "1c214a8f-d6b4-4922-b300-ded92fb995c6",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "51975583-4131-4430-ad67-7233113d9d32",
-                  "type": "Select",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "file_manager_storage_alarm",
-                  "style": {
-                    "objID": "3ad16abb-ab59-4f3f-d3ef-a8a12406f716",
-                    "useStyle": "default",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "041015af-8e32-4aad-8299-b49608509cf2",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_file_manager",
-                      "userData": 0
-                    }
-                  ],
-                  "widgets": [
-                    {
-                      "objID": "057d2926-0e6e-4c18-ddef-bc3bde62c480",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                      "style": {
-                        "objID": "d11ce6b4-7a6a-472b-c6f9-5fb9d0e04a3d",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    },
-                    {
-                      "objID": "74f94780-8364-4666-c2b3-46c09e4516db",
-                      "type": "MultilineTextWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 120,
-                      "height": 120,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                      "style": {
-                        "objID": "b7ab3678-b138-4cf2-b393-841cb4528754",
-                        "useStyle": "main_menu_text",
-                        "conditionalStyles": [],
-                        "childStyles": [],
-                        "color": "status_warning"
-                      },
-                      "timeline": [],
-                      "eventHandlers": []
-                    }
-                  ]
-                },
-                {
-                  "objID": "76d7b8fa-3281-4adb-ea64-8484dd8da596",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "f878442d-b63e-41bc-9c12-580862b3f25a",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "bca13e23-73c2-46ef-e734-fe65cac63f32",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "f5d8a47b-ebe8-41b2-d3bf-0371918b6c78",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "953f8e04-b109-46b6-96f5-0a5a8df800c4",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "39d5229a-766f-45d3-bf2f-963c8b332358",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "fb6ff604-fca4-43f8-f30a-42e0fa086bae",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
-                  "style": {
-                    "objID": "00832159-9d81-4deb-f9bb-ea1dd3e84cd2",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "83e44ff7-5272-4fbf-d846-84e2b831a6eb",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_file_manager",
-                      "userData": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "objID": "dabc207b-78ab-42f2-d671-cab70852e41f",
-              "type": "Select",
-              "left": 400,
-              "top": 10,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_info_sdcard_status",
-              "style": {
-                "objID": "09f8c99c-720d-43a1-f676-5223df629130",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "9870186b-4d6a-41e9-e033-1c3a98a63e44",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "92fd7f6a-f74a-4e3a-cfb7-7f62dac04325",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "2177285d-9a3b-4387-81b8-0b2429bf56ba",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "6a59f587-c65b-4c64-f707-a124d931b46c",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "8bbb6366-fa1d-4f86-9370-1facad24222b",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_user_profiles",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "6e10fa10-fd09-445c-d0e8-f46cc6d086af",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "2f992859-61ee-4d09-8a0b-28feea9b60cb",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "6567396c-d39c-47ff-d9ed-4abf63782bb0",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "720db346-3b16-4da3-ce66-b97ae00387bc",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "3d965ef8-3fa9-49b7-ed72-864a13c330a1",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "e2ae45fa-a5ec-4883-d5f7-816fd44b5b8d",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "905e2d7e-2160-468a-ad84-fc4849b64666",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
-                  "style": {
-                    "objID": "80030fee-7bb0-450d-fed4-1eb5f88ff7dc",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "3491d187-2744-4f6a-81ee-8e2af827e64b",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_user_profiles",
-                      "userData": 0
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "objID": "8ce81710-e08a-4f48-cb5b-2a89dd84f4c6",
-              "type": "MultilineTextWidget",
-              "left": 530,
-              "top": 10,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u0025</font>\\n\\nFunc. Gen.\"",
-              "style": {
-                "objID": "569159d8-ba6e-45f3-9a9e-47902e88a58f",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "2098dd27-3378-4b01-af1f-0f87c57de545",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_sys_settings_function_generator",
-                  "userData": 0
-                }
-              ]
-            },
-            {
-              "objID": "12c6e2c5-ff6f-4d3c-908f-d2f155c5fb35",
-              "type": "Select",
-              "left": 10,
-              "top": 140,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "event_queue_last_event_type",
-              "style": {
-                "objID": "a8ba3026-c7f0-4291-d64b-707de905fbb5",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "a14c489a-dee7-4980-8805-5f57c4e872a2",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_event_queue",
-                  "userData": 0
-                }
-              ],
-              "widgets": [
-                {
-                  "objID": "befafb81-0e19-4940-8b33-97b6e24e9ac0",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
-                  "visible": "",
-                  "style": {
-                    "objID": "113671dc-2163-4d6c-d5fb-e63f9ecfc270",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                },
-                {
-                  "objID": "3ff1d4f9-c464-4142-ef56-ead75d4e8b19",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
-                  "visible": "",
-                  "style": {
-                    "objID": "aefd4b0a-8646-4d3f-cca3-0aec51cd0b16",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                },
-                {
-                  "objID": "b3268def-31c4-473b-b001-7afb9dde5989",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
-                  "visible": "",
-                  "style": {
-                    "objID": "1de5a2cf-a0aa-46b3-c394-d556becc07fa",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                },
-                {
-                  "objID": "0c7110ec-9148-42f1-a96f-bd27669c7587",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
-                  "style": {
-                    "objID": "ed673465-8e81-47d4-ec26-8a2cdf40f7b1",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "status_warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                },
-                {
-                  "objID": "b2c96133-dd50-44ca-e89b-0db82dd0d4bb",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
-                  "style": {
-                    "objID": "9043b350-bf68-4846-8a2e-40d18258c1d0",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "font": "Oswald12",
-                    "color": "status_warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                }
-              ]
-            },
-            {
-              "objID": "eb025664-eb55-4207-ad6b-1f4cb8353b17",
-              "type": "Select",
-              "left": 140,
-              "top": 140,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "is_toggle_channels_view_mode_enabled",
-              "style": {
-                "objID": "de4a6bc7-f594-4291-d88c-4e3b6f1a18ba",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "fb2daa9c-228e-4235-c645-91451923e3ad",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
-                  "style": {
-                    "objID": "09194e7a-32c3-42b6-e4fb-0409c5c767cb",
-                    "useStyle": "main_menu_text_disabled",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                },
-                {
-                  "objID": "ac5a3bcb-c807-4962-8aa8-cb93ad952a6e",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
-                  "style": {
-                    "objID": "cb113766-d58c-4310-e9f8-dd70c6845c0a",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "b29f9437-2a8a-4420-ae2b-70c2529e6bb1",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "toggle_channels_view_mode",
-                      "userData": 0
-                    }
-                  ],
-                  "name": ""
-                }
-              ]
-            },
-            {
-              "objID": "41a0197c-02cf-43cc-9d3b-b63a9bc0473f",
-              "type": "Select",
-              "left": 270,
-              "top": 140,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_rl_state",
-              "style": {
-                "objID": "5286134c-f392-490f-93ae-d2f2ca985623",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "85716cc3-5c5c-42d8-8f51-25c09ea4cc0c",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0028</font>\\n\\nLock\"",
-                  "style": {
-                    "objID": "ec7c8bee-a39a-4792-da7c-5eac2c7b4f0e",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "d2f95825-c2f4-4f53-a264-e38cb14c39de",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "sys_front_panel_lock",
-                      "userData": 0
-                    }
-                  ]
-                },
-                {
-                  "objID": "2403ff90-9e99-49c8-af37-4f1603adb694",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nUnlock\"",
-                  "style": {
-                    "objID": "5b214c06-1579-459c-b5de-df10fff5ef0a",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "status_warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "3dffe3a1-75a3-49bd-bec2-bb798d67e67f",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "sys_front_panel_unlock",
-                      "userData": 0
-                    }
-                  ],
-                  "name": ""
-                },
-                {
-                  "objID": "3f268c7b-da70-48c5-ca2c-81cd3a7f79fe",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nUnlock\"",
-                  "style": {
-                    "objID": "38ba254d-c504-4103-c544-b0622b8a0ef2",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "text_disabled"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "name": ""
-                }
-              ]
-            },
-            {
-              "objID": "e166a168-8f7a-4858-d86c-cc5c1ce27192",
-              "type": "Select",
-              "left": 400,
-              "top": 140,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "sys_settings_has_error",
-              "style": {
-                "objID": "135bac34-067c-4de9-ea7c-7d7f2e7f5e39",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "89052aed-e225-42a4-ba5e-08568f76dd57",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_sys_settings",
-                  "userData": 0
-                }
-              ],
-              "widgets": [
-                {
-                  "objID": "10675c31-6751-423e-e680-7f8c9bae9742",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
-                  "style": {
-                    "objID": "8f49552e-1834-4381-f420-960a96ea76d8",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "7203c149-8ff3-4128-bbbf-ef3426a0428c",
-                  "type": "MultilineTextWidget",
-                  "left": 0,
-                  "top": 0,
-                  "width": 120,
-                  "height": 120,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
-                  "style": {
-                    "objID": "c4b9777e-ba5a-4d55-b9c0-26f6c70c703b",
-                    "useStyle": "main_menu_text",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "status_warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                }
-              ]
-            },
-            {
-              "objID": "74a713d0-b23d-4dfa-99e1-a7d73c62012c",
-              "type": "MultilineTextWidget",
-              "left": 530,
-              "top": 140,
-              "width": 120,
-              "height": 120,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"<font name='MainMenuImages'>\\u002B</font>\\n\\nShutdown\"",
-              "style": {
-                "objID": "7a3c6a83-7b63-4501-f50b-299af830b963",
-                "useStyle": "main_menu_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "b8dcafc4-bbdd-4ea9-95cb-5eb0c1e0126c",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_stand_by_menu",
-                  "userData": 0
-                }
-              ]
-            }
-          ],
-          "layout": "static"
+          "userWidgetPageName": "main_menu_buttons",
+          "userPropertyValues": {
+            "objID": "6f0f2341-4f58-4487-9bd8-5ccd622e04c7",
+            "values": {}
+          }
+        },
+        {
+          "objID": "cd6ff2f2-1559-4465-f7bf-a3bc0551ba87",
+          "type": "UserWidgetWidget",
+          "left": 125,
+          "top": 105,
+          "width": 660,
+          "height": 270,
+          "customInputs": [],
+          "customOutputs": [],
+          "visible": "slot_view_configuration_layout == SlotViewConfigurationLayout.ThreeRows || \nslot_view_configuration_layout == SlotViewConfigurationLayout.TwoRows",
+          "style": {
+            "objID": "a54496fd-259b-402c-c397-6685f8ccf666",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "backgroundColor": "transparent"
+          },
+          "allowOverlapping": true,
+          "timeline": [],
+          "eventHandlers": [],
+          "userWidgetPageName": "main_menu_buttons",
+          "userPropertyValues": {
+            "objID": "178b54fe-e676-40ea-ec34-4978df798e1c",
+            "values": {}
+          }
         }
       ],
       "connectionLines": [],
@@ -13322,7 +12126,7 @@
         {
           "objID": "8e9207b9-3698-425b-be8d-23bdf8284f41",
           "type": "SwitchWidget",
-          "left": 248,
+          "left": 252,
           "top": 300,
           "width": 64,
           "height": 32,
@@ -13343,11 +12147,11 @@
           "type": "TextWidget",
           "left": 20,
           "top": 300,
-          "width": 228,
+          "width": 222,
           "height": 32,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"Hide empty/error slots\"",
+          "data": "\"Show only working slots\"",
           "style": {
             "objID": "1ce912ab-83c6-4d6f-eca1-5be1db3b1432",
             "useStyle": "default",
@@ -13364,7 +12168,7 @@
             "conditionalStyles": [],
             "childStyles": []
           },
-          "fitToContent": "none"
+          "fitToContent": "width"
         },
         {
           "objID": "4122a34a-47aa-48e0-b735-ccb6bffb5582",
@@ -13388,9 +12192,9 @@
         {
           "objID": "d224fb0e-e59e-4b90-9c20-6899db0511ad",
           "type": "TextWidget",
-          "left": 408,
+          "left": 425,
           "top": 300,
-          "width": 228,
+          "width": 201,
           "height": 32,
           "customInputs": [],
           "customOutputs": [],
@@ -13411,7 +12215,7 @@
             "conditionalStyles": [],
             "childStyles": []
           },
-          "fitToContent": "none"
+          "fitToContent": "width"
         }
       ],
       "connectionLines": [],
@@ -54761,6 +53565,1271 @@
       "top": 0,
       "width": 733,
       "height": 360,
+      "isUsedAsUserWidget": true,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "377ab829-847f-4e07-8bcc-717a8f5f8fe3",
+      "components": [
+        {
+          "objID": "30db7196-91d8-41c9-af6d-e78034442b0d",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 660,
+          "height": 270,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "objID": "42b41a22-8654-47d0-f921-7e4f748b14a6",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "opacity": 160
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "1d07d54c-fa25-4058-ce1d-d2c2e4e28ec7",
+              "type": "Select",
+              "left": 10,
+              "top": 10,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_info_sdcard_status",
+              "style": {
+                "objID": "71979ad1-ec28-49f9-da9f-87ffe6af494e",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "2a7de3d6-dd60-4f23-ab3f-c13569eae939",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                  "style": {
+                    "objID": "f8227c2a-c58d-4b12-d133-254b353cf279",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "c7b6df58-f8ac-4628-de89-81df6398e21e",
+                  "type": "Select",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "dlog_toggle_state",
+                  "style": {
+                    "objID": "03890218-c105-4aa8-bf94-bfefda45a3f5",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "01f7efd6-d482-49fd-92da-1885fc110d0d",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
+                      "style": {
+                        "objID": "c20c01cc-a357-4350-d1f5-f9c98cbfc48a",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "1f988706-6af3-4440-de0f-6907223ec6ce",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "show_dlog_params",
+                          "userData": 0
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "f9f48e1c-c746-4962-e117-e07e0d44ffa8",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStop\"",
+                      "style": {
+                        "objID": "81587284-35d7-49df-c52f-6a9c55a6c717",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": [],
+                        "color": "0xFF0000"
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "215605bb-0a2b-4e60-9f75-888ec9875474",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "dlog_toggle",
+                          "userData": 0
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "2ed474ba-39de-47d9-d639-e8ae03dfac5a",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nStart Rec.\"",
+                      "style": {
+                        "objID": "3499b68b-0019-412a-e1d9-6683cf3bf55d",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "72fd4970-1ffb-41fd-ea8f-5a2594fab0fd",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "trigger_generate_manual",
+                          "userData": 0
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "b520350d-9c53-443c-fe88-fe8d50c34270",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                      "style": {
+                        "objID": "88b21f8c-848f-40d4-93af-79d8c6815c2c",
+                        "useStyle": "main_menu_text_disabled",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    },
+                    {
+                      "objID": "4d7f6ec9-9263-45bd-8c3b-c31568560101",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                      "style": {
+                        "objID": "32e5d544-15b4-4cfb-fa44-19763d8d0c12",
+                        "useStyle": "main_menu_text_disabled",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    },
+                    {
+                      "objID": "fbfcbca8-155e-436e-8764-8ec6ae9df603",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                      "style": {
+                        "objID": "138deb84-26af-47ae-f835-b406ce1af368",
+                        "useStyle": "main_menu_text_disabled",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    }
+                  ]
+                },
+                {
+                  "objID": "f7b7eeb6-6a02-46eb-d67d-74e145cefda7",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                  "style": {
+                    "objID": "99facfe0-a50d-4cc9-a9e7-5a07eb776a6a",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "a70bb531-e9ff-4903-f6bf-a0bf6497e9c1",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                  "style": {
+                    "objID": "cbf9721f-6497-4bbe-87a5-84f5ae8998a6",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "2a5c67a7-fbfb-4f6c-fe23-f0ab6268596d",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                  "style": {
+                    "objID": "aee658c8-17c3-45be-8b54-a5135dba23d2",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "4513fe69-c2bb-4cc8-d6a0-85a9251e8e6b",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0021</font>\\n\\nRecording\"",
+                  "style": {
+                    "objID": "bb83a6d2-67f9-40f2-e932-8fe7af48ad45",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ]
+            },
+            {
+              "objID": "bcaa5c4c-ad40-4d78-854a-bc32d3a070e1",
+              "type": "Select",
+              "left": 140,
+              "top": 10,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_info_sdcard_status",
+              "style": {
+                "objID": "54382cff-3bb9-4ddb-fa24-6661c9425b60",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "a8028c38-cc52-4b2b-e5e6-fd381b142bca",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                  "style": {
+                    "objID": "4a7106bd-efb2-4967-9a71-f4697d0236ab",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "b8b5554e-3b4d-4dd2-8c90-9248b3c55041",
+                  "type": "Select",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "recording_ready",
+                  "style": {
+                    "objID": "d4767243-e1e4-4e52-b86f-579a9e4fc0d0",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "db436927-dd35-404d-d6c3-d047afb37549",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                      "style": {
+                        "objID": "709afb73-a493-4a6d-dae2-b437c5cedbc6",
+                        "useStyle": "main_menu_text_disabled",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    },
+                    {
+                      "objID": "41ecf342-497a-401f-d02e-0f1bbbfaa984",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                      "style": {
+                        "objID": "7c2c896c-43f9-44a7-ed94-73ee98248997",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "98d8d9e6-8e4a-4b7f-f596-eb98aa2068c7",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "show_dlog_view",
+                          "userData": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "objID": "ee1c5da2-53af-4c7d-a286-f955dcf0dd6c",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                  "style": {
+                    "objID": "e1d9805b-47d1-4ff6-a978-e85766cb89d2",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "133dbff1-162f-48d1-92fa-92e69077a90b",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                  "style": {
+                    "objID": "33226bbe-4756-4859-900d-89de78c8994e",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "2199c5cb-222d-4c98-9b3c-d6c2502726e7",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                  "style": {
+                    "objID": "57b11f1f-962c-499d-cdfc-5c6e9367ed78",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "ea986267-3d19-43e6-aecc-1ef1ece20e8b",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0022</font>\\n\\nView DLog\"",
+                  "style": {
+                    "objID": "09a7616b-cd05-4927-fc44-aadc29cbebc4",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ]
+            },
+            {
+              "objID": "b21a198c-2453-4523-ff41-792efca2e180",
+              "type": "Select",
+              "left": 270,
+              "top": 10,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_info_sdcard_status",
+              "style": {
+                "objID": "6d3b7007-d832-4516-e7de-70bb92e96635",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "1100579f-e921-4764-baf8-0bc416a3a923",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "68a91501-e63c-46e0-ebb6-f4fc503c2ff7",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "a0615a78-79d1-4bce-8612-53f0754539aa",
+                  "type": "Select",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "file_manager_storage_alarm",
+                  "style": {
+                    "objID": "5efce779-3900-424e-d5e6-f07dfa17748b",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "6e1f36ce-4b3c-4fe5-fd96-1a180904c911",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_file_manager",
+                      "userData": 0
+                    }
+                  ],
+                  "widgets": [
+                    {
+                      "objID": "b87b9499-e1fc-4784-8c17-d0823d1e8fd2",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                      "style": {
+                        "objID": "999bc970-f45b-4aa1-949d-f8c1f9782173",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    },
+                    {
+                      "objID": "abeb0c5f-2569-45e2-c14a-87d5cd75bef9",
+                      "type": "MultilineTextWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 120,
+                      "height": 120,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                      "style": {
+                        "objID": "cd898ad7-58a2-4339-f708-1c53e1da0b04",
+                        "useStyle": "main_menu_text",
+                        "conditionalStyles": [],
+                        "childStyles": [],
+                        "color": "status_warning"
+                      },
+                      "timeline": [],
+                      "eventHandlers": []
+                    }
+                  ]
+                },
+                {
+                  "objID": "c88163f0-30e8-4419-925f-8822ef35b0dd",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "fe8cd789-cd12-4a06-9e84-2efc2c82dbae",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "9b426c04-56c2-4d3a-e6d9-50256f0750f1",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "42a6ccae-e7be-4cb1-877a-bb6ff22ee3b7",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "bcc598e5-b5fc-41bf-ef64-c76676c59b43",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "512b8b66-451f-43c5-884d-886f4144224d",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "35323e64-57e9-443a-a392-849bca17970f",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0023</font>\\n\\nFiles\"",
+                  "style": {
+                    "objID": "64fbdfd4-84b6-4273-b774-d7d35bba0729",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "12d6ecb8-eaec-4f21-a7ce-b3f979c535c5",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_file_manager",
+                      "userData": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "objID": "12ce445f-b2c5-4aa3-ec4d-235531d3bf77",
+              "type": "Select",
+              "left": 400,
+              "top": 10,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_info_sdcard_status",
+              "style": {
+                "objID": "037594eb-07d8-41f0-990f-b63fecab2961",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "7eeb78de-b7ac-4d25-bbd4-4c5693736aee",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "c289574c-ba77-4668-abb2-ec02efe57d1b",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "94addf81-d87e-4369-874a-d95f5c325661",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "6e99ab18-53c1-4f4b-d3f8-1e83b6a9fb77",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "8c307a73-767d-46bf-b33f-2a70fe32380d",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_user_profiles",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "8505b954-86b5-416b-9c00-302230dc8e93",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "1288ed2d-767c-443f-b310-12a5d172ea8a",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "57b567df-e331-4b31-a895-e2ab76e18ad8",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "735176ad-815f-4af4-e33c-f5230fa413ca",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "55b0c4c4-895e-4d58-ba2b-0a22656925ff",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "6798fb61-214c-454b-e932-141de0623a5c",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "1d2a5b51-b481-4d3b-edd6-dc051cfd98f2",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0024</font>\\n\\nProfiles\"",
+                  "style": {
+                    "objID": "fb2ec5e2-f54b-4fc9-b3b9-38fc6f450c16",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "24628e28-de79-4fe3-d674-466886e76666",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_user_profiles",
+                      "userData": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "objID": "7dc12078-b331-480e-ce81-60c7938dac01",
+              "type": "MultilineTextWidget",
+              "left": 530,
+              "top": 10,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\u0025</font>\\n\\nFunc. Gen.\"",
+              "style": {
+                "objID": "8fec7c61-417e-4ab2-8a77-beea8c093f7b",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "dd77bbd1-6b70-4f03-80de-ee6655697bd2",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_sys_settings_function_generator",
+                  "userData": 0
+                }
+              ]
+            },
+            {
+              "objID": "ef71b68c-7ece-4120-9c6f-5a0284a4861d",
+              "type": "Select",
+              "left": 10,
+              "top": 140,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "event_queue_last_event_type",
+              "style": {
+                "objID": "c614a5b0-3785-4382-c162-b923a6296d1f",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "7b1f7f13-d29d-4d2e-d5ac-5fa14d7f81b0",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_event_queue",
+                  "userData": 0
+                }
+              ],
+              "widgets": [
+                {
+                  "objID": "b008001c-d07d-4696-b22f-eef2e8edd63a",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
+                  "visible": "",
+                  "style": {
+                    "objID": "48874c56-2f72-4169-e615-2f1e041da95d",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                },
+                {
+                  "objID": "ae0bd20b-ce61-4771-96e8-8a3ed4b7c84d",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
+                  "visible": "",
+                  "style": {
+                    "objID": "508b23c3-6ba3-4ef3-9f34-fa1fc48c83a5",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                },
+                {
+                  "objID": "a39dd11f-e09a-4e47-f301-2ce12bb6826b",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
+                  "visible": "",
+                  "style": {
+                    "objID": "871b7927-7db0-449d-d109-ccfba2c43484",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                },
+                {
+                  "objID": "1b89920e-4756-49c9-98e8-5535e33c46e2",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
+                  "style": {
+                    "objID": "ceef7d09-6a5c-4996-f108-f4ecbefab270",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "status_warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                },
+                {
+                  "objID": "3c0262bb-5d96-433e-9dae-4b1839549159",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u002A</font>\\n\\nEvents\"",
+                  "style": {
+                    "objID": "4c9a74db-9c66-43b4-a589-7282642a38cb",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "font": "Oswald12",
+                    "color": "status_warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "objID": "c7575e96-7759-4f27-9d7c-8b59fb2d3179",
+              "type": "Select",
+              "left": 140,
+              "top": 140,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "is_toggle_channels_view_mode_enabled",
+              "style": {
+                "objID": "2c2489b2-be4f-4361-aad9-f749fcd21bb7",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "b74134a4-e0d0-49de-f818-455614132899",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
+                  "style": {
+                    "objID": "0148ae6a-e866-46e3-f6af-64baa227d27a",
+                    "useStyle": "main_menu_text_disabled",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                },
+                {
+                  "objID": "9320794f-44be-4411-9bbd-53f9309c2c3c",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0026</font>\\n\\nMain View\"",
+                  "style": {
+                    "objID": "ee7596e7-4cfd-49ca-f788-3bdf8ee12ab4",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "40666d6c-1767-4c59-d92a-1c9c56ba8982",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "toggle_channels_view_mode",
+                      "userData": 0
+                    }
+                  ],
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "objID": "f544cba0-77e4-45f8-8b61-0f6e68113773",
+              "type": "Select",
+              "left": 270,
+              "top": 140,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_rl_state",
+              "style": {
+                "objID": "a02139b2-1d9b-41e0-d86a-2fbca52eff6d",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "133c8bca-f6d0-4266-9f93-b046b52ac369",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0028</font>\\n\\nLock\"",
+                  "style": {
+                    "objID": "12a0a55d-dd26-4f8a-eb13-18b9541e0310",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "5ee5b9c7-864b-495e-8847-307d5cefe004",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "sys_front_panel_lock",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "4bd440dc-dc32-491b-c396-2185b8aee61e",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nUnlock\"",
+                  "style": {
+                    "objID": "ea2fb242-cbfa-4139-adf8-1dbe2586f891",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "status_warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "c471109b-86ab-43e2-8d1a-2d29d5e9f2e0",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "sys_front_panel_unlock",
+                      "userData": 0
+                    }
+                  ],
+                  "name": ""
+                },
+                {
+                  "objID": "aacad78a-e74a-47db-f4b1-35ac8ca861c7",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0027</font>\\n\\nUnlock\"",
+                  "style": {
+                    "objID": "483ed6f8-8981-49b9-c11c-5d3a08a26e5b",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "text_disabled"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "objID": "23e7e11e-770d-4531-8d1b-87aa38272083",
+              "type": "Select",
+              "left": 400,
+              "top": 140,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "sys_settings_has_error",
+              "style": {
+                "objID": "415be082-d4b2-485c-8149-51e78323abcd",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "cee159a8-1cd0-42ab-e5ec-30e66d96e1cd",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_sys_settings",
+                  "userData": 0
+                }
+              ],
+              "widgets": [
+                {
+                  "objID": "aa530c25-48d7-4048-9bea-b996d618dfe4",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
+                  "style": {
+                    "objID": "dfb3518c-69c4-476d-80d3-61efa3620a8b",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                },
+                {
+                  "objID": "af3711f3-6a59-4cfe-9ce3-835a6fb56ece",
+                  "type": "MultilineTextWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 120,
+                  "height": 120,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"<font name='MainMenuImages'>\\u0029</font>\\n\\nSettings\"",
+                  "style": {
+                    "objID": "0c47ff73-fd02-420c-ae90-0bd67d38e993",
+                    "useStyle": "main_menu_text",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "color": "status_warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ]
+            },
+            {
+              "objID": "da5d9cb2-80f7-4b0b-8f06-53470f3e267b",
+              "type": "MultilineTextWidget",
+              "left": 530,
+              "top": 140,
+              "width": 120,
+              "height": 120,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"<font name='MainMenuImages'>\\u002B</font>\\n\\nShutdown\"",
+              "style": {
+                "objID": "4e527fea-c655-4f6b-e341-caa230c7d53d",
+                "useStyle": "main_menu_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "0e34054b-3d03-4431-fc48-3bd2f3fb85c7",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_stand_by_menu",
+                  "userData": 0
+                }
+              ]
+            }
+          ],
+          "layout": "static"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main_menu_buttons",
+      "left": 0,
+      "top": 0,
+      "width": 660,
+      "height": 270,
       "isUsedAsUserWidget": true,
       "createAtStart": true,
       "deleteOnScreenUnload": false

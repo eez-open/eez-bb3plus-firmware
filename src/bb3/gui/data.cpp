@@ -1331,9 +1331,9 @@ static bool isErrorSlot(int slotIndex) {
 }
 
 static bool isSlotHiddenInSlotView(int slotIndex) {
-    return persist_conf::getSlotViewHideErrorSlots() && isErrorSlot(slotIndex);
+    return persist_conf::getSlotViewHideErrorSlots() && (isErrorSlot(slotIndex) || !g_slots[slotIndex]->firmwareInstalled || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE);
 }
-
+    
 static int getNumVisibleSlots() {
     int numVisibleSlots = 0;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
