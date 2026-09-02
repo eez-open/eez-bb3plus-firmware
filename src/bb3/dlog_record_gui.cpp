@@ -28,7 +28,6 @@
 #include <bb3/hmi.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog_view.h>
 #include <bb3/dlog_record.h>
@@ -169,7 +168,7 @@ public:
     static bool findResource(int absoluteResourceIndex, int &slotIndex, int &subchannelIndex, int &resourceIndex) {
         int index = 0;
         for (slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
+            int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
             for (subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
                 int numResources = getNumResources(ChannelAddress{slotIndex, subchannelIndex});
                 for (resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
@@ -199,7 +198,7 @@ private:
     static int countDlogResources() {
         int count = 0;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
+            int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
             for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
                 count += getNumResources(ChannelAddress{slotIndex, subchannelIndex});
             }

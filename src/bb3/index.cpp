@@ -27,7 +27,6 @@
 
 #include <bb3/gui/document.h>
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>
 
@@ -189,6 +188,11 @@ const char *Module::getDefaultChannelLabel(int subchannelIndex) {
     return "";
 }
 
+const char *Module::getChannelLabelOrDefault(int subchannelIndex) {
+    const char *channelLabel = getChannelLabel(subchannelIndex);
+    return (channelLabel && *channelLabel) ? channelLabel : getDefaultChannelLabel(subchannelIndex);
+}
+
 eez_err_t Module::getChannelLabel(int subchannelIndex, const char *&label) {
     return SCPI_ERROR_HARDWARE_MISSING;
 }
@@ -261,9 +265,9 @@ Module *createModule(uint16_t moduleType) {
 }
 
 void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
-    uint32_t idw0 = channel_dispatcher::getIdw0(slotIndex);
-    uint32_t idw1 = channel_dispatcher::getIdw1(slotIndex);
-    uint32_t idw2 = channel_dispatcher::getIdw2(slotIndex);
+    uint32_t idw0 = g_slots[slotIndex]->idw0;
+    uint32_t idw1 = g_slots[slotIndex]->idw1;
+    uint32_t idw2 = g_slots[slotIndex]->idw2;
     if (idw0 != 0 || idw1 != 0 || idw2 != 0) {
         snprintf(serialStr, 9, "%08X", (unsigned int)idw0);
         snprintf(serialStr + 8, 9, "%08X", (unsigned int)idw1);
@@ -330,7 +334,9 @@ bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serial
         return false;
     }
 
-    channel_dispatcher::setIdw(slotIndex, idw0, idw1, idw2);
+    g_slots[slotIndex]->idw0 = idw0;
+    g_slots[slotIndex]->idw1 = idw1;
+    g_slots[slotIndex]->idw2 = idw2;
     persist_conf::saveSerialNo(slotIndex);
 
     return true;

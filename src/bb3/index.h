@@ -136,6 +136,7 @@ struct Module {
     virtual size_t getChannelLabelMaxLength(int subchannelIndex);
     virtual const char *getChannelLabel(int subchannelIndex);
     virtual const char *getDefaultChannelLabel(int subchannelIndex);
+    const char *getChannelLabelOrDefault(int subchannelIndex);
 
     virtual eez_err_t getChannelLabel(int subchannelIndex, const char *&label);
     virtual eez_err_t setChannelLabel(int subchannelIndex, const char *label, int length = -1);

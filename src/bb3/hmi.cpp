@@ -21,7 +21,6 @@
 #include <bb3/hmi.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/gui/app_context.h>
 
 using namespace eez::gui;

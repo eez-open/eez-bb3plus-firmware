@@ -20,7 +20,6 @@
 
 #include <bb3/firmware.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/io_pins.h>
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>

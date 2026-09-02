@@ -32,7 +32,6 @@
 #include <bb3/hmi.h>
 #include <bb3/usb.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
 #include <bb3/trigger.h>
@@ -169,10 +168,10 @@ void action_show_sys_info() {
 }
 
 int getSlotSettingsPageId(int slotIndex) {
-    if (channel_dispatcher::getTestResult(slotIndex) != TEST_OK) {
+    if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
         return PAGE_ID_SLOT_SETTINGS;
     }
-    return channel_dispatcher::getSlotSettingsPageId(slotIndex);
+    return g_slots[slotIndex]->getSlotSettingsPageId();
 }
 
 void action_show_slot_settings() {
@@ -698,7 +697,7 @@ void onSetModuleType(uint16_t moduleType) {
 
 void selectSlotModuleType(int slotIndex) {
     hmi::selectSlot(slotIndex);
-	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, channel_dispatcher::getModuleType(slotIndex), NULL, onSetModuleType);
+	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, g_slots[slotIndex]->moduleType, NULL, onSetModuleType);
 }
 
 void action_front_panel_select_slot1() {
@@ -743,7 +742,7 @@ void onFirmwareSelected(const char *filePath) {
 
 bool firmareFileNameFilter(const char *fileName) {
 	char tmp[64];
-	stringCopy(tmp, sizeof(tmp), channel_dispatcher::getModuleName(hmi::g_selectedSlotIndex));
+	stringCopy(tmp, sizeof(tmp), g_slots[hmi::g_selectedSlotIndex]->moduleName);
 	auto len = strlen(tmp);
 	for (unsigned i = 0; i < len; i++) {
 		tmp[i] = tolower(tmp[i]);
@@ -849,7 +848,7 @@ void action_select_ac_mains() {
 }
 
 void action_show_pinout() {
-    const char *fileName = channel_dispatcher::getPinoutFile(hmi::g_selectedSlotIndex);
+    const char *fileName = g_slots[hmi::g_selectedSlotIndex]->getPinoutFile();
     if (fileName) {
         char filePath[MAX_PATH_LENGTH + 1];
         stringCopy(filePath, MAX_PATH_LENGTH + 1, "/Docs/");

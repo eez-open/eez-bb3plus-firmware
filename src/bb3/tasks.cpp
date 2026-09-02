@@ -44,7 +44,6 @@
 
 #include <bb3/firmware.h>
 #include <bb3/scpi/scpi.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog_record.h>
 #include <bb3/dlog_view.h>
@@ -482,7 +481,7 @@ void lowPriorityThreadOneIter() {
 
         ontime::g_mcuCounter.tick();
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+            if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
                 ontime::g_moduleCounters[slotIndex].tick();
             }
         }

@@ -30,7 +30,6 @@
 #include <bb3/firmware.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/io_pins.h>

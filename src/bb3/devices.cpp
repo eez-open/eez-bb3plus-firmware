@@ -24,7 +24,6 @@
 #include <eez/core/eeprom.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/devices.h>
 #include <bb3/sd_card.h>
 #if OPTION_ETHERNET
@@ -180,8 +179,8 @@ bool getDevice(int deviceIndex, Device &device) {
             device.id = (DeviceId)(DEVICE_ID_SLOT1 + slotIndex);
             snprintf(device.name, sizeof(device.name), "SLOT%d", slotIndex + 1);
             if (slotIndex < NUM_SLOTS) {
-                device.installed = channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE;
-                device.testResult = channel_dispatcher::getTestResult(slotIndex);
+                device.installed = g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE;
+                device.testResult = g_slots[slotIndex]->getTestResult();
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;

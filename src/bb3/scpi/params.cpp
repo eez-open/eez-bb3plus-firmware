@@ -20,7 +20,6 @@
 
 #include <bb3/firmware.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/temp_sensor.h>
 #include <bb3/ontime.h>
@@ -99,7 +98,7 @@ void param_channels(scpi_t *context, ChannelList &channelList, scpi_bool_t manda
 }
 
 bool isValidChannelAddress(ChannelAddress channelAddress) {
-    return channel_dispatcher::isValidSubchannelIndex(channelAddress);
+    return g_slots[channelAddress.slotIndex]->isValidSubchannelIndex(channelAddress.subchannelIndex);
 }
 
 bool absoluteChannelIndexToChannelAddress(int absoluteChannelIndex, ChannelAddress &channelAddress) {

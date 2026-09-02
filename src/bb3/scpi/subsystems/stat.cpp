@@ -19,7 +19,6 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 
 #include <bb3/scpi/scpi.h>
 

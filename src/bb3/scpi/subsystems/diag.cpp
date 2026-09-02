@@ -24,7 +24,6 @@
 #include <bb3/index.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/devices.h>
 #include <bb3/scpi/scpi.h>

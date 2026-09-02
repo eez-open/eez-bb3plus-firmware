@@ -29,7 +29,6 @@
 #include <bb3/debug_log.h>
 #include <eez/core/alloc.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
 #include <bb3/ontime.h>

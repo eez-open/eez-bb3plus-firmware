@@ -29,7 +29,6 @@
 #include <bb3/function_generator.h>
 
 #include <bb3/index.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
@@ -243,7 +242,7 @@ static bool getResourceType(const std::string &name, ResourceType &type) {
 void readCatalog(int slotIndex) {
 	std::vector<Resource> resources;
 
-	int numSubchannels = channel_dispatcher::getNumSubchannels(slotIndex);
+	int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
 	for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
 		ScpiClient scpi(ChannelAddress(slotIndex, subchannelIndex));
 

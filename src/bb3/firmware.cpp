@@ -41,7 +41,6 @@
 #include <bb3/uart.h>
 #include <bb3/usb.h>
 #include <bb3/fan.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/sd_card.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ontime.h>
@@ -179,7 +178,7 @@ void boot() {
             moduleRevision = 0;
             firmwareInstalled = true;
         } else {
-            channel_dispatcher::setTestResult(slotIndex, TEST_SKIPPED);
+            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
             moduleType = MODULE_TYPE_NONE;
             moduleRevision = 0;
             firmwareInstalled = false;
@@ -197,18 +196,18 @@ void boot() {
 #endif
         
         g_slots[slotIndex] = createModule(moduleType);
-        channel_dispatcher::setSlotIndexField(slotIndex);
-        channel_dispatcher::setModuleEnabledField(slotIndex, true);
-        channel_dispatcher::setModuleRevision(slotIndex, moduleRevision);
-        channel_dispatcher::setFirmwareInstalled(slotIndex, firmwareInstalled);
+        g_slots[slotIndex]->slotIndex = slotIndex;
+        g_slots[slotIndex]->enabled = true;
+        g_slots[slotIndex]->moduleRevision = moduleRevision;
+        g_slots[slotIndex]->firmwareInstalled = firmwareInstalled;
 
-        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
-            channel_dispatcher::setModuleEnabledField(slotIndex, persist_conf::isSlotEnabled(slotIndex));
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+            g_slots[slotIndex]->enabled = persist_conf::isSlotEnabled(slotIndex);
             ontime::g_moduleCounters[slotIndex].init();
             numInstalledModules++;
         }
 
-        channel_dispatcher::boot(slotIndex);
+        g_slots[slotIndex]->boot();
     }
 
 
@@ -443,7 +442,7 @@ void shutdown() {
     // save on-time counters
     persist_conf::writeTotalOnTime(ontime::g_mcuCounter.getType(), ontime::g_mcuCounter.getTotalTime());
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             persist_conf::writeTotalOnTime(ontime::g_moduleCounters[slotIndex].getType(), ontime::g_moduleCounters[slotIndex].getTotalTime());
         }
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
@@ -451,7 +450,7 @@ void shutdown() {
 
     //
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        channel_dispatcher::writeUnsavedData(slotIndex);
+        g_slots[slotIndex]->writeUnsavedData();
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
 
@@ -592,7 +591,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
     } else if (type == HIGH_PRIORITY_MESSAGE_RECALL_STATE) {
         profile::recallStateFromHighPriorityThread();
     } else if (type == HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED) {
-        channel_dispatcher::setEnabled((param >> 8) & 0xFF, param & 0xFF ? true : false);
+        g_slots[(param >> 8) & 0xFF]->setEnabled(param & 0xFF ? true : false);
     }
 }
 
@@ -601,7 +600,7 @@ void onThreadMessage(uint8_t type, uint32_t param) {
 void initChannels() {
     for (int i = 0; i < NUM_SLOTS; ++i) {
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-    	channel_dispatcher::initChannels(i);
+    	g_slots[i]->initChannels();
     }    
 }
  
@@ -685,7 +684,7 @@ bool resetState() {
 #endif
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        channel_dispatcher::resetConfiguration(slotIndex);
+        g_slots[slotIndex]->resetConfiguration();
     }
 
     // TEMP:PROT[AUX]
@@ -771,7 +770,7 @@ bool powerUp() {
 
     ontime::g_mcuCounter.start();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
             ontime::g_moduleCounters[slotIndex].start();
         }
@@ -808,7 +807,7 @@ void powerDownOnlyPowerChannels() {
     powerDownChannels(true);
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE && channel_dispatcher::getNumPowerChannels(slotIndex) > 0) {
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE && g_slots[slotIndex]->numPowerChannels > 0) {
             ontime::g_moduleCounters[slotIndex].stop();
         }
     }
@@ -837,7 +836,7 @@ void powerDown() {
 
     ontime::g_mcuCounter.stop();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             ontime::g_moduleCounters[slotIndex].stop();
         }
     }
@@ -854,8 +853,8 @@ void powerDownChannels(bool onlyPowerChannels) {
     dib_generic::allOutputsOff();
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
-        if (!onlyPowerChannels || channel_dispatcher::getNumPowerChannels(i) > 0) {
-            channel_dispatcher::onPowerDown(i);
+        if (!onlyPowerChannels || g_slots[i]->numPowerChannels > 0) {
+            g_slots[i]->onPowerDown();
         }
     }
 }
@@ -922,7 +921,7 @@ void tick0() {
     WATCHDOG_RESET(WATCHDOG_HIGH_PRIORITY_THREAD);
 
     for (int i = 0; i < NUM_SLOTS; i++) {
-        channel_dispatcher::tick(i);
+        g_slots[i]->tick();
     }
 
     dib_generic::tick();

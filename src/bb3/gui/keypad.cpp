@@ -26,7 +26,6 @@
 #include <eez/gui/widgets/display_data.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>

@@ -25,7 +25,6 @@ using namespace eez::gui;
 #include <bb3/io_pins.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/trigger.h>
-#include <bb3/channel_dispatcher.h>
 
 namespace eez {
 namespace gui {

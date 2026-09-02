@@ -35,7 +35,6 @@
 #include <eez/gui/gui.h>
 #include <bb3/firmware.h>
 #include <bb3/power_channels.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/profile.h>
 #include <bb3/trigger.h>
 #include <bb3/gui/app_context.h>
@@ -207,10 +206,10 @@ static const char *getResourceLabel(const Resource &resource) {
 	} else if (resource.type == RESOURCE_TYPE_DIGITAL) {
 		int pin = resource.resourceIndex + 1;
 		const char *label = "";
-		channel_dispatcher::getChannelPinLabel(channelAddress, pin, label);
-		snprintf(g_label, sizeof(g_label), "%s", *label ? label : channel_dispatcher::getDefaultChannelPinLabel(channelAddress, pin));
+		g_slots[channelAddress.slotIndex]->getChannelPinLabel(channelAddress.subchannelIndex, pin, label);
+		snprintf(g_label, sizeof(g_label), "%s", *label ? label : g_slots[channelAddress.slotIndex]->getDefaultChannelPinLabel(channelAddress.subchannelIndex, pin));
 	} else {
-		snprintf(g_label, sizeof(g_label), "%s", channel_dispatcher::getChannelLabelOrDefault(channelAddress));
+		snprintf(g_label, sizeof(g_label), "%s", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex));
 	}
 
 	return g_label;

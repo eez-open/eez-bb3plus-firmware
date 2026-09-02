@@ -24,7 +24,6 @@
 
 #ifdef EEZ_PLATFORM_SIMULATOR
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/io_pins.h>
 
 #include <eez/platform/simulator/events.h>

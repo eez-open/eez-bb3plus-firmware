@@ -23,7 +23,6 @@
 #include <bb3/file_type.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>

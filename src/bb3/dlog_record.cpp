@@ -30,7 +30,6 @@
 #include <bb3/system.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/sd_card.h>
 #include <bb3/io_pins.h>
@@ -101,9 +100,9 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
         static const char *RESOURCE_LABELS[] = { "U", "I", "P" };
         snprintf(g_label, sizeof(g_label), "%s %s", power_channels::getLabelOrDefault(powerChannelIndex), RESOURCE_LABELS[resourceIndex]);
     } else if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
-        snprintf(g_label, sizeof(g_label), "%s %d", channel_dispatcher::getChannelLabelOrDefault(channelAddress), resourceIndex + 1);
+        snprintf(g_label, sizeof(g_label), "%s %d", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex), resourceIndex + 1);
     } else {
-        snprintf(g_label, sizeof(g_label), "%s", channel_dispatcher::getChannelLabelOrDefault(channelAddress));
+        snprintf(g_label, sizeof(g_label), "%s", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex));
     }
     return g_label;
 }
@@ -1078,8 +1077,8 @@ static int doStartImmediately() {
 	for (uint8_t powerChannelIndex = 0; powerChannelIndex < dlog_file::MAX_NUM_OF_CHANNELS; powerChannelIndex++) {
         if (powerChannelIndex < CH_NUM) {
 		    auto channelAddress = power_channels::getChannelAddress(powerChannelIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleType = channel_dispatcher::getModuleType(channelAddress.slotIndex);
-			g_recordingParameters.channels[powerChannelIndex].moduleRevision = channel_dispatcher::getModuleRevision(channelAddress.slotIndex);
+			g_recordingParameters.channels[powerChannelIndex].moduleType = g_slots[channelAddress.slotIndex]->moduleType;
+			g_recordingParameters.channels[powerChannelIndex].moduleRevision = g_slots[channelAddress.slotIndex]->moduleRevision;
         } else {
 			g_recordingParameters.channels[powerChannelIndex].moduleType = 0;
 			g_recordingParameters.channels[powerChannelIndex].moduleRevision = 0;

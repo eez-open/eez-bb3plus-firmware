@@ -28,7 +28,6 @@
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>

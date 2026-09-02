@@ -31,7 +31,6 @@
 
 #include <bb3/trigger.h>
 #include <bb3/ethernet_scpi.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/event_queue.h>
 #include <bb3/profile.h>
 #include <bb3/temperature.h>
@@ -570,8 +569,8 @@ void tick() {
             if (g_lastValueIndex == 0) {
                 if (!g_channelStates[powerChannelIndex].modelPublished) {
                     char moduleInfo[50];
-                    auto moduleRevision = channel_dispatcher::getModuleRevision(channelAddress.slotIndex);
-                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", channel_dispatcher::getModuleName(channelAddress.slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
+                    auto moduleRevision = g_slots[channelAddress.slotIndex]->moduleRevision;
+                    snprintf(moduleInfo, sizeof(moduleInfo), "%s_R%dB%d", g_slots[channelAddress.slotIndex]->moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
                     if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_MODEL, moduleInfo, true)) {
                         g_channelStates[powerChannelIndex].modelPublished = true;
                     }

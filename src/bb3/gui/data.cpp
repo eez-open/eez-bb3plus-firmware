@@ -48,7 +48,6 @@
 
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/dlog_record.h>
 #include <bb3/dlog_view.h>
 #if OPTION_ENCODER
@@ -1040,9 +1039,9 @@ bool compare_SLOT_INFO_value(const Value &a, const Value &b) {
 
 void SLOT_INFO_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
-        auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
-        snprintf(text, count, "%s R%dB%d", channel_dispatcher::getModuleName(slotIndex), (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
+    if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+        auto moduleRevision = g_slots[slotIndex]->moduleRevision;
+        snprintf(text, count, "%s R%dB%d", g_slots[slotIndex]->moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
     } else {
         stringCopy(text, count, "Not installed");
     }
@@ -1058,14 +1057,14 @@ bool compare_SLOT_INFO_WITH_FW_VER_value(const Value &a, const Value &b) {
 
 void SLOT_INFO_WITH_FW_VER_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt() & 0xFF;
-    if (channel_dispatcher::getModuleType(slotIndex) != MODULE_TYPE_NONE) {
-        auto moduleName = channel_dispatcher::getModuleName(slotIndex);
-        auto moduleRevision = channel_dispatcher::getModuleRevision(slotIndex);
-        auto firmwareMajorVersion = channel_dispatcher::getFirmwareMajorVersion(slotIndex);
-        auto firmwareMinorVersion = channel_dispatcher::getFirmwareMinorVersion(slotIndex);
-        if (channel_dispatcher::isFirmwareVersionAcquired(slotIndex) && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
+    if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+        auto moduleName = g_slots[slotIndex]->moduleName;
+        auto moduleRevision = g_slots[slotIndex]->moduleRevision;
+        auto firmwareMajorVersion = g_slots[slotIndex]->firmwareMajorVersion;
+        auto firmwareMinorVersion = g_slots[slotIndex]->firmwareMinorVersion;
+        if (g_slots[slotIndex]->firmwareVersionAcquired && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
             snprintf(text, count, "%s R%dB%d v%d.%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF), firmwareMajorVersion, firmwareMinorVersion);
-        } else if (channel_dispatcher::isFirmwareBasedModule(slotIndex) && channel_dispatcher::isFirmwareVersionAcquired(slotIndex)) {
+        } else if (g_slots[slotIndex]->firmareBasedModule && g_slots[slotIndex]->firmwareVersionAcquired) {
             snprintf(text, count, "%s R%dB%d ---", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         } else {
             snprintf(text, count, "%s R%dB%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
@@ -1085,7 +1084,7 @@ bool compare_SLOT_TITLE_DEF_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_DEF_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    snprintf(text, count, "%s", channel_dispatcher::getLabelOrDefault(slotIndex));
+    snprintf(text, count, "%s", g_slots[slotIndex]->getLabelOrDefault());
 }
 
 const char *SLOT_TITLE_DEF_value_type_name(const Value &value) {
@@ -1098,7 +1097,7 @@ bool compare_SLOT_TITLE_MAX_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_MAX_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    snprintf(text, count, "%s #%d", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
+    snprintf(text, count, "%s #%d", g_slots[slotIndex]->getLabelOrDefault(), slotIndex + 1);
 }
 
 const char *SLOT_TITLE_MAX_value_type_name(const Value &value) {
@@ -1115,9 +1114,9 @@ void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count
     if (powerChannelIndex != -1) {
         int chSlotIndex, chSubchannelIndex;
         power_channels::getChannelAddress(powerChannelIndex, chSlotIndex, chSubchannelIndex);
-        snprintf(text, count, "%s:", channel_dispatcher::getChannelLabelOrDefault(ChannelAddress{chSlotIndex, chSubchannelIndex}));
+        snprintf(text, count, "%s:", g_slots[chSlotIndex]->getChannelLabelOrDefault(chSubchannelIndex));
     } else {
-        snprintf(text, count, "%s #%d:", channel_dispatcher::getLabelOrDefault(slotIndex), slotIndex + 1);
+        snprintf(text, count, "%s #%d:", g_slots[slotIndex]->getLabelOrDefault(), slotIndex + 1);
     }
 }
 
@@ -1312,9 +1311,9 @@ void data_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor
 void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
 		int slotIndex = hmi::g_selectedSlotIndex;
-        auto testResult = channel_dispatcher::getTestResult(slotIndex);
-        if (channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
-            value = channel_dispatcher::getNumPowerChannels(hmi::g_selectedSlotIndex) == 2;
+        auto testResult = g_slots[slotIndex]->getTestResult();
+        if (g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED)) {
+            value = g_slots[hmi::g_selectedSlotIndex]->numPowerChannels == 2;
         } else {
             value = 0;
         }
@@ -1324,11 +1323,11 @@ void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &widg
 // slot is in error when it has a module that is disabled or failed the test,
 // for such slot PAGE_ID_SLOT_ERROR is displayed
 static bool isErrorSlot(int slotIndex) {
-    if (channel_dispatcher::getModuleType(slotIndex) == MODULE_TYPE_NONE) {
+    if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
         return false;
     }
-    auto testResult = channel_dispatcher::getTestResult(slotIndex);
-    return !(channel_dispatcher::isModuleEnabled(slotIndex) && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING));
+    auto testResult = g_slots[slotIndex]->getTestResult();
+    return !(g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING));
 }
 
 static bool isSlotHiddenInSlotView(int slotIndex) {
@@ -1401,7 +1400,7 @@ void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &wid
 	if (operation == DATA_OPERATION_GET) {
         auto slotIndex = hmi::g_selectedSlotIndex;
         if (!isErrorSlot(slotIndex)) {
-            value = channel_dispatcher::getSlotView(slotIndex);
+            value = g_slots[slotIndex]->getSlotView();
         } else {
             value = PAGE_ID_SLOT_ERROR;
         }
@@ -1442,7 +1441,7 @@ void data_channel_short_title_without_tracking_icon(DataOperationEnum operation,
 
 void data_channel_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = channel_dispatcher::getModuleBrand(hmi::g_selectedSlotIndex);
+        value = g_slots[hmi::g_selectedSlotIndex]->moduleBrand;
     }
 }
 
@@ -1475,7 +1474,7 @@ void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetC
 
 void data_channel_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeFirmwareVersionValue(channel_dispatcher::getFirmwareMajorVersion(hmi::g_selectedSlotIndex), channel_dispatcher::getFirmwareMinorVersion(hmi::g_selectedSlotIndex));
+        value = MakeFirmwareVersionValue(g_slots[hmi::g_selectedSlotIndex]->firmwareMajorVersion, g_slots[hmi::g_selectedSlotIndex]->firmwareMinorVersion);
     }
 }
 
@@ -3000,14 +2999,14 @@ void data_slot_info(DataOperationEnum operation, const WidgetCursor &widgetCurso
 void data_slot_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor | (channel_dispatcher::getFirmwareMajorVersion(cursor) << 8) | (channel_dispatcher::getFirmwareMinorVersion(cursor) << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
+        value = Value(cursor | (g_slots[cursor]->firmwareMajorVersion << 8) | (g_slots[cursor]->firmwareMinorVersion << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
     }
 }
 
 void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value((int)channel_dispatcher::getTestResult(cursor), VALUE_TYPE_TEST_RESULT);
+        value = Value((int)g_slots[cursor]->getTestResult(), VALUE_TYPE_TEST_RESULT);
     }
 }
 
@@ -3210,8 +3209,8 @@ void data_channel_output_delay(DataOperationEnum operation, const WidgetCursor &
 void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         int slotIndex = hmi::g_selectedSlotIndex;
-        if (channel_dispatcher::isModuleEnabled(slotIndex)) {
-            if (channel_dispatcher::isFirmwareInstalled(slotIndex)) {
+        if (g_slots[slotIndex]->enabled) {
+            if (g_slots[slotIndex]->firmwareInstalled) {
                 value = "Error";
             } else {
                 value = "No firmware";
@@ -3969,14 +3968,14 @@ void data_slot_number(DataOperationEnum operation, const WidgetCursor &widgetCur
 void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         int slotIndex = getModuleSlotIndex(widgetCursor);
-        int numChannels = channel_dispatcher::getNumSubchannels(slotIndex);
+        int numChannels = g_slots[slotIndex]->getNumSubchannels();
         value = Value::makeArrayRef(numChannels, flow::defs_v3::ARRAY_TYPE_STRING, 0x6e1c0a5d);
         auto array = value.getArray();
         for (int i = 0; i < numChannels; i++) {
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             const char *label = "";
-            if (channel_dispatcher::getChannelLabel(channelAddress, label) != SCPI_RES_OK || !label || !*label) {
-                label = channel_dispatcher::getDefaultChannelLabel(channelAddress);
+            if (g_slots[channelAddress.slotIndex]->getChannelLabel(channelAddress.subchannelIndex, label) != SCPI_RES_OK || !label || !*label) {
+                label = g_slots[channelAddress.slotIndex]->getDefaultChannelLabel(channelAddress.subchannelIndex);
             }
             array->values[i] = Value::makeStringRef(label ? label : "", -1, 0x2f7b91c4);
         }
@@ -3987,17 +3986,17 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
     if (operation == DATA_OPERATION_GET) {
         static const int NUM_PINS = 8;
         int slotIndex = getModuleSlotIndex(widgetCursor);
-        int numChannels = channel_dispatcher::getNumSubchannels(slotIndex);
+        int numChannels = g_slots[slotIndex]->getNumSubchannels();
         value = Value::makeArrayRef(numChannels * NUM_PINS, flow::defs_v3::ARRAY_TYPE_STRING, 0x51d8e3a7);
         auto array = value.getArray();
         for (int i = 0; i < numChannels; i++) {
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             for (int pin = 1; pin <= NUM_PINS; pin++) {
                 const char *label = "";
-                if (channel_dispatcher::getChannelPinLabel(channelAddress, pin, label) != SCPI_RES_OK || !label) {
+                if (g_slots[channelAddress.slotIndex]->getChannelPinLabel(channelAddress.subchannelIndex, pin, label) != SCPI_RES_OK || !label) {
                     label = "";
                 } else if (!*label) {
-                    label = channel_dispatcher::getDefaultChannelPinLabel(channelAddress, pin);
+                    label = g_slots[channelAddress.slotIndex]->getDefaultChannelPinLabel(channelAddress.subchannelIndex, pin);
                 }
                 array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label ? label : "", -1, 0x7c3a5e19);
             }

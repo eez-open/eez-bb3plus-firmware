@@ -26,7 +26,6 @@
 #include <eez/gui/gui.h>
 #endif
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/scpi/scpi.h>
 
 namespace eez {
@@ -135,10 +134,10 @@ void dumpCatalog(scpi_t *context, bool dumpIndex) {
     }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto numPowerChannels = channel_dispatcher::getNumPowerChannels(slotIndex);
-        auto numOtherChannels = channel_dispatcher::getNumOtherChannels(slotIndex);
+        auto numPowerChannels = g_slots[slotIndex]->numPowerChannels;
+        auto numOtherChannels = g_slots[slotIndex]->numOtherChannels;
         for (int relativeChannelIndex = numPowerChannels; relativeChannelIndex < numPowerChannels + numOtherChannels; relativeChannelIndex++) {
-            int subchannelIndex = channel_dispatcher::getSubchannelIndexFromRelativeChannelIndex(slotIndex, relativeChannelIndex);
+            int subchannelIndex = g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
 
             char channelStr[20];
             snprintf(channelStr, sizeof(channelStr), "(@%d%02d)", slotIndex + 1, subchannelIndex + 1);

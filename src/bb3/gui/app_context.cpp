@@ -39,7 +39,6 @@
 
 #include <bb3/scpi/regs.h>
 
-#include <bb3/channel_dispatcher.h>
 #include <bb3/devices.h>
 #include <bb3/event_queue.h>
 #include <bb3/temperature.h>
@@ -359,7 +358,7 @@ void DeviceAppContext::stateManagment() {
                 eventId >= event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR &&
                 eventId <= event_queue::EVENT_ERROR_SLOT3_SYNC_ERROR
             ) {
-                dismissPage = channel_dispatcher::getTestResult(eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR) == TEST_OK;
+                dismissPage = g_slots[eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR]->getTestResult() == TEST_OK;
             }
         } else {
             dismissPage = isTripCleared(page->messageValue);
@@ -371,10 +370,10 @@ void DeviceAppContext::stateManagment() {
     }
     //
     if (hmi::g_selectedSlotIndex != -1) {
-        auto slotSettingsPageId = channel_dispatcher::getSlotSettingsPageId(hmi::g_selectedSlotIndex);
-        if (gui::isPageOnStack(slotSettingsPageId) && channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) != TEST_OK) {
+        auto slotSettingsPageId = g_slots[hmi::g_selectedSlotIndex]->getSlotSettingsPageId();
+        if (gui::isPageOnStack(slotSettingsPageId) && g_slots[hmi::g_selectedSlotIndex]->getTestResult() != TEST_OK) {
             gui::showPage(PAGE_ID_SLOT_SETTINGS);
-        } else if (gui::isPageOnStack(PAGE_ID_SLOT_SETTINGS) && channel_dispatcher::getTestResult(hmi::g_selectedSlotIndex) == TEST_OK) {
+        } else if (gui::isPageOnStack(PAGE_ID_SLOT_SETTINGS) && g_slots[hmi::g_selectedSlotIndex]->getTestResult() == TEST_OK) {
             gui::showPage(slotSettingsPageId);
         }
     }
@@ -1062,7 +1061,7 @@ void DeviceAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 
 static void showSlotSettings(int slotIndex) {
     hmi::selectSlot(slotIndex);
-    showPage(channel_dispatcher::getSlotSettingsPageId(slotIndex));
+    showPage(g_slots[slotIndex]->getSlotSettingsPageId());
 }
 
 // the message of a tripped power channel (a new message replaces the shown one)
@@ -1702,7 +1701,7 @@ uint16_t transformColorHook(uint16_t color) {
         if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
             if (hmi::g_selectedSubchannelIndex >= 0) {
                 if (power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
-                    uint8_t channelColor = channel_dispatcher::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
+                    uint8_t channelColor = g_slots[hmi::g_selectedSlotIndex]->getChannelColor(hmi::g_selectedSubchannelIndex);
                     if (channelColor) {
                         return color + channelColor - 1;
                     } else {
@@ -1710,7 +1709,7 @@ uint16_t transformColorHook(uint16_t color) {
                     }
                 }
             }
-            auto slotColor = channel_dispatcher::getColor(hmi::g_selectedSlotIndex);
+            auto slotColor = g_slots[hmi::g_selectedSlotIndex]->getColor();
             if (slotColor) {
                 return color + slotColor - 1;
             } else {

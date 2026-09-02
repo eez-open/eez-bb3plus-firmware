@@ -25,7 +25,6 @@
 #include <bb3/scripting/scripting.h>
 
 #include <bb3/firmware.h>
-#include <bb3/channel_dispatcher.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/list_program.h>
@@ -167,7 +166,7 @@ bool recallFromLocation(int location, int recallOptions, bool showProgress, int 
         // the settings of the power channels (the module fields in the slot
         // parameters) are different
         for (int i = 0; i < NUM_SLOTS; ++i) {
-            if (channel_dispatcher::getNumPowerChannels(i) == 0) {
+            if (g_slots[i]->numPowerChannels == 0) {
                 continue;
             }
             if (
@@ -494,7 +493,7 @@ static void resetProfileToDefaults(Parameters &profile) {
     memset(&profile, 0, sizeof(Parameters));
 
     for (int i = 0; i < NUM_SLOTS; i++) {
-        channel_dispatcher::resetProfileToDefaults(i, (uint8_t *)profile.slots[i].parameters);
+        g_slots[i]->resetProfileToDefaults((uint8_t *)profile.slots[i].parameters);
     }
 
     for (int i = 0; i < temp_sensor::MAX_NUM_TEMP_SENSORS; ++i) {
@@ -526,7 +525,7 @@ static bool repositionSlotsInProfileToMatchCurrentSlotsConfiguration(Parameters 
     for (int i = 0; i < NUM_SLOTS; i++) {
         if (
             profile.slots[i].parametersAreValid &&
-            profile.slots[i].moduleType == channel_dispatcher::getModuleType(i)
+            profile.slots[i].moduleType == g_slots[i]->moduleType
         ) {
             profileSlotAlreadyUsed[i] = true;
             slotsMap[i] = i;
@@ -541,7 +540,7 @@ static bool repositionSlotsInProfileToMatchCurrentSlotsConfiguration(Parameters 
                 if (
                     !profileSlotAlreadyUsed[j] &&
                     profile.slots[j].parametersAreValid &&
-                    profile.slots[j].moduleType == channel_dispatcher::getModuleType(i)
+                    profile.slots[j].moduleType == g_slots[i]->moduleType
                 ) {
                     profileSlotAlreadyUsed[j] = true;
                     slotsMap[i] = j;
@@ -608,10 +607,10 @@ static void saveState(Parameters &profile, List *lists) {
     profile.flags.powerIsUp = g_powerIsUp;
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
-        profile.slots[i].moduleType = channel_dispatcher::getModuleType(i);
-        profile.slots[i].moduleRevision = channel_dispatcher::getModuleRevision(i);
+        profile.slots[i].moduleType = g_slots[i]->moduleType;
+        profile.slots[i].moduleRevision = g_slots[i]->moduleRevision;
         profile.slots[i].parametersAreValid = 1;
-        channel_dispatcher::getProfileParameters(i, (uint8_t *)profile.slots[i].parameters);
+        g_slots[i]->getProfileParameters((uint8_t *)profile.slots[i].parameters);
     }
 
     if (lists) {
@@ -705,7 +704,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
-            channel_dispatcher::setProfileParameters(i, (uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
+            g_slots[i]->setProfileParameters((uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
         }
     }
 
@@ -892,7 +891,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("moduleType", slot.moduleType);
             WRITE_PROPERTY("moduleRevision", slot.moduleRevision);
 
-            if (!channel_dispatcher::writeProfileProperties(slotIndex, ctx, (uint8_t *)slot.parameters)) {
+            if (!g_slots[slotIndex]->writeProfileProperties(ctx, (uint8_t *)slot.parameters)) {
                 return false;
             }
         }
@@ -1334,8 +1333,8 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_PROPERTY("moduleType", slot.moduleType);
         READ_PROPERTY("moduleRevision", slot.moduleRevision);
 
-        if (channel_dispatcher::getModuleType(slotIndex) == slot.moduleType) {
-            if (channel_dispatcher::readProfileProperties(slotIndex, ctx, (uint8_t *)slot.parameters)) {
+        if (g_slots[slotIndex]->moduleType == slot.moduleType) {
+            if (g_slots[slotIndex]->readProfileProperties(ctx, (uint8_t *)slot.parameters)) {
                 return true;
             }
         }
