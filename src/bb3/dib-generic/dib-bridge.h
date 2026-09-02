@@ -32,8 +32,9 @@ typedef struct {
     // frame, of any size up to FRAME_SIZE, only when it has something to send.
     bool VARIABLE_FRAME_SIZE;
 
-    // Called at boot for a slot with a module, before init: returns true if
-    // the module has firmware. If not, init is not called.
+    // Called for a slot with a module, before init: returns true if the module
+    // has firmware. If not, init is not called and Resync can ask again, while
+    // the other modules are running.
     bool (*is_firmware_installed)(uint8_t slotIndex, uint16_t moduleType);
 
     // Returns bridge context or nullptr if module is not available.

@@ -180,18 +180,14 @@ void boot() {
         moduleType = (g_emptyDibSlots & (1 << slotIndex)) ? MODULE_TYPE_NONE : MODULE_TYPE_GENERIC;
 #endif
 
-        bool firmwareInstalled = false;
         if (moduleType == MODULE_TYPE_NONE) {
             g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
-        } else {
-            firmwareInstalled = dib_generic::isFirmwareInstalled(slotIndex, moduleType);
         }
         
         g_slots[slotIndex] = createModule(moduleType);
         g_slots[slotIndex]->slotIndex = slotIndex;
         g_slots[slotIndex]->enabled = true;
         g_slots[slotIndex]->moduleRevision = moduleRevision;
-        g_slots[slotIndex]->firmwareInstalled = firmwareInstalled;
 
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             g_slots[slotIndex]->enabled = persist_conf::isSlotEnabled(slotIndex);

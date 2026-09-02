@@ -30,6 +30,8 @@ namespace eez {
 //   ...
 //
 // Module type without module library, e.g. 1, is a module without firmware.
+// Resync reads the type again, so such a module gets the firmware without a
+// restart: change the type and press Resync.
 
 // Reads module type of the slot, returns false if it is not stored.
 bool readSlotModuleType(uint8_t slotIndex, uint16_t &moduleType);

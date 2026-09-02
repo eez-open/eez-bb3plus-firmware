@@ -89,6 +89,9 @@ struct GenericModule : public Module {
     // BB3P_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
     std::atomic<bool> allOutputsOffPending{false};
 
+    // set when the module responded, see start()
+    std::atomic<bool> started{false};
+
     // sample streams and YT histories of the sampled custom fields
     FieldStreams fieldStreams;
 
@@ -96,6 +99,7 @@ public:
     GenericModule();
 
     void boot() override;
+    void start();
     void resync() override;
     DibChannel *findChannel(int subchannelIndex);
     // the power channel (DibChannel::powerChannelIndex != -1), nullptr if not
@@ -143,10 +147,11 @@ public:
     void queueCustomFields();
     // *RST, sent to the module
     void resetConfiguration() override;
+    void resetModule();
 
     // Persistent global variables of the module flows (not the DIB fields)
     // stored in the profile: the integer and float variables and the
-    // position of the struct:$ScrollbarState variables. Collected in boot(),
+    // position of the struct:$ScrollbarState variables. Collected in start(),
     // before the flows start: the variables are assigned in place (external
     // assets), so the first assignment clears VALUE_OPTIONS_PERSISTENT.
     struct ProfileVariable {
@@ -192,9 +197,6 @@ public:
 
 // the module in the slot, nullptr if none
 GenericModule *getGenericModule(int slotIndex);
-
-/// The module in the slot has firmware, used at boot.
-bool isFirmwareInstalled(int slotIndex, uint16_t moduleType);
 
 // power channels registry (CHn numbering), see power_channels
 int addPowerChannel(DibChannel *powerChannel);

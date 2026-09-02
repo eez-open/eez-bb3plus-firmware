@@ -33,6 +33,8 @@
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/io_pins.h>
+#include <bb3/list_program.h>
+#include <bb3/slot_types.h>
 #include <bb3/trigger.h>
 #include <bb3/function_generator.h>
 
@@ -115,35 +117,37 @@ static DibBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #endif
 }
 
-bool isFirmwareInstalled(int slotIndex, uint16_t moduleType) {
-    const char *bridgeName;
-    DibBridge *bridge = getBridge(slotIndex, bridgeName);
-    return bridge->is_firmware_installed(slotIndex, moduleType);
-}
-
 void GenericModule::boot() {
     const char *bridgeName;
+    comm.init(this, getBridge(slotIndex, bridgeName), nullptr);
+    start();
+}
+
+// Called from boot() and from resync(), in the GUI thread, for a module that
+// has not responded so far. Then the other threads are running and this can
+// take a while, because it waits for the module: tick() doesn't touch the module
+// until started is set, and channels and assets are the last things set, so
+// nobody sees them half done.
+void GenericModule::start() {
+    const char *bridgeName;
     DibBridge *bridge = getBridge(slotIndex, bridgeName);
-    void *bridgeContext = firmwareInstalled ? bridge->init(slotIndex, moduleType) : nullptr;
-    comm.init(this, bridge, bridgeContext);
-    if (bridgeContext) {
-        assets = comm.readAssets();
+
+    // bridge context stays from the previous try, the bridge has no way to
+    // close it and it can't open its devices twice
+    if (!comm.bridgeContext && bridge->is_firmware_installed(slotIndex, moduleType)) {
+        comm.bridgeContext = bridge->init(slotIndex, moduleType);
     }
 
-    if (!firmwareInstalled) {
-        // not an error slot, so it shows PAGE_ID_SLOT_NO_FIRMWARE
-        setTestResult(TEST_SKIPPED);
-    }
-
-    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
-        logBoot(bridgeName, bridgeContext != nullptr);
-        if (assets && DebugLogEnabled(debug_log::LEVEL_DIB)) {
-            logAssetsMetadata();
+    Assets *moduleAssets = nullptr;
+    if (comm.bridgeContext) {
+        if (comm.slotInError) {
+            comm.resync();
         }
+        moduleAssets = comm.readAssets();
     }
 
-    if (assets) {
-        Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    if (moduleAssets) {
+        Metadata *metadata = (Metadata *)(void *)moduleAssets->metadata;
 
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
@@ -163,11 +167,11 @@ void GenericModule::boot() {
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
 
-        numChannels = metadata->channels.count;
+        uint32_t numModuleChannels = metadata->channels.count;
 
-        channels = (DibChannel **)alloc(numChannels * sizeof(DibChannel *), 0x12acde1f);
+        channels = (DibChannel **)alloc(numModuleChannels * sizeof(DibChannel *), 0x12acde1f);
 
-        for (uint32_t i = 0; i < numChannels; i++) {
+        for (uint32_t i = 0; i < numModuleChannels; i++) {
             DibChannelMetadata *channelMetadata = metadata->channels[i];
 
             DibChannelType channelType = (DibChannelType)channelMetadata->type;
@@ -178,20 +182,13 @@ void GenericModule::boot() {
                 channelType = DIB_CHANNEL_TYPE_USER;
             }
 
-            DibChannel *channel = new DibChannel(channelType, slotIndex, i);
-
-            if (channelType == DIB_CHANNEL_TYPE_POWER && eez::CH_NUM < CH_MAX) {
-                numPowerChannels++;
-                addPowerChannel(channel);
-            }
-
-            channels[i] = channel;
+            channels[i] = new DibChannel(channelType, slotIndex, i);
         }
 
-        for (uint32_t i = 0; i < numChannels; i++) {
+        for (uint32_t i = 0; i < numModuleChannels; i++) {
             uint8_t typeIndex = 0;
             uint8_t typeCount = 0;
-            for (uint32_t j = 0; j < numChannels; j++) {
+            for (uint32_t j = 0; j < numModuleChannels; j++) {
                 if (channels[j]->channelType == channels[i]->channelType) {
                     if (j < i) {
                         typeIndex++;
@@ -202,11 +199,22 @@ void GenericModule::boot() {
             channels[i]->typeIndex = typeIndex;
             channels[i]->typeCount = typeCount;
         }
+
+        numChannels = numModuleChannels;
+
+        for (uint32_t i = 0; i < numChannels; i++) {
+            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER && eez::CH_NUM < CH_MAX) {
+                numPowerChannels++;
+                list::resetChannelList(addPowerChannel(channels[i]));
+            }
+        }
         numOtherChannels = (uint8_t)(numChannels - numPowerChannels);
 
         fieldStreams.init(this, metadata);
 
-        assets->reserved = slotIndex;
+        moduleAssets->reserved = slotIndex;
+
+        assets = moduleAssets;
 
         registerScpiCommands();
 
@@ -214,7 +222,29 @@ void GenericModule::boot() {
 
         eez::flow::start(assets);
 
+        firmwareInstalled = true;
+        setTestResult(comm.slotInError ? TEST_FAILED : TEST_OK);
+        started = true;
+
         client.start(this);
+
+        if (g_isBooted) {
+            // at boot it is done by resetState(); not with resetConfiguration(),
+            // in the GUI thread it would wait for the module
+            client.post([this] {
+                resetModule();
+            });
+        }
+    } else {
+        // not an error slot, so it shows PAGE_ID_SLOT_NO_FIRMWARE
+        setTestResult(TEST_SKIPPED);
+    }
+
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        logBoot(bridgeName, comm.bridgeContext != nullptr);
+        if (assets && DebugLogEnabled(debug_log::LEVEL_DIB)) {
+            logAssetsMetadata();
+        }
     }
 }
 
@@ -239,7 +269,17 @@ DibScpiTransport *getScpiTransport(int slotIndex) {
 }
 
 void GenericModule::resync() {
-    // called from the GUI thread, the reset is done in tick() (high priority thread)
+    // called from the GUI thread
+    if (!firmwareInstalled) {
+#if defined(EEZ_PLATFORM_SIMULATOR)
+        // firmware is programmed by changing the module type in slot_types.txt
+        readSlotModuleType(slotIndex, moduleType);
+#endif
+        start();
+        return;
+    }
+
+    // the reset is done in tick() (high priority thread)
     if (comm.bridgeContext) {
         comm.resyncRequested = true;
     }
@@ -283,6 +323,10 @@ void GenericModule::initChannels() {
 }
 
 void GenericModule::tick() {
+    if (!started) {
+        return;
+    }
+
     if (comm.resyncRequested.exchange(false) && comm.slotInError) {
         // if communication fails again the slot is declared in error again
         comm.resync();
@@ -381,9 +425,13 @@ void GenericModule::resetConfiguration() {
         }
     }
     client.run([this] {
-        ScpiClient(slotIndex).command("*RST");
-        client.refreshFuncgen();
+        resetModule();
     });
+}
+
+void GenericModule::resetModule() {
+    ScpiClient(slotIndex).command("*RST");
+    client.refreshFuncgen();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
