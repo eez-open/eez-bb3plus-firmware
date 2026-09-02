@@ -905,7 +905,7 @@ int main(void)
   /* Initialize all configured peripherals */
   // MX_GPIO_Init();
   MX_DMA_Init();
-  // MX_RTC_Init();
+  MX_RTC_Init();
   MX_ADC1_Init();
   MX_I2C1_Init();
   MX_SPI1_Init();
@@ -1585,27 +1585,20 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : CM5_BOOT0_Pin */
+#if 0
   GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
+#endif
 
   /*Configure GPIO pin : RTC_OUT_Pin */
-#if 0
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
   HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
-#else
-  HAL_GPIO_WritePin(RTC_OUT_GPIO_Port, RTC_OUT_Pin, GPIO_PIN_RESET);
-  GPIO_InitStruct.Pin = RTC_OUT_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
-#endif
 
   /*Configure GPIO pin : ENC_SW_Pin */
   GPIO_InitStruct.Pin = ENC_SW_Pin;
@@ -1749,27 +1742,20 @@ static void MX_GPIO_Init_R1B2(void)
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : CM5_BOOT0_Pin */
+#if 0
   GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
+#endif
 
   /*Configure GPIO pin : RTC_OUT_Pin */
-#if 0
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
   HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
-#else
-  HAL_GPIO_WritePin(RTC_OUT_GPIO_Port, RTC_OUT_Pin, GPIO_PIN_RESET);
-  GPIO_InitStruct.Pin = RTC_OUT_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
-#endif
 
   /*Configure GPIO pin : ENC_SW_Pin */
   GPIO_InitStruct.Pin = ENC_SW_Pin;
