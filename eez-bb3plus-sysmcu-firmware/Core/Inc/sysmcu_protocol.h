@@ -82,7 +82,11 @@ typedef struct {
 	// input & output
 	uint8_t persist_conf[SYSMCU_PERSIST_CONF_SIZE];
 
-	uint8_t reserved[SYSMCU_FRAME_SIZE - 16 - SYSMCU_PERSIST_CONF_SIZE];
+	// output: bit per slot (bit 0 is DIB1), set if the slot has no module.
+	// Detected once, when SYSMCU starts.
+	uint32_t dib_empty_slots;
+
+	uint8_t reserved[SYSMCU_FRAME_SIZE - 16 - SYSMCU_PERSIST_CONF_SIZE - 4];
 } SYSMCU_Data;
 
 #define SYSMCU_FW_CMD_STATUS 0

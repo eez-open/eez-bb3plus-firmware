@@ -29,6 +29,7 @@ Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source
 
 - Send `SYSMCU_Data` with `tag = SYSMCU_TAG`. Always set the tag explicitly; the slave ignores frames with any other tag.
 - Accept received frames only when `tag == SYSMCU_TAG`. Ignore any other tag, for example `SYSMCU_FW_REPLY_TAG` right after an update.
+- `dib_empty_slots` has a bit per slot (bit 0 is DIB1), set if the slot has no module. SYSMCU detects this once, when it starts.
 
 **Firmware update**
 
