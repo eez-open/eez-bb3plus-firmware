@@ -469,16 +469,19 @@ bool usb_hub_quick_setup(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
-// CM5_BOOT0 is an input until FLEX_CMD goes HIGH for the first time, from then
-// on it is an output with the inverse of the FLEX_CMD level.
 void flex_cmd_toggle(void) {
 	static bool flex_cmd;
-	static bool cm5_boot0_is_output;
 
 	flex_cmd = !flex_cmd;
 	HAL_GPIO_WritePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin, flex_cmd ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
-	// level is set first, so the pin doesn't glitch when it becomes an output
+#if 0
+  // CM5_BOOT0 is an input until FLEX_CMD goes HIGH for the first time, from then
+  // on it is an output with the inverse of the FLEX_CMD level.
+
+  static bool cm5_boot0_is_output;
+
+  // level is set first, so the pin doesn't glitch when it becomes an output
 	HAL_GPIO_WritePin(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin, flex_cmd ? GPIO_PIN_RESET : GPIO_PIN_SET);
 
 	if (!cm5_boot0_is_output) {
@@ -492,6 +495,7 @@ void flex_cmd_toggle(void) {
 
 		cm5_boot0_is_output = true;
 	}
+#endif
 }
 
 int32_t encoder_value_delta;
@@ -849,7 +853,7 @@ int main(void)
   /* Initialize all configured peripherals */
   // MX_GPIO_Init();
   MX_DMA_Init();
-  MX_RTC_Init();
+  // MX_RTC_Init();
   MX_ADC1_Init();
   MX_I2C1_Init();
   MX_SPI1_Init();
@@ -1528,12 +1532,21 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : RTC_OUT_Pin */
+#if 0
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
   HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
+#else
+  HAL_GPIO_WritePin(RTC_OUT_GPIO_Port, RTC_OUT_Pin, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = RTC_OUT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
+#endif
 
   /*Configure GPIO pin : ENC_SW_Pin */
   GPIO_InitStruct.Pin = ENC_SW_Pin;
@@ -1675,12 +1688,21 @@ static void MX_GPIO_Init_R1B2(void)
   HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : RTC_OUT_Pin */
+#if 0
   GPIO_InitStruct.Pin = RTC_OUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
   HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
+#else
+  HAL_GPIO_WritePin(RTC_OUT_GPIO_Port, RTC_OUT_Pin, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = RTC_OUT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(RTC_OUT_GPIO_Port, &GPIO_InitStruct);
+#endif
 
   /*Configure GPIO pin : ENC_SW_Pin */
   GPIO_InitStruct.Pin = ENC_SW_Pin;
