@@ -20,6 +20,9 @@
 
 extern bool g_persistConfReady;
 
+// bit per slot (bit 0 is DIB1), set if SYSMCU found no module in the slot
+extern uint32_t g_emptyDibSlots;
+
 // user sw
 extern bool g_user_sw1;
 extern bool g_user_sw2;

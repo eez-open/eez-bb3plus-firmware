@@ -51046,6 +51046,54 @@
       "deleteOnScreenUnload": false
     },
     {
+      "objID": "a8746749-8b4f-4af6-a31f-8f3a9a8202db",
+      "components": [
+        {
+          "objID": "da70bcf8-5d56-4209-abc2-6950122bf9b7",
+          "type": "Text",
+          "left": 0,
+          "top": 0,
+          "width": 264,
+          "height": 384,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"No firmware\"",
+          "resizing": {
+            "pinToEdge": 15,
+            "fixSize": 0
+          },
+          "style": {
+            "objID": "7729f219-c687-47f9-e88e-189224908154",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "font": "Oswald20"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "7301f851-5207-4038-8ab0-c511d2eeef80",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "slot_no_firmware",
+      "left": 0,
+      "top": 0,
+      "width": 264,
+      "height": 384,
+      "isUsedAsUserWidget": true,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
       "objID": "f6aeb87c-58c6-7e5c-b3d7-9ede4e77c928",
       "components": [
         {

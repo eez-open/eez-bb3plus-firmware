@@ -169,33 +169,23 @@ void boot() {
 
     int numInstalledModules = 0;
     for (uint8_t slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-#ifdef EEZ_PLATFORM_SIMULATOR
-        // module type selected for the slot is stored in slot_types.txt
-        uint16_t moduleType;
-        uint16_t moduleRevision;
-        bool firmwareInstalled;
-        if (readSlotModuleType(slotIndex, moduleType)) {
-            moduleRevision = 0;
-            firmwareInstalled = true;
-        } else {
-            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
-            moduleType = MODULE_TYPE_NONE;
-            moduleRevision = 0;
-            firmwareInstalled = false;
-        }
-#elif EEZ_PLATFORM_CM5_RASPI
         uint16_t moduleType;
         uint16_t moduleRevision = 0;
-        bool firmwareInstalled;
-        if (dib_generic::isModulePresent(slotIndex)) {
-            moduleType = MODULE_TYPE_GENERIC;
-            firmwareInstalled = true;
-        } else {
-            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
+#ifdef EEZ_PLATFORM_SIMULATOR
+        // module type selected for the slot is stored in slot_types.txt
+        if (!readSlotModuleType(slotIndex, moduleType)) {
             moduleType = MODULE_TYPE_NONE;
-            firmwareInstalled = false;
         }
+#elif EEZ_PLATFORM_CM5_RASPI
+        moduleType = (g_emptyDibSlots & (1 << slotIndex)) ? MODULE_TYPE_NONE : MODULE_TYPE_GENERIC;
 #endif
+
+        bool firmwareInstalled = false;
+        if (moduleType == MODULE_TYPE_NONE) {
+            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
+        } else {
+            firmwareInstalled = dib_generic::isFirmwareInstalled(slotIndex, moduleType);
+        }
         
         g_slots[slotIndex] = createModule(moduleType);
         g_slots[slotIndex]->slotIndex = slotIndex;

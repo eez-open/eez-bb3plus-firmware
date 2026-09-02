@@ -22,6 +22,8 @@
 
 bool g_persistConfReady = false;
 
+uint32_t g_emptyDibSlots;
+
 // user sw
 bool g_user_sw1;
 bool g_user_sw2;

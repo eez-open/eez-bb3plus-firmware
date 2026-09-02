@@ -243,6 +243,22 @@ struct DibBridgeLocalContext {
     uint8_t rxBuffer[FRAME_SIZE];
 };
 
+// a module type without library, e.g. MODULE_TYPE_GENERIC, is a module without
+// firmware
+static bool dib_bridge_local_is_firmware_installed(uint8_t slotIndex, uint16_t moduleType) {
+    (void)slotIndex;
+
+    loadDynamicDibModuleLibraries();
+
+    for (int i = 0; i < g_numDibModuleLibraries; i++) {
+        if (g_dibModuleLibraries[i]->module_type == moduleType) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     loadDynamicDibModuleLibraries();
 
@@ -328,7 +344,7 @@ static void dib_bridge_local_dib_sync_pulse(void *context_) {
 DibBridge g_dibBridgeLocal = {
     FRAME_SIZE,
     false,
-    nullptr,
+    dib_bridge_local_is_firmware_installed,
     dib_bridge_local_init,
     dib_bridge_local_transmit_start,
     dib_bridge_local_transmit_poll,

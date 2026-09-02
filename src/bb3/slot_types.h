@@ -28,6 +28,8 @@ namespace eez {
 //   slot1=<module type>
 //   slot2=<module type>
 //   ...
+//
+// Module type without module library, e.g. 1, is a module without firmware.
 
 // Reads module type of the slot, returns false if it is not stored.
 bool readSlotModuleType(uint8_t slotIndex, uint16_t &moduleType);

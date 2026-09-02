@@ -193,9 +193,8 @@ public:
 // the module in the slot, nullptr if none
 GenericModule *getGenericModule(int slotIndex);
 
-/// There is a module in the slot, used at boot if the module types of the
-/// slots are not stored (see slot_types.h).
-bool isModulePresent(int slotIndex);
+/// The module in the slot has firmware, used at boot.
+bool isFirmwareInstalled(int slotIndex, uint16_t moduleType);
 
 // power channels registry (CHn numbering), see power_channels
 int addPowerChannel(DibChannel *powerChannel);

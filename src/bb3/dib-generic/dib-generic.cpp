@@ -115,19 +115,24 @@ static DibBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #endif
 }
 
-bool isModulePresent(int slotIndex) {
+bool isFirmwareInstalled(int slotIndex, uint16_t moduleType) {
     const char *bridgeName;
     DibBridge *bridge = getBridge(slotIndex, bridgeName);
-    return !bridge->is_module_present || bridge->is_module_present(slotIndex);
+    return bridge->is_firmware_installed(slotIndex, moduleType);
 }
 
 void GenericModule::boot() {
     const char *bridgeName;
     DibBridge *bridge = getBridge(slotIndex, bridgeName);
-    void *bridgeContext = bridge->init(slotIndex, moduleType);
+    void *bridgeContext = firmwareInstalled ? bridge->init(slotIndex, moduleType) : nullptr;
     comm.init(this, bridge, bridgeContext);
     if (bridgeContext) {
         assets = comm.readAssets();
+    }
+
+    if (!firmwareInstalled) {
+        // not an error slot, so it shows PAGE_ID_SLOT_NO_FIRMWARE
+        setTestResult(TEST_SKIPPED);
     }
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
@@ -271,7 +276,7 @@ int GenericModule::getSubchannelIndexFromRelativeChannelIndex(int relativeChanne
 }
 
 void GenericModule::initChannels() {
-    if (!enabled) {
+    if (!enabled || !firmwareInstalled) {
         return;
     }
     setTestResult(comm.slotInError ? TEST_FAILED : TEST_OK);
@@ -332,6 +337,10 @@ int GenericModule::findPage(const char *name, int fallbackPageId) {
 // layouts), slot_view_max (max layout, slot_view_vert if not defined) and
 // slot_settings. Without these names, the pages with ids 1, 2 and 3.
 int GenericModule::getSlotView() {
+    if (!firmwareInstalled) {
+        return PAGE_ID_SLOT_NO_FIRMWARE;
+    }
+
     if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX) {
         int pageId = findPage("slot_view_max", EEZ_PAGE_ID_NONE);
         if (pageId != EEZ_PAGE_ID_NONE) {

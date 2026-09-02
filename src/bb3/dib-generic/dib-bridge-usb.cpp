@@ -257,8 +257,10 @@ static int parseFrame(DibBridgeUsbContext *context, uint8_t *data, int max_lengt
     }
 }
 
-// module is available through USB only if its comm port is present
-static bool dib_bridge_usb_is_module_present(uint8_t slotIndex) {
+// comm port is present only if the firmware of the module is running
+static bool dib_bridge_usb_is_firmware_installed(uint8_t slotIndex, uint16_t moduleType) {
+    (void)moduleType;
+
     return slotIndex < NUM_DIB_RESOURCES && DIB_RESOURCES[slotIndex].DEVICE &&
         access(DIB_RESOURCES[slotIndex].DEVICE, F_OK) == 0;
 }
@@ -413,7 +415,7 @@ static int dib_bridge_usb_receive(void *context_, uint8_t *data, int max_length,
 DibBridge g_dibBridgeUSB = {
     FRAME_SIZE,
     true,
-    dib_bridge_usb_is_module_present,
+    dib_bridge_usb_is_firmware_installed,
     dib_bridge_usb_init,
     nullptr,
     nullptr,

@@ -48,6 +48,7 @@
 #define RETRY_INTERVAL_MS 1000U
 // ceil(1000 / 60): limits SPI transfers to at most 60 per second
 #define MIN_TRANSFER_INTERVAL_MS 17U
+#define FIRST_FRAME_TIMEOUT_MS 1000U
 
 enum {
 	SYSMCU_DATA_SIZE = sizeof(SYSMCU_Data),
@@ -271,6 +272,8 @@ void cm5_sysmcu_tick() {
 	++g_debugSysmcuSpiSuccess;
 	g_consecutiveErrors = 0;
 
+	g_emptyDibSlots = g_rxData.dib_empty_slots;
+
 	g_encoder_value += g_rxData.encoder_value_delta;
 	g_encoder_sw = g_rxData.encoder_sw != 0;
 	eez::mcu::encoder::write(g_rxData.encoder_value_delta);
@@ -279,8 +282,23 @@ void cm5_sysmcu_tick() {
 	g_txData = g_rxData;
 }
 
+// Modules are booted after this: the first frame says which slots are empty.
+// Without it all slots are taken as occupied.
+static void waitForFirstFrame() {
+	uint64_t endMs = monotonicMilliseconds() + FIRST_FRAME_TIMEOUT_MS;
+	while (g_rxData.tag != SYSMCU_TAG) {
+		if (monotonicMilliseconds() >= endMs) {
+			fprintf(stderr, "SYSMCU: no frame received, empty slots are not known\n");
+			return;
+		}
+		cm5_sysmcu_tick();
+		usleep(1000);
+	}
+}
+
 extern "C" void firmware_init(void) {
     cm5_sysmcu_init();
+    waitForFirstFrame();
 	ioexp_init();
     touch_init();
 }

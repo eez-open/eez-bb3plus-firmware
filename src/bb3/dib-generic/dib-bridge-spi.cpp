@@ -150,7 +150,7 @@ struct DibBridgeSpiContext {
     bool irqTimedOut;
 
     // set when there was no response of a module, see transferFrame
-    bool noModule;
+    bool noFirmware;
 
     unsigned consecutiveErrors;
     uint64_t nextOpenAttemptMs;
@@ -370,7 +370,7 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
 }
 
 // Exchanges txBuffer, prepared by transmit_start, with the module into
-// rxBuffer. Called from the worker thread, or from is_module_present before
+// rxBuffer. Called from the worker thread, or from is_firmware_installed before
 // there is one. Returns 0 on success.
 static int transferFrame(DibBridgeSpiContext *context) {
     ++g_debugDIBTick[context->slotIndex];
@@ -418,14 +418,14 @@ static int transferFrame(DibBridgeSpiContext *context) {
 
     context->waitForIrqHigh = true;
 
-    // Without a module IRQ line stays low and MISO reads all zeros, which is
+    // Without firmware IRQ line stays low and MISO reads all zeros, which is
     // a frame with a valid CRC. So after IRQ timeout an all-zero frame is
     // taken as no response, otherwise IRQ timeout and successful transfer
     // would alternate.
     bool irqTimedOut = context->irqTimedOut;
     context->irqTimedOut = false;
     if (irqTimedOut && isAllZeros(context->rxBuffer, TRANSFER_SIZE)) {
-        context->noModule = true;
+        context->noFirmware = true;
         errno = ENODEV;
         reportError(context, "SPI transfer", false);
         return -1;
@@ -467,11 +467,13 @@ static void workerThread(DibBridgeSpiContext *context) {
     }
 }
 
-// Exchanges empty frames, as it is done all the time with a module. Without a
-// module the second frame times out waiting for IRQ and the third one is the
+// Exchanges empty frames, as it is done all the time with a module. Without
+// firmware the second frame times out waiting for IRQ and the third one is the
 // no response of transferFrame. Everything else (e.g. a CRC error, the first
-// frame of a module can have it) is a module.
-static bool dib_bridge_spi_is_module_present(uint8_t slotIndex) {
+// frame of a module can have it) is a module with firmware.
+static bool dib_bridge_spi_is_firmware_installed(uint8_t slotIndex, uint16_t moduleType) {
+    (void)moduleType;
+
     if (slotIndex >= NUM_DIB_RESOURCES) {
         return false;
     }
@@ -482,23 +484,23 @@ static bool dib_bridge_spi_is_module_present(uint8_t slotIndex) {
     context->spiFd = -1;
     context->irqFd = -1;
 
-    bool present = false;
+    bool installed = false;
     if (openDevices(context)) {
         // txBuffer is all zeros, that is an empty frame with a valid CRC
-        for (int i = 0; i < 3 && !context->noModule; i++) {
+        for (int i = 0; i < 3 && !context->noFirmware; i++) {
             transferFrame(context);
         }
-        present = !context->noModule;
+        installed = !context->noFirmware;
         closeDevices(context);
     }
 
-    if (!present) {
-        fprintf(stderr, "DIB%d: no module\n", slotIndex + 1);
+    if (!installed) {
+        fprintf(stderr, "DIB%d: no firmware\n", slotIndex + 1);
     }
 
     delete context;
 
-    return present;
+    return installed;
 }
 
 static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
@@ -588,7 +590,7 @@ static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int d
 DibBridge g_dibBridgeSPI = {
     FRAME_SIZE,
     false,
-    dib_bridge_spi_is_module_present,
+    dib_bridge_spi_is_firmware_installed,
     dib_bridge_spi_init,
     dib_bridge_spi_transmit_start,
     dib_bridge_spi_transmit_poll,
