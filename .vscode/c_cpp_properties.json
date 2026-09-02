@@ -14,7 +14,6 @@
                     "${workspaceFolder}/src",
                     "${workspaceFolder}/src/bb3",
                     "${workspaceFolder}/src/eez-framework/src",
-                    "${workspaceFolder}/src/micropython",
                     "${workspaceFolder}/src/cm5"
                 ],
                 "limitSymbolsToIncludedHeaders": true
