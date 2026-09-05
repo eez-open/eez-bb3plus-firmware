@@ -1,7 +1,7 @@
 #ifndef MODULE_FIELDS_H
 #define MODULE_FIELDS_H
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-fields.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-fields.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields: the global variables of the project with "BB3 module field" set, in

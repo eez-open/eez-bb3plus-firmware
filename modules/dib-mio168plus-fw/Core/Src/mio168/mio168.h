@@ -21,7 +21,7 @@ uint32_t HAL_GetTick(void);
 #define __DMB()
 #endif
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-module.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
 
 #include "field_stream.h"
 
@@ -30,12 +30,12 @@ uint32_t HAL_GetTick(void);
 // them take too long for every frame (the frames are sent faster)
 #define BB3_FIELDS_SCAN_PERIOD_MS 5
 #include "module_fields.h"
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-link.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-link.h"
 
 // the status registers and the event queue for BB3+, one per channel (DIN,
 // DOUT, AIN1 .. AIN4, AOUT1 .. AOUT4, PWM1, PWM2)
 #define BB3_STATUS_NUM_CHANNELS 12
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-status.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-status.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)

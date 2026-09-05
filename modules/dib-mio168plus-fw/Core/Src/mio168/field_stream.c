@@ -103,4 +103,4 @@ void fs_on_rate_change(uint32_t rate, uint32_t seq) {
     bb3_fs_set_one_reading_format(rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-field-stream.c"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-field-stream.c"
