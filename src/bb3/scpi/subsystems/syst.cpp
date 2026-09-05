@@ -22,7 +22,6 @@
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/system.h>
 #include <bb3/uart.h>
-#include <bb3/usb.h>
 
 #include <bb3/dib-generic/dib-scpi-client.h>
 
@@ -846,58 +845,6 @@ scpi_result_t scpi_cmd_systemCommunicateRlstateQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static scpi_choice_def_t usbModeChoice[] = {
-    { "DEVice", USB_MODE_DEVICE }, 
-    { "HOST", USB_MODE_HOST }, 
-    { "OTG", USB_MODE_OTG }, 
-    SCPI_CHOICE_LIST_END
-};
-
-scpi_result_t scpi_cmd_systemCommunicateUsbMode(scpi_t *context) {
-    int32_t usbMode;
-    if (!SCPI_ParamChoice(context, usbModeChoice, &usbMode, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    usb::selectUsbMode(usbMode, g_otgMode);
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateUsbModeQ(scpi_t *context) {
-    resultChoiceName(context, usbModeChoice, g_usbMode);
-    return SCPI_RES_OK;
-}
-
-static scpi_choice_def_t usbClassChoice[] = {
-    { "VCOM", USB_DEVICE_CLASS_VIRTUAL_COM_PORT }, 
-    { "MSTOrage", USB_DEVICE_CLASS_MASS_STORAGE_CLIENT }, 
-    { "HID", USB_HOST_CLASS_HID }, 
-    SCPI_CHOICE_LIST_END
-};
-
-scpi_result_t scpi_cmd_systemCommunicateUsbClass(scpi_t *context) {
-    int32_t usbClass;
-    if (!SCPI_ParamChoice(context, usbClassChoice, &usbClass, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (usbClass < USB_HOST_CLASS_HID) {
-        usb::selectUsbDeviceClass(usbClass);
-    }
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateUsbClassQ(scpi_t *context) {
-    resultChoiceName(context, usbClassChoice, 
-        usb::isVirtualComPortActive() ? USB_DEVICE_CLASS_VIRTUAL_COM_PORT : 
-        usb::isMassStorageActive() ? USB_DEVICE_CLASS_MASS_STORAGE_CLIENT :
-        USB_HOST_CLASS_HID);
-        
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_systemLocal(scpi_t *context) {
     g_rlState = RL_STATE_LOCAL;
 
@@ -948,15 +895,7 @@ scpi_result_t scpi_cmd_systemCommunicateEnable(scpi_t *context) {
     }
 
     if (commInterface == 1) {
-        if (enable) {
-            if (g_usbMode == USB_MODE_DISABLED) {
-                usb::selectUsbMode(USB_MODE_DEVICE, g_otgMode);
-            }
-        } else {
-            if (g_usbMode != USB_MODE_DISABLED) {
-                usb::selectUsbMode(USB_MODE_DISABLED, g_otgMode);
-            }
-        }
+        // do nothing
     } else if (commInterface == 2) {
 #if OPTION_ETHERNET
         persist_conf::enableEthernet(enable);
@@ -980,7 +919,7 @@ scpi_result_t scpi_cmd_systemCommunicateEnableQ(scpi_t *context) {
     }
 
     if (commInterface == 1) {
-        SCPI_ResultBool(context, g_usbMode != USB_MODE_DISABLED);
+        SCPI_ResultBool(context, true);
     } else if (commInterface == 2) {
 #if OPTION_ETHERNET
         SCPI_ResultBool(context, persist_conf::isEthernetEnabled());
@@ -2047,7 +1986,7 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    labels_and_colors::setSlotLabel(slotIndex, label, labelLength);
+    labels_and_colors::setSlotLabel(slotIndex, label, (int)labelLength);
 
 #if OPTION_DISPLAY
     refreshScreen();
@@ -2123,7 +2062,7 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = labels_and_colors::setChannelLabel(channelAddress, label, labelLength);
+    auto err = labels_and_colors::setChannelLabel(channelAddress, label, (int)labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2217,7 +2156,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = labels_and_colors::setChannelPinLabel(channelAddress, pin, label, labelLength);
+    auto err = labels_and_colors::setChannelPinLabel(channelAddress, pin, label, (int)labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;

@@ -18,98 +18,17 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/keyboard.h>
-#include <bb3/mouse.h>
-#include <bb3/debug_log.h>
 #include <bb3/usb.h>
-
-#include <eez/gui/gui.h>
-#include <eez/gui/thread.h>
-
-#include <bb3/firmware.h>
-#include <bb3/persist_conf.h>
 #include <bb3/serial_scpi.h>
-
-#include <bb3/gui/app_context.h>
-
-int g_usbMode = USB_MODE_DISABLED;
-int g_otgMode = USB_MODE_DISABLED;
-int g_usbDeviceClass = USB_DEVICE_CLASS_VIRTUAL_COM_PORT;
 
 namespace eez {
 namespace usb {
 
 void init() {
-    serial::g_testResult = TEST_SKIPPED;
-    selectUsbMode(persist_conf::getUsbMode(), g_otgMode);
+    serial::initScpi();
+    serial::g_testResult = TEST_OK;
 }
 
-void selectUsbMode(int usbMode, int otgMode) {
-    if (g_usbMode == usbMode && g_otgMode == otgMode) {
-        return;
-    }
-
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
-    if (g_usbMode == USB_MODE_HOST || g_usbMode == USB_MODE_OTG) {
-        SDL_ShowCursor(SDL_ENABLE);
-        SDL_CaptureMouse(SDL_FALSE);
-    }
-#endif
-
-#if EEZ_PLATFORM_CM5_RASPI
-    g_usbMode = USB_MODE_DISABLED;
-#else
-    g_usbMode = usbMode;
-#endif
-    g_otgMode = otgMode;
-
-#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
-    if (g_usbMode == USB_MODE_HOST || g_usbMode == USB_MODE_OTG) {
-        SDL_ShowCursor(SDL_DISABLE);
-        SDL_CaptureMouse(SDL_TRUE);
-    }
-#endif
-
-    persist_conf::setUsbMode(g_usbMode);
-
-    if (isVirtualComPortActive()) {
-        serial::initScpi();
-    }
-
-    serial::g_testResult = g_usbMode != USB_MODE_DISABLED ? TEST_OK : TEST_SKIPPED;
-
-    using namespace eez::gui;
-    sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_MOUSE_DISCONNECTED);
-}
-
-void selectUsbDeviceClass(int usbDeviceClass) {
-    if (g_usbDeviceClass == usbDeviceClass) {
-        return;
-    }
-    
-    if (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) {
-
-        g_usbDeviceClass = usbDeviceClass;
-
-        if (g_usbDeviceClass == USB_DEVICE_CLASS_VIRTUAL_COM_PORT) {
-            serial::initScpi();
-        }
-    } else {
-        g_usbDeviceClass = usbDeviceClass;
-    }
-}
-
-bool isVirtualComPortActive() {
-    return (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) && g_usbDeviceClass == USB_DEVICE_CLASS_VIRTUAL_COM_PORT;
-}
-
-bool isMassStorageActive() {
-    return (g_usbMode == USB_MODE_DEVICE || (g_usbMode == USB_MODE_OTG && g_otgMode == USB_MODE_DEVICE)) && g_usbDeviceClass == USB_DEVICE_CLASS_MASS_STORAGE_CLIENT;
-}
-
-bool isOtgHostModeDetected() {
-    return false;
-}
 
 } // usb
 } // eez

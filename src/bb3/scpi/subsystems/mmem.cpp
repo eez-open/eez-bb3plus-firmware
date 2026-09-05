@@ -325,7 +325,7 @@ scpi_result_t scpi_cmd_mmemoryDownloadData(scpi_t *context) {
     }
 
 #if OPTION_DISPLAY
-    g_downloaded += size;
+    g_downloaded += (uint32_t)size;
     gui::updateProgressPage(g_downloaded, g_downloadSize);
 #endif
 

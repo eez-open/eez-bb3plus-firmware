@@ -770,36 +770,6 @@ void action_channel_toggle_ramp_state() {
     }
 }
 
-void doSetDeviceMode() {
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_SELECT_USB_MODE, USB_MODE_DEVICE);
-}
-
-void onSetUsbMode(uint16_t value) {
-	popPage();
-    if (value == USB_MODE_DEVICE && usb::isOtgHostModeDetected()) {
-        areYouSureWithMessage("OTG cable detected.", doSetDeviceMode);
-    } else {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_SELECT_USB_MODE, value);
-    }
-}
-
-void action_select_usb_mode() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_USB_MODE, g_usbMode, nullptr, onSetUsbMode);
-}
-
-void action_select_usb_device_class() {
-    auto isUsbDeviceClassDisabled = [] (uint16_t value) {
-        return value == USB_DEVICE_CLASS_MASS_STORAGE_CLIENT && dlog_record::isExecuting();
-    };
-
-    auto onSetUsbDeviceClass = [] (uint16_t value) {
-        popPage();
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_SELECT_USB_DEVICE_CLASS, value);
-    };
-
-	pushSelectFromEnumPage(ENUM_DEFINITION_USB_DEVICE_CLASS, g_usbDeviceClass, isUsbDeviceClassDisabled, onSetUsbDeviceClass);
-}
-
 void action_show_display_test_page() {
     pushPage(PAGE_ID_SYS_SETTINGS_DISPLAY_TEST);
 	g_deviceAppContext.infoMessage("Switch colors by screen tap or encoder.\nTo exit push encoder or user switch.", nullptr, "Close");

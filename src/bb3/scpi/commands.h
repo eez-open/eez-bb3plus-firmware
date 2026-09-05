@@ -240,10 +240,6 @@
     SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency?", scpi_cmd_systemCommunicateNtpFrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate", scpi_cmd_systemCommunicateRlstate) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate?", scpi_cmd_systemCommunicateRlstateQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:CLAss", scpi_cmd_systemCommunicateUsbClass) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:CLAss?", scpi_cmd_systemCommunicateUsbClassQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:MODE", scpi_cmd_systemCommunicateUsbMode) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:MODE?", scpi_cmd_systemCommunicateUsbModeQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:TRANsmit", scpi_cmd_systemCommunicateUartTransmit) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:RECeive?", scpi_cmd_systemCommunicateUartReceiveQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:MODE", scpi_cmd_systemCommunicateUartMode) \
@@ -584,10 +580,6 @@
     SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency?", scpi_cmd_systemCommunicateNtpFrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate", scpi_cmd_systemCommunicateRlstate) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate?", scpi_cmd_systemCommunicateRlstateQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:CLAss", scpi_cmd_systemCommunicateUsbClass) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:CLAss?", scpi_cmd_systemCommunicateUsbClassQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:MODE", scpi_cmd_systemCommunicateUsbMode) \
-    SCPI_COMMAND("SYSTem:COMMunicate:USB:MODE?", scpi_cmd_systemCommunicateUsbModeQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:TRANsmit", scpi_cmd_systemCommunicateUartTransmit) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:RECeive?", scpi_cmd_systemCommunicateUartReceiveQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:MODE", scpi_cmd_systemCommunicateUartMode) \

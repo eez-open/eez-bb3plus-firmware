@@ -24,7 +24,6 @@
 #include <bb3/keyboard.h>
 #include <bb3/mouse.h>
 #include <bb3/system.h>
-#include <bb3/usb.h>
 
 #include <bb3/gui/document.h>
 
@@ -146,8 +145,7 @@ void onMouseEvent(bool mouseButton1IsPressed, int mouseX, int mouseY) {
 }
 
 bool isMouseEnabled() {
-    using namespace eez::usb;
-    return g_usbMode == USB_MODE_HOST || g_usbMode == USB_MODE_OTG;
+    return false;
 }
 
 } // mouse

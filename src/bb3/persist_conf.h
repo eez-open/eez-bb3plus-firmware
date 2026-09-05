@@ -108,7 +108,7 @@ struct DeviceConfiguration {
     char ntpServer[32 + 1];
     uint8_t ethernetMacAddress[6];
 
-    uint8_t usbMode;
+    uint8_t reservedNotUsed2; // was usbMode
 
     uint8_t encoderMovingSpeedDown;
     uint8_t encoderMovingSpeedUp;
@@ -254,9 +254,6 @@ void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8
 void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
 void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep);
-
-void setUsbMode(int usbMode);
-int getUsbMode();
 
 bool enableEthernetDhcp(bool enable);
 bool isEthernetDhcpEnabled();

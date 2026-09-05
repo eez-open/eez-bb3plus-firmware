@@ -250,13 +250,13 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
 
     *err = SCPI_RES_OK;
 
-    callback(param, NULL, totalSize);
+    callback(param, NULL, (int)totalSize);
 
     const int CHUNK_SIZE = 512;
     uint8_t buffer[CHUNK_SIZE];
 
     while (true) {
-        int size = file.read(buffer, CHUNK_SIZE);
+        int size = (int)file.read(buffer, CHUNK_SIZE);
 
         callback(param, buffer, size);
 
@@ -319,7 +319,7 @@ bool download(const char *filePath, bool truncate, const void *buffer, size_t si
         size_t written = g_downloadFile.write((const uint8_t *)buffer, size);
         if (written == size) {
             if (g_downloadFile.sync()) {
-                g_downloadedFileOffset += size;
+                g_downloadedFileOffset += (uint32_t)size;
                 return true;
             }
         }
@@ -403,7 +403,7 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
     size_t totalWritten = 0;
 
     while (true) {
-        int size = sourceFile.read(buffer, CHUNK_SIZE);
+        int size = (int)sourceFile.read(buffer, CHUNK_SIZE);
 
         size_t written = destinationFile.write((const uint8_t *)buffer, size);
         if (size < 0 || written != (size_t)size) {
@@ -587,7 +587,7 @@ bool getInfo(uint64_t &usedSpace, uint64_t &freeSpace, bool fromCache) {
 
 BufferedFileRead::BufferedFileRead(File &file_, size_t bufferSize_)
     : file(file_)
-    , bufferSize(bufferSize_)
+    , bufferSize((uint32_t)bufferSize_)
     , position(bufferSize_)
     , end(bufferSize_)
 {
@@ -674,7 +674,7 @@ bool BufferedFileWrite::write(const uint8_t *buf, size_t size) {
 bool BufferedFileWrite::print(float value, int numDecimalDigits) {
     char buf[32];
     snprintf(buf, sizeof(buf), "%.*f", numDecimalDigits, value);
-    int len = strlen(buf);
+    int len = (int)strlen(buf);
     return write((const uint8_t *)buf, len);
 }
 

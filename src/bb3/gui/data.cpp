@@ -285,20 +285,6 @@ EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
     { 0, 0 }
 };
 
-EnumItem g_enumDefinition_USB_MODE[] = {
-    { USB_MODE_DISABLED, "Disabled" },
-    { USB_MODE_DEVICE, "Device" },
-    { USB_MODE_HOST, "Host" },
-    { USB_MODE_OTG, "OTG" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_USB_DEVICE_CLASS[] = {
-    { USB_DEVICE_CLASS_VIRTUAL_COM_PORT, "Virtual COM Port" },
-    { USB_DEVICE_CLASS_MASS_STORAGE_CLIENT, "Mass Storage Device" },
-    { 0, 0 }
-};
-
 EnumItem g_enumDefinition_UART_MODE[] = {
 	{ uart::UART_MODE_BUFFER, "Buffer" },
 	{ uart::UART_MODE_SCPI, "SCPI" },
@@ -3158,24 +3144,6 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
         } else {
             value = "Disabled";
         }
-    }
-}
-
-void data_usb_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = g_usbMode;
-    }
-}
-
-void data_usb_current_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = g_usbMode == USB_MODE_OTG ? g_otgMode : g_usbMode;
-    }
-}
-
-void data_usb_device_class(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = g_usbDeviceClass;
     }
 }
 

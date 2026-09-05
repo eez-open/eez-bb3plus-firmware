@@ -106,10 +106,8 @@ void init() {
     initScpi();
     
 #ifdef EEZ_PLATFORM_SIMULATOR
-    if (usb::isVirtualComPortActive()) {
-        Serial.print("EEZ BB3 software simulator ver. ");
-        Serial.println(MCU_FIRMWARE);
-    }
+    Serial.print("EEZ BB3 software simulator ver. ");
+    Serial.println(MCU_FIRMWARE);
 #endif
 }
 

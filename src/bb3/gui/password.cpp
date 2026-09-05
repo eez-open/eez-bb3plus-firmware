@@ -39,8 +39,8 @@ static char g_newPassword[PASSWORD_MAX_LENGTH];
 ////////////////////////////////////////////////////////////////////////////////
 
 static void checkPasswordOkCallback(char *text) {
-    int nPassword = strlen(g_oldPassword);
-    int nText = strlen(text);
+    int nPassword = (int)strlen(g_oldPassword);
+    int nText = (int)strlen(text);
     if (nPassword == nText && strncmp(g_oldPassword, text, nText) == 0) {
         g_checkPasswordOkCallback();
     } else {
@@ -76,7 +76,7 @@ static void onRetypeNewPasswordOk(char *text) {
 }
 
 static void onNewPasswordOk(char *text) {
-    int textLength = strlen(text);
+    int textLength = (int)strlen(text);
 
     bool isOk;
     int16_t err;

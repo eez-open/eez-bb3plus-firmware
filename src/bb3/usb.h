@@ -25,26 +25,5 @@ namespace usb {
 
 void init();
 
-void selectUsbMode(int usbMode, int otgMode);
-void selectUsbDeviceClass(int usbDeviceClass);
-
-bool isVirtualComPortActive();
-bool isMassStorageActive();
-
-bool isOtgHostModeDetected();
-
 } // usb
 } // eez
-
-#define USB_MODE_DISABLED 0
-#define USB_MODE_DEVICE 1
-#define USB_MODE_HOST 2
-#define USB_MODE_OTG 3
-
-#define USB_DEVICE_CLASS_VIRTUAL_COM_PORT 0
-#define USB_DEVICE_CLASS_MASS_STORAGE_CLIENT 1
-#define USB_HOST_CLASS_HID 2
-
-extern "C" int g_usbDeviceClass;
-extern "C" int g_usbMode;
-extern "C" int g_otgMode;

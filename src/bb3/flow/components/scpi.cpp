@@ -398,7 +398,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 
 			Value srcValue;
 			if (parseScpiString(resultText, resultTextLen)) {
-				srcValue = Value::makeStringRef(resultText, resultTextLen, 0x09143fa4);
+				srcValue = Value::makeStringRef(resultText, (int)resultTextLen, 0x09143fa4);
 			} else {
 				char *strEnd;
 				long num = strtol(resultText, &strEnd, 10);
@@ -409,7 +409,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 					if (strEnd == resultText + resultTextLen) {
 						srcValue = Value(fnum, VALUE_TYPE_FLOAT);
 					} else {
-						srcValue = Value::makeStringRef(resultText, resultTextLen, 0x09143fa4);
+						srcValue = Value::makeStringRef(resultText, (int)resultTextLen, 0x09143fa4);
 					}
 				}
 			}

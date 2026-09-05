@@ -25,7 +25,6 @@
 #include <eez/core/eeprom.h>
 
 #include <bb3/system.h>
-#include <bb3/usb.h>
 #include <bb3/tasks.h>
 #include <bb3/firmware.h>
 #include <bb3/mcu/encoder.h>
@@ -110,8 +109,6 @@ void initDefaultDevConf() {
     g_defaultDevConf.outputProtectionMeasureDisabled = 0;
 
     // block 4
-    g_defaultDevConf.usbMode = USB_MODE_DEVICE;
-
     g_defaultDevConf.ethernetEnabled = 1;
     g_defaultDevConf.ethernetDhcpEnabled = 1;
 
@@ -589,15 +586,6 @@ void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep)
     onLuminocityChanged();
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_REFRESH_SCREEN);
 #endif
-}
-
-void setUsbMode(int usbMode) {
-    g_devConf.usbMode = usbMode;
-}
-
-int getUsbMode() {
-    // return g_devConf.usbMode;
-    return USB_MODE_DEVICE;
 }
 
 bool enableEthernet(bool enable) {
