@@ -4,7 +4,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Sample streams of the sampled custom fields: U, I and P of the power channel
 // (ch_u_mon, ch_i_mon, ch_p_mon), the shared module implementation in
-// bb3-plus-dib-interface/bb3-field-stream.c, see bb3-field-stream.h.
+// eez-bb3plus-module-interface/bb3-field-stream.c, see bb3-field-stream.h.
 //
 // The readings are the ADC samples (hw_mon_write_seq), the window is the
 // measurement window of the channel (FS_MIN_PERIOD_MS). U and I can be faster
@@ -14,7 +14,7 @@
 // one (fs_update_rate).
 
 #define BB3_FS_MAX_STREAMS 3
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-field-stream.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-field-stream.h"
 
 #define FS_MIN_PERIOD_MS 1
 

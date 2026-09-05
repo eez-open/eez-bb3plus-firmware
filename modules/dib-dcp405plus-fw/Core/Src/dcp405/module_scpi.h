@@ -1,7 +1,7 @@
 #ifndef MODULE_SCPI_H
 #define MODULE_SCPI_H
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-module.h"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
 
 #include <stdbool.h>
 #include <stdint.h>

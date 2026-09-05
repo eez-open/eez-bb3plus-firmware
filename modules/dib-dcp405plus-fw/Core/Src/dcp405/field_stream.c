@@ -151,4 +151,4 @@ void fs_on_measurement(float u, float i, uint32_t num_readings, uint32_t end_seq
     bb3_fs_push_window(STREAM_P, u * i, num_readings, end_seq);
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-field-stream.c"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-field-stream.c"
