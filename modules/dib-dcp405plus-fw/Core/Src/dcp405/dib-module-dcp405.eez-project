@@ -55,7 +55,7 @@
         {
           "objID": "0c38ec2e-3abc-46d5-a1be-881440eef2ba",
           "fileName": "module_fields.h",
-          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "697bac29-89a4-4eb7-8f70-82e1130ddc17",

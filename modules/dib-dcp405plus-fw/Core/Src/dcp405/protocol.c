@@ -11,12 +11,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // Comm protocol with BB3+: the frames and the custom fields are handled by the
-// shared runtime (bb3-link.h, included at the end), this file provides
+// shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // to the channel as the SCPI commands do (on_field_set), the channel state is
 // copied to the fields (update_fields) and the sync request is put in the
 // frames (put_fields). The rest (state, events, trigger, lists) is SCPI, see
-// scpi.c and the status registers (bb3-status.h, included at the end).
+// scpi.c and the status registers in the runtime.
 
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
@@ -334,5 +334,4 @@ void protocol_init(void) {
     bb3_link_init(&callbacks, assets, sizeof(assets));
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-link.c"
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-status.c"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.c"

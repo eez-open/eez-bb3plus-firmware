@@ -1326,7 +1326,7 @@ int scpi_cmd_systemChannelCatalogQ(module_scpi_req_t *req, uint8_t channel) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Status and events for BB3+ (internal), see bb3-status.h
+// Status and events for BB3+ (internal), see bb3-module.h
 
 int scpi_cmd_coreStbQ(module_scpi_req_t *req, uint8_t channel) {
     (void)channel;

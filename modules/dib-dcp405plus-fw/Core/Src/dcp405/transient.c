@@ -6,7 +6,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes, as in BB3 (psu/trigger.cpp, psu/ramp.cpp,
 // psu/list_program.cpp and function_generator.cpp), run by the BB3+ trigger
-// through the internal SCPI commands (see "Trigger" in bb3-module.h):
+// through the internal SCPI commands (see "Trigger" in docs/module_protocol.md):
 // INITiate checks the channel and waits for the trigger, *TRG starts the
 // execution at the sync pulse that follows the next SYNC field (all
 // the modules triggered together start at the same moment), ABORt stops it.

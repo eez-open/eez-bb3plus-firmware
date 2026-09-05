@@ -1,8 +1,6 @@
 #include "channel.h"
 #include "module_fields.h"
 
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
-
 #include "field_stream.h"
 
 #include <math.h>
