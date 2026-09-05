@@ -28,13 +28,16 @@
 #include <bb3/system.h>
 #include <bb3/firmware.h>
 #include <bb3/list_program.h>
+#include <bb3/list_feeder.h>
+#include <bb3/power_channels.h>
 
-#include "dib-generic.h"
-#include "dib-list-feeder.h"
-#include "dib-scpi-client.h"
+#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 
 namespace eez {
-namespace dib_generic {
+namespace list {
+
+using namespace dib_generic;
 
 // bytes of one step in LIST:BUFFer:DATA: f32 voltage, current and dwell
 static const uint32_t STEP_SIZE = 3 * sizeof(float);
@@ -216,5 +219,5 @@ void ListFeeder::tick() {
     }
 }
 
-} // namespace dib_generic
+} // namespace list
 } // namespace eez

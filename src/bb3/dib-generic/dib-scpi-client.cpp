@@ -35,6 +35,7 @@
 #include <bb3/power_channels.h>
 
 #include "dib-generic.h"
+#include "dib-comm.h"
 #include "dib-scpi-client.h"
 
 // libscpi, utils_private.h
@@ -175,6 +176,19 @@ const Metadata *getMetadata(int slotIndex) {
     return module && module->assets ? (const Metadata *)(const void *)module->assets->metadata : nullptr;
 }
 
+// index of the command in the metadata, -1 if the module doesn't have it
+int findCommand(const Metadata *metadata, const char *header) {
+    size_t headerLength = strlen(header);
+    int32_t numbers[MAX_SUFFIXES];
+    for (uint32_t i = 0; i < metadata->scpiCommands.count; i++) {
+        const char *pattern = (const char *)metadata->scpiCommands[i]->pattern;
+        if (pattern && *pattern && matchCommand(pattern, header, headerLength, numbers, MAX_SUFFIXES, 1)) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
 // index of the command in the module metadata, -1 if the module doesn't have it
 int findCommand(int slotIndex, const char *header) {
     const Metadata *metadata = getMetadata(slotIndex);
@@ -195,17 +209,7 @@ int findCommand(int slotIndex, const char *header) {
         return it->second;
     }
 
-    int commandId = -1;
-    size_t headerLength = strlen(header);
-    int32_t numbers[MAX_SUFFIXES];
-    for (uint32_t i = 0; i < metadata->scpiCommands.count; i++) {
-        const char *pattern = (const char *)metadata->scpiCommands[i]->pattern;
-        if (pattern && *pattern && matchCommand(pattern, header, headerLength, numbers, MAX_SUFFIXES, 1)) {
-            commandId = (int)i;
-            break;
-        }
-    }
-
+    int commandId = findCommand(metadata, header);
     commandIds.ids[header] = commandId;
     return commandId;
 }
@@ -629,7 +633,7 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
     if (transactResult == DibScpiTransport::RESULT_OK) {
         err = decodeResponse(metadata, meta, response, result);
         if (err && channel >= 0) {
-            err = toPowerChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
+            err = power_channels::toChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
         }
     } else if (transactResult == DibScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
@@ -661,29 +665,25 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int toPowerChannelError(int err, int powerChannelIndex) {
-    // the errors with a CH1 .. CH6 variant
-    static const int16_t CH1_ERRORS[] = {
-        SCPI_ERROR_CH1_FAULT_DETECTED,
-        SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED,
-        SCPI_ERROR_CH1_IOEXP_TEST_FAILED,
-        SCPI_ERROR_CH1_ADC_TEST_FAILED,
-        SCPI_ERROR_CH1_DAC_TEST_FAILED,
-        SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF,
-        SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED,
-        SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED,
-        SCPI_ERROR_CH1_MODULE_FAULT_DETECTED
-    };
+int queryAtBoot(DibComm &comm, const Metadata *metadata, const char *header, ScpiResult &result) {
+    int commandId = findCommand(metadata, header);
+    if (commandId == -1) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+    const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
 
-    if (powerChannelIndex <= 0 || powerChannelIndex >= 6) {
+    std::vector<uint8_t> request;
+    int err = encodeRequest(metadata, (uint16_t)commandId, header, -1, {}, request);
+    if (err) {
         return err;
     }
-    for (size_t i = 0; i < sizeof(CH1_ERRORS) / sizeof(CH1_ERRORS[0]); i++) {
-        if (err == CH1_ERRORS[i]) {
-            return err > 0 ? err + powerChannelIndex : err - powerChannelIndex;
-        }
+
+    std::vector<uint8_t> response;
+    if (!comm.transactScpiBlocking(request, response, meta->timeoutMs)) {
+        return SCPI_ERROR_HARDWARE_ERROR;
     }
-    return err;
+
+    return decodeResponse(metadata, meta, response, &result);
 }
 
 void onCommandForwarded(int slotIndex) {

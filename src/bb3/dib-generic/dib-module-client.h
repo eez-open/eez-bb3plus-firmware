@@ -29,8 +29,6 @@
 #include <thread>
 #include <vector>
 
-#include "dib-list-feeder.h"
-
 namespace eez {
 namespace dib_generic {
 
@@ -44,14 +42,13 @@ struct DibChannel;
 ///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the high priority thread
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
-/// - checks the temperature of the power channels every second (the high
-///   priority thread powers down when one stays too high),
+/// - runs the periodic jobs of the other parts of BB3+ (addPeriodicJob), e.g.
+///   the temperature check of the power channels (power_channels.h),
 /// - runs the reads of the function generator (function_generator.h): the
 ///   resources after connect, their state after a command forwarded to the
 ///   module and every 2 seconds,
 /// - sends the date and time after connect and every minute,
-/// - polls the trigger state (every 10 ms) and feeds the lists while the
-///   trigger runs,
+/// - polls the trigger state (every 10 ms) while the trigger runs,
 /// - runs the jobs other threads give it (post), e.g. the high priority thread, which
 ///   can't wait for the module.
 struct ModuleClient {
@@ -63,6 +60,17 @@ struct ModuleClient {
     void run(std::function<void()> job);
     // Waits until the jobs posted so far are done, false on timeout.
     bool waitJobs(uint32_t timeoutMs);
+
+    // The job runs in the module thread every periodMs while the module is
+    // connected (the thread wakes up at least that often).
+    void addPeriodicJob(uint32_t periodMs, std::function<void()> job);
+    // Incremented when the module (re)connects: what a job knew about the
+    // module is unknown again.
+    std::atomic<uint32_t> connectionSeq{0};
+    // A periodic job needs the thread without pauses (the list feeding of the
+    // power channels while the module runs them): the slow reads (the
+    // function generator state) wait until it is cleared.
+    std::atomic<bool> timeCritical{false};
 
     // the module is connected and has the SCPI commands
     bool isConnected() { return connected; }
@@ -87,11 +95,6 @@ struct ModuleClient {
     // INITiate left the module waiting for the trigger (dib-trigger.h)
     std::atomic<bool> triggerArmed{false};
 
-    // the list feeders of the power channels while the trigger runs, see
-    // dib-list-feeder.h (accessed from the module thread and the trigger)
-    ListFeeder listFeeders[2];
-    std::atomic<bool> feedLists{false};
-
 private:
     GenericModule *module = nullptr;
 
@@ -102,12 +105,19 @@ private:
     std::atomic<uint32_t> postedJobs{0};
     std::atomic<uint32_t> doneJobs{0};
 
+    struct PeriodicJob {
+        uint32_t periodMs;
+        uint32_t lastRunTime;
+        std::function<void()> job;
+    };
+    // guarded by jobsMutex
+    std::vector<PeriodicJob> periodicJobs;
+
     std::atomic<bool> connected{false};
     std::atomic<bool> funcgenRefreshRequested{false};
     uint32_t forwardedCommandCount = 0;
 
     uint32_t statusPollTime = 0;
-    uint32_t temperaturePollTime = 0;
     uint32_t funcgenPollTime = 0;
     uint32_t datetimeSentTime = 0;
     uint32_t triggerPollTime = 0;
@@ -135,22 +145,12 @@ private:
     std::atomic<uint32_t> statusPolledSeq{0};
     std::atomic<uint32_t> statusAppliedSeq{0};
 
-    // power channels above FAN_MAX_TEMP and since when, per module channel
-    // (checkTemperature), and the ones above it for too long, a bit per
-    // power channel index, until the high priority thread powers down (tick)
-    struct HighTemperature {
-        bool high = false;
-        uint32_t since = 0;
-    };
-    std::vector<HighTemperature> highTemperature;
-    std::atomic<uint32_t> highTemperatureTripped{0};
-
     void threadMain();
     void runJobs();
+    void runPeriodicJobs();
     void onConnected();
 
     void pollStatus();
-    void checkTemperature();
     // the state of the function generator resources, see
     // function_generator::readState
     void readFuncgen(bool withLimits);

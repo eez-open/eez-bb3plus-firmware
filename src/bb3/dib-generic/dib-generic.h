@@ -22,7 +22,6 @@
 #include <mutex>
 
 #include <bb3/index.h>
-#include <bb3/power_channels.h>
 
 #include "dib-comm.h"
 #include "dib-metadata.h"
@@ -61,6 +60,7 @@ struct GenericModule : public Module {
 
     Assets *assets;
 
+    // the module channels (SYSTem:CHANnel:CATalog?, read in start())
     // TODO: free this once we add support to dynamically create/destroy modules
     DibChannel **channels;
     unsigned numChannels;
@@ -102,10 +102,6 @@ public:
     void start();
     void resync() override;
     DibChannel *findChannel(int subchannelIndex);
-    // the power channel (DibChannel::powerChannelIndex != -1), nullptr if not
-    DibChannel *findPowerChannel(int subchannelIndex);
-
-    bool isPowerChannel(int subchannelIndex);
     bool isValidSubchannelIndex(int subchannelIndex) override;
     int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) override;
     void initChannels();
@@ -118,10 +114,9 @@ public:
     int getLabelsAndColorsPageId() override;
 
     ////////////////////////////////////////////////////////////////////////
-    // Channel labels and colors (kept by BB3+), the data logging resources
-    // and the function generator resources (from the module, see
-    // DibChannel). The methods fall back to the Module implementation for
-    // the channels without them.
+    // Channel labels and colors, kept by BB3+ (the power channels' by
+    // power_channels, the others' here). The methods fall back to the Module
+    // implementation for the channels without them.
     ////////////////////////////////////////////////////////////////////////
 
     size_t getChannelLabelMaxLength(int subchannelIndex) override;
@@ -190,15 +185,11 @@ public:
     void logBoot(const char *bridgeName, bool moduleAvailable);
     void logMetadataLine(const char *format, ...);
     void logAssetsMetadata();
-    void logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex);
+    void logChannels();
 };
 
 // the module in the slot, nullptr if none
 GenericModule *getGenericModule(int slotIndex);
-
-// power channels registry (CHn numbering), see power_channels
-int addPowerChannel(DibChannel *powerChannel);
-DibChannel *getPowerChannel(int powerChannelIndex);
 
 Value getDibField(uint32_t dibFieldId);
 void setDibField(uint32_t dibFieldId, const Value &sourceValue);

@@ -19,6 +19,7 @@
 #pragma once
 
 #include <bb3/temperature.h>
+#include <bb3/power_channels.h>
 #include <bb3/io_pins.h>
 #include <bb3/sd_card.h>
 
@@ -112,12 +113,20 @@ struct ScriptingParameters {
 	ScriptingOptions options;
 };
 
+/// Label and color of a power channel (CHn), see power_channels.h. The rest
+/// of the channel is in the module fields of its slot, the lists are in List.
+struct PowerChannelParameters {
+    char label[power_channels::CHANNEL_LABEL_MAX_LENGTH + 1];
+    uint8_t color;
+};
+
 /// Profile parameters.
 struct Parameters {
     LoadStatus loadStatus;
     ProfileFlags flags;
     char name[PROFILE_NAME_MAX_LENGTH + 1];
     SlotParameters slots[NUM_SLOTS];
+    PowerChannelParameters powerChannels[CH_MAX];
     temperature::ProtectionConfiguration tempProt[temp_sensor::MAX_NUM_TEMP_SENSORS];
     uint16_t triggerSource;
     float triggerDelay;

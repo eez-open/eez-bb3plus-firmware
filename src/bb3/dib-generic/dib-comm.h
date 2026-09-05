@@ -103,6 +103,12 @@ struct DibComm {
     void updateRxRates();
     void onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength);
     Assets *readAssets();
+    // Sends the SCPI request (one chunk, it has to fit in the frame) and
+    // waits for the response, blocking like readAssets: for the queries at
+    // boot, before the high priority thread exchanges the frames with the
+    // module (see dib_generic::queryAtBoot). The other fields received
+    // meanwhile are ignored. False on a communication error or timeout.
+    bool transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs);
 
     // debug log
     void reportError(const char *severity, const char *format, ...);

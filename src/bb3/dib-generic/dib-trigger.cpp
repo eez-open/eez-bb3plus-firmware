@@ -31,67 +31,10 @@
 namespace eez {
 namespace dib_generic {
 
-static bool g_listExitStandby;
-
 static const uint32_t DIB_SYNC_TIMEOUT_MS = 200;
-
-// TRIGger:EXIT:CONDition, by TriggerOnListStop
-static const char *const EXIT_CONDITION_MNEMONICS[] = { "OFF", "FIRS", "LAST", "STAN" };
-
-static int getFirstPowerChannelIndex(GenericModule *module) {
-    for (unsigned i = 0; i < module->numChannels; i++) {
-        if (module->channels[i]->powerChannelIndex != -1) {
-            return module->channels[i]->powerChannelIndex;
-        }
-    }
-    return -1;
-}
-
-// The lists of the power channels of the module in the trigger mode LIST:
-// LIST:BUFFer:DEFine and the first steps. Returns 0 or the SCPI error.
-static int startLists(GenericModule *module) {
-    int listIndex = 0;
-    for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
-        if (channel->powerChannelIndex == -1 || listIndex >= (int)(sizeof(module->client.listFeeders) / sizeof(ListFeeder))) {
-            continue;
-        }
-        ListFeeder &listFeeder = module->client.listFeeders[listIndex++];
-
-        ScpiClient scpi(channel->channelAddress);
-        if (!scpi.has("LIST:BUFF:DEF")) {
-            continue;
-        }
-
-        TriggerMode uMode;
-        TriggerMode iMode;
-        power_channels::getTriggerModes(channel->powerChannelIndex, uMode, iMode);
-        if (uMode != TRIGGER_MODE_LIST) {
-            continue;
-        }
-
-        int err = listFeeder.start(channel->channelAddress, channel->powerChannelIndex);
-        if (err) {
-            return err;
-        }
-
-        // the STANDBY exit condition is done by BB3+ (trigger.cpp)
-        ScpiResult result;
-        int exitCondition;
-        if (
-            !scpi.query("TRIG:EXIT:COND?", result) &&
-            result.getChoice(0, EXIT_CONDITION_MNEMONICS, 4, exitCondition) &&
-            exitCondition == TRIGGER_ON_LIST_STOP_STANDBY
-        ) {
-            g_listExitStandby = true;
-        }
-    }
-    return 0;
-}
 
 int initiateModules(bool &armed) {
     armed = false;
-    g_listExitStandby = false;
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         GenericModule *module = getGenericModule(slotIndex);
@@ -101,11 +44,8 @@ int initiateModules(bool &armed) {
 
         ModuleClient &client = module->client;
         client.pollTrigger = false;
-        client.feedLists = false;
         client.triggerArmed = false;
-        for (auto &listFeeder : client.listFeeders) {
-            listFeeder.stop();
-        }
+        power_channels::stopLists(slotIndex);
 
         ScpiClient scpi(slotIndex);
         if (!scpi.has("INIT")) {
@@ -114,11 +54,11 @@ int initiateModules(bool &armed) {
 
         int err = scpi.command("INIT");
         if (!err) {
-            err = startLists(module);
+            err = power_channels::startLists(slotIndex);
         }
         if (err) {
             abortModules();
-            return toPowerChannelError(err, getFirstPowerChannelIndex(module));
+            return power_channels::toChannelError(err, power_channels::getFirstPowerChannelIndex(slotIndex));
         }
 
         int state;
@@ -151,13 +91,7 @@ void triggerModules() {
         }
         slots[slotIndex] = true;
 
-        bool feedLists = false;
-        for (auto &listFeeder : client.listFeeders) {
-            if (listFeeder.isActive()) {
-                feedLists = true;
-            }
-        }
-        client.feedLists = feedLists;
+        power_channels::runLists(slotIndex);
         client.pollTrigger = true;
     }
 
@@ -176,11 +110,8 @@ void abortModules() {
 
         ModuleClient &client = module->client;
         client.pollTrigger = false;
-        client.feedLists = false;
         client.triggerArmed = false;
-        for (auto &listFeeder : client.listFeeders) {
-            listFeeder.stop();
-        }
+        power_channels::stopLists(slotIndex);
 
         ScpiClient scpi(slotIndex);
         if (client.isConnected() && scpi.has("ABOR")) {
@@ -197,10 +128,6 @@ bool areModulesFinished() {
         }
     }
     return true;
-}
-
-bool isListExitStandby() {
-    return g_listExitStandby;
 }
 
 } // namespace dib_generic

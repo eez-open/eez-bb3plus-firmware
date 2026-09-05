@@ -33,7 +33,7 @@
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/io_pins.h>
-#include <bb3/list_program.h>
+#include <bb3/power_channels.h>
 #include <bb3/slot_types.h>
 #include <bb3/trigger.h>
 #include <bb3/function_generator.h>
@@ -167,20 +167,28 @@ void GenericModule::start() {
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
 
-        uint32_t numModuleChannels = metadata->channels.count;
+        // the module channels, from the module: a module without the
+        // command has no channels
+        ScpiResult catalog;
+        int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
+        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
+            comm.reportError("error", "SYSTem:CHANnel:CATalog? failed, error %d", err);
+            catalog.items.clear();
+        }
+
+        uint32_t numModuleChannels = (uint32_t)catalog.count();
 
         channels = (DibChannel **)alloc(numModuleChannels * sizeof(DibChannel *), 0x12acde1f);
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
-            DibChannelMetadata *channelMetadata = metadata->channels[i];
-
-            DibChannelType channelType = (DibChannelType)channelMetadata->type;
-            if (
-                channelType > DIB_CHANNEL_TYPE_TEMPERATURE &&
-                channelType != DIB_CHANNEL_TYPE_USER
-            ) {
-                channelType = DIB_CHANNEL_TYPE_USER;
+            int type;
+            if (!catalog.getInt(i, type)) {
+                type = -1;
             }
+
+            DibChannelType channelType = type >= DIB_CHANNEL_TYPE_POWER && type <= DIB_CHANNEL_TYPE_TEMPERATURE
+                ? (DibChannelType)type
+                : DIB_CHANNEL_TYPE_USER;
 
             channels[i] = new DibChannel(channelType, slotIndex, i);
         }
@@ -203,9 +211,8 @@ void GenericModule::start() {
         numChannels = numModuleChannels;
 
         for (uint32_t i = 0; i < numChannels; i++) {
-            if (channels[i]->channelType == DIB_CHANNEL_TYPE_POWER && eez::CH_NUM < CH_MAX) {
+            if (power_channels::onChannelCreated(channels[i])) {
                 numPowerChannels++;
-                list::resetChannelList(addPowerChannel(channels[i]));
             }
         }
         numOtherChannels = (uint8_t)(numChannels - numPowerChannels);
@@ -244,6 +251,7 @@ void GenericModule::start() {
         logBoot(bridgeName, comm.bridgeContext != nullptr);
         if (assets && DebugLogEnabled(debug_log::LEVEL_DIB)) {
             logAssetsMetadata();
+            logChannels();
         }
     }
 }
@@ -292,16 +300,6 @@ DibChannel *GenericModule::findChannel(int subchannelIndex) {
         }
     }
     return nullptr;
-}
-
-bool GenericModule::isPowerChannel(int subchannelIndex) {
-    DibChannel *channelInfo = findChannel(subchannelIndex);
-    return channelInfo && channelInfo->channelType == DIB_CHANNEL_TYPE_POWER;
-}
-
-DibChannel *GenericModule::findPowerChannel(int subchannelIndex) {
-    DibChannel *channel = findChannel(subchannelIndex);
-    return channel && channel->powerChannelIndex != -1 ? channel : nullptr;
 }
 
 bool GenericModule::isValidSubchannelIndex(int subchannelIndex) {
@@ -414,15 +412,13 @@ int GenericModule::getLabelsAndColorsPageId() {
     return Module::getLabelsAndColorsPageId();
 }
 
-// *RST: the labels of the non-power channels are cleared, the module gets
-// *RST and BB3+ reads its state again
+// *RST: the channel labels kept here are cleared (the power channel labels
+// stay, power_channels), the module gets *RST and BB3+ reads its state again
 void GenericModule::resetConfiguration() {
     Module::resetConfiguration();
     for (unsigned i = 0; i < numChannels; i++) {
-        if (channels[i]->channelType != DIB_CHANNEL_TYPE_POWER) {
-            memset(channels[i]->label, 0, sizeof(channels[i]->label));
-            memset(channels[i]->pinLabels, 0, sizeof(channels[i]->pinLabels));
-        }
+        memset(channels[i]->label, 0, sizeof(channels[i]->label));
+        memset(channels[i]->pinLabels, 0, sizeof(channels[i]->pinLabels));
     }
     client.run([this] {
         resetModule();
@@ -497,14 +493,13 @@ static void sendRequestedDibSync() {
 // Profile (D7): label, color, the persistent custom fields and the persistent
 // global variables of the module flows
 
-static const int MAX_PROFILE_POWER_CHANNELS = 2;
-// labels of the non-power channels and of the pins of the digital channels
+// labels of the channels (except the power channels, their labels are in
+// the power channel part of the profile) and of the pins of the digital
+// channels
 static const int MAX_PROFILE_CHANNEL_LABELS = 16;
 static const int MAX_PROFILE_PIN_LABELS = 2 * NUM_DIGITAL_PINS;
 
 struct GenericModuleProfileLabels {
-    char powerChannelLabels[MAX_PROFILE_POWER_CHANNELS][power_channels::CHANNEL_LABEL_MAX_LENGTH + 1];
-    uint8_t powerChannelColors[MAX_PROFILE_POWER_CHANNELS];
     char channelLabels[MAX_PROFILE_CHANNEL_LABELS][CHANNEL_LABEL_MAX_LENGTH + 1];
     char pinLabels[MAX_PROFILE_PIN_LABELS][CHANNEL_LABEL_MAX_LENGTH + 1];
 };
@@ -723,15 +718,16 @@ void GenericModule::setProfileVariableValue(int profileVariableIndex, uint32_t r
     }
 }
 
-// Labels of the channels (by the profile index) in the profile: the non-power
-// channels in order, the pins of the digital channels in order.
+// Labels of the channels (by the profile index) in the profile: the channels
+// in order (without the power channels), the pins of the digital channels in
+// order.
 template <typename Callback>
 static void forEachProfileLabel(DibChannel **channels, unsigned numChannels, Callback callback) {
     int channelLabelIndex = 0;
     int pinLabelIndex = 0;
     for (unsigned i = 0; i < numChannels; i++) {
         DibChannel *channel = channels[i];
-        if (channel->channelType == DIB_CHANNEL_TYPE_POWER) {
+        if (power_channels::isPowerChannel(channel->channelAddress)) {
             continue;
         }
         if (channelLabelIndex < MAX_PROFILE_CHANNEL_LABELS) {
@@ -769,15 +765,6 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     forEachProfileLabel(channels, numChannels, [&](char *label, int index, bool isPin) {
         memcpy(isPin ? parameters->pinLabels[index] : parameters->channelLabels[index], label, CHANNEL_LABEL_MAX_LENGTH + 1);
     });
-    int powerChannelIndex = 0;
-    for (unsigned i = 0; i < numChannels && powerChannelIndex < MAX_PROFILE_POWER_CHANNELS; i++) {
-        if (channels[i]->powerChannelIndex != -1) {
-            DibChannel *powerChannel = channels[i];
-            memcpy(parameters->powerChannelLabels[powerChannelIndex], powerChannel->powerLabel, sizeof(powerChannel->powerLabel));
-            parameters->powerChannelColors[powerChannelIndex] = powerChannel->color;
-            powerChannelIndex++;
-        }
-    }
 
     if (!assets || !customFields) {
         return;
@@ -811,17 +798,6 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
         return;
     }
 
-    int powerChannelIndex = 0;
-    for (unsigned i = 0; i < numChannels && powerChannelIndex < MAX_PROFILE_POWER_CHANNELS; i++) {
-        if (channels[i]->powerChannelIndex != -1) {
-            DibChannel *powerChannel = channels[i];
-            memcpy(powerChannel->powerLabel, parameters->powerChannelLabels[powerChannelIndex], sizeof(powerChannel->powerLabel));
-            powerChannel->powerLabel[sizeof(powerChannel->powerLabel) - 1] = 0;
-            powerChannel->color = parameters->powerChannelColors[powerChannelIndex];
-            powerChannelIndex++;
-        }
-    }
-
     forEachProfileLabel(channels, numChannels, [&](char *label, int index, bool isPin) {
         memcpy(label, isPin ? parameters->pinLabels[index] : parameters->channelLabels[index], CHANNEL_LABEL_MAX_LENGTH + 1);
         label[CHANNEL_LABEL_MAX_LENGTH] = 0;
@@ -844,20 +820,6 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
             profileFieldIndex++;
         }
     }
-
-    if (recallOptions & profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
-        // after the restored fields: the custom fields are put in the frames
-        // before the SCPI request (queueFields), the module applies them
-        // first
-        for (unsigned i = 0; i < numChannels; i++) {
-            if (channels[i]->powerChannelIndex != -1) {
-                ChannelAddress channelAddress = channels[i]->channelAddress;
-                client.post([channelAddress] {
-                    ScpiClient(channelAddress).command("OUTP", { false });
-                });
-            }
-        }
-    }
 }
 
 bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
@@ -866,14 +828,6 @@ bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uin
     }
 
     auto parameters = (const GenericModuleProfileParameters *)buffer;
-
-    for (int i = 0; i < MAX_PROFILE_POWER_CHANNELS; i++) {
-        char name[32];
-        snprintf(name, sizeof(name), "powerChannelLabel%d", i + 1);
-        WRITE_PROPERTY(name, parameters->powerChannelLabels[i]);
-        snprintf(name, sizeof(name), "powerChannelColor%d", i + 1);
-        WRITE_PROPERTY(name, (unsigned int)parameters->powerChannelColors[i]);
-    }
 
     for (int i = 0; i < MAX_PROFILE_CHANNEL_LABELS; i++) {
         if (parameters->channelLabels[i][0]) {
@@ -933,18 +887,6 @@ bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *bu
     }
 
     auto parameters = (GenericModuleProfileParameters *)buffer;
-
-    for (int i = 0; i < MAX_PROFILE_POWER_CHANNELS; i++) {
-        char name[32];
-        snprintf(name, sizeof(name), "powerChannelLabel%d", i + 1);
-        if (ctx.property(name, parameters->powerChannelLabels[i], sizeof(parameters->powerChannelLabels[i]))) {
-            return true;
-        }
-        snprintf(name, sizeof(name), "powerChannelColor%d", i + 1);
-        if (ctx.property(name, parameters->powerChannelColors[i])) {
-            return true;
-        }
-    }
 
     for (int i = 0; i < MAX_PROFILE_CHANNEL_LABELS; i++) {
         char name[32];
@@ -1226,7 +1168,7 @@ void GenericModule::logBoot(const char *bridgeName, bool moduleAvailable) {
         char firmwareVersion[16];
         snprintf(firmwareVersion, sizeof(firmwareVersion), "%d.%d", metadata->firmwareVersion >> 8, metadata->firmwareVersion & 0xFF);
         record.str("firmwareVersion", firmwareVersion);
-        record.num("channels", metadata->channels.count);
+        record.num("channels", numChannels);
     } else {
         record.str("msg", moduleAvailable ? "No assets received from the module" : "Module not available");
     }
@@ -1257,11 +1199,6 @@ void GenericModule::logAssetsMetadata() {
     logMetadataLine("Firmware version: %04x", (int)metadata->firmwareVersion);
     logMetadataLine("Module name: %s", getString(metadata->moduleName));
     logMetadataLine("Module brand: %s", getString(metadata->moduleBrand));
-
-    logMetadataLine("Channels: %d", (int)metadata->channels.count);
-    for (uint32_t i = 0; i < metadata->channels.count; i++) {
-        logChannelMetadata(metadata->channels[i], i);
-    }
 
     logMetadataLine("Custom fields: %d", (int)metadata->customFields.count);
     for (uint32_t i = 0; i < metadata->customFields.count; i++) {
@@ -1343,32 +1280,40 @@ void GenericModule::logAssetsMetadata() {
     logMetadataLine("YT rate field: %s", getString(metadata->ytRateField));
 }
 
-void GenericModule::logChannelMetadata(DibChannelMetadata *channelMetadata, int subchannelIndex) {
-    const char *type =
-        channelMetadata->type == DIB_CHANNEL_TYPE_POWER ? "POWER" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_RELAY ? "RELAY" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_ROUTE ? "ROUTE" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
-        channelMetadata->type == DIB_CHANNEL_TYPE_USER ? "USER" :
-        "UNKNOWN";
-    logMetadataLine("Channel @n%02d", subchannelIndex + 1);
-    logMetadataLine("  Type: %s", type);
+// LEVEL_DIB: the module channels, from SYSTem:CHANnel:CATalog?
+void GenericModule::logChannels() {
+    logMetadataLine("Channels: %d", (int)numChannels);
+    for (unsigned i = 0; i < numChannels; i++) {
+        DibChannelType channelType = channels[i]->channelType;
+        const char *type =
+            channelType == DIB_CHANNEL_TYPE_POWER ? "POWER" :
+            channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
+            channelType == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
+            channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
+            channelType == DIB_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
+            channelType == DIB_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
+            channelType == DIB_CHANNEL_TYPE_RELAY ? "RELAY" :
+            channelType == DIB_CHANNEL_TYPE_ROUTE ? "ROUTE" :
+            channelType == DIB_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
+            "USER";
+        logMetadataLine("  @n%02d: %s", (int)(i + 1), type);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Channel labels and colors
+
+// the power channel (CHn) of the module channel, -1 if it is not one
+static int getPowerChannelIndex(GenericModule *module, int subchannelIndex) {
+    return power_channels::getPowerChannelIndex(ChannelAddress(module->slotIndex, subchannelIndex));
+}
 
 size_t GenericModule::getChannelLabelMaxLength(int subchannelIndex) {
     DibChannel *channel = findChannel(subchannelIndex);
     if (!channel) {
         return Module::getChannelLabelMaxLength(subchannelIndex);
     }
-    if (channel->powerChannelIndex != -1) {
+    if (getPowerChannelIndex(this, subchannelIndex) != -1) {
         return power_channels::CHANNEL_LABEL_MAX_LENGTH;
     }
     return CHANNEL_LABEL_MAX_LENGTH;
@@ -1379,8 +1324,9 @@ const char *GenericModule::getChannelLabel(int subchannelIndex) {
     if (!channel) {
         return Module::getChannelLabel(subchannelIndex);
     }
-    if (channel->powerChannelIndex != -1) {
-        return channel->powerLabel;
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex != -1) {
+        return power_channels::getLabel(powerChannelIndex);
     }
     return channel->label;
 }
@@ -1390,8 +1336,9 @@ const char *GenericModule::getDefaultChannelLabel(int subchannelIndex) {
     if (!channel) {
         return Module::getDefaultChannelLabel(subchannelIndex);
     }
-    if (channel->powerChannelIndex != -1) {
-        return power_channels::getDefaultLabel(channel->powerChannelIndex);
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex != -1) {
+        return power_channels::getDefaultLabel(powerChannelIndex);
     }
     return channel->getDefaultLabel();
 }
@@ -1409,8 +1356,9 @@ eez_err_t GenericModule::setChannelLabel(int subchannelIndex, const char *label,
     if (!channel) {
         return Module::setChannelLabel(subchannelIndex, label, length);
     }
-    if (channel->powerChannelIndex != -1) {
-        power_channels::setLabel(channel->powerChannelIndex, label, length);
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex != -1) {
+        power_channels::setLabel(powerChannelIndex, label, length);
         return SCPI_RES_OK;
     }
     if (length == -1) {
@@ -1473,28 +1421,30 @@ eez_err_t GenericModule::setChannelPinLabel(int subchannelIndex, int pin, const 
     return SCPI_RES_OK;
 }
 
+// only the power channels have a color
 uint8_t GenericModule::getChannelColor(int subchannelIndex) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex == -1) {
         return Module::getChannelColor(subchannelIndex);
     }
-    return powerChannel->color;
+    return power_channels::getColor(powerChannelIndex);
 }
 
 eez_err_t GenericModule::getChannelColor(int subchannelIndex, uint8_t &color) {
-    if (!isPowerChannel(subchannelIndex)) {
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex == -1) {
         return Module::getChannelColor(subchannelIndex, color);
     }
-    color = getChannelColor(subchannelIndex);
+    color = power_channels::getColor(powerChannelIndex);
     return SCPI_RES_OK;
 }
 
 eez_err_t GenericModule::setChannelColor(int subchannelIndex, uint8_t color) {
-    auto powerChannel = findPowerChannel(subchannelIndex);
-    if (!powerChannel) {
+    int powerChannelIndex = getPowerChannelIndex(this, subchannelIndex);
+    if (powerChannelIndex == -1) {
         return Module::setChannelColor(subchannelIndex, color);
     }
-    powerChannel->color = color;
+    power_channels::setColor(powerChannelIndex, color);
     return SCPI_RES_OK;
 }
 

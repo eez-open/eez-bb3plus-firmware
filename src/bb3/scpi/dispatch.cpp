@@ -664,7 +664,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 }
 
 // the power channel of the target (its errors are of CH1, see
-// dib_generic::toPowerChannelError), -1 if none
+// power_channels::toChannelError), -1 if none
 int getTargetPowerChannelIndex(const Target &target) {
     int subchannelIndex = target.localChannel != BB3P_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
     return subchannelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
@@ -688,7 +688,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             return false;
         }
-        SCPI_ErrorPush(context, (int16_t)dib_generic::toPowerChannelError(error, getTargetPowerChannelIndex(target)));
+        SCPI_ErrorPush(context, (int16_t)power_channels::toChannelError(error, getTargetPowerChannelIndex(target)));
     }
 
     uint16_t numItems;

@@ -33,7 +33,7 @@ class BufferedFileWrite;
 }
 
 // The lists (trigger mode LIST) of the power channels are kept on BB3+ and
-// streamed to the module during the execution, see dib_generic::ListFeeder.
+// streamed to the module during the execution, see list_feeder.h.
 namespace list {
 
 void init();

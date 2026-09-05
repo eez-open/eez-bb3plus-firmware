@@ -23,11 +23,6 @@
 namespace eez {
 namespace dib_generic {
 
-struct DibChannelMetadata {
-    uint16_t type;
-    uint8_t reserved;
-};
-
 enum {
     DIB_FIELD_DIRECTION_INPUT,
     DIB_FIELD_DIRECTION_OUTPUT,
@@ -132,7 +127,6 @@ struct Metadata {
     uint16_t firmwareVersion;
     AssetsPtr<const char> moduleName;
     AssetsPtr<const char> moduleBrand;
-    ListOfAssetsPtr<DibChannelMetadata> channels;
     ListOfAssetsPtr<DibCustomFieldsMetadata> customFields;
     uint32_t scpiMaxMessageSize;
     ListOfAssetsPtr<ScpiCommandMetadata> scpiCommands; // index is command id on the wire

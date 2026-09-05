@@ -26,7 +26,7 @@
 #include <bb3/index.h>
 
 namespace eez {
-namespace dib_generic {
+namespace list {
 
 /// Feeds the steps of the lists of a power channel (kept on BB3+,
 /// list_program.h) to the module while the trigger runs, see "Lists" in
@@ -34,6 +34,7 @@ namespace dib_generic {
 /// then LIST:BUFFer:STATe? and :DATA with the steps the module has room for.
 /// If all the steps of one pass through the lists fit in the module buffer,
 /// they are sent once and the module loops over them (the cyclic length).
+/// Driven by power_channels (startLists, runLists, stopLists).
 struct ListFeeder {
     // poll period while the list runs
     static const uint32_t POLL_PERIOD_MS = 10;
@@ -72,5 +73,5 @@ private:
     int sendSteps(uint32_t count);
 };
 
-} // namespace dib_generic
+} // namespace list
 } // namespace eez

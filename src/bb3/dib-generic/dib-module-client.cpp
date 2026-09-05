@@ -35,7 +35,7 @@
 #include <bb3/tasks.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/scpi/regs.h>
+#include <bb3/power_channels.h>
 
 #include "dib-generic.h"
 #include "dib-module-client.h"
@@ -46,8 +46,7 @@ namespace dib_generic {
 
 static const uint32_t STATUS_POLL_PERIOD_MS = 100;
 // the end of the trigger (BB3+ idle again) soon after the module
-static const uint32_t TRIGGER_POLL_PERIOD_MS = ListFeeder::POLL_PERIOD_MS;
-static const uint32_t TEMPERATURE_POLL_PERIOD_MS = 1000;
+static const uint32_t TRIGGER_POLL_PERIOD_MS = 10;
 static const uint32_t FUNCGEN_POLL_PERIOD_MS = 2000;
 static const uint32_t DATETIME_PERIOD_MS = 60000;
 static const uint32_t IDLE_PERIOD_MS = 20;
@@ -94,6 +93,31 @@ void ModuleClient::run(std::function<void()> job) {
     }
 }
 
+void ModuleClient::addPeriodicJob(uint32_t periodMs, std::function<void()> job) {
+    std::lock_guard<std::mutex> lock(jobsMutex);
+    periodicJobs.push_back(PeriodicJob{ periodMs, 0, std::move(job) });
+}
+
+void ModuleClient::runPeriodicJobs() {
+    uint32_t now = millis();
+    for (size_t i = 0;; i++) {
+        std::function<void()> job;
+        {
+            std::lock_guard<std::mutex> lock(jobsMutex);
+            if (i >= periodicJobs.size()) {
+                return;
+            }
+            PeriodicJob &periodicJob = periodicJobs[i];
+            if (now - periodicJob.lastRunTime < periodicJob.periodMs) {
+                continue;
+            }
+            periodicJob.lastRunTime = now;
+            job = periodicJob.job;
+        }
+        job();
+    }
+}
+
 void ModuleClient::refreshFuncgen() {
     funcgenRefreshRequested = true;
     wakeUp.notify_one();
@@ -133,9 +157,14 @@ void ModuleClient::threadMain() {
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(jobsMutex);
-            uint32_t waitMs = feedLists || pollTrigger ? ListFeeder::POLL_PERIOD_MS : IDLE_PERIOD_MS;
+            uint32_t waitMs = pollTrigger ? TRIGGER_POLL_PERIOD_MS : IDLE_PERIOD_MS;
+            for (auto &periodicJob : periodicJobs) {
+                if (periodicJob.periodMs < waitMs) {
+                    waitMs = periodicJob.periodMs;
+                }
+            }
             wakeUp.wait_for(lock, std::chrono::milliseconds(waitMs), [this] {
-                return !jobs.empty() || (funcgenRefreshRequested && !feedLists) || statusRequestSeq != statusPolledSeq;
+                return !jobs.empty() || (funcgenRefreshRequested && !timeCritical) || statusRequestSeq != statusPolledSeq;
             });
         }
 
@@ -169,21 +198,12 @@ void ModuleClient::threadMain() {
             pollTriggerState();
         }
 
-        if (feedLists) {
-            for (auto &listFeeder : listFeeders) {
-                listFeeder.tick();
-            }
-        }
-
-        if (now - temperaturePollTime >= TEMPERATURE_POLL_PERIOD_MS) {
-            temperaturePollTime = now;
-            checkTemperature();
-        }
+        runPeriodicJobs();
 
         // the limits too after a command forwarded to the module (e.g. a
         // range change) or a change BB3+ made; it takes a while, so it waits
-        // for the end of a list run, the lists are fed without pauses
-        if (!feedLists) {
+        // for the end of a list run (the lists are fed without pauses)
+        if (!timeCritical) {
             uint32_t count = getForwardedCommandCount(module->slotIndex);
             bool changed = funcgenRefreshRequested.exchange(false) || count != forwardedCommandCount;
             if (changed || now - funcgenPollTime >= FUNCGEN_POLL_PERIOD_MS) {
@@ -201,6 +221,8 @@ void ModuleClient::threadMain() {
 
 // After the module (re)connected: BB3+ reads everything again.
 void ModuleClient::onConnected() {
+    connectionSeq++;
+
     {
         std::lock_guard<std::mutex> lock(statusMutex);
         receivedStatus.clear();
@@ -214,9 +236,6 @@ void ModuleClient::onConnected() {
     // the status at once, then only when it changes
     statusPollTime = 0;
     pollStatus();
-
-    // the temperature while disconnected is unknown
-    highTemperature.clear();
 
     readFuncgen(true);
     funcgenPollTime = millis();
@@ -326,39 +345,7 @@ void ModuleClient::tick() {
         pushEvent(event);
     }
 
-    // a power channel too hot for too long (checkTemperature): the unit
-    // powers down, the module protects only its channel
-    uint32_t tripped = highTemperatureTripped.exchange(0);
-    for (int powerChannelIndex = 0; tripped; powerChannelIndex++, tripped >>= 1) {
-        if (tripped & 1) {
-            event_queue::pushEvent(event_queue::EVENT_ERROR_HIGH_TEMPERATURE_CH1 + powerChannelIndex);
-            changePowerState(false);
-        }
-    }
-
     statusAppliedSeq = polledSeq;
-}
-
-// The status of the channel to the BB3+ registers (power channels): a bit
-// that went to 1 and back between the polls is set and cleared, so the BB3+
-// event register latches it, as the module event register did.
-static void applyRegisterBits(int powerChannelIndex, uint16_t condition, uint16_t event, bool ques) {
-    for (int bit = 0; bit < 16; bit++) {
-        uint16_t mask = (uint16_t)(1 << bit);
-        bool on = (condition & mask) != 0;
-        if ((event & mask) && !on) {
-            if (ques) {
-                scpi::reg_set_ques_isum_bit(powerChannelIndex, mask, true);
-            } else {
-                scpi::reg_set_oper_isum_bit(powerChannelIndex, mask, true);
-            }
-        }
-        if (ques) {
-            scpi::reg_set_ques_isum_bit(powerChannelIndex, mask, on);
-        } else {
-            scpi::reg_set_oper_isum_bit(powerChannelIndex, mask, on);
-        }
-    }
 }
 
 void ModuleClient::applyStatus(DibChannel *channel, const ChannelStatus &status) {
@@ -366,34 +353,15 @@ void ModuleClient::applyStatus(DibChannel *channel, const ChannelStatus &status)
     channel->operCondition = status.operCondition;
     channel->statusReceived = true;
 
-    int powerChannelIndex = channel->powerChannelIndex;
-    if (powerChannelIndex == -1) {
-        return;
-    }
-
-    applyRegisterBits(powerChannelIndex, status.quesCondition, status.quesEvent, true);
-    applyRegisterBits(powerChannelIndex, status.operCondition, status.operEvent, false);
-
-    // the module already handled them, BB3+ applies its own settings
-    // (shutdown or all outputs off when tripped)
-    if (status.quesEvent & (BB3P_QUES_OVP | BB3P_QUES_OCP | BB3P_QUES_OPP)) {
-        onProtectionTripped();
-    }
-
-    if ((status.quesEvent & BB3P_QUES_FAULT) && g_powerIsUp) {
-        generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
-        powerDownOnlyPowerChannels();
-    }
+    power_channels::onChannelStatus(channel, status.quesCondition, status.quesEvent, status.operCondition, status.operEvent);
 }
 
 // the event to the event log, with the label of the channel
 void ModuleClient::pushEvent(const Event &event) {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     DibChannel *channel = module->findChannel(event.channel);
-    if (channel && channel->isPowerChannel()) {
-        snprintf(text, sizeof(text), "%s %s", power_channels::getLabelOrDefault(channel->powerChannelIndex), event.text.c_str());
-    } else if (channel) {
-        snprintf(text, sizeof(text), "%s %s", *channel->label ? channel->label : channel->getDefaultLabel(), event.text.c_str());
+    if (channel) {
+        snprintf(text, sizeof(text), "%s %s", module->getChannelLabelOrDefault(channel->channelAddress.subchannelIndex), event.text.c_str());
     } else {
         snprintf(text, sizeof(text), "Slot %d %s", module->slotIndex + 1, event.text.c_str());
     }
@@ -402,43 +370,7 @@ void ModuleClient::pushEvent(const Event &event) {
         event.type == BB3P_EVENT_TYPE_ERROR ? event_queue::EVENT_TYPE_ERROR :
         event.type == BB3P_EVENT_TYPE_WARNING ? event_queue::EVENT_TYPE_WARNING :
         event_queue::EVENT_TYPE_INFO;
-    event_queue::pushModuleEvent(eventType, text, module->slotIndex, channel ? channel->powerChannelIndex : -1);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// Power channels
-
-// A power channel above FAN_MAX_TEMP for more than FAN_MAX_TEMP_DELAY while
-// the power is up: the unit powers down (tick, the high priority thread). The
-// module measures its temperature (MEASure:TEMPerature?, NAN if it can't).
-void ModuleClient::checkTemperature() {
-    if (highTemperature.size() < module->numChannels) {
-        highTemperature.resize(module->numChannels);
-    }
-
-    uint32_t now = millis();
-    for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
-        HighTemperature &state = highTemperature[i];
-
-        float temperature = NAN;
-        if (channel->isPowerChannel() && g_powerIsUp) {
-            ScpiClient scpi(channel->channelAddress);
-            if (scpi.has("MEAS:TEMP?")) {
-                scpi.queryNumber("MEAS:TEMP?", temperature);
-            }
-        }
-
-        if (isNaN(temperature) || temperature <= FAN_MAX_TEMP) {
-            state.high = false;
-        } else if (!state.high) {
-            state.high = true;
-            state.since = now;
-        } else if (now - state.since > FAN_MAX_TEMP_DELAY * 1000u) {
-            highTemperatureTripped |= 1u << channel->powerChannelIndex;
-            state.high = false;
-        }
-    }
+    event_queue::pushModuleEvent(eventType, text, module->slotIndex, channel ? power_channels::getPowerChannelIndex(channel->channelAddress) : -1);
 }
 
 void ModuleClient::sendDateTime() {
@@ -482,7 +414,7 @@ void ModuleClient::pollTriggerState() {
         triggerState = (uint8_t)state;
         if (state == BB3P_TRIGGER_STATE_FINISHED) {
             pollTrigger = false;
-            feedLists = false;
+            power_channels::stopLists(module->slotIndex);
         }
     }
 }

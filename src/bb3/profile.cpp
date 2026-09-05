@@ -613,6 +613,11 @@ static void saveState(Parameters &profile, List *lists) {
         g_slots[i]->getProfileParameters((uint8_t *)profile.slots[i].parameters);
     }
 
+    for (int i = 0; i < CH_NUM; ++i) {
+        stringCopy(profile.powerChannels[i].label, sizeof(profile.powerChannels[i].label), power_channels::getLabel(i));
+        profile.powerChannels[i].color = power_channels::getColor(i);
+    }
+
     if (lists) {
         for (int i = 0; i < CH_NUM; ++i) {
             auto &list = lists[i];
@@ -705,6 +710,16 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
             g_slots[i]->setProfileParameters((uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
+        }
+    }
+
+    for (int i = 0; i < CH_NUM; ++i) {
+        power_channels::setLabel(i, profile.powerChannels[i].label);
+        power_channels::setColor(i, profile.powerChannels[i].color);
+        if (recallOptions & RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
+            // after the restored module fields: they are put in the frames
+            // before the SCPI request, the module applies them first
+            power_channels::outputEnable(i, false);
         }
     }
 
@@ -904,9 +919,12 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     }
 #endif
 
-    // the lists of the power channels
+    // the power channels: the label, the color and the lists
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
         ctx.group("ch", powerChannelIndex + 1);
+
+        WRITE_PROPERTY("label", parameters.powerChannels[powerChannelIndex].label);
+        WRITE_PROPERTY("color", (unsigned int)parameters.powerChannels[powerChannelIndex].color);
 
         if (lists) {
             WRITE_LIST_PROPERTY(
@@ -1340,10 +1358,18 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         }
     }
 
-    // the lists of the power channels
+    // the power channels: the label, the color and the lists
     int powerChannelIndex;
     if (ctx.matchGroup("dcpsupply.ch", powerChannelIndex) || ctx.matchGroup("ch", powerChannelIndex)) {
         --powerChannelIndex;
+
+        if (powerChannelIndex >= 0 && powerChannelIndex < CH_MAX) {
+            auto &powerChannel = parameters.powerChannels[powerChannelIndex];
+            if (ctx.property("label", powerChannel.label, sizeof(powerChannel.label))) {
+                return true;
+            }
+            READ_PROPERTY("color", powerChannel.color);
+        }
 
         if (powerChannelIndex < CH_NUM && lists) {
             READ_LIST_PROPERTY("list", powerChannelIndex, lists);

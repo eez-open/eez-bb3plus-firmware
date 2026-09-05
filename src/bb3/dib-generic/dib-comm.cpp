@@ -189,6 +189,130 @@ bool DibComm::reportTransmitResult(bool ok) {
 
 // Exchanges one frame and waits for it to finish. Used only while reading the
 // assets, before any exchange is started from tick().
+// SCPI request chunk and response chunks, see BB3P_FIELD_TAG_SCPI_REQUEST in
+// bb3p-dib-module.h. The request id is 0, DibScpiTransport starts from 1.
+static const uint16_t BOOT_SCPI_REQUEST_ID = 0;
+// the response of a query at boot is small, but it can't be larger than the
+// response buffer of DibScpiTransport either
+static const uint32_t MAX_BOOT_SCPI_RESPONSE_SIZE = 64 * 1024;
+
+bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs) {
+    uint32_t maxData = bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3P_SCPI_CHUNK_HEADER_SIZE;
+    if (request.size() > maxData) {
+        reportError("error", "SCPI request at boot too large: %u", (unsigned)request.size());
+        return false;
+    }
+
+    // the request, one chunk
+    uint16_t tag = BB3P_FIELD_TAG_SCPI_REQUEST;
+    uint32_t total = (uint32_t)request.size();
+    uint32_t offset = 0;
+    uint32_t fieldLength = BB3P_SCPI_CHUNK_HEADER_SIZE + total;
+    memset(txFrame, 0, bridge->FRAME_SIZE);
+    memcpy(txFrame, &tag, sizeof(tag));
+    memcpy(txFrame + sizeof(tag), &fieldLength, sizeof(fieldLength));
+    uint8_t *chunk = txFrame + FIELD_HEADER_SIZE;
+    memcpy(chunk, &BOOT_SCPI_REQUEST_ID, sizeof(uint16_t));
+    chunk[2] = BB3P_SCPI_CHUNK_FIRST | BB3P_SCPI_CHUNK_LAST;
+    chunk[3] = 0;
+    memcpy(chunk + 4, &total, sizeof(total));
+    memcpy(chunk + 8, &offset, sizeof(offset));
+    memcpy(chunk + BB3P_SCPI_CHUNK_HEADER_SIZE, request.data(), total);
+
+    uint32_t txFrameLength = FIELD_HEADER_SIZE + fieldLength;
+    if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+        logFrame(true, txFrame, txFrameLength);
+    }
+    bool ok;
+    if (bridge->VARIABLE_FRAME_SIZE) {
+        ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, txFrameLength) == 0);
+    } else {
+        ok = transmitBlocking(txFrame, rxFrame);
+    }
+
+    // all the following frames sent to the module are empty
+    memset(txFrame, 0, bridge->FRAME_SIZE);
+
+    // the response chunks
+    bool responseStarted = false;
+    uint32_t responseLength = 0;
+    uint32_t responseReceivedLength = 0;
+    uint32_t requestTime = millis();
+    while (ok) {
+        uint32_t elapsed = millis() - requestTime;
+        if (elapsed >= timeoutMs) {
+            reportError("error", "SCPI response at boot timeout");
+            return false;
+        }
+
+        int rxFrameLength = receiveAssetsFrame(timeoutMs - elapsed);
+        if (rxFrameLength < 0) {
+            return false;
+        }
+        if (rxFrameLength == 0) {
+            continue;
+        }
+
+        if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+            logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
+        }
+
+        uint32_t pos = 0;
+        while (pos + FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+            uint16_t fieldTag;
+            uint32_t length;
+            memcpy(&fieldTag, rxFrame + pos, sizeof(fieldTag));
+            memcpy(&length, rxFrame + pos + sizeof(fieldTag), sizeof(length));
+            if (fieldTag == BB3P_FIELD_TAG_NONE) {
+                break;
+            }
+            pos += FIELD_HEADER_SIZE;
+            if (length > (uint32_t)rxFrameLength - pos) {
+                break;
+            }
+
+            if (fieldTag == BB3P_FIELD_TAG_SCPI_RESPONSE && length >= BB3P_SCPI_CHUNK_HEADER_SIZE) {
+                const uint8_t *value = rxFrame + pos;
+                uint16_t id;
+                uint32_t chunkTotal;
+                uint32_t chunkOffset;
+                memcpy(&id, value, sizeof(id));
+                uint8_t flags = value[2];
+                memcpy(&chunkTotal, value + 4, sizeof(chunkTotal));
+                memcpy(&chunkOffset, value + 8, sizeof(chunkOffset));
+                const uint8_t *data = value + BB3P_SCPI_CHUNK_HEADER_SIZE;
+                uint32_t dataLength = length - BB3P_SCPI_CHUNK_HEADER_SIZE;
+
+                if (id == BOOT_SCPI_REQUEST_ID) {
+                    if (flags & BB3P_SCPI_CHUNK_FIRST) {
+                        if (chunkTotal > MAX_BOOT_SCPI_RESPONSE_SIZE) {
+                            reportError("error", "SCPI response at boot too large: %u", (unsigned)chunkTotal);
+                            return false;
+                        }
+                        responseLength = chunkTotal;
+                        responseReceivedLength = 0;
+                        response.assign(chunkTotal, 0);
+                        responseStarted = true;
+                    }
+                    if (responseStarted && chunkOffset == responseReceivedLength && chunkOffset + dataLength <= responseLength) {
+                        memcpy(response.data() + chunkOffset, data, dataLength);
+                        responseReceivedLength += dataLength;
+                        if ((flags & BB3P_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+                            return true;
+                        }
+                    } else {
+                        responseStarted = false;
+                    }
+                }
+            }
+
+            pos += length;
+        }
+    }
+
+    return false;
+}
+
 bool DibComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
     if (bridge->transmit_start(bridgeContext, txFrame, bridge->FRAME_SIZE) != 0) {
         return reportTransmitResult(false);

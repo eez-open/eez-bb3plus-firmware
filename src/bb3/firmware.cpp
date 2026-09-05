@@ -913,6 +913,7 @@ void tick0() {
     }
 
     dib_generic::tick();
+    power_channels::tick();
 
 	function_generator::tick();
 }

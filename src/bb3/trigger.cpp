@@ -326,7 +326,7 @@ void tick() {
         g_dibModulesActive = false;
 
         // the list stop STANDBY of the power channels is done by BB3+
-        if (dib_generic::isListExitStandby()) {
+        if (power_channels::isListExitStandby()) {
             changePowerState(false);
             return;
         }

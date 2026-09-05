@@ -50,6 +50,9 @@
 namespace eez {
 namespace dib_generic {
 
+struct DibComm;
+struct Metadata;
+
 /// Argument of a module SCPI command. It is converted to the type of the
 /// parameter from the module metadata: a number is also accepted by the
 /// integer, boolean and choice parameters, a text is a mnemonic for a choice
@@ -152,10 +155,14 @@ private:
     int execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const;
 };
 
-/// The modules report the errors of a channel as the errors of CH1 (e.g.
-/// SCPI_ERROR_CH1_FAULT_DETECTED, they don't know the CHn of their channels):
-/// the error of the power channel (CHn), the other errors as they are.
-int toPowerChannelError(int err, int powerChannelIndex);
+/// A module query at boot (GenericModule::start), before the high priority
+/// thread runs (later it exchanges the frames with the modules): the request
+/// goes with a blocking exchange (DibComm::transactScpiBlocking). The module
+/// metadata is given, the module assets are not set yet. A module command
+/// without parameters and channel, e.g. SYSTem:CHANnel:CATalog?. Returns 0 or
+/// the SCPI error, SCPI_ERROR_HARDWARE_MISSING if the module doesn't define
+/// the command.
+int queryAtBoot(DibComm &comm, const Metadata *metadata, const char *header, ScpiResult &result);
 
 /// A command forwarded to the module by the BB3+ SCPI parser (the user, a
 /// script, a module flow) changed something in the module: BB3+ refreshes what

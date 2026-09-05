@@ -16,21 +16,32 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <math.h>
 #include <string.h>
 #include <stdio.h>
+
+#include <atomic>
 
 #include <eez/conf-internal.h>
 #include <eez/core/util.h>
 
 #include <scpi/scpi.h>
 
+#include <bb3p-dib-module.h>
+
 #include <bb3/tasks.h>
 #include <bb3/firmware.h>
+#include <bb3/system.h>
+#include <bb3/event_queue.h>
+#include <bb3/list_program.h>
+#include <bb3/list_feeder.h>
 #include <bb3/power_channels.h>
+#include <bb3/scpi/regs.h>
 
-#include "dib-generic.h"
-#include "dib-channel.h"
-#include "dib-scpi-client.h"
+#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/dib-generic/dib-channel.h>
+#include <bb3/dib-generic/dib-module-client.h>
+#include <bb3/dib-generic/dib-scpi-client.h>
 
 namespace eez {
 
@@ -42,35 +53,282 @@ namespace power_channels {
 
 using namespace dib_generic;
 
+// the registry (CHn), their labels and colors
 static DibChannel *g_powerChannels[CH_MAX];
+static char g_labels[CH_MAX][CHANNEL_LABEL_MAX_LENGTH + 1];
+static uint8_t g_colors[CH_MAX];
 
-} // namespace power_channels
+// Temperature: a power channel above FAN_MAX_TEMP for more than
+// FAN_MAX_TEMP_DELAY while the power is up (checkTemperature, the module
+// thread every TEMPERATURE_POLL_PERIOD_MS) trips a bit in
+// g_highTemperatureTripped, the high priority thread powers down (tick).
+static const uint32_t TEMPERATURE_POLL_PERIOD_MS = 1000;
+struct HighTemperature {
+    bool high = false;
+    uint32_t since = 0;
+    // the module connection the state belongs to (ModuleClient::connectionSeq)
+    uint32_t connectionSeq = 0;
+};
+static HighTemperature g_highTemperature[CH_MAX];
+static std::atomic<uint32_t> g_highTemperatureTripped{0};
 
-namespace dib_generic {
+// Lists: a feeder per power channel, fed from the module thread while the
+// module runs the trigger (runLists .. stopLists), see list_feeder.h
+static list::ListFeeder g_listFeeders[CH_MAX];
+static std::atomic<bool> g_feedLists[NUM_SLOTS];
+// the channel in the trigger mode LIST has the exit condition STANDBY
+static bool g_listExitStandby[CH_MAX];
 
-int addPowerChannel(DibChannel *powerChannel) {
-    if (eez::CH_NUM >= CH_MAX) {
-        return -1;
-    }
-    powerChannel->powerChannelIndex = eez::CH_NUM;
-    power_channels::g_powerChannels[eez::CH_NUM] = powerChannel;
-    return eez::CH_NUM++;
-}
+// TRIGger:EXIT:CONDition, by TriggerOnListStop
+static const char *const EXIT_CONDITION_MNEMONICS[] = { "OFF", "FIRS", "LAST", "STAN" };
 
-DibChannel *getPowerChannel(int powerChannelIndex) {
-    if (powerChannelIndex < 0 || powerChannelIndex >= eez::CH_NUM) {
-        return nullptr;
-    }
-    return power_channels::g_powerChannels[powerChannelIndex];
-}
-
-} // namespace dib_generic
-
-namespace power_channels {
+static void checkTemperature(int slotIndex);
+static void feedLists(int slotIndex);
 
 static DibChannel *get(int powerChannelIndex) {
-    return getPowerChannel(powerChannelIndex);
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+        return nullptr;
+    }
+    return g_powerChannels[powerChannelIndex];
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// Hooks
+
+bool onChannelCreated(DibChannel *channel) {
+    if (channel->channelType != DIB_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
+        return false;
+    }
+
+    int powerChannelIndex = CH_NUM++;
+    g_powerChannels[powerChannelIndex] = channel;
+    g_labels[powerChannelIndex][0] = 0;
+    g_colors[powerChannelIndex] = 0;
+    g_listExitStandby[powerChannelIndex] = false;
+
+    list::resetChannelList(powerChannelIndex);
+
+    // the first power channel of the module: the jobs in the module thread
+    int slotIndex = channel->channelAddress.slotIndex;
+    if (getFirstPowerChannelIndex(slotIndex) == powerChannelIndex) {
+        GenericModule *module = getGenericModule(slotIndex);
+        if (module) {
+            module->client.addPeriodicJob(TEMPERATURE_POLL_PERIOD_MS, [slotIndex] { checkTemperature(slotIndex); });
+            module->client.addPeriodicJob(list::ListFeeder::POLL_PERIOD_MS, [slotIndex] { feedLists(slotIndex); });
+        }
+    }
+
+    return true;
+}
+
+// The status of the channel to the BB3+ registers: a bit that went to 1 and
+// back between the polls is set and cleared, so the BB3+ event register
+// latches it, as the module event register did.
+static void applyRegisterBits(int powerChannelIndex, uint16_t condition, uint16_t event, bool ques) {
+    for (int bit = 0; bit < 16; bit++) {
+        uint16_t mask = (uint16_t)(1 << bit);
+        bool on = (condition & mask) != 0;
+        if ((event & mask) && !on) {
+            if (ques) {
+                scpi::reg_set_ques_isum_bit(powerChannelIndex, mask, true);
+            } else {
+                scpi::reg_set_oper_isum_bit(powerChannelIndex, mask, true);
+            }
+        }
+        if (ques) {
+            scpi::reg_set_ques_isum_bit(powerChannelIndex, mask, on);
+        } else {
+            scpi::reg_set_oper_isum_bit(powerChannelIndex, mask, on);
+        }
+    }
+}
+
+void onChannelStatus(DibChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent) {
+    int powerChannelIndex = getPowerChannelIndex(channel->channelAddress);
+    if (powerChannelIndex == -1) {
+        return;
+    }
+
+    applyRegisterBits(powerChannelIndex, quesCondition, quesEvent, true);
+    applyRegisterBits(powerChannelIndex, operCondition, operEvent, false);
+
+    // the module already handled them, BB3+ applies its own settings
+    // (shutdown or all outputs off when tripped)
+    if (quesEvent & (BB3P_QUES_OVP | BB3P_QUES_OCP | BB3P_QUES_OPP)) {
+        onProtectionTripped();
+    }
+
+    if ((quesEvent & BB3P_QUES_FAULT) && g_powerIsUp) {
+        generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
+        powerDownOnlyPowerChannels();
+    }
+}
+
+// The module measures the temperature of the channel (MEASure:TEMPerature?,
+// NAN if it can't).
+static void checkTemperature(int slotIndex) {
+    GenericModule *module = getGenericModule(slotIndex);
+    if (!module) {
+        return;
+    }
+    uint32_t connectionSeq = module->client.connectionSeq;
+
+    uint32_t now = millis();
+    for (int i = 0; i < CH_NUM; i++) {
+        DibChannel *channel = g_powerChannels[i];
+        if (channel->channelAddress.slotIndex != slotIndex) {
+            continue;
+        }
+
+        HighTemperature &state = g_highTemperature[i];
+        if (state.connectionSeq != connectionSeq) {
+            // the temperature while disconnected is unknown
+            state.connectionSeq = connectionSeq;
+            state.high = false;
+        }
+
+        float temperature = NAN;
+        if (g_powerIsUp) {
+            ScpiClient scpi(channel->channelAddress);
+            if (scpi.has("MEAS:TEMP?")) {
+                scpi.queryNumber("MEAS:TEMP?", temperature);
+            }
+        }
+
+        if (isNaN(temperature) || temperature <= FAN_MAX_TEMP) {
+            state.high = false;
+        } else if (!state.high) {
+            state.high = true;
+            state.since = now;
+        } else if (now - state.since > FAN_MAX_TEMP_DELAY * 1000u) {
+            g_highTemperatureTripped |= 1u << i;
+            state.high = false;
+        }
+    }
+}
+
+void tick() {
+    uint32_t tripped = g_highTemperatureTripped.exchange(0);
+    for (int powerChannelIndex = 0; tripped; powerChannelIndex++, tripped >>= 1) {
+        if (tripped & 1) {
+            event_queue::pushEvent(event_queue::EVENT_ERROR_HIGH_TEMPERATURE_CH1 + powerChannelIndex);
+            changePowerState(false);
+        }
+    }
+}
+
+int startLists(int slotIndex) {
+    for (int i = 0; i < CH_NUM; i++) {
+        DibChannel *channel = g_powerChannels[i];
+        if (channel->channelAddress.slotIndex != slotIndex) {
+            continue;
+        }
+
+        ScpiClient scpi(channel->channelAddress);
+        if (!scpi.has("LIST:BUFF:DEF")) {
+            continue;
+        }
+
+        TriggerMode uMode;
+        TriggerMode iMode;
+        getTriggerModes(i, uMode, iMode);
+        if (uMode != TRIGGER_MODE_LIST) {
+            continue;
+        }
+
+        int err = g_listFeeders[i].start(channel->channelAddress, i);
+        if (err) {
+            return err;
+        }
+
+        // the STANDBY exit condition is done by BB3+ (trigger.cpp)
+        ScpiResult result;
+        int exitCondition;
+        g_listExitStandby[i] =
+            !scpi.query("TRIG:EXIT:COND?", result) &&
+            result.getChoice(0, EXIT_CONDITION_MNEMONICS, 4, exitCondition) &&
+            exitCondition == TRIGGER_ON_LIST_STOP_STANDBY;
+    }
+    return 0;
+}
+
+// the feeding needs the module thread without pauses (ModuleClient::timeCritical)
+static void setFeedLists(int slotIndex, bool feed) {
+    g_feedLists[slotIndex] = feed;
+    GenericModule *module = getGenericModule(slotIndex);
+    if (module) {
+        module->client.timeCritical = feed;
+    }
+}
+
+void runLists(int slotIndex) {
+    bool active = false;
+    for (int i = 0; i < CH_NUM; i++) {
+        if (g_powerChannels[i]->channelAddress.slotIndex == slotIndex && g_listFeeders[i].isActive()) {
+            active = true;
+        }
+    }
+    setFeedLists(slotIndex, active);
+}
+
+void stopLists(int slotIndex) {
+    setFeedLists(slotIndex, false);
+    for (int i = 0; i < CH_NUM; i++) {
+        if (g_powerChannels[i]->channelAddress.slotIndex == slotIndex) {
+            g_listFeeders[i].stop();
+            g_listExitStandby[i] = false;
+        }
+    }
+}
+
+// the module thread, every ListFeeder::POLL_PERIOD_MS
+static void feedLists(int slotIndex) {
+    if (!g_feedLists[slotIndex]) {
+        return;
+    }
+    for (int i = 0; i < CH_NUM; i++) {
+        if (g_powerChannels[i]->channelAddress.slotIndex == slotIndex) {
+            g_listFeeders[i].tick();
+        }
+    }
+}
+
+bool isListExitStandby() {
+    for (int i = 0; i < CH_NUM; i++) {
+        if (g_listExitStandby[i]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int toChannelError(int err, int powerChannelIndex) {
+    // the errors with a CH1 .. CH6 variant
+    static const int16_t CH1_ERRORS[] = {
+        SCPI_ERROR_CH1_FAULT_DETECTED,
+        SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED,
+        SCPI_ERROR_CH1_IOEXP_TEST_FAILED,
+        SCPI_ERROR_CH1_ADC_TEST_FAILED,
+        SCPI_ERROR_CH1_DAC_TEST_FAILED,
+        SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF,
+        SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED,
+        SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED,
+        SCPI_ERROR_CH1_MODULE_FAULT_DETECTED
+    };
+
+    if (powerChannelIndex <= 0 || powerChannelIndex >= 6) {
+        return err;
+    }
+    for (size_t i = 0; i < sizeof(CH1_ERRORS) / sizeof(CH1_ERRORS[0]); i++) {
+        if (err == CH1_ERRORS[i]) {
+            return err > 0 ? err + powerChannelIndex : err - powerChannelIndex;
+        }
+    }
+    return err;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The power channels
 
 int getPowerChannelIndex(ChannelAddress channelAddress) {
     for (int i = 0; i < CH_NUM; i++) {
@@ -104,6 +362,15 @@ bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &subchannelInd
     return true;
 }
 
+int getFirstPowerChannelIndex(int slotIndex) {
+    for (int i = 0; i < CH_NUM; i++) {
+        if (g_powerChannels[i]->channelAddress.slotIndex == slotIndex) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 bool isOk(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     if (!powerChannel) {
@@ -125,8 +392,7 @@ bool isTripped(int powerChannelIndex) {
 }
 
 const char *getLabel(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? powerChannel->powerLabel : "";
+    return get(powerChannelIndex) ? g_labels[powerChannelIndex] : "";
 }
 
 const char *getDefaultLabel(int powerChannelIndex) {
@@ -144,8 +410,7 @@ const char *getLabelOrDefault(int powerChannelIndex) {
 }
 
 void setLabel(int powerChannelIndex, const char *label, int length) {
-    auto powerChannel = get(powerChannelIndex);
-    if (!powerChannel) {
+    if (!get(powerChannelIndex)) {
         return;
     }
     if (length == -1) {
@@ -154,19 +419,17 @@ void setLabel(int powerChannelIndex, const char *label, int length) {
     if (length > (int)CHANNEL_LABEL_MAX_LENGTH) {
         length = CHANNEL_LABEL_MAX_LENGTH;
     }
-    memcpy(powerChannel->powerLabel, label, length);
-    powerChannel->powerLabel[length] = 0;
+    memcpy(g_labels[powerChannelIndex], label, length);
+    g_labels[powerChannelIndex][length] = 0;
 }
 
 uint8_t getColor(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? powerChannel->color : 0;
+    return get(powerChannelIndex) ? g_colors[powerChannelIndex] : 0;
 }
 
 void setColor(int powerChannelIndex, uint8_t color) {
-    auto powerChannel = get(powerChannelIndex);
-    if (powerChannel) {
-        powerChannel->color = color;
+    if (get(powerChannelIndex)) {
+        g_colors[powerChannelIndex] = color;
     }
 }
 
