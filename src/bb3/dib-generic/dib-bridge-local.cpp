@@ -23,6 +23,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <eez/flow/flow.h>
 
@@ -48,6 +49,7 @@
 typedef BB3P_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
 
 static BB3P_DIBModuleLibrary *g_dibModuleLibraries[16];
+static char g_dibModuleLibraryPaths[16][1024];
 static int g_numDibModuleLibraries;
 
 static const char *prefix = "dib-module-";
@@ -115,6 +117,7 @@ void addDynamicDibModule(const char *fullpath) {
     }
 
     g_dibModuleLibraries[g_numDibModuleLibraries] = dib_module_library;
+    snprintf(g_dibModuleLibraryPaths[g_numDibModuleLibraries], sizeof(g_dibModuleLibraryPaths[0]), "%s", fullpath);
 
     g_numDibModuleLibraries++;
 }
@@ -227,9 +230,85 @@ void loadDynamicDibModuleLibraries() {
 
 // Library used by each slot. A library is one module instance (its state is
 // in its globals), so the slots with the same module type get different
-// libraries if there are copies of it (e.g. dib-module-dcp405plus2.dll), else
-// they share it.
+// libraries: copies of the library file (e.g. dib-module-dcp405plus2.dll next
+// to the executable), else a copy made by loadLibraryCopy.
 static int g_slotLibraryIndex[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+
+// Loads another instance of the library for the slot: a copy of the library
+// file in the temp folder, the OS loads a file at another path as a new module
+// with its own globals. -1 if it is not possible (e.g. the copy is still loaded
+// by another simulator instance), then the slot shares the module instance.
+static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
+    const char *path = g_dibModuleLibraryPaths[libraryIndex];
+
+    const char *fileName = strrchr(path, '/');
+#ifdef _WIN32
+    const char *fileName2 = strrchr(path, '\\');
+    if (fileName2 > fileName) {
+        fileName = fileName2;
+    }
+#endif
+    fileName = fileName ? fileName + 1 : path;
+
+    const char *ext = strrchr(fileName, '.');
+    if (!ext) {
+        return -1;
+    }
+
+    char dir[1024];
+#ifdef _WIN32
+    char tempDir[MAX_PATH + 1];
+    DWORD n = GetTempPathA(sizeof(tempDir), tempDir);
+    if (n == 0 || n > sizeof(tempDir)) {
+        return -1;
+    }
+    snprintf(dir, sizeof(dir), "%sbb3-plus-simulator", tempDir);
+    CreateDirectoryA(dir, NULL);
+#else
+    const char *tempDir = getenv("TMPDIR");
+    snprintf(dir, sizeof(dir), "%s/bb3-plus-simulator", tempDir && *tempDir ? tempDir : "/tmp");
+    mkdir(dir, 0700);
+#endif
+
+    char copyPath[1024];
+    snprintf(copyPath, sizeof(copyPath), "%s/%.*s-slot%d%s", dir, (int)(ext - fileName), fileName, slotIndex + 1, ext);
+
+    bool copied = false;
+#ifdef _WIN32
+    copied = CopyFileA(path, copyPath, FALSE) != 0;
+#else
+    FILE *src = fopen(path, "rb");
+    if (src) {
+        FILE *dst = fopen(copyPath, "wb");
+        if (dst) {
+            copied = true;
+            char buffer[65536];
+            size_t count;
+            while ((count = fread(buffer, 1, sizeof(buffer), src)) > 0) {
+                if (fwrite(buffer, 1, count, dst) != count) {
+                    copied = false;
+                    break;
+                }
+            }
+            fclose(dst);
+        }
+        fclose(src);
+    }
+#endif
+    if (!copied) {
+        printf("Can't copy DIB module library %s to %s, slot %d shares the module instance\n", path, copyPath, slotIndex + 1);
+        return -1;
+    }
+
+    int copyIndex = g_numDibModuleLibraries;
+    addDynamicDibModule(copyPath);
+    if (g_numDibModuleLibraries == copyIndex || g_dibModuleLibraries[copyIndex]->module_type != g_dibModuleLibraries[libraryIndex]->module_type) {
+        return -1;
+    }
+
+    printf("DIB module library copy %s loaded for slot %d\n", copyPath, slotIndex + 1);
+    return copyIndex;
+}
 
 // Module library transmit is synchronous, so the exchange is done in
 // transmit_start and transmit_poll only returns its result.
@@ -293,6 +372,20 @@ static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
 
     if (libraryIndex == -1) {
         return nullptr;
+    }
+
+    // used by another slot: this slot gets its own module instance
+    bool usedByOtherSlot = false;
+    for (int j = 0; j < numSlots; j++) {
+        if (j != slotIndex && g_slotLibraryIndex[j] == libraryIndex) {
+            usedByOtherSlot = true;
+        }
+    }
+    if (usedByOtherSlot) {
+        int copyIndex = loadLibraryCopy(libraryIndex, slotIndex);
+        if (copyIndex != -1) {
+            libraryIndex = copyIndex;
+        }
     }
 
     g_slotLibraryIndex[slotIndex] = libraryIndex;

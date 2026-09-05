@@ -37,9 +37,6 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param);
 // assets), otherwise the selected slot
 int getModuleSlotIndex(const WidgetCursor &widgetCursor);
 
-
-// output on/off or trigger initiate/abort, see the implementation
-void channelToggleOutput(int powerChannelIndex);
 void triggerManually();
 
 

@@ -5222,18 +5222,6 @@
   },
   "actions": [
     {
-      "objID": "b5874204-c1f9-b2f0-e36a-84f82b51871b",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "id": 19,
-      "name": "channel_toggle_output",
-      "description": "output on/off of the power channel of the module page (or trigger initiate/abort when the trigger mode is not fixed)",
-      "implementationType": "native"
-    },
-    {
       "objID": "61b6227f-f3d0-cbf6-549d-cae5987f02e6",
       "components": [],
       "connectionLines": [],
@@ -30039,15 +30027,7 @@
                 "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "4df8bcc8-2257-4b68-bbcf-645a059fde71",
-                  "eventName": "CLICKED",
-                  "handlerType": "flow",
-                  "action": "channel_toggle_output",
-                  "userData": 0
-                }
-              ],
+              "eventHandlers": [],
               "focusStyle": {
                 "objID": "de8c5504-14ec-4f0b-a54b-813386f95d33",
                 "useStyle": "default",
@@ -30073,15 +30053,7 @@
                 "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "15705549-154e-439f-e6f8-a785b7fedc55",
-                  "eventName": "CLICKED",
-                  "handlerType": "flow",
-                  "action": "channel_toggle_output",
-                  "userData": 0
-                }
-              ],
+              "eventHandlers": [],
               "focusStyle": {
                 "objID": "9970bb01-daff-4dcc-b2ae-62c1b20e70ff",
                 "useStyle": "default",

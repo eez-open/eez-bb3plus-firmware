@@ -102,9 +102,6 @@ namespace gui {
 
 DeviceAppContext g_deviceAppContext;
 
-// power channel of the last output toggle (for the error messages)
-static int g_toggleOutputChannelIndex;
-
 static mcu::Button g_userSwitch1;
 static mcu::Button g_userSwitch2;
 static mcu::Button g_userSwitch3;
@@ -562,7 +559,7 @@ void DeviceAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touch
 }
 
 bool DeviceAppContext::testExecuteActionOnTouchDown(int action) {
-    return /*action == ACTION_ID_CHANNEL_TOGGLE_OUTPUT || */isAutoRepeatAction(action);
+    return isAutoRepeatAction(action);
 }
 
 bool DeviceAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
@@ -1458,62 +1455,20 @@ void onEncoder(int counter, bool clicked) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void channelInitiateTrigger() {
+static void initiateTrigger() {
     int err = trigger::initiate();
     if (err != SCPI_RES_OK) {
         if (!(err >= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED && err <= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED)) {
-            showErrorMessage(g_toggleOutputChannelIndex, MakeScpiErrorValue(err));
+            g_deviceAppContext.errorMessage(MakeScpiErrorValue(err));
         }
     }
-}
-
-void channelReinitiateTrigger() {
-    trigger::abort();
-    channelInitiateTrigger();
 }
 
 void triggerManually() {
     if (trigger::isActive() || trigger::isInitiated() || trigger::isTriggered()) {
         trigger::abort();
     } else if (trigger::isIdle()) {
-        channelInitiateTrigger();
-    }
-}
-
-// Output on/off of the power channel (the output button of the module slot
-// view, the keys 1 .. 6 on the main page). With a voltage or current trigger
-// mode other than fixed the trigger is initiated or aborted instead, as in BB3:
-// the module switches the output on when the transient starts (trigger output
-// state) and runs the list or the function generator.
-void channelToggleOutput(int powerChannelIndex) {
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
-        return;
-    }
-
-    g_toggleOutputChannelIndex = powerChannelIndex;
-
-    TriggerMode uMode;
-    TriggerMode iMode;
-    power_channels::getTriggerModes(powerChannelIndex, uMode, iMode);
-    bool triggerModeEnabled = uMode != TRIGGER_MODE_FIXED || iMode != TRIGGER_MODE_FIXED;
-
-    if (power_channels::isOutputEnabled(powerChannelIndex)) {
-        if (triggerModeEnabled) {
-            trigger::abort();
-        }
-        power_channels::outputEnable(powerChannelIndex, false);
-    } else if (power_channels::isTripped(powerChannelIndex)) {
-        g_deviceAppContext.errorMessage("Channel is tripped!");
-    } else if (triggerModeEnabled) {
-        if (trigger::isIdle()) {
-            channelInitiateTrigger();
-        } else if (trigger::isInitiated()) {
-            trigger::abort();
-        } else {
-            g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_L, "Trigger is active. Re-initiate trigger?", channelReinitiateTrigger, 0, 0);
-        }
-    } else {
-        power_channels::outputEnable(powerChannelIndex, true);
+        initiateTrigger();
     }
 }
 
