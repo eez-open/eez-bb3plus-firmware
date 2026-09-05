@@ -30,6 +30,10 @@ add_library(${PROJECT_NAME} SHARED
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE DCP405_SIMULATOR)
 
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
+)
+
 # Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
 # that's what the BB3+ simulator module loader looks for.
 set_target_properties(${PROJECT_NAME} PROPERTIES

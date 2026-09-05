@@ -17,7 +17,7 @@
 
 // the status registers and the event queue for BB3+, DCP405+ has one channel
 #define BB3_STATUS_NUM_CHANNELS 1
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
+#include <bb3-module.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters, same values as the Power channel in the module metadata

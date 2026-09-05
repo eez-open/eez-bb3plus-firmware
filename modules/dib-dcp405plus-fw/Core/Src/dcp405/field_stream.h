@@ -14,7 +14,7 @@
 // one (fs_update_rate).
 
 #define BB3_FS_MAX_STREAMS 3
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
+#include <bb3-module.h>
 
 #define FS_MIN_PERIOD_MS 1
 
