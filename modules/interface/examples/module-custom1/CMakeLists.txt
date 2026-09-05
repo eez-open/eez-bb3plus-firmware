@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-set (PROJECT_NAME "dib-module-custom1")
+set (PROJECT_NAME "module-custom1")
 
 project(${PROJECT_NAME})
 
@@ -21,8 +21,8 @@ if(EMSCRIPTEN)
     target_link_options(${PROJECT_NAME} PRIVATE -s SIDE_MODULE=1)
 else()
     # Ensure consistent output name without extra 'lib' prefix on Unix,
-    # so the built library is named dib-module-custom1.so (not
-    # libdib-module-custom1.so), matching what the firmware's DIB module
+    # so the built library is named module-custom1.so (not
+    # libmodule-custom1.so), matching what the firmware's module
     # loader looks for.
     set_target_properties(${PROJECT_NAME} PROPERTIES
         OUTPUT_NAME ${PROJECT_NAME}
@@ -37,7 +37,7 @@ else()
 endif()
 
 # Copy the library next to the BB3+ simulator executable, where the simulator
-# loads dib-module-* libraries from.
+# loads module-* libraries from.
 if(WIN32)
     set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)

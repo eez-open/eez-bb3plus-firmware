@@ -35,7 +35,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "src/assets.h",
-          "template": "#include <stdint.h>\n\n#include \"../../../bb3p-dib-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "template": "#include <stdint.h>\n\n#include \"../../../bb3-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -44,13 +44,13 @@
         },
         {
           "objID": "e76f4bf9-e7f3-4bda-bcd2-cdbecc72797a",
-          "fileName": "src/dib_fields.h",
-          "template": "#ifndef DIB_FIELDS_H\n#define DIB_FIELDS_H\n\n#include \"../../../bb3p-dib-fields.h\"\n\n//${eez-studio DIB_FIELDS_DECL}\n\n#endif // DIB_FIELDS_H\n"
+          "fileName": "src/module_fields.h",
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../bb3-fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "d7480fa0-cbd1-4147-92f0-7e09c5e35311",
-          "fileName": "src/dib_fields.c",
-          "template": "#include \"dib_fields.h\"\n\n//${eez-studio DIB_FIELDS_DEF}\n"
+          "fileName": "src/module_fields.c",
+          "template": "#include \"module_fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DEF}\n"
         }
       ],
       "destinationFolder": ".",
@@ -77,9 +77,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input",
-        "dibFieldMin": 0,
-        "dibFieldMax": 100
+        "bb3ModuleField": "input",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 100
       },
       {
         "objID": "e1558c66-a6e9-49fc-8211-f72e068d1080",
@@ -88,7 +88,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output"
+        "bb3ModuleField": "output"
       }
     ],
     "structures": [],
@@ -609,7 +609,7 @@
   "userWidgets": [],
   "styles": [],
   "fonts": [],
-  "dibModuleMetadata": {
+  "bb3ModuleMetadata": {
     "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
     "moduleName": "Custom1",
     "moduleBrand": "Envox",
