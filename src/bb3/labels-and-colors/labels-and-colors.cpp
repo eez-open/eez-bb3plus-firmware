@@ -139,8 +139,7 @@ static char *getPinLabelStorage(ChannelAddress channelAddress, int pin) {
     return index != -1 ? g_slots_[channelAddress.slotIndex].pinLabels[index] : nullptr;
 }
 
-static const char *getTypeLabel(modules::ModuleChannelType channelType) {
-    using namespace modules;
+static const char *getTypeLabel(ModuleChannelType channelType) {
     switch (channelType) {
     case MODULE_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
     case MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";

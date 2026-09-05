@@ -198,21 +198,24 @@ void Module::start() {
             catalog.items.clear();
         }
 
+        // a type BB3+ doesn't know: the same as a failed query, the module
+        // channel indexes don't allow to leave a channel out
+        for (size_t i = 0; i < catalog.count(); i++) {
+            int type;
+            if (!catalog.getInt(i, type) || type < MODULE_CHANNEL_TYPE_POWER || type > MODULE_CHANNEL_TYPE_TEMPERATURE) {
+                comm.reportError("error", "SYSTem:CHANnel:CATalog? invalid type of the channel %d", (int)i + 1);
+                catalog.items.clear();
+            }
+        }
+
         uint32_t numModuleChannels = (uint32_t)catalog.count();
 
         channels = (ModuleChannel **)alloc(numModuleChannels * sizeof(ModuleChannel *), 0x12acde1f);
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
-            int type;
-            if (!catalog.getInt(i, type)) {
-                type = -1;
-            }
-
-            ModuleChannelType channelType = type >= MODULE_CHANNEL_TYPE_POWER && type <= MODULE_CHANNEL_TYPE_TEMPERATURE
-                ? (ModuleChannelType)type
-                : MODULE_CHANNEL_TYPE_USER;
-
-            channels[i] = new ModuleChannel(channelType, slotIndex, i);
+            int type = MODULE_CHANNEL_TYPE_POWER;
+            catalog.getInt(i, type);
+            channels[i] = new ModuleChannel((ModuleChannelType)type, slotIndex, i);
         }
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
@@ -1235,8 +1238,7 @@ void Module::logChannels() {
             channelType == MODULE_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
             channelType == MODULE_CHANNEL_TYPE_RELAY ? "RELAY" :
             channelType == MODULE_CHANNEL_TYPE_ROUTE ? "ROUTE" :
-            channelType == MODULE_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
-            "USER";
+            "TEMPERATURE";
         logMetadataLine("  @n%02d: %s", (int)(i + 1), type);
     }
 }
