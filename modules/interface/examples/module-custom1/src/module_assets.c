@@ -4,7 +4,7 @@
  * on the next build. Modify the project in EEZ Studio instead.
  */
 
-#include "assets.h"
+#include "module_assets.h"
 
 // ASSETS DEFINITION
 const uint8_t assets[1093] = {

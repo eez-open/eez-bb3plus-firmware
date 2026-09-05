@@ -9,7 +9,8 @@
 
     The fields are the global variables of module-custom1.eez-project
     with "module field" set, EEZ Studio generates module_fields.h / module_fields.c
-    from them (and assets.h / assets.c with the module metadata and GUI).
+    from them (and module_assets.h / module_assets.c with the module metadata
+    and GUI).
 
     The module runs in its own thread (cmsis_os2.h, as the firmware of a real
     module would run in its main loop): transmit() lends the frame buffers to
@@ -24,7 +25,7 @@
 
 #include "cmsis_os2.h"
 
-#include "assets.h"
+#include "module_assets.h"
 #include "module_fields.h"
 
 // this module has no SCPI commands (no module_scpi.h)

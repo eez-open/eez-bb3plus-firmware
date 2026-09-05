@@ -34,13 +34,13 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "src/assets.h",
-          "template": "#include <stdint.h>\n\n#include <bb3-module.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "fileName": "src/module_assets.h",
+          "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "src/assets.c",
-          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+          "fileName": "src/module_assets.c",
+          "template": "#include \"module_assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         },
         {
           "objID": "e76f4bf9-e7f3-4bda-bcd2-cdbecc72797a",
@@ -615,27 +615,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999B",
     "moduleRevision": "0001",
-    "firmwareVersion": "0001",
-    "moduleDataItems": [
-      {
-        "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
-        "name": "voltage",
-        "type": "float",
-        "direction": "input"
-      },
-      {
-        "objID": "3013241a-a5b7-4fbb-8f39-d424c0e58144",
-        "name": "resistance",
-        "type": "float",
-        "direction": "output"
-      },
-      {
-        "objID": "88cfef02-a6cd-4aa8-fb01-9120e3d22f2b",
-        "name": "current",
-        "type": "float",
-        "direction": "input"
-      }
-    ]
+    "firmwareVersion": "0001"
   },
   "bitmaps": [],
   "colors": [
