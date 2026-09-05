@@ -1321,7 +1321,7 @@ int scpi_cmd_measureScalarTemperatureDcQ(module_scpi_req_t *req, const module_sc
 
 int scpi_cmd_systemChannelCatalogQ(module_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    module_scpi_result_int32(req, BB3_CHANNEL_TYPE_POWER);
+    module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_POWER);
     return MODULE_SCPI_OK;
 }
 
