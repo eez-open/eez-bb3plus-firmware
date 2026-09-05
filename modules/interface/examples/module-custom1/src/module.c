@@ -29,7 +29,7 @@
 
 // this module has no SCPI commands (no module_scpi.h)
 #define BB3_LINK_WITHOUT_SCPI
-#include "../../../bb3-module.h"
+#include <bb3-module.h>
 
 // largest frame supported
 #define MAX_FRAME_SIZE 4096
@@ -171,4 +171,4 @@ BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
 }
 
 // the runtime, compiled with this file
-#include "../../../bb3-module.c"
+#include <bb3-module.c>

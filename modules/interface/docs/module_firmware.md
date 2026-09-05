@@ -51,22 +51,27 @@ extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS]; // type, dire
 
 ## The runtime
 
-The whole runtime is `bb3-module.h` and `bb3-module.c`. The runtime uses what
-Studio generates by its fixed names, and its link state `bb3_link_t` is sized by
-the module, so the module defines its options first, then includes the generated
-headers and `bb3-module.h`. It compiles `bb3-module.c` by including it at the end
-of one source file (`protocol.c` in the reference modules):
+The whole runtime is `bb3-module.h` and `bb3-module.c`. Add the
+`eez-bb3plus-module-interface` folder to the include directories of the project:
+in STM32CubeIDE (C/C++ Build → Settings → MCU GCC Compiler → Include paths) and
+in the `CMakeLists.txt` of the simulator build.
+
+The runtime uses what Studio generates by its fixed names, and its link state
+`bb3_link_t` is sized by the module, so the module defines its options first,
+then includes the generated headers and `bb3-module.h`. It compiles `bb3-module.c`
+by including it at the end of one source file (`protocol.c` in the reference
+modules):
 
 ```c
 // in the main header of the module
 #define BB3_FS_MAX_STREAMS 3       // the sampled fields, if the module has any
 #include "module_fields.h"
 #include "module_scpi.h"
-#include ".../eez-bb3plus-module-interface/bb3-module.h"
+#include <bb3-module.h>
 
 // at the end of protocol.c
 #define BB3_STATUS_NUM_CHANNELS 1  // the status registers, if it has channels
-#include ".../eez-bb3plus-module-interface/bb3-module.c"
+#include <bb3-module.c>
 ```
 
 `BB3_FS_MAX_STREAMS` is the only option that has to come before the header: if it
@@ -238,12 +243,12 @@ The build files of the project (Settings → Build → Files) are templates with
 the sections Studio fills in, e.g.:
 
 ```
-module_fields.h:  #include ".../bb3-module.h"      //${eez-studio BB3_MODULE_FIELDS_DECL}
-module_fields.c:  #include "module_fields.h"               //${eez-studio BB3_MODULE_FIELDS_DEF}
-module_scpi.h:    #include ".../bb3-module.h"      //${eez-studio BB3_MODULE_SCPI_DECL}
-module_scpi.c:    #include "module_scpi.h"                 //${eez-studio BB3_MODULE_SCPI_DEF}
-assets.h:      #include ".../bb3-module.h"      //${eez-studio GUI_ASSETS_DECL_COMPRESSED}
-assets.c:      #include "assets.h"                   //${eez-studio GUI_ASSETS_DEF_COMPRESSED}
+module_fields.h:  #include <bb3-module.h>          //${eez-studio BB3_MODULE_FIELDS_DECL}
+module_fields.c:  #include "module_fields.h"       //${eez-studio BB3_MODULE_FIELDS_DEF}
+module_scpi.h:    #include <bb3-module.h>          //${eez-studio BB3_MODULE_SCPI_DECL}
+module_scpi.c:    #include "module_scpi.h"         //${eez-studio BB3_MODULE_SCPI_DEF}
+assets.h:         #include <bb3-module.h>          //${eez-studio GUI_ASSETS_DECL_COMPRESSED}
+assets.c:         #include "assets.h"              //${eez-studio GUI_ASSETS_DEF_COMPRESSED}
 ```
 
 Build the project in Studio (or `electron . --build-project <file>`) after

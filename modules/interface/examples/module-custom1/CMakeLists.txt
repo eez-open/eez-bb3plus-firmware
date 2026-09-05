@@ -14,6 +14,10 @@ add_library(${PROJECT_NAME} SHARED
     ${src_files}
 )
 
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ../..
+)
+
 source_group(TREE "../../../..")
 
 if(EMSCRIPTEN)

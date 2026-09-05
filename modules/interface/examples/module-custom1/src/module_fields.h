@@ -7,7 +7,7 @@
 #ifndef MODULE_FIELDS_H
 #define MODULE_FIELDS_H
 
-#include "../../../bb3-module.h"
+#include <bb3-module.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields: the global variables of the project with "BB3 module field" set, in
