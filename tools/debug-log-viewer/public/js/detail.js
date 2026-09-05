@@ -1,4 +1,4 @@
-// Details of the selected record. DIB frames: the fields (decoded), the hex
+// Details of the selected record. Module frames: the fields (decoded), the hex
 // dump with the fields marked and the comparison with the previous frame of
 // the same slot and direction.
 
@@ -21,10 +21,10 @@ export function renderDetail(container, r, ctx) {
 
     // keys shown in the view of the record type are not in the properties
     let shownKeys = [];
-    if (r.cat === "dib" && r.type === "frame") {
+    if (r.cat === "module" && r.type === "frame") {
         container.append(renderFrame(r, ctx));
         shownKeys = ["len"];
-    } else if (r.cat === "dib" && r.type === "field") {
+    } else if (r.cat === "module" && r.type === "field") {
         container.append(renderFieldRecord(r, ctx));
         shownKeys = ["tag", "name", "ch", "len", "value"];
     } else if (r.cat === "scpi") {
@@ -120,7 +120,7 @@ function findFrame(model, r, direction, sameDir) {
     const records = model.records;
     for (let i = r._i + direction; i >= 0 && i < records.length; i += direction) {
         const other = records[i];
-        if (other.cat === "dib" && other.type === "frame" && other.slot === r.slot && (!sameDir || other.dir === r.dir)) {
+        if (other.cat === "module" && other.type === "frame" && other.slot === r.slot && (!sameDir || other.dir === r.dir)) {
             return other;
         }
     }

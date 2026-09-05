@@ -21,32 +21,32 @@
 #include <eez/core/assets.h>
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 enum {
-    DIB_FIELD_DIRECTION_INPUT,
-    DIB_FIELD_DIRECTION_OUTPUT,
-    DIB_FIELD_DIRECTION_INPUT_OUTPUT
+    MODULE_FIELD_DIRECTION_INPUT,
+    MODULE_FIELD_DIRECTION_OUTPUT,
+    MODULE_FIELD_DIRECTION_INPUT_OUTPUT
 };
 
-// DibCustomFieldsMetadata flags
+// ModuleFieldMetadata flags
 enum {
     // saved in the profile
-    DIB_FIELD_FLAG_PERSISTENT = 1 << 0,
+    MODULE_FIELD_FLAG_PERSISTENT = 1 << 0,
     // the module streams the field samples (YT history, data logging), see
-    // BB3P_FIELD_TAG_FIELD_STREAM and dib-field-stream.h
-    DIB_FIELD_FLAG_SAMPLED = 1 << 1
+    // BB3_FIELD_TAG_FIELD_STREAM and module-field-stream.h
+    MODULE_FIELD_FLAG_SAMPLED = 1 << 1
 };
 
-struct DibCustomFieldsMetadata {
+struct ModuleFieldMetadata {
     uint16_t valueType;
     uint8_t direction;
-    uint8_t flags; // DIB_FIELD_FLAG_...
+    uint8_t flags; // MODULE_FIELD_FLAG_...
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    // the channel measurement of a sampled field (BB3P_MEASUREMENT_...) and
+    // the channel measurement of a sampled field (BB3_MEASUREMENT_...) and
     // its module channel index
     uint8_t measurement;
     uint8_t measurementChannel;
@@ -56,8 +56,8 @@ struct DibCustomFieldsMetadata {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// SCPI commands forwarded to the module, see BB3P_FIELD_TAG_SCPI_REQUEST in
-// bb3p-dib-module.h
+// SCPI commands forwarded to the module, see BB3_FIELD_TAG_SCPI_REQUEST in
+// bb3-module.h
 
 enum {
     SCPI_PARAM_FLAG_OPTIONAL = 1 << 0,
@@ -72,8 +72,8 @@ enum {
 
 enum {
     SCPI_COMMAND_FLAG_QUERY = 1 << 0,
-    // DIB SYNC is sent to the target modules after the command is executed
-    SCPI_COMMAND_FLAG_APPLY_ON_DIB_SYNC = 1 << 1
+    // Sync is sent to the target modules after the command is executed
+    SCPI_COMMAND_FLAG_APPLY_ON_SYNC = 1 << 1
 };
 
 static const uint16_t SCPI_ENUM_INDEX_NONE = 0xFFFF;
@@ -88,7 +88,7 @@ struct ScpiEnumMetadata {
 };
 
 struct ScpiParamMetadata {
-    uint16_t wireTypeMask; // bit per BB3P_SCPI_WIRE_TYPE_..., more than one bit: any of them
+    uint16_t wireTypeMask; // bit per BB3_SCPI_WIRE_TYPE_..., more than one bit: any of them
     uint16_t flags; // SCPI_PARAM_FLAG_...
     uint16_t unit; // scpi_unit_t
     uint16_t specialMask; // bit per scpi_special_number_t
@@ -104,7 +104,7 @@ struct ScpiResponseItemMetadata {
 };
 
 struct ScpiAddressingMetadata {
-    uint8_t kind; // BB3P_SCPI_ADDRESSING_...
+    uint8_t kind; // BB3_SCPI_ADDRESSING_...
     uint8_t index; // parameter or header suffix index, depends on kind
     uint16_t reserved;
 };
@@ -127,7 +127,7 @@ struct Metadata {
     uint16_t firmwareVersion;
     AssetsPtr<const char> moduleName;
     AssetsPtr<const char> moduleBrand;
-    ListOfAssetsPtr<DibCustomFieldsMetadata> customFields;
+    ListOfAssetsPtr<ModuleFieldMetadata> customFields;
     uint32_t scpiMaxMessageSize;
     ListOfAssetsPtr<ScpiCommandMetadata> scpiCommands; // index is command id on the wire
     ListOfAssetsPtr<ScpiEnumMetadata> scpiEnums;
@@ -139,5 +139,5 @@ struct Metadata {
     AssetsPtr<const char> ytRateField;
 };
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

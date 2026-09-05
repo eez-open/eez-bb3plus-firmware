@@ -23,16 +23,17 @@
 #include <eez/flow/flow.h>
 #include <eez/flow/private.h>
 
+#include <bb3/module/module.h>
 #include <bb3/assets.h>
 #include <bb3/hmi.h>
 #include <bb3/gui/app_context.h>
 
 namespace eez {
 
-namespace dib_generic {
-extern Value getDibField(uint32_t dibFieldId);
-extern void setDibField(uint32_t dibFieldId, const Value &sourceValue);
-extern bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+namespace modules {
+extern Value getModuleField(uint32_t moduleFieldId);
+extern void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
+extern bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 }
 
 namespace flow {
@@ -50,7 +51,7 @@ void writeDebuggerBuffer(const char *buffer, uint32_t length);
 void finishToDebuggerMessage();
 void onDebuggerInputAvailable();
 
-// ShowPage in the flow of a DIB module (external assets): the page id is the
+// ShowPage in the flow of a module (external assets): the page id is the
 // index of the page in the module assets, it is converted to the external page
 // id and pushed (the module pages go back with show_previous_page). If the
 // page is already on the stack, the pages above it are popped.
@@ -66,7 +67,7 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
         int pageId = component->page < 0 ? -component->page : component->page;
         int externalPageId = getExternalAssetsPageId(flowState->assets, pageId);
         if (externalPageId != EEZ_PAGE_ID_NONE) {
-            // GenericModule::boot sets reserved to the slot index
+            // Module::boot sets reserved to the slot index
             hmi::selectSlot(flowState->assets->reserved);
             auto &appContext = gui::g_deviceAppContext;
             if (appContext.isPageOnStack(externalPageId)) {
@@ -99,9 +100,9 @@ void init() {
     finishToDebuggerMessageHook = finishToDebuggerMessage;
     onDebuggerInputAvailableHook = onDebuggerInputAvailable;
 
-    getDibFieldHook = dib_generic::getDibField;
-    setDibFieldHook = dib_generic::setDibField;
-    getDibFieldYtHistoryHook = dib_generic::getDibFieldYtHistory;
+    getDibFieldHook = modules::getModuleField;
+    setDibFieldHook = modules::setModuleField;
+    getDibFieldYtHistoryHook = modules::getModuleFieldYtHistory;
 }
 
 } // namespace flow

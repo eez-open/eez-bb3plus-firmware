@@ -208,7 +208,7 @@ const char *getEventMessage(int16_t eventId);
 void setFilter(int filter);
 
 void pushEvent(int16_t eventId);
-// Event of a DIB module (SYSTem:EVENt?) with its text, the type is
+// Event of a module (SYSTem:EVENt?) with its text, the type is
 // EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. The power channel
 // is -1 if the event is not for a power channel. An error is shown with
 // gui::moduleErrorMessage.

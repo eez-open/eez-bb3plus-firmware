@@ -19,7 +19,7 @@
 #include <eez/conf-internal.h>
 #include <bb3/assets.h>
 
-#include "dib-bridge-local.h"
+#include "module-bridge-local.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -29,7 +29,7 @@
 
 #include <bb3/gui/data.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -44,16 +44,16 @@
 #endif
 #endif
 
-#define GET_DIB_MODULE_LIBRARY_FUNC_NAME "BB3P_get_dib_module_library"
+#define GET_MODULE_LIBRARY_FUNC_NAME "BB3_get_module_library"
 
-typedef BB3P_DIBModuleLibrary *(*GetDibModuleLibraryFuncType)();
+typedef BB3_ModuleLibrary *(*GetModuleLibraryFuncType)();
 
-static BB3P_DIBModuleLibrary *g_dibModuleLibraries[16];
-static char g_dibModuleLibraryPaths[16][1024];
-static int g_numDibModuleLibraries;
+static BB3_ModuleLibrary *g_moduleLibraries[16];
+static char g_moduleLibraryPaths[16][1024];
+static int g_numModuleLibraries;
 
-static const char *prefix = "dib-module-";
-static const size_t prefix_len = 11;
+static const char *prefix = "module-";
+static const size_t prefix_len = 7;
 
 char* getExecutableDir() {
     static char path[1024];
@@ -80,9 +80,9 @@ char* getExecutableDir() {
     return path;
 }
 
-void addDynamicDibModule(const char *fullpath) {
-    if (g_numDibModuleLibraries == sizeof(g_dibModuleLibraries) / sizeof(g_dibModuleLibraries[0])) {
-        printf("Too many dynamic DIB modules\n");
+void addDynamicModule(const char *fullpath) {
+    if (g_numModuleLibraries == sizeof(g_moduleLibraries) / sizeof(g_moduleLibraries[0])) {
+        printf("Too many dynamic modules\n");
         return;
     }
 
@@ -94,35 +94,35 @@ void addDynamicDibModule(const char *fullpath) {
     handle = dlopen(fullpath, RTLD_LAZY);
 #endif
     if (!handle) {
-        printf("Error loading DIB module library: %s\n", fullpath);
+        printf("Error loading module library: %s\n", fullpath);
         return;
     }
 
-    // get_dib_module_library_func
-    GetDibModuleLibraryFuncType get_dib_module_library_func;
+    // get_module_library_func
+    GetModuleLibraryFuncType get_module_library_func;
 #ifdef _WIN32
-    get_dib_module_library_func = (GetDibModuleLibraryFuncType)GetProcAddress((HMODULE)handle, GET_DIB_MODULE_LIBRARY_FUNC_NAME);
+    get_module_library_func = (GetModuleLibraryFuncType)GetProcAddress((HMODULE)handle, GET_MODULE_LIBRARY_FUNC_NAME);
 #else
-    get_dib_module_library_func = (GetDibModuleLibraryFuncType)dlsym(handle, GET_DIB_MODULE_LIBRARY_FUNC_NAME);
+    get_module_library_func = (GetModuleLibraryFuncType)dlsym(handle, GET_MODULE_LIBRARY_FUNC_NAME);
 #endif
-    if (!get_dib_module_library_func) {
-        printf("Error getting \"get_dib_module_library\" function from DIB module library: % s\n", fullpath);
+    if (!get_module_library_func) {
+        printf("Error getting \"get_module_library\" function from module library: % s\n", fullpath);
         return;
     }
 
-    BB3P_DIBModuleLibrary *dib_module_library = get_dib_module_library_func();
-    if (!dib_module_library) {
-        printf("Error in get_dib_module_library call from DIB module library: % s\n", fullpath);
+    BB3_ModuleLibrary *module_library = get_module_library_func();
+    if (!module_library) {
+        printf("Error in get_module_library call from module library: % s\n", fullpath);
         return;
     }
 
-    g_dibModuleLibraries[g_numDibModuleLibraries] = dib_module_library;
-    snprintf(g_dibModuleLibraryPaths[g_numDibModuleLibraries], sizeof(g_dibModuleLibraryPaths[0]), "%s", fullpath);
+    g_moduleLibraries[g_numModuleLibraries] = module_library;
+    snprintf(g_moduleLibraryPaths[g_numModuleLibraries], sizeof(g_moduleLibraryPaths[0]), "%s", fullpath);
 
-    g_numDibModuleLibraries++;
+    g_numModuleLibraries++;
 }
 
-void enumDynamicDibModules() {
+void enumDynamicModules() {
     char *dir = getExecutableDir();
     if (!dir) {
         fprintf(stderr, "Failed to get executable directory\n");
@@ -139,7 +139,7 @@ void enumDynamicDibModules() {
 
 #ifdef _WIN32
     char pattern[1024];
-    snprintf(pattern, sizeof(pattern), "%s\\dib-module-*.dll", dir);
+    snprintf(pattern, sizeof(pattern), "%s\\module-*.dll", dir);
 
     WIN32_FIND_DATAA findData;
     HANDLE hFind = FindFirstFileA(pattern, &findData);
@@ -165,7 +165,7 @@ void enumDynamicDibModules() {
                 const char *start = filename + prefix_len;
                 const char *end = strrchr(start, '.');
                 if (end && strcmp(end, ext) == 0) {
-                    addDynamicDibModule(fullpath);
+                    addDynamicModule(fullpath);
                 }
             }
 
@@ -190,14 +190,14 @@ void enumDynamicDibModules() {
 
 }
 
-void loadDynamicDibModuleLibraries() {
-    static bool g_dynamicDibModulesLoaded = false;
-    if (g_dynamicDibModulesLoaded) {
+void loadDynamicModuleLibraries() {
+    static bool g_dynamicModulesLoaded = false;
+    if (g_dynamicModulesLoaded) {
         return;
     }
-    g_dynamicDibModulesLoaded = true;
+    g_dynamicModulesLoaded = true;
 
-    enumDynamicDibModules();
+    enumDynamicModules();
 
     int module_type_start_index = 0;
     for (module_type_start_index = 0; ; module_type_start_index++) {
@@ -207,19 +207,19 @@ void loadDynamicDibModuleLibraries() {
         }
     }
 
-    for (int module_index = 0; module_index < g_numDibModuleLibraries; module_index++) {
-        // a copy of a library is the same module type (see dib_bridge_local_init)
+    for (int module_index = 0; module_index < g_numModuleLibraries; module_index++) {
+        // a copy of a library is the same module type (see module_bridge_local_init)
         bool copy = false;
         for (int i = 0; i < module_index; i++) {
-            if (g_dibModuleLibraries[i]->module_type == g_dibModuleLibraries[module_index]->module_type) {
+            if (g_moduleLibraries[i]->module_type == g_moduleLibraries[module_index]->module_type) {
                 copy = true;
             }
         }
         if (copy) {
             continue;
         }
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].value = g_dibModuleLibraries[module_index]->module_type;
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].menuLabel = g_dibModuleLibraries[module_index]->name;
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].value = g_moduleLibraries[module_index]->module_type;
+        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].menuLabel = g_moduleLibraries[module_index]->name;
         module_type_start_index++;
     }
 }
@@ -230,7 +230,7 @@ void loadDynamicDibModuleLibraries() {
 
 // Library used by each slot. A library is one module instance (its state is
 // in its globals), so the slots with the same module type get different
-// libraries: copies of the library file (e.g. dib-module-dcp405plus2.dll next
+// libraries: copies of the library file (e.g. module-dcp405plus2.dll next
 // to the executable), else a copy made by loadLibraryCopy.
 static int g_slotLibraryIndex[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
@@ -239,7 +239,7 @@ static int g_slotLibraryIndex[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
 // with its own globals. -1 if it is not possible (e.g. the copy is still loaded
 // by another simulator instance), then the slot shares the module instance.
 static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
-    const char *path = g_dibModuleLibraryPaths[libraryIndex];
+    const char *path = g_moduleLibraryPaths[libraryIndex];
 
     const char *fileName = strrchr(path, '/');
 #ifdef _WIN32
@@ -296,24 +296,24 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
     }
 #endif
     if (!copied) {
-        printf("Can't copy DIB module library %s to %s, slot %d shares the module instance\n", path, copyPath, slotIndex + 1);
+        printf("Can't copy module library %s to %s, slot %d shares the module instance\n", path, copyPath, slotIndex + 1);
         return -1;
     }
 
-    int copyIndex = g_numDibModuleLibraries;
-    addDynamicDibModule(copyPath);
-    if (g_numDibModuleLibraries == copyIndex || g_dibModuleLibraries[copyIndex]->module_type != g_dibModuleLibraries[libraryIndex]->module_type) {
+    int copyIndex = g_numModuleLibraries;
+    addDynamicModule(copyPath);
+    if (g_numModuleLibraries == copyIndex || g_moduleLibraries[copyIndex]->module_type != g_moduleLibraries[libraryIndex]->module_type) {
         return -1;
     }
 
-    printf("DIB module library copy %s loaded for slot %d\n", copyPath, slotIndex + 1);
+    printf("module library copy %s loaded for slot %d\n", copyPath, slotIndex + 1);
     return copyIndex;
 }
 
 // Module library transmit is synchronous, so the exchange is done in
 // transmit_start and transmit_poll only returns its result.
-struct DibBridgeLocalContext {
-    BB3P_DIBModuleLibrary *dibModuleLibrary;
+struct ModuleBridgeLocalContext {
+    BB3_ModuleLibrary *moduleLibrary;
     void *moduleContext;
 
     bool transmitStarted;
@@ -322,15 +322,15 @@ struct DibBridgeLocalContext {
     uint8_t rxBuffer[FRAME_SIZE];
 };
 
-// a module type without library, e.g. MODULE_TYPE_GENERIC, is a module without
+// a module type without library, e.g. MODULE_TYPE_UNKNOWN, is a module without
 // firmware
-static bool dib_bridge_local_is_firmware_installed(uint8_t slotIndex, uint16_t moduleType) {
+static bool module_bridge_local_is_firmware_installed(uint8_t slotIndex, uint16_t moduleType) {
     (void)slotIndex;
 
-    loadDynamicDibModuleLibraries();
+    loadDynamicModuleLibraries();
 
-    for (int i = 0; i < g_numDibModuleLibraries; i++) {
-        if (g_dibModuleLibraries[i]->module_type == moduleType) {
+    for (int i = 0; i < g_numModuleLibraries; i++) {
+        if (g_moduleLibraries[i]->module_type == moduleType) {
             return true;
         }
     }
@@ -338,8 +338,8 @@ static bool dib_bridge_local_is_firmware_installed(uint8_t slotIndex, uint16_t m
     return false;
 }
 
-static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
-    loadDynamicDibModuleLibraries();
+static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
+    loadDynamicModuleLibraries();
 
     const int numSlots = sizeof(g_slotLibraryIndex) / sizeof(g_slotLibraryIndex[0]);
     if (slotIndex >= numSlots) {
@@ -349,10 +349,10 @@ static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     // the library of the type the slot used before, else the first one of the
     // type not used by another slot, else the first one of the type
     int libraryIndex = g_slotLibraryIndex[slotIndex];
-    if (libraryIndex == -1 || g_dibModuleLibraries[libraryIndex]->module_type != moduleType) {
+    if (libraryIndex == -1 || g_moduleLibraries[libraryIndex]->module_type != moduleType) {
         libraryIndex = -1;
-        for (int i = 0; i < g_numDibModuleLibraries; i++) {
-            if (g_dibModuleLibraries[i]->module_type != moduleType) {
+        for (int i = 0; i < g_numModuleLibraries; i++) {
+            if (g_moduleLibraries[i]->module_type != moduleType) {
                 continue;
             }
             bool usedByOtherSlot = false;
@@ -389,33 +389,33 @@ static void *dib_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     }
 
     g_slotLibraryIndex[slotIndex] = libraryIndex;
-    BB3P_DIBModuleLibrary *dibModuleLibrary = g_dibModuleLibraries[libraryIndex];
+    BB3_ModuleLibrary *moduleLibrary = g_moduleLibraries[libraryIndex];
 
-    void *moduleContext = dibModuleLibrary->create_module_context();
+    void *moduleContext = moduleLibrary->create_module_context();
     if (!moduleContext) {
         return nullptr;
     }
 
-    DibBridgeLocalContext *context = new DibBridgeLocalContext();
-    context->dibModuleLibrary = dibModuleLibrary;
+    ModuleBridgeLocalContext *context = new ModuleBridgeLocalContext();
+    context->moduleLibrary = moduleLibrary;
     context->moduleContext = moduleContext;
     return context;
 }
 
-static int dib_bridge_local_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
-    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
+static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
+    ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
     if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
         return -1;
     }
     // module library takes non const in_data
     memcpy(context->txBuffer, in_data, data_length);
-    context->transmitResult = context->dibModuleLibrary->transmit(context->moduleContext, context->txBuffer, context->rxBuffer, data_length);
+    context->transmitResult = context->moduleLibrary->transmit(context->moduleContext, context->txBuffer, context->rxBuffer, data_length);
     context->transmitStarted = true;
     return 0;
 }
 
-static int dib_bridge_local_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
-    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
+static int module_bridge_local_transmit_poll(void *context_, uint8_t *out_data, int data_length) {
+    ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
     if (!context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
         return -1;
     }
@@ -427,21 +427,21 @@ static int dib_bridge_local_transmit_poll(void *context_, uint8_t *out_data, int
     return 1;
 }
 
-static void dib_bridge_local_dib_sync_pulse(void *context_) {
-    DibBridgeLocalContext *context = (DibBridgeLocalContext *)context_;
-    if (context->dibModuleLibrary->dib_sync) {
-        context->dibModuleLibrary->dib_sync(context->moduleContext);
+static void module_bridge_local_sync_pulse(void *context_) {
+    ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
+    if (context->moduleLibrary->sync_pulse) {
+        context->moduleLibrary->sync_pulse(context->moduleContext);
     }
 }
 
-DibBridge g_dibBridgeLocal = {
+ModuleBridge g_moduleBridgeLocal = {
     FRAME_SIZE,
     false,
-    dib_bridge_local_is_firmware_installed,
-    dib_bridge_local_init,
-    dib_bridge_local_transmit_start,
-    dib_bridge_local_transmit_poll,
+    module_bridge_local_is_firmware_installed,
+    module_bridge_local_init,
+    module_bridge_local_transmit_start,
+    module_bridge_local_transmit_poll,
     nullptr,
     nullptr,
-    dib_bridge_local_dib_sync_pulse
+    module_bridge_local_sync_pulse
 };

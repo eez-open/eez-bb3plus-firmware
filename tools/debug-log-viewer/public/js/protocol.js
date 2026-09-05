@@ -1,4 +1,4 @@
-// DIB module communication protocol (bb3-plus-dib-interface/bb3p-dib-module.h):
+// Module communication protocol (bb3-plus-dib-interface/bb3-module.h):
 // frames, fields and their values, and the module metadata as it is in the
 // debug log ("metadata" records).
 
@@ -8,8 +8,8 @@ export const CUSTOM_FIELD_TAG_START = 50000;
 export const TAG = {
     NONE: 0,
     ASSETS: 1,
-    DIB_SYNC: 2,
-    DIB_SYNC_ACK: 3,
+    SYNC: 2,
+    SYNC_ACK: 3,
     SCPI_REQUEST: 4,
     SCPI_RESPONSE: 5,
     TRIGGER_STATE: 6,
@@ -19,7 +19,7 @@ export const TAG = {
     TRIGGER_FINISHED: 10,
     TRIGGER_ERROR: 11,
     RESET: 12,
-    DIB_SYNC_REQUEST: 13,
+    SYNC_REQUEST: 13,
     INHIBIT: 14,
     ALL_OUTPUTS_OFF: 15,
     FIELD_STREAM: 16,
@@ -56,7 +56,7 @@ const POWER_STATE_FLAGS = [
     "POWER_OK", "TEST_OK", "CALIBRATING", "U_CAL_EXISTS", "I_CAL_EXISTS", "I_LOW_CAL_EXISTS", "INHIBITED",
     "TEMPERATURE_VALID"
 ];
-const BB3P_UNITS = ["", "V", "A"];
+const BB3_UNITS = ["", "V", "A"];
 
 export const SAMPLE_FORMAT = { FLOAT: 0, INT16: 1, INT24: 2, UINT8: 3 };
 const SAMPLE_FORMAT_NAMES = ["FLOAT", "INT16", "INT24", "UINT8"];
@@ -186,7 +186,7 @@ function formatFlags(value, names) {
 const utf8Decoder = new TextDecoder("utf-8", { fatal: false });
 
 ////////////////////////////////////////////////////////////////////////////////
-// Module metadata, parsed from the "metadata" records (dib-generic.cpp
+// Module metadata, parsed from the "metadata" records (module.cpp
 // logAssetsMetadata)
 
 export class ModuleMetadata {
@@ -240,13 +240,17 @@ export class ModuleMetadata {
             } else if ((m = /^YT rate field: (.*)$/.exec(line))) {
                 this.ytRateField = m[1];
             } else if (line.startsWith("Channels:")) {
-                this.section = null;
+                this.section = "channels";
             }
             return;
         }
 
         const text = line.slice(2);
-        if (this.section === "channel") {
+        if (this.section === "channels") {
+            if ((m = /^@n(\d+): (\w+)$/.exec(text))) {
+                this.channels.push({ index: parseInt(m[1]) - 1, type: m[2], properties: [] });
+            }
+        } else if (this.section === "channel") {
             const channel = this.channels[this.channels.length - 1];
             if ((m = /^Type: (\w+)$/.exec(text))) {
                 channel.type = m[1];
@@ -361,8 +365,8 @@ function decodeValueUnchecked(tag, bytes, meta) {
         case TAG.ASSETS:
             return { text: bytes.length ? `${bytes.length} B of assets` : "request" };
 
-        case TAG.DIB_SYNC:
-        case TAG.DIB_SYNC_ACK:
+        case TAG.SYNC:
+        case TAG.SYNC_ACK:
             return single("seq", r.u32(), undefined);
 
         case TAG.SCPI_REQUEST:
@@ -394,7 +398,7 @@ function decodeValueUnchecked(tag, bytes, meta) {
             return single("error", r.i16());
 
         case TAG.RESET:
-        case TAG.DIB_SYNC_REQUEST:
+        case TAG.SYNC_REQUEST:
         case TAG.ALL_OUTPUTS_OFF:
             return { text: bytes.length ? bytesToHex(bytes) : "" };
 
@@ -409,9 +413,9 @@ function decodeValueUnchecked(tag, bytes, meta) {
             const name = getFieldName(CUSTOM_FIELD_TAG_START + fieldIndex, meta);
             return {
                 text: period > 0
-                    ? `${name} gen ${generation} period ${formatPeriod(period)}${flags & 1 ? " START_ON_DIB_SYNC" : ""}`
+                    ? `${name} gen ${generation} period ${formatPeriod(period)}${flags & 1 ? " START_ON_SYNC" : ""}`
                     : `${name} gen ${generation} stop`,
-                props: [["field", `${name} (${fieldIndex})`], ["generation", generation], ["flags", flags & 1 ? "START_ON_DIB_SYNC" : flags], ["period", formatPeriod(period)]],
+                props: [["field", `${name} (${fieldIndex})`], ["generation", generation], ["flags", flags & 1 ? "START_ON_SYNC" : flags], ["period", formatPeriod(period)]],
                 values: { period }
             };
         }
@@ -542,7 +546,7 @@ function decodeValueUnchecked(tag, bytes, meta) {
             const value = r.f32();
             const min = r.f32();
             const max = r.f32();
-            const unit = BB3P_UNITS[r.u8()] ?? "";
+            const unit = BB3_UNITS[r.u8()] ?? "";
             const withUnit = v => (unit ? `${formatNumber(v)} ${unit}` : formatNumber(v));
             return {
                 text: `${withUnit(value)} (${withUnit(min)} .. ${withUnit(max)})`,
@@ -838,7 +842,7 @@ export function decodeScpiResponse(data, meta, command) {
 ////////////////////////////////////////////////////////////////////////////////
 // Frames
 
-// Fields of the frame, up to BB3P_FIELD_TAG_NONE. A field longer than the rest
+// Fields of the frame, up to BB3_FIELD_TAG_NONE. A field longer than the rest
 // of the frame (assets) is truncated.
 export function parseFields(bytes) {
     const fields = [];

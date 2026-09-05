@@ -26,7 +26,7 @@
 
 #include <eez/fs/fs.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 #include <bb3/slot_types.h>
 
 namespace eez {

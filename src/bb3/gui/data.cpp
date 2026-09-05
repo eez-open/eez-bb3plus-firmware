@@ -26,11 +26,11 @@
 #include <math.h>
 #include <stdio.h>
 
+#include <bb3/module/module.h>
 #include <bb3/system.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <eez/core/alloc.h>
 #include <eez/core/util.h>
-#include <bb3/index.h>
 #include <bb3/file_type.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/memory.h>
@@ -84,7 +84,7 @@
 
 #include <bb3/mcu/touch.h>
 #include <string.h>
-#include <bb3/dib-generic/dib-bridge-spi.h>
+#include <bb3/module/dib-bridge-spi.h>
 
 using namespace eez::gui;
 
@@ -3504,7 +3504,7 @@ static void updateDebugInfoRates() {
     }
 }
 
-static Value debugInfoDibField(uint32_t slot, uint32_t field) {
+static Value debugInfoModuleField(uint32_t slot, uint32_t field) {
     switch (field) {
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS: return Value((int)g_debugDIBSpiSuccess[slot]);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS_RATE: return Value((int)rate_debugDIBSpiSuccess[slot]);
@@ -3522,7 +3522,7 @@ static Value debugInfoDibField(uint32_t slot, uint32_t field) {
 
 template<int SLOT>
 static Value getDibDebugInfoElement(uint32_t field) {
-    return debugInfoDibField(SLOT, field);
+    return debugInfoModuleField(SLOT, field);
 }
 
 static_assert(NUM_DIB_DEBUG_SLOTS == 5, "g_dibDebugInfo must have an entry per DIB debug slot");
@@ -3762,7 +3762,7 @@ void data_slot_view_configuration_display_mode(DataOperationEnum operation, cons
 
 ////////////////////////////////////////////////////////////////////////////////
 // Lists of the power channel of the selected slot, as flow arrays (e.g. for the
-// list editor of a DIB module, which edits a copy and sets the whole list)
+// list editor of a module, which edits a copy and sets the whole list)
 
 // power channel of the selected slot, -1 if none
 static int getSelectedSlotPowerChannelIndex() {
@@ -3837,9 +3837,9 @@ void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &w
 
 ////////////////////////////////////////////////////////////////////////////////
 // Selected slot number and the labels of its channels, e.g. for the GUI flows
-// of a DIB module (the labels are changed with SYST:CHAN:LAB, SYST:CHAN:PIN:LAB)
+// of a module (the labels are changed with SYST:CHAN:LAB, SYST:CHAN:PIN:LAB)
 
-// the slot of the module whose flow uses the variable (GenericModule::boot sets
+// the slot of the module whose flow uses the variable (Module::boot sets
 // reserved of the module assets to the slot index), otherwise the selected
 // slot
 int getModuleSlotIndex(const WidgetCursor &widgetCursor) {

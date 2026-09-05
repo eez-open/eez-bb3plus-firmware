@@ -1,7 +1,7 @@
 # BB3+ debug log viewer
 
 Web app for browsing the BB3+ debug log (`Debug/debug_*.jsonl`, see
-`eez/src/bb3/debug_log.h` for the format) and for analyzing the DIB module
+`eez/src/bb3/debug_log.h` for the format) and for analyzing the module
 communication.
 
 ## Start
@@ -37,10 +37,10 @@ next boot) and read with `DEBUg:LOG:LEVel?`:
 | level | logged |
 |---|---|
 | 0 | nothing |
-| 1 | firmware messages, MicroPython output, event queue events, DIB module boot and errors |
+| 1 | firmware messages, MicroPython output, event queue events, module boot and errors |
 | 2 | + every SCPI command and its result |
-| 3 | + DIB communication: fields sent and received (a received field when it changes), forwarded SCPI commands, assets metadata |
-| 4 | + DIB frames |
+| 3 | + module communication: fields sent and received (a received field when it changes), forwarded SCPI commands, assets metadata |
+| 4 | + module frames |
 
 To get the module metadata (custom field names and types, SCPI commands) the
 level must be at least 3 at the module boot. Without it, the custom field names
@@ -54,9 +54,9 @@ are taken from the field records.
   the end; scrolled up, the list stays where it is and the *↓ new* button shows
   the number of the new records and goes to the end.
 - Filters: text search (in the record text and the JSON, optionally a regular
-  expression), DIB field (part of the field name or the tag number, shows the
+  expression), module field (part of the field name or the tag number, shows the
   field records and the frames with the field), the maximum level, severity,
-  category, slot, DIB record type and direction (Alt+click: only this value).
+  category, slot, module record type and direction (Alt+click: only this value).
 - Overview above the list: the number of the records in time (all and the
   shown ones, errors red and warnings orange at the top, the visible part of
   the list framed). Click: go to the time, drag: show only the time range,
@@ -75,7 +75,7 @@ are taken from the field records.
   - SCPI command: the output and the errors with their text (from the firmware
     sources, read by the server)
 
-## DIB analysis
+## Module analysis
 
 Of all the records, or of the time range selected in the overview. From the
 frames (level 4), from the field records where the level was 3.
@@ -92,19 +92,19 @@ frames (level 4), from the field records where the level was 3.
 - Sample streams: the FIELD_SAMPLES streams (field and FIELD_STREAM generation)
   with the sample rate, the lost samples (gaps in the sequence numbers) and the
   chart of the samples.
-- SCPI over DIB: the SCPI commands forwarded to the modules, assembled from the
+- Module SCPI: the SCPI commands forwarded to the modules, assembled from the
   SCPI_REQUEST and SCPI_RESPONSE chunks, decoded with the module metadata, with
   the latency.
 
 ## Files
 
 - `server.mjs`: the server (Node.js, no packages)
-- `public/js/protocol.js`: DIB protocol (fields, values, module metadata),
-  follows `bb3-plus-dib-interface/bb3p-dib-module.h`; the custom field values
+- `public/js/protocol.js`: module protocol (fields, values, module metadata),
+  follows `bb3-plus-dib-interface/bb3-module.h`; the custom field values
   are decoded by the type in the metadata (boolean, int8 .. uint64, float,
-  double, see `bb3p-dib-fields.h`), without the metadata by their length
+  double, see `bb3-fields.h`), without the metadata by their length
 - `public/js/model.js`: loading, indexing and filtering of the records
 - `public/js/detail.js`: details of the selected record, frame view
-- `public/js/analysis.js`: DIB analysis
+- `public/js/analysis.js`: module analysis
 - `public/js/widgets.js`: virtual list, overview, chart (no libraries)
 - `public/js/app.js`: the app

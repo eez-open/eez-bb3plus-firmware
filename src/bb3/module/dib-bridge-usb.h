@@ -18,6 +18,6 @@
 
 #pragma once
 
-#include "dib-bridge.h"
+#include "module-bridge.h"
 
-extern DibBridge g_dibBridgeLocal;
+extern ModuleBridge g_dibBridgeUSB;

@@ -30,7 +30,7 @@ namespace eez {
 namespace profile {
 
 // module settings saved in the profile, e.g. the persistent custom fields and
-// the channel labels of a DIB module (dib_generic::GenericModule)
+// the channel labels of a module (Module)
 #define MAX_SLOT_PARAMETERS_SIZE 1024
 
 /// Slot (module) parameters stored in profile: the slot label and color and

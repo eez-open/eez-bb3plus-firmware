@@ -19,10 +19,10 @@
 #pragma once
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 // The modules in the BB3+ trigger (trigger.cpp), see "Trigger" in
-// bb3p-dib-module.h. The functions send the module SCPI commands, so they
+// bb3-module.h. The functions send the module SCPI commands, so they
 // can't be called from the high priority thread (see runJob).
 
 /// INITiate of all the modules, then the lists of their power channels
@@ -30,7 +30,7 @@ namespace dib_generic {
 /// aborted then), armed is true if some module waits for the trigger.
 int initiateModules(bool &armed);
 
-/// *TRG to the initiated modules: they start together, at one DIB SYNC
+/// *TRG to the initiated modules: they start together, at one sync
 /// pulse. Their state is polled while they run (and the lists fed,
 /// power_channels::runLists).
 void triggerModules();
@@ -42,5 +42,5 @@ void abortModules();
 /// FINISHED; the function generator never finishes).
 bool areModulesFinished();
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

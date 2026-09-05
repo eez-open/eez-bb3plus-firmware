@@ -25,16 +25,16 @@
 #include <vector>
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct DibComm;
+struct ModuleComm;
 
 // Sends SCPI requests to the module and receives the responses, see
-// BB3P_FIELD_TAG_SCPI_REQUEST in bb3p-dib-module.h. One request is in flight
+// BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
 // and waits for the response, the chunks are sent and received on the high priority
 // thread (queueChunk and onResponseField).
-struct DibScpiTransport {
+struct ModuleScpiTransport {
     // max. request and response body size, from the module metadata
     uint32_t maxMessageSize = 0;
 
@@ -49,7 +49,7 @@ struct DibScpiTransport {
     Result transact(const std::vector<uint8_t> &request, uint32_t timeoutMs, std::vector<uint8_t> &response);
 
     // High priority thread
-    void queueChunk(DibComm &comm);
+    void queueChunk(ModuleComm &comm);
     void onResponseField(const uint8_t *value, uint32_t length);
     void cancel();
 
@@ -73,5 +73,5 @@ private:
     bool done = false;
 };
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 
 namespace eez {
 
@@ -66,7 +66,7 @@ void setSlotColor(int slotIndex, uint8_t color);
 // (SCPI_ERROR_HARDWARE_MISSING: no such channel, no color, no such pin).
 
 /// The channels of the module were created and the power channels registered
-/// (GenericModule::start): the default labels of the channels and pins are
+/// (Module::start): the default labels of the channels and pins are
 /// made (they are read from several threads, so they are not built on demand).
 void onModuleChannelsCreated(int slotIndex);
 

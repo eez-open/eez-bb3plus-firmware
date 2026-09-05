@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <eez/core/alloc.h>
+#include <bb3/module/module.h>
 #include <bb3/debug_log.h>
 
 #include <eez/flow/flow.h>
@@ -181,7 +182,7 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 	uint8_t op;
 	int instructionIndex;
 	char commandOrQueryText[256];
-	// slot of the DIB module whose flow executes the component, -1 if none
+	// slot of the module whose flow executes the component, -1 if none
 	// (for the debug log)
 	int slotIndex;
 
@@ -313,7 +314,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 	if (!scpiComponentExecutionState) {
 		scpiComponentExecutionState = ObjectAllocator<ScpiComponentExecutionState>::allocate(0x38e134d2);
 		scpiComponentExecutionState->op = instructions[scpiComponentExecutionState->instructionIndex++];
-		// GenericModule::boot sets reserved of the module assets to the slot
+		// Module::boot sets reserved of the module assets to the slot
 		// index
 		Assets *assets = flowState->assets;
 		if (assets->external && assets->reserved < NUM_SLOTS) {

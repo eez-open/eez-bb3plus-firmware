@@ -18,6 +18,18 @@
 
 #pragma once
 
-#include "dib-bridge.h"
+#include "module-bridge.h"
 
-extern DibBridge g_dibBridgeUSB;
+extern ModuleBridge g_dibBridgeSPI;
+
+#define NUM_DIB_DEBUG_SLOTS 5
+
+extern uint32_t g_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debugDIBSpiError[NUM_DIB_DEBUG_SLOTS];
+
+extern uint32_t g_debug_dib_adc_sps_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
+extern uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];

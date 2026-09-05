@@ -106,7 +106,7 @@ void startHighPriorityThread();
 
 bool isHighPriorityThread();
 // Wakes up the high priority thread if it is waiting for the next iteration, so
-// it handles the event (e.g. finished DIB module exchange) right away. Can be
+// it handles the event (e.g. finished module exchange) right away. Can be
 // called from any thread.
 void wakeUpHighPriorityThread();
 void sendMessageToHighPriorityThread(HighPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);

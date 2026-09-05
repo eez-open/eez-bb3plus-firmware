@@ -23,7 +23,7 @@
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 
-#include <bb3/dib-generic/dib-module-client.h>
+#include <bb3/module/module-client.h>
 
 namespace eez {
 namespace scpi {
@@ -115,7 +115,7 @@ scpi_result_t scpi_cmd_coreSreQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_coreStbQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     scpi_result_t result = SCPI_CoreStbQ(context);
 

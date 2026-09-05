@@ -20,12 +20,12 @@
 
 #include <eez/core/unit.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 
 namespace eez {
 
-namespace dib_generic {
-struct DibChannel;
+namespace modules {
+struct ModuleChannel;
 }
 
 /// What the voltage or the current of a channel does at the trigger
@@ -40,8 +40,8 @@ enum TriggerMode {
 /// The SCPI mnemonics, by TriggerMode.
 static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FUNC" };
 
-// Power channels are the channels of the DIB modules (e.g. DCP405+) of the
-// type POWER (BB3P_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
+// Power channels are the channels of the modules (e.g. DCP405+) of the
+// type POWER (BB3_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
 // runs the channel (settings, protections, calibration, ramps, lists, function
 // generator waveforms) and defines its SCPI commands and GUI pages. BB3+
 // numbers the power channels (CHn, in the order of the slots), keeps the lists
@@ -51,11 +51,11 @@ static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FU
 //
 // Everything BB3+ does with a power channel is here or in the trigger, the
 // lists, the data logging and the labels (trigger.cpp, list_program.cpp,
-// list_feeder.cpp, dlog_record.cpp, labels-and-colors.h). The DIB module interface (dib-generic) knows the module
+// list_feeder.cpp, dlog_record.cpp, labels-and-colors.h). The module interface (module) knows the module
 // channels only by their type and calls the hooks below, it has no power
 // channel logic of its own. BB3+ controls the channel with the module SCPI
-// commands (dib_generic::ScpiClient with getChannelAddress), the state below
-// is what it reads from the module in the background (dib-module-client.h).
+// commands (modules::ScpiClient with getChannelAddress), the state below
+// is what it reads from the module in the background (module-client.h).
 
 /// Number of the power channels.
 extern int CH_NUM;
@@ -76,22 +76,22 @@ extern int g_errorPowerChannelIndex;
 namespace power_channels {
 
 ////////////////////////////////////////////////////////////////////////////////
-// Hooks called by the DIB module interface (dib-generic)
+// Hooks called by the module interface (module)
 
-/// A module channel was created at boot (GenericModule::start): a power
+/// A module channel was created at boot (Module::start): a power
 /// channel is registered (CHn, in the order of the slots) and true returned,
 /// false for the other channels (and for a power channel when there is no
 /// room, CH_MAX).
-bool onChannelCreated(dib_generic::DibChannel *channel);
+bool onChannelCreated(modules::ModuleChannel *channel);
 
 /// The status of a module channel from STATus:INSTrument:ISUMmary? (the high
-/// priority thread, dib-module-client.h): the BB3+ status registers of the
+/// priority thread, module-client.h): the BB3+ status registers of the
 /// power channel, the protection trips and the faults. Nothing for the other
 /// channels.
-void onChannelStatus(dib_generic::DibChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent);
+void onChannelStatus(modules::ModuleChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent);
 
 /// The lists of the power channels of the module in the trigger
-/// (dib-trigger.cpp, the module SCPI commands, so not from the high priority
+/// (module-trigger.cpp, the module SCPI commands, so not from the high priority
 /// thread): startLists after INITiate (the lists of the channels in the
 /// trigger mode LIST are defined in the module and their first steps sent, 0
 /// or the SCPI error), runLists after *TRG (the steps are fed while the
@@ -131,7 +131,7 @@ bool isOk(int powerChannelIndex);
 bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
 
-/// OUTPut of the channel (applied on the next DIB SYNC), returns 0 or the
+/// OUTPut of the channel (applied on the next sync), returns 0 or the
 /// SCPI error (always 0 from the high priority thread, the command is sent later).
 int outputEnable(int powerChannelIndex, bool enable);
 

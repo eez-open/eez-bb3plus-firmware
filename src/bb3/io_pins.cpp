@@ -29,7 +29,7 @@
 #endif
 
 #include <bb3/io_pins.h>
-#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/module/module.h>
 #include <bb3/persist_conf.h>
 #include <bb3/trigger.h>
 #include <bb3/dlog/dlog_record.h>
@@ -137,7 +137,7 @@ void tick() {
     if (inhibited != g_lastState.inhibited) {
         g_lastState.inhibited = inhibited;
         // the modules disable their outputs while inhibited
-        dib_generic::setInhibited(inhibited);
+        modules::setInhibited(inhibited);
     }
 
     if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[0].state) {

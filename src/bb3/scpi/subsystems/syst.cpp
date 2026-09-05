@@ -18,12 +18,13 @@
 
 #include <eez/conf-internal.h>
 
+#include <bb3/module/module.h>
 #include <bb3/firmware.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/system.h>
 #include <bb3/uart.h>
 
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 #include <stdio.h>
 
@@ -493,7 +494,7 @@ static scpi_result_t resultChannelMaximum(scpi_t *context, const char *header) {
     }
 
     float value;
-    int err = dib_generic::ScpiClient(channelAddress).queryNumber(header, { dib_generic::ScpiArg::MAXIMUM }, value);
+    int err = modules::ScpiClient(channelAddress).queryNumber(header, { modules::ScpiArg::MAXIMUM }, value);
     if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -535,7 +536,7 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         { "VOLT:FUNC:FREQ", "Func" }
     };
 
-    dib_generic::ScpiClient scpi(channelAddress);
+    modules::ScpiClient scpi(channelAddress);
     for (size_t i = 0; i < sizeof(OPTIONS) / sizeof(OPTIONS[0]); i++) {
         if (scpi.has(OPTIONS[i].header)) {
             SCPI_ResultText(context, OPTIONS[i].option);

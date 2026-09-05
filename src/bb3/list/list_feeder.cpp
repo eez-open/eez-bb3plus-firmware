@@ -31,13 +31,13 @@
 #include <bb3/list/list_feeder.h>
 #include <bb3/power_channels.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-scpi-client.h>
 
 namespace eez {
 namespace list {
 
-using namespace dib_generic;
+using namespace modules;
 
 // bytes of one step in LIST:BUFFer:DATA: f32 voltage, current and dwell
 static const uint32_t STEP_SIZE = 3 * sizeof(float);
@@ -116,7 +116,7 @@ int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
     }
     bufferSize = (uint32_t)size;
 
-    GenericModule *module = getGenericModule(channelAddress.slotIndex);
+    Module *module = getModule(channelAddress.slotIndex);
     uint32_t maxMessageSize = module ? module->scpiTransport.maxMessageSize : 0;
     maxStepsPerChunk = maxMessageSize > 32 ? (maxMessageSize - 32) / STEP_SIZE : 1;
     if (maxStepsPerChunk > bufferSize) {

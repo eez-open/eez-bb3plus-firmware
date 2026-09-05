@@ -21,42 +21,42 @@
 
 #include <vector>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
-#include <bb3/index.h>
+#include "module.h"
 
-#include "dib-metadata.h"
+#include "module-metadata.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct GenericModule;
+struct Module;
 
-// the type of the module channel, from SYSTem:CHANnel:CATalog? (BB3P_CHANNEL_TYPE_...)
-enum DibChannelType {
-    DIB_CHANNEL_TYPE_POWER = BB3P_CHANNEL_TYPE_POWER,
-    DIB_CHANNEL_TYPE_DIGITAL_INPUT = BB3P_CHANNEL_TYPE_DIGITAL_INPUT,
-    DIB_CHANNEL_TYPE_DIGITAL_OUTPUT = BB3P_CHANNEL_TYPE_DIGITAL_OUTPUT,
-    DIB_CHANNEL_TYPE_ANALOG_INPUT = BB3P_CHANNEL_TYPE_ANALOG_INPUT,
-    DIB_CHANNEL_TYPE_ANALOG_OUTPUT = BB3P_CHANNEL_TYPE_ANALOG_OUTPUT,
-    DIB_CHANNEL_TYPE_PWM_SOURCE = BB3P_CHANNEL_TYPE_PWM_SOURCE,
-    DIB_CHANNEL_TYPE_RELAY = BB3P_CHANNEL_TYPE_RELAY,
-    DIB_CHANNEL_TYPE_ROUTE = BB3P_CHANNEL_TYPE_ROUTE,
-    DIB_CHANNEL_TYPE_TEMPERATURE = BB3P_CHANNEL_TYPE_TEMPERATURE,
+// the type of the module channel, from SYSTem:CHANnel:CATalog? (BB3_CHANNEL_TYPE_...)
+enum ModuleChannelType {
+    MODULE_CHANNEL_TYPE_POWER = BB3_CHANNEL_TYPE_POWER,
+    MODULE_CHANNEL_TYPE_DIGITAL_INPUT = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
+    MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT = BB3_CHANNEL_TYPE_DIGITAL_OUTPUT,
+    MODULE_CHANNEL_TYPE_ANALOG_INPUT = BB3_CHANNEL_TYPE_ANALOG_INPUT,
+    MODULE_CHANNEL_TYPE_ANALOG_OUTPUT = BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
+    MODULE_CHANNEL_TYPE_PWM_SOURCE = BB3_CHANNEL_TYPE_PWM_SOURCE,
+    MODULE_CHANNEL_TYPE_RELAY = BB3_CHANNEL_TYPE_RELAY,
+    MODULE_CHANNEL_TYPE_ROUTE = BB3_CHANNEL_TYPE_ROUTE,
+    MODULE_CHANNEL_TYPE_TEMPERATURE = BB3_CHANNEL_TYPE_TEMPERATURE,
     // a type BB3+ doesn't know
-    DIB_CHANNEL_TYPE_USER = 1000,
+    MODULE_CHANNEL_TYPE_USER = 1000,
 };
 
 // pins of the digital input and output channels
 static const int NUM_DIGITAL_PINS = 8;
 
-/// Channel of a DIB module (from SYSTem:CHANnel:CATalog?, read at boot, see
-/// GenericModule::start) and its status, read from the module over SCPI
-/// (dib-module-client.h). Its labels and colors are kept by BB3+
+/// Channel of a module (from SYSTem:CHANnel:CATalog?, read at boot, see
+/// Module::start) and its status, read from the module over SCPI
+/// (module-client.h). Its labels and colors are kept by BB3+
 /// (labels-and-colors.h), what BB3+ does with a channel of the type POWER is
 /// in power_channels.h.
-struct DibChannel {
-    DibChannelType channelType;
+struct ModuleChannel {
+    ModuleChannelType channelType;
     // Slot index starts from 0. The subchannel index is the index of the
     // channel in the module metadata.
     ChannelAddress channelAddress;
@@ -65,13 +65,13 @@ struct DibChannel {
     uint8_t typeIndex = 0;
     uint8_t typeCount = 1;
 
-    // QUEStionable and OPERation condition (BB3P_QUES_..., BB3P_OPER_...),
+    // QUEStionable and OPERation condition (BB3_QUES_..., BB3_OPER_...),
     // from STATus:INSTrument:ISUMmary?, set by the high priority thread
     uint16_t quesCondition = 0;
-    uint16_t operCondition = BB3P_OPER_OE_OFF;
+    uint16_t operCondition = BB3_OPER_OE_OFF;
     bool statusReceived = false;
 
-    DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
+    ModuleChannel(ModuleChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)
         : channelType(channelType_)
     {
         channelAddress.slotIndex = slotIndex;
@@ -80,16 +80,16 @@ struct DibChannel {
 
     // digital input and output channels have NUM_DIGITAL_PINS pins
     bool hasPins() {
-        return channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT || channelType == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT;
+        return channelType == MODULE_CHANNEL_TYPE_DIGITAL_INPUT || channelType == MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT;
     }
 
     bool isTripped() {
-        return (quesCondition & (BB3P_QUES_OVP | BB3P_QUES_OCP | BB3P_QUES_OPP)) != 0;
+        return (quesCondition & (BB3_QUES_OVP | BB3_QUES_OCP | BB3_QUES_OPP)) != 0;
     }
     bool isOutputEnabled() {
-        return !(operCondition & BB3P_OPER_OE_OFF);
+        return !(operCondition & BB3_OPER_OE_OFF);
     }
 };
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

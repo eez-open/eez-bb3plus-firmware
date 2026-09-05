@@ -34,7 +34,7 @@
 namespace eez {
 
 // Compression of the assets data in the compressed assets header (Header::reserved),
-// EEZ Studio compresses the DIB module assets with LZMA, everything else with LZ4.
+// EEZ Studio compresses the module assets with LZMA, everything else with LZ4.
 static const uint8_t ASSETS_COMPRESSION_LZMA = 1;
 
 Assets *g_scriptExternalAssets;

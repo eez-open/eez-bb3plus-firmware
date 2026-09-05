@@ -21,7 +21,7 @@
 #include <bb3/firmware.h>
 #include <bb3/scpi/scpi.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/temp_sensor.h>
 

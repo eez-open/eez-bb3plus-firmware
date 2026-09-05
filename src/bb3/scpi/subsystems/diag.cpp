@@ -21,7 +21,7 @@
 #include <stdio.h>
 
 #include <bb3/system.h>
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 
 #include <bb3/firmware.h>
 #include <bb3/datetime.h>

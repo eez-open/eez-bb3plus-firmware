@@ -20,7 +20,6 @@
 
 #include <bb3/firmware.h>
 
-#include <bb3/index.h>
 
 #include <bb3/serial_scpi.h>
 
@@ -28,7 +27,7 @@
 #include <bb3/ethernet_scpi.h>
 #endif
 
-#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/module/module.h>
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
 #include <bb3/temperature.h>
@@ -154,7 +153,7 @@ void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
 void TempSensorTemperature::protection_enter() {
     otp_tripped = true;
 
-    dib_generic::allOutputsOff();
+    modules::allOutputsOff();
 
     event_queue::pushEvent(event_queue::EVENT_ERROR_AUX_OTP_TRIPPED);
 

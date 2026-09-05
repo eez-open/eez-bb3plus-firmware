@@ -21,7 +21,7 @@
 
 #include <eez/gui/gui.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 
 using namespace eez::gui;
 

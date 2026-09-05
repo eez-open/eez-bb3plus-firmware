@@ -22,6 +22,7 @@
 
 #include <string.h>
 
+#include <bb3/module/module.h>
 #include <bb3/hmi.h>
 #include <bb3/memory.h>
 #include <bb3/firmware.h>

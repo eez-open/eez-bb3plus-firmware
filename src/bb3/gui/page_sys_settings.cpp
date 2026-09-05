@@ -45,7 +45,7 @@
 
 #include <bb3/gui/document.h>
 
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 using namespace eez::gui;
 
@@ -854,14 +854,14 @@ void SysSettingsIOPinsPage::set() {
 // its SCPI commands
 
 void SysSettingsRampAndDelayPage::pageAlloc() {
-    using dib_generic::ScpiArg;
+    using modules::ScpiArg;
 
     for (int i = 0; i < CH_NUM; i++) {
         TriggerMode uMode, iMode;
         power_channels::getTriggerModes(i, uMode, iMode);
         rampState[i] = rampStateOrig[i] = uMode == TRIGGER_MODE_STEP || iMode == TRIGGER_MODE_STEP;
 
-        dib_generic::ScpiClient scpi(power_channels::getChannelAddress(i));
+        modules::ScpiClient scpi(power_channels::getChannelAddress(i));
 
         triggerVoltage[i] = 0;
         scpi.queryNumber("VOLT:TRIG?", triggerVoltage[i]);
@@ -927,7 +927,7 @@ void SysSettingsRampAndDelayPage::set() {
     int err = 0;
 
     for (int i = 0; i < CH_NUM && !err; i++) {
-        dib_generic::ScpiClient scpi(power_channels::getChannelAddress(i));
+        modules::ScpiClient scpi(power_channels::getChannelAddress(i));
 
         TriggerMode uMode, iMode;
         power_channels::getTriggerModes(i, uMode, iMode);

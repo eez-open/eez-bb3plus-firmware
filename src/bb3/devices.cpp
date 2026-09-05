@@ -23,6 +23,7 @@
 
 #include <eez/core/eeprom.h>
 
+#include <bb3/module/module.h>
 #include <bb3/firmware.h>
 #include <bb3/devices.h>
 #include <bb3/sd_card.h>
@@ -33,7 +34,7 @@
 #if OPTION_FAN
 #include <bb3/fan.h>
 #endif
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 namespace eez {
 namespace devices {
@@ -127,7 +128,7 @@ bool getDevice(int deviceIndex, Device &device) {
             if (powerChannelIndex < CH_NUM) {
                 // measured by the module, NAN if it can't
                 float temperature;
-                bool measured = !dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber("MEAS:TEMP?", temperature) && !isNaN(temperature);
+                bool measured = !modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber("MEAS:TEMP?", temperature) && !isNaN(temperature);
                 device.installed = true;
                 device.testResult = measured ? TEST_OK : TEST_NONE;
             } else {

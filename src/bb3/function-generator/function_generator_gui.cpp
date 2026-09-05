@@ -29,7 +29,7 @@
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 #include <bb3/hmi.h>
 #include <eez/core/util.h>
 #include <bb3/system.h>
@@ -741,7 +741,7 @@ static bool getSelectedItem(Resource &resource) {
 }
 
 // the function generator with the power channel of the selected slot selected
-// (e.g. from the trigger settings of a DIB module)
+// (e.g. from the trigger settings of a module)
 void action_show_sys_settings_function_generator_select_channel() {
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 

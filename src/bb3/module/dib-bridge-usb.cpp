@@ -412,7 +412,7 @@ static int dib_bridge_usb_receive(void *context_, uint8_t *data, int max_length,
     }
 }
 
-DibBridge g_dibBridgeUSB = {
+ModuleBridge g_dibBridgeUSB = {
     FRAME_SIZE,
     true,
     dib_bridge_usb_is_firmware_installed,

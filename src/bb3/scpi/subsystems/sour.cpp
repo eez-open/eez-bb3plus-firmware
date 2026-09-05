@@ -28,7 +28,7 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 namespace eez {
 namespace scpi {
@@ -38,7 +38,7 @@ namespace scpi {
 // or POWer:LIMit?), no limit if it can't be read
 static float getLimit(int iChannel, const char *header) {
     float value = FLT_MAX;
-    dib_generic::ScpiClient(power_channels::getChannelAddress(iChannel)).queryNumber(header, value);
+    modules::ScpiClient(power_channels::getChannelAddress(iChannel)).queryNumber(header, value);
     return value;
 }
 

@@ -27,7 +27,7 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <bb3/firmware.h>
 #include <bb3/function-generator/function_generator.h>
@@ -38,12 +38,12 @@
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
-#include "dib-generic.h"
-#include "dib-module-client.h"
-#include "dib-scpi-client.h"
+#include "module.h"
+#include "module-client.h"
+#include "module-scpi-client.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 static const uint32_t STATUS_POLL_PERIOD_MS = 100;
 // the end of the trigger (BB3+ idle again) soon after the module
@@ -67,7 +67,7 @@ static void waitForBoot() {
     }
 }
 
-void ModuleClient::start(GenericModule *module_) {
+void ModuleClient::start(Module *module_) {
     module = module_;
     std::thread(&ModuleClient::threadMain, this).detach();
 }
@@ -260,7 +260,7 @@ void ModuleClient::pollStatus() {
         firstPoll = receivedStatus.empty();
     }
 
-    if (firstPoll || (stb & (BB3P_STB_QUES | BB3P_STB_OPER))) {
+    if (firstPoll || (stb & (BB3_STB_QUES | BB3_STB_OPER))) {
         ScpiResult isum;
         if (!scpi.query("STAT:INST:ISUM?", isum)) {
             std::lock_guard<std::mutex> lock(statusMutex);
@@ -285,12 +285,12 @@ void ModuleClient::pollStatus() {
         }
     }
 
-    if (stb & BB3P_STB_EAV) {
+    if (stb & BB3_STB_EAV) {
         for (int n = 0; n < MAX_EVENTS_PER_POLL; n++) {
             ScpiResult result;
-            int type = BB3P_EVENT_TYPE_NONE, channel = BB3P_SCPI_NO_CHANNEL;
+            int type = BB3_EVENT_TYPE_NONE, channel = BB3_SCPI_NO_CHANNEL;
             std::string text;
-            if (scpi.query("SYST:EVEN?", result) || !result.getInt(0, type) || type == BB3P_EVENT_TYPE_NONE) {
+            if (scpi.query("SYST:EVEN?", result) || !result.getInt(0, type) || type == BB3_EVENT_TYPE_NONE) {
                 break;
             }
             result.getInt(1, channel);
@@ -349,7 +349,7 @@ void ModuleClient::tick() {
     statusAppliedSeq = polledSeq;
 }
 
-void ModuleClient::applyStatus(DibChannel *channel, const ChannelStatus &status) {
+void ModuleClient::applyStatus(ModuleChannel *channel, const ChannelStatus &status) {
     channel->quesCondition = status.quesCondition;
     channel->operCondition = status.operCondition;
     channel->statusReceived = true;
@@ -360,7 +360,7 @@ void ModuleClient::applyStatus(DibChannel *channel, const ChannelStatus &status)
 // the event to the event log, with the label of the channel
 void ModuleClient::pushEvent(const Event &event) {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
-    DibChannel *channel = module->findChannel(event.channel);
+    ModuleChannel *channel = module->findChannel(event.channel);
     if (channel) {
         snprintf(text, sizeof(text), "%s %s", labels_and_colors::getChannelLabelOrDefault(channel->channelAddress), event.text.c_str());
     } else {
@@ -368,8 +368,8 @@ void ModuleClient::pushEvent(const Event &event) {
     }
 
     int eventType =
-        event.type == BB3P_EVENT_TYPE_ERROR ? event_queue::EVENT_TYPE_ERROR :
-        event.type == BB3P_EVENT_TYPE_WARNING ? event_queue::EVENT_TYPE_WARNING :
+        event.type == BB3_EVENT_TYPE_ERROR ? event_queue::EVENT_TYPE_ERROR :
+        event.type == BB3_EVENT_TYPE_WARNING ? event_queue::EVENT_TYPE_WARNING :
         event_queue::EVENT_TYPE_INFO;
     event_queue::pushModuleEvent(eventType, text, module->slotIndex, channel ? power_channels::getPowerChannelIndex(channel->channelAddress) : -1);
 }
@@ -413,7 +413,7 @@ void ModuleClient::pollTriggerState() {
     int state;
     if (!ScpiClient(module->slotIndex).queryInt("TRIG:STAT?", state)) {
         triggerState = (uint8_t)state;
-        if (state == BB3P_TRIGGER_STATE_FINISHED) {
+        if (state == BB3_TRIGGER_STATE_FINISHED) {
             pollTrigger = false;
             power_channels::stopLists(module->slotIndex);
         }
@@ -469,7 +469,7 @@ void waitForModuleJobs() {
     }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module) {
             module->client.waitJobs(WAIT_JOBS_TIMEOUT_MS);
         }
@@ -485,7 +485,7 @@ void syncStatus() {
     bool requested[NUM_SLOTS] = {};
     uint32_t requestSeqs[NUM_SLOTS];
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module && module->client.isConnected()) {
             requestSeqs[slotIndex] = module->client.requestStatus();
             requested[slotIndex] = true;
@@ -494,10 +494,10 @@ void syncStatus() {
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (requested[slotIndex]) {
-            getGenericModule(slotIndex)->client.waitStatus(requestSeqs[slotIndex], SYNC_STATUS_TIMEOUT_MS);
+            getModule(slotIndex)->client.waitStatus(requestSeqs[slotIndex], SYNC_STATUS_TIMEOUT_MS);
         }
     }
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

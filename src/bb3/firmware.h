@@ -26,7 +26,7 @@
 #include <bb3/conf_advanced.h>
 #include <bb3/conf_user.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 #include <eez/core/util.h>
 
 #include <bb3/persist_conf.h>

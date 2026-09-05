@@ -1,6 +1,6 @@
 // BB3+ debug log viewer: the log files from the server (server.mjs) or opened
 // in the browser, the list of the records with the filters and the details
-// of the selected record, and the analysis of the DIB communication.
+// of the selected record, and the analysis of the module communication.
 
 import * as P from "./protocol.js";
 import {
@@ -339,7 +339,7 @@ const FILTER_GROUPS = [
     { key: "sev", title: "Severity", order: values => SEVERITIES.filter(v => values.includes(v)) },
     { key: "cat", title: "Category", order: values => values.sort() },
     { key: "slot", title: "Slot", order: values => values.sort(), label: v => (v === "-" ? "none" : `slot ${v}`) },
-    { key: "type", title: "DIB type", order: values => values.sort(), label: v => (v === "-" ? "none" : v) },
+    { key: "type", title: "Module record type", order: values => values.sort(), label: v => (v === "-" ? "none" : v) },
     { key: "dir", title: "Direction", order: values => values.sort(), label: v => (v === "-" ? "none" : v) }
 ];
 

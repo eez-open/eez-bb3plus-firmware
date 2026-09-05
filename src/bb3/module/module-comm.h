@@ -25,12 +25,12 @@
 
 #include <eez/core/assets.h>
 
-#include "dib-bridge.h"
+#include "module-bridge.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct GenericModule;
+struct Module;
 
 // Number of full frames that can wait to be sent while the exchange is in
 // progress. If there are more, queueField waits for the exchange to finish.
@@ -39,22 +39,22 @@ static const int TX_QUEUE_SIZE = 4;
 // Communication with the module is non blocking (except while reading the
 // assets at boot): tick() checks the exchange in progress and, when it is
 // finished, handles the received frame and starts the next one.
-struct DibComm {
-    GenericModule *module = nullptr;
-    DibBridge *bridge = nullptr;
+struct ModuleComm {
+    Module *module = nullptr;
+    ModuleBridge *bridge = nullptr;
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
     unsigned consecutiveTransmitErrors = 0;
     bool slotInError = false;
 
-    // set from the GUI thread, handled in GenericModule::tick()
+    // set from the GUI thread, handled in Module::tick()
     std::atomic<bool> resyncRequested{false};
 
-    // sequence number of the last DIB_SYNC sent to the module and if
-    // DIB_SYNC_ACK is received for it
-    uint32_t dibSyncSeq = 0;
-    bool dibSyncAckReceived = true;
+    // sequence number of the last SYNC sent to the module and if
+    // SYNC_ACK is received for it
+    uint32_t syncSeq = 0;
+    bool syncAckReceived = true;
 
     // Received data rate and received field samples rate (all the sampled
     // fields), shown on the debug page as g_debug_dib_transfer_rate and
@@ -81,20 +81,20 @@ struct DibComm {
     // set while the received frame in rxFrame is handled
     bool handlingRxFrame = false;
 
-    // debug_log::LEVEL_DIB: last received value of each field (key is the
+    // debug_log::LEVEL_MODULE: last received value of each field (key is the
     // tag and the channel index), a received field is logged only when its
     // value changes
     std::map<uint32_t, std::vector<uint8_t>> debugLogRxFields;
 
-    void init(GenericModule *module_, DibBridge *bridge_, void *bridgeContext_);
+    void init(Module *module_, ModuleBridge *bridge_, void *bridgeContext_);
     void queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength);
     void closeFrame();
     bool reportTransmitResult(bool ok);
     bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveAssetsFrame(uint32_t timeoutMs);
     void resync();
-    void sendDibSyncField(uint32_t seq);
-    bool isDibSyncAckReceived();
+    void sendSyncField(uint32_t seq);
+    bool isSyncAckReceived();
     void tick(bool sendTxFrame = true);
     void startTransmit(bool sendTxFrame);
     void sendFramesVariableSize(bool sendTxFrame);
@@ -106,7 +106,7 @@ struct DibComm {
     // Sends the SCPI request (one chunk, it has to fit in the frame) and
     // waits for the response, blocking like readAssets: for the queries at
     // boot, before the high priority thread exchanges the frames with the
-    // module (see dib_generic::queryAtBoot). The other fields received
+    // module (see modules::queryAtBoot). The other fields received
     // meanwhile are ignored. False on a communication error or timeout.
     bool transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs);
 
@@ -118,5 +118,5 @@ struct DibComm {
     void logFrame(bool tx, const uint8_t *frame, uint32_t length);
 };
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

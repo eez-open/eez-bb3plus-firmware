@@ -44,17 +44,17 @@
 
 #include <bb3/gui/document.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
-#include "dib-generic.h"
-#include "dib-bridge.h"
-#include "dib-bridge-local.h"
+#include "module.h"
+#include "module-bridge.h"
+#include "module-bridge-local.h"
 #include "dib-bridge-spi.h"
 #include "dib-bridge-usb.h"
-#include "dib-metadata.h"
-#include "dib-comm.h"
-#include "dib-channel.h"
-#include "dib-scpi-client.h"
+#include "module-metadata.h"
+#include "module-comm.h"
+#include "module-channel.h"
+#include "module-scpi-client.h"
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 #include <errno.h>
@@ -72,28 +72,19 @@ namespace eez {
 namespace gui {
 }
 
-namespace dib_generic {
+namespace modules {
 
-int dibSyncCnt;
+int syncCnt;
 
-// how long to wait for DIB_SYNC_ACK from all the modules before DIB SYNC pulse
-static const uint32_t DIB_SYNC_ACK_TIMEOUT_MS = 100;
+// how long to wait for SYNC_ACK from all the modules before sync pulse
+static const uint32_t SYNC_ACK_TIMEOUT_MS = 100;
 
-// minimum DIB SYNC pulse duration
-static const uint32_t DIB_SYNC_PULSE_MS = 1;
+// minimum sync pulse duration
+static const uint32_t SYNC_PULSE_MS = 1;
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-GenericModule::GenericModule() {
-    moduleType = MODULE_TYPE_GENERIC;
-    moduleName = "Generic";
-    moduleBrand = "Envox";
-
-    numPowerChannels = 0;
-    numOtherChannels = 0;
-
-    testResult = TEST_OK;
-
+Module::Module() {
     assets = nullptr;
 
     channels = nullptr;
@@ -104,10 +95,31 @@ GenericModule::GenericModule() {
     customFieldsDirty = nullptr;
 }
 
-static DibBridge *getBridge(int slotIndex, const char *&bridgeName) {
+void Module::setEnabled(bool value) {
+    enabled = value;
+    persist_conf::setSlotEnabled(slotIndex, value);
+}
+
+TestResult Module::getTestResult() {
+    return enabled ? testResult : TEST_SKIPPED;
+}
+
+void Module::setTestResult(TestResult testResult) {
+    this->testResult = testResult;
+}
+
+int Module::getNumSubchannels() {
+    return numPowerChannels + numOtherChannels;
+}
+
+const char *Module::getPinoutFile() {
+    return nullptr;
+}
+
+static ModuleBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridgeName = "local";
-    return &g_dibBridgeLocal;
+    return &g_moduleBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
     if (slotIndex == 0) {
         bridgeName = "USB";
@@ -118,7 +130,11 @@ static DibBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #endif
 }
 
-void GenericModule::boot() {
+void Module::boot() {
+    if (moduleType == MODULE_TYPE_NONE) {
+        return;
+    }
+
     const char *bridgeName;
     comm.init(this, getBridge(slotIndex, bridgeName), nullptr);
     start();
@@ -129,9 +145,9 @@ void GenericModule::boot() {
 // take a while, because it waits for the module: tick() doesn't touch the module
 // until started is set, and channels and assets are the last things set, so
 // nobody sees them half done.
-void GenericModule::start() {
+void Module::start() {
     const char *bridgeName;
-    DibBridge *bridge = getBridge(slotIndex, bridgeName);
+    ModuleBridge *bridge = getBridge(slotIndex, bridgeName);
 
     // bridge context stays from the previous try, the bridge has no way to
     // close it and it can't open its devices twice
@@ -149,6 +165,11 @@ void GenericModule::start() {
 
     if (moduleAssets) {
         Metadata *metadata = (Metadata *)(void *)moduleAssets->metadata;
+
+        // the profiles and the data logging tell the modules apart by this
+        if (metadata->moduleType != MODULE_TYPE_NONE) {
+            moduleType = metadata->moduleType;
+        }
 
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
@@ -179,7 +200,7 @@ void GenericModule::start() {
 
         uint32_t numModuleChannels = (uint32_t)catalog.count();
 
-        channels = (DibChannel **)alloc(numModuleChannels * sizeof(DibChannel *), 0x12acde1f);
+        channels = (ModuleChannel **)alloc(numModuleChannels * sizeof(ModuleChannel *), 0x12acde1f);
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
             int type;
@@ -187,11 +208,11 @@ void GenericModule::start() {
                 type = -1;
             }
 
-            DibChannelType channelType = type >= DIB_CHANNEL_TYPE_POWER && type <= DIB_CHANNEL_TYPE_TEMPERATURE
-                ? (DibChannelType)type
-                : DIB_CHANNEL_TYPE_USER;
+            ModuleChannelType channelType = type >= MODULE_CHANNEL_TYPE_POWER && type <= MODULE_CHANNEL_TYPE_TEMPERATURE
+                ? (ModuleChannelType)type
+                : MODULE_CHANNEL_TYPE_USER;
 
-            channels[i] = new DibChannel(channelType, slotIndex, i);
+            channels[i] = new ModuleChannel(channelType, slotIndex, i);
         }
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
@@ -252,14 +273,14 @@ void GenericModule::start() {
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logBoot(bridgeName, comm.bridgeContext != nullptr);
-        if (assets && DebugLogEnabled(debug_log::LEVEL_DIB)) {
+        if (assets && DebugLogEnabled(debug_log::LEVEL_MODULE)) {
             logAssetsMetadata();
             logChannels();
         }
     }
 }
 
-void GenericModule::registerScpiCommands() {
+void Module::registerScpiCommands() {
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (metadata->scpiCommands.count > 0) {
         scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
@@ -267,19 +288,23 @@ void GenericModule::registerScpiCommands() {
     }
 }
 
-DibScpiTransport *getScpiTransport(int slotIndex) {
+ModuleScpiTransport *getScpiTransport(int slotIndex) {
     if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
         return nullptr;
     }
-    // module commands are registered only by GenericModule::boot
-    GenericModule *module = getGenericModule(slotIndex);
+    // module commands are registered only by Module::boot
+    Module *module = getModule(slotIndex);
     if (!module || !module->assets || !module->comm.bridgeContext || module->comm.slotInError) {
         return nullptr;
     }
     return &module->scpiTransport;
 }
 
-void GenericModule::resync() {
+void Module::resync() {
+    if (moduleType == MODULE_TYPE_NONE) {
+        return;
+    }
+
     // called from the GUI thread
     if (!firmwareInstalled) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -296,7 +321,7 @@ void GenericModule::resync() {
     }
 }
 
-DibChannel *GenericModule::findChannel(int subchannelIndex) {
+ModuleChannel *Module::findChannel(int subchannelIndex) {
     for (unsigned i = 0; i < numChannels; i++) {
         if (channels[i]->channelAddress.subchannelIndex == subchannelIndex) {
             return channels[i];
@@ -305,25 +330,25 @@ DibChannel *GenericModule::findChannel(int subchannelIndex) {
     return nullptr;
 }
 
-bool GenericModule::isValidSubchannelIndex(int subchannelIndex) {
+bool Module::isValidSubchannelIndex(int subchannelIndex) {
     return findChannel(subchannelIndex) != nullptr;
 }
 
-int GenericModule::getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) {
+int Module::getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) {
     if (relativeChannelIndex >= 0 && relativeChannelIndex < (int)numChannels) {
         return channels[relativeChannelIndex]->channelAddress.subchannelIndex;
     }
     return relativeChannelIndex;
 }
 
-void GenericModule::initChannels() {
+void Module::initChannels() {
     if (!enabled || !firmwareInstalled) {
         return;
     }
     setTestResult(comm.slotInError ? TEST_FAILED : TEST_OK);
 }
 
-void GenericModule::tick() {
+void Module::tick() {
     if (!started) {
         return;
     }
@@ -351,13 +376,7 @@ void GenericModule::tick() {
     client.tick();
 }
 
-void GenericModule::onPowerDown() {
-}
-
-void GenericModule::writeUnsavedData() {
-}
-
-int GenericModule::findPage(const char *name, int fallbackPageId) {
+int Module::findPage(const char *name, int fallbackPageId) {
     if (!assets) {
         return EEZ_PAGE_ID_NONE;
     }
@@ -381,7 +400,11 @@ int GenericModule::findPage(const char *name, int fallbackPageId) {
 // Module pages: slot_view_vert (vertical layouts), slot_view_horz (horizontal
 // layouts), slot_view_max (max layout, slot_view_vert if not defined) and
 // slot_settings. Without these names, the pages with ids 1, 2 and 3.
-int GenericModule::getSlotView() {
+int Module::getSlotView() {
+    if (moduleType == MODULE_TYPE_NONE) {
+        return PAGE_ID_SLOT_NOT_INSTALLED;
+    }
+
     if (!firmwareInstalled) {
         return PAGE_ID_SLOT_NO_FIRMWARE;
     }
@@ -401,50 +424,58 @@ int GenericModule::getSlotView() {
     return findPage("slot_view_horz", 2);
 }
 
-int GenericModule::getSlotSettingsPageId() {
+int Module::getSlotSettingsPageId() {
     return findPage("slot_settings", 3);
 }
 
-int GenericModule::getLabelsAndColorsPageId() {
+int Module::getLabelsAndColorsPageId() {
+    if (moduleType == MODULE_TYPE_NONE) {
+        return PAGE_ID_NONE;
+    }
+
     if (getTestResult() == TEST_OK) {
         int pageId = findPage("slot_labels_and_colors", EEZ_PAGE_ID_NONE);
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }
     }
-    return Module::getLabelsAndColorsPageId();
+    return PAGE_ID_SLOT_LABELS_AND_COLORS;
 }
 
 // *RST: the module gets *RST and BB3+ reads its state again
-void GenericModule::resetConfiguration() {
+void Module::resetConfiguration() {
+    if (!started) {
+        return;
+    }
+
     client.run([this] {
         resetModule();
     });
 }
 
-void GenericModule::resetModule() {
+void Module::resetModule() {
     ScpiClient(slotIndex).command("*RST");
     client.refreshFuncgen();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// DIB SYNC requests, inhibit, all outputs off
+// Sync requests, inhibit, all outputs off
 
-static std::atomic<int> g_dibSyncGroupDepth{0};
+static std::atomic<int> g_syncGroupDepth{0};
 static std::atomic<bool> g_inhibited{false};
 
-void beginDibSyncGroup() {
-    ++g_dibSyncGroupDepth;
+void beginSyncGroup() {
+    ++g_syncGroupDepth;
 }
 
-void endDibSyncGroup(const bool *targetSlots) {
+void endSyncGroup(const bool *targetSlots) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module && targetSlots[slotIndex]) {
-            module->dibSyncRequestSeq++;
+            module->syncRequestSeq++;
         }
     }
-    --g_dibSyncGroupDepth;
+    --g_syncGroupDepth;
 }
 
 void setInhibited(bool inhibited) {
@@ -453,28 +484,28 @@ void setInhibited(bool inhibited) {
 
 void allOutputsOff() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module) {
             module->allOutputsOffPending = true;
         }
     }
 }
 
-// called from tick(), when no DIB SYNC is in progress
-static void sendRequestedDibSync() {
-    if (g_dibSyncGroupDepth > 0) {
+// called from tick(), when no sync is in progress
+static void sendRequestedSync() {
+    if (g_syncGroupDepth > 0) {
         return;
     }
 
     bool slots[NUM_SLOTS];
     bool any = false;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         slots[slotIndex] = false;
         if (module) {
-            uint32_t seq = module->dibSyncRequestSeq;
-            if (seq != module->dibSyncSentSeq) {
-                module->dibSyncSentSeq = seq;
+            uint32_t seq = module->syncRequestSeq;
+            if (seq != module->syncSentSeq) {
+                module->syncSentSeq = seq;
                 slots[slotIndex] = true;
                 any = true;
             }
@@ -482,7 +513,7 @@ static void sendRequestedDibSync() {
     }
 
     if (any) {
-        sendDibSync(slots);
+        sendSync(slots);
     }
 }
 
@@ -491,14 +522,14 @@ static void sendRequestedDibSync() {
 // variables of the module flows (the labels and colors are kept by
 // labels-and-colors.h)
 
-struct GenericModuleProfileParameters {
+struct ModuleProfileParameters {
     uint8_t numFields;
     uint8_t numVariables;
     // slots taken by the fields
     uint16_t numFieldSlots;
     // numFields persistent custom fields (a field takes 1 or 2 slots, see
     // profileFieldSlots), then numVariables persistent global variables
-    // (GenericModule::profileVariables), one slot each
+    // (Module::profileVariables), one slot each
     uint32_t fieldValues[(MAX_SLOT_PARAMETERS_SIZE - 8) / 4];
 };
 
@@ -511,12 +542,12 @@ enum {
 
 static const size_t PROFILE_PROPERTY_NAME_MAX_LENGTH = 100;
 
-static bool isProfileField(DibCustomFieldsMetadata *customField) {
-    return (customField->flags & DIB_FIELD_FLAG_PERSISTENT) && customField->size >= 1 && customField->size <= 2 * sizeof(uint32_t);
+static bool isProfileField(ModuleFieldMetadata *customField) {
+    return (customField->flags & MODULE_FIELD_FLAG_PERSISTENT) && customField->size >= 1 && customField->size <= 2 * sizeof(uint32_t);
 }
 
-// slots (uint32_t) of GenericModuleProfileParameters::fieldValues a field takes
-static int profileFieldSlots(DibCustomFieldsMetadata *customField) {
+// slots (uint32_t) of ModuleProfileParameters::fieldValues a field takes
+static int profileFieldSlots(ModuleFieldMetadata *customField) {
     return (customField->size + sizeof(uint32_t) - 1) / sizeof(uint32_t);
 }
 
@@ -594,7 +625,7 @@ static bool isScrollbarState(const Value &value) {
         array->arraySize == flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_NUM_FIELDS;
 }
 
-void GenericModule::initProfileVariables() {
+void Module::initProfileVariables() {
     if (!assets->flowDefinition) {
         return;
     }
@@ -638,7 +669,7 @@ void GenericModule::initProfileVariables() {
 
 // the variable name in the profile file, for the scrollbar state
 // "<variable>.position"
-const char *GenericModule::getProfileVariableName(int profileVariableIndex, char *name, size_t nameSize) {
+const char *Module::getProfileVariableName(int profileVariableIndex, char *name, size_t nameSize) {
     auto &profileVariable = profileVariables[profileVariableIndex];
     const char *variableName = profileVariable.globalVariableIndex < assets->variableNames.count ?
         assets->variableNames[profileVariable.globalVariableIndex] : nullptr;
@@ -652,7 +683,7 @@ const char *GenericModule::getProfileVariableName(int profileVariableIndex, char
     return name;
 }
 
-uint32_t GenericModule::getProfileVariableValue(int profileVariableIndex) {
+uint32_t Module::getProfileVariableValue(int profileVariableIndex) {
     auto &profileVariable = profileVariables[profileVariableIndex];
     const Value &value = *assets->flowDefinition->globalVariables[profileVariable.globalVariableIndex];
 
@@ -675,7 +706,7 @@ uint32_t GenericModule::getProfileVariableValue(int profileVariableIndex) {
 // Called from the high priority thread while the module flows run in the GUI thread: the
 // values are plain integers and floats, the scrollbar position is changed in
 // place (as DATA_OPERATION_YT_DATA_SET_POSITION does).
-void GenericModule::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
+void Module::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
     auto &profileVariable = profileVariables[profileVariableIndex];
     Value &value = *assets->flowDefinition->globalVariables[profileVariable.globalVariableIndex];
 
@@ -705,21 +736,19 @@ void GenericModule::setProfileVariableValue(int profileVariableIndex, uint32_t r
     }
 }
 
-static_assert(sizeof(GenericModuleProfileParameters) <= MAX_SLOT_PARAMETERS_SIZE, "GenericModuleProfileParameters too large");
+static_assert(sizeof(ModuleProfileParameters) <= MAX_SLOT_PARAMETERS_SIZE, "ModuleProfileParameters too large");
 
-static const int MAX_PROFILE_FIELDS = sizeof(GenericModuleProfileParameters::fieldValues) / sizeof(uint32_t);
+static const int MAX_PROFILE_FIELDS = sizeof(ModuleProfileParameters::fieldValues) / sizeof(uint32_t);
 
-void GenericModule::resetProfileToDefaults(uint8_t *buffer) {
-    Module::resetProfileToDefaults(buffer);
-    auto parameters = (GenericModuleProfileParameters *)buffer;
+void Module::resetProfileToDefaults(uint8_t *buffer) {
+    auto parameters = (ModuleProfileParameters *)buffer;
     parameters->numFields = 0;
     parameters->numVariables = 0;
     parameters->numFieldSlots = 0;
 }
 
-void GenericModule::getProfileParameters(uint8_t *buffer) {
-    Module::getProfileParameters(buffer);
-    auto parameters = (GenericModuleProfileParameters *)buffer;
+void Module::getProfileParameters(uint8_t *buffer) {
+    auto parameters = (ModuleProfileParameters *)buffer;
     parameters->numFields = 0;
     parameters->numVariables = 0;
     parameters->numFieldSlots = 0;
@@ -732,7 +761,7 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
         for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-            DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+            ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
             if (isProfileField(customField) && parameters->numFieldSlots + profileFieldSlots(customField) <= MAX_PROFILE_FIELDS) {
                 uint32_t *slots = &parameters->fieldValues[parameters->numFieldSlots];
                 memset(slots, 0, profileFieldSlots(customField) * sizeof(uint32_t));
@@ -748,9 +777,8 @@ void GenericModule::getProfileParameters(uint8_t *buffer) {
     }
 }
 
-void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) {
-    Module::setProfileParameters(buffer, mismatch, recallOptions);
-    auto parameters = (GenericModuleProfileParameters *)buffer;
+void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) {
+    auto parameters = (ModuleProfileParameters *)buffer;
 
     if (mismatch || !assets || !customFields || !customFieldsDirty) {
         return;
@@ -765,7 +793,7 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
     int profileFieldIndex = 0;
     int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
         if (isProfileField(customField)) {
             memcpy(customFields + customField->offset, &parameters->fieldValues[slot], customField->size);
             customFieldsDirty[fieldIndex] = true;
@@ -775,12 +803,8 @@ void GenericModule::setProfileParameters(uint8_t *buffer, bool mismatch, int rec
     }
 }
 
-bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
-    if (!Module::writeProfileProperties(ctx, buffer)) {
-        return false;
-    }
-
-    auto parameters = (const GenericModuleProfileParameters *)buffer;
+bool Module::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
+    auto parameters = (const ModuleProfileParameters *)buffer;
 
     if (!assets) {
         return true;
@@ -790,7 +814,7 @@ bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uin
     int profileFieldIndex = 0;
     int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
         if (isProfileField(customField)) {
             if (!writeFieldProperty(ctx, (const char *)customField->name, customField->valueType, (const uint8_t *)&parameters->fieldValues[slot])) {
                 return false;
@@ -818,12 +842,8 @@ bool GenericModule::writeProfileProperties(profile::WriteContext &ctx, const uin
     return true;
 }
 
-bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
-    if (Module::readProfileProperties(ctx, buffer)) {
-        return true;
-    }
-
-    auto parameters = (GenericModuleProfileParameters *)buffer;
+bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
+    auto parameters = (ModuleProfileParameters *)buffer;
 
     if (!assets) {
         return false;
@@ -837,7 +857,7 @@ bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *bu
         int profileFieldIndex = 0;
         int slot = 0;
         for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-            DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+            ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
             if (!isProfileField(customField)) {
                 continue;
             }
@@ -864,7 +884,7 @@ bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *bu
     int profileFieldIndex = 0;
     int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
         if (!isProfileField(customField)) {
             continue;
         }
@@ -899,15 +919,15 @@ bool GenericModule::readProfileProperties(profile::ReadContext &ctx, uint8_t *bu
     return false;
 }
 
-void GenericModule::queueFields() {
+void Module::queueFields() {
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
         inhibitSent = inhibited;
-        comm.queueField(BB3P_FIELD_TAG_INHIBIT, nullptr, &inhibited, sizeof(inhibited));
+        comm.queueField(BB3_FIELD_TAG_INHIBIT, nullptr, &inhibited, sizeof(inhibited));
     }
 
     if (allOutputsOffPending.exchange(false)) {
-        comm.queueField(BB3P_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, nullptr, 0);
+        comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, nullptr, 0);
     }
 
     if (assets) {
@@ -922,32 +942,32 @@ void GenericModule::queueFields() {
     scpiTransport.queueChunk(comm);
 }
 
-void GenericModule::queueCustomFields() {
+void Module::queueCustomFields() {
     if (!assets || !customFields || !customFieldsDirty) {
         return;
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
 
         // copy the value under the lock and queue it outside of it, because
-        // queueField can call DibComm::tick which calls queueFields again
+        // queueField can call ModuleComm::tick which calls queueFields again
         uint8_t value[sizeof(uint64_t)];
         {
             std::lock_guard<std::mutex> lock(customFieldsMutex);
-            if (!customFieldsDirty[fieldIndex] || customField->size > sizeof(value) || customField->direction == DIB_FIELD_DIRECTION_OUTPUT) {
+            if (!customFieldsDirty[fieldIndex] || customField->size > sizeof(value) || customField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
                 continue;
             }
             customFieldsDirty[fieldIndex] = false;
             memcpy(value, customFields + customField->offset, customField->size);
         }
 
-        comm.queueField(BB3P_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, value, customField->size);
+        comm.queueField(BB3_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, value, customField->size);
     }
 }
 
-int GenericModule::findDibField(const char *name) {
+int Module::findModuleField(const char *name) {
     if (!assets) {
         return -1;
     }
@@ -963,20 +983,20 @@ int GenericModule::findDibField(const char *name) {
     return -1;
 }
 
-Value GenericModule::getDibField(int fieldIndex) {
+Value Module::getModuleField(int fieldIndex) {
     if (!assets) {
-        printf("GenericModule::getDibField: slot %d has no assets\n", (int)slotIndex);
+        printf("Module::getModuleField: slot %d has no assets\n", (int)slotIndex);
         return Value();
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("GenericModule::getDibField: slot %d, invalid field index %d (num custom fields: %d)\n",
+        printf("Module::getModuleField: slot %d, invalid field index %d (num custom fields: %d)\n",
             (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
         return Value();
     }
 
-    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
 
     if (isSupportedFieldType(customField->valueType) && customField->size <= sizeof(uint64_t)) {
         uint8_t raw[sizeof(uint64_t)];
@@ -987,32 +1007,32 @@ Value GenericModule::getDibField(int fieldIndex) {
         return rawToValue(customField->valueType, customField->unit, raw);
     }
 
-    printf("GenericModule::getDibField: slot %d, field %d (%s), unsupported value type %d\n",
+    printf("Module::getModuleField: slot %d, field %d (%s), unsupported value type %d\n",
         (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
     return Value();
 }
 
-Value GenericModule::getDibFieldValue(DibCustomFieldsMetadata *customField, const uint8_t *raw) {
+Value Module::getModuleFieldValue(ModuleFieldMetadata *customField, const uint8_t *raw) {
     return rawToValue(customField->valueType, customField->unit, raw);
 }
 
-void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
+void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
     if (!assets) {
-        printf("GenericModule::setDibField: slot %d has no assets\n", (int)slotIndex);
+        printf("Module::setModuleField: slot %d has no assets\n", (int)slotIndex);
         return;
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("GenericModule::setDibField: slot %d, invalid field index %d (num custom fields: %d)\n",
+        printf("Module::setModuleField: slot %d, invalid field index %d (num custom fields: %d)\n",
             (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
         return;
     }
 
-    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
 
-    if (customField->direction == DIB_FIELD_DIRECTION_OUTPUT) {
-        printf("GenericModule::setDibField: slot %d, field %d (%s) is an output field (set by the module only)\n",
+    if (customField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
+        printf("Module::setModuleField: slot %d, field %d (%s) is an output field (set by the module only)\n",
             (int)slotIndex, fieldIndex, (const char *)customField->name);
         return;
     }
@@ -1025,42 +1045,42 @@ void GenericModule::setDibField(int fieldIndex, const Value &sourceValue) {
         return;
     }
 
-    printf("GenericModule::setDibField: slot %d, field %d (%s), unsupported value type %d\n",
+    printf("Module::setModuleField: slot %d, field %d (%s), unsupported value type %d\n",
         (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
 }
 
-void GenericModule::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
+void Module::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
     if (!assets) {
-        printf("GenericModule::onCustomFieldReceived: slot %d has no assets\n", (int)slotIndex);
+        printf("Module::onCustomFieldReceived: slot %d has no assets\n", (int)slotIndex);
         return;
     }
 
-    int fieldIndex = tag - BB3P_CUSTOM_FIELD_TAG_START;
+    int fieldIndex = tag - BB3_CUSTOM_FIELD_TAG_START;
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("GenericModule::onCustomFieldReceived: slot %d, invalid tag %d, field index %d (num custom fields: %d)\n",
+        printf("Module::onCustomFieldReceived: slot %d, invalid tag %d, field index %d (num custom fields: %d)\n",
             (int)slotIndex, (int)tag, fieldIndex, (int)metadata->customFields.count);
         return;
     }
 
-    DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
 
     if (customField->size != value_length) {
-        printf("GenericModule::onCustomFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
+        printf("Module::onCustomFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
             (int)slotIndex, fieldIndex, (const char *)customField->name, (unsigned)value_length, (unsigned)customField->size);
         return;
     }
 
     if (isSupportedFieldType(customField->valueType)) {
         std::lock_guard<std::mutex> lock(customFieldsMutex);
-        // value set by setDibField and not yet sent wins over the received one
+        // value set by setModuleField and not yet sent wins over the received one
         if (!customFieldsDirty[fieldIndex]) {
             memcpy(customFields + customField->offset, value, value_length);
         }
         return;
     }
 
-    printf("GenericModule::onCustomFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
+    printf("Module::onCustomFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
         (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
 }
 
@@ -1072,8 +1092,8 @@ static const char *getString(const char *text) {
 }
 
 // LEVEL_BASIC: module boot result
-void GenericModule::logBoot(const char *bridgeName, bool moduleAvailable) {
-    debug_log::Record record(debug_log::LEVEL_BASIC, "dib");
+void Module::logBoot(const char *bridgeName, bool moduleAvailable) {
+    debug_log::Record record(debug_log::LEVEL_BASIC, "module");
     if (!assets) {
         record.severity("error");
     }
@@ -1099,8 +1119,8 @@ void GenericModule::logBoot(const char *bridgeName, bool moduleAvailable) {
     record.write();
 }
 
-void GenericModule::logMetadataLine(const char *format, ...) {
-    debug_log::Record record(debug_log::LEVEL_DIB, "dib");
+void Module::logMetadataLine(const char *format, ...) {
+    debug_log::Record record(debug_log::LEVEL_MODULE, "module");
     record.slot(slotIndex);
     record.str("type", "metadata");
     va_list args;
@@ -1110,8 +1130,8 @@ void GenericModule::logMetadataLine(const char *format, ...) {
     record.write();
 }
 
-// LEVEL_DIB: assets metadata as text, a record per line
-void GenericModule::logAssetsMetadata() {
+// LEVEL_MODULE: assets metadata as text, a record per line
+void Module::logAssetsMetadata() {
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
 
     logMetadataLine("Version: %04x", (int)metadata->version);
@@ -1123,15 +1143,15 @@ void GenericModule::logAssetsMetadata() {
 
     logMetadataLine("Custom fields: %d", (int)metadata->customFields.count);
     for (uint32_t i = 0; i < metadata->customFields.count; i++) {
-        DibCustomFieldsMetadata *customField = metadata->customFields[i];
+        ModuleFieldMetadata *customField = metadata->customFields[i];
         const char *direction =
-            customField->direction == DIB_FIELD_DIRECTION_INPUT ? "INPUT" :
-            customField->direction == DIB_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
-            customField->direction == DIB_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
+            customField->direction == MODULE_FIELD_DIRECTION_INPUT ? "INPUT" :
+            customField->direction == MODULE_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
+            customField->direction == MODULE_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
             "UNKNOWN";
         logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
             getString(customField->name),
-            (unsigned)(BB3P_CUSTOM_FIELD_TAG_START + i),
+            (unsigned)(BB3_CUSTOM_FIELD_TAG_START + i),
             (int)customField->valueType,
             direction,
             (unsigned)customField->flags,
@@ -1201,21 +1221,21 @@ void GenericModule::logAssetsMetadata() {
     logMetadataLine("YT rate field: %s", getString(metadata->ytRateField));
 }
 
-// LEVEL_DIB: the module channels, from SYSTem:CHANnel:CATalog?
-void GenericModule::logChannels() {
+// LEVEL_MODULE: the module channels, from SYSTem:CHANnel:CATalog?
+void Module::logChannels() {
     logMetadataLine("Channels: %d", (int)numChannels);
     for (unsigned i = 0; i < numChannels; i++) {
-        DibChannelType channelType = channels[i]->channelType;
+        ModuleChannelType channelType = channels[i]->channelType;
         const char *type =
-            channelType == DIB_CHANNEL_TYPE_POWER ? "POWER" :
-            channelType == DIB_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
-            channelType == DIB_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
-            channelType == DIB_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
-            channelType == DIB_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
-            channelType == DIB_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
-            channelType == DIB_CHANNEL_TYPE_RELAY ? "RELAY" :
-            channelType == DIB_CHANNEL_TYPE_ROUTE ? "ROUTE" :
-            channelType == DIB_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
+            channelType == MODULE_CHANNEL_TYPE_POWER ? "POWER" :
+            channelType == MODULE_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
+            channelType == MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
+            channelType == MODULE_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
+            channelType == MODULE_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
+            channelType == MODULE_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
+            channelType == MODULE_CHANNEL_TYPE_RELAY ? "RELAY" :
+            channelType == MODULE_CHANNEL_TYPE_ROUTE ? "ROUTE" :
+            channelType == MODULE_CHANNEL_TYPE_TEMPERATURE ? "TEMPERATURE" :
             "USER";
         logMetadataLine("  @n%02d: %s", (int)(i + 1), type);
     }
@@ -1224,15 +1244,23 @@ void GenericModule::logChannels() {
 ////////////////////////////////////////////////////////////////////////////////
 
 Module *createModule(uint16_t moduleType) {
-    GenericModule *module = new GenericModule();
+    Module *module = new Module();
     module->moduleType = moduleType;
+    if (moduleType == MODULE_TYPE_NONE) {
+        module->testResult = TEST_SKIPPED;
+    } else {
+        module->moduleName = "Unknown";
+        module->moduleBrand = "Envox";
+        module->testResult = TEST_OK;
+    }
     return module;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// DIB SYNC line is shared by all DIB modules. The modules apply the commands
-// marked "apply on DIB SYNC" (e.g. OUTP) on it, see bb3/scpi/dispatch.cpp.
+// The DIB SYNC line is shared by all the DIB hardware modules. The modules
+// apply the commands marked "apply on sync" (e.g. OUTP) on the sync pulse, see
+// bb3/scpi/dispatch.cpp.
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
@@ -1250,7 +1278,7 @@ static void reportDibSyncError(const char *operation) {
     }
 }
 
-// Requests DIB SYNC line as output, initially low.
+// Requests sync line as output, initially low.
 static bool openDibSync() {
     if (g_dibSyncFd >= 0) {
         return true;
@@ -1288,7 +1316,7 @@ static void writeDibSync(bool value) {
         return;
     }
 
-    printf("%d: sync %d\n", dibSyncCnt, (int)value);    
+    printf("%d: sync %d\n", syncCnt, (int)value);    
 
     struct gpio_v2_line_values values = {};
     values.mask = 1;
@@ -1306,54 +1334,54 @@ static void writeDibSync(bool value) {
 
 #endif
 
-GenericModule *getGenericModule(int slotIndex) {
+Module *getModule(int slotIndex) {
     if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
         return nullptr;
     }
     Module *module = g_slots[slotIndex];
-    return module && module->moduleType >= MODULE_TYPE_GENERIC ? (GenericModule *)module : nullptr;
+    return module && module->moduleType != MODULE_TYPE_NONE ? module : nullptr;
 }
 
-// DIB SYNC is done in steps from tick(), so the high priority thread doesn't wait for
-// the modules: DIB_SYNC field is queued to the modules and, after all of them
-// acknowledged it (or after DIB_SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
-// cleared after DIB_SYNC_PULSE_MS.
-enum DibSyncState {
-    DIB_SYNC_IDLE,
-    DIB_SYNC_WAIT_ACK,
-    DIB_SYNC_PULSE
+// Sync is done in steps from tick(), so the high priority thread doesn't wait for
+// the modules: SYNC field is queued to the modules and, after all of them
+// acknowledged it (or after SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
+// cleared after SYNC_PULSE_MS.
+enum SyncState {
+    SYNC_IDLE,
+    SYNC_WAIT_ACK,
+    SYNC_PULSE
 };
 
-static DibSyncState g_dibSyncState = DIB_SYNC_IDLE;
-static bool g_dibSyncSlots[NUM_SLOTS];
-static uint32_t g_dibSyncStateTime;
+static SyncState g_syncState = SYNC_IDLE;
+static bool g_syncSlots[NUM_SLOTS];
+static uint32_t g_syncStateTime;
 
-static void setDibSyncPulse(bool value) {
+static void setSyncPulse(bool value) {
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(value);
     if (!value) {
-        printf("%d: -------------\n", dibSyncCnt);
+        printf("%d: -------------\n", syncCnt);
     }
 #endif
 
-    // the modules without the DIB SYNC line (simulator), the line is shared
+    // the modules without the sync line (simulator), the line is shared
     // by all the modules
     if (value) {
         for (int i = 0; i < NUM_SLOTS; i++) {
-            GenericModule *module = getGenericModule(i);
-            if (module && module->comm.bridge && module->comm.bridge->dib_sync_pulse && module->comm.bridgeContext) {
-                module->comm.bridge->dib_sync_pulse(module->comm.bridgeContext);
+            Module *module = getModule(i);
+            if (module && module->comm.bridge && module->comm.bridge->sync_pulse && module->comm.bridgeContext) {
+                module->comm.bridge->sync_pulse(module->comm.bridgeContext);
             }
         }
     }
 }
 
-void sendDibSync(bool *sendDibSyncToSlots) {
-    // SYNC pulse of the previous DIB SYNC must be done first
-    while (g_dibSyncState != DIB_SYNC_IDLE) {
+void sendSync(bool *sendSyncToSlots) {
+    // SYNC pulse of the previous sync must be done first
+    while (g_syncState != SYNC_IDLE) {
         for (int i = 0; i < NUM_SLOTS; i++) {
-            GenericModule *module = getGenericModule(i);
-            if (module && g_dibSyncSlots[i]) {
+            Module *module = getModule(i);
+            if (module && g_syncSlots[i]) {
                 module->comm.tick();
             }
         }
@@ -1362,100 +1390,100 @@ void sendDibSync(bool *sendDibSyncToSlots) {
     }
 
     // Fields queued before SYNC pulse must be processed by the modules before
-    // the pulse. Modules in sendDibSyncToSlots get DIB_SYNC after the queued
+    // the pulse. Modules in sendSyncToSlots get SYNC after the queued
     // fields and must acknowledge it.
-    uint32_t seq = (uint32_t)dibSyncCnt;
+    uint32_t seq = (uint32_t)syncCnt;
     for (int i = 0; i < NUM_SLOTS; i++) {
-        GenericModule *module = getGenericModule(i);
-        g_dibSyncSlots[i] = module && sendDibSyncToSlots[i];
-        if (g_dibSyncSlots[i]) {
-            module->comm.sendDibSyncField(seq);
+        Module *module = getModule(i);
+        g_syncSlots[i] = module && sendSyncToSlots[i];
+        if (g_syncSlots[i]) {
+            module->comm.sendSyncField(seq);
         }
     }
 
-    g_dibSyncState = DIB_SYNC_WAIT_ACK;
-    g_dibSyncStateTime = millis();
+    g_syncState = SYNC_WAIT_ACK;
+    g_syncStateTime = millis();
 }
 
 void tick() {
-    if (g_dibSyncState == DIB_SYNC_IDLE) {
-        sendRequestedDibSync();
+    if (g_syncState == SYNC_IDLE) {
+        sendRequestedSync();
     }
 
-    if (g_dibSyncState == DIB_SYNC_WAIT_ACK) {
+    if (g_syncState == SYNC_WAIT_ACK) {
         // modules in error will not acknowledge it
         bool allAcked = true;
         for (int i = 0; i < NUM_SLOTS; i++) {
-            GenericModule *module = getGenericModule(i);
-            if (module && g_dibSyncSlots[i] && !module->comm.slotInError && !module->comm.isDibSyncAckReceived()) {
+            Module *module = getModule(i);
+            if (module && g_syncSlots[i] && !module->comm.slotInError && !module->comm.isSyncAckReceived()) {
                 allAcked = false;
             }
         }
 
         if (!allAcked) {
-            if (millis() - g_dibSyncStateTime < DIB_SYNC_ACK_TIMEOUT_MS) {
+            if (millis() - g_syncStateTime < SYNC_ACK_TIMEOUT_MS) {
                 return;
             }
             for (int i = 0; i < NUM_SLOTS; i++) {
-                GenericModule *module = getGenericModule(i);
-                if (module && g_dibSyncSlots[i] && !module->comm.slotInError && !module->comm.isDibSyncAckReceived()) {
-                    printf("DIB%d: DIB_SYNC_ACK %u timeout\n", i + 1, (unsigned)dibSyncCnt);
+                Module *module = getModule(i);
+                if (module && g_syncSlots[i] && !module->comm.slotInError && !module->comm.isSyncAckReceived()) {
+                    printf("Slot %d: SYNC_ACK %u timeout\n", i + 1, (unsigned)syncCnt);
                 }
             }
         }
 
-        setDibSyncPulse(true);
-        g_dibSyncState = DIB_SYNC_PULSE;
-        g_dibSyncStateTime = millis();
-    } else if (g_dibSyncState == DIB_SYNC_PULSE) {
-        // millis() has 1 ms resolution, > makes the pulse at least DIB_SYNC_PULSE_MS long
-        if (millis() - g_dibSyncStateTime <= DIB_SYNC_PULSE_MS) {
+        setSyncPulse(true);
+        g_syncState = SYNC_PULSE;
+        g_syncStateTime = millis();
+    } else if (g_syncState == SYNC_PULSE) {
+        // millis() has 1 ms resolution, > makes the pulse at least SYNC_PULSE_MS long
+        if (millis() - g_syncStateTime <= SYNC_PULSE_MS) {
             return;
         }
 
-        setDibSyncPulse(false);
+        setSyncPulse(false);
         for (int i = 0; i < NUM_SLOTS; i++) {
-            GenericModule *module = getGenericModule(i);
-            if (module && g_dibSyncSlots[i]) {
-                module->dibSyncDoneSeq = module->dibSyncSentSeq;
+            Module *module = getModule(i);
+            if (module && g_syncSlots[i]) {
+                module->syncDoneSeq = module->syncSentSeq;
             }
         }
-        dibSyncCnt++;
-        g_dibSyncState = DIB_SYNC_IDLE;
+        syncCnt++;
+        g_syncState = SYNC_IDLE;
     }
 }
 
-Value getDibField(uint32_t dibFieldId) {
-    uint16_t slotIndex = dibFieldId >> 16;
-    GenericModule *module = (GenericModule *)g_slots[slotIndex];
-    uint16_t fieldIndex = dibFieldId & 0xFFFF;
-    return module->getDibField(fieldIndex);
+Value getModuleField(uint32_t moduleFieldId) {
+    uint16_t slotIndex = moduleFieldId >> 16;
+    Module *module = (Module *)g_slots[slotIndex];
+    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
+    return module->getModuleField(fieldIndex);
 }
 
-void setDibField(uint32_t dibFieldId, const Value &sourceValue) {
-    uint16_t slotIndex = dibFieldId >> 16;
-    GenericModule *module = (GenericModule *)g_slots[slotIndex];
-    uint16_t fieldIndex = dibFieldId & 0xFFFF;
-    module->setDibField(fieldIndex, sourceValue);
+void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
+    uint16_t slotIndex = moduleFieldId >> 16;
+    Module *module = (Module *)g_slots[slotIndex];
+    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
+    module->setModuleField(fieldIndex, sourceValue);
 }
 
-bool isDibSyncIdle() {
-    return g_dibSyncState == DIB_SYNC_IDLE && g_dibSyncGroupDepth == 0;
+bool isSyncIdle() {
+    return g_syncState == SYNC_IDLE && g_syncGroupDepth == 0;
 }
 
-bool waitDibSync(const bool *slots, uint32_t timeoutMs) {
+bool waitSync(const bool *slots, uint32_t timeoutMs) {
     uint32_t requestSeqs[NUM_SLOTS];
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
-        requestSeqs[slotIndex] = module ? module->dibSyncRequestSeq.load() : 0;
+        Module *module = getModule(slotIndex);
+        requestSeqs[slotIndex] = module ? module->syncRequestSeq.load() : 0;
     }
 
     uint32_t startTime = millis();
     while (true) {
         bool done = true;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            GenericModule *module = getGenericModule(slotIndex);
-            if (module && slots[slotIndex] && (int32_t)(module->dibSyncDoneSeq - requestSeqs[slotIndex]) < 0) {
+            Module *module = getModule(slotIndex);
+            if (module && slots[slotIndex] && (int32_t)(module->syncDoneSeq - requestSeqs[slotIndex]) < 0) {
                 done = false;
             }
         }
@@ -1469,24 +1497,111 @@ bool waitDibSync(const bool *slots, uint32_t timeoutMs) {
     }
 }
 
-void requestDibSync(const bool *slots) {
+void requestSync(const bool *slots) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module && slots[slotIndex]) {
-            module->dibSyncRequestSeq++;
+            module->syncRequestSeq++;
         }
     }
 }
 
-bool getDibFieldYtHistory(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
-    uint16_t slotIndex = dibFieldId >> 16;
-    GenericModule *module = slotIndex < NUM_SLOTS ? getGenericModule(slotIndex) : nullptr;
+bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
+    uint16_t slotIndex = moduleFieldId >> 16;
+    Module *module = slotIndex < NUM_SLOTS ? getModule(slotIndex) : nullptr;
     if (!module) {
         return false;
     }
-    uint16_t fieldIndex = dibFieldId & 0xFFFF;
+    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
     return module->fieldStreams.getYtHistory(fieldIndex, endPosition, values, count, position, period);
 }
 
-} // namespace dib_generic
+} // namespace modules
+
+////////////////////////////////////////////////////////////////////////////////
+
+// the slots until the modules are created at boot
+static Module g_noModule;
+
+Module *g_slots[NUM_SLOTS] = { &g_noModule, &g_noModule, &g_noModule, &g_noModule, &g_noModule };
+
+void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
+    uint32_t idw0 = g_slots[slotIndex]->idw0;
+    uint32_t idw1 = g_slots[slotIndex]->idw1;
+    uint32_t idw2 = g_slots[slotIndex]->idw2;
+    if (idw0 != 0 || idw1 != 0 || idw2 != 0) {
+        snprintf(serialStr, 9, "%08X", (unsigned int)idw0);
+        snprintf(serialStr + 8, 9, "%08X", (unsigned int)idw1);
+        snprintf(serialStr + 16, 9, "%08X", (unsigned int)idw2);
+    } else {
+        snprintf(serialStr, 9, "N/A");
+    }
+}
+
+bool hexStringToNumber(const char *str, uint32_t &num, int *err) {
+    num = 0;
+    for (int i = 0; i < 8; i++) {
+        if (str[i] >= '0' && str[i] <= '9') {
+            num = num * 16 + (str[i] - '0');
+        } else if (str[i] >= 'A' && str[i] <= 'F') {
+            num = num * 16 + (10 + str[i] - 'F');
+        } else if (str[i] >= 'a' && str[i] <= 'f') {
+            num = num * 16 + (10 + str[i] - 'a');
+        } else {
+            if (err) {
+                *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
+bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err) {
+#if 1
+    if (err) {
+        *err = SCPI_ERROR_EXECUTION_ERROR;
+    }
+    return false;
+#else
+    if (serialStrLen != 24) {
+        if (err) {
+            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        }
+        return false;
+    }
+
+    uint32_t idw0;
+    if (!hexStringToNumber(serialStr, idw0, err)) {
+        if (err) {
+            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        }
+        return false;
+    }
+
+    uint32_t idw1;
+    if (!hexStringToNumber(serialStr + 8, idw1, err)) {
+        if (err) {
+            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        }
+        return false;
+    }
+
+    uint32_t idw2;
+    if (!hexStringToNumber(serialStr + 16, idw2, err)) {
+        if (err) {
+            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        }
+        return false;
+    }
+
+    g_slots[slotIndex]->idw0 = idw0;
+    g_slots[slotIndex]->idw1 = idw1;
+    g_slots[slotIndex]->idw2 = idw2;
+    persist_conf::saveSerialNo(slotIndex);
+
+    return true;
+#endif
+}
+
 } // namespace eez

@@ -42,7 +42,7 @@
 #include <bb3/memory.h>
 
 
-#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/module/module.h>
 
 extern bool g_supervisorWatchdogEnabled;
 
@@ -264,12 +264,12 @@ scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// The DEBUg:DIB and DEBUg:LOG commands are not in the project, they are added
+// The DEBUg:MODule and DEBUg:LOG commands are not in the project, they are added
 // in scpi.cpp.
 
 // <slot>, <field name> parameters: the module in the slot and the index of
 // its custom field
-static bool getDibFieldParams(scpi_t *context, dib_generic::GenericModule *&genericModule, int &fieldIndex) {
+static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldIndex) {
     int32_t slot;
     if (!SCPI_ParamInt32(context, &slot, true)) {
         return false;
@@ -292,14 +292,13 @@ static bool getDibFieldParams(scpi_t *context, dib_generic::GenericModule *&gene
     memcpy(fieldName, name, nameLength);
     fieldName[nameLength] = 0;
 
-    Module *module = g_slots[slot - 1];
-    if (!module || module->moduleType < MODULE_TYPE_GENERIC) {
+    module = modules::getModule(slot - 1);
+    if (!module) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
-    genericModule = (dib_generic::GenericModule *)module;
 
-    fieldIndex = genericModule->findDibField(fieldName);
+    fieldIndex = module->findModuleField(fieldName);
     if (fieldIndex == -1) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;
@@ -308,12 +307,12 @@ static bool getDibFieldParams(scpi_t *context, dib_generic::GenericModule *&gene
     return true;
 }
 
-// DEBUg:DIB:FIELd <slot>, <field name>, <value>
+// DEBUg:MODule:FIELd <slot>, <field name>, <value>
 // Sets the custom field of the module in the slot, as the module flows do.
-scpi_result_t scpi_cmd_debugDibField(scpi_t *context) {
-    dib_generic::GenericModule *genericModule;
+scpi_result_t scpi_cmd_debugModuleField(scpi_t *context) {
+    Module *module;
     int fieldIndex;
-    if (!getDibFieldParams(context, genericModule, fieldIndex)) {
+    if (!getModuleFieldParams(context, module, fieldIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -322,33 +321,33 @@ scpi_result_t scpi_cmd_debugDibField(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    genericModule->setDibField(fieldIndex, Value((float)value, VALUE_TYPE_FLOAT));
+    module->setModuleField(fieldIndex, Value((float)value, VALUE_TYPE_FLOAT));
 
     return SCPI_RES_OK;
 }
 
-// DEBUg:DIB:FIELd? <slot>, <field name>
-scpi_result_t scpi_cmd_debugDibFieldQ(scpi_t *context) {
-    dib_generic::GenericModule *genericModule;
+// DEBUg:MODule:FIELd? <slot>, <field name>
+scpi_result_t scpi_cmd_debugModuleFieldQ(scpi_t *context) {
+    Module *module;
     int fieldIndex;
-    if (!getDibFieldParams(context, genericModule, fieldIndex)) {
+    if (!getModuleFieldParams(context, module, fieldIndex)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, genericModule->getDibField(fieldIndex).toFloat());
+    SCPI_ResultFloat(context, module->getModuleField(fieldIndex).toFloat());
 
     return SCPI_RES_OK;
 }
 
-// DEBUg:DIB:SAMPles? <slot>, <field name>[, <count>]
+// DEBUg:MODule:SAMPles? <slot>, <field name>[, <count>]
 // YT history of a sampled custom field of the module in the slot (see
-// dib-generic/dib-field-stream.h): the YT period in seconds, the YT position
+// module/module-field-stream.h): the YT period in seconds, the YT position
 // (number of values since the history was cleared) and the last count values
 // (default 10, at most 1024), the oldest first, NAN where there is no value.
-scpi_result_t scpi_cmd_debugDibSamplesQ(scpi_t *context) {
-    dib_generic::GenericModule *genericModule;
+scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
+    Module *module;
     int fieldIndex;
-    if (!getDibFieldParams(context, genericModule, fieldIndex)) {
+    if (!getModuleFieldParams(context, module, fieldIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -358,15 +357,15 @@ scpi_result_t scpi_cmd_debugDibSamplesQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
     }
-    if (count < 1 || count > (int32_t)dib_generic::FieldStream::YT_HISTORY_SIZE) {
+    if (count < 1 || count > (int32_t)modules::FieldStream::YT_HISTORY_SIZE) {
         SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }
 
-    float values[dib_generic::FieldStream::YT_HISTORY_SIZE];
+    float values[modules::FieldStream::YT_HISTORY_SIZE];
     uint32_t position;
     float period;
-    if (!genericModule->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, values, count, position, period)) {
+    if (!module->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, values, count, position, period)) {
         // not a sampled field
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;

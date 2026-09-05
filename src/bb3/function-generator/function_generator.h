@@ -124,7 +124,7 @@ int setParameters(const Resource &resource);
 // SOURce:FUNCtion of a U_AND_I resource
 int setCurrentType(const Resource &resource, ResourceType currentType);
 
-// Called in the thread of the module client (dib-module-client.h): the catalog
+// Called in the thread of the module client (module-client.h): the catalog
 // after the module connected, then the state, with the limits if withLimits.
 // betweenResources is called after each resource, reading all of them takes a
 // while.

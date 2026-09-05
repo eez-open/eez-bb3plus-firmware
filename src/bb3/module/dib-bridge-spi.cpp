@@ -587,7 +587,7 @@ static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int d
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
-DibBridge g_dibBridgeSPI = {
+ModuleBridge g_dibBridgeSPI = {
     FRAME_SIZE,
     false,
     dib_bridge_spi_is_firmware_installed,

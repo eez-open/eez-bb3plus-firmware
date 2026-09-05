@@ -30,14 +30,13 @@
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-channel.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-channel.h>
 
 namespace eez {
 namespace labels_and_colors {
 
-using dib_generic::DibChannel;
-using dib_generic::GenericModule;
+using modules::ModuleChannel;
 
 // the labels and colors, in the layout of the profile
 static SlotParameters g_slots_[NUM_SLOTS];
@@ -53,8 +52,8 @@ static bool isValidSlotIndex(int slotIndex) {
 }
 
 // the module channel, nullptr if there is no such channel
-static DibChannel *findChannel(ChannelAddress channelAddress) {
-    GenericModule *module = dib_generic::getGenericModule(channelAddress.slotIndex);
+static ModuleChannel *findChannel(ChannelAddress channelAddress) {
+    Module *module = modules::getModule(channelAddress.slotIndex);
     return module ? module->findChannel(channelAddress.subchannelIndex) : nullptr;
 }
 
@@ -116,18 +115,18 @@ static char *getChannelLabelStorage(ChannelAddress channelAddress) {
 // index of the pin label (the pins of the digital channels of the module in
 // order, pin 1 .. NUM_DIGITAL_PINS), -1 if the channel has no such pin
 static int getPinLabelIndex(ChannelAddress channelAddress, int pin) {
-    GenericModule *module = dib_generic::getGenericModule(channelAddress.slotIndex);
-    if (!module || pin < 1 || pin > dib_generic::NUM_DIGITAL_PINS) {
+    Module *module = modules::getModule(channelAddress.slotIndex);
+    if (!module || pin < 1 || pin > modules::NUM_DIGITAL_PINS) {
         return -1;
     }
     int pinChannelIndex = 0;
     for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
+        ModuleChannel *channel = module->channels[i];
         if (!channel->hasPins()) {
             continue;
         }
         if (channel->channelAddress.subchannelIndex == channelAddress.subchannelIndex) {
-            int index = pinChannelIndex * dib_generic::NUM_DIGITAL_PINS + pin - 1;
+            int index = pinChannelIndex * modules::NUM_DIGITAL_PINS + pin - 1;
             return index < MAX_PIN_LABELS ? index : -1;
         }
         pinChannelIndex++;
@@ -140,23 +139,23 @@ static char *getPinLabelStorage(ChannelAddress channelAddress, int pin) {
     return index != -1 ? g_slots_[channelAddress.slotIndex].pinLabels[index] : nullptr;
 }
 
-static const char *getTypeLabel(dib_generic::DibChannelType channelType) {
-    using namespace dib_generic;
+static const char *getTypeLabel(modules::ModuleChannelType channelType) {
+    using namespace modules;
     switch (channelType) {
-    case DIB_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
-    case DIB_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";
-    case DIB_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
-    case DIB_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
-    case DIB_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
-    case DIB_CHANNEL_TYPE_RELAY: return "REL";
-    case DIB_CHANNEL_TYPE_ROUTE: return "RT";
-    case DIB_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
+    case MODULE_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
+    case MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";
+    case MODULE_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
+    case MODULE_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
+    case MODULE_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
+    case MODULE_CHANNEL_TYPE_RELAY: return "REL";
+    case MODULE_CHANNEL_TYPE_ROUTE: return "RT";
+    case MODULE_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
     default: return "CH";
     }
 }
 
 void onModuleChannelsCreated(int slotIndex) {
-    GenericModule *module = dib_generic::getGenericModule(slotIndex);
+    Module *module = modules::getModule(slotIndex);
     if (!isValidSlotIndex(slotIndex) || !module) {
         return;
     }
@@ -166,7 +165,7 @@ void onModuleChannelsCreated(int slotIndex) {
 
     int pinChannelIndex = 0;
     for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
+        ModuleChannel *channel = module->channels[i];
         int subchannelIndex = channel->channelAddress.subchannelIndex;
 
         char channelLabel[POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
@@ -185,8 +184,8 @@ void onModuleChannelsCreated(int slotIndex) {
         }
 
         if (channel->hasPins()) {
-            for (int pin = 1; pin <= dib_generic::NUM_DIGITAL_PINS; pin++) {
-                int index = pinChannelIndex * dib_generic::NUM_DIGITAL_PINS + pin - 1;
+            for (int pin = 1; pin <= modules::NUM_DIGITAL_PINS; pin++) {
+                int index = pinChannelIndex * modules::NUM_DIGITAL_PINS + pin - 1;
                 if (index < MAX_PIN_LABELS) {
                     // e.g. "DIN1" for the pin 1 of DIN
                     snprintf(g_defaultPinLabels[slotIndex][index], sizeof(g_defaultPinLabels[slotIndex][index]), "%s%d", channelLabel, pin);

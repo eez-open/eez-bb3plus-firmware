@@ -33,6 +33,7 @@
 
 #include <eez/core/os.h>
 
+#include <bb3/module/module.h>
 #include <bb3/tasks.h>
 #include <eez/flow/flow.h>
 #include <bb3/scripting/scripting.h>

@@ -22,7 +22,7 @@
 
 #include <bb3/scpi/scpi.h>
 
-#include <bb3/dib-generic/dib-module-client.h>
+#include <bb3/module/module-client.h>
 
 namespace eez {
 
@@ -33,7 +33,7 @@ namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_statusQuestionableEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_QUES));
@@ -45,7 +45,7 @@ scpi_result_t scpi_cmd_statusQuestionableEventQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusQuestionableConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_COND));
@@ -70,7 +70,7 @@ scpi_result_t scpi_cmd_statusQuestionableEnableQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusOperationEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_OPER));
@@ -82,7 +82,7 @@ scpi_result_t scpi_cmd_statusOperationEventQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusOperationConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_COND));
@@ -107,7 +107,7 @@ scpi_result_t scpi_cmd_statusOperationEnableQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_INST_EVENT));
@@ -119,7 +119,7 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentEventQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_INST_COND));
@@ -144,7 +144,7 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentEnableQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_INST_EVENT));
@@ -156,7 +156,7 @@ scpi_result_t scpi_cmd_statusOperationInstrumentEventQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_INST_COND));
@@ -201,7 +201,7 @@ static int getSelectedpowerChannelIndexFromCommandNumberOrContext(scpi_t *contex
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
     if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
@@ -220,7 +220,7 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *contex
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
     if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
@@ -266,7 +266,7 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnableQ(scpi_t *conte
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
     if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
@@ -285,7 +285,7 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) 
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryConditionQ(scpi_t *context) {
-    dib_generic::syncStatus();
+    modules::syncStatus();
 
     int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
     if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {

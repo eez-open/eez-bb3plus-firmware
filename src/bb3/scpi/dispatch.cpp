@@ -16,10 +16,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// scpi_cmd_dispatch: callback of the commands defined by DIB modules. Finds
+// scpi_cmd_dispatch: callback of the commands defined by modules. Finds
 // the target of the command (from the addressing rule in the metadata) and
 // either calls the built-in handler or forwards the command to the module(s),
-// see BB3P_FIELD_TAG_SCPI_REQUEST in bb3p-dib-module.h.
+// see BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h.
 
 #include <ctype.h>
 #include <stdio.h>
@@ -28,11 +28,10 @@
 #include <string>
 #include <vector>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <eez/core/unit.h>
 
-#include <bb3/index.h>
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>
@@ -40,18 +39,18 @@
 #include <bb3/power_channels.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/params.h>
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-scpi-client.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
 
 namespace eez {
 namespace scpi {
 
-using dib_generic::DibScpiTransport;
-using dib_generic::ScpiCommandMetadata;
-using dib_generic::ScpiParamMetadata;
-using dib_generic::ScpiResponseItemMetadata;
+using modules::ModuleScpiTransport;
+using modules::ScpiCommandMetadata;
+using modules::ScpiParamMetadata;
+using modules::ScpiResponseItemMetadata;
 
 namespace {
 
@@ -214,7 +213,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
     int index = meta->addressing.index;
 
     switch (meta->addressing.kind) {
-    case BB3P_SCPI_ADDRESSING_CHANNEL_LIST_PARAM: {
+    case BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM: {
         scpi_parameter_t param;
         bool present;
         if (!readParameter(context, index, param, present)) {
@@ -227,7 +226,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             if (!selectedChannel) {
                 return RESOLVE_NO_TARGET;
             }
-            targets.push_back(Target{ selectedChannel->slotIndex, BB3P_SCPI_NO_CHANNEL, { selectedChannel->subchannelIndex }, true });
+            targets.push_back(Target{ selectedChannel->slotIndex, BB3_SCPI_NO_CHANNEL, { selectedChannel->subchannelIndex }, true });
             return RESOLVE_OK;
         }
 
@@ -244,14 +243,14 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
         for (int i = 0; i < channelList.numChannels; i++) {
             const ChannelAddress &channelAddress = channelList.channels[i];
             if (targets.empty() || targets.back().slotIndex != channelAddress.slotIndex) {
-                targets.push_back(Target{ channelAddress.slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
+                targets.push_back(Target{ channelAddress.slotIndex, BB3_SCPI_NO_CHANNEL, {}, false });
             }
             targets.back().channels.push_back(channelAddress.subchannelIndex);
         }
         return RESOLVE_OK;
     }
 
-    case BB3P_SCPI_ADDRESSING_POWER_CHANNEL_PARAM: {
+    case BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM: {
         scpi_parameter_t param;
         bool present;
         if (!readParameter(context, index, param, present)) {
@@ -286,7 +285,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
         return RESOLVE_OK;
     }
 
-    case BB3P_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX: {
+    case BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX: {
         int32_t numbers[MAX_SUFFIXES];
         int numSuffixes = getNumSuffixes(meta->pattern);
         SCPI_CommandNumbers(context, numbers, numSuffixes, 0);
@@ -312,7 +311,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
         return RESOLVE_OK;
     }
 
-    case BB3P_SCPI_ADDRESSING_SLOT_SUFFIX: {
+    case BB3_SCPI_ADDRESSING_SLOT_SUFFIX: {
         int32_t numbers[MAX_SUFFIXES];
         int numSuffixes = getNumSuffixes(meta->pattern);
         SCPI_CommandNumbers(context, numbers, numSuffixes, 0);
@@ -321,11 +320,11 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
             return RESOLVE_ERROR;
         }
-        targets.push_back(Target{ slotNumber - 1, BB3P_SCPI_NO_CHANNEL, {}, false });
+        targets.push_back(Target{ slotNumber - 1, BB3_SCPI_NO_CHANNEL, {}, false });
         return RESOLVE_OK;
     }
 
-    case BB3P_SCPI_ADDRESSING_SELECTED: {
+    case BB3_SCPI_ADDRESSING_SELECTED: {
         auto userContext = (scpi::scpi_user_context_t *)context->user_context;
         if (userContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
@@ -335,18 +334,18 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
         return RESOLVE_OK;
     }
 
-    case BB3P_SCPI_ADDRESSING_MODULE: {
+    case BB3_SCPI_ADDRESSING_MODULE: {
         // the only module that has this command or the module of the
         // selected channel
         if (entry.modules.size() == 1) {
-            targets.push_back(Target{ firstProvider.module->slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
+            targets.push_back(Target{ firstProvider.module->slotIndex, BB3_SCPI_NO_CHANNEL, {}, false });
             return RESOLVE_OK;
         }
         auto userContext = (scpi::scpi_user_context_t *)context->user_context;
         if (userContext->selectedChannels.numChannels == 0) {
             return RESOLVE_NO_TARGET;
         }
-        targets.push_back(Target{ userContext->selectedChannels.channels[0].slotIndex, BB3P_SCPI_NO_CHANNEL, {}, false });
+        targets.push_back(Target{ userContext->selectedChannels.channels[0].slotIndex, BB3_SCPI_NO_CHANNEL, {}, false });
         return RESOLVE_OK;
     }
     }
@@ -377,10 +376,10 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
     // (@...) channel list or, as in the built-in commands, CHn or ALL power
     // channel mnemonic
     if (
-        hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST) &&
+        hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) &&
         (
             param.type == SCPI_TOKEN_PROGRAM_EXPRESSION ||
-            (param.type == SCPI_TOKEN_PROGRAM_MNEMONIC && (isAddressingChannelList || !hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHOICE)))
+            (param.type == SCPI_TOKEN_PROGRAM_MNEMONIC && (isAddressingChannelList || !hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_CHOICE)))
         )
     ) {
         std::vector<uint8_t> channels;
@@ -407,7 +406,7 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
             SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST);
+        w.u8(BB3_SCPI_WIRE_TYPE_CHANNEL_LIST);
         w.u8((uint8_t)channels.size());
         w.bytes(channels.data(), channels.size());
         return true;
@@ -419,13 +418,13 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
 
     // only NUMBER has a unit
     bool hasSuffix = param.type == SCPI_TOKEN_DECIMAL_NUMERIC_PROGRAM_DATA_WITH_SUFFIX;
-    if (hasSuffix && !hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_NUMBER)) {
+    if (hasSuffix && !hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_NUMBER)) {
         SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
         return false;
     }
 
     if (
-        hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_NUMBER) &&
+        hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_NUMBER) &&
         (isNumber || (isMnemonic && paramMeta.specialMask && isSpecialNumberMnemonic(param)))
     ) {
         // read it again as number, with unit and special values
@@ -440,7 +439,7 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
                 SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NUMBER);
+            w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
             w.u8((uint8_t)number.content.tag);
             w.f64(0);
         } else {
@@ -448,41 +447,41 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
                 SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NUMBER);
-            w.u8(BB3P_SCPI_NUMBER_VALUE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
+            w.u8(BB3_SCPI_NUMBER_VALUE);
             w.f64(number.content.value);
         }
         return true;
     }
 
-    if (isNumber && hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_INT32)) {
+    if (isNumber && hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_INT32)) {
         int32_t value;
         if (!SCPI_ParamToInt32(context, &param, &value)) {
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_INT32);
+        w.u8(BB3_SCPI_WIRE_TYPE_INT32);
         w.i32(value);
         return true;
     }
 
-    if (hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_BOOL)) {
+    if (hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_BOOL)) {
         if (isNumber) {
             int32_t value;
             if (!SCPI_ParamToInt32(context, &param, &value)) {
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_BOOL);
+            w.u8(BB3_SCPI_WIRE_TYPE_BOOL);
             w.u8(value ? 1 : 0);
             return true;
         }
         if (isMnemonic && getBoolMnemonic(param, boolValue)) {
-            w.u8(BB3P_SCPI_WIRE_TYPE_BOOL);
+            w.u8(BB3_SCPI_WIRE_TYPE_BOOL);
             w.u8(boolValue ? 1 : 0);
             return true;
         }
     }
 
-    if (isMnemonic && hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_CHOICE)) {
+    if (isMnemonic && hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_CHOICE)) {
         const scpi_choice_def_t *choices = provider.module->getEnumChoices(paramMeta.enumIndex);
         if (!choices) {
             SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -492,14 +491,14 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
         if (!SCPI_ParamToChoice(context, &param, choices, &value)) {
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_CHOICE);
+        w.u8(BB3_SCPI_WIRE_TYPE_CHOICE);
         w.i32(value);
         return true;
     }
 
     if (
         (param.type == SCPI_TOKEN_DOUBLE_QUOTE_PROGRAM_DATA || param.type == SCPI_TOKEN_SINGLE_QUOTE_PROGRAM_DATA) &&
-        hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_STRING)
+        hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_STRING)
     ) {
         before.restore(context);
         const char *text;
@@ -511,31 +510,31 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
             SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_STRING);
+        w.u8(BB3_SCPI_WIRE_TYPE_STRING);
         w.u16((uint16_t)length);
         w.bytes(text, length);
         return true;
     }
 
-    if (param.type == SCPI_TOKEN_ARBITRARY_BLOCK_PROGRAM_DATA && hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_BLOCK)) {
+    if (param.type == SCPI_TOKEN_ARBITRARY_BLOCK_PROGRAM_DATA && hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_BLOCK)) {
         before.restore(context);
         const char *data;
         size_t length;
         if (!SCPI_ParamArbitraryBlock(context, &data, &length, TRUE)) {
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_BLOCK);
+        w.u8(BB3_SCPI_WIRE_TYPE_BLOCK);
         w.u32((uint32_t)length);
         w.bytes(data, length);
         return true;
     }
 
-    if (hasWireType(paramMeta, BB3P_SCPI_WIRE_TYPE_RAW)) {
+    if (hasWireType(paramMeta, BB3_SCPI_WIRE_TYPE_RAW)) {
         if (param.len > 0xFFFF) {
             SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             return false;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_RAW);
+        w.u8(BB3_SCPI_WIRE_TYPE_RAW);
         w.u16((uint16_t)param.len);
         w.bytes(param.ptr, param.len);
         return true;
@@ -560,8 +559,8 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     int numSuffixes = getNumSuffixes(meta->pattern);
     SCPI_CommandNumbers(context, numbers, numSuffixes, 1);
     bool isAddressingSuffix =
-        addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
-        addressingKind == BB3P_SCPI_ADDRESSING_SLOT_SUFFIX;
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
+        addressingKind == BB3_SCPI_ADDRESSING_SLOT_SUFFIX;
     w.u8((uint8_t)(isAddressingSuffix && addressingIndex < numSuffixes ? numSuffixes - 1 : numSuffixes));
     for (int i = 0; i < numSuffixes; i++) {
         if (!(isAddressingSuffix && i == addressingIndex)) {
@@ -574,41 +573,41 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 
     for (uint32_t i = 0; i < numParams; i++) {
         const ScpiParamMetadata &paramMeta = *meta->params[i];
-        bool isOptional = (paramMeta.flags & dib_generic::SCPI_PARAM_FLAG_OPTIONAL) != 0;
+        bool isOptional = (paramMeta.flags & modules::SCPI_PARAM_FLAG_OPTIONAL) != 0;
 
-        if (addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_PARAM && (int)i == addressingIndex) {
+        if (addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM && (int)i == addressingIndex) {
             // the channel is in local_channel
             scpi_parameter_t param;
             if (!SCPI_Parameter(context, &param, FALSE) && SCPI_ParamErrorOccurred(context)) {
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             continue;
         }
 
-        if (paramMeta.flags & dib_generic::SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
+        if (paramMeta.flags & modules::SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
             // the module gets only the result of the check
             if (!scpi::checkPassword(context, persist_conf::devConf.calibrationPassword)) {
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             continue;
         }
 
-        bool isAddressingChannelList = addressingKind == BB3P_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == addressingIndex;
+        bool isAddressingChannelList = addressingKind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == addressingIndex;
 
         if (isAddressingChannelList && target.channelsFromSelection) {
             // parameter not given, the module gets the selected channel
-            w.u8(BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST);
+            w.u8(BB3_SCPI_WIRE_TYPE_CHANNEL_LIST);
             w.u8((uint8_t)target.channels.size());
             w.bytes(target.channels.data(), target.channels.size());
             continue;
         }
 
-        if (paramMeta.flags & dib_generic::SCPI_PARAM_FLAG_LIST) {
+        if (paramMeta.flags & modules::SCPI_PARAM_FLAG_LIST) {
             // all the remaining parameters
             size_t listPos = request.size();
-            w.u8(BB3P_SCPI_WIRE_TYPE_LIST);
+            w.u8(BB3_SCPI_WIRE_TYPE_LIST);
             w.u16(0);
             uint16_t count = 0;
             for (;;) {
@@ -631,7 +630,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
                     return false;
                 }
                 request.resize(listPos);
-                w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+                w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             } else {
                 memcpy(request.data() + listPos + 1, &count, sizeof(count));
             }
@@ -647,7 +646,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
                 SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER);
                 return false;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
         }
     }
 
@@ -666,7 +665,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 // the power channel of the target (its errors are of CH1, see
 // power_channels::toChannelError), -1 if none
 int getTargetPowerChannelIndex(const Target &target) {
-    int subchannelIndex = target.localChannel != BB3P_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
+    int subchannelIndex = target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
     return subchannelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
 }
 
@@ -712,7 +711,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
 
         bool ok = true;
         switch (type) {
-        case BB3P_SCPI_WIRE_TYPE_INT32: {
+        case BB3_SCPI_WIRE_TYPE_INT32: {
             int32_t value = 0;
             ok = r.bytes(&value, sizeof(value));
             if (ok) {
@@ -720,7 +719,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_NUMBER: {
+        case BB3_SCPI_WIRE_TYPE_NUMBER: {
             uint8_t special = 0;
             double value = 0;
             ok = r.bytes(&special, sizeof(special)) && r.bytes(&value, sizeof(value));
@@ -734,7 +733,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_BOOL: {
+        case BB3_SCPI_WIRE_TYPE_BOOL: {
             uint8_t value = 0;
             ok = r.bytes(&value, sizeof(value));
             if (ok) {
@@ -742,7 +741,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_CHOICE: {
+        case BB3_SCPI_WIRE_TYPE_CHOICE: {
             int32_t value = 0;
             ok = r.bytes(&value, sizeof(value));
             if (ok) {
@@ -756,13 +755,13 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_STRING:
-        case BB3P_SCPI_WIRE_TYPE_RAW: {
+        case BB3_SCPI_WIRE_TYPE_STRING:
+        case BB3_SCPI_WIRE_TYPE_RAW: {
             uint16_t length = 0;
             const uint8_t *data = nullptr;
             ok = r.bytes(&length, sizeof(length)) && r.skip(length, data);
             if (ok) {
-                if (type == BB3P_SCPI_WIRE_TYPE_STRING) {
+                if (type == BB3_SCPI_WIRE_TYPE_STRING) {
                     std::string text((const char *)data, length);
                     SCPI_ResultText(context, text.c_str());
                 } else {
@@ -771,7 +770,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_BLOCK: {
+        case BB3_SCPI_WIRE_TYPE_BLOCK: {
             uint32_t length = 0;
             const uint8_t *data = nullptr;
             ok = r.bytes(&length, sizeof(length)) && r.skip(length, data);
@@ -816,10 +815,10 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
 
     // all the targets must be modules that define this command, or none
     std::vector<const ScpiModuleProvider *> providers;
-    std::vector<DibScpiTransport *> transports;
+    std::vector<ModuleScpiTransport *> transports;
     for (const auto &target : targets) {
         const ScpiModuleProvider *provider = entry->findModuleProvider(target.slotIndex);
-        DibScpiTransport *transport = provider ? dib_generic::getScpiTransport(target.slotIndex) : nullptr;
+        ModuleScpiTransport *transport = provider ? modules::getScpiTransport(target.slotIndex) : nullptr;
         if (provider && transport) {
             providers.push_back(provider);
             transports.push_back(transport);
@@ -850,23 +849,23 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     bool ok = true;
 
     // the command is applied by all the target modules at the same time, on
-    // the DIB SYNC sent after it
-    struct DibSyncGroup {
+    // the sync sent after it
+    struct SyncGroup {
         bool active;
         bool slots[NUM_SLOTS] = {};
-        explicit DibSyncGroup(bool active_) : active(active_) {
+        explicit SyncGroup(bool active_) : active(active_) {
             if (active) {
-                dib_generic::beginDibSyncGroup();
+                modules::beginSyncGroup();
             }
         }
-        ~DibSyncGroup() {
+        ~SyncGroup() {
             if (active) {
-                dib_generic::endDibSyncGroup(slots);
+                modules::endSyncGroup(slots);
             }
         }
-    } dibSyncGroup((providers[0]->meta->flags & dib_generic::SCPI_COMMAND_FLAG_APPLY_ON_DIB_SYNC) != 0);
+    } syncGroup((providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0);
     for (const auto &target : targets) {
-        dibSyncGroup.slots[target.slotIndex] = true;
+        syncGroup.slots[target.slotIndex] = true;
     }
 
     for (size_t i = 0; i < targets.size(); i++) {
@@ -880,30 +879,30 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         }
 
         std::vector<uint8_t> response;
-        uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_DIB) ? debug_log::getTimeUs() : 0;
+        uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_MODULE) ? debug_log::getTimeUs() : 0;
         auto result = transports[i]->transact(request, provider.meta->timeoutMs, response);
-        if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
-            debug_log::Record record(debug_log::LEVEL_DIB, "dib");
-            if (result != DibScpiTransport::RESULT_OK) {
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+            debug_log::Record record(debug_log::LEVEL_MODULE, "module");
+            if (result != ModuleScpiTransport::RESULT_OK) {
                 record.severity("error");
             }
             record.slot(targets[i].slotIndex);
             record.str("type", "scpi");
             record.str("cmd", entry->pattern);
             record.str("result",
-                result == DibScpiTransport::RESULT_OK ? "OK" :
-                result == DibScpiTransport::RESULT_TIMEOUT ? "timeout" :
-                result == DibScpiTransport::RESULT_TOO_LARGE ? "too large" :
+                result == ModuleScpiTransport::RESULT_OK ? "OK" :
+                result == ModuleScpiTransport::RESULT_TIMEOUT ? "timeout" :
+                result == ModuleScpiTransport::RESULT_TOO_LARGE ? "too large" :
                 "not available");
             record.num("requestLength", request.size());
             record.num("responseLength", response.size());
             record.num("durationUs", debug_log::getTimeUs() - startTimeUs);
             record.write();
         }
-        if (result != DibScpiTransport::RESULT_OK) {
-            if (result == DibScpiTransport::RESULT_TOO_LARGE) {
+        if (result != ModuleScpiTransport::RESULT_OK) {
+            if (result == ModuleScpiTransport::RESULT_TOO_LARGE) {
                 SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
-            } else if (result == DibScpiTransport::RESULT_TIMEOUT) {
+            } else if (result == ModuleScpiTransport::RESULT_TIMEOUT) {
                 printf("SCPI: no response from slot %d for %s\n", targets[i].slotIndex + 1, entry->pattern);
                 SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             } else {
@@ -917,8 +916,8 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         }
 
         // BB3+ refreshes what it keeps from the module
-        if (!(provider.meta->flags & dib_generic::SCPI_COMMAND_FLAG_QUERY)) {
-            dib_generic::onCommandForwarded(targets[i].slotIndex);
+        if (!(provider.meta->flags & modules::SCPI_COMMAND_FLAG_QUERY)) {
+            modules::onCommandForwarded(targets[i].slotIndex);
         }
     }
 

@@ -24,6 +24,7 @@
 #include <string.h>
 #include <stdio.h>
 
+#include <bb3/module/module.h>
 #include <bb3/system.h>
 #include <bb3/hmi.h>
 

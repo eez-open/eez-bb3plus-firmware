@@ -46,7 +46,7 @@ struct scpi_user_context_t {
 
     // name of the context in the debug log ("src" of the "scpi" records)
     const char *debugLogSource;
-    // slot of the DIB module whose flow executes the input, -1 if none
+    // slot of the module whose flow executes the input, -1 if none
     // ("slot" of the "scpi" records)
     int debugLogSlotIndex;
     // output and errors of the input executed with the debug log

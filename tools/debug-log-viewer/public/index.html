@@ -13,7 +13,7 @@
         <div class="brand">BB3+ Debug Log</div>
         <nav id="views" class="tabs">
             <button data-view="log" class="active">Log</button>
-            <button data-view="analysis">DIB analysis</button>
+            <button data-view="analysis">Module analysis</button>
         </nav>
         <span id="progress" hidden></span>
         <span class="spacer"></span>
@@ -37,7 +37,7 @@
                 <div class="filter-inputs">
                     <input id="search" type="search" placeholder="Search text" spellcheck="false">
                     <label class="check"><input type="checkbox" id="regex"> regular expression</label>
-                    <input id="field" type="search" placeholder="DIB field (name or tag)" list="field-names" spellcheck="false"
+                    <input id="field" type="search" placeholder="Module field (name or tag)" list="field-names" spellcheck="false"
                         title="Field records and frames with the field: part of the name or the tag number">
                     <datalist id="field-names"></datalist>
                     <label class="row-label">Level <select id="level"></select></label>
@@ -71,7 +71,7 @@
                 <button data-tab="frames" class="active">Frames</button>
                 <button data-tab="fields">Fields</button>
                 <button data-tab="streams">Sample streams</button>
-                <button data-tab="scpi">SCPI over DIB</button>
+                <button data-tab="scpi">Module SCPI</button>
             </nav>
             <div id="analysis-range" class="note"></div>
             <div id="analysis-content"></div>

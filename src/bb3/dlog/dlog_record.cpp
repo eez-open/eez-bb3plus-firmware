@@ -25,7 +25,6 @@
 
 #include <eez/core/alloc.h>
 
-#include <bb3/index.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <eez/core/sound.h>
 #include <bb3/system.h>
@@ -46,8 +45,8 @@
 
 #include <bb3/memory.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-scpi-client.h>
 
 //uint32_t g_debugVar1;
 //uint32_t g_debugVar2;
@@ -61,21 +60,21 @@ namespace dlog_record {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static dib_generic::FieldStream *findMeasurement(ChannelAddress channelAddress, uint8_t measurement) {
-    auto module = dib_generic::getGenericModule(channelAddress.slotIndex);
+static modules::FieldStream *findMeasurement(ChannelAddress channelAddress, uint8_t measurement) {
+    auto module = modules::getModule(channelAddress.slotIndex);
     return module ? module->fieldStreams.findMeasurement(channelAddress.subchannelIndex, measurement) : nullptr;
 }
 
 int getNumResources(ChannelAddress channelAddress) {
     if (power_channels::isPowerChannel(channelAddress)) {
         // U, I and P = U * I
-        bool sampled = findMeasurement(channelAddress, BB3P_MEASUREMENT_VOLTAGE) && findMeasurement(channelAddress, BB3P_MEASUREMENT_CURRENT);
+        bool sampled = findMeasurement(channelAddress, BB3_MEASUREMENT_VOLTAGE) && findMeasurement(channelAddress, BB3_MEASUREMENT_CURRENT);
         return sampled ? 3 : 0;
     }
-    if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
-        return dib_generic::NUM_DIGITAL_PINS;
+    if (findMeasurement(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
+        return modules::NUM_DIGITAL_PINS;
     }
-    return findMeasurement(channelAddress, BB3P_MEASUREMENT_ANALOG) ? 1 : 0;
+    return findMeasurement(channelAddress, BB3_MEASUREMENT_ANALOG) ? 1 : 0;
 }
 
 DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex) {
@@ -83,10 +82,10 @@ DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceInde
         static const DlogResourceType RESOURCE_TYPES[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
         return RESOURCE_TYPES[resourceIndex];
     }
-    if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
+    if (findMeasurement(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
         return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
     }
-    auto analogInput = findMeasurement(channelAddress, BB3P_MEASUREMENT_ANALOG);
+    auto analogInput = findMeasurement(channelAddress, BB3_MEASUREMENT_ANALOG);
     if (analogInput) {
         return analogInput->unit == UNIT_AMPER ? DLOG_RESOURCE_TYPE_I : DLOG_RESOURCE_TYPE_U;
     }
@@ -100,7 +99,7 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
     if (powerChannelIndex != -1) {
         static const char *RESOURCE_LABELS[] = { "U", "I", "P" };
         snprintf(g_label, sizeof(g_label), "%s %s", labels_and_colors::getChannelLabelOrDefault(channelAddress), RESOURCE_LABELS[resourceIndex]);
-    } else if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
+    } else if (findMeasurement(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
         snprintf(g_label, sizeof(g_label), "%s %d", labels_and_colors::getChannelLabelOrDefault(channelAddress), resourceIndex + 1);
     } else {
         snprintf(g_label, sizeof(g_label), "%s", labels_and_colors::getChannelLabelOrDefault(channelAddress));
@@ -111,10 +110,10 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
 // The Y axis range of a column: the limits of the power channel, the range the
 // analog input uses now (not from the high priority thread).
 static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range &range) {
-    using dib_generic::ScpiArg;
+    using modules::ScpiArg;
 
     ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
-    dib_generic::ScpiClient scpi(channelAddress);
+    modules::ScpiClient scpi(channelAddress);
 
     range.min = 0;
     range.max = 0;
@@ -358,14 +357,14 @@ static void updateTraceTime() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Data logging from the field sample streams of the DIB modules
+// Data logging from the field sample streams of the modules
 //
 // All the columns are read from the field sample streams: U and I of a power
 // channel (P is U * I), the analog inputs and the digital input pins (a bit
 // field). The module samples them at the dlog period (or faster, if the YT
-// history of the slot needs it), all the streams start at the same DIB SYNC
+// history of the slot needs it), all the streams start at the same sync
 // pulse and a row is written when all of them have the samples for it. The
-// modules sample on their own clocks, so with more than one module a DIB SYNC
+// modules sample on their own clocks, so with more than one module a sync
 // pulse every second tells where each stream is and the samples of the other
 // streams are mapped to the rows of the reference stream (the fastest one, see
 // chooseReferenceStream): a sample is dropped or repeated as the clocks drift
@@ -378,7 +377,7 @@ static const uint32_t STREAM_RING_SIZE = 1 << 17;
 // many rows ahead, then its samples of the rows are lost
 static const uint32_t STREAM_MAX_LAG = STREAM_RING_SIZE / 2;
 
-static const uint32_t STREAM_DIB_SYNC_INTERVAL_MS = 1000;
+static const uint32_t STREAM_SYNC_INTERVAL_MS = 1000;
 static const uint32_t STREAM_START_TIMEOUT_MS = 3000;
 // no row written for this long, the recording is finished
 static const uint32_t STREAM_STALL_TIMEOUT_MS = 3000;
@@ -393,7 +392,7 @@ static const double STREAM_MIN_RATIO_TIME = 0.5;
 static const int MAX_STREAMS = MAX_NUM_OF_Y_AXES;
 static const int NUM_SYNC_POINTS = 8;
 
-struct DlogStream : public dib_generic::FieldStreamSink {
+struct DlogStream : public modules::FieldStreamSink {
     uint8_t slotIndex;
     int fieldIndex;
     // bit field: a row gets the sample at its middle, never an average
@@ -408,16 +407,16 @@ struct DlogStream : public dib_generic::FieldStreamSink {
     // stream period as produced by the module, 0 until the first samples
     float period;
 
-    // the stream started at the DIB SYNC pulse startDibSyncSeq
+    // the stream started at the sync pulse startSyncSeq
     bool started;
-    uint32_t startDibSyncSeq;
+    uint32_t startSyncSeq;
     // no more samples (restarted by BB3+)
     bool lost;
 
-    // positions (samples since the start) at the DIB SYNC pulses, the newest
+    // positions (samples since the start) at the sync pulses, the newest
     // last
     struct SyncPoint {
-        uint32_t dibSyncSeq;
+        uint32_t syncSeq;
         double position;
     };
     SyncPoint syncPoints[NUM_SYNC_POINTS];
@@ -426,13 +425,13 @@ struct DlogStream : public dib_generic::FieldStreamSink {
     // the rows to the samples: position(row) = anchorPosition +
     // (row - anchorRow) * ratio, ratio is samples per row (from startRow and
     // startPosition, the row and the position at the pulse the stream started
-    // at), anchorDibSyncSeq is the pulse of the anchor
+    // at), anchorSyncSeq is the pulse of the anchor
     double startRow;
     double startPosition;
     double anchorRow;
     double anchorPosition;
     double ratio;
-    uint32_t anchorDibSyncSeq;
+    uint32_t anchorSyncSeq;
 
     void reset(uint8_t slotIndex_, int fieldIndex_) {
         slotIndex = slotIndex_;
@@ -442,7 +441,7 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         lostSamples = 0;
         period = 0;
         started = false;
-        startDibSyncSeq = 0;
+        startSyncSeq = 0;
         lost = false;
         numSyncPoints = 0;
         startRow = 0;
@@ -450,18 +449,18 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         anchorRow = 0;
         anchorPosition = 0;
         ratio = 1.0;
-        anchorDibSyncSeq = 0;
+        anchorSyncSeq = 0;
     }
 
     double position(double row) {
         return anchorPosition + (row - anchorRow) * ratio;
     }
 
-    bool findSyncPoint(uint32_t dibSyncSeq, double &syncPosition) {
+    bool findSyncPoint(uint32_t syncSeq, double &syncPosition) {
         uint32_t n = numSyncPoints < (uint32_t)NUM_SYNC_POINTS ? numSyncPoints : NUM_SYNC_POINTS;
         for (uint32_t i = 0; i < n; i++) {
             const SyncPoint &point = syncPoints[(numSyncPoints - 1 - i) % NUM_SYNC_POINTS];
-            if (point.dibSyncSeq == dibSyncSeq) {
+            if (point.syncSeq == syncSeq) {
                 syncPosition = point.position;
                 return true;
             }
@@ -501,14 +500,14 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         count += n;
     }
 
-    void onFieldSync(uint32_t dibSyncSeq, uint32_t seq, float fraction, bool started_) override {
+    void onFieldSync(uint32_t syncSeq, uint32_t seq, float fraction, bool started_) override {
         if (started_) {
             started = true;
-            startDibSyncSeq = dibSyncSeq;
-            anchorDibSyncSeq = dibSyncSeq;
+            startSyncSeq = syncSeq;
+            anchorSyncSeq = syncSeq;
         }
         SyncPoint &point = syncPoints[numSyncPoints % NUM_SYNC_POINTS];
-        point.dibSyncSeq = dibSyncSeq;
+        point.syncSeq = syncSeq;
         point.position = seq + (double)fraction;
         numSyncPoints++;
     }
@@ -599,12 +598,12 @@ static double g_rowPeriod;
 static uint32_t g_maxRows;
 
 static uint32_t g_streamStateTime;
-static uint32_t g_lastDibSyncTime;
+static uint32_t g_lastSyncTime;
 static uint32_t g_lastRowTime;
 static bool g_samplesLostReported;
 
-static dib_generic::FieldStreams &getFieldStreams(const DlogStream &stream) {
-    return dib_generic::getGenericModule(stream.slotIndex)->fieldStreams;
+static modules::FieldStreams &getFieldStreams(const DlogStream &stream) {
+    return modules::getModule(stream.slotIndex)->fieldStreams;
 }
 
 // Index in g_streams of the sampled field of the module in the slot, added
@@ -638,7 +637,7 @@ static int findStream(int slotIndex, int fieldIndex) {
     return g_numStreams++;
 }
 
-// the stream of the measurement (BB3P_MEASUREMENT_...) of the channel
+// the stream of the measurement (BB3_MEASUREMENT_...) of the channel
 static int findStream(const dlog_view::DlogItem &dlogItem, uint8_t measurement) {
     auto fieldStream = findMeasurement(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, measurement);
     return fieldStream ? findStream(dlogItem.slotIndex, fieldStream->fieldIndex) : -1;
@@ -703,22 +702,22 @@ static bool initStreams(dlog_view::Parameters &parameters) {
         if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})) {
             // the value of an analog input or the pins of a digital input
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-                g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_ANALOG);
+                g_columnStream[i] = findStream(dlogItem, BB3_MEASUREMENT_ANALOG);
             } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
-                g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_DIGITAL);
+                g_columnStream[i] = findStream(dlogItem, BB3_MEASUREMENT_DIGITAL);
                 if (g_columnStream[i] != -1) {
                     g_columnBit[i] = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
                     g_streams[g_columnStream[i]].bits = true;
                 }
             }
         } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
+            g_columnStream[i] = findStream(dlogItem, BB3_MEASUREMENT_VOLTAGE);
         } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
+            g_columnStream[i] = findStream(dlogItem, BB3_MEASUREMENT_CURRENT);
         } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
             // P = U * I
-            g_columnStream[i] = findStream(dlogItem, BB3P_MEASUREMENT_VOLTAGE);
-            g_columnStream2[i] = findStream(dlogItem, BB3P_MEASUREMENT_CURRENT);
+            g_columnStream[i] = findStream(dlogItem, BB3_MEASUREMENT_VOLTAGE);
+            g_columnStream2[i] = findStream(dlogItem, BB3_MEASUREMENT_CURRENT);
             if (g_columnStream2[i] == -1) {
                 return false;
             }
@@ -741,7 +740,7 @@ static void samplesLost() {
     }
 }
 
-// FIELD_STREAMs to the modules and the DIB SYNC that starts the streams.
+// FIELD_STREAMs to the modules and the sync that starts the streams.
 static void startStreams() {
     for (int i = 0; i < g_numStreams; i++) {
         DlogStream &stream = g_streams[i];
@@ -753,7 +752,7 @@ static void startStreams() {
 
     bool slots[NUM_SLOTS];
     memcpy(slots, g_streamSlots, sizeof(slots));
-    dib_generic::sendDibSync(slots);
+    modules::sendSync(slots);
 }
 
 static void stopStreams() {
@@ -793,8 +792,8 @@ static bool initRows() {
         // reference at it) and the position of the stream at it (the part of
         // its first sample before the pulse)
         double referencePosition;
-        if (!reference.findSyncPoint(stream.startDibSyncSeq, referencePosition)) {
-            if (stream.startDibSyncSeq != reference.startDibSyncSeq) {
+        if (!reference.findSyncPoint(stream.startSyncSeq, referencePosition)) {
+            if (stream.startSyncSeq != reference.startSyncSeq) {
                 stream.lost = true;
                 samplesLost();
                 continue;
@@ -802,7 +801,7 @@ static bool initRows() {
             referencePosition = 0;
         }
         stream.startRow = referencePosition / reference.ratio;
-        if (!stream.findSyncPoint(stream.startDibSyncSeq, stream.startPosition)) {
+        if (!stream.findSyncPoint(stream.startSyncSeq, stream.startPosition)) {
             stream.startPosition = 0;
         }
         stream.anchorRow = stream.startRow;
@@ -826,7 +825,7 @@ static bool initRows() {
     return true;
 }
 
-// The positions of the streams at the newest DIB SYNC pulse correct their
+// The positions of the streams at the newest sync pulse correct their
 // mapping to the rows.
 static void updateAlignment() {
     DlogStream &reference = g_streams[0];
@@ -837,12 +836,12 @@ static void updateAlignment() {
         }
 
         const DlogStream::SyncPoint &point = stream.syncPoints[(stream.numSyncPoints - 1) % NUM_SYNC_POINTS];
-        if (point.dibSyncSeq == stream.anchorDibSyncSeq) {
+        if (point.syncSeq == stream.anchorSyncSeq) {
             continue;
         }
 
         double referencePosition;
-        if (!reference.findSyncPoint(point.dibSyncSeq, referencePosition)) {
+        if (!reference.findSyncPoint(point.syncSeq, referencePosition)) {
             // not received yet
             continue;
         }
@@ -853,7 +852,7 @@ static void updateAlignment() {
         }
         stream.anchorRow = row;
         stream.anchorPosition = point.position;
-        stream.anchorDibSyncSeq = point.dibSyncSeq;
+        stream.anchorSyncSeq = point.syncSeq;
     }
 }
 
@@ -930,7 +929,7 @@ static void streamTick() {
     uint32_t now = millis();
 
     if (g_streamState == STREAM_STARTING) {
-        if (dib_generic::isDibSyncIdle()) {
+        if (modules::isSyncIdle()) {
             startStreams();
             g_streamState = STREAM_WAITING;
             g_streamStateTime = now;
@@ -941,7 +940,7 @@ static void streamTick() {
     if (g_streamState == STREAM_WAITING) {
         if (initRows()) {
             g_streamState = STREAM_RUNNING;
-            g_lastDibSyncTime = now;
+            g_lastSyncTime = now;
             g_lastRowTime = now;
         } else {
             if (now - g_streamStateTime >= STREAM_START_TIMEOUT_MS) {
@@ -954,9 +953,9 @@ static void streamTick() {
     }
 
     // with more modules each on its own clock
-    if (g_numStreamModules > 1 && now - g_lastDibSyncTime >= STREAM_DIB_SYNC_INTERVAL_MS) {
-        dib_generic::requestDibSync(g_streamSlots);
-        g_lastDibSyncTime = now;
+    if (g_numStreamModules > 1 && now - g_lastSyncTime >= STREAM_SYNC_INTERVAL_MS) {
+        modules::requestSync(g_streamSlots);
+        g_lastSyncTime = now;
     }
 
     for (int i = 0; i < g_numStreams; i++) {
@@ -980,7 +979,7 @@ static void streamTick() {
 float getMinPeriod() {
     float minPeriod = dlog_view::PERIOD_MIN;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto module = dib_generic::getGenericModule(slotIndex);
+        auto module = modules::getModule(slotIndex);
         float rate = module ? module->fieldStreams.getMaxSampleRate() : 0;
         if (rate > 0 && 1.0f / rate < minPeriod) {
             minPeriod = 1.0f / rate;

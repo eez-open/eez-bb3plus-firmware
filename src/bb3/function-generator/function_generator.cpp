@@ -26,16 +26,16 @@
 #include <string>
 #include <vector>
 
+#include <bb3/module/module.h>
 #include <bb3/function-generator/function_generator.h>
 
-#include <bb3/index.h>
 #include <bb3/scpi/scpi.h>
 
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
-using eez::dib_generic::ScpiArg;
-using eez::dib_generic::ScpiClient;
-using eez::dib_generic::ScpiResult;
+using eez::modules::ScpiArg;
+using eez::modules::ScpiClient;
+using eez::modules::ScpiResult;
 
 namespace eez {
 namespace function_generator {

@@ -53,7 +53,7 @@
 // optionally followed by:
 //
 //     sev    severity "info", "warning" or "error" (debug if not present)
-//     slot   slot number (1 - NUM_SLOTS) of the DIB module
+//     slot   slot number (1 - NUM_SLOTS) of the module
 //     msg    text message
 //
 // and the keys specific to the category (see the places that write them):
@@ -68,11 +68,11 @@
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
 //             "ethernet", "uart", "script" or "flow", "slot" if it is the
-//             flow of a DIB module), "cmd", "out" (output
+//             flow of a module), "cmd", "out" (output
 //             of the queries), "errors" (array of the SCPI error numbers),
 //             "durationUs"; "cmdLength" and "outLength" are added if "cmd"
 //             or "out" is truncated
-//     dib     DIB module, "type":
+//     module  module, "type":
 //               "boot"      module boot result
 //               "comm"      communication errors, resync, assets request
 //               "metadata"  assets metadata, a record per line of text
@@ -114,18 +114,18 @@ namespace debug_log {
 enum Level {
     LEVEL_OFF = 0,
     // basic debugging: firmware messages, MicroPython output, event queue
-    // events, DIB module boot and errors
+    // events, module boot and errors
     LEVEL_BASIC = 1,
     // every SCPI command and its result
     LEVEL_SCPI = 2,
-    // DIB module communication, without the frames: fields sent and
+    // Module communication, without the frames: fields sent and
     // received, SCPI commands forwarded to the modules, assets metadata as
     // text
-    LEVEL_DIB = 3,
-    // DIB module communication frames
-    LEVEL_DIB_FRAMES = 4,
+    LEVEL_MODULE = 3,
+    // Module communication frames
+    LEVEL_MODULE_FRAMES = 4,
 
-    LEVEL_MAX = LEVEL_DIB_FRAMES
+    LEVEL_MAX = LEVEL_MODULE_FRAMES
 };
 
 extern std::atomic<int> g_level;

@@ -31,7 +31,7 @@
 
 #include <bb3/gui/app_context.h>
 
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 #include <eez/fs/fs.h>
 
@@ -139,7 +139,7 @@ bool areListLengthsEquivalent(int i) {
 // The steps against the limits of the channel (VOLTage:LIMit?, CURRent:LIMit?
 // and POWer:LIMit? of the module), the module rounds the values.
 int checkLimits(int iChannel) {
-    dib_generic::ScpiClient scpi(power_channels::getChannelAddress(iChannel));
+    modules::ScpiClient scpi(power_channels::getChannelAddress(iChannel));
     float uLimit = 0, iLimit = 0, pLimit = 0;
     int err = scpi.queryNumber("VOLT:LIM?", uLimit);
     if (!err) {

@@ -50,13 +50,13 @@
             }
         },
         {
-            "label": "Build dib-module-custom1",
+            "label": "Build module-custom1",
             "type": "shell",
             "group": "build",
             "windows": {
                 "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1",
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -67,20 +67,20 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1"
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1"
                 },
                 "problemMatcher": "$gcc"
             },
             "osx": {
                 "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/dib-module-custom1"
+                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1"
                 },
                 "problemMatcher": "$gcc"
             }
         },
         {
-            "label": "Build dib-module-mio168plus",
+            "label": "Build module-mio168plus",
             "type": "shell",
             "group": "build",
             "windows": {
@@ -110,7 +110,7 @@
             }
         },
         {
-            "label": "Build dib-module-dcp405plus",
+            "label": "Build module-dcp405plus",
             "type": "shell",
             "group": "build",
             "windows": {
@@ -140,9 +140,9 @@
             }
         },
         {
-            "label": "Build DIB modules",
+            "label": "Build modules",
             "group": "build",
-            "dependsOn": ["Build dib-module-custom1", "Build dib-module-mio168plus", "Build dib-module-dcp405plus"],
+            "dependsOn": ["Build module-custom1", "Build module-mio168plus", "Build module-dcp405plus"],
             "dependsOrder": "sequence",
             "problemMatcher": []
         }

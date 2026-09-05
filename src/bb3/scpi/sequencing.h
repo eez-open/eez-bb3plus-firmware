@@ -36,11 +36,11 @@
 // - Built-in command handlers run in the low priority thread, as they always
 //   did: if the command is executed in another thread, the handler is handed
 //   to the low priority thread and the caller waits for it. Commands
-//   forwarded to the DIB modules run in the caller's thread.
+//   forwarded to the modules run in the caller's thread.
 // - Errors generated outside of the command execution (generateError) are
 //   queued and pushed to the context when it is next used.
 // - The high priority thread must never execute SCPI: it exchanges the frames with the
-//   DIB modules, so it can't wait for their response.
+//   modules, so it can't wait for their response.
 
 namespace eez {
 namespace scpi {

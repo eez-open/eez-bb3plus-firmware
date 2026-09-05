@@ -22,21 +22,21 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <bb3/assets.h>
 #include <bb3/tasks.h>
 
-#include "dib-comm.h"
-#include "dib-scpi.h"
+#include "module-comm.h"
+#include "module-scpi-transport.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 // field header: uint16_t tag followed by uint32_t length
 static const uint32_t FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
 
-DibScpiTransport::Result DibScpiTransport::transact(const std::vector<uint8_t> &request_, uint32_t timeoutMs, std::vector<uint8_t> &response_) {
+ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint8_t> &request_, uint32_t timeoutMs, std::vector<uint8_t> &response_) {
     if (request_.size() > maxMessageSize) {
         return RESULT_TOO_LARGE;
     }
@@ -72,7 +72,7 @@ DibScpiTransport::Result DibScpiTransport::transact(const std::vector<uint8_t> &
     return RESULT_OK;
 }
 
-void DibScpiTransport::queueChunk(DibComm &comm) {
+void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
     std::vector<uint8_t> chunk;
 
     {
@@ -84,20 +84,20 @@ void DibScpiTransport::queueChunk(DibComm &comm) {
 
         uint32_t total = (uint32_t)request.size();
 
-        uint32_t maxData = comm.bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3P_SCPI_CHUNK_HEADER_SIZE;
+        uint32_t maxData = comm.bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
         uint32_t dataLength = total - requestSent;
         if (dataLength > maxData) {
             dataLength = maxData;
         }
 
-        chunk.resize(BB3P_SCPI_CHUNK_HEADER_SIZE + dataLength);
+        chunk.resize(BB3_SCPI_CHUNK_HEADER_SIZE + dataLength);
 
         uint8_t flags = 0;
         if (requestSent == 0) {
-            flags |= BB3P_SCPI_CHUNK_FIRST;
+            flags |= BB3_SCPI_CHUNK_FIRST;
         }
         if (requestSent + dataLength == total) {
-            flags |= BB3P_SCPI_CHUNK_LAST;
+            flags |= BB3_SCPI_CHUNK_LAST;
         }
 
         memcpy(chunk.data(), &requestId, sizeof(uint16_t));
@@ -105,17 +105,17 @@ void DibScpiTransport::queueChunk(DibComm &comm) {
         chunk[3] = 0;
         memcpy(chunk.data() + 4, &total, sizeof(uint32_t));
         memcpy(chunk.data() + 8, &requestSent, sizeof(uint32_t));
-        memcpy(chunk.data() + BB3P_SCPI_CHUNK_HEADER_SIZE, request.data() + requestSent, dataLength);
+        memcpy(chunk.data() + BB3_SCPI_CHUNK_HEADER_SIZE, request.data() + requestSent, dataLength);
 
         requestSent += dataLength;
     }
 
-    // outside of the lock, queueField can call DibComm::tick
-    comm.queueField(BB3P_FIELD_TAG_SCPI_REQUEST, nullptr, chunk.data(), (uint32_t)chunk.size());
+    // outside of the lock, queueField can call ModuleComm::tick
+    comm.queueField(BB3_FIELD_TAG_SCPI_REQUEST, nullptr, chunk.data(), (uint32_t)chunk.size());
 }
 
-void DibScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
-    if (length < BB3P_SCPI_CHUNK_HEADER_SIZE) {
+void ModuleScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
+    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
         return;
     }
 
@@ -128,8 +128,8 @@ void DibScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
     memcpy(&total, value + 4, sizeof(total));
     memcpy(&offset, value + 8, sizeof(offset));
 
-    const uint8_t *data = value + BB3P_SCPI_CHUNK_HEADER_SIZE;
-    uint32_t dataLength = length - BB3P_SCPI_CHUNK_HEADER_SIZE;
+    const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
+    uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
 
     std::lock_guard<std::mutex> lock(stateMutex);
 
@@ -138,7 +138,7 @@ void DibScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
         return;
     }
 
-    if (flags & BB3P_SCPI_CHUNK_FIRST) {
+    if (flags & BB3_SCPI_CHUNK_FIRST) {
         // response head (num_errors, errors, num_items) can be up to 19
         // bytes larger than the max. message size
         if (total > maxMessageSize + 64) {
@@ -160,18 +160,18 @@ void DibScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
     memcpy(response.data() + offset, data, dataLength);
     responseReceivedLength += dataLength;
 
-    if ((flags & BB3P_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+    if ((flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
         done = true;
         responseReceived.notify_all();
     }
 }
 
-void DibScpiTransport::cancel() {
+void ModuleScpiTransport::cancel() {
     std::lock_guard<std::mutex> lock(stateMutex);
     // the waiting transact will time out
     requestSent = (uint32_t)request.size();
     responseStarted = false;
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

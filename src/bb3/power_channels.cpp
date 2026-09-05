@@ -27,7 +27,7 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <bb3/tasks.h>
 #include <bb3/firmware.h>
@@ -38,10 +38,10 @@
 #include <bb3/power_channels.h>
 #include <bb3/scpi/regs.h>
 
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-channel.h>
-#include <bb3/dib-generic/dib-module-client.h>
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-channel.h>
+#include <bb3/module/module-client.h>
+#include <bb3/module/module-scpi-client.h>
 
 namespace eez {
 
@@ -51,10 +51,10 @@ int g_errorPowerChannelIndex;
 
 namespace power_channels {
 
-using namespace dib_generic;
+using namespace modules;
 
 // the registry (CHn)
-static DibChannel *g_powerChannels[CH_MAX];
+static ModuleChannel *g_powerChannels[CH_MAX];
 
 // Temperature: a power channel above FAN_MAX_TEMP for more than
 // FAN_MAX_TEMP_DELAY while the power is up (checkTemperature, the module
@@ -83,7 +83,7 @@ static const char *const EXIT_CONDITION_MNEMONICS[] = { "OFF", "FIRS", "LAST", "
 static void checkTemperature(int slotIndex);
 static void feedLists(int slotIndex);
 
-static DibChannel *get(int powerChannelIndex) {
+static ModuleChannel *get(int powerChannelIndex) {
     if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
         return nullptr;
     }
@@ -93,8 +93,8 @@ static DibChannel *get(int powerChannelIndex) {
 ////////////////////////////////////////////////////////////////////////////////
 // Hooks
 
-bool onChannelCreated(DibChannel *channel) {
-    if (channel->channelType != DIB_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
+bool onChannelCreated(ModuleChannel *channel) {
+    if (channel->channelType != MODULE_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
         return false;
     }
 
@@ -107,7 +107,7 @@ bool onChannelCreated(DibChannel *channel) {
     // the first power channel of the module: the jobs in the module thread
     int slotIndex = channel->channelAddress.slotIndex;
     if (getFirstPowerChannelIndex(slotIndex) == powerChannelIndex) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (module) {
             module->client.addPeriodicJob(TEMPERATURE_POLL_PERIOD_MS, [slotIndex] { checkTemperature(slotIndex); });
             module->client.addPeriodicJob(list::ListFeeder::POLL_PERIOD_MS, [slotIndex] { feedLists(slotIndex); });
@@ -139,7 +139,7 @@ static void applyRegisterBits(int powerChannelIndex, uint16_t condition, uint16_
     }
 }
 
-void onChannelStatus(DibChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent) {
+void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent) {
     int powerChannelIndex = getPowerChannelIndex(channel->channelAddress);
     if (powerChannelIndex == -1) {
         return;
@@ -150,11 +150,11 @@ void onChannelStatus(DibChannel *channel, uint16_t quesCondition, uint16_t quesE
 
     // the module already handled them, BB3+ applies its own settings
     // (shutdown or all outputs off when tripped)
-    if (quesEvent & (BB3P_QUES_OVP | BB3P_QUES_OCP | BB3P_QUES_OPP)) {
+    if (quesEvent & (BB3_QUES_OVP | BB3_QUES_OCP | BB3_QUES_OPP)) {
         onProtectionTripped();
     }
 
-    if ((quesEvent & BB3P_QUES_FAULT) && g_powerIsUp) {
+    if ((quesEvent & BB3_QUES_FAULT) && g_powerIsUp) {
         generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
         powerDownOnlyPowerChannels();
     }
@@ -163,7 +163,7 @@ void onChannelStatus(DibChannel *channel, uint16_t quesCondition, uint16_t quesE
 // The module measures the temperature of the channel (MEASure:TEMPerature?,
 // NAN if it can't).
 static void checkTemperature(int slotIndex) {
-    GenericModule *module = getGenericModule(slotIndex);
+    Module *module = getModule(slotIndex);
     if (!module) {
         return;
     }
@@ -171,7 +171,7 @@ static void checkTemperature(int slotIndex) {
 
     uint32_t now = millis();
     for (int i = 0; i < CH_NUM; i++) {
-        DibChannel *channel = g_powerChannels[i];
+        ModuleChannel *channel = g_powerChannels[i];
         if (channel->channelAddress.slotIndex != slotIndex) {
             continue;
         }
@@ -215,7 +215,7 @@ void tick() {
 
 int startLists(int slotIndex) {
     for (int i = 0; i < CH_NUM; i++) {
-        DibChannel *channel = g_powerChannels[i];
+        ModuleChannel *channel = g_powerChannels[i];
         if (channel->channelAddress.slotIndex != slotIndex) {
             continue;
         }
@@ -251,7 +251,7 @@ int startLists(int slotIndex) {
 // the feeding needs the module thread without pauses (ModuleClient::timeCritical)
 static void setFeedLists(int slotIndex, bool feed) {
     g_feedLists[slotIndex] = feed;
-    GenericModule *module = getGenericModule(slotIndex);
+    Module *module = getModule(slotIndex);
     if (module) {
         module->client.timeCritical = feed;
     }
@@ -372,7 +372,7 @@ bool isOk(int powerChannelIndex) {
     if (!powerChannel) {
         return false;
     }
-    GenericModule *module = getGenericModule(powerChannel->channelAddress.slotIndex);
+    Module *module = getModule(powerChannel->channelAddress.slotIndex);
     return module && module->enabled && module->assets && !module->comm.slotInError &&
         module->getTestResult() == TEST_OK && module->client.isConnected() && powerChannel->statusReceived;
 }
@@ -395,7 +395,7 @@ int outputEnable(int powerChannelIndex, bool enable) {
 
     ChannelAddress channelAddress = powerChannel->channelAddress;
     if (isHighPriorityThread()) {
-        GenericModule *module = getGenericModule(channelAddress.slotIndex);
+        Module *module = getModule(channelAddress.slotIndex);
         if (module) {
             module->client.post([channelAddress, enable] {
                 ScpiClient(channelAddress).command("OUTP", { enable });

@@ -20,24 +20,24 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <bb3/power_channels.h>
 
-#include "dib-generic.h"
-#include "dib-scpi-client.h"
-#include "dib-trigger.h"
+#include "module.h"
+#include "module-scpi-client.h"
+#include "module-trigger.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-static const uint32_t DIB_SYNC_TIMEOUT_MS = 200;
+static const uint32_t SYNC_TIMEOUT_MS = 200;
 
 int initiateModules(bool &armed) {
     armed = false;
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (!module || !module->client.isConnected()) {
             continue;
         }
@@ -62,7 +62,7 @@ int initiateModules(bool &armed) {
         }
 
         int state;
-        if (!scpi.queryInt("TRIG:STAT?", state) && state == BB3P_TRIGGER_STATE_INITIATED) {
+        if (!scpi.queryInt("TRIG:STAT?", state) && state == BB3_TRIGGER_STATE_INITIATED) {
             client.triggerState = (uint8_t)state;
             client.triggerArmed = true;
             armed = true;
@@ -73,13 +73,13 @@ int initiateModules(bool &armed) {
 }
 
 void triggerModules() {
-    // one DIB SYNC for all of them, they start at its pulse (*TRG is "apply
-    // on DIB SYNC", the group joins them)
-    beginDibSyncGroup();
+    // one sync for all of them, they start at its pulse (*TRG is "apply
+    // on sync", the group joins them)
+    beginSyncGroup();
     bool slots[NUM_SLOTS] = {};
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (!module || !module->client.triggerArmed) {
             continue;
         }
@@ -95,15 +95,15 @@ void triggerModules() {
         client.pollTrigger = true;
     }
 
-    endDibSyncGroup(slots);
+    endSyncGroup(slots);
 
     // the outputs started when this returns
-    waitDibSync(slots, DIB_SYNC_TIMEOUT_MS);
+    waitSync(slots, SYNC_TIMEOUT_MS);
 }
 
 void abortModules() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
+        Module *module = getModule(slotIndex);
         if (!module) {
             continue;
         }
@@ -122,13 +122,13 @@ void abortModules() {
 
 bool areModulesFinished() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        GenericModule *module = getGenericModule(slotIndex);
-        if (module && module->client.pollTrigger && module->client.triggerState != BB3P_TRIGGER_STATE_FINISHED) {
+        Module *module = getModule(slotIndex);
+        if (module && module->client.pollTrigger && module->client.triggerState != BB3_TRIGGER_STATE_FINISHED) {
             return false;
         }
     }
     return true;
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

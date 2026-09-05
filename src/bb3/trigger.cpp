@@ -26,8 +26,8 @@
 #include <bb3/io_pins.h>
 #include <bb3/list/list_program.h>
 #include <bb3/function-generator/function_generator.h>
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-trigger.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-trigger.h>
 
 #include <bb3/trigger.h>
 #include <bb3/scpi/regs.h>
@@ -41,8 +41,8 @@ namespace trigger {
 // The trigger subsystem (INITiate, TRIGger, ABORt, the delay and the
 // sources). The modules execute their outputs in a non-fixed trigger mode
 // (ramps, lists, waveforms), driven with their SCPI commands (see
-// dib-generic/dib-trigger.h): INITiate arms them, the trigger starts them
-// together at one DIB SYNC pulse, then BB3+ polls them until they finish (the
+// module/module-trigger.h): INITiate arms them, the trigger starts them
+// together at one sync pulse, then BB3+ polls them until they finish (the
 // function generator runs until ABORt).
 
 Source g_triggerSource;
@@ -55,9 +55,9 @@ static std::atomic<State> g_state{STATE_IDLE};
 static uint32_t g_triggeredTime;
 
 // the modules were started by the trigger and didn't finish yet
-static bool g_dibModulesActive;
+static bool g_modulesActive;
 // *TRG is being sent to the modules (the job), they are not polled yet
-static std::atomic<bool> g_dibModulesStarting{false};
+static std::atomic<bool> g_modulesStarting{false};
 
 void setState(State newState) {
     // the modules set the OPER INSTrument "waiting for trigger" bits of their
@@ -205,16 +205,16 @@ static int checkLists() {
 int startImmediately() {
     // the modules start together, the job sends *TRG (before the state, so
     // tick() doesn't take them as finished)
-    g_dibModulesStarting = true;
+    g_modulesStarting = true;
 
-    g_dibModulesActive = true;
+    g_modulesActive = true;
     setState(STATE_EXECUTING);
 
     io_pins::onTrigger();
 
-    dib_generic::runJob([] {
-        dib_generic::triggerModules();
-        g_dibModulesStarting = false;
+    modules::runJob([] {
+        modules::triggerModules();
+        g_modulesStarting = false;
     });
 
     if (!isHighPriorityThread()) {
@@ -234,7 +234,7 @@ int initiate() {
     if (isHighPriorityThread()) {
         // e.g. the continuous initiation, the modules are initiated by the
         // job
-        dib_generic::postJob([] {
+        modules::postJob([] {
             int err = initiate();
             if (err) {
                 scpi::generateError(err);
@@ -249,7 +249,7 @@ int initiate() {
     }
 
     bool armed;
-    err = dib_generic::initiateModules(armed);
+    err = modules::initiateModules(armed);
     if (err) {
         return err;
     }
@@ -297,11 +297,11 @@ bool isTriggered() {
 }
 
 bool isActive() {
-    return g_dibModulesActive;
+    return g_modulesActive;
 }
 
 void abort() {
-    dib_generic::runJob(dib_generic::abortModules);
+    modules::runJob(modules::abortModules);
 
     if (!isHighPriorityThread()) {
         sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT, 0, 0);
@@ -312,7 +312,7 @@ void abort() {
 
 void abortInHighPriorityThread() {
     function_generator::abort();
-    g_dibModulesActive = false;
+    g_modulesActive = false;
 
     setState(STATE_IDLE);
 }
@@ -322,8 +322,8 @@ void tick() {
         check(millis());
     }
 
-    if (g_state == STATE_EXECUTING && g_dibModulesActive && !g_dibModulesStarting && dib_generic::areModulesFinished()) {
-        g_dibModulesActive = false;
+    if (g_state == STATE_EXECUTING && g_modulesActive && !g_modulesStarting && modules::areModulesFinished()) {
+        g_modulesActive = false;
 
         // the list stop STANDBY of the power channels is done by BB3+
         if (power_channels::isListExitStandby()) {

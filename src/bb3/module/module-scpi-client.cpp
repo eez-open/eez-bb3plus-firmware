@@ -28,21 +28,21 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 #include <bb3/power_channels.h>
 
-#include "dib-generic.h"
-#include "dib-comm.h"
-#include "dib-scpi-client.h"
+#include "module.h"
+#include "module-comm.h"
+#include "module-scpi-client.h"
 
 // libscpi, utils_private.h
 extern "C" scpi_bool_t matchCommand(const char *pattern, const char *cmd, size_t len, int32_t *numbers, size_t numbers_len, int32_t default_value);
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 static const int MAX_SUFFIXES = 8;
 
@@ -57,7 +57,7 @@ bool ScpiResult::getNumber(size_t index, float &value) const {
         return false;
     }
     const Item &item = items[index];
-    if (item.type != BB3P_SCPI_WIRE_TYPE_NUMBER && item.type != BB3P_SCPI_WIRE_TYPE_INT32) {
+    if (item.type != BB3_SCPI_WIRE_TYPE_NUMBER && item.type != BB3_SCPI_WIRE_TYPE_INT32) {
         return false;
     }
     value = (float)item.number;
@@ -70,10 +70,10 @@ bool ScpiResult::getInt(size_t index, int &value) const {
     }
     const Item &item = items[index];
     if (
-        item.type != BB3P_SCPI_WIRE_TYPE_INT32 &&
-        item.type != BB3P_SCPI_WIRE_TYPE_NUMBER &&
-        item.type != BB3P_SCPI_WIRE_TYPE_BOOL &&
-        item.type != BB3P_SCPI_WIRE_TYPE_CHOICE
+        item.type != BB3_SCPI_WIRE_TYPE_INT32 &&
+        item.type != BB3_SCPI_WIRE_TYPE_NUMBER &&
+        item.type != BB3_SCPI_WIRE_TYPE_BOOL &&
+        item.type != BB3_SCPI_WIRE_TYPE_CHOICE
     ) {
         return false;
     }
@@ -91,7 +91,7 @@ bool ScpiResult::getBool(size_t index, bool &value) const {
 }
 
 bool ScpiResult::getChoice(size_t index, const char *const *mnemonics, int count, int &value) const {
-    if (index >= items.size() || items[index].type != BB3P_SCPI_WIRE_TYPE_CHOICE) {
+    if (index >= items.size() || items[index].type != BB3_SCPI_WIRE_TYPE_CHOICE) {
         return false;
     }
     const std::string &name = items[index].text;
@@ -109,7 +109,7 @@ bool ScpiResult::getText(size_t index, std::string &text) const {
         return false;
     }
     const Item &item = items[index];
-    if (item.type != BB3P_SCPI_WIRE_TYPE_STRING && item.type != BB3P_SCPI_WIRE_TYPE_RAW && item.type != BB3P_SCPI_WIRE_TYPE_BLOCK) {
+    if (item.type != BB3_SCPI_WIRE_TYPE_STRING && item.type != BB3_SCPI_WIRE_TYPE_RAW && item.type != BB3_SCPI_WIRE_TYPE_BLOCK) {
         return false;
     }
     text = item.text;
@@ -160,19 +160,8 @@ CommandIds g_commandIds[NUM_SLOTS];
 
 std::atomic<uint32_t> g_forwardedCommandCount[NUM_SLOTS];
 
-GenericModule *getModule(int slotIndex) {
-    if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
-        return nullptr;
-    }
-    Module *module = g_slots[slotIndex];
-    if (!module || module->moduleType < MODULE_TYPE_GENERIC) {
-        return nullptr;
-    }
-    return (GenericModule *)module;
-}
-
 const Metadata *getMetadata(int slotIndex) {
-    GenericModule *module = getModule(slotIndex);
+    Module *module = getModule(slotIndex);
     return module && module->assets ? (const Metadata *)(const void *)module->assets->metadata : nullptr;
 }
 
@@ -253,18 +242,18 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
 
     switch (arg.kind) {
     case ScpiArg::KIND_NUMBER:
-        if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_NUMBER)) {
-            w.u8(BB3P_SCPI_WIRE_TYPE_NUMBER);
-            w.u8(BB3P_SCPI_NUMBER_VALUE);
+        if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_NUMBER)) {
+            w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
+            w.u8(BB3_SCPI_NUMBER_VALUE);
             w.f64(arg.number);
-        } else if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_INT32)) {
-            w.u8(BB3P_SCPI_WIRE_TYPE_INT32);
+        } else if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_INT32)) {
+            w.u8(BB3_SCPI_WIRE_TYPE_INT32);
             w.i32((int32_t)lround(arg.number));
-        } else if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_BOOL)) {
-            w.u8(BB3P_SCPI_WIRE_TYPE_BOOL);
+        } else if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_BOOL)) {
+            w.u8(BB3_SCPI_WIRE_TYPE_BOOL);
             w.u8(arg.number != 0 ? 1 : 0);
-        } else if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_CHOICE)) {
-            w.u8(BB3P_SCPI_WIRE_TYPE_CHOICE);
+        } else if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_CHOICE)) {
+            w.u8(BB3_SCPI_WIRE_TYPE_CHOICE);
             w.i32((int32_t)lround(arg.number));
         } else {
             return SCPI_ERROR_DATA_TYPE_ERROR;
@@ -272,34 +261,34 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
         return 0;
 
     case ScpiArg::KIND_SPECIAL:
-        if (!hasWireType(mask, BB3P_SCPI_WIRE_TYPE_NUMBER) || !(paramMeta.specialMask & (1 << arg.special))) {
+        if (!hasWireType(mask, BB3_SCPI_WIRE_TYPE_NUMBER) || !(paramMeta.specialMask & (1 << arg.special))) {
             return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_NUMBER);
+        w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
         w.u8(arg.special);
         w.f64(0);
         return 0;
 
     case ScpiArg::KIND_TEXT:
-        if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_CHOICE) && paramMeta.enumIndex < metadata->scpiEnums.count) {
+        if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_CHOICE) && paramMeta.enumIndex < metadata->scpiEnums.count) {
             const ScpiEnumMetadata *scpiEnum = metadata->scpiEnums[paramMeta.enumIndex];
             for (uint32_t i = 0; i < scpiEnum->members.count; i++) {
                 const ScpiEnumMemberMetadata *member = scpiEnum->members[i];
                 if (matchMnemonic((const char *)member->name, (const char *)arg.data, arg.length)) {
-                    w.u8(BB3P_SCPI_WIRE_TYPE_CHOICE);
+                    w.u8(BB3_SCPI_WIRE_TYPE_CHOICE);
                     w.i32(member->value);
                     return 0;
                 }
             }
-            if (!hasWireType(mask, BB3P_SCPI_WIRE_TYPE_STRING)) {
+            if (!hasWireType(mask, BB3_SCPI_WIRE_TYPE_STRING)) {
                 return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
             }
         }
-        if (hasWireType(mask, BB3P_SCPI_WIRE_TYPE_STRING) || hasWireType(mask, BB3P_SCPI_WIRE_TYPE_RAW)) {
+        if (hasWireType(mask, BB3_SCPI_WIRE_TYPE_STRING) || hasWireType(mask, BB3_SCPI_WIRE_TYPE_RAW)) {
             if (arg.length > 0xFFFF) {
                 return SCPI_ERROR_TOO_MUCH_DATA;
             }
-            w.u8(hasWireType(mask, BB3P_SCPI_WIRE_TYPE_STRING) ? BB3P_SCPI_WIRE_TYPE_STRING : BB3P_SCPI_WIRE_TYPE_RAW);
+            w.u8(hasWireType(mask, BB3_SCPI_WIRE_TYPE_STRING) ? BB3_SCPI_WIRE_TYPE_STRING : BB3_SCPI_WIRE_TYPE_RAW);
             w.u16((uint16_t)arg.length);
             w.bytes(arg.data, arg.length);
             return 0;
@@ -307,10 +296,10 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
         return SCPI_ERROR_DATA_TYPE_ERROR;
 
     case ScpiArg::KIND_BLOCK:
-        if (!hasWireType(mask, BB3P_SCPI_WIRE_TYPE_BLOCK)) {
+        if (!hasWireType(mask, BB3_SCPI_WIRE_TYPE_BLOCK)) {
             return SCPI_ERROR_DATA_TYPE_ERROR;
         }
-        w.u8(BB3P_SCPI_WIRE_TYPE_BLOCK);
+        w.u8(BB3_SCPI_WIRE_TYPE_BLOCK);
         w.u32(arg.length);
         w.bytes(arg.data, arg.length);
         return 0;
@@ -319,7 +308,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
     return SCPI_ERROR_DATA_TYPE_ERROR;
 }
 
-// Request body (see BB3P_FIELD_TAG_SCPI_REQUEST): the channel goes where the
+// Request body (see BB3_FIELD_TAG_SCPI_REQUEST): the channel goes where the
 // addressing of the command expects it, the arguments are the other
 // parameters in order. Returns 0 or the SCPI error.
 int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channel, std::initializer_list<ScpiArg> args, std::vector<uint8_t> &request) {
@@ -328,15 +317,15 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
     int addressingIndex = meta->addressing.index;
 
     bool channelInLocalChannel =
-        addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_PARAM ||
-        addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
-        addressingKind == BB3P_SCPI_ADDRESSING_SELECTED ||
-        addressingKind == BB3P_SCPI_ADDRESSING_INTERNAL;
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM ||
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
+        addressingKind == BB3_SCPI_ADDRESSING_SELECTED ||
+        addressingKind == BB3_SCPI_ADDRESSING_INTERNAL;
 
     Writer w{ request };
 
     w.u16(commandId);
-    w.u8(channelInLocalChannel && channel >= 0 ? (uint8_t)channel : BB3P_SCPI_NO_CHANNEL);
+    w.u8(channelInLocalChannel && channel >= 0 ? (uint8_t)channel : BB3_SCPI_NO_CHANNEL);
 
     // header suffixes from the header text, except the one used for the
     // addressing
@@ -344,8 +333,8 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
     int numSuffixes = getNumSuffixes((const char *)meta->pattern);
     matchCommand((const char *)meta->pattern, header, strlen(header), numbers, MAX_SUFFIXES, 1);
     bool isAddressingSuffix =
-        addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
-        addressingKind == BB3P_SCPI_ADDRESSING_SLOT_SUFFIX;
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
+        addressingKind == BB3_SCPI_ADDRESSING_SLOT_SUFFIX;
     w.u8((uint8_t)(isAddressingSuffix && addressingIndex < numSuffixes ? numSuffixes - 1 : numSuffixes));
     for (int i = 0; i < numSuffixes; i++) {
         if (!(isAddressingSuffix && i == addressingIndex)) {
@@ -361,23 +350,23 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
     for (uint32_t i = 0; i < numParams; i++) {
         const ScpiParamMetadata &paramMeta = *meta->params[i];
 
-        if (addressingKind == BB3P_SCPI_ADDRESSING_POWER_CHANNEL_PARAM && (int)i == addressingIndex) {
+        if (addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM && (int)i == addressingIndex) {
             // the channel is in local_channel
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             continue;
         }
 
         if (paramMeta.flags & SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
             // checked by BB3+, BB3+ itself doesn't need it
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             continue;
         }
 
-        if (addressingKind == BB3P_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == addressingIndex) {
+        if (addressingKind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == addressingIndex) {
             if (channel < 0) {
                 return SCPI_ERROR_HARDWARE_MISSING;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_CHANNEL_LIST);
+            w.u8(BB3_SCPI_WIRE_TYPE_CHANNEL_LIST);
             w.u8(1);
             w.u8((uint8_t)channel);
             continue;
@@ -389,10 +378,10 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
                 if (!(paramMeta.flags & SCPI_PARAM_FLAG_OPTIONAL)) {
                     return SCPI_ERROR_MISSING_PARAMETER;
                 }
-                w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+                w.u8(BB3_SCPI_WIRE_TYPE_NONE);
                 continue;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_LIST);
+            w.u8(BB3_SCPI_WIRE_TYPE_LIST);
             w.u16((uint16_t)(args.end() - arg));
             for (; arg != args.end(); arg++) {
                 int err = encodeArg(metadata, paramMeta, *arg, w);
@@ -407,7 +396,7 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
             if (!(paramMeta.flags & SCPI_PARAM_FLAG_OPTIONAL)) {
                 return SCPI_ERROR_MISSING_PARAMETER;
             }
-            w.u8(BB3P_SCPI_WIRE_TYPE_NONE);
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
             continue;
         }
 
@@ -474,7 +463,7 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
 
     for (uint16_t i = 0; i < numItems; i++) {
         ScpiResult::Item item;
-        item.special = BB3P_SCPI_NUMBER_VALUE;
+        item.special = BB3_SCPI_NUMBER_VALUE;
         item.number = 0;
 
         if (!r.bytes(&item.type, sizeof(item.type))) {
@@ -483,12 +472,12 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
 
         bool ok = true;
         switch (item.type) {
-        case BB3P_SCPI_WIRE_TYPE_INT32:
-        case BB3P_SCPI_WIRE_TYPE_CHOICE: {
+        case BB3_SCPI_WIRE_TYPE_INT32:
+        case BB3_SCPI_WIRE_TYPE_CHOICE: {
             int32_t value = 0;
             ok = r.bytes(&value, sizeof(value));
             item.number = value;
-            if (ok && item.type == BB3P_SCPI_WIRE_TYPE_CHOICE) {
+            if (ok && item.type == BB3_SCPI_WIRE_TYPE_CHOICE) {
                 const char *name = getChoiceName(metadata, meta, i, value);
                 if (name) {
                     item.text = name;
@@ -496,17 +485,17 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_NUMBER:
+        case BB3_SCPI_WIRE_TYPE_NUMBER:
             ok = r.bytes(&item.special, sizeof(item.special)) && r.bytes(&item.number, sizeof(item.number));
             break;
-        case BB3P_SCPI_WIRE_TYPE_BOOL: {
+        case BB3_SCPI_WIRE_TYPE_BOOL: {
             uint8_t value = 0;
             ok = r.bytes(&value, sizeof(value));
             item.number = value ? 1 : 0;
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_STRING:
-        case BB3P_SCPI_WIRE_TYPE_RAW: {
+        case BB3_SCPI_WIRE_TYPE_STRING:
+        case BB3_SCPI_WIRE_TYPE_RAW: {
             uint16_t length = 0;
             ok = r.bytes(&length, sizeof(length)) && (size_t)(r.end - r.p) >= length;
             if (ok) {
@@ -515,7 +504,7 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
             }
             break;
         }
-        case BB3P_SCPI_WIRE_TYPE_BLOCK: {
+        case BB3_SCPI_WIRE_TYPE_BLOCK: {
             uint32_t length = 0;
             ok = r.bytes(&length, sizeof(length)) && (size_t)(r.end - r.p) >= length;
             if (ok) {
@@ -598,7 +587,7 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
         return SCPI_ERROR_HARDWARE_MISSING;
     }
 
-    DibScpiTransport *transport = getScpiTransport(slotIndex);
+    ModuleScpiTransport *transport = getScpiTransport(slotIndex);
     if (!transport) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
@@ -612,40 +601,40 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
         return err;
     }
 
-    // the target module applies the command on the DIB SYNC sent after it,
+    // the target module applies the command on the sync sent after it,
     // together with the other commands sent while a group is open
-    bool applyOnDibSync = (meta->flags & SCPI_COMMAND_FLAG_APPLY_ON_DIB_SYNC) != 0;
-    if (applyOnDibSync) {
-        beginDibSyncGroup();
+    bool applyOnSync = (meta->flags & SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0;
+    if (applyOnSync) {
+        beginSyncGroup();
     }
 
-    uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_DIB) ? debug_log::getTimeUs() : 0;
+    uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_MODULE) ? debug_log::getTimeUs() : 0;
 
     std::vector<uint8_t> response;
     auto transactResult = transport->transact(request, meta->timeoutMs, response);
 
-    if (applyOnDibSync) {
+    if (applyOnSync) {
         bool slots[NUM_SLOTS] = {};
         slots[slotIndex] = true;
-        endDibSyncGroup(slots);
+        endSyncGroup(slots);
     }
 
-    if (transactResult == DibScpiTransport::RESULT_OK) {
+    if (transactResult == ModuleScpiTransport::RESULT_OK) {
         err = decodeResponse(metadata, meta, response, result);
         if (err && channel >= 0) {
             err = power_channels::toChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
         }
-    } else if (transactResult == DibScpiTransport::RESULT_TOO_LARGE) {
+    } else if (transactResult == ModuleScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
-    } else if (transactResult == DibScpiTransport::RESULT_TIMEOUT) {
+    } else if (transactResult == ModuleScpiTransport::RESULT_TIMEOUT) {
         printf("ScpiClient: no response from slot %d for %s\n", slotIndex + 1, header);
         err = SCPI_ERROR_HARDWARE_ERROR;
     } else {
         err = SCPI_ERROR_HARDWARE_MISSING;
     }
 
-    if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
-        debug_log::Record record(debug_log::LEVEL_DIB, "dib");
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+        debug_log::Record record(debug_log::LEVEL_MODULE, "module");
         if (err) {
             record.severity("error");
         }
@@ -665,7 +654,7 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int queryAtBoot(DibComm &comm, const Metadata *metadata, const char *header, ScpiResult &result) {
+int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, ScpiResult &result) {
     int commandId = findCommand(metadata, header);
     if (commandId == -1) {
         return SCPI_ERROR_HARDWARE_MISSING;
@@ -696,5 +685,5 @@ uint32_t getForwardedCommandCount(int slotIndex) {
     return slotIndex >= 0 && slotIndex < NUM_SLOTS ? g_forwardedCommandCount[slotIndex].load() : 0;
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

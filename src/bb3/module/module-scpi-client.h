@@ -25,14 +25,14 @@
 #include <string>
 #include <vector>
 
-#include <bb3/index.h>
+#include "module.h"
 
-// BB3+ as a SCPI client of its DIB modules: the BB3+ code that controls a
+// BB3+ as a SCPI client of its modules: the BB3+ code that controls a
 // module (function generator, trigger, lists, status polling, ...) calls the
 // module SCPI commands, the same ones an external application uses.
 //
 // The commands don't go through the BB3+ SCPI parser: the request (see
-// BB3P_FIELD_TAG_SCPI_REQUEST in bb3p-dib-module.h) is built directly from the
+// BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h) is built directly from the
 // command definition in the module metadata and the response items are
 // returned as typed values. A command is given by its header, as in the SCPI
 // text (short or long form, with the suffix numbers it needs), e.g.
@@ -48,9 +48,9 @@
 // thread (it exchanges the frames with the modules).
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct DibComm;
+struct ModuleComm;
 struct Metadata;
 
 /// Argument of a module SCPI command. It is converted to the type of the
@@ -65,7 +65,7 @@ struct ScpiArg {
         KIND_BLOCK
     };
 
-    // special numbers, BB3P_SCPI_NUMBER_...
+    // special numbers, BB3_SCPI_NUMBER_...
     enum Special {
         MINIMUM = 1,
         MAXIMUM = 2,
@@ -98,8 +98,8 @@ struct ScpiArg {
 /// Response items of a module SCPI query.
 struct ScpiResult {
     struct Item {
-        uint8_t type; // BB3P_SCPI_WIRE_TYPE_...
-        uint8_t special; // NUMBER: BB3P_SCPI_NUMBER_...
+        uint8_t type; // BB3_SCPI_WIRE_TYPE_...
+        uint8_t special; // NUMBER: BB3_SCPI_NUMBER_...
         double number; // NUMBER, INT32, BOOL and CHOICE (enum member value)
         std::string text; // STRING, RAW, BLOCK and CHOICE (enum member name)
     };
@@ -155,14 +155,14 @@ private:
     int execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const;
 };
 
-/// A module query at boot (GenericModule::start), before the high priority
+/// A module query at boot (Module::start), before the high priority
 /// thread runs (later it exchanges the frames with the modules): the request
-/// goes with a blocking exchange (DibComm::transactScpiBlocking). The module
+/// goes with a blocking exchange (ModuleComm::transactScpiBlocking). The module
 /// metadata is given, the module assets are not set yet. A module command
 /// without parameters and channel, e.g. SYSTem:CHANnel:CATalog?. Returns 0 or
 /// the SCPI error, SCPI_ERROR_HARDWARE_MISSING if the module doesn't define
 /// the command.
-int queryAtBoot(DibComm &comm, const Metadata *metadata, const char *header, ScpiResult &result);
+int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, ScpiResult &result);
 
 /// A command forwarded to the module by the BB3+ SCPI parser (the user, a
 /// script, a module flow) changed something in the module: BB3+ refreshes what
@@ -174,5 +174,5 @@ void onCommandForwarded(int slotIndex);
 /// onCommandForwarded.
 uint32_t getForwardedCommandCount(int slotIndex);
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

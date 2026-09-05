@@ -1,4 +1,4 @@
-// Analysis of the DIB module communication: frame statistics, field values in
+// Analysis of the module communication: frame statistics, field values in
 // time, sample streams (FIELD_SAMPLES) and the SCPI commands forwarded to the
 // modules. From the frames (debug level 4) or, for the slots and directions
 // without frames, from the field records (level 3).
@@ -29,7 +29,7 @@ export async function analyze(model, tRange, onProgress) {
     // for the slots and directions without the frames.
     const withFrames = new Set();
     for (const r of records) {
-        if (r.cat === "dib" && r.type === "frame" && inRange(r)) {
+        if (r.cat === "module" && r.type === "frame" && inRange(r)) {
             withFrames.add(`${r.slot}|${r.dir}`);
         }
     }
@@ -53,7 +53,7 @@ export async function analyze(model, tRange, onProgress) {
                 level = getLogLevel(r) ?? level;
                 continue;
             }
-            if (r.cat !== "dib" || !inRange(r)) {
+            if (r.cat !== "module" || !inRange(r)) {
                 continue;
             }
             if (r.type === "frame") {
@@ -391,7 +391,7 @@ function makeTimeFormat(tMin) {
 export function renderModules(container, model, selected, ctx) {
     container.replaceChildren();
     if (!model.modules.length) {
-        container.append(el("div", { class: "empty" }, "No DIB module boot or metadata records (debug level 1 shows the module boot, level 3 the metadata)."));
+        container.append(el("div", { class: "empty" }, "No module boot or metadata records (debug level 1 shows the module boot, level 3 the metadata)."));
         return;
     }
     const meta = selected && model.modules.includes(selected) ? selected : model.modules[0];
@@ -445,7 +445,7 @@ export function renderModules(container, model, selected, ctx) {
         content.append(table([
             { title: "id", num: true, value: c => c.id },
             { title: "pattern", value: c => el("code", {}, c.pattern) },
-            { title: "flags", value: c => [c.flags & 1 ? "QUERY" : "", c.flags & 2 ? "APPLY_ON_DIB_SYNC" : ""].filter(s => s).join(" ") },
+            { title: "flags", value: c => [c.flags & 1 ? "QUERY" : "", c.flags & 2 ? "APPLY_ON_SYNC" : ""].filter(s => s).join(" ") },
             { title: "timeout", num: true, value: c => `${c.timeoutMs} ms` },
             { title: "addressing", value: c => `${c.addressing}${c.addressing === "BB3" || c.addressing === "SELECTED" || c.addressing === "MODULE" ? "" : ` ${c.addressingIndex}`}` },
             { title: "params", num: true, value: c => c.params.length },
@@ -475,7 +475,7 @@ export function renderFrames(container, analysis, ctx) {
     container.replaceChildren();
     const stats = [...analysis.frameStats.values()].sort((a, b) => a.slot - b.slot || a.dir.localeCompare(b.dir));
     if (!stats.length) {
-        container.append(el("div", { class: "empty" }, "No DIB frames (debug level 4 logs the frames)."));
+        container.append(el("div", { class: "empty" }, "No module frames (debug level 4 logs the frames)."));
         return;
     }
 
@@ -525,7 +525,7 @@ export function renderFields(container, analysis, ctx, state) {
     const allSeries = [...analysis.series.values()].sort((a, b) =>
         a.slot - b.slot || a.dir.localeCompare(b.dir) || a.tag - b.tag || (a.ch ?? -1) - (b.ch ?? -1));
     if (!allSeries.length) {
-        container.append(el("div", { class: "empty" }, "No DIB fields (debug level 3 logs the fields, level 4 the frames)."));
+        container.append(el("div", { class: "empty" }, "No module fields (debug level 3 logs the fields, level 4 the frames)."));
         return;
     }
 
@@ -721,7 +721,7 @@ function renderStreamDetail(container, analysis, ctx, state) {
     }
 }
 
-// SCPI over DIB
+// Module SCPI
 
 export function renderScpi(container, analysis, ctx) {
     container.replaceChildren();

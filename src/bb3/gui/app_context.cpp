@@ -24,6 +24,7 @@
 
 #include <eez/core/sound.h>
 
+#include <bb3/module/module.h>
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>

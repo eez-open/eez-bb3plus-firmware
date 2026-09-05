@@ -22,13 +22,13 @@
 
 #include <eez/core/alloc.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
-#include "dib-generic.h"
-#include "dib-field-stream.h"
+#include "module.h"
+#include "module-field-stream.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 // periods that should be equal can differ in the last float digits (e.g. the
 // period rounded by the module)
@@ -86,12 +86,12 @@ void FieldStream::addSample(float value, float ytPeriod) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void FieldStreams::init(GenericModule *module_, const Metadata *metadata) {
+void FieldStreams::init(Module *module_, const Metadata *metadata) {
     module = module_;
 
     numStreams = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        if (metadata->customFields[fieldIndex]->flags & DIB_FIELD_FLAG_SAMPLED) {
+        if (metadata->customFields[fieldIndex]->flags & MODULE_FIELD_FLAG_SAMPLED) {
             numStreams++;
         }
     }
@@ -104,15 +104,15 @@ void FieldStreams::init(GenericModule *module_, const Metadata *metadata) {
     // module buffers
     streams = (FieldStream *)alloc(numStreams * sizeof(FieldStream), 0x6f1d42b9);
     if (!streams) {
-        printf("Memory allocation failed in DIB module for field streams\n");
+        printf("Memory allocation failed in module for field streams\n");
         numStreams = 0;
         return;
     }
 
     unsigned i = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        const DibCustomFieldsMetadata *customField = metadata->customFields[fieldIndex];
-        if (customField->flags & DIB_FIELD_FLAG_SAMPLED) {
+        const ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
+        if (customField->flags & MODULE_FIELD_FLAG_SAMPLED) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
             stream.measurement = customField->measurement;
@@ -133,7 +133,7 @@ void FieldStreams::init(GenericModule *module_, const Metadata *metadata) {
     }
 
     const char *ytRateField = (const char *)metadata->ytRateField;
-    ytRateFieldIndex = ytRateField && *ytRateField ? module->findDibField(ytRateField) : -1;
+    ytRateFieldIndex = ytRateField && *ytRateField ? module->findModuleField(ytRateField) : -1;
     if (ytRateField && *ytRateField && ytRateFieldIndex == -1) {
         printf("YT rate field %s not found\n", ytRateField);
     }
@@ -152,7 +152,7 @@ void FieldStreams::queueFields() {
 
     float period = YT_PERIOD_MIN;
     if (ytRateFieldIndex != -1) {
-        period = module->getDibField(ytRateFieldIndex).toFloat();
+        period = module->getModuleField(ytRateFieldIndex).toFloat();
         // also NAN
         if (!(period >= YT_PERIOD_MIN)) {
             period = YT_PERIOD_MIN;
@@ -186,7 +186,7 @@ void FieldStreams::queueFields() {
         FieldStreamSink *lostSink;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            // e.g. after resync, the stream restarts without DIB SYNC
+            // e.g. after resync, the stream restarts without sync
             lostSink = stream.dlogSink;
             stream.dlogSink = nullptr;
             restart(stream, streamPeriod);
@@ -224,7 +224,7 @@ void FieldStreams::queueStreamField(const FieldStream &stream, uint8_t flags) {
     value[2] = stream.generation;
     value[3] = flags;
     memcpy(value + 4, &stream.requestedPeriod, sizeof(float));
-    module->comm.queueField(BB3P_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
+    module->comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
 }
 
 float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
@@ -256,7 +256,7 @@ float FieldStreams::startDlog(int fieldIndex, FieldStreamSink *sink, float perio
         stream->dlogGeneration = stream->generation;
     }
 
-    queueStreamField(*stream, BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC);
+    queueStreamField(*stream, BB3_FIELD_STREAM_FLAG_START_ON_SYNC);
 
     return streamPeriod;
 }
@@ -267,15 +267,15 @@ void FieldStreams::stopDlog(int fieldIndex) {
         std::lock_guard<std::mutex> lock(mutex);
         stream->dlogSink = nullptr;
         if (!stream->receiving) {
-            // it didn't start (no DIB SYNC), queueFields starts it again
+            // it didn't start (no sync), queueFields starts it again
             stream->requestedPeriod = 0;
         }
     }
 }
 
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
-    if (valueLength < BB3P_FIELD_SAMPLES_HEADER_SIZE) {
-        printf("Invalid DIB module field samples length: %u\n", (unsigned)valueLength);
+    if (valueLength < BB3_FIELD_SAMPLES_HEADER_SIZE) {
+        printf("Invalid module field samples length: %u\n", (unsigned)valueLength);
         return 0;
     }
 
@@ -290,18 +290,18 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     memcpy(&seq, value + 8, sizeof(seq));
     memcpy(&period, value + 12, sizeof(period));
 
-    const uint8_t *samples = value + BB3P_FIELD_SAMPLES_HEADER_SIZE;
-    uint32_t samplesLength = valueLength - BB3P_FIELD_SAMPLES_HEADER_SIZE;
+    const uint8_t *samples = value + BB3_FIELD_SAMPLES_HEADER_SIZE;
+    uint32_t samplesLength = valueLength - BB3_FIELD_SAMPLES_HEADER_SIZE;
 
     // raw formats: value = offset + scale * raw
     float offset = 0;
     float scale = 1.0f;
     uint32_t sampleSize;
-    if (format == BB3P_SAMPLE_FORMAT_FLOAT) {
+    if (format == BB3_SAMPLE_FORMAT_FLOAT) {
         sampleSize = sizeof(float);
-    } else if (format == BB3P_SAMPLE_FORMAT_UINT8) {
+    } else if (format == BB3_SAMPLE_FORMAT_UINT8) {
         sampleSize = 1;
-    } else if (format == BB3P_SAMPLE_FORMAT_INT16 || format == BB3P_SAMPLE_FORMAT_INT24) {
+    } else if (format == BB3_SAMPLE_FORMAT_INT16 || format == BB3_SAMPLE_FORMAT_INT24) {
         if (samplesLength < 2 * sizeof(float)) {
             return 0;
         }
@@ -309,14 +309,14 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         memcpy(&scale, samples + sizeof(float), sizeof(float));
         samples += 2 * sizeof(float);
         samplesLength -= 2 * sizeof(float);
-        sampleSize = format == BB3P_SAMPLE_FORMAT_INT16 ? 2 : 3;
+        sampleSize = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
     } else {
-        printf("Unknown DIB module field samples format: %d\n", (int)format);
+        printf("Unknown module field samples format: %d\n", (int)format);
         return 0;
     }
 
     if ((uint32_t)count * sampleSize > samplesLength) {
-        printf("Invalid DIB module field samples length: %u, count %u\n", (unsigned)valueLength, (unsigned)count);
+        printf("Invalid module field samples length: %u, count %u\n", (unsigned)valueLength, (unsigned)count);
         return 0;
     }
 
@@ -358,11 +358,11 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
 
     for (uint32_t i = 0; i < count; i++) {
         float sample;
-        if (format == BB3P_SAMPLE_FORMAT_FLOAT) {
+        if (format == BB3_SAMPLE_FORMAT_FLOAT) {
             memcpy(&sample, samples, sizeof(float));
-        } else if (format == BB3P_SAMPLE_FORMAT_UINT8) {
+        } else if (format == BB3_SAMPLE_FORMAT_UINT8) {
             sample = samples[0];
-        } else if (format == BB3P_SAMPLE_FORMAT_INT16) {
+        } else if (format == BB3_SAMPLE_FORMAT_INT16) {
             int16_t raw;
             memcpy(&raw, samples, sizeof(int16_t));
             sample = offset + scale * raw;
@@ -392,19 +392,19 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
 void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
     // u32 seq, u8 count, u8 reserved[3], count x (u16 field index, u8
     // generation, u8 flags, u32 seq, f32 fraction)
-    if (valueLength < BB3P_FIELD_SYNC_HEADER_SIZE || valueLength != BB3P_FIELD_SYNC_HEADER_SIZE + value[4] * BB3P_FIELD_SYNC_ENTRY_SIZE) {
-        printf("Invalid DIB module field sync length: %u\n", (unsigned)valueLength);
+    if (valueLength < BB3_FIELD_SYNC_HEADER_SIZE || valueLength != BB3_FIELD_SYNC_HEADER_SIZE + value[4] * BB3_FIELD_SYNC_ENTRY_SIZE) {
+        printf("Invalid module field sync length: %u\n", (unsigned)valueLength);
         return;
     }
 
-    uint32_t dibSyncSeq;
-    memcpy(&dibSyncSeq, value, sizeof(dibSyncSeq));
+    uint32_t syncSeq;
+    memcpy(&syncSeq, value, sizeof(syncSeq));
     uint8_t count = value[4];
 
     std::lock_guard<std::mutex> lock(mutex);
 
-    const uint8_t *entry = value + BB3P_FIELD_SYNC_HEADER_SIZE;
-    for (uint8_t i = 0; i < count; i++, entry += BB3P_FIELD_SYNC_ENTRY_SIZE) {
+    const uint8_t *entry = value + BB3_FIELD_SYNC_HEADER_SIZE;
+    for (uint8_t i = 0; i < count; i++, entry += BB3_FIELD_SYNC_ENTRY_SIZE) {
         uint16_t fieldIndex;
         uint32_t seq;
         float fraction;
@@ -416,7 +416,7 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
 
         FieldStream *stream = findStream(fieldIndex);
         if (stream && stream->dlogSink && generation == stream->dlogGeneration) {
-            stream->dlogSink->onFieldSync(dibSyncSeq, seq, fraction, (flags & BB3P_FIELD_SYNC_FLAG_STARTED) != 0);
+            stream->dlogSink->onFieldSync(syncSeq, seq, fraction, (flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
         }
     }
 }
@@ -478,5 +478,5 @@ bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, float *val
     return true;
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

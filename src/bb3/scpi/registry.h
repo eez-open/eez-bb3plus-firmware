@@ -23,10 +23,10 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3/dib-generic/dib-metadata.h>
+#include <bb3/module/module-metadata.h>
 
 // Registry of all SCPI commands: BB3+ built-in commands combined with the
-// commands of the loaded DIB modules (from the module metadata).
+// commands of the loaded modules (from the module metadata).
 //
 // Each registry entry is one command pattern with all its providers: the
 // built-in handler and every slot whose module defines that pattern. The
@@ -45,7 +45,7 @@ namespace scpi {
 // Module SCPI data, shared by all the tables that contain its commands
 struct ModuleScpi {
     int slotIndex;
-    const dib_generic::Metadata *metadata;
+    const modules::Metadata *metadata;
     // choice table (libscpi format) for each enum from the metadata
     std::vector<std::vector<scpi_choice_def_t>> enumChoices;
 
@@ -56,7 +56,7 @@ struct ModuleScpi {
 struct ScpiModuleProvider {
     std::shared_ptr<const ModuleScpi> module;
     uint16_t commandId; // index in metadata scpiCommands
-    const dib_generic::ScpiCommandMetadata *meta;
+    const modules::ScpiCommandMetadata *meta;
 };
 
 struct ScpiRegistryEntry {
@@ -87,7 +87,7 @@ void beginInput(scpi_t *context);
 const ScpiRegistryEntry *getCurrentEntry(scpi_t *context);
 
 // Adds/removes module commands. Can be called from any thread.
-void registerModuleCommands(int slotIndex, const dib_generic::Metadata *metadata);
+void registerModuleCommands(int slotIndex, const modules::Metadata *metadata);
 void unregisterModuleCommands(int slotIndex);
 
 // Callback of the entries with a module provider (dispatch.cpp)

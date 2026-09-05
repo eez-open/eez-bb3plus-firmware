@@ -23,9 +23,9 @@
 #include <mutex>
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct GenericModule;
+struct Module;
 struct Metadata;
 
 // Gets the samples of a field stream for the data logging
@@ -35,24 +35,24 @@ struct FieldStreamSink {
     // start), period is the stream period as produced by the module
     virtual void onFieldSamples(uint32_t seq, const float *values, uint32_t count, float period) = 0;
 
-    // position of the stream at the DIB SYNC pulse with the sequence number
-    // dibSyncSeq: the sample in progress and the part of its period before
+    // position of the stream at the sync pulse with the sequence number
+    // syncSeq: the sample in progress and the part of its period before
     // the pulse, started if the stream started at it
-    virtual void onFieldSync(uint32_t dibSyncSeq, uint32_t seq, float fraction, bool started) = 0;
+    virtual void onFieldSync(uint32_t syncSeq, uint32_t seq, float fraction, bool started) = 0;
 
     // the stream was restarted by BB3+ (e.g. after the comm error), no more
     // samples come to the sink
     virtual void onFieldStreamLost() = 0;
 };
 
-// Sample stream of one sampled custom field (DIB_FIELD_FLAG_SAMPLED, see
-// BB3P_FIELD_TAG_FIELD_STREAM in bb3p-dib-module.h) and the YT history built
+// Sample stream of one sampled custom field (MODULE_FIELD_FLAG_SAMPLED, see
+// BB3_FIELD_TAG_FIELD_STREAM in bb3-module.h) and the YT history built
 // from it.
 struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;
 
     uint16_t fieldIndex;
-    // what the field measures (BB3P_MEASUREMENT_...), the module channel and
+    // what the field measures (BB3_MEASUREMENT_...), the module channel and
     // the eez Unit of the values
     uint8_t measurement;
     uint8_t measurementChannel;
@@ -108,7 +108,7 @@ struct FieldStreams {
     static constexpr float YT_PERIOD_MIN = 0.001f;
     static constexpr float YT_PERIOD_MAX = 300.0f;
 
-    GenericModule *module = nullptr;
+    Module *module = nullptr;
 
     FieldStream *streams = nullptr;
     unsigned numStreams = 0;
@@ -122,7 +122,7 @@ struct FieldStreams {
     // GUI and SCPI threads
     std::mutex mutex;
 
-    void init(GenericModule *module_, const Metadata *metadata);
+    void init(Module *module_, const Metadata *metadata);
 
     // Sends the FIELD_STREAMs again (with a new generation), after resync.
     void resetSentState();
@@ -139,8 +139,8 @@ struct FieldStreams {
     void onSyncReceived(const uint8_t *value, uint32_t valueLength);
 
     // Data logging (high priority thread): (re)starts the stream of the field at the
-    // DIB SYNC pulse after the next DIB_SYNC field
-    // (BB3P_FIELD_STREAM_FLAG_START_ON_DIB_SYNC), with the period, or shorter
+    // Sync pulse after the next SYNC field
+    // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC), with the period, or shorter
     // if the YT history needs it, and the samples go to the sink too. Returns
     // the period asked for, 0 if the field is not sampled.
     float startDlog(int fieldIndex, FieldStreamSink *sink, float period);
@@ -151,7 +151,7 @@ struct FieldStreams {
 
     // stream of the custom field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
-    // stream of the measurement (BB3P_MEASUREMENT_...) of the channel, nullptr
+    // stream of the measurement (BB3_MEASUREMENT_...) of the channel, nullptr
     // if none
     FieldStream *findMeasurement(int subchannelIndex, uint8_t measurement);
     // highest max sample rate of the streams that are not bit fields, 0 if
@@ -172,5 +172,5 @@ public:
     bool getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 };
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

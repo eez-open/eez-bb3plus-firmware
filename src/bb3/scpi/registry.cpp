@@ -23,9 +23,9 @@
 #include <mutex>
 #include <string>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
-#include <bb3/index.h>
+#include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
@@ -33,9 +33,9 @@
 namespace eez {
 namespace scpi {
 
-using dib_generic::Metadata;
-using dib_generic::ScpiCommandMetadata;
-using dib_generic::ScpiEnumMetadata;
+using modules::Metadata;
+using modules::ScpiCommandMetadata;
+using modules::ScpiEnumMetadata;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -113,8 +113,8 @@ std::shared_ptr<const ScpiTable> buildTable() {
         for (uint32_t commandId = 0; commandId < metadata->scpiCommands.count; commandId++) {
             const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
             const char *pattern = (const char *)meta->pattern;
-            // the internal commands are called by BB3+ itself (dib-scpi-client.h)
-            if (!pattern || !*pattern || meta->addressing.kind == BB3P_SCPI_ADDRESSING_BB3 || meta->addressing.kind == BB3P_SCPI_ADDRESSING_INTERNAL) {
+            // the internal commands are called by BB3+ itself (module-scpi-client.h)
+            if (!pattern || !*pattern || meta->addressing.kind == BB3_SCPI_ADDRESSING_BB3 || meta->addressing.kind == BB3_SCPI_ADDRESSING_INTERNAL) {
                 continue;
             }
 

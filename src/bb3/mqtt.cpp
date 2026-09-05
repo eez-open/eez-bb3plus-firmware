@@ -25,8 +25,8 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/mqtt.h>
-#include <bb3/dib-generic/dib-generic.h>
-#include <bb3/dib-generic/dib-scpi-client.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-scpi-client.h>
 #include <bb3/system.h>
 
 #include <bb3/trigger.h>
@@ -186,10 +186,10 @@ bool match(const char **pTopic, const char *pattern) {
 // can be the high priority thread)
 static void setChannelValue(int powerChannelIndex, const char *header, float value) {
     ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
-    auto module = dib_generic::getGenericModule(channelAddress.slotIndex);
+    auto module = modules::getModule(channelAddress.slotIndex);
     if (module) {
         module->client.post([channelAddress, header, value] {
-            dib_generic::ScpiClient(channelAddress).command(header, { value });
+            modules::ScpiClient(channelAddress).command(header, { value });
         });
     }
 }
@@ -461,7 +461,7 @@ static void publishOnChange(int powerChannelIndex, const char *header, const cha
     state.pollTick = tickCount;
 
     float value;
-    if (dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
+    if (modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
         return;
     }
 
@@ -481,7 +481,7 @@ static void publishMeasuredValue(int powerChannelIndex, const char *header, cons
     lastTick = tickCount;
 
     float value;
-    if (!dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
+    if (!modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
         publish(powerChannelIndex, pubTopic, value, true);
     }
 }

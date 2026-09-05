@@ -30,15 +30,15 @@
 #include <bb3/event_queue.h>
 #include <bb3/scpi/registry.h>
 
-#include <bb3p-dib-module.h>
+#include <bb3-module.h>
 
-#include "dib-channel.h"
-#include "dib-generic.h"
-#include "dib-comm.h"
+#include "module-channel.h"
+#include "module.h"
+#include "module-comm.h"
 #include "dib-bridge-spi.h"
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
 // After MAX_CONSECUTIVE_TRANSMIT_ERRORS failed transmits (or send/receive
 // with variable frame size bridge) in a row the slot is declared in error
@@ -62,7 +62,7 @@ static const uint32_t DEBUG_LOG_MAX_FIELD_DATA_LENGTH = 256;
 
 static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength);
 
-void DibComm::init(GenericModule *module_, DibBridge *bridge_, void *bridgeContext_) {
+void ModuleComm::init(Module *module_, ModuleBridge *bridge_, void *bridgeContext_) {
     module = module_;
     bridge = bridge_;
     bridgeContext = bridgeContext_;
@@ -79,7 +79,7 @@ void DibComm::init(GenericModule *module_, DibBridge *bridge_, void *bridgeConte
     }
 
     if (!allocated) {
-        printf("Memory allocation failed in DIB module for frame buffers\n");
+        printf("Memory allocation failed in module for frame buffers\n");
         ::free(txFrame);
         ::free(rxFrame);
         txFrame = nullptr;
@@ -93,7 +93,7 @@ void DibComm::init(GenericModule *module_, DibBridge *bridge_, void *bridgeConte
 
 // Queues field (tag, length, channel index if not nullptr, value) for
 // sending to the module.
-void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength) {
+void ModuleComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength) {
     if (!txFrame) {
         return;
     }
@@ -104,7 +104,7 @@ void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *
         return;
     }
 
-    if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
         logField(true, tag, channelIndex ? *channelIndex : -1, (const uint8_t *)value, valueLength);
     }
 
@@ -129,7 +129,7 @@ void DibComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *
 
 // Moves txFrame, if it has any fields, to txQueue, so no more fields are
 // added to it. If txQueue is full, waits for the frames in it to be sent.
-void DibComm::closeFrame() {
+void ModuleComm::closeFrame() {
     if (!txFrame || txFramePos == 0) {
         return;
     }
@@ -161,7 +161,7 @@ void DibComm::closeFrame() {
     txFramePos = 0;
 }
 
-bool DibComm::reportTransmitResult(bool ok) {
+bool ModuleComm::reportTransmitResult(bool ok) {
     if (!ok) {
         // transmit is called every tick, report only the first of consecutive failures
         if (!transmitFailed) {
@@ -189,38 +189,38 @@ bool DibComm::reportTransmitResult(bool ok) {
 
 // Exchanges one frame and waits for it to finish. Used only while reading the
 // assets, before any exchange is started from tick().
-// SCPI request chunk and response chunks, see BB3P_FIELD_TAG_SCPI_REQUEST in
-// bb3p-dib-module.h. The request id is 0, DibScpiTransport starts from 1.
+// SCPI request chunk and response chunks, see BB3_FIELD_TAG_SCPI_REQUEST in
+// bb3-module.h. The request id is 0, ModuleScpiTransport starts from 1.
 static const uint16_t BOOT_SCPI_REQUEST_ID = 0;
 // the response of a query at boot is small, but it can't be larger than the
-// response buffer of DibScpiTransport either
+// response buffer of ModuleScpiTransport either
 static const uint32_t MAX_BOOT_SCPI_RESPONSE_SIZE = 64 * 1024;
 
-bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs) {
-    uint32_t maxData = bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3P_SCPI_CHUNK_HEADER_SIZE;
+bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs) {
+    uint32_t maxData = bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
     if (request.size() > maxData) {
         reportError("error", "SCPI request at boot too large: %u", (unsigned)request.size());
         return false;
     }
 
     // the request, one chunk
-    uint16_t tag = BB3P_FIELD_TAG_SCPI_REQUEST;
+    uint16_t tag = BB3_FIELD_TAG_SCPI_REQUEST;
     uint32_t total = (uint32_t)request.size();
     uint32_t offset = 0;
-    uint32_t fieldLength = BB3P_SCPI_CHUNK_HEADER_SIZE + total;
+    uint32_t fieldLength = BB3_SCPI_CHUNK_HEADER_SIZE + total;
     memset(txFrame, 0, bridge->FRAME_SIZE);
     memcpy(txFrame, &tag, sizeof(tag));
     memcpy(txFrame + sizeof(tag), &fieldLength, sizeof(fieldLength));
     uint8_t *chunk = txFrame + FIELD_HEADER_SIZE;
     memcpy(chunk, &BOOT_SCPI_REQUEST_ID, sizeof(uint16_t));
-    chunk[2] = BB3P_SCPI_CHUNK_FIRST | BB3P_SCPI_CHUNK_LAST;
+    chunk[2] = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
     chunk[3] = 0;
     memcpy(chunk + 4, &total, sizeof(total));
     memcpy(chunk + 8, &offset, sizeof(offset));
-    memcpy(chunk + BB3P_SCPI_CHUNK_HEADER_SIZE, request.data(), total);
+    memcpy(chunk + BB3_SCPI_CHUNK_HEADER_SIZE, request.data(), total);
 
     uint32_t txFrameLength = FIELD_HEADER_SIZE + fieldLength;
-    if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
         logFrame(true, txFrame, txFrameLength);
     }
     bool ok;
@@ -253,7 +253,7 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
             continue;
         }
 
-        if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
             logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
         }
 
@@ -263,7 +263,7 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
             uint32_t length;
             memcpy(&fieldTag, rxFrame + pos, sizeof(fieldTag));
             memcpy(&length, rxFrame + pos + sizeof(fieldTag), sizeof(length));
-            if (fieldTag == BB3P_FIELD_TAG_NONE) {
+            if (fieldTag == BB3_FIELD_TAG_NONE) {
                 break;
             }
             pos += FIELD_HEADER_SIZE;
@@ -271,7 +271,7 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
                 break;
             }
 
-            if (fieldTag == BB3P_FIELD_TAG_SCPI_RESPONSE && length >= BB3P_SCPI_CHUNK_HEADER_SIZE) {
+            if (fieldTag == BB3_FIELD_TAG_SCPI_RESPONSE && length >= BB3_SCPI_CHUNK_HEADER_SIZE) {
                 const uint8_t *value = rxFrame + pos;
                 uint16_t id;
                 uint32_t chunkTotal;
@@ -280,11 +280,11 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
                 uint8_t flags = value[2];
                 memcpy(&chunkTotal, value + 4, sizeof(chunkTotal));
                 memcpy(&chunkOffset, value + 8, sizeof(chunkOffset));
-                const uint8_t *data = value + BB3P_SCPI_CHUNK_HEADER_SIZE;
-                uint32_t dataLength = length - BB3P_SCPI_CHUNK_HEADER_SIZE;
+                const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
+                uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
 
                 if (id == BOOT_SCPI_REQUEST_ID) {
-                    if (flags & BB3P_SCPI_CHUNK_FIRST) {
+                    if (flags & BB3_SCPI_CHUNK_FIRST) {
                         if (chunkTotal > MAX_BOOT_SCPI_RESPONSE_SIZE) {
                             reportError("error", "SCPI response at boot too large: %u", (unsigned)chunkTotal);
                             return false;
@@ -297,7 +297,7 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
                     if (responseStarted && chunkOffset == responseReceivedLength && chunkOffset + dataLength <= responseLength) {
                         memcpy(response.data() + chunkOffset, data, dataLength);
                         responseReceivedLength += dataLength;
-                        if ((flags & BB3P_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+                        if ((flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
                             return true;
                         }
                     } else {
@@ -313,7 +313,7 @@ bool DibComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vec
     return false;
 }
 
-bool DibComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
+bool ModuleComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
     if (bridge->transmit_start(bridgeContext, txFrame, bridge->FRAME_SIZE) != 0) {
         return reportTransmitResult(false);
     }
@@ -330,7 +330,7 @@ bool DibComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
 // fixed frame size bridge an empty frame is sent to get it. Returns
 // received frame length, 0 if there is no frame received within timeoutMs
 // (variable frame size bridge only) or -1 on error.
-int DibComm::receiveAssetsFrame(uint32_t timeoutMs) {
+int ModuleComm::receiveAssetsFrame(uint32_t timeoutMs) {
     if (bridge->VARIABLE_FRAME_SIZE) {
         int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
         return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
@@ -341,7 +341,7 @@ int DibComm::receiveAssetsFrame(uint32_t timeoutMs) {
 // Clears the error state, after communication with the module failed, so
 // that frames are exchanged again. Exchange in progress, if any, is finished
 // in the next tick().
-void DibComm::resync() {
+void ModuleComm::resync() {
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logComm(debug_log::LEVEL_BASIC, nullptr, "Resync");
     }
@@ -359,28 +359,28 @@ void DibComm::resync() {
     }
     transmitFailed = false;
     consecutiveTransmitErrors = 0;
-    dibSyncAckReceived = true;
+    syncAckReceived = true;
     slotInError = false;
 }
 
-// Queues DIB_SYNC, after all the queued fields, and from now on
-// isDibSyncAckReceived() is false until the module acknowledges it.
-void DibComm::sendDibSyncField(uint32_t seq) {
+// Queues SYNC, after all the queued fields, and from now on
+// isSyncAckReceived() is false until the module acknowledges it.
+void ModuleComm::sendSyncField(uint32_t seq) {
     if (!txFrame || slotInError) {
         return;
     }
-    dibSyncSeq = seq;
-    dibSyncAckReceived = false;
+    syncSeq = seq;
+    syncAckReceived = false;
     module->queueFields();
-    queueField(BB3P_FIELD_TAG_DIB_SYNC, nullptr, &seq, sizeof(seq));
-    // DIB_SYNC must be the last field in the frame
+    queueField(BB3_FIELD_TAG_SYNC, nullptr, &seq, sizeof(seq));
+    // SYNC must be the last field in the frame
     closeFrame();
     // start sending it now, if the bridge is not busy
     tick(false);
 }
 
-bool DibComm::isDibSyncAckReceived() {
-    return dibSyncAckReceived;
+bool ModuleComm::isSyncAckReceived() {
+    return syncAckReceived;
 }
 
 // Called every tick of the high priority thread, never waits for the module.
@@ -389,12 +389,12 @@ bool DibComm::isDibSyncAckReceived() {
 // received frame is handled. Then, if there is no exchange in progress, the
 // next frame is started: frame from txQueue or, if sendTxFrame is true,
 // txFrame. txFrame is sent even if there are no queued fields, unused rest of
-// the frame is zero filled (BB3P_FIELD_TAG_NONE), so the module can send its
+// the frame is zero filled (BB3_FIELD_TAG_NONE), so the module can send its
 // fields.
 //
 // Variable frame size bridge: frames are sent only if there are queued
 // fields and all the frames received so far are handled.
-void DibComm::tick(bool sendTxFrame) {
+void ModuleComm::tick(bool sendTxFrame) {
     if (!txFrame || slotInError) {
         return;
     }
@@ -426,7 +426,7 @@ void DibComm::tick(bool sendTxFrame) {
     startTransmit(sendTxFrame);
 }
 
-void DibComm::startTransmit(bool sendTxFrame) {
+void ModuleComm::startTransmit(bool sendTxFrame) {
     if (txQueueCount == 0) {
         if (!sendTxFrame) {
             return;
@@ -447,7 +447,7 @@ void DibComm::startTransmit(bool sendTxFrame) {
     // queueFields could move txFrame to txQueue
     uint8_t *frame = txQueueCount > 0 ? txQueue[txQueueHead] : txFrame;
 
-    if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
         logFrame(true, frame, frame == txFrame ? txFramePos : txQueueLength[txQueueHead]);
     }
 
@@ -469,7 +469,7 @@ void DibComm::startTransmit(bool sendTxFrame) {
     }
 }
 
-void DibComm::sendFramesVariableSize(bool sendTxFrame) {
+void ModuleComm::sendFramesVariableSize(bool sendTxFrame) {
     if (sendTxFrame) {
         module->queueFields();
         closeFrame();
@@ -479,7 +479,7 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
     bool ok = true;
     while (txQueueCount > 0) {
         uint8_t *frame = txQueue[txQueueHead];
-        if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
             logFrame(true, frame, txQueueLength[txQueueHead]);
         }
         if (bridge->send(bridgeContext, frame, txQueueLength[txQueueHead]) != 0) {
@@ -503,12 +503,12 @@ void DibComm::sendFramesVariableSize(bool sendTxFrame) {
 }
 
 // Received frame contains fields (tag, length, data) until
-// BB3P_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
+// BB3_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
 // frame.
-void DibComm::onFrameReceived(uint32_t frameLength) {
+void ModuleComm::onFrameReceived(uint32_t frameLength) {
     rxRateBytes += frameLength;
 
-    if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
         logFrame(false, rxFrame, getFieldsLength(rxFrame, frameLength));
     }
 
@@ -519,7 +519,7 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
         memcpy(&tag, rxFrame + pos, sizeof(tag));
         memcpy(&length, rxFrame + pos + sizeof(tag), sizeof(length));
 
-        if (tag == BB3P_FIELD_TAG_NONE) {
+        if (tag == BB3_FIELD_TAG_NONE) {
             break;
         }
 
@@ -530,29 +530,29 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
             break;
         }
 
-        if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
             logRxField(tag, rxFrame + pos, length);
         }
 
-        if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
+        if (tag == BB3_FIELD_TAG_FIELD_SAMPLES) {
             onFieldSamplesReceived(rxFrame + pos, length);
-        } else if (tag == BB3P_FIELD_TAG_FIELD_SYNC) {
+        } else if (tag == BB3_FIELD_TAG_FIELD_SYNC) {
             module->fieldStreams.onSyncReceived(rxFrame + pos, length);
-        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_ACK) {
+        } else if (tag == BB3_FIELD_TAG_SYNC_ACK) {
             uint32_t seq;
             if (length == sizeof(seq)) {
                 memcpy(&seq, rxFrame + pos, sizeof(seq));
-                if (seq == dibSyncSeq) {
-                    dibSyncAckReceived = true;
+                if (seq == syncSeq) {
+                    syncAckReceived = true;
                 }
             }
-        } else if (tag == BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE) {
+        } else if (tag == BB3_FIELD_TAG_DIAG_ADC_SPS_RATE) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
-        } else if (tag == BB3P_FIELD_TAG_SCPI_RESPONSE) {
+        } else if (tag == BB3_FIELD_TAG_SCPI_RESPONSE) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
-        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC_REQUEST) {
-            module->dibSyncRequestSeq++;
-        } else if (tag >= BB3P_CUSTOM_FIELD_TAG_START) {
+        } else if (tag == BB3_FIELD_TAG_SYNC_REQUEST) {
+            module->syncRequestSeq++;
+        } else if (tag >= BB3_CUSTOM_FIELD_TAG_START) {
             module->onCustomFieldReceived(tag, rxFrame + pos, length);
         }
 
@@ -566,10 +566,10 @@ void DibComm::onFrameReceived(uint32_t frameLength) {
     }        
 }
 
-// BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
+// BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
 // g_debug_dib_transfer_rate shows received data rate instead (see
 // updateRxRates).
-void DibComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+void ModuleComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     uint32_t diagValue;
     if (module->slotIndex >= NUM_DIB_DEBUG_SLOTS || valueLength != sizeof(diagValue)) {
         return;
@@ -580,7 +580,7 @@ void DibComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t v
 
 // Once per second stores the rate of data (frame bytes) received from the
 // module in KB/s and the rate of received field samples per second.
-void DibComm::updateRxRates() {
+void ModuleComm::updateRxRates() {
     uint32_t elapsed = millis() - rxRateStartTime;
     if (elapsed < 1000) {
         return;
@@ -594,10 +594,10 @@ void DibComm::updateRxRates() {
     rxRateStartTime += elapsed;
 }
 
-// Field samples (BB3P_FIELD_TAG_FIELD_SAMPLES) go to the field streams of the
+// Field samples (BB3_FIELD_TAG_FIELD_SAMPLES) go to the field streams of the
 // module, the lost samples are counted on the debug page as
 // g_debug_dib_adc_samples_skipped.
-void DibComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength) {
+void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength) {
     uint32_t lostSamples = 0;
     rxRateSamples += module->fieldStreams.onSamplesReceived(value, valueLength, lostSamples);
     if (lostSamples > 0 && module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
@@ -614,16 +614,16 @@ void DibComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength)
 // frame is zero filled. With variable frame size bridge the request frame
 // contains only the assets field and the frames with the response can be
 // of any size.
-Assets *DibComm::readAssets() {
+Assets *ModuleComm::readAssets() {
     Assets *assets = nullptr;
 
     uint8_t *assetsData = nullptr;
 
-    uint16_t requestTag = BB3P_FIELD_TAG_ASSETS;
+    uint16_t requestTag = BB3_FIELD_TAG_ASSETS;
     memcpy(txFrame, &requestTag, sizeof(requestTag));
-    if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
-        logComm(debug_log::LEVEL_DIB, nullptr, "Assets requested");
-        if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+        logComm(debug_log::LEVEL_MODULE, nullptr, "Assets requested");
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
             logFrame(true, txFrame, FIELD_HEADER_SIZE);
         }
     }
@@ -651,7 +651,7 @@ Assets *DibComm::readAssets() {
         rxFrameLength = receiveAssetsFrame(ASSETS_RESPONSE_TIMEOUT_MS - elapsed);
         ok = rxFrameLength >= 0;
 
-        if (ok && DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+        if (ok && DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
             logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
         }
 
@@ -663,12 +663,12 @@ Assets *DibComm::readAssets() {
             memcpy(&length, rxFrame + framePos + sizeof(tag), sizeof(length));
             framePos += FIELD_HEADER_SIZE;
 
-            if (tag == BB3P_FIELD_TAG_ASSETS) {
+            if (tag == BB3_FIELD_TAG_ASSETS) {
                 found = true;
                 break;
             }
 
-            if (tag == BB3P_FIELD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
+            if (tag == BB3_FIELD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
                 break;
             }
             framePos += length;
@@ -694,8 +694,8 @@ Assets *DibComm::readAssets() {
             assetsPos += n;
 
             if (assetsPos == length) {
-                if (DebugLogEnabled(debug_log::LEVEL_DIB)) {
-                    logComm(debug_log::LEVEL_DIB, nullptr, "Assets received, %u bytes in %u ms",
+                if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+                    logComm(debug_log::LEVEL_MODULE, nullptr, "Assets received, %u bytes in %u ms",
                         (unsigned)length, (unsigned)(millis() - requestTime));
                 }
                 assets = loadExternalAssets(assetsData, length, nullptr);
@@ -715,7 +715,7 @@ Assets *DibComm::readAssets() {
             framePos = 0;
 
             // assets data from the start of the frame
-            if (DebugLogEnabled(debug_log::LEVEL_DIB_FRAMES)) {
+            if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
                 logFrame(false, rxFrame, rxFrameLength);
             }
         }
@@ -732,24 +732,24 @@ Assets *DibComm::readAssets() {
 
 static const char *getFieldTagName(uint16_t tag) {
     switch (tag) {
-    case BB3P_FIELD_TAG_ASSETS: return "ASSETS";
-    case BB3P_FIELD_TAG_DIB_SYNC: return "DIB_SYNC";
-    case BB3P_FIELD_TAG_DIB_SYNC_ACK: return "DIB_SYNC_ACK";
-    case BB3P_FIELD_TAG_SCPI_REQUEST: return "SCPI_REQUEST";
-    case BB3P_FIELD_TAG_SCPI_RESPONSE: return "SCPI_RESPONSE";
-    case BB3P_FIELD_TAG_DIB_SYNC_REQUEST: return "DIB_SYNC_REQUEST";
-    case BB3P_FIELD_TAG_INHIBIT: return "INHIBIT";
-    case BB3P_FIELD_TAG_ALL_OUTPUTS_OFF: return "ALL_OUTPUTS_OFF";
-    case BB3P_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
-    case BB3P_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
-    case BB3P_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
-    case BB3P_FIELD_TAG_DIAG_ADC_SPS_RATE: return "DIAG_ADC_SPS_RATE";
-    case BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE: return "DIAG_SPI_TRANSFER_RATE";
+    case BB3_FIELD_TAG_ASSETS: return "ASSETS";
+    case BB3_FIELD_TAG_SYNC: return "SYNC";
+    case BB3_FIELD_TAG_SYNC_ACK: return "SYNC_ACK";
+    case BB3_FIELD_TAG_SCPI_REQUEST: return "SCPI_REQUEST";
+    case BB3_FIELD_TAG_SCPI_RESPONSE: return "SCPI_RESPONSE";
+    case BB3_FIELD_TAG_SYNC_REQUEST: return "SYNC_REQUEST";
+    case BB3_FIELD_TAG_INHIBIT: return "INHIBIT";
+    case BB3_FIELD_TAG_ALL_OUTPUTS_OFF: return "ALL_OUTPUTS_OFF";
+    case BB3_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
+    case BB3_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
+    case BB3_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
+    case BB3_FIELD_TAG_DIAG_ADC_SPS_RATE: return "DIAG_ADC_SPS_RATE";
+    case BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE: return "DIAG_SPI_TRANSFER_RATE";
     }
-    return tag >= BB3P_CUSTOM_FIELD_TAG_START ? "CUSTOM" : "UNKNOWN";
+    return tag >= BB3_CUSTOM_FIELD_TAG_START ? "CUSTOM" : "UNKNOWN";
 }
 
-// Length of the fields in the frame (up to BB3P_FIELD_TAG_NONE), the whole
+// Length of the fields in the frame (up to BB3_FIELD_TAG_NONE), the whole
 // frame if a field is longer than the rest of the frame (e.g. assets).
 static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
     uint32_t pos = 0;
@@ -758,7 +758,7 @@ static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
         uint32_t length;
         memcpy(&tag, frame + pos, sizeof(tag));
         memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
-        if (tag == BB3P_FIELD_TAG_NONE) {
+        if (tag == BB3_FIELD_TAG_NONE) {
             break;
         }
         pos += FIELD_HEADER_SIZE;
@@ -772,22 +772,22 @@ static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
 
 // Error (or warning) of the communication with the module, printed and in
 // the debug log (LEVEL_BASIC).
-void DibComm::reportError(const char *severity, const char *format, ...) {
+void ModuleComm::reportError(const char *severity, const char *format, ...) {
     char message[256];
     va_list args;
     va_start(args, format);
     vsnprintf(message, sizeof(message), format, args);
     va_end(args);
 
-    printf("DIB module in slot %d: %s\n", module->slotIndex + 1, message);
+    printf("module in slot %d: %s\n", module->slotIndex + 1, message);
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logComm(debug_log::LEVEL_BASIC, severity, "%s", message);
     }
 }
 
-void DibComm::logComm(int level, const char *severity, const char *format, ...) {
-    debug_log::Record record(level, "dib");
+void ModuleComm::logComm(int level, const char *severity, const char *format, ...) {
+    debug_log::Record record(level, "module");
     record.severity(severity);
     record.slot(module->slotIndex);
     record.str("type", "comm");
@@ -798,20 +798,20 @@ void DibComm::logComm(int level, const char *severity, const char *format, ...) 
     record.write();
 }
 
-// LEVEL_DIB: field sent or received, value is without the channel index.
-void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength) {
+// LEVEL_MODULE: field sent or received, value is without the channel index.
+void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength) {
     const char *name = getFieldTagName(tag);
-    DibCustomFieldsMetadata *customField = nullptr;
-    if (tag >= BB3P_CUSTOM_FIELD_TAG_START && module->assets) {
+    ModuleFieldMetadata *customField = nullptr;
+    if (tag >= BB3_CUSTOM_FIELD_TAG_START && module->assets) {
         Metadata *metadata = (Metadata *)(void *)module->assets->metadata;
-        uint32_t fieldIndex = tag - BB3P_CUSTOM_FIELD_TAG_START;
+        uint32_t fieldIndex = tag - BB3_CUSTOM_FIELD_TAG_START;
         if (fieldIndex < metadata->customFields.count) {
             customField = metadata->customFields[fieldIndex];
             name = (const char *)customField->name;
         }
     }
 
-    debug_log::Record record(debug_log::LEVEL_DIB, "dib");
+    debug_log::Record record(debug_log::LEVEL_MODULE, "module");
     record.slot(module->slotIndex);
     record.str("type", "field");
     record.str("dir", tx ? "tx" : "rx");
@@ -825,7 +825,7 @@ void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *v
     if (customField && valueLength == customField->size && valueLength <= sizeof(uint64_t)) {
         uint8_t raw[sizeof(uint64_t)];
         memcpy(raw, value, valueLength);
-        Value fieldValue = module->getDibFieldValue(customField, raw);
+        Value fieldValue = module->getModuleFieldValue(customField, raw);
         if (fieldValue.isFloat() || fieldValue.isDouble()) {
             record.real("value", fieldValue.toDouble());
         } else {
@@ -848,12 +848,12 @@ void DibComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *v
     record.write();
 }
 
-// LEVEL_DIB: received field, only if its value changed (the module sends
+// LEVEL_MODULE: received field, only if its value changed (the module sends
 // some fields in every frame, e.g. round robin custom fields).
-void DibComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+void ModuleComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     // streamed data (in every frame), they are only in the frames
-    // (LEVEL_DIB_FRAMES)
-    if (tag == BB3P_FIELD_TAG_FIELD_SAMPLES) {
+    // (LEVEL_MODULE_FRAMES)
+    if (tag == BB3_FIELD_TAG_FIELD_SAMPLES) {
         return;
     }
 
@@ -871,14 +871,14 @@ void DibComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLengt
     logField(false, tag, channelIndex, value, valueLength);
 }
 
-// LEVEL_DIB_FRAMES: frame (its used part) sent or received, empty frames
+// LEVEL_MODULE_FRAMES: frame (its used part) sent or received, empty frames
 // are not logged.
-void DibComm::logFrame(bool tx, const uint8_t *frame, uint32_t length) {
+void ModuleComm::logFrame(bool tx, const uint8_t *frame, uint32_t length) {
     if (length == 0) {
         return;
     }
 
-    debug_log::Record record(debug_log::LEVEL_DIB_FRAMES, "dib");
+    debug_log::Record record(debug_log::LEVEL_MODULE_FRAMES, "module");
     record.slot(module->slotIndex);
     record.str("type", "frame");
     record.str("dir", tx ? "tx" : "rx");
@@ -887,5 +887,5 @@ void DibComm::logFrame(bool tx, const uint8_t *frame, uint32_t length) {
     record.write();
 }
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez

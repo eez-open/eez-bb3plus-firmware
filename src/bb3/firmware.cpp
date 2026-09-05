@@ -33,7 +33,7 @@
 #include <bb3/memory.h>
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
-#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/module/module.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/scripting/scripting.h>
@@ -175,14 +175,10 @@ void boot() {
             moduleType = MODULE_TYPE_NONE;
         }
 #elif EEZ_PLATFORM_CM5_RASPI
-        moduleType = (g_emptyDibSlots & (1 << slotIndex)) ? MODULE_TYPE_NONE : MODULE_TYPE_GENERIC;
+        moduleType = (g_emptyDibSlots & (1 << slotIndex)) ? MODULE_TYPE_NONE : MODULE_TYPE_UNKNOWN;
 #endif
 
-        if (moduleType == MODULE_TYPE_NONE) {
-            g_slots[slotIndex]->setTestResult(TEST_SKIPPED);
-        }
-        
-        g_slots[slotIndex] = createModule(moduleType);
+        g_slots[slotIndex] = modules::createModule(moduleType);
         g_slots[slotIndex]->slotIndex = slotIndex;
         g_slots[slotIndex]->enabled = true;
         g_slots[slotIndex]->moduleRevision = moduleRevision;
@@ -349,7 +345,7 @@ bool reset() {
     if (!isHighPriorityThread()) {
         sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_RESET);
         // the modules got *RST too (the high priority thread posted it)
-        dib_generic::waitForModuleJobs();
+        modules::waitForModuleJobs();
         return true;
     }
 
@@ -404,7 +400,7 @@ void shutdown() {
 
     profile::saveIfDirty();
 
-    dib_generic::allOutputsOff();
+    modules::allOutputsOff();
     tick();
 
     if (g_powerIsUp) {
@@ -421,12 +417,6 @@ void shutdown() {
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             persist_conf::writeTotalOnTime(ontime::g_moduleCounters[slotIndex].getType(), ontime::g_moduleCounters[slotIndex].getTotalTime());
         }
-        WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-    }
-
-    //
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        g_slots[slotIndex]->writeUnsavedData();
         WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
 
@@ -583,7 +573,7 @@ void initChannels() {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool resetState() {
-    dib_generic::allOutputsOff();
+    modules::allOutputsOff();
 
     // *ESE 0
     scpi_reg_set(SCPI_REG_ESE, 0);
@@ -827,13 +817,7 @@ void powerDown() {
 }
 
 void powerDownChannels(bool onlyPowerChannels) {
-    dib_generic::allOutputsOff();
-
-    for (int i = 0; i < NUM_SLOTS; ++i) {
-        if (!onlyPowerChannels || g_slots[i]->numPowerChannels > 0) {
-            g_slots[i]->onPowerDown();
-        }
-    }
+    modules::allOutputsOff();
 }
 
 void changePowerState(bool up) {
@@ -873,7 +857,7 @@ void changePowerState(bool up) {
 
 void powerDownBySensor() {
     if (g_powerIsUp) {
-        dib_generic::allOutputsOff();
+        modules::allOutputsOff();
         powerDown();
     }
 }
@@ -886,7 +870,7 @@ void onProtectionTripped() {
             powerDownBySensor();
         } else {
             if (persist_conf::isOutputProtectionCoupleEnabled()) {
-                dib_generic::allOutputsOff();
+                modules::allOutputsOff();
             }
         }
     }
@@ -901,7 +885,7 @@ void tick0() {
         g_slots[i]->tick();
     }
 
-    dib_generic::tick();
+    modules::tick();
     power_channels::tick();
 
 	function_generator::tick();
@@ -962,7 +946,7 @@ void init() {
         g_temperature[i] = 25.0f;
     }
 
-    loadDynamicDibModuleLibraries();
+    loadDynamicModuleLibraries();
 }
 
 void tick() {

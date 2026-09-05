@@ -6,13 +6,13 @@
 //   _src     index in model.sources (the file)
 //   _t       microseconds on the time axis of all the loaded files: "us" plus
 //            an offset for each new session (us starts from 0 at each boot)
-//   _meta    DIB records: ModuleMetadata of the module in the slot
-//   _assetsData  DIB rx frames with the assets data (not fields)
+//   _meta    module records: ModuleMetadata of the module in the slot
+//   _assetsData  module rx frames with the assets data (not fields)
 
 import * as P from "./protocol.js";
 
 export const SEVERITIES = ["debug", "info", "warning", "error"];
-export const LEVEL_NAMES = ["off", "basic", "SCPI", "DIB", "DIB frames"];
+export const LEVEL_NAMES = ["off", "basic", "SCPI", "module", "module frames"];
 
 export function getSeverity(r) {
     return r.sev ?? "debug";
@@ -109,6 +109,11 @@ export class LogModel {
             r = { time: "", us: this._lastUs, level: 0, cat: "invalid", sev: "error", msg: line.length > 1000 ? line.slice(0, 1000) + "…" : line };
         }
 
+        // logs recorded before the module category was renamed
+        if (r.cat === "dib") {
+            r.cat = "module";
+        }
+
         r._i = this.records.length;
         r._src = source.index;
 
@@ -135,14 +140,14 @@ export class LogModel {
             counts.set(value, (counts.get(value) ?? 0) + 1);
         }
 
-        if (r.cat === "dib" && typeof r.slot === "number") {
-            this.indexDibRecord(r);
+        if (r.cat === "module" && typeof r.slot === "number") {
+            this.indexModuleRecord(r);
         }
 
         this.records.push(r);
     }
 
-    indexDibRecord(r) {
+    indexModuleRecord(r) {
         const slot = r.slot;
         if (r.type === "boot") {
             const meta = new P.ModuleMetadata(slot, r);
@@ -221,7 +226,7 @@ export class LogModel {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// DIB frames and fields of the records
+// Module frames and fields of the records
 
 const frameCache = new Map();
 const FRAME_CACHE_SIZE = 5000;
@@ -303,7 +308,7 @@ function computeSummary(r) {
             }
             return text;
         }
-        case "dib":
+        case "module":
             switch (r.type) {
                 case "frame":
                     if (r._assetsData) {
@@ -410,7 +415,7 @@ export class Filter {
             const name = field.toLowerCase();
             const nameMatches = fieldName => fieldName.toLowerCase().includes(name);
             fieldMatch = r => {
-                if (r.cat !== "dib") {
+                if (r.cat !== "module") {
                     return false;
                 }
                 if (r.type === "field") {

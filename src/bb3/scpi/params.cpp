@@ -18,6 +18,7 @@
 
 #include <eez/conf-internal.h>
 
+#include <bb3/module/module.h>
 #include <bb3/firmware.h>
 
 #include <bb3/scpi/scpi.h>

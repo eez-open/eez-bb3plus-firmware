@@ -1,0 +1,294 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include <stdint.h>
+#include <stdlib.h>
+
+#include <atomic>
+#include <mutex>
+
+#include <eez/core/os.h>
+#include <eez/core/step_values.h>
+#include <eez/core/unit.h>
+#include <eez/core/value.h>
+
+#include <bb3/dlog/dlog_file.h>
+
+namespace eez {
+
+namespace profile {
+class WriteContext;
+class ReadContext;
+struct List;
+}
+
+namespace gui {
+    class Page;
+}
+
+static const uint16_t MODULE_TYPE_NONE = 0;
+// a module without firmware, its real type comes from the module metadata
+static const uint16_t MODULE_TYPE_UNKNOWN = 1;
+
+static const int MAX_NUM_CH_IN_CH_LIST = 32;
+
+struct ChannelAddress {
+    uint8_t slotIndex;
+    uint8_t subchannelIndex;
+
+    ChannelAddress(int slotIndex_ = 0, int subchannelIndex_ = 0)
+        : slotIndex((uint8_t)slotIndex_), subchannelIndex((uint8_t)subchannelIndex_)
+    {
+    }
+};
+
+struct ChannelList {
+    int numChannels;
+    ChannelAddress channels[MAX_NUM_CH_IN_CH_LIST];
+};
+
+/// Header of the every block stored in EEPROM. It contains checksum and version.
+struct BlockHeader {
+    uint32_t checksum;
+    uint16_t version;
+};
+
+typedef int eez_err_t;
+
+namespace modules {
+struct Module;
+struct ModuleChannel;
+}
+using modules::Module;
+
+static const int NUM_SLOTS = 5;
+extern Module *g_slots[NUM_SLOTS];
+
+void getModuleSerialInfo(uint8_t slotIndex, char *serialStr);
+bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err);
+
+} // namespace eez
+
+// after the types above: the module headers need them, module-channel.h and
+// module-scpi-client.h include this file
+#include "module-comm.h"
+#include "module-metadata.h"
+#include "module-scpi-transport.h"
+#include "module-channel.h"
+#include "module-field-stream.h"
+#include "module-client.h"
+
+namespace eez {
+namespace modules {
+
+Module *createModule(uint16_t moduleType);
+
+extern int syncCnt;
+// Starts sync for the modules in sendSyncToSlots, it is finished in
+// tick() without waiting for the modules.
+void sendSync(bool *sendSyncToSlots);
+// Called every tick of the high priority thread, after all the modules ticks.
+void tick();
+
+/// Module: the general mechanism for extending BB3+, like a plugin. A module
+/// brings its GUI pages, flows, custom fields, sample streams and SCPI commands,
+/// the bridge only carries its frames (module-bridge.h), so it can be a DIB
+/// hardware module or a module library. BB3+ talks to it with the frames of the
+/// custom fields (the module GUI pages), the field sample streams, sync, INHIBIT
+/// and ALL_OUTPUTS_OFF, everything else is the module SCPI (module-scpi-client.h,
+/// module-client.h). An empty slot has a module of the type MODULE_TYPE_NONE: it
+/// is never started and has no channels.
+struct Module {
+    // MODULE_TYPE_NONE, MODULE_TYPE_UNKNOWN or the type from the module metadata
+    uint16_t moduleType = MODULE_TYPE_NONE;
+    const char *moduleName = "None";
+    const char *moduleBrand = "None";
+    uint8_t numPowerChannels = 0;
+    uint8_t numOtherChannels = 0;
+
+    uint8_t slotIndex = 0;
+    bool enabled = false;
+    uint16_t moduleRevision = 0;
+    bool firmareBasedModule = true;
+    bool firmwareInstalled = false;
+    bool firmwareVersionAcquired = false;
+    uint8_t firmwareMajorVersion = 0;
+    uint8_t firmwareMinorVersion = 0;
+    uint32_t idw0 = 0;
+    uint32_t idw1 = 0;
+    uint32_t idw2 = 0;
+    TestResult testResult = TEST_NONE;
+
+    ModuleComm comm;
+
+    // SCPI commands forwarded to the module (bb3/scpi/dispatch.cpp) and the
+    // ones BB3+ sends itself (module-scpi-client.h)
+    ModuleScpiTransport scpiTransport;
+
+    // the thread that talks to the module over SCPI in the background
+    ModuleClient client;
+
+    Assets *assets;
+
+    // the module channels (SYSTem:CHANnel:CATalog?, read in start())
+    // TODO: free this once we add support to dynamically create/destroy modules
+    ModuleChannel **channels;
+    unsigned numChannels;
+
+    uint8_t *customFields;
+    unsigned customFieldsSize;
+
+    // setModuleField can be called from the GUI thread, so it only stores the
+    // value and marks the field dirty. Dirty fields are queued for sending
+    // in queueFields(), from the high priority thread. customFieldsMutex protects
+    // customFields and customFieldsDirty.
+    bool *customFieldsDirty;
+    std::mutex customFieldsMutex;
+
+    // Sync requests (BB3_FIELD_TAG_SYNC_REQUEST received, BB3+
+    // requests), counted. tick() sends sync when syncRequestSeq
+    // changed since syncSentSeq, syncDoneSeq is syncSentSeq after
+    // the pulse.
+    std::atomic<uint32_t> syncRequestSeq{0};
+    uint32_t syncSentSeq = 0;
+    std::atomic<uint32_t> syncDoneSeq{0};
+
+    // BB3_FIELD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
+    // resync)
+    uint8_t inhibitSent = 0xFF;
+    // BB3_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
+    std::atomic<bool> allOutputsOffPending{false};
+
+    // set when the module responded, see start()
+    std::atomic<bool> started{false};
+
+    // sample streams and YT histories of the sampled custom fields
+    FieldStreams fieldStreams;
+
+    Module();
+
+    void setEnabled(bool value);
+
+    TestResult getTestResult();
+    void setTestResult(TestResult testResult);
+
+    void boot();
+    void start();
+    void resync();
+    ModuleChannel *findChannel(int subchannelIndex);
+    int getNumSubchannels();
+    bool isValidSubchannelIndex(int subchannelIndex);
+    int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex);
+    void initChannels();
+    void tick();
+    void registerScpiCommands();
+    int getSlotView();
+    int getSlotSettingsPageId();
+    int getLabelsAndColorsPageId();
+    const char *getPinoutFile();
+
+    void queueFields();
+    void queueCustomFields();
+    // *RST, sent to the module
+    void resetConfiguration();
+    void resetModule();
+
+    // Persistent global variables of the module flows (not the module fields)
+    // stored in the profile: the integer and float variables and the
+    // position of the struct:$ScrollbarState variables. Collected in start(),
+    // before the flows start: the variables are assigned in place (external
+    // assets), so the first assignment clears VALUE_OPTIONS_PERSISTENT.
+    struct ProfileVariable {
+        // index in assets->flowDefinition->globalVariables
+        uint16_t globalVariableIndex;
+        // PROFILE_VARIABLE_TYPE_...
+        uint8_t type;
+    };
+    ProfileVariable *profileVariables = nullptr;
+    unsigned numProfileVariables = 0;
+    void initProfileVariables();
+    const char *getProfileVariableName(int profileVariableIndex, char *name, size_t nameSize);
+    uint32_t getProfileVariableValue(int profileVariableIndex);
+    void setProfileVariableValue(int profileVariableIndex, uint32_t value);
+
+    // profile: the persistent custom fields (D7) and the persistent global
+    // variables (the labels and colors are in labels-and-colors.h)
+    void resetProfileToDefaults(uint8_t *buffer);
+    void getProfileParameters(uint8_t *buffer);
+    void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions);
+    bool writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer);
+    bool readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer);
+
+    // index of the custom field with the name, -1 if not found (or the assets
+    // are not received yet)
+    int findModuleField(const char *name);
+
+    // external page id of the module page with the name, if not found of the
+    // page with the fallbackPageId, EEZ_PAGE_ID_NONE if none
+    int findPage(const char *name, int fallbackPageId);
+    Value getModuleField(int fieldIndex);
+    void setModuleField(int fieldIndex, const Value &sourceValue);
+    // the value of the field from its raw bytes (of the field type)
+    Value getModuleFieldValue(ModuleFieldMetadata *customField, const uint8_t *raw);
+    void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
+
+    // debug log
+    void logBoot(const char *bridgeName, bool moduleAvailable);
+    void logMetadataLine(const char *format, ...);
+    void logAssetsMetadata();
+    void logChannels();
+};
+
+// the module in the slot, nullptr if the slot is empty
+Module *getModule(int slotIndex);
+
+Value getModuleField(uint32_t moduleFieldId);
+void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
+// YT history of the module field, see flow::getDibFieldYtHistoryHook
+bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+
+// Sync can be sent now: no sync in progress and no "apply on sync" command
+// executing
+bool isSyncIdle();
+// Sync to the modules in the slots, joined with the other requests
+void requestSync(const bool *slots);
+// Waits until the sync requested so far to the modules in the slots is done
+// (its pulse), false on timeout. Not from the high priority thread.
+bool waitSync(const bool *slots, uint32_t timeoutMs);
+
+// Transport for the SCPI commands forwarded to the module in the slot,
+// nullptr if the module can't receive them now (no module, slot in error).
+ModuleScpiTransport *getScpiTransport(int slotIndex);
+
+// SCPI command marked "apply on sync" is executed (bb3/scpi/dispatch.cpp):
+// the sync requests of the modules wait until the end, then one sync is
+// sent to the requesting and the target modules.
+void beginSyncGroup();
+void endSyncGroup(const bool *targetSlots);
+
+// BB3+ inhibit input changed, sent to all the modules (BB3_FIELD_TAG_INHIBIT)
+void setInhibited(bool inhibited);
+// all the module outputs off (BB3_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down
+void allOutputsOff();
+
+} // namespace modules
+} // namespace eez
+
+void loadDynamicModuleLibraries();

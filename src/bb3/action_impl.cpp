@@ -27,7 +27,6 @@
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <eez/core/sound.h>
-#include <bb3/index.h>
 #include <bb3/mqtt.h>
 #include <bb3/hmi.h>
 #include <bb3/usb.h>
@@ -48,7 +47,7 @@
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/list/list_program.h>
-#include <bb3/dib-generic/dib-generic.h>
+#include <bb3/module/module.h>
 
 #include <eez/gui/touch_calibration.h>
 
@@ -346,7 +345,7 @@ void action_sys_settings_encoder_toggle_confirmation_mode() {
 }
 
 // Lists of the power channel of the selected slot (e.g. from the list editor of
-// a DIB module, see data_channel_lists_* and data_channel_lists_version)
+// a module, see data_channel_lists_* and data_channel_lists_version)
 
 static int getSelectedSlotPowerChannelIndex() {
     return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
@@ -648,7 +647,7 @@ void onSetUserSwitchAction(uint16_t value) {
     popPage();
     persist_conf::setUserSwitchAction((persist_conf::UserSwitchAction)value);
     if (value != persist_conf::USER_SWITCH_ACTION_INHIBIT) {
-		dib_generic::allOutputsOff();
+		modules::allOutputsOff();
         io_pins::setIsInhibitedByUser(false);
     }
 }
@@ -691,7 +690,9 @@ void onSetModuleType(uint16_t moduleType) {
 
 void selectSlotModuleType(int slotIndex) {
     hmi::selectSlot(slotIndex);
-	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, g_slots[slotIndex]->moduleType, NULL, onSetModuleType);
+    uint16_t moduleType = MODULE_TYPE_NONE;
+    readSlotModuleType(slotIndex, moduleType);
+	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, moduleType, NULL, onSetModuleType);
 }
 
 void action_front_panel_select_slot1() {

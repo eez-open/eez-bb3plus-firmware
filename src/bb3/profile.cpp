@@ -20,6 +20,7 @@
 
 #include <stdio.h>
 
+#include <bb3/module/module.h>
 #include <bb3/file_type.h>
 #include <bb3/hmi.h>
 #include <bb3/scripting/scripting.h>
@@ -38,7 +39,7 @@
 #include <bb3/gui/edit_mode.h>
 
 #include <bb3/function-generator/function_generator.h>
-#include <bb3/dib-generic/dib-module-client.h>
+#include <bb3/module/module-client.h>
 
 #include <eez/fs/fs.h>
 
@@ -686,7 +687,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
         }
         // the module commands the high priority thread posted (e.g. the outputs off)
         if (!(recallOptions & RECALL_OPTION_NO_WAIT_FOR_MODULES)) {
-            dib_generic::waitForModuleJobs();
+            modules::waitForModuleJobs();
         }
         return g_recallStateParams.result;
     }
@@ -1356,11 +1357,10 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_PROPERTY("moduleType", slot.moduleType);
         READ_PROPERTY("moduleRevision", slot.moduleRevision);
 
-        if (labels_and_colors::readSlotProfileProperties(ctx, slot.labelsAndColors)) {
-            return true;
-        }
-
         if (g_slots[slotIndex]->moduleType == slot.moduleType) {
+            if (labels_and_colors::readSlotProfileProperties(ctx, slot.labelsAndColors)) {
+                return true;
+            }
             if (g_slots[slotIndex]->readProfileProperties(ctx, (uint8_t *)slot.parameters)) {
                 return true;
             }

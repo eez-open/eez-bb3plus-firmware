@@ -52,9 +52,9 @@ namespace scpi {
 // Debug commands defined here, not in the project (commands.h is generated
 // from the project).
 #define EXTRA_SCPI_COMMANDS \
-    SCPI_COMMAND("DEBUg:DIB:FIELd", scpi_cmd_debugDibField) \
-    SCPI_COMMAND("DEBUg:DIB:FIELd?", scpi_cmd_debugDibFieldQ) \
-    SCPI_COMMAND("DEBUg:DIB:SAMPles?", scpi_cmd_debugDibSamplesQ) \
+    SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
+    SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
+    SCPI_COMMAND("DEBUg:MODule:SAMPles?", scpi_cmd_debugModuleSamplesQ) \
     SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
     SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
 
@@ -101,7 +101,7 @@ void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_int
 
     scpi_context.user_context = &scpi_user_context;
 
-    // command table with built-in and DIB module commands
+    // command table with built-in and module commands
     eez::scpi::registerContext(&scpi_context);
 
     emptyBuffer(scpi_context);
@@ -291,7 +291,7 @@ void input(scpi_t &context, const char *str, size_t size) {
     g_messageAvailable = false;
     g_stbQueryExecuted = false;
 
-    // use the latest command table if DIB module commands were changed
+    // use the latest command table if module commands were changed
     eez::scpi::beginInput(&context);
 
     // errors generated since the last input (generateError)

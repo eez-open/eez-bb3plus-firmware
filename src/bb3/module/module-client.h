@@ -30,12 +30,12 @@
 #include <vector>
 
 namespace eez {
-namespace dib_generic {
+namespace modules {
 
-struct GenericModule;
-struct DibChannel;
+struct Module;
+struct ModuleChannel;
 
-/// BB3+ as a SCPI client of one module (dib-scpi-client.h), in the
+/// BB3+ as a SCPI client of one module (module-scpi-client.h), in the
 /// background. A thread per module:
 ///
 /// - polls the module status every 100 ms (*STB?, the details only when it
@@ -52,7 +52,7 @@ struct DibChannel;
 /// - runs the jobs other threads give it (post), e.g. the high priority thread, which
 ///   can't wait for the module.
 struct ModuleClient {
-    void start(GenericModule *module);
+    void start(Module *module);
 
     // The job runs in the module thread, it is dropped if there is no thread.
     void post(std::function<void()> job);
@@ -89,14 +89,14 @@ struct ModuleClient {
     void tick();
 
     // Trigger: TRIGger:STATe? of the module is polled while pollTrigger is
-    // set, the last one in triggerState (BB3P_TRIGGER_STATE_...).
+    // set, the last one in triggerState (BB3_TRIGGER_STATE_...).
     std::atomic<bool> pollTrigger{false};
     std::atomic<uint8_t> triggerState{0};
-    // INITiate left the module waiting for the trigger (dib-trigger.h)
+    // INITiate left the module waiting for the trigger (module-trigger.h)
     std::atomic<bool> triggerArmed{false};
 
 private:
-    GenericModule *module = nullptr;
+    Module *module = nullptr;
 
     std::thread thread;
     std::mutex jobsMutex;
@@ -157,7 +157,7 @@ private:
     void sendDateTime();
     void pollTriggerState();
 
-    void applyStatus(DibChannel *channel, const ChannelStatus &status);
+    void applyStatus(ModuleChannel *channel, const ChannelStatus &status);
     void pushEvent(const Event &event);
 };
 
@@ -177,5 +177,5 @@ void waitForModuleJobs();
 /// of BB3+ call it). Not from the high priority thread, nothing is done there.
 void syncStatus();
 
-} // namespace dib_generic
+} // namespace modules
 } // namespace eez
