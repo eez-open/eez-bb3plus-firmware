@@ -1300,16 +1300,16 @@ int scpi_cmd_systemChannelCatalogQ(module_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     // in the order of the module channel indexes (CHANNEL_DIN, CHANNEL_DOUT,
     // CHANNEL_AIN1, CHANNEL_AOUT1, CHANNEL_PWM1)
-    module_scpi_result_int32(req, BB3_CHANNEL_TYPE_DIGITAL_INPUT);
-    module_scpi_result_int32(req, BB3_CHANNEL_TYPE_DIGITAL_OUTPUT);
+    module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_DIGITAL_INPUT);
+    module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT);
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
-        module_scpi_result_int32(req, BB3_CHANNEL_TYPE_ANALOG_INPUT);
+        module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_ANALOG_INPUT);
     }
     for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
-        module_scpi_result_int32(req, BB3_CHANNEL_TYPE_ANALOG_OUTPUT);
+        module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_ANALOG_OUTPUT);
     }
     for (uint8_t i = 0; i < PWM_NUM_CHANNELS; i++) {
-        module_scpi_result_int32(req, BB3_CHANNEL_TYPE_PWM_SOURCE);
+        module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_PWM_SOURCE);
     }
     return MODULE_SCPI_OK;
 }
