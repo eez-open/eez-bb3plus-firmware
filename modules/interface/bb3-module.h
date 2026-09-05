@@ -244,7 +244,7 @@ All predefined BB3+ field tags.
 
         SYSTem:CHANnel:CATalog?      nr1 for every module channel, in the order
                                      of the module channel indexes: the type
-                                     of the channel (BB3_CHANNEL_TYPE_...)
+                                     of the channel (ModuleChannelType)
 
     A module without the command has no channels (e.g. a module with only its
     GUI pages). BB3+ numbers the power channels (CHn, in the order of the
@@ -364,15 +364,17 @@ All predefined BB3+ field tags.
 */
 
 /* SYSTem:CHANnel:CATalog? (internal): the type of a module channel */
-#define BB3_CHANNEL_TYPE_POWER          0
-#define BB3_CHANNEL_TYPE_DIGITAL_INPUT  1
-#define BB3_CHANNEL_TYPE_DIGITAL_OUTPUT 2
-#define BB3_CHANNEL_TYPE_ANALOG_INPUT   3
-#define BB3_CHANNEL_TYPE_ANALOG_OUTPUT  4
-#define BB3_CHANNEL_TYPE_PWM_SOURCE     5
-#define BB3_CHANNEL_TYPE_RELAY          6
-#define BB3_CHANNEL_TYPE_ROUTE          7
-#define BB3_CHANNEL_TYPE_TEMPERATURE    8
+typedef enum {
+    MODULE_CHANNEL_TYPE_POWER = 0,
+    MODULE_CHANNEL_TYPE_DIGITAL_INPUT = 1,
+    MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT = 2,
+    MODULE_CHANNEL_TYPE_ANALOG_INPUT = 3,
+    MODULE_CHANNEL_TYPE_ANALOG_OUTPUT = 4,
+    MODULE_CHANNEL_TYPE_PWM_SOURCE = 5,
+    MODULE_CHANNEL_TYPE_RELAY = 6,
+    MODULE_CHANNEL_TYPE_ROUTE = 7,
+    MODULE_CHANNEL_TYPE_TEMPERATURE = 8
+} ModuleChannelType;
 
 /* status byte, *STB? (internal) */
 #define BB3_STB_EAV  (1U << 2) /* event queue not empty, SYSTem:EVENt? */

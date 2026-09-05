@@ -116,7 +116,7 @@ implements the commands of the features it has, BB3+ finds them in the module
 metadata:
 
 - **Channels** (`SYSTem:CHANnel:CATalog?`): the type of every module channel
-  (`BB3_CHANNEL_TYPE_...`), BB3+ reads it at boot. The channels are not in
+  (`ModuleChannelType`), BB3+ reads it at boot. The channels are not in
   the metadata; a module without the command has no channels.
 - **Status and events** (`*STB?`, `STATus:INSTrument:ISUMmary?`,
   `SYSTem:EVENt?`): with `bb3-status.h`, the module sets the QUES / OPER
