@@ -34,13 +34,13 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "assets.h",
-          "template": "#include <stdint.h>\n\n#include <bb3-module.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "fileName": "module_assets.h",
+          "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "assets.c",
-          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+          "fileName": "module_assets.c",
+          "template": "#include \"module_assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         },
         {
           "objID": "d9ed1e96-646f-4890-a628-6140e1087742",

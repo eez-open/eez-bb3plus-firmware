@@ -4,8 +4,8 @@ DCP405+ firmware as a dynamic library for the BB3+ simulator.
 The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
 as is (Core/Src/dcp405: protocol.c - frames, channel.c - the power channel
 core, cal.c - calibration, scpi.c and module_scpi.c - SCPI commands,
-dac_output.c - FIXED/RAMP/WAVEFORM output execution, assets.c), while the
-hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by this file: the
+dac_output.c - FIXED/RAMP/WAVEFORM output execution, module_assets.c), while
+the hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by this file: the
 hw_... functions of channel.h with a simple model of the power stage
 (resistive load), glued to the module library interface
 (bb3-module.h).
