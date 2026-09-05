@@ -39,7 +39,7 @@
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_view.h>
 
 #include <bb3/scpi/scpi.h>
 

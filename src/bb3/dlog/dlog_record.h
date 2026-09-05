@@ -19,7 +19,7 @@
 #pragma once
 
 #include <bb3/trigger.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_view.h>
 
 namespace eez {
 namespace dlog_record {

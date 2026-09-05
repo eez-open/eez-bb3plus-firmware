@@ -25,7 +25,7 @@
 #include <bb3/firmware.h>
 
 #include <bb3/event_queue.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>

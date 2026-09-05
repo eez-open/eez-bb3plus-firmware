@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 
 #include <bb3/index.h>
 #include <bb3/scpi/scpi.h>

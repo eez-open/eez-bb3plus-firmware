@@ -26,7 +26,7 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
 #include <bb3/index.h>

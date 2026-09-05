@@ -34,7 +34,7 @@
 #include <bb3/datetime.h>
 #include <bb3/sd_card.h>
 #include <bb3/io_pins.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_record.h>
 #include <bb3/event_queue.h>
 #include <bb3/gui/app_context.h>
 

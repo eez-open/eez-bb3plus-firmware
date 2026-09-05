@@ -21,7 +21,7 @@
 #include <string.h>
 #include <memory.h>
 
-#include <bb3/dlog_file.h>
+#include <bb3/dlog/dlog_file.h>
 
 namespace eez {
 namespace dlog_file {

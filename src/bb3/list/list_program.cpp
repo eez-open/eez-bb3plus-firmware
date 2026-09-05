@@ -26,7 +26,7 @@
 
 #include <bb3/system.h>
 
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/sd_card.h>
 
 #include <bb3/gui/app_context.h>

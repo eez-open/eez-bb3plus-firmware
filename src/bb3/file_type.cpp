@@ -23,7 +23,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/profile.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 
 namespace eez {
 

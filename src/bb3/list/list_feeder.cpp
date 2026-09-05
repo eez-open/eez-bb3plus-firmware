@@ -27,8 +27,8 @@
 
 #include <bb3/system.h>
 #include <bb3/firmware.h>
-#include <bb3/list_program.h>
-#include <bb3/list_feeder.h>
+#include <bb3/list/list_program.h>
+#include <bb3/list/list_feeder.h>
 #include <bb3/power_channels.h>
 
 #include <bb3/dib-generic/dib-generic.h>

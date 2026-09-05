@@ -32,8 +32,8 @@
 #endif
 
 #include <bb3/sd_card.h>
-#include <bb3/dlog_record.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
 
 #include <bb3/libs/image/jpeg.h>
 

@@ -30,7 +30,7 @@
 #include <bb3p-dib-module.h>
 
 #include <bb3/firmware.h>
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/datetime.h>

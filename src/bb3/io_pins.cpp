@@ -32,7 +32,7 @@
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/persist_conf.h>
 #include <bb3/trigger.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_record.h>
 
 
 namespace eez {

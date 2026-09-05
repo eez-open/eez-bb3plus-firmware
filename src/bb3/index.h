@@ -25,7 +25,7 @@
 #include <eez/core/step_values.h>
 #include <eez/core/unit.h>
 
-#include <bb3/dlog_file.h>
+#include <bb3/dlog/dlog_file.h>
 
 namespace eez {
 

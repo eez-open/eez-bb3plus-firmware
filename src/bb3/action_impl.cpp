@@ -35,8 +35,8 @@
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
 #include <bb3/trigger.h>
-#include <bb3/dlog_record.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
 #include <bb3/ntp.h>
 
 #include <bb3/gui/app_context.h>
@@ -47,7 +47,7 @@
 #include <bb3/gui/page_user_profiles.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/dib-generic/dib-generic.h>
 
 #include <eez/gui/touch_calibration.h>

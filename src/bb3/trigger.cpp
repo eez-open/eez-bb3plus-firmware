@@ -24,8 +24,8 @@
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/io_pins.h>
-#include <bb3/list_program.h>
-#include <bb3/function_generator.h>
+#include <bb3/list/list_program.h>
+#include <bb3/function-generator/function_generator.h>
 #include <bb3/dib-generic/dib-generic.h>
 #include <bb3/dib-generic/dib-trigger.h>
 
@@ -33,7 +33,7 @@
 #include <bb3/scpi/regs.h>
 #include <bb3/system.h>
 
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_record.h>
 
 namespace eez {
 namespace trigger {

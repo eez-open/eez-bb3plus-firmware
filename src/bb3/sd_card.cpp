@@ -28,7 +28,7 @@
 
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/profile.h>
 #include <bb3/sd_card.h>
 #include <bb3/scpi/scpi.h>

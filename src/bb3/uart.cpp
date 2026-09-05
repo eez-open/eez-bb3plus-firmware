@@ -30,7 +30,7 @@
 #include <bb3/uart.h>
 
 #include <bb3/io_pins.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_record.h>
 #include <bb3/scpi/scpi.h>
 
 using namespace eez::scpi;

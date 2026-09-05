@@ -37,7 +37,7 @@
 #include <bb3/hmi.h>
 #include <bb3/uart.h>
 #include <bb3/usb.h>
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -49,8 +49,8 @@
 
 
 #include <bb3/firmware.h>
-#include <bb3/dlog_record.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>
 #endif
@@ -61,7 +61,7 @@
 #include <bb3/mqtt.h>
 #endif
 #include <bb3/event_queue.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>

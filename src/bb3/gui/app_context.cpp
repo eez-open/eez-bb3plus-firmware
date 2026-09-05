@@ -43,8 +43,8 @@
 #include <bb3/event_queue.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>
-#include <bb3/dlog_view.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
 #include <bb3/sd_card.h>
 
 #include <bb3/gui/app_context.h>
@@ -62,7 +62,7 @@
 
 #include <bb3/gui/display-hooks.h>
 
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 
 #if OPTION_ENCODER
 #include <bb3/mcu/encoder.h>

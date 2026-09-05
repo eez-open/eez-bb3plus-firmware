@@ -21,8 +21,8 @@
 #include <bb3/memory.h>
 #include <bb3/uart.h>
 #include <bb3/firmware.h>
-#include <bb3/dlog_view.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
 
 namespace eez {
 

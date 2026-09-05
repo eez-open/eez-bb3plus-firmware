@@ -21,7 +21,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/yt_graph.h>
 
-#include <bb3/dlog_file.h>
+#include <bb3/dlog/dlog_file.h>
 #include <bb3/trigger.h>
 
 /* DLOG File Format

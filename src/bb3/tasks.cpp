@@ -45,18 +45,18 @@
 #include <bb3/firmware.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/datetime.h>
-#include <bb3/dlog_record.h>
-#include <bb3/dlog_view.h>
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #endif
 #include <bb3/event_queue.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/ontime.h>
 #include <bb3/profile.h>
 #include <bb3/sd_card.h>
 #include <bb3/serial_scpi.h>
-#include <bb3/function_generator.h>
+#include <bb3/function-generator/function_generator.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>

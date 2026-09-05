@@ -23,7 +23,7 @@
 #include <bb3/firmware.h>
 
 #include <bb3/scpi/scpi.h>
-#include <bb3/dlog_record.h>
+#include <bb3/dlog/dlog_record.h>
 
 namespace eez {
 namespace scpi {

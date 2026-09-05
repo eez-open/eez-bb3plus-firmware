@@ -51,11 +51,11 @@
 #include <bb3/io_pins.h>
 #include <bb3/profile.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
-#include <bb3/list_program.h>
+#include <bb3/list/list_program.h>
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
-#include <bb3/dlog_record.h>
-#include <bb3/function_generator.h>
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/function-generator/function_generator.h>
 #include <bb3/scpi/scpi.h>
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
