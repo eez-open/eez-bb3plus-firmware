@@ -22,8 +22,6 @@
 
 #include <bb3/index.h>
 
-#include <float.h>
-
 #include <bb3/serial_scpi.h>
 
 #if OPTION_ETHERNET
@@ -46,8 +44,6 @@ TempSensorTemperature sensors[temp_sensor::NUM_TEMP_SENSORS] = { TEMP_SENSORS };
 ////////////////////////////////////////////////////////////////////////////////
 
 static uint32_t g_lastMeasuredTickMs;
-static uint32_t g_maxTempCheckStartTickMs;
-static float g_lastMaxChannelTemperature;
 
 void init() {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
@@ -67,35 +63,6 @@ void tick() {
         for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
             sensors[i].tick(tickCountMs);
         }
-
-        // find max. channel temperature (measured by the modules)
-        float maxChannelTemperature = FLT_MIN;
-        int maxChannelTemperatureIndex = 0;
-
-        for (int i = 0; i < CH_NUM; ++i) {
-            float channelTemperature = power_channels::getTemperature(i);
-            if (!isNaN(channelTemperature) && channelTemperature > maxChannelTemperature) {
-                maxChannelTemperature = channelTemperature;
-                maxChannelTemperatureIndex = i;
-            }
-        }
-
-        // check if max_channel_temperature is too high
-        if (g_powerIsUp && maxChannelTemperature > FAN_MAX_TEMP) {
-            if (g_lastMaxChannelTemperature <= FAN_MAX_TEMP) {
-                g_maxTempCheckStartTickMs = tickCountMs;
-            }
-
-            if (tickCountMs - g_maxTempCheckStartTickMs > FAN_MAX_TEMP_DELAY * 1000L) {
-                // turn off power
-                event_queue::pushEvent(event_queue::EVENT_ERROR_HIGH_TEMPERATURE_CH1 + maxChannelTemperatureIndex);
-                changePowerState(false);
-            }
-        } else {
-			g_maxTempCheckStartTickMs = tickCountMs;
-        }
-
-        g_lastMaxChannelTemperature = maxChannelTemperature;
     }
 }
 

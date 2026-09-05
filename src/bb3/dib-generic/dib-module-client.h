@@ -44,8 +44,8 @@ struct DibChannel;
 ///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the high priority thread
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
-/// - reads the temperature of the power channels every second,
-/// - reads the power channel ramp duration limit after connect,
+/// - checks the temperature of the power channels every second (the high
+///   priority thread powers down when one stays too high),
 /// - runs the reads of the function generator (function_generator.h): the
 ///   resources after connect, their state after a command forwarded to the
 ///   module and every 2 seconds,
@@ -135,13 +135,22 @@ private:
     std::atomic<uint32_t> statusPolledSeq{0};
     std::atomic<uint32_t> statusAppliedSeq{0};
 
+    // power channels above FAN_MAX_TEMP and since when, per module channel
+    // (checkTemperature), and the ones above it for too long, a bit per
+    // power channel index, until the high priority thread powers down (tick)
+    struct HighTemperature {
+        bool high = false;
+        uint32_t since = 0;
+    };
+    std::vector<HighTemperature> highTemperature;
+    std::atomic<uint32_t> highTemperatureTripped{0};
+
     void threadMain();
     void runJobs();
     void onConnected();
 
     void pollStatus();
-    void pollTemperature();
-    void readLimits(DibChannel *channel);
+    void checkTemperature();
     // the state of the function generator resources, see
     // function_generator::readState
     void readFuncgen(bool withLimits);

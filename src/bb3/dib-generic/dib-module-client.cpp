@@ -23,6 +23,7 @@
 #include <chrono>
 
 #include <eez/conf-internal.h>
+#include <eez/core/util.h>
 
 #include <scpi/scpi.h>
 
@@ -176,7 +177,7 @@ void ModuleClient::threadMain() {
 
         if (now - temperaturePollTime >= TEMPERATURE_POLL_PERIOD_MS) {
             temperaturePollTime = now;
-            pollTemperature();
+            checkTemperature();
         }
 
         // the limits too after a command forwarded to the module (e.g. a
@@ -208,21 +209,14 @@ void ModuleClient::onConnected() {
 
     sendDateTime();
 
-    for (unsigned i = 0; i < module->numChannels; i++) {
-        DibChannel *channel = module->channels[i];
-        if (channel->isPowerChannel()) {
-            readLimits(channel);
-        }
-    }
-
     function_generator::readCatalog(module->slotIndex);
 
     // the status at once, then only when it changes
     statusPollTime = 0;
     pollStatus();
 
-    pollTemperature();
-    temperaturePollTime = millis();
+    // the temperature while disconnected is unknown
+    highTemperature.clear();
 
     readFuncgen(true);
     funcgenPollTime = millis();
@@ -332,6 +326,16 @@ void ModuleClient::tick() {
         pushEvent(event);
     }
 
+    // a power channel too hot for too long (checkTemperature): the unit
+    // powers down, the module protects only its channel
+    uint32_t tripped = highTemperatureTripped.exchange(0);
+    for (int powerChannelIndex = 0; tripped; powerChannelIndex++, tripped >>= 1) {
+        if (tripped & 1) {
+            event_queue::pushEvent(event_queue::EVENT_ERROR_HIGH_TEMPERATURE_CH1 + powerChannelIndex);
+            changePowerState(false);
+        }
+    }
+
     statusAppliedSeq = polledSeq;
 }
 
@@ -404,25 +408,35 @@ void ModuleClient::pushEvent(const Event &event) {
 ////////////////////////////////////////////////////////////////////////////////
 // Power channels
 
-void ModuleClient::readLimits(DibChannel *channel) {
-    ScpiClient scpi(channel->channelAddress);
-
-    float uRampDurationMin;
-    if (!scpi.has("VOLT:RAMP:DUR?") || scpi.queryNumber("VOLT:RAMP:DUR?", { ScpiArg::MINIMUM }, uRampDurationMin)) {
-        uRampDurationMin = RAMP_DURATION_MIN_VALUE;
+// A power channel above FAN_MAX_TEMP for more than FAN_MAX_TEMP_DELAY while
+// the power is up: the unit powers down (tick, the high priority thread). The
+// module measures its temperature (MEASure:TEMPerature?, NAN if it can't).
+void ModuleClient::checkTemperature() {
+    if (highTemperature.size() < module->numChannels) {
+        highTemperature.resize(module->numChannels);
     }
 
-    channel->uRampDurationMin = uRampDurationMin;
-}
-
-void ModuleClient::pollTemperature() {
+    uint32_t now = millis();
     for (unsigned i = 0; i < module->numChannels; i++) {
         DibChannel *channel = module->channels[i];
-        ScpiClient scpi(channel->channelAddress);
+        HighTemperature &state = highTemperature[i];
 
-        if (channel->isPowerChannel() && scpi.has("MEAS:TEMP?")) {
-            float value;
-            channel->temperature = !scpi.queryNumber("MEAS:TEMP?", value) ? value : NAN;
+        float temperature = NAN;
+        if (channel->isPowerChannel() && g_powerIsUp) {
+            ScpiClient scpi(channel->channelAddress);
+            if (scpi.has("MEAS:TEMP?")) {
+                scpi.queryNumber("MEAS:TEMP?", temperature);
+            }
+        }
+
+        if (isNaN(temperature) || temperature <= FAN_MAX_TEMP) {
+            state.high = false;
+        } else if (!state.high) {
+            state.high = true;
+            state.since = now;
+        } else if (now - state.since > FAN_MAX_TEMP_DELAY * 1000u) {
+            highTemperatureTripped |= 1u << channel->powerChannelIndex;
+            state.high = false;
         }
     }
 }

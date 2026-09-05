@@ -153,8 +153,6 @@ struct Module {
 
     virtual const char *getPinoutFile();
 
-    virtual float getMaxTemperature();
-
 };
 
 static const int NUM_SLOTS = 5;

@@ -79,12 +79,6 @@ bool isOk(int powerChannelIndex);
 bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
 
-// read every second: MEASure:TEMPerature? (NAN if not measured)
-float getTemperature(int powerChannelIndex);
-
-// read after connect: VOLTage:RAMP:DURation? MIN
-float getURampDurationMin(int powerChannelIndex);
-
 const char *getLabel(int powerChannelIndex);
 const char *getDefaultLabel(int powerChannelIndex);
 const char *getLabelOrDefault(int powerChannelIndex);

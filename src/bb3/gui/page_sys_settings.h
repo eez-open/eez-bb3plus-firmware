@@ -320,6 +320,7 @@ public:
     void setTriggerCurrent(int powerChannelIndex, float value);
 
     float voltageRampDuration[CH_MAX];
+    float voltageRampDurationMin[CH_MAX];
     void setVoltageRampDuration(int powerChannelIndex, float value);
 
     float currentRampDuration[CH_MAX];

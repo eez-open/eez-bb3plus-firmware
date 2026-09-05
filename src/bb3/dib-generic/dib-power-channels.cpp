@@ -16,7 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -123,16 +122,6 @@ bool isOutputEnabled(int powerChannelIndex) {
 bool isTripped(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     return powerChannel && powerChannel->isTripped();
-}
-
-float getTemperature(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? powerChannel->temperature : NAN;
-}
-
-float getURampDurationMin(int powerChannelIndex) {
-    auto powerChannel = get(powerChannelIndex);
-    return powerChannel ? MAX(powerChannel->uRampDurationMin, RAMP_DURATION_MIN_VALUE) : RAMP_DURATION_MIN_VALUE;
 }
 
 const char *getLabel(int powerChannelIndex) {

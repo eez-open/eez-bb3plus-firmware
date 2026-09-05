@@ -998,6 +998,9 @@ void SysSettingsRampAndDelayPage::pageAlloc() {
         scpi.queryNumber("VOLT:RAMP:DUR?", voltageRampDuration[i]);
         voltageRampDurationOrig[i] = voltageRampDuration[i];
 
+        voltageRampDurationMin[i] = RAMP_DURATION_MIN_VALUE;
+        scpi.queryNumber("VOLT:RAMP:DUR?", { ScpiArg::MINIMUM }, voltageRampDurationMin[i]);
+
         currentRampDuration[i] = 0;
         scpi.queryNumber("CURR:RAMP:DUR?", currentRampDuration[i]);
         currentRampDurationOrig[i] = currentRampDuration[i];

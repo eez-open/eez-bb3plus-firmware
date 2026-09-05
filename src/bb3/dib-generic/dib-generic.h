@@ -141,8 +141,6 @@ public:
     eez_err_t getChannelColor(int subchannelIndex, uint8_t &color) override;
     eez_err_t setChannelColor(int subchannelIndex, uint8_t color) override;
 
-    float getMaxTemperature() override;
-
     void queueFields();
     void queueCustomFields();
     // *RST, sent to the module

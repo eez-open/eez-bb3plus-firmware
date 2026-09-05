@@ -35,6 +35,7 @@
 #if OPTION_FAN
 #include <bb3/fan.h>
 #endif
+#include <bb3/dib-generic/dib-scpi-client.h>
 
 namespace eez {
 namespace devices {
@@ -149,8 +150,11 @@ bool getDevice(int deviceIndex, Device &device) {
             device.id = (DeviceId)(DEVICE_ID_CH1_TEMP + powerChannelIndex);
             snprintf(device.name, sizeof(device.name), "CH%d temp", powerChannelIndex + 1);
             if (powerChannelIndex < CH_NUM) {
+                // measured by the module, NAN if it can't
+                float temperature;
+                bool measured = !dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber("MEAS:TEMP?", temperature) && !isNaN(temperature);
                 device.installed = true;
-                device.testResult = !isNaN(power_channels::getTemperature(powerChannelIndex)) ? TEST_OK : TEST_NONE;
+                device.testResult = measured ? TEST_OK : TEST_NONE;
             } else {
                 device.installed = false;
                 device.testResult = TEST_NONE;

@@ -61,7 +61,7 @@ namespace mqtt {
 
 static const uint32_t RECONNECT_AFTER_ERROR_MS = 10000;
 static const uint32_t CONF_STARTING_TIMEOUT_MS = 2000; // wait a acouple of seconds, after ethernet is ready, before starting MQTT connect
-static const uint32_t SET_VALUE_POLL_PERIOD_MS = 1000;
+static const uint32_t VALUE_POLL_PERIOD_MS = 1000;
 
 static const size_t MAX_PUB_TOPIC_LENGTH = 128;
 
@@ -123,7 +123,8 @@ struct {
     bool full;
 } g_eventQueue;
 
-struct SetValueState {
+// a value published when it changes (publishOnChange)
+struct PolledValue {
     float value;
     uint32_t tick;
     uint32_t pollTick;
@@ -134,16 +135,15 @@ static struct {
 
     int oe;
 
-    SetValueState uSet;
+    PolledValue uSet;
 
-    SetValueState iSet;
+    PolledValue iSet;
 
     uint32_t uMonTick;
 
     uint32_t iMonTick;
 
-    float temperature;
-    uint32_t temperatureTick;
+    PolledValue temperature;
 
     uint32_t totalOnTime;
     uint32_t lastOnTime;
@@ -439,7 +439,7 @@ void setState(ConnectionState connectionState) {
             g_channelStates[i].oe = -1;
             g_channelStates[i].uSet.value = NAN;
             g_channelStates[i].iSet.value = NAN;
-            g_channelStates[i].temperature = NAN;
+            g_channelStates[i].temperature.value = NAN;
             g_channelStates[i].totalOnTime = 0xFFFFFFFF;
             g_channelStates[i].lastOnTime = 0xFFFFFFFF;
         }
@@ -452,10 +452,10 @@ void setState(ConnectionState connectionState) {
     g_connectionStateChangedTickCount = millis();
 }
 
-// The set value is read from the module every second and published when it
-// changes, at most once per period.
-static void publishSetValue(int powerChannelIndex, const char *header, const char *pubTopic, SetValueState &state, uint32_t tickCount, uint32_t period) {
-    if ((tickCount - state.tick) < period || (tickCount - state.pollTick) < SET_VALUE_POLL_PERIOD_MS) {
+// The value (a set value, the temperature) is read from the module every second
+// and published when it changes, at most once per period.
+static void publishOnChange(int powerChannelIndex, const char *header, const char *pubTopic, PolledValue &state, uint32_t tickCount, uint32_t period) {
+    if ((tickCount - state.tick) < period || (tickCount - state.pollTick) < VALUE_POLL_PERIOD_MS) {
         return;
     }
     state.pollTick = tickCount;
@@ -630,20 +630,11 @@ void tick() {
                         publishMeasuredValue(powerChannelIndex, "MEAS:CURR?", PUB_TOPIC_DCPSUPPLY_I_MON, g_channelStates[powerChannelIndex].iMonTick, tickCount, period);
                     }
                 } else if (g_lastValueIndex == 3) {
-                    publishSetValue(powerChannelIndex, "VOLT?", PUB_TOPIC_DCPSUPPLY_U_SET, g_channelStates[powerChannelIndex].uSet, tickCount, period);
+                    publishOnChange(powerChannelIndex, "VOLT?", PUB_TOPIC_DCPSUPPLY_U_SET, g_channelStates[powerChannelIndex].uSet, tickCount, period);
                 } else if (g_lastValueIndex == 4) {
-                    publishSetValue(powerChannelIndex, "CURR?", PUB_TOPIC_DCPSUPPLY_I_SET, g_channelStates[powerChannelIndex].iSet, tickCount, period);
+                    publishOnChange(powerChannelIndex, "CURR?", PUB_TOPIC_DCPSUPPLY_I_SET, g_channelStates[powerChannelIndex].iSet, tickCount, period);
                 } else if (g_lastValueIndex == 5) {
-                    // publish channel temperature
-                    if ((tickCount - g_channelStates[powerChannelIndex].temperatureTick) >= period) {
-                        float temperature = power_channels::getTemperature(powerChannelIndex);
-                        if (isNaN(g_channelStates[powerChannelIndex].temperature) || temperature != g_channelStates[powerChannelIndex].temperature) {
-                            if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_TEMP, temperature, true)) {
-                                g_channelStates[powerChannelIndex].temperature = temperature;
-                                g_channelStates[powerChannelIndex].temperatureTick = tickCount;
-                            }
-                        }
-                    }
+                    publishOnChange(powerChannelIndex, "MEAS:TEMP?", PUB_TOPIC_DCPSUPPLY_TEMP, g_channelStates[powerChannelIndex].temperature, tickCount, period);
                 } else if (g_lastValueIndex == 6) {
                     // publish total on-time counter
                     uint32_t totalOnTime = ontime::g_moduleCounters[channelAddress.slotIndex].getTotalTime();

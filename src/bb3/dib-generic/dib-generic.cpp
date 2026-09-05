@@ -1499,23 +1499,6 @@ eez_err_t GenericModule::setChannelColor(int subchannelIndex, uint8_t color) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Temperature of the power channels
-
-// the highest temperature of the power channels, for the fan control
-float GenericModule::getMaxTemperature() {
-    float maxTemperature = NAN;
-    for (unsigned i = 0; i < numChannels; i++) {
-        if (channels[i]->powerChannelIndex != -1) {
-            float temperature = channels[i]->temperature;
-            if (!isNaN(temperature) && (isNaN(maxTemperature) || temperature > maxTemperature)) {
-                maxTemperature = temperature;
-            }
-        }
-    }
-    return isNaN(maxTemperature) ? Module::getMaxTemperature() : maxTemperature;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 
 Module *createModule(uint16_t moduleType) {
     GenericModule *module = new GenericModule();

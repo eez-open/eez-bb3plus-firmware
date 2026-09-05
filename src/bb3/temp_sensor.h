@@ -18,8 +18,8 @@
  
 #pragma once
 
-// the temperatures of the power channels are measured by the modules (see
-// power_channels::getTemperature)
+// the temperatures of the power channels are measured and protected by the
+// modules, BB3+ only powers down when one stays too high (dib-module-client.h)
 #define TEMP_SENSORS \
     TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED)
 

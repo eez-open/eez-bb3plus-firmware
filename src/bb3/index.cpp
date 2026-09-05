@@ -236,10 +236,6 @@ const char *Module::getPinoutFile() {
     return nullptr;
 }
 
-float Module::getMaxTemperature() {
-    return 25.0f;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 struct NoneModule : public Module {
