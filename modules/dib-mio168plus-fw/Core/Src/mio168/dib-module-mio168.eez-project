@@ -34,13 +34,13 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "assets.h",
-          "template": "#include <stdint.h>\n\n#include <bb3-module.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "fileName": "module_assets.h",
+          "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "assets.c",
-          "template": "#include \"assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+          "fileName": "module_assets.c",
+          "template": "#include \"module_assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         },
         {
           "objID": "f5ee81f1-e1de-4d49-839e-e6c894587bb6",
@@ -1154,9 +1154,9 @@
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "volt",
         "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldUpdatePeriod": 100,
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 2
+        "bb3ModuleFieldMeasurementChannel": 2,
+        "bb3ModuleFieldUpdatePeriod": 100
       },
       {
         "objID": "724f4054-af59-4d6c-99b1-a672f4552df1",
@@ -1197,9 +1197,9 @@
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "amper",
         "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldUpdatePeriod": 100,
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 3
+        "bb3ModuleFieldMeasurementChannel": 3,
+        "bb3ModuleFieldUpdatePeriod": 100
       },
       {
         "objID": "c3c90b68-2e3d-4426-9e96-7f49adc50773",
@@ -1240,9 +1240,9 @@
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "volt",
         "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldUpdatePeriod": 100,
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 4
+        "bb3ModuleFieldMeasurementChannel": 4,
+        "bb3ModuleFieldUpdatePeriod": 100
       },
       {
         "objID": "17b06eca-84a2-4ea0-b37e-4e1a284c6269",
@@ -1283,9 +1283,9 @@
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "amper",
         "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldUpdatePeriod": 100,
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 5
+        "bb3ModuleFieldMeasurementChannel": 5,
+        "bb3ModuleFieldUpdatePeriod": 100
       },
       {
         "objID": "ae9f0039-750f-4035-b903-262f8c1ea937",
@@ -33625,26 +33625,6 @@
     "moduleType": "9999",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "moduleDataItems": [
-      {
-        "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
-        "name": "voltage",
-        "type": "float",
-        "direction": "input"
-      },
-      {
-        "objID": "3013241a-a5b7-4fbb-8f39-d424c0e58144",
-        "name": "resistance",
-        "type": "float",
-        "direction": "output"
-      },
-      {
-        "objID": "88cfef02-a6cd-4aa8-fb01-9120e3d22f2b",
-        "name": "current",
-        "type": "float",
-        "direction": "input"
-      }
-    ],
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_view_rate"
   },
@@ -34274,8 +34254,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": [],
-              "unit": "volt"
+              "unit": "volt",
+              "items": []
             },
             "addressing": {
               "objID": "c9dc2fc2-d237-46fe-8e81-f658f5cb5d69",
@@ -34309,8 +34289,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": [],
-              "unit": "amper"
+              "unit": "amper",
+              "items": []
             },
             "addressing": {
               "objID": "cca645be-ef6d-4f8d-b543-1e80d5b9d051",
@@ -35386,8 +35366,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35449,8 +35429,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35512,8 +35492,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35576,8 +35556,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35639,8 +35619,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35800,8 +35780,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35863,8 +35843,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35926,8 +35906,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -35990,8 +35970,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -36053,8 +36033,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -36288,8 +36268,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -36375,8 +36355,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -36461,8 +36441,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -36506,8 +36486,8 @@
                   "type": "quoted-string"
                 }
               ],
-              "items": [],
-              "repeat": "list"
+              "repeat": "list",
+              "items": []
             },
             "addressing": {
               "objID": "5c691932-64df-4277-9594-8d14e50ab2be",
@@ -37260,8 +37240,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": [],
-              "repeat": "list"
+              "repeat": "list",
+              "items": []
             },
             "addressing": {
               "objID": "64a7291a-6aea-4e8e-88b1-1563e0e29ec7",

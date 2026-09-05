@@ -15,7 +15,7 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 add_library(${PROJECT_NAME} SHARED
     src/module.c
     ${FW_DIR}/protocol.c
-    ${FW_DIR}/assets.c
+    ${FW_DIR}/module_assets.c
     ${FW_DIR}/scpi.c
     ${FW_DIR}/module_scpi.c
     ${FW_DIR}/module_fields.c

@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "assets.h"
+#include "module_assets.h"
 #include "module_fields.h"
 #include "module_scpi.h"
 

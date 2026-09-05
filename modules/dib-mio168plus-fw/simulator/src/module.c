@@ -3,7 +3,7 @@ MIO168+ firmware as a dynamic library for the BB3+ simulator.
 
 The scope is to test and debug the comm protocol and the SCPI commands between
 BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
-reused as is (protocol.c, assets.c, scpi.c, module_scpi.c, aout.c, pwm.c,
+reused as is (protocol.c, module_assets.c, scpi.c, module_scpi.c, aout.c, pwm.c,
 afe3/ain.c, readings.c, field_stream.c from Core/Src/mio168), while the
 hardware (ADC, DIN, SPI, USB, ...) is not emulated: this file only provides the
 hardware driver functions, with made up values, and glues protocol.c to the
