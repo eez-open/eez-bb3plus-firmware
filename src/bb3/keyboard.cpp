@@ -88,13 +88,7 @@ void onKeyDown(uint16_t param) {
                 } else if (key == KEY_PRINTSCREEN) {
                     takeScreenshot();
                 } else {
-                    if (key >= KEY_1_EXCLAMATION_MARK && key <= KEY_0_CPARENTHESIS) {
-                        if (getActivePageId() == PAGE_ID_MAIN) {
-                            int powerChannelIndex = key - KEY_1_EXCLAMATION_MARK;
-                            clearFoundWidgetAtDown();
-                            channelToggleOutput(powerChannelIndex);
-                        }
-                    } else if (key == KEY_HOME) {
+                    if (key == KEY_HOME) {
                         goBack();
                     } else if (key == KEY_ESCAPE) {
                         popPage();
