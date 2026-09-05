@@ -563,6 +563,7 @@
             "conditionalStyles": [],
             "childStyles": []
           },
+          "allowOverlapping": true,
           "timeline": [],
           "eventHandlers": [],
           "userWidgetPageName": "",
@@ -928,7 +929,7 @@
           "objID": "d5d4d0c8-3400-44c8-a03f-0e1a428df7aa",
           "type": "DisplayData",
           "left": 8,
-          "top": 8,
+          "top": 5,
           "width": 400,
           "height": 56,
           "customInputs": [],

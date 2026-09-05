@@ -99,8 +99,6 @@ const EnumItem *g_enumDefinitions[] = {
 };
 #undef ENUM_DEFINITION
 
-// the power channel enums (values of the module fields)
-
 EnumItem g_enumDefinition_TRIGGER_SOURCE[] = {
     { trigger::SOURCE_BUS, "Bus" },
     { trigger::SOURCE_IMMEDIATE, "Immediate" },
@@ -1222,9 +1220,6 @@ namespace gui {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void data_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
 void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
 		int slotIndex = hmi::g_selectedSlotIndex;
@@ -1344,9 +1339,6 @@ void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &wid
     if (operation == DATA_OPERATION_GET) {
         value = io_pins::isInhibited() ? "INH" : "OFF";
     }
-}
-
-void data_channel_short_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 }
 
 void data_channel_short_title_without_tracking_icon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1810,15 +1802,6 @@ void data_profile_is_auto_recall_location(DataOperationEnum operation, const Wid
             value = persist_conf::getProfileAutoRecallLocation() == selectedProfileLocation;
         }
     }
-}
-
-void data_profile_channel_u_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_profile_channel_i_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-}
-
-void data_profile_channel_output_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 }
 
 void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

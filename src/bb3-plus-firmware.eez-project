@@ -79,14 +79,6 @@
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
     "globalVariables": [
       {
-        "objID": "e37d0cc8-e7df-ed43-1b34-e774d1636109",
-        "name": "channels",
-        "description": "list of installed channels\n[{}, {}, {}, {}, {}, {}]",
-        "type": "array:any",
-        "defaultValue": "null",
-        "native": true
-      },
-      {
         "objID": "8d036022-3aa0-8665-e250-e5f72b7daf0a",
         "name": "alert_message",
         "description": "Message in alert dialog",
@@ -203,14 +195,6 @@
         "name": "keypad_unit_enabled",
         "type": "boolean",
         "defaultValue": "1",
-        "native": true
-      },
-      {
-        "objID": "32849929-3216-b004-8d07-54dcafec9623",
-        "name": "channel_short_label",
-        "description": "Short channel label, i.e. \"CH1:\", \"CH2:\", etc.",
-        "type": "string",
-        "defaultValue": "\"Ch1:\"",
         "native": true
       },
       {
@@ -507,28 +491,6 @@
         "name": "profile_is_auto_recall_location",
         "description": "0 - no\n1 - yes\n1",
         "type": "enum:Profile_is_auto_recall_location",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "c38ba72e-aa7b-6648-487b-2be6f92fa388",
-        "name": "profile_channel_u_set",
-        "type": "string",
-        "defaultValue": "\"12.00V\"",
-        "native": true
-      },
-      {
-        "objID": "715f4bff-2c90-3375-5bf0-6be62d3e45fc",
-        "name": "profile_channel_i_set",
-        "type": "string",
-        "defaultValue": "\"1.00A\"",
-        "native": true
-      },
-      {
-        "objID": "19b17d79-871e-6622-dbf2-9f4380da9d71",
-        "name": "profile_channel_output_state",
-        "description": "0: output is off\n1: output is on\n1",
-        "type": "enum:Profile_channel_output_state",
         "defaultValue": "0",
         "native": true
       },
@@ -3477,24 +3439,6 @@
           {
             "objID": "0f986d20-5257-ef1b-1f6c-6bae5c92fbe1",
             "name": "Yes",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
-        "objID": "38b96d98-ed58-9035-a1a5-afc9698479c8",
-        "name": "Profile_channel_output_state",
-        "members": [
-          {
-            "objID": "7cae2693-4408-e456-3da3-e89092be79ae",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "97f63854-1cd2-eaa9-b2b5-0407add4810d",
-            "name": "On",
             "automaticValue": false,
             "specificValue": 1
           }
@@ -37882,29 +37826,6 @@
                       "text": ""
                     },
                     {
-                      "objID": "69084230-25f7-4d44-8a5e-19b7c30f56e5",
-                      "type": "UserWidgetWidget",
-                      "left": 13,
-                      "top": 165,
-                      "width": 626,
-                      "height": 232,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "objID": "757a607a-cd1d-4262-08c4-356c451ca351",
-                        "useStyle": "default",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "userWidgetPageName": "profile_basic_info",
-                      "userPropertyValues": {
-                        "objID": "c60b82bf-f4ae-be4b-ceca-f3080bfd32a8",
-                        "values": {}
-                      }
-                    },
-                    {
                       "objID": "abdb8066-0c57-4068-b966-f1f4752dcd04",
                       "type": "Text",
                       "left": 653,
@@ -38432,29 +38353,6 @@
                   ]
                 }
               ]
-            },
-            {
-              "objID": "28c0929a-e207-42c3-aab7-f3f57d585370",
-              "type": "UserWidgetWidget",
-              "left": 0,
-              "top": 49,
-              "width": 626,
-              "height": 232,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "3851ff01-57fe-e459-f771-751f3366e725",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "userWidgetPageName": "profile_basic_info",
-              "userPropertyValues": {
-                "objID": "eabac869-988b-f5c5-5681-e75593f8c7d0",
-                "values": {}
-              }
             }
           ],
           "layout": "static"
@@ -46491,7 +46389,7 @@
           "type": "Grid",
           "left": 0,
           "top": 0,
-          "width": 700,
+          "width": 696,
           "height": 352,
           "customInputs": [],
           "customOutputs": [],
@@ -46617,14 +46515,15 @@
               }
             ],
             "layout": "static"
-          }
+          },
+          "gridFlow": "row"
         },
         {
           "objID": "8d9c894c-a1e8-43c5-9d39-3ef0e9103baa",
           "type": "Container",
           "left": 0,
-          "top": 353,
-          "width": 700,
+          "top": 352,
+          "width": 696,
           "height": 56,
           "customInputs": [],
           "customOutputs": [],
@@ -46703,7 +46602,7 @@
               "type": "Select",
               "left": 540,
               "top": 0,
-              "width": 160,
+              "width": 156,
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
@@ -46722,7 +46621,7 @@
                   "type": "Rectangle",
                   "left": 0,
                   "top": 0,
-                  "width": 160,
+                  "width": 156,
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
@@ -46740,7 +46639,7 @@
                   "type": "Text",
                   "left": 0,
                   "top": 0,
-                  "width": 160,
+                  "width": 156,
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
@@ -46781,10 +46680,10 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "color_picker",
-      "left": 50,
-      "top": 35,
-      "width": 700,
-      "height": 409,
+      "left": 52,
+      "top": 36,
+      "width": 696,
+      "height": 408,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -48830,249 +48729,6 @@
       "width": 110,
       "height": 110,
       "isUsedAsUserWidget": true,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "63edabcf-4848-4eda-b47a-51170df98b71",
-      "components": [
-        {
-          "objID": "8f8fd54f-ac7e-4aed-99c8-f99b1b04662b",
-          "type": "Text",
-          "left": 0,
-          "top": 0,
-          "width": 143,
-          "height": 38,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Basic info:\"",
-          "style": {
-            "objID": "3a8ec85f-f4d2-544c-6cb8-131a170f4395",
-            "useStyle": "edit_value_S_left",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "focusStyle": {
-            "objID": "aa24491c-38e7-7e48-5e71-383a5ac69b3e",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
-        },
-        {
-          "objID": "316a2547-955b-4357-8879-766302118515",
-          "type": "List",
-          "left": 150,
-          "top": 0,
-          "width": 476,
-          "height": 232,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "channels",
-          "style": {
-            "objID": "d3d5c88c-8362-863f-5df4-721f60ecd851",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "itemWidget": {
-            "objID": "00092efb-2b2f-409a-fdf7-2c3e3f3c4ec1",
-            "type": "Container",
-            "left": 0,
-            "top": 0,
-            "width": 476,
-            "height": 38,
-            "customInputs": [],
-            "customOutputs": [],
-            "style": {
-              "objID": "c300f398-3456-09dc-30b4-5460e4869520",
-              "useStyle": "default",
-              "conditionalStyles": [],
-              "childStyles": []
-            },
-            "timeline": [],
-            "eventHandlers": [],
-            "widgets": [
-              {
-                "objID": "978b6d81-d34d-4a9e-b169-3b190d463e98",
-                "type": "Text",
-                "left": 0,
-                "top": 0,
-                "width": 76,
-                "height": 38,
-                "customInputs": [],
-                "customOutputs": [],
-                "data": "channel_short_label",
-                "style": {
-                  "objID": "40e7229c-d1f1-c37e-f0bc-d5051f7a957c",
-                  "useStyle": "value_S_left",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "timeline": [],
-                "eventHandlers": [],
-                "text": "",
-                "focusStyle": {
-                  "objID": "c7208894-d99e-fd7f-5c7a-aac2d8aba0c8",
-                  "useStyle": "default",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "fitToContent": "none"
-              },
-              {
-                "objID": "d4fafa4d-8218-4ecd-bd32-0b5d72617dfd",
-                "type": "Select",
-                "left": 76,
-                "top": 0,
-                "width": 66,
-                "height": 38,
-                "customInputs": [],
-                "customOutputs": [],
-                "data": "profile_channel_output_state",
-                "style": {
-                  "objID": "531c6104-32a7-2419-b1cc-d10b3a16d905",
-                  "useStyle": "default",
-                  "conditionalStyles": [],
-                  "childStyles": [],
-                  "padding": "0"
-                },
-                "timeline": [],
-                "eventHandlers": [],
-                "widgets": [
-                  {
-                    "objID": "4a7129ad-3542-4f0f-d8b9-32efae376516",
-                    "type": "Text",
-                    "left": 0,
-                    "top": 0,
-                    "width": 66,
-                    "height": 38,
-                    "customInputs": [],
-                    "customOutputs": [],
-                    "data": "channel_off_label",
-                    "style": {
-                      "objID": "951babcf-e79e-f6b3-d432-c91483bd88f1",
-                      "useStyle": "value_S_left",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "timeline": [],
-                    "eventHandlers": [],
-                    "text": "",
-                    "focusStyle": {
-                      "objID": "2d18d97d-5957-8f2e-7ee3-4ad57cb6f37c",
-                      "useStyle": "default",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "fitToContent": "none"
-                  },
-                  {
-                    "objID": "d3d02ebd-a2e2-42f0-c7a2-84328548877e",
-                    "type": "Text",
-                    "left": 0,
-                    "top": 0,
-                    "width": 66,
-                    "height": 38,
-                    "customInputs": [],
-                    "customOutputs": [],
-                    "data": "\"ON\"",
-                    "style": {
-                      "objID": "2d576cdd-cf6b-be41-f0a8-61ad9e6c366a",
-                      "useStyle": "value_S_left",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "timeline": [],
-                    "eventHandlers": [],
-                    "focusStyle": {
-                      "objID": "c6899f94-a1fb-2fa7-ae8a-4ccf8e8ce57c",
-                      "useStyle": "default",
-                      "conditionalStyles": [],
-                      "childStyles": []
-                    },
-                    "fitToContent": "none"
-                  }
-                ]
-              },
-              {
-                "objID": "cde6ea59-1ac4-4d30-ecf4-ba0408042be7",
-                "type": "DisplayData",
-                "left": 143,
-                "top": 0,
-                "width": 133,
-                "height": 38,
-                "customInputs": [],
-                "customOutputs": [],
-                "data": "profile_channel_u_set",
-                "style": {
-                  "objID": "d9a85ea6-8700-e43d-6b1a-fff1aa1ab6b7",
-                  "useStyle": "value_S_left",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "timeline": [],
-                "eventHandlers": [],
-                "focusStyle": {
-                  "objID": "1334f97b-ba8c-1e47-4a79-782002e14082",
-                  "useStyle": "default",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "displayOption": 0,
-                "refreshRate": ""
-              },
-              {
-                "objID": "8b823f2e-ace6-4dba-8c85-fae56a57721a",
-                "type": "DisplayData",
-                "left": 276,
-                "top": 0,
-                "width": 133,
-                "height": 38,
-                "customInputs": [],
-                "customOutputs": [],
-                "data": "profile_channel_i_set",
-                "style": {
-                  "objID": "2f9c7f01-7f81-6ddd-dfaf-a5d9a656dfd5",
-                  "useStyle": "value_S_left",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "timeline": [],
-                "eventHandlers": [],
-                "focusStyle": {
-                  "objID": "9985e524-96d1-d5e4-2074-7c3965740a2b",
-                  "useStyle": "default",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "displayOption": 0,
-                "refreshRate": ""
-              }
-            ],
-            "layout": "static"
-          },
-          "listType": "vertical"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "profile_basic_info",
-      "description": "",
-      "style": "default",
-      "left": 0,
-      "top": 0,
-      "width": 626,
-      "height": 232,
-      "isUsedAsUserWidget": true,
-      "dataContextOverrides": "{\n    \"channels\": [\n        {\n            \"channel_short_label\": \"Ch1:\",\n            \"profile_channel_output_state\": 0,\n            \"channel_off_label\": \"INH\",\n            \"profile_channel_u_set\": \"33.33V\",\n            \"profile_channel_i_set\": \"3.1234A\"\n        },\n        {\n            \"channel_short_label\": \"Ch2:\",\n            \"profile_channel_output_state\": 1\n        },\n        {\n            \"channel_short_label\": \"Ch3:\",\n            \"profile_channel_output_state\": 0,\n            \"channel_off_label\": \"OFF\"\n        },\n        {\n            \"channel_short_label\": \"Ch4:\",\n            \"profile_channel_output_state\": 0,\n            \"channel_off_label\": \"OFF\"\n        },\n        {\n            \"channel_short_label\": \"Ch5:\",\n            \"profile_channel_output_state\": 0,\n            \"channel_off_label\": \"OFF\"\n        },\n        {\n            \"channel_short_label\": \"Ch6:\",\n            \"profile_channel_output_state\": 0,\n            \"channel_off_label\": \"OFF\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -92337,8 +91993,7 @@
         "showInToolbar": true,
         "toolbarButtonPosition": 5,
         "toolbarButtonColor": "#EE8C3E",
-        "requiresConfirmation": false,
-        "selected": true
+        "requiresConfirmation": false
       },
       {
         "id": "6f8d7576-0694-413d-de1e-7d37c143ba3c",
