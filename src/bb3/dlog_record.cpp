@@ -529,6 +529,11 @@ struct DlogStream : public dib_generic::FieldStreamSink {
         double p0 = position(row);
         double p1 = position(row + 1.0);
 
+        // the first row can start before the first sample of the stream
+        if (p0 < 0 && p1 > 0) {
+            p0 = 0;
+        }
+
         if (ratio > 1.5 && !bits) {
             int64_t i0 = (int64_t)floor(p0);
             int64_t i1 = (int64_t)ceil(p1);
