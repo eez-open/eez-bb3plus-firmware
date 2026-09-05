@@ -22,9 +22,9 @@
         #include "module_fields.h"
         #include "module_scpi.h"
         #include "field_stream.h"   // defines BB3_FS_MAX_STREAMS
-        #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-link.h"
+        #include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-link.h"
         ...
-        #include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-link.c"
+        #include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-link.c"
 
     Fields. BB3+ keeps a copy of all the fields: its GUI and flows read the
     copy and write the input and input-output fields, which BB3+ sends to the
