@@ -42,16 +42,13 @@ class SysSettingsDateTimePage : public SetPage {
     void editNtpServer();
     void selectDstRule();
     void selectFormat();
-    void toggleAmPm();
 
     bool ntpEnabled;
     char ntpServer[32 + 1];
     uint32_t ntpRefreshFrequency;
-    datetime::DateTime dateTime;
     int16_t timeZone;
     datetime::DstRule dstRule;
     datetime::Format dateTimeFormat;
-    bool dateTimeModified;
     int powerLineFrequency;
 
   private:

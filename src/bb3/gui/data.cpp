@@ -1610,10 +1610,7 @@ void data_date_time_year(DataOperationEnum operation, const WidgetCursor &widget
         SysSettingsDateTimePage *page =
             (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
-            value = Value(page->dateTime.year, VALUE_TYPE_YEAR);
+            value = Value(datetime::DateTime::now().year, VALUE_TYPE_YEAR);
         }
     }
 }
@@ -1622,10 +1619,7 @@ void data_date_time_month(DataOperationEnum operation, const WidgetCursor &widge
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
-            value = Value(page->dateTime.month, VALUE_TYPE_MONTH);
+            value = Value(datetime::DateTime::now().month, VALUE_TYPE_MONTH);
         }
     }
 }
@@ -1634,10 +1628,7 @@ void data_date_time_day(DataOperationEnum operation, const WidgetCursor &widgetC
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
-            value = Value(page->dateTime.day, VALUE_TYPE_DAY);
+            value = Value(datetime::DateTime::now().day, VALUE_TYPE_DAY);
         }
     }
 }
@@ -1657,13 +1648,11 @@ void data_date_time_hour(DataOperationEnum operation, const WidgetCursor &widget
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
+            datetime::DateTime dateTime = datetime::DateTime::now();
             if (page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24) {
-                value = Value(page->dateTime.hour, VALUE_TYPE_HOUR);
+                value = Value(dateTime.hour, VALUE_TYPE_HOUR);
             } else {
-                uint8_t hour = page->dateTime.hour;
+                uint8_t hour = dateTime.hour;
                 bool am;
                 datetime::convertTime24to12(hour, am);
                 value = Value(hour, VALUE_TYPE_HOUR);
@@ -1676,10 +1665,7 @@ void data_date_time_minute(DataOperationEnum operation, const WidgetCursor &widg
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
-            value = Value(page->dateTime.minute, VALUE_TYPE_MINUTE);
+            value = Value(datetime::DateTime::now().minute, VALUE_TYPE_MINUTE);
         }
     }
 }
@@ -1688,10 +1674,7 @@ void data_date_time_second(DataOperationEnum operation, const WidgetCursor &widg
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page && !page->ntpEnabled) {
-            if (!page->dateTimeModified) {
-                page->dateTime = datetime::DateTime::now();
-            }
-            value = Value(page->dateTime.second, VALUE_TYPE_SECOND);
+            value = Value(datetime::DateTime::now().second, VALUE_TYPE_SECOND);
         }
     }
 }
@@ -1745,7 +1728,7 @@ void data_date_time_am_pm(DataOperationEnum operation, const WidgetCursor &widge
     if (operation == DATA_OPERATION_GET) {
         SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
         if (page) {
-            uint8_t hour = page->dateTime.hour;
+            uint8_t hour = datetime::DateTime::now().hour;
             bool am;
             datetime::convertTime24to12(hour, am);
             value = am ? "AM" : "PM";

@@ -65,7 +65,6 @@ void SysSettingsDateTimePage::pageAlloc() {
     stringCopy(ntpServer, sizeof(ntpServer), "");
     stringCopy(origNtpServer, sizeof(origNtpServer), "");
 #endif
-    dateTimeModified = false;
     timeZone = origTimeZone = persist_conf::devConf.timeZone;
     dstRule = origDstRule = (datetime::DstRule)persist_conf::devConf.dstRule;
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
@@ -103,56 +102,7 @@ void SysSettingsDateTimePage::edit() {
 
     Value value;
 
-    if (id == DATA_ID_DATE_TIME_YEAR) {
-        label = "Year (2016-2036): ";
-        options.min = 2017;
-        options.max = 2036;
-        options.def = 2017;
-        value = Value((int)dateTime.year);
-    } else if (id == DATA_ID_DATE_TIME_MONTH) {
-        label = "Month (1-12): ";
-        options.min = 1;
-        options.max = 12;
-        options.def = 1;
-        value = Value((int)dateTime.month);
-    } else if (id == DATA_ID_DATE_TIME_DAY) {
-        label = "Day (1-31): ";
-        options.min = 1;
-        options.max = 31;
-        options.def = 1;
-        value = Value((int)dateTime.day);
-    } else if (id == DATA_ID_DATE_TIME_HOUR) {
-        if (dateTimeFormat == datetime::FORMAT_DMY_24 || dateTimeFormat == datetime::FORMAT_MDY_24) {
-            label = "Hour (0-23): ";
-            options.min = 0;
-            options.max = 23;
-            options.def = 12;
-            value = Value((int)dateTime.hour);
-        } else {
-            label = "Hour (1-12): ";
-            options.min = 1;
-            options.max = 12;
-            options.def = 12;
-
-            int hour = dateTime.hour;
-            bool am;
-            datetime::convertTime24to12(hour, am);
-
-            value = Value(hour);
-        }
-    } else if (id == DATA_ID_DATE_TIME_MINUTE) {
-        label = "Minute (0-59): ";
-        options.min = 0;
-        options.max = 59;
-        options.def = 0;
-        value = Value((int)dateTime.minute);
-    } else if (id == DATA_ID_DATE_TIME_SECOND) {
-        label = "Second (0-59): ";
-        options.min = 0;
-        options.max = 59;
-        options.def = 0;
-        value = Value((int)dateTime.second);
-    } else if (id == DATA_ID_DATE_TIME_TIME_ZONE) {
+    if (id == DATA_ID_DATE_TIME_TIME_ZONE) {
         label = "Time zone: ";
         options.min = -12.00;
         options.max = 14.00;
@@ -188,45 +138,8 @@ void SysSettingsDateTimePage::selectFormat() {
     pushSelectFromEnumPage(ENUM_DEFINITION_DATE_TIME_FORMAT, dateTimeFormat, 0, onDateTimeFormatSet);
 }
 
-void SysSettingsDateTimePage::toggleAmPm() {
-    int hour = dateTime.hour;
-    bool am;
-    datetime::convertTime24to12(hour, am);
-    am = !am;
-    datetime::convertTime12to24(hour, am);
-    dateTime.hour = uint8_t(hour);
-    dateTimeModified = true;
-}
-
 void SysSettingsDateTimePage::setValue(float value) {
-    if (editDataId == DATA_ID_DATE_TIME_YEAR) {
-        dateTime.year = uint16_t(value);
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_MONTH) {
-        dateTime.month = uint8_t(value);
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_DAY) {
-        dateTime.day = uint8_t(value);
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_HOUR) {
-        if (dateTimeFormat == datetime::FORMAT_DMY_24 || dateTimeFormat == datetime::FORMAT_MDY_24) {
-            dateTime.hour = uint8_t(value);
-        } else {
-            int hour = dateTime.hour;
-            bool am;
-            datetime::convertTime24to12(hour, am);
-            hour = (int)value;
-            datetime::convertTime12to24(hour, am);
-            dateTime.hour = uint8_t(hour);
-        }
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_MINUTE) {
-        dateTime.minute = uint8_t(value);
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_SECOND) {
-        dateTime.second = uint8_t(value);
-        dateTimeModified = true;
-    } else if (editDataId == DATA_ID_DATE_TIME_TIME_ZONE) {
+    if (editDataId == DATA_ID_DATE_TIME_TIME_ZONE) {
         timeZone = int16_t(roundf(value * 100));
     }
 }
@@ -245,10 +158,6 @@ int SysSettingsDateTimePage::getDirty() {
             return 1;
         }
         if (ntpRefreshFrequency != origNtpRefreshFrequency) {
-            return 1;
-        }
-    } else {
-        if (dateTimeModified) {
             return 1;
         }
     }
@@ -296,19 +205,6 @@ void SysSettingsDateTimePage::set() {
 }
 
 void SysSettingsDateTimePage::doSet() {
-    if (!ntpEnabled) {
-        if (!datetime::isValidDate(uint8_t(dateTime.year - 2000), dateTime.month, dateTime.day)) {
-			g_deviceAppContext.errorMessage("Invalid date!");
-            return;
-        }
-
-        if (!datetime::isValidTime(dateTime.hour, dateTime.minute, dateTime.second)) {
-			g_deviceAppContext.errorMessage("Invalid time!");
-            popPage();
-            return;
-        }
-    }
-
 #if OPTION_ETHERNET
     if (ntpEnabled != origNtpEnabled || strcmp(ntpServer, origNtpServer) || ntpRefreshFrequency != origNtpRefreshFrequency) {
         persist_conf::setNtpSettings(ntpEnabled, ntpServer, ntpRefreshFrequency);
@@ -323,11 +219,6 @@ void SysSettingsDateTimePage::doSet() {
         persist_conf::setDateTimeFormat(dateTimeFormat);
     }
 
-    if (!ntpEnabled && dateTimeModified) {
-        datetime::setDateTime(uint8_t(dateTime.year - 2000), dateTime.month, dateTime.day,
-                              dateTime.hour, dateTime.minute, dateTime.second, true, 2);
-    }
-
     if (timeZone != origTimeZone) {
         persist_conf::setTimeZone(timeZone);
     }
@@ -336,9 +227,7 @@ void SysSettingsDateTimePage::doSet() {
     ntp::reset();
 #endif
 
-    if (ntpEnabled || !dateTimeModified) {
-        event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
-    }
+    event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
 
 	if (powerLineFrequency != origPowerLineFrequency) {
 		persist_conf::setPowerLineFrequency(powerLineFrequency);

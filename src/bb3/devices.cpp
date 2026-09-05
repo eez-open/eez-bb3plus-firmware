@@ -29,8 +29,6 @@
 #if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #endif
-#include <bb3/datetime.h>
-#include <bb3/rtc.h>
 #include <bb3/temp_sensor.h>
 #if OPTION_FAN
 #include <bb3/fan.h>
@@ -44,8 +42,6 @@ scpi_choice_def_t g_deviceChoice[] = {
     { "EEProm", DEVICE_ID_EEPROM },
     { "SDCard", DEVICE_ID_SD_CARD },
     { "ETHernet", DEVICE_ID_ETHERNET },
-    { "RTC", DEVICE_ID_RTC },
-    { "DATEtime", DEVICE_ID_DATETIME },
     { "FAN", DEVICE_ID_FAN },
     { "AUXTemp", DEVICE_ID_AUX_TEMP },
     { "CH1Temp", DEVICE_ID_CH1_TEMP },
@@ -100,27 +96,6 @@ bool getDevice(int deviceIndex, Device &device) {
         device.installed = false;
         device.testResult = TEST_SKIPPED;
 #endif
-        return true;
-    } 
-    
-    if (deviceIndex == i++) {
-        device.id = DEVICE_ID_RTC;
-        stringCopy(device.name, sizeof(device.name), "RTC");
-#if OPTION_EXT_RTC
-        device.installed = true;
-        device.testResult = rtc::g_testResult;
-#else
-        device.installed = false;
-        device.testResult = TEST_SKIPPED;
-#endif
-        return true;
-    } 
-    
-    if (deviceIndex == i++) {
-        device.id = DEVICE_ID_DATETIME;
-        stringCopy(device.name, sizeof(device.name), "DateTime");
-        device.installed = true;
-        device.testResult = datetime::g_testResult;
         return true;
     } 
     

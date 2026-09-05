@@ -72,18 +72,13 @@ struct DeviceConfiguration {
     unsigned skipEthernetSetup : 1;
 
     // block 2
-    uint8_t dateYear;
-    uint8_t dateMonth;
-    uint8_t dateDay;
-    uint8_t timeHour;
-    uint8_t timeMinute;
-    uint8_t timeSecond;
+    // the date and time of the RTC and its DST flag, unused since the system
+    // clock is the OS clock (kept for the layout of the stored configuration)
+    uint8_t reservedDateTime[6];
     int16_t timeZone;
     uint8_t dstRule;
 
-    unsigned dateValid : 1;
-    unsigned timeValid : 1;
-    unsigned dst : 1;
+    unsigned reservedDateTimeFlags : 3;
     unsigned dateTimeFormat: 5;
 
     // block 3
@@ -201,15 +196,6 @@ bool isClickSoundEnabled();
 bool enableEthernet(bool enable);
 bool isEthernetEnabled();
 
-bool readSystemDate(uint8_t &year, uint8_t &month, uint8_t &day);
-void writeSystemDate(uint8_t year, uint8_t month, uint8_t day, unsigned dst);
-
-bool readSystemTime(uint8_t &hour, uint8_t &minute, uint8_t &second);
-void writeSystemTime(uint8_t hour, uint8_t minute, uint8_t second, unsigned dst);
-
-void writeSystemDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute,
-                         uint8_t second, unsigned dst);
-
 void enableProfileAutoRecall(bool enable);
 bool isProfileAutoRecallEnabled();
 void setProfileAutoRecallLocation(int location);
@@ -282,8 +268,6 @@ void setAnimationsDuration(float value);
 
 void setFanSettings(uint8_t fanMode, uint8_t fanSpeedPercentage, uint8_t fanSpeedPWM);
 
-void setDateValid(unsigned dateValid);
-void setTimeValid(unsigned timeValid);
 void setTimeZone(int16_t time_zone);
 void setDstRule(uint8_t dstRule);
 void setDateTimeFormat(unsigned dstRule);

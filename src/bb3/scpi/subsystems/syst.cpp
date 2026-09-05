@@ -97,43 +97,15 @@ scpi_result_t scpi_cmd_systemPowerQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDate(scpi_t *context) {
-    int32_t year;
-    if (!SCPI_ParamInt(context, &year, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t month;
-    if (!SCPI_ParamInt(context, &month, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t day;
-    if (!SCPI_ParamInt(context, &day, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (year < 2000 || year > 2099) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-    year = year - 2000;
-
-    if (!datetime::isValidDate((uint8_t)year, (uint8_t)month, (uint8_t)day)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    if (!datetime::setDate((uint8_t)year, (uint8_t)month, (uint8_t)day, 2)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    // the system clock is kept by the OS, BB3+ doesn't set it
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemDateClear(scpi_t *context) {
-    persist_conf::setDateValid(0);
-    return SCPI_RES_OK;
+    // the system clock is kept by the OS, BB3+ doesn't set it
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemDateQ(scpi_t *context) {
@@ -151,37 +123,15 @@ scpi_result_t scpi_cmd_systemDateQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemTime(scpi_t *context) {
-    int32_t hour;
-    if (!SCPI_ParamInt(context, &hour, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t minute;
-    if (!SCPI_ParamInt(context, &minute, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    int32_t second;
-    if (!SCPI_ParamInt(context, &second, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (!datetime::isValidTime((uint8_t)hour, (uint8_t)minute, (uint8_t)second)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    if (!datetime::setTime((uint8_t)hour, (uint8_t)minute, (uint8_t)second, 2)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    // the system clock is kept by the OS, BB3+ doesn't set it
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemTimeClear(scpi_t *context) {
-    persist_conf::setTimeValid(0);
-    return SCPI_RES_OK;
+    // the system clock is kept by the OS, BB3+ doesn't set it
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemTimeQ(scpi_t *context) {
@@ -703,13 +653,6 @@ scpi_result_t scpi_cmd_systemCpuOptionQ(scpi_t *context) {
         stringAppendString(strFeatures, sizeof(strFeatures), ", ");
     }
     stringAppendString(strFeatures, sizeof(strFeatures), "EEPROM");
-#endif
-
-#if OPTION_EXT_RTC
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "RTC");
 #endif
 
     if (strFeatures[0]) {

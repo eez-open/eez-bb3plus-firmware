@@ -90,9 +90,6 @@ void initDefaultDevConf() {
     stringCopy(g_defaultDevConf.calibrationPassword, sizeof(g_defaultDevConf.calibrationPassword), CALIBRATION_PASSWORD_DEFAULT);
 
     // block2
-    g_defaultDevConf.dateValid = 0;
-    g_defaultDevConf.timeValid = 0;
-    g_defaultDevConf.dst = 0;
 
     g_defaultDevConf.timeZone = 0;
     g_defaultDevConf.dstRule = datetime::DST_RULE_OFF;
@@ -265,87 +262,6 @@ void enableClickSound(bool enable) {
 
 bool isClickSoundEnabled() {
     return g_devConf.isClickSoundEnabled ? true : false;
-}
-
-bool readSystemDate(uint8_t &year, uint8_t &month, uint8_t &day) {
-    if (g_devConf.dateValid) {
-        year = g_devConf.dateYear;
-        month = g_devConf.dateMonth;
-        day = g_devConf.dateDay;
-        return true;
-    }
-    return false;
-}
-
-bool isDst() {
-    return datetime::isDst(
-        datetime::makeTime(
-            2000 + g_devConf.dateYear,
-            g_devConf.dateMonth,
-            g_devConf.dateDay,
-            g_devConf.timeHour,
-            g_devConf.timeMinute,
-            g_devConf.timeSecond
-        ),
-        (datetime::DstRule)g_devConf.dstRule
-    );
-}
-
-void setDst(unsigned dst) {
-    if (dst == 0) {
-        g_devConf.dst = 0;
-    } else if (dst == 1) {
-        g_devConf.dst = 1;
-    } else {
-        g_devConf.dst = isDst();
-    }
-}
-
-void writeSystemDate(uint8_t year, uint8_t month, uint8_t day, unsigned dst) {
-    g_devConf.dateYear = year;
-    g_devConf.dateMonth = month;
-    g_devConf.dateDay = day;
-
-    g_devConf.dateValid = 1;
-
-    setDst(dst);
-}
-
-bool readSystemTime(uint8_t &hour, uint8_t &minute, uint8_t &second) {
-    if (g_devConf.timeValid) {
-        hour = g_devConf.timeHour;
-        minute = g_devConf.timeMinute;
-        second = g_devConf.timeSecond;
-        return true;
-    }
-    return false;
-}
-
-void writeSystemTime(uint8_t hour, uint8_t minute, uint8_t second, unsigned dst) {
-    g_devConf.timeHour = hour;
-    g_devConf.timeMinute = minute;
-    g_devConf.timeSecond = second;
-
-    g_devConf.timeValid = 1;
-
-    setDst(dst);
-}
-
-void writeSystemDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute,
-                         uint8_t second, unsigned dst) {
-    g_devConf.dateYear = year;
-    g_devConf.dateMonth = month;
-    g_devConf.dateDay = day;
-
-    g_devConf.dateValid = 1;
-
-    g_devConf.timeHour = hour;
-    g_devConf.timeMinute = minute;
-    g_devConf.timeSecond = second;
-
-    g_devConf.timeValid = 1;
-
-    setDst(dst);
 }
 
 void enableProfileAutoRecall(bool enable) {
@@ -803,14 +719,6 @@ void setFanSettings(uint8_t fanMode, uint8_t fanSpeedPercentage, uint8_t fanSpee
     g_devConf.fanMode = fanMode;
     g_devConf.fanSpeedPercentage = fanSpeedPercentage;
     g_devConf.fanSpeedPWM = fanSpeedPWM;
-}
-
-void setDateValid(unsigned dateValid) {
-    g_devConf.dateValid = dateValid;
-}
-
-void setTimeValid(unsigned timeValid) {
-    g_devConf.timeValid = timeValid;
 }
 
 void setTimeZone(int16_t timeZone) {

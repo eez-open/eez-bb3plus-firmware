@@ -19,25 +19,16 @@
 #pragma once
 
 namespace eez {
-/// System date and time.
+/// System date and time: the system clock (UTC, kept by the OS) shown in the
+/// local time of the time zone and DST rule settings. BB3+ doesn't set the
+/// clock (SYSTem:DATE and SYSTem:TIME report "hardware missing").
 namespace datetime {
 
-extern TestResult g_testResult;
-
-void init();
-bool test();
-void tick();
-
-bool isValidDate(uint8_t year, uint8_t month, uint8_t day);
 bool getDate(uint8_t &year, uint8_t &month, uint8_t &day);
-bool setDate(uint8_t year, uint8_t month, uint8_t day, unsigned dst);
 
-bool isValidTime(uint8_t hour, uint8_t minute, uint8_t second);
 bool getTime(uint8_t &hour, uint8_t &minute, uint8_t &second);
-bool setTime(uint8_t hour, uint8_t minute, uint8_t second, unsigned dst);
 
 bool getDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, uint8_t &minute, uint8_t &second);
-bool setDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute, uint8_t second, bool pushChangedEvent, unsigned dst);
 
 void convertTime24to12(int &hour, bool &am);
 void convertTime24to12(uint8_t &hour, bool &am);
@@ -50,7 +41,9 @@ void convertTime12to24(uint8_t &hour, bool am);
 /// \returns true if successful.
 bool getDateTimeAsString(char *buffer);
 
+/// local time, seconds since 1970
 uint32_t now();
+/// the system clock, seconds since 1970
 uint32_t nowUtc();
 
 uint32_t makeTime(int year, int month, int day, int hour, int minute, int second);

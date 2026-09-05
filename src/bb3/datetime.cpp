@@ -22,11 +22,10 @@
 #include <bb3/debug_log.h>
 
 #include <stdio.h>
+#include <time.h>
 
 #include <bb3/datetime.h>
-#include <bb3/event_queue.h>
-#include <bb3/rtc.h>
-#include <bb3/scpi/scpi.h>
+#include <bb3/persist_conf.h>
 
 namespace eez {
 namespace datetime {
@@ -38,10 +37,6 @@ namespace datetime {
 // leap year calulator expects year argument as years offset from 1970
 #define LEAP_YEAR(Y)                                                                               \
     (((1970 + Y) > 0) && !((1970 + Y) % 4) && (((1970 + Y) % 100) || !((1970 + Y) % 400)))
-
-////////////////////////////////////////////////////////////////////////////////
-
-TestResult g_testResult = TEST_FAILED;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -72,215 +67,34 @@ static struct {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void init() {
+uint32_t nowUtc() {
+    return (uint32_t)time(nullptr);
 }
 
-int cmp_datetime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute,
-                 uint8_t second, uint8_t rtc_year, uint8_t rtc_month, uint8_t rtc_day,
-                 uint8_t rtc_hour, uint8_t rtc_minute, uint8_t rtc_second) {
-    if (year < rtc_year)
-        return -1;
-    if (year > rtc_year)
-        return 1;
-
-    if (month < rtc_month)
-        return -1;
-    if (month > rtc_month)
-        return 1;
-
-    if (day < rtc_day)
-        return -1;
-    if (day > rtc_day)
-        return 1;
-
-    if (hour < rtc_hour)
-        return -1;
-    if (hour > rtc_hour)
-        return 1;
-
-    if (minute < rtc_minute)
-        return -1;
-    if (minute > rtc_minute)
-        return 1;
-
-    if (second < rtc_second)
-        return -1;
-    if (second > rtc_second)
-        return 1;
-
-    return 0;
-}
-
-bool isValidDate(uint8_t year, uint8_t month, uint8_t day) {
-    if (month < 1 || month > 12)
-        return false;
-
-    if (day < 1 || day > 31)
-        return false;
-
-    if (month == 4 || month == 6 || month == 9 || month == 11) {
-        if (day > 30)
-            return false;
-    } else if (month == 2) {
-        bool leap_year = year % 4 == 0;
-        if (leap_year) {
-            if (day > 29)
-                return false;
-        } else {
-            if (day > 28)
-                return false;
-        }
-    }
-
-    return true;
-}
-
-bool isValidTime(uint8_t hour, uint8_t minute, uint8_t second) {
-    if (hour > 23)
-        return false;
-    if (minute > 59)
-        return false;
-    if (second > 59)
-        return false;
-    return true;
-}
-
-bool dstCheck() {
-    uint8_t year, month, day, hour, minute, second;
-    rtc::readDateTime(year, month, day, hour, minute, second);
-    uint32_t now = makeTime(2000 + year, month, day, hour, minute, second);
-
-    bool dst = isDst(now, (DstRule)persist_conf::devConf.dstRule);
-
-    if (dst != persist_conf::devConf.dst) {
-        if (dst) {
-            now += SECONDS_PER_HOUR;
-            if (!isDst(now, (DstRule)persist_conf::devConf.dstRule)) {
-                return false;
-            }
-        } else {
-            now -= SECONDS_PER_HOUR;
-        }
-
-        int year, month, day, hour, minute, second;
-        breakTime(now, year, month, day, hour, minute, second);
-        setDateTime(year - 2000, month, day, hour, minute, second, false, dst ? 1 : 0);
-        event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED_DST);
-
-        return true;
-    }
-
-    return false;
-}
-
-bool test() {
-    if (rtc::g_testResult == TEST_OK) {
-        uint8_t year, month, day, hour, minute, second;
-        if (persist_conf::readSystemDate(year, month, day) && persist_conf::readSystemTime(hour, minute, second)) {
-            uint8_t rtc_year, rtc_month, rtc_day, rtc_hour, rtc_minute, rtc_second;
-            rtc::readDateTime(rtc_year, rtc_month, rtc_day, rtc_hour, rtc_minute, rtc_second);
-
-            if (!isValidDate(2000 + rtc_year, rtc_month, rtc_day)) {
-                g_testResult = TEST_FAILED;
-                DebugLogError(debug_log::LEVEL_BASIC, "datetime", "RTC test failed, invalid date format detected (%d-%02d-%02d)",
-                            (int)(2000 + rtc_year), (int)rtc_month, (int)rtc_day);
-            } else if (!isValidTime(rtc_hour, rtc_minute, rtc_second)) {
-                g_testResult = TEST_FAILED;
-                DebugLogError(debug_log::LEVEL_BASIC, "datetime", "RTC test failed, invalid time format detected (%02d:%02d:%02d)",
-                            (int)rtc_hour, (int)rtc_minute, (int)rtc_second);
-            } else if (cmp_datetime(year, month, day, hour, minute, second, rtc_year, rtc_month, rtc_day, rtc_hour, rtc_minute, rtc_second) <= 0) {
-                g_testResult = TEST_OK;
-                if (!dstCheck()) {
-                    persist_conf::writeSystemDateTime(rtc_year, rtc_month, rtc_day, rtc_hour,
-                                                      rtc_minute, rtc_second, 2);
-                }
-            } else {
-                g_testResult = TEST_FAILED;
-                DebugLogError(debug_log::LEVEL_BASIC, "datetime", "RTC test failed, RTC time (%d-%02d-%02d %02d:%02d:%02d) older then EEPROM time (%d-%02d-%02d %02d:%02d:%02d)",
-                            (int)(2000 + rtc_year), (int)rtc_month, (int)rtc_day, (int)rtc_hour, (int)rtc_minute, (int)rtc_second,
-							(int)(2000 + year), (int)month, (int)day, (int)hour, (int)minute, (int)second);
-            }
-        } else {
-            g_testResult = TEST_SKIPPED;
-        }
-    } else {
-        g_testResult = TEST_SKIPPED;
-    }
-
-    if (g_testResult == TEST_FAILED) {
-        scpi::generateError(SCPI_ERROR_DATETIME_TEST_FAILED);
-    }
-
-    setQuesBits(QUES_TIME, g_testResult != TEST_OK);
-
-    return g_testResult != TEST_FAILED && g_testResult != TEST_WARNING;
-}
-
-void tick() {
-    static uint32_t g_lastTickCountMs;
-	uint32_t tickCountMs = millis();
-    int32_t diff = tickCountMs - g_lastTickCountMs;
-    if (diff > 1000L) {
-        dstCheck();
-        g_lastTickCountMs = tickCountMs;
-    }
-}
-
-bool getDate(uint8_t &year, uint8_t &month, uint8_t &day) {
-    return rtc::readDate(year, month, day);
-}
-
-bool checkDateTime() {
-    uint8_t year, month, day, hour, minute, second;
-    if (persist_conf::readSystemDate(year, month, day) &&
-        persist_conf::readSystemTime(hour, minute, second)) {
-        uint8_t rtc_year, rtc_month, rtc_day, rtc_hour, rtc_minute, rtc_second;
-        rtc::readDateTime(rtc_year, rtc_month, rtc_day, rtc_hour, rtc_minute, rtc_second);
-        return cmp_datetime(year, month, day, hour, minute, second, rtc_year, rtc_month, rtc_day,
-                            rtc_hour, rtc_minute, rtc_second) <= 0;
-    }
-    return false;
-}
-
-bool setDate(uint8_t year, uint8_t month, uint8_t day, unsigned dst) {
-    if (rtc::writeDate(year, month, day)) {
-        persist_conf::writeSystemDate(year, month, day, dst);
-        setQuesBits(QUES_TIME, !checkDateTime());
-        event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
-        return true;
-    }
-    return false;
-}
-
-bool getTime(uint8_t &hour, uint8_t &minute, uint8_t &second) {
-    return rtc::readTime(hour, minute, second);
-}
-
-bool setTime(uint8_t hour, uint8_t minute, uint8_t second, unsigned dst) {
-    if (rtc::writeTime(hour, minute, second)) {
-        persist_conf::writeSystemTime(hour, minute, second, dst);
-        setQuesBits(QUES_TIME, !checkDateTime());
-        event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
-        return true;
-    }
-    return false;
+uint32_t now() {
+    return utcToLocal(nowUtc(), persist_conf::devConf.timeZone, (DstRule)persist_conf::devConf.dstRule);
 }
 
 bool getDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, uint8_t &minute, uint8_t &second) {
-    return rtc::readDateTime(year, month, day, hour, minute, second);
+    int year_, month_, day_, hour_, minute_, second_;
+    breakTime(now(), year_, month_, day_, hour_, minute_, second_);
+    year = (uint8_t)(year_ - 2000);
+    month = (uint8_t)month_;
+    day = (uint8_t)day_;
+    hour = (uint8_t)hour_;
+    minute = (uint8_t)minute_;
+    second = (uint8_t)second_;
+    return true;
 }
 
-bool setDateTime(uint8_t year, uint8_t month, uint8_t day, uint8_t hour, uint8_t minute,
-                 uint8_t second, bool pushChangedEvent, unsigned dst) {
-    if (rtc::writeDateTime(year, month, day, hour, minute, second)) {
-        persist_conf::writeSystemDateTime(year, month, day, hour, minute, second, dst);
-        setQuesBits(QUES_TIME, !checkDateTime());
-        if (pushChangedEvent) {
-            event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
-        }
-        return true;
-    }
-    return false;
+bool getDate(uint8_t &year, uint8_t &month, uint8_t &day) {
+    uint8_t hour, minute, second;
+    return getDateTime(year, month, day, hour, minute, second);
+}
+
+bool getTime(uint8_t &hour, uint8_t &minute, uint8_t &second) {
+    uint8_t year, month, day;
+    return getDateTime(year, month, day, hour, minute, second);
 }
 
 void convertTime24to12(int &hour, bool &am) {
@@ -340,19 +154,6 @@ bool getDateTimeAsString(char *buffer) {
         return true;
     }
     return false;
-}
-
-uint32_t now() {
-    uint8_t year, month, day, hour, minute, second;
-    rtc::readDateTime(year, month, day, hour, minute, second);
-    return makeTime(2000 + year, month, day, hour, minute, second);
-}
-
-uint32_t nowUtc() {
-    uint8_t year, month, day, hour, minute, second;
-    rtc::readDateTime(year, month, day, hour, minute, second);
-    uint32_t now = makeTime(2000 + year, month, day, hour, minute, second);
-    return localToUtc(now, persist_conf::devConf.timeZone, (DstRule)persist_conf::devConf.dstRule);
 }
 
 uint32_t makeTime(int year, int month, int day, int hour, int minute, int second) {

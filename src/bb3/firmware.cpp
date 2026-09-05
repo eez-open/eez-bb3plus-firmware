@@ -45,7 +45,6 @@
 #include <bb3/serial_scpi.h>
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
-#include <bb3/rtc.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/io_pins.h>
@@ -147,8 +146,6 @@ void boot() {
     // INIT
     init();
 
-    rtc::init();
-    datetime::init();
 
     eeprom::init();
     eeprom::test();
@@ -268,16 +265,6 @@ bool testMaster() {
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", FAN" : "FAN");
     }
 #endif
-
-    if (!rtc::test()) {
-        g_numMasterErrors++;
-        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", RTC" : "RTC");
-    }
-
-    if (!datetime::test()) {
-        g_numMasterErrors++;
-        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", DateTime" : "DateTime");
-    }
 
     if (!eeprom::test()) {
         g_numMasterErrors++;
@@ -932,7 +919,6 @@ void tick3() {
 }
 
 void tick4() {
-    datetime::tick();
 
     if (g_diagCallback) {
         g_diagCallback();

@@ -210,7 +210,7 @@ void action_date_time_select_format() {
 }
 
 void action_date_time_toggle_am_pm() {
-    ((SysSettingsDateTimePage *)getActivePage())->toggleAmPm();
+    // the date and time are not editable (the system clock is the OS clock)
 }
 
 void action_show_user_profiles() {
