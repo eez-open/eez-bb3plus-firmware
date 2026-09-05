@@ -627,9 +627,9 @@
         "dibField": "output",
         "dibFieldUnit": "volt",
         "dibFieldMaxSampleRate": 128000,
-        "dibFieldUpdatePeriod": 20,
         "dibFieldMeasurement": "voltage",
-        "dibFieldMeasurementChannel": 0
+        "dibFieldMeasurementChannel": 0,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -641,9 +641,9 @@
         "dibField": "output",
         "dibFieldUnit": "amper",
         "dibFieldMaxSampleRate": 128000,
-        "dibFieldUpdatePeriod": 20,
         "dibFieldMeasurement": "current",
-        "dibFieldMeasurementChannel": 0
+        "dibFieldMeasurementChannel": 0,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
@@ -655,9 +655,9 @@
         "dibField": "output",
         "dibFieldUnit": "watt",
         "dibFieldMaxSampleRate": 1000,
-        "dibFieldUpdatePeriod": 20,
         "dibFieldMeasurement": "power",
-        "dibFieldMeasurementChannel": 0
+        "dibFieldMeasurementChannel": 0,
+        "dibFieldUpdatePeriod": 20
       },
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
@@ -1397,6 +1397,138 @@
             "name": "Standby",
             "automaticValue": false,
             "specificValue": 3
+          }
+        ]
+      },
+      {
+        "objID": "31982b2a-5e34-474b-984f-949b57d1c62b",
+        "name": "Trigger_state",
+        "members": [
+          {
+            "objID": "b87f69b5-7a9a-45b9-913d-b33b8ce2e78b",
+            "name": "Idle",
+            "automaticValue": false,
+            "specificValue": 0
+          },
+          {
+            "objID": "e2c6c77a-c097-42e8-acaa-de2c50a39a6b",
+            "name": "Initiated",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "841c9051-45f9-4c98-bdda-c06bbc542dff",
+            "name": "Triggered",
+            "automaticValue": false,
+            "specificValue": 2
+          },
+          {
+            "objID": "873d4527-1905-4151-bb1f-cde9c2651855",
+            "name": "Active",
+            "automaticValue": false,
+            "specificValue": 3
+          }
+        ]
+      },
+      {
+        "objID": "24307a77-7330-4839-9002-bbaf2006c427",
+        "name": "Channel_status",
+        "members": [
+          {
+            "objID": "d8592d3e-0c2e-4777-b564-24ba318c293c",
+            "name": "OutputEnabled",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "9df5fefc-834a-42c5-80b0-e04bc94852f4",
+            "name": "CV",
+            "automaticValue": false,
+            "specificValue": 2
+          },
+          {
+            "objID": "01fa5dbb-d6b3-4cd2-8d05-bb9b734068c2",
+            "name": "CC",
+            "automaticValue": false,
+            "specificValue": 4
+          },
+          {
+            "objID": "6eff70a9-5a5e-4772-a40d-5d06aee4cec1",
+            "name": "OvpTripped",
+            "automaticValue": false,
+            "specificValue": 8
+          },
+          {
+            "objID": "5532830b-e669-4a3d-b2a7-eca2b6cfe6f9",
+            "name": "OcpTripped",
+            "automaticValue": false,
+            "specificValue": 16
+          },
+          {
+            "objID": "410eb0aa-e385-41c3-b1ea-26fc4425db48",
+            "name": "OppTripped",
+            "automaticValue": false,
+            "specificValue": 32
+          },
+          {
+            "objID": "7c484c7e-41d8-414a-bb48-9002cfbc8515",
+            "name": "CurrentRangeLow",
+            "automaticValue": false,
+            "specificValue": 64
+          },
+          {
+            "objID": "28ddcc0b-d0ce-4088-a6c9-07c14763593a",
+            "name": "Rpol",
+            "automaticValue": false,
+            "specificValue": 128
+          },
+          {
+            "objID": "a749ff3b-8b17-4853-a9e5-4e2314aa8919",
+            "name": "PowerOk",
+            "automaticValue": false,
+            "specificValue": 256
+          },
+          {
+            "objID": "a8cf03bd-7afd-43a9-a6d3-75b881553e4e",
+            "name": "TestOk",
+            "automaticValue": false,
+            "specificValue": 512
+          },
+          {
+            "objID": "369701f9-62d5-45e0-ac99-2b4f9e3e982f",
+            "name": "Calibrating",
+            "automaticValue": false,
+            "specificValue": 1024
+          },
+          {
+            "objID": "e9c82358-89cd-4b0a-8daa-099909020b72",
+            "name": "UCalExists",
+            "automaticValue": false,
+            "specificValue": 2048
+          },
+          {
+            "objID": "f9017aa4-aa98-435c-b8a6-5d55a3b1f4d5",
+            "name": "ICalExists",
+            "automaticValue": false,
+            "specificValue": 4096
+          },
+          {
+            "objID": "d5693a28-d203-4213-8137-a815116bf136",
+            "name": "ILowCalExists",
+            "automaticValue": false,
+            "specificValue": 8192
+          },
+          {
+            "objID": "99254392-ca5e-4056-ac1f-b9a24bcf9fa6",
+            "name": "Inhibited",
+            "automaticValue": false,
+            "specificValue": 16384
+          },
+          {
+            "objID": "bd341712-cab2-4437-9a4c-e45a0b45db80",
+            "name": "TemperatureValid",
+            "automaticValue": false,
+            "specificValue": 32768
           }
         ]
       }
@@ -5555,6 +5687,353 @@
       "name": "list_file_export",
       "description": "export the lists to a file",
       "implementationType": "flow"
+    },
+    {
+      "objID": "09283da7-5d6d-4bab-852c-65a203559a3a",
+      "components": [
+        {
+          "objID": "c4730478-0df1-4491-ae78-8a342a553678",
+          "type": "StartActionComponent",
+          "left": -445,
+          "top": -98,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "3b803e99-dce6-49d4-8c44-fd03da7387cb",
+          "type": "SetVariableActionComponent",
+          "left": -327,
+          "top": -98,
+          "width": 497,
+          "height": 67,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "6e135e24-9acb-4cca-a55f-4b5d8145e4de",
+              "variable": "trigger_mode_enabled",
+              "value": "ch_u_trigger_mode != Channel_trigger_mode.Fixed ||\nch_i_trigger_mode != Channel_trigger_mode.Fixed"
+            }
+          ]
+        },
+        {
+          "objID": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "type": "SwitchActionComponent",
+          "left": -577,
+          "top": 30,
+          "width": 747,
+          "height": 168,
+          "customInputs": [],
+          "customOutputs": [],
+          "tests": [
+            {
+              "objID": "01d5a3bd-7ea3-47ca-acaa-5b8cffa33318",
+              "condition": "ch_output_enable && trigger_mode_enabled",
+              "outputName": "abort_and_off",
+              "outputValue": ""
+            },
+            {
+              "objID": "7d9f5e81-bee6-48e7-80b5-560352234a7a",
+              "condition": "ch_output_enable",
+              "outputName": "off",
+              "outputValue": ""
+            },
+            {
+              "objID": "619ca96e-667c-4f76-bb16-f877611b4644",
+              "condition": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped)) != 0",
+              "outputName": "tripped",
+              "outputValue": ""
+            },
+            {
+              "objID": "180cb969-15cb-4a27-8c97-6c8d5ae2ad62",
+              "condition": "!trigger_mode_enabled",
+              "outputName": "on",
+              "outputValue": ""
+            },
+            {
+              "objID": "b2667cea-ca78-4d09-98a5-60a766f32970",
+              "condition": "trigger_state == Trigger_state.Idle",
+              "outputName": "initiate",
+              "outputValue": ""
+            },
+            {
+              "objID": "5554f08a-ab9e-435a-91ff-21d7c3a2aa69",
+              "condition": "trigger_state == Trigger_state.Initiated",
+              "outputName": "abort",
+              "outputValue": ""
+            },
+            {
+              "objID": "dbfc67f8-e5e6-4de7-8014-6e2162a271b4",
+              "condition": "true",
+              "outputName": "reinitiate",
+              "outputValue": ""
+            }
+          ]
+        },
+        {
+          "objID": "80bed4fa-293b-460f-9276-7321b7adf6a2",
+          "type": "SCPIActionComponent",
+          "left": 300,
+          "top": -74,
+          "width": 87,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": false,
+          "scpi": "ABOR",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "0cdc5d17-2596-4412-8bb4-e6a5d3fc1bb0",
+          "type": "SetVariableActionComponent",
+          "left": 520,
+          "top": -60,
+          "width": 196,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "24fbf488-1d3a-4d1b-b8ce-d11061244059",
+              "variable": "ch_output_enable",
+              "value": "false"
+            }
+          ]
+        },
+        {
+          "objID": "7800c81f-0f4b-4554-9fa6-80a05309cff8",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 300,
+          "top": 59,
+          "width": 200,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "messageType": 2,
+          "message": "\"Channel is tripped!\""
+        },
+        {
+          "objID": "479d7c39-0fc8-4e1e-b74f-73fc49311787",
+          "type": "SetVariableActionComponent",
+          "left": 300,
+          "top": 129,
+          "width": 189,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "ea5e2049-4c6d-4497-903d-5a934a671bd2",
+              "variable": "ch_output_enable",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "objID": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
+          "type": "SCPIActionComponent",
+          "left": 300,
+          "top": 211,
+          "width": 90,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": true,
+          "scpi": "INIT",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "e1bf2914-6106-4313-b0a4-c2ec403f6212",
+          "type": "SCPIActionComponent",
+          "left": 300,
+          "top": 294,
+          "width": 87,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": false,
+          "scpi": "ABOR",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "40c5c520-eab2-42f4-82c3-887f762af9aa",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 300,
+          "top": 379,
+          "width": 373,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [
+            {
+              "objID": "3db101c6-8c03-4831-a0dd-70e0a35ff871",
+              "name": "yes",
+              "type": "null"
+            }
+          ],
+          "messageType": 3,
+          "message": "\"Trigger is active. Re-initiate trigger?\"",
+          "buttons": "[\"Yes\", \"No\"]"
+        },
+        {
+          "objID": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
+          "type": "SCPIActionComponent",
+          "left": 700,
+          "top": 379,
+          "width": 90,
+          "height": 67,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": true,
+          "scpi": "ABOR\nINIT",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 857,
+          "top": 265,
+          "width": 175,
+          "height": 54,
+          "customInputs": [
+            {
+              "objID": "d108a43b-93e6-49ad-b8d4-7500eb244b74",
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "customOutputs": [],
+          "messageType": 2,
+          "message": "message"
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "8296f8d0-959c-4d1d-86dc-762c0a077d65",
+          "source": "c4730478-0df1-4491-ae78-8a342a553678",
+          "output": "@seqout",
+          "target": "3b803e99-dce6-49d4-8c44-fd03da7387cb",
+          "input": "@seqin"
+        },
+        {
+          "objID": "422cae85-9b3c-4632-b21b-46e7f4d3ada2",
+          "source": "3b803e99-dce6-49d4-8c44-fd03da7387cb",
+          "output": "@seqout",
+          "target": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "input": "@seqin"
+        },
+        {
+          "objID": "d84986b6-a3fd-4e51-8978-f82d4cb0e21a",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "abort_and_off",
+          "target": "80bed4fa-293b-460f-9276-7321b7adf6a2",
+          "input": "@seqin"
+        },
+        {
+          "objID": "8e5a412a-9af3-4a11-8d77-9328b0df1d1e",
+          "source": "80bed4fa-293b-460f-9276-7321b7adf6a2",
+          "output": "@seqout",
+          "target": "0cdc5d17-2596-4412-8bb4-e6a5d3fc1bb0",
+          "input": "@seqin"
+        },
+        {
+          "objID": "ae3bbe39-8e03-47a1-a7af-0d2ff0ecac43",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "off",
+          "target": "0cdc5d17-2596-4412-8bb4-e6a5d3fc1bb0",
+          "input": "@seqin"
+        },
+        {
+          "objID": "6a070317-4159-4dd4-9c9e-baab634ccc17",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "tripped",
+          "target": "7800c81f-0f4b-4554-9fa6-80a05309cff8",
+          "input": "@seqin"
+        },
+        {
+          "objID": "1e2b7990-2aec-4ed7-970d-3c03ad334b8a",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "on",
+          "target": "479d7c39-0fc8-4e1e-b74f-73fc49311787",
+          "input": "@seqin"
+        },
+        {
+          "objID": "d7681bc5-a781-458d-b631-d2807f64ae57",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "initiate",
+          "target": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
+          "input": "@seqin"
+        },
+        {
+          "objID": "1454c8d5-3fa8-4772-aa50-9ad0259327e3",
+          "source": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "@seqin"
+        },
+        {
+          "objID": "7a14c236-db5b-49a4-af7e-7929b4017826",
+          "source": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "message"
+        },
+        {
+          "objID": "c5406955-9b9a-47af-b2b4-fc64a1ba54ba",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "abort",
+          "target": "e1bf2914-6106-4313-b0a4-c2ec403f6212",
+          "input": "@seqin"
+        },
+        {
+          "objID": "e275533d-f492-43ea-b482-9771815b60b6",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "reinitiate",
+          "target": "40c5c520-eab2-42f4-82c3-887f762af9aa",
+          "input": "@seqin"
+        },
+        {
+          "objID": "55cd7e65-1c28-4cd3-86b4-59c79f5e25bd",
+          "source": "40c5c520-eab2-42f4-82c3-887f762af9aa",
+          "output": "yes",
+          "target": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
+          "input": "@seqin"
+        },
+        {
+          "objID": "dd8e53e3-82f9-472a-97a8-0b919d82ce53",
+          "source": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "@seqin"
+        },
+        {
+          "objID": "5bdc5d0c-f387-4bbf-8232-60bbf7d34ec2",
+          "source": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "message"
+        }
+      ],
+      "localVariables": [
+        {
+          "objID": "8984f5f3-b1d8-41af-8eb1-71f97a536371",
+          "name": "trigger_mode_enabled",
+          "type": "boolean",
+          "defaultValue": "false",
+          "persistent": false,
+          "native": false
+        }
+      ],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "channel_toggle_output",
+      "description": "output button of the channel: output on/off, or trigger initiate/abort when a trigger mode (voltage or current) is not fixed; the module switches the output on when the transient starts (trigger output state)",
+      "implementationType": "flow"
     }
   ],
   "userPages": [
@@ -5570,7 +6049,7 @@
           "height": 384,
           "customInputs": [],
           "customOutputs": [],
-          "data": "(ch_status & 1) == 0 ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.VerticalBar ? 2 : 1",
+          "data": "(ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.VerticalBar ? 2 : 1",
           "style": {
             "objID": "3c69c1f6-5fa7-4124-bb91-8eee717b2202",
             "useStyle": "default",
@@ -6712,7 +7191,7 @@
           "height": 138,
           "customInputs": [],
           "customOutputs": [],
-          "data": "(ch_status & 1) == 0 ? 0 : \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ? 2 : \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScroll || \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 3 : 1",
+          "data": "(ch_status & Channel_status.OutputEnabled) == 0 ? 0 : \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ? 2 : \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScroll || \nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 3 : 1",
           "style": {
             "objID": "9ea2dd38-e850-492a-902f-1bd4e3c8aae4",
             "useStyle": "default",
@@ -8183,7 +8662,7 @@
               "height": 215,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 1) != 0 ? 1 : 0",
+              "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
               "style": {
                 "objID": "6a462863-ba48-4a54-9fab-87828b45bd2b",
                 "useStyle": "default",
@@ -9337,7 +9816,7 @@
                   "height": 54,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & 1) != 0 ? (trigger_state != 0 ? 3 : 1) : (trigger_state != 0 ? 2 : 0)",
+                  "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? (trigger_state != 0 ? 3 : 1) : (trigger_state != 0 ? 2 : 0)",
                   "style": {
                     "objID": "df54ebd0-507c-4bed-aa30-b9efb03e535e",
                     "useStyle": "default",
@@ -10015,7 +10494,7 @@
                       "height": 51,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_ovp_state == 0 ? 0 : (ch_status & 8) != 0 ? 2 : 1",
+                      "data": "ch_ovp_state == 0 ? 0 : (ch_status & Channel_status.OvpTripped) != 0 ? 2 : 1",
                       "style": {
                         "objID": "f498bf9c-3835-43cd-f247-745721770c26",
                         "useStyle": "default",
@@ -10395,7 +10874,7 @@
                   "height": 54,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & 1) != 0 ? (trigger_state != 0 ? 3 : 1) : (trigger_state != 0 ? 2 : 0)",
+                  "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? (trigger_state != 0 ? 3 : 1) : (trigger_state != 0 ? 2 : 0)",
                   "style": {
                     "objID": "0fe1a994-4476-4810-c5dc-beefebb0db13",
                     "useStyle": "default",
@@ -11067,7 +11546,7 @@
                       "height": 51,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_ocp_state == 0 ? 0 : (ch_status & 16) != 0 ? 2 : 1",
+                      "data": "ch_ocp_state == 0 ? 0 : (ch_status & Channel_status.OcpTripped) != 0 ? 2 : 1",
                       "style": {
                         "objID": "69baff69-480e-4225-a343-ade85935f40f",
                         "useStyle": "default",
@@ -11183,7 +11662,7 @@
                       "height": 51,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_current_range_selection == 0 ? \"Best \" : \"\") + ((ch_status & 64) != 0 ? \"50mA\" : \"5A\")",
+                      "data": "(ch_current_range_selection == 0 ? \"Best \" : \"\") + ((ch_status & Channel_status.CurrentRangeLow) != 0 ? \"50mA\" : \"5A\")",
                       "style": {
                         "objID": "c96c9474-5a12-4da0-f6b8-d88a2b784827",
                         "useStyle": "encoder_cursor_14_enabled",
@@ -11442,7 +11921,7 @@
                   "height": 51,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "ch_opp_state == 0 ? 0 : (ch_status & 32) != 0 ? 2 : 1",
+                  "data": "ch_opp_state == 0 ? 0 : (ch_status & Channel_status.OppTripped) != 0 ? 2 : 1",
                   "style": {
                     "objID": "d0e439f6-e59e-49c3-9d73-ddb0cf601348",
                     "useStyle": "default",
@@ -11896,7 +12375,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 56) != 0",
+              "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped)) != 0",
               "style": {
                 "objID": "92bcc1fd-8dc1-4f0c-8b1c-a051487ede64",
                 "useStyle": "default",
@@ -11981,7 +12460,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "ch_ocp_state == 0 ? 0 : (ch_status & 16) != 0 ? 2 : 1",
+              "data": "ch_ocp_state == 0 ? 0 : (ch_status & Channel_status.OcpTripped) != 0 ? 2 : 1",
               "style": {
                 "objID": "7a54cc7e-2e66-4d40-c193-a6088b3bf3bd",
                 "useStyle": "default",
@@ -12106,7 +12585,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "ch_ovp_state == 0 ? 0 : (ch_status & 8) != 0 ? 2 : 1",
+              "data": "ch_ovp_state == 0 ? 0 : (ch_status & Channel_status.OvpTripped) != 0 ? 2 : 1",
               "style": {
                 "objID": "87447bbe-fef6-4dc7-cbd2-a4c9fd1a5024",
                 "useStyle": "default",
@@ -12231,7 +12710,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "ch_opp_state == 0 ? 0 : (ch_status & 32) != 0 ? 2 : 1",
+              "data": "ch_opp_state == 0 ? 0 : (ch_status & Channel_status.OppTripped) != 0 ? 2 : 1",
               "style": {
                 "objID": "f476246e-8769-43b0-a069-74496917f5eb",
                 "useStyle": "default",
@@ -14152,7 +14631,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 1) != 0 ? 1 : 0",
+              "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
               "style": {
                 "objID": "fc9d8725-397c-476b-9f3e-ded548d3a4bf",
                 "useStyle": "default",
@@ -14233,7 +14712,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_current_range_selection == 0 ? \"Best \" : \"\") + ((ch_status & 64) != 0 ? \"50mA\" : \"5A\")",
+                      "data": "(ch_current_range_selection == 0 ? \"Best \" : \"\") + ((ch_status & Channel_status.CurrentRangeLow) != 0 ? \"50mA\" : \"5A\")",
                       "style": {
                         "objID": "2d1dfed2-8abd-4710-eb58-bb9c41c2b00a",
                         "useStyle": "value_M_left",
@@ -15065,7 +15544,7 @@
           "height": 388,
           "customInputs": [],
           "customOutputs": [],
-          "data": "(ch_status & 6144) != 0 ? 1 : 0",
+          "data": "(ch_status & (Channel_status.UCalExists | Channel_status.ICalExists)) != 0 ? 1 : 0",
           "style": {
             "objID": "de9a99aa-9bd6-4d7f-e7e1-b6f86eef3247",
             "useStyle": "default",
@@ -16356,7 +16835,7 @@
                               "height": 67,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(ch_status & 4) != 0",
+                              "data": "(ch_status & Channel_status.CC) != 0",
                               "style": {
                                 "objID": "51d1308b-64bb-4c72-d2a6-cb0fc656085d",
                                 "useStyle": "default",
@@ -16422,7 +16901,7 @@
                               "height": 67,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(ch_status & 2) != 0",
+                              "data": "(ch_status & Channel_status.CV) != 0",
                               "style": {
                                 "objID": "4179d3d7-ad66-4d49-abce-5e36e99b00d1",
                                 "useStyle": "default",
@@ -18421,7 +18900,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 32768) != 0 ? 1 : 0",
+              "data": "(ch_status & Channel_status.TemperatureValid) != 0 ? 1 : 0",
               "style": {
                 "objID": "c3a5d1ba-8f6b-4298-8912-b7a6dc86a691",
                 "useStyle": "default",
@@ -20424,7 +20903,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 16) != 0",
+              "data": "(ch_status & Channel_status.OcpTripped) != 0",
               "style": {
                 "objID": "ae0a41f2-e5b9-4fc5-d571-f90ded598ac4",
                 "useStyle": "default",
@@ -20487,7 +20966,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_status & 1) != 0 ? 1 : 0",
+                      "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                       "style": {
                         "objID": "fbe88483-8777-4814-fa5f-188968b80bea",
                         "useStyle": "default",
@@ -21289,7 +21768,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(ch_status & 32) != 0",
+              "data": "(ch_status & Channel_status.OppTripped) != 0",
               "style": {
                 "objID": "787f6a00-a0be-4b82-81c7-89506dfff6e3",
                 "useStyle": "default",
@@ -21352,7 +21831,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_status & 1) != 0 ? 1 : 0",
+                      "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                       "style": {
                         "objID": "d40eaf99-54ce-4f98-e208-a778879b1406",
                         "useStyle": "default",
@@ -22440,7 +22919,7 @@
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & 32768) != 0 ? 1 : 0",
+                  "data": "(ch_status & Channel_status.TemperatureValid) != 0 ? 1 : 0",
                   "style": {
                     "objID": "06aca316-68f3-42c9-f74c-129a0172ccc4",
                     "useStyle": "default",
@@ -22893,7 +23372,7 @@
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & 8) != 0",
+                  "data": "(ch_status & Channel_status.OvpTripped) != 0",
                   "style": {
                     "objID": "1525c44a-afe3-4324-f765-7ef9900d674a",
                     "useStyle": "default",
@@ -22956,7 +23435,7 @@
                           "height": 56,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "(ch_status & 1) != 0 ? 1 : 0",
+                          "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                           "style": {
                             "objID": "9305dea0-344d-4280-b453-a30dec246dbd",
                             "useStyle": "default",
@@ -25350,7 +25829,6 @@
         "type": "Power"
       }
     ],
-    "moduleDataItems": [],
     "scpiMaxMessageSize": 1024,
     "ytRateField": "ch_yt_view_rate"
   },
@@ -27000,8 +27478,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": [],
-              "unit": "celsius"
+              "unit": "celsius",
+              "items": []
             },
             "addressing": {
               "objID": "8bac6557-d38a-4344-a41a-75142cce5d44",
@@ -27292,8 +27770,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27357,8 +27835,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27422,8 +27900,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27488,8 +27966,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27553,8 +28031,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27850,8 +28328,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27915,8 +28393,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -27980,8 +28458,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -28046,8 +28524,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -28111,8 +28589,8 @@
                   }
                 ],
                 "isOptional": true,
-                "specialValues": "MIN,MAX,DEF",
-                "description": "MIN, MAX or DEF instead of the value"
+                "description": "MIN, MAX or DEF instead of the value",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -28640,8 +29118,8 @@
                   "type": "quoted-string"
                 }
               ],
-              "items": [],
-              "repeat": "list"
+              "repeat": "list",
+              "items": []
             },
             "addressing": {
               "objID": "1c3bc4b0-7e19-42d6-8275-7c6b7afbb56e",
@@ -29140,8 +29618,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": [],
-              "repeat": "list"
+              "repeat": "list",
+              "items": []
             },
             "addressing": {
               "objID": "753f9f71-9856-45af-a5c1-04aa0c766c08",
