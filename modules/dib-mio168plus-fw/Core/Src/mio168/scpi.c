@@ -1294,6 +1294,27 @@ int scpi_cmd_senseCurrentDcRangeUpperQ(dib_scpi_req_t *req, const dib_scpi_chann
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Channels for BB3+ (internal)
+
+int scpi_cmd_systemChannelCatalogQ(dib_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    // in the order of the module channel indexes (CHANNEL_DIN, CHANNEL_DOUT,
+    // CHANNEL_AIN1, CHANNEL_AOUT1, CHANNEL_PWM1)
+    dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_DIGITAL_INPUT);
+    dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_DIGITAL_OUTPUT);
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_ANALOG_INPUT);
+    }
+    for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
+        dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_ANALOG_OUTPUT);
+    }
+    for (uint8_t i = 0; i < PWM_NUM_CHANNELS; i++) {
+        dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_PWM_SOURCE);
+    }
+    return DIB_SCPI_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Status and events for BB3+ (internal), see bb3p-status.h
 
 int scpi_cmd_coreStbQ(dib_scpi_req_t *req, uint8_t channel) {

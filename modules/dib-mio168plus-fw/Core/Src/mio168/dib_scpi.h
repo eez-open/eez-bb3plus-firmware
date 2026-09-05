@@ -180,17 +180,18 @@ enum DibScpiCommandId {
     DIB_SCPI_CMD_SENSE_ACANALYSIS_RESET = 105, // SENSe:ACANalysis:RESet
     DIB_SCPI_CMD_MEASURE_ACANALYSIS_Q = 106, // MEASure:ACANalysis?
     DIB_SCPI_CMD_MEASURE_ACANALYSIS_EFFICIENCY_Q = 107, // MEASure:ACANalysis:EFFiciency?
-    DIB_SCPI_CMD_CORE_STB_Q = 108, // *STB?
-    DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 109, // STATus:INSTrument:ISUMmary?
-    DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 110, // SYSTem:EVENt[:NEXT]?
-    DIB_SCPI_CMD_INITIATE_IMMEDIATE = 111, // INITiate[:IMMediate]
-    DIB_SCPI_CMD_CORE_TRG = 112, // *TRG
-    DIB_SCPI_CMD_ABORT = 113, // ABORt
-    DIB_SCPI_CMD_TRIGGER_STATE_Q = 114, // TRIGger:STATe?
-    DIB_SCPI_CMD_CORE_RST = 115, // *RST
-    DIB_SCPI_CMD_SYSTEM_DATE = 116, // SYSTem:DATE
-    DIB_SCPI_CMD_SYSTEM_TIME = 117, // SYSTem:TIME
-    DIB_SCPI_NUM_COMMANDS = 118
+    DIB_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 108, // SYSTem:CHANnel:CATalog?
+    DIB_SCPI_CMD_CORE_STB_Q = 109, // *STB?
+    DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 110, // STATus:INSTrument:ISUMmary?
+    DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 111, // SYSTem:EVENt[:NEXT]?
+    DIB_SCPI_CMD_INITIATE_IMMEDIATE = 112, // INITiate[:IMMediate]
+    DIB_SCPI_CMD_CORE_TRG = 113, // *TRG
+    DIB_SCPI_CMD_ABORT = 114, // ABORt
+    DIB_SCPI_CMD_TRIGGER_STATE_Q = 115, // TRIGger:STATe?
+    DIB_SCPI_CMD_CORE_RST = 116, // *RST
+    DIB_SCPI_CMD_SYSTEM_DATE = 117, // SYSTem:DATE
+    DIB_SCPI_CMD_SYSTEM_TIME = 118, // SYSTem:TIME
+    DIB_SCPI_NUM_COMMANDS = 119
 };
 
 // Runtime. dib_scpi_on_field and dib_scpi_put_response are called while
@@ -709,6 +710,10 @@ int scpi_cmd_measureAcanalysisQ(dib_scpi_req_t *req);
 // MEASure:ACANalysis:EFFiciency?
 //   formula: CHOICE
 int scpi_cmd_measureAcanalysisEfficiencyQ(dib_scpi_req_t *req, int32_t formula);
+
+// SYSTem:CHANnel:CATalog?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_systemChannelCatalogQ(dib_scpi_req_t *req, uint8_t channel);
 
 // *STB?
 //   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none

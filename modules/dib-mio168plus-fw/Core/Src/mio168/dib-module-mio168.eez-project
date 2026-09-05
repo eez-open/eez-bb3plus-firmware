@@ -33625,56 +33625,6 @@
     "moduleType": "9999",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "channels": [
-      {
-        "objID": "6541bd85-7845-4110-a363-a673466e5bac",
-        "type": "DigitalInput"
-      },
-      {
-        "objID": "5e8a9aad-0993-438c-8b97-367a7b8c20d5",
-        "type": "DigitalOutput"
-      },
-      {
-        "objID": "315b2982-c38c-4ae0-b6e1-b834c99caba5",
-        "type": "AnalogInput"
-      },
-      {
-        "objID": "84c08e55-45dc-4b0f-8ad2-6857ebd2614a",
-        "type": "AnalogInput"
-      },
-      {
-        "objID": "ea660eaa-d7bb-426c-9eef-10fe53e304e4",
-        "type": "AnalogInput"
-      },
-      {
-        "objID": "1c5b4a67-ca0c-4e00-9161-6e933c48239c",
-        "type": "AnalogInput"
-      },
-      {
-        "objID": "64a37a52-d31b-4319-bc85-8e7de911acee",
-        "type": "AnalogOutput"
-      },
-      {
-        "objID": "459f35e8-5a35-4261-8b9f-179a5df374d9",
-        "type": "AnalogOutput"
-      },
-      {
-        "objID": "7c1cf2f0-3cd2-4eec-88fd-6896169a2dc9",
-        "type": "AnalogOutput"
-      },
-      {
-        "objID": "81bfde76-cf58-498e-a728-94d0e01815e2",
-        "type": "AnalogOutput"
-      },
-      {
-        "objID": "55e62b0e-f397-44b0-88f0-6fd3ab8a0768",
-        "type": "PWMSource"
-      },
-      {
-        "objID": "1f5fb3ad-0b6e-411d-ad64-01eb6c6c53cc",
-        "type": "PWMSource"
-      }
-    ],
     "moduleDataItems": [
       {
         "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
@@ -37254,6 +37204,28 @@
         "objID": "f00ae0d9-0e4c-465f-9f0f-55bdbe7bc346",
         "name": "Status",
         "commands": [
+          {
+            "objID": "9cd48b66-b8a4-487e-8f6a-bcc208f50ebd",
+            "name": "SYSTem:CHANnel:CATalog?",
+            "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
+            "parameters": [],
+            "response": {
+              "objID": "cc159c3c-c883-4ce9-95a1-90994f555e7b",
+              "type": [
+                {
+                  "objID": "5724174d-66a2-4d5f-846c-0a268c827321",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": []
+            },
+            "addressing": {
+              "objID": "04ad27c0-89e9-4414-9bd1-030fec6a40be",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
           {
             "objID": "92c05e5d-6610-490a-819f-a5fc0f3fd824",
             "name": "*STB?",

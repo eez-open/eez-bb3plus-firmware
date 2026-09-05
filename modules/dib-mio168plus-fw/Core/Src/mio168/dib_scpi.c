@@ -2223,6 +2223,18 @@ static int dib_scpi_dispatch_107(dib_scpi_req_t *req, const int32_t *suffixes, u
 }
 
 static int dib_scpi_dispatch_108(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+    // SYSTem:CHANnel:CATalog?
+    if (num_suffixes != 0) {
+        return DIB_SCPI_DECODE_ERROR;
+    }
+    (void)reader;
+    (void)num_params;
+    (void)suffixes;
+
+    return scpi_cmd_systemChannelCatalogQ(req, req->local_channel);
+}
+
+static int dib_scpi_dispatch_109(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // *STB?
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2234,7 +2246,7 @@ static int dib_scpi_dispatch_108(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_coreStbQ(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_109(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_110(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // STATus:INSTrument:ISUMmary?
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2246,7 +2258,7 @@ static int dib_scpi_dispatch_109(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_statusInstrumentIsummaryQ(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_110(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_111(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // SYSTem:EVENt[:NEXT]?
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2258,7 +2270,7 @@ static int dib_scpi_dispatch_110(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_systemEventNextQ(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_111(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_112(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // INITiate[:IMMediate]
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2270,7 +2282,7 @@ static int dib_scpi_dispatch_111(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_initiateImmediate(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_112(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_113(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // *TRG
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2282,7 +2294,7 @@ static int dib_scpi_dispatch_112(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_coreTrg(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_113(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_114(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // ABORt
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2294,7 +2306,7 @@ static int dib_scpi_dispatch_113(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_abort(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_114(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_115(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // TRIGger:STATe?
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2306,7 +2318,7 @@ static int dib_scpi_dispatch_114(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_triggerStateQ(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_115(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_116(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // *RST
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2318,7 +2330,7 @@ static int dib_scpi_dispatch_115(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_coreRst(req, req->local_channel);
 }
 
-static int dib_scpi_dispatch_116(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_117(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // SYSTem:DATE
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2352,7 +2364,7 @@ static int dib_scpi_dispatch_116(dib_scpi_req_t *req, const int32_t *suffixes, u
     return scpi_cmd_systemDate(req, req->local_channel, v0.value.int32, v1.value.int32, v2.value.int32);
 }
 
-static int dib_scpi_dispatch_117(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
+static int dib_scpi_dispatch_118(dib_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, dib_scpi_reader_t *reader) {
     // SYSTem:TIME
     if (num_suffixes != 0) {
         return DIB_SCPI_DECODE_ERROR;
@@ -2604,26 +2616,28 @@ static int dib_scpi_dispatch(dib_scpi_req_t *req, const int32_t *suffixes, uint8
         return dib_scpi_dispatch_106(req, suffixes, num_suffixes, num_params, reader);
     case DIB_SCPI_CMD_MEASURE_ACANALYSIS_EFFICIENCY_Q:
         return dib_scpi_dispatch_107(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_CORE_STB_Q:
+    case DIB_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q:
         return dib_scpi_dispatch_108(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q:
+    case DIB_SCPI_CMD_CORE_STB_Q:
         return dib_scpi_dispatch_109(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q:
+    case DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q:
         return dib_scpi_dispatch_110(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_INITIATE_IMMEDIATE:
+    case DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q:
         return dib_scpi_dispatch_111(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_CORE_TRG:
+    case DIB_SCPI_CMD_INITIATE_IMMEDIATE:
         return dib_scpi_dispatch_112(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_ABORT:
+    case DIB_SCPI_CMD_CORE_TRG:
         return dib_scpi_dispatch_113(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_TRIGGER_STATE_Q:
+    case DIB_SCPI_CMD_ABORT:
         return dib_scpi_dispatch_114(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_CORE_RST:
+    case DIB_SCPI_CMD_TRIGGER_STATE_Q:
         return dib_scpi_dispatch_115(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_SYSTEM_DATE:
+    case DIB_SCPI_CMD_CORE_RST:
         return dib_scpi_dispatch_116(req, suffixes, num_suffixes, num_params, reader);
-    case DIB_SCPI_CMD_SYSTEM_TIME:
+    case DIB_SCPI_CMD_SYSTEM_DATE:
         return dib_scpi_dispatch_117(req, suffixes, num_suffixes, num_params, reader);
+    case DIB_SCPI_CMD_SYSTEM_TIME:
+        return dib_scpi_dispatch_118(req, suffixes, num_suffixes, num_params, reader);
     }
     (void)suffixes;
     (void)num_suffixes;
