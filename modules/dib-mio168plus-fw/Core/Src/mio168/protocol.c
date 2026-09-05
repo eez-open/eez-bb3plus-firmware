@@ -4,34 +4,34 @@
 #include <string.h>
 
 #include "assets.h"
-#include "dib_fields.h"
-#include "dib_scpi.h"
+#include "module_fields.h"
+#include "module_scpi.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // Comm protocol with BB3+: the frames and the custom fields are handled by the
-// shared runtime (bb3p-dib-link.h, included at the end), this file provides
+// shared runtime (bb3-link.h, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // as the SCPI commands do (on_field_set) and the module state is copied to
 // the fields (update_fields). The rest (status, trigger) is SCPI, see scpi.c
-// and the status registers (bb3p-status.h, included at the end).
+// and the status registers (bb3-status.h, included at the end).
 
 // function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
 // the same order as the funcgen_params_t members after the trigger mode
 #define FUNC_FIELDS 7
-#define FIRST_FUNC_FIELD DIB_FIELD_DOUT1_TRIGGER_MODE
+#define FIRST_FUNC_FIELD MODULE_FIELD_DOUT1_TRIGGER_MODE
 #define LAST_FUNC_FIELD (FIRST_FUNC_FIELD + FUNCGEN_NUM_RESOURCES * FUNC_FIELDS - 1)
 
-_Static_assert(DIB_FIELD_DOUT2_TRIGGER_MODE == DIB_FIELD_DOUT1_TRIGGER_MODE + FUNC_FIELDS, "DOUT function generator fields");
-_Static_assert(DIB_FIELD_AOUT1_TRIGGER_MODE == DIB_FIELD_DOUT1_TRIGGER_MODE + FUNCGEN_RESOURCE_AOUT1 * FUNC_FIELDS, "AOUT function generator fields");
-_Static_assert(DIB_FIELD_AOUT4_FUNC_DUTY == LAST_FUNC_FIELD, "function generator fields");
+_Static_assert(MODULE_FIELD_DOUT2_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MODE + FUNC_FIELDS, "DOUT function generator fields");
+_Static_assert(MODULE_FIELD_AOUT1_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MODE + FUNCGEN_RESOURCE_AOUT1 * FUNC_FIELDS, "AOUT function generator fields");
+_Static_assert(MODULE_FIELD_AOUT4_FUNC_DUTY == LAST_FUNC_FIELD, "function generator fields");
 
 // BB3 function_generator::Waveform is FUNCGEN_WAVEFORM_... + 1
 #define BB3_WAVEFORM_OFFSET 1
 
 // AIN fields, 4 per channel
 #define AIN_FIELDS 4
-_Static_assert(DIB_FIELD_AIN2 == DIB_FIELD_AIN1 + AIN_FIELDS && DIB_FIELD_AIN4_NPLC == DIB_FIELD_AIN1 + 4 * AIN_FIELDS - 1, "AIN fields");
+_Static_assert(MODULE_FIELD_AIN2 == MODULE_FIELD_AIN1 + AIN_FIELDS && MODULE_FIELD_AIN4_NPLC == MODULE_FIELD_AIN1 + 4 * AIN_FIELDS - 1, "AIN fields");
 
 // analog output settings fields
 typedef enum {
@@ -56,15 +56,15 @@ typedef struct {
 #define AOUT_OUTPUT_RANGE_OFF (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
 
 #define AOUT7760_FIELDS(n, aout) \
-    { DIB_FIELD_AOUT##n##_MODE, aout, AOUT_FIELD_MODE }, \
-    { DIB_FIELD_AOUT##n##_VOLTAGE_RANGE, aout, AOUT_FIELD_VOLTAGE_RANGE }, \
-    { DIB_FIELD_AOUT##n##_CURRENT_RANGE, aout, AOUT_FIELD_CURRENT_RANGE }, \
-    { DIB_FIELD_AOUT##n##_CURRENT, aout, AOUT_FIELD_CURRENT }, \
-    { DIB_FIELD_AOUT##n##_OUTPUT_ENABLED, aout, AOUT_FIELD_OUTPUT_ENABLED }, \
-    { DIB_FIELD_AOUT##n##_OUTPUT_RANGE, aout, AOUT_FIELD_OUTPUT_RANGE }
+    { MODULE_FIELD_AOUT##n##_MODE, aout, AOUT_FIELD_MODE }, \
+    { MODULE_FIELD_AOUT##n##_VOLTAGE_RANGE, aout, AOUT_FIELD_VOLTAGE_RANGE }, \
+    { MODULE_FIELD_AOUT##n##_CURRENT_RANGE, aout, AOUT_FIELD_CURRENT_RANGE }, \
+    { MODULE_FIELD_AOUT##n##_CURRENT, aout, AOUT_FIELD_CURRENT }, \
+    { MODULE_FIELD_AOUT##n##_OUTPUT_ENABLED, aout, AOUT_FIELD_OUTPUT_ENABLED }, \
+    { MODULE_FIELD_AOUT##n##_OUTPUT_RANGE, aout, AOUT_FIELD_OUTPUT_RANGE }
 
 #define AOUT_FIELDS(n, aout) \
-    { DIB_FIELD_AOUT##n##_VOLTAGE, aout, AOUT_FIELD_VOLTAGE }
+    { MODULE_FIELD_AOUT##n##_VOLTAGE, aout, AOUT_FIELD_VOLTAGE }
 
 // the input fields of the analog outputs
 static const aout_field_info_t aout_fields[] = {
@@ -130,7 +130,7 @@ static int32_t get_aout_output_range(uint8_t aout) {
 // back to BB3+ if it differs from the received one). The fields that are
 // only stored (yt_view_rate, the efficiency formulas) have no case.
 
-static bool on_func_field(uint16_t index, bb3p_field_value_t *value) {
+static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
     uint8_t resource = (uint8_t)((index - FIRST_FUNC_FIELD) / FUNC_FIELDS);
     const funcgen_params_t *params = funcgen_get_params(resource);
     int32_t i = value->i32;
@@ -183,16 +183,16 @@ static bool on_func_field(uint16_t index, bb3p_field_value_t *value) {
     return true;
 }
 
-static bool on_ain_field(uint16_t index, bb3p_field_value_t *value) {
-    uint8_t ain = (uint8_t)((index - DIB_FIELD_AIN1) / AIN_FIELDS);
+static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
+    uint8_t ain = (uint8_t)((index - MODULE_FIELD_AIN1) / AIN_FIELDS);
     uint16_t ain_index = (uint16_t)(index - ain * AIN_FIELDS);
-    if (ain_index == DIB_FIELD_AIN1_RANGE) {
+    if (ain_index == MODULE_FIELD_AIN1_RANGE) {
         int32_t i = value->i32;
         if (i >= 0 && i <= ain_get_num_ranges(ain) && i != get_ain_range_setting(ain)) {
             ain_set_range(ain, i == 0 ? AIN_RANGE_AUTO : (uint8_t)(i - 1));
         }
         value->i32 = get_ain_range_setting(ain);
-    } else if (ain_index == DIB_FIELD_AIN1_NPLC) {
+    } else if (ain_index == MODULE_FIELD_AIN1_NPLC) {
         if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
             ain_set_nplc(ain, value->f);
         }
@@ -201,7 +201,7 @@ static bool on_ain_field(uint16_t index, bb3p_field_value_t *value) {
     return true;
 }
 
-static bool on_aout_field(const aout_field_info_t *info, bb3p_field_value_t *value) {
+static bool on_aout_field(const aout_field_info_t *info, bb3_field_value_t *value) {
     uint8_t aout = info->aout;
     int32_t i = value->i32;
     float min, max;
@@ -253,7 +253,7 @@ static bool on_aout_field(const aout_field_info_t *info, bb3p_field_value_t *val
         // as the separate fields, in their order: mode, range, output enabled
         if (i >= 0 && i <= AOUT_OUTPUT_RANGE_OFF && i != get_aout_output_range(aout)) {
             aout_field_info_t field = { info->index, aout, AOUT_FIELD_MODE };
-            bb3p_field_value_t part;
+            bb3_field_value_t part;
             if (i < AOUT_OUTPUT_RANGE_OFF) {
                 bool voltage = i < AOUT_NUM_VOLTAGE_RANGES;
                 part.i32 = voltage ? AOUT_MODE_VOLTAGE : AOUT_MODE_CURRENT;
@@ -272,12 +272,12 @@ static bool on_aout_field(const aout_field_info_t *info, bb3p_field_value_t *val
     return true;
 }
 
-static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
+static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     if (index >= FIRST_FUNC_FIELD && index <= LAST_FUNC_FIELD) {
         return on_func_field(index, value);
     }
 
-    if (index >= DIB_FIELD_AIN1 && index <= DIB_FIELD_AIN4_NPLC) {
+    if (index >= MODULE_FIELD_AIN1 && index <= MODULE_FIELD_AIN4_NPLC) {
         return on_ain_field(index, value);
     }
 
@@ -287,15 +287,15 @@ static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
     }
 
     switch (index) {
-    case DIB_FIELD_DIN_RANGE:
+    case MODULE_FIELD_DIN_RANGE:
         set_ioexp1_output(IOEXP1_LEVEL_DIN, value->b);
         value->b = get_ioexp1_output(IOEXP1_LEVEL_DIN);
         return true;
-    case DIB_FIELD_DIN_SPEED:
+    case MODULE_FIELD_DIN_SPEED:
         set_ioexp1_output(IOEXP1_SLOW_DIN, value->b);
         value->b = get_ioexp1_output(IOEXP1_SLOW_DIN);
         return true;
-    case DIB_FIELD_DOUT: {
+    case MODULE_FIELD_DOUT: {
         // the field has the function generator state of the pins it drives
         // (dout_get_output_state), their fixed state is kept
         uint8_t mask = funcgen_get_dout_mask();
@@ -306,49 +306,49 @@ static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
         value->i32 = dout_get_output_state();
         return true;
     }
-    case DIB_FIELD_AIN_LINE_FREQUENCY:
+    case MODULE_FIELD_AIN_LINE_FREQUENCY:
         if ((value->i32 == 50 || value->i32 == 60) && (uint32_t)value->i32 != ain_get_line_frequency()) {
             ain_set_line_frequency((uint32_t)value->i32);
         }
         value->i32 = (int32_t)ain_get_line_frequency();
         return true;
-    case DIB_FIELD_ACAN_ENABLED:
+    case MODULE_FIELD_ACAN_ENABLED:
         if (ain_is_afe_present() && value->b != acan_is_enabled()) {
             acan_set_enabled(value->b);
         }
         value->b = acan_is_enabled();
         return true;
-    case DIB_FIELD_ACAN_PAIR:
+    case MODULE_FIELD_ACAN_PAIR:
         if (ain_is_afe_present() && value->i32 != acan_get_pair()) {
             acan_set_pair((uint8_t)value->i32);
         }
         value->i32 = acan_get_pair();
         return true;
-    case DIB_FIELD_ACAN_RESET:
+    case MODULE_FIELD_ACAN_RESET:
         // a command: the field stays false
         if (value->b) {
             acan_reset();
         }
         value->b = false;
         return true;
-    case DIB_FIELD_PWM_FREQUENCY:
+    case MODULE_FIELD_PWM_FREQUENCY:
         if (value->f != pwm_get_frequency()) {
             pwm_set_frequency(value->f);
         }
         value->f = pwm_get_frequency();
         return true;
-    case DIB_FIELD_PWM1_DUTY:
-    case DIB_FIELD_PWM2_DUTY: {
-        uint8_t pwm = index == DIB_FIELD_PWM1_DUTY ? 0 : 1;
+    case MODULE_FIELD_PWM1_DUTY:
+    case MODULE_FIELD_PWM2_DUTY: {
+        uint8_t pwm = index == MODULE_FIELD_PWM1_DUTY ? 0 : 1;
         if (value->f != pwm_get_duty(pwm)) {
             pwm_set_duty(pwm, value->f);
         }
         value->f = pwm_get_duty(pwm);
         return true;
     }
-    case DIB_FIELD_PWM1_STATE:
-    case DIB_FIELD_PWM2_STATE: {
-        uint8_t pwm = index == DIB_FIELD_PWM1_STATE ? 0 : 1;
+    case MODULE_FIELD_PWM1_STATE:
+    case MODULE_FIELD_PWM2_STATE: {
+        uint8_t pwm = index == MODULE_FIELD_PWM1_STATE ? 0 : 1;
         // bias outputs are on the PWM pins
         if (value->b != pwm_get_state(pwm) && !(value->b && get_ioexp1_output(IOEXP1_BIAS_EN))) {
             pwm_set_state(pwm, value->b);
@@ -356,7 +356,7 @@ static bool on_field_set(uint16_t index, bb3p_field_value_t *value) {
         value->b = pwm_get_state(pwm);
         return true;
     }
-    case DIB_FIELD_BIAS_ENABLED:
+    case MODULE_FIELD_BIAS_ENABLED:
         if (!(value->b && is_any_pwm_on())) {
             set_ioexp1_output(IOEXP1_BIAS_EN, value->b);
         }
@@ -387,7 +387,7 @@ static float acan_efficiency(const acan_results_t *r) {
     uint8_t voltage_ain, current_ain;
     acan_get_pair_channels(acan_get_pair() == ACAN_PAIR_P1 ? ACAN_PAIR_P2 : ACAN_PAIR_P1, &voltage_ain, &current_ain);
     float dc_power = ain_get_value(voltage_ain) * ain_get_value(current_ain);
-    bool acdc = !dib_fields.acan_efficiency_formula;
+    bool acdc = !module_fields.acan_efficiency_formula;
     float numerator = acdc ? r->active_power : dc_power;
     float denominator = acdc ? dc_power : r->active_power;
     if (isnan(numerator) || isnan(denominator) || denominator == 0) {
@@ -408,13 +408,13 @@ static int32_t get_cal_bits(bool enabled) {
 }
 
 // the function generator fields of the resource, 7 consecutive fields from
-// DIB_FIELD_<resource>_TRIGGER_MODE
+// MODULE_FIELD_<resource>_TRIGGER_MODE
 static void update_func_fields(uint8_t resource) {
     const funcgen_params_t *params = funcgen_get_params(resource);
 
-    // the 7 fields are consecutive members of dib_fields_t, the same layout
+    // the 7 fields are consecutive members of module_fields_t, the same layout
     // for every resource (see the static asserts)
-    uint8_t *base = (uint8_t *)&dib_fields + dib_field_defs[FIRST_FUNC_FIELD + resource * FUNC_FIELDS].offset;
+    uint8_t *base = (uint8_t *)&module_fields + module_field_defs[FIRST_FUNC_FIELD + resource * FUNC_FIELDS].offset;
     int32_t i;
     float f;
     i = funcgen_get_trigger_mode(resource);
@@ -433,8 +433,8 @@ static void update_func_fields(uint8_t resource) {
     memcpy(base + 6 * sizeof(float), &f, sizeof(f));
 }
 
-_Static_assert(offsetof(dib_fields_t, dout1_func_duty) == offsetof(dib_fields_t, dout1_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
-_Static_assert(offsetof(dib_fields_t, aout4_func_duty) == offsetof(dib_fields_t, aout4_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
+_Static_assert(offsetof(module_fields_t, dout1_func_duty) == offsetof(module_fields_t, dout1_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
+_Static_assert(offsetof(module_fields_t, aout4_func_duty) == offsetof(module_fields_t, aout4_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
 
 static void update_ain_fields(uint8_t ain, float *value, int32_t *range, int32_t *active_range, float *nplc) {
     *value = ain_get_value(ain);
@@ -465,7 +465,7 @@ static void update_aout_fields(uint8_t aout, float *voltage, float *u_min, float
 }
 
 static void update_fields(void) {
-    dib_fields_t *f = &dib_fields;
+    module_fields_t *f = &module_fields;
 
     // read once per window by the ADC interrupt (readings.c)
     f->din = readings_get_din();
@@ -543,25 +543,25 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void on_dib_sync_field(uint32_t seq) {
+static void on_sync_field(uint32_t seq) {
     (void)seq;
     // *TRG starts the waveforms at the pulse
-    funcgen_on_dib_sync_field();
+    funcgen_on_sync_field();
 }
 
-static const bb3p_link_callbacks_t callbacks = {
+static const bb3_link_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
-    .on_dib_sync_field = on_dib_sync_field,
-    // the ADC rate for the streams, before DIB_SYNC_ACK goes out in the next
+    .on_sync_field = on_sync_field,
+    // the ADC rate for the streams, before SYNC_ACK goes out in the next
     // frame: the streams armed by the frame start at the following pulse
     .on_streams_changed = fs_update_rate,
 };
 
 void protocol_init(void) {
-    bb3p_link_init(&callbacks, assets, sizeof(assets));
+    bb3_link_init(&callbacks, assets, sizeof(assets));
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-link.c"
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.c"
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-link.c"
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-status.c"

@@ -63,16 +63,16 @@ void spi_tick(void) {
 
     if (global_vars.spi_done) {
         if (global_vars.spi_done == 2) {
-            bb3p_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
+            bb3_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
             global_vars.spi_done = 1;
         }
 
         // Build the next frame (once, the transfer start can be retried): the
         // rest of the frame after the fields is zero filled
-        // (BB3P_FIELD_TAG_NONE).
+        // (BB3_FIELD_TAG_NONE).
         if (!frame_ready) {
             memset(global_vars.spi_tx_frame, 0, FRAME_SIZE);
-            bb3p_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
+            bb3_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
             frame_ready = true;
         }
 

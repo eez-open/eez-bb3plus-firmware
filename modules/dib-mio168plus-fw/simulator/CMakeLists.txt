@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-set(PROJECT_NAME "dib-module-mio168plus")
+set(PROJECT_NAME "module-mio168plus")
 
 project(${PROJECT_NAME} C)
 
@@ -11,14 +11,14 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 # Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
 # protocol with the master, the assets, the SCPI commands and the logic of the
 # inputs and outputs. The hardware drivers (ADC, DIN, DOUT, DACs, PWM, SPI,
-# USB, ...) are replaced by src/dib-module.c.
+# USB, ...) are replaced by src/module.c.
 add_library(${PROJECT_NAME} SHARED
-    src/dib-module.c
+    src/module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/assets.c
     ${FW_DIR}/scpi.c
-    ${FW_DIR}/dib_scpi.c
-    ${FW_DIR}/dib_fields.c
+    ${FW_DIR}/module_scpi.c
+    ${FW_DIR}/module_fields.c
     ${FW_DIR}/aout.c
     ${FW_DIR}/pwm.c
     ${FW_DIR}/funcgen.c
@@ -33,8 +33,8 @@ add_library(${PROJECT_NAME} SHARED
 # with BB3+ are not as regular as the firmware main loop.
 target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR READINGS_RING_SIZE=16384)
 
-# Name must be dib-module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
-# that's what the BB3+ simulator DIB module loader looks for.
+# Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
+# that's what the BB3+ simulator module loader looks for.
 set_target_properties(${PROJECT_NAME} PROPERTIES
     OUTPUT_NAME ${PROJECT_NAME}
     PREFIX ""
@@ -56,7 +56,7 @@ endif()
 
 
 # Copy the library next to the BB3+ simulator executable, where the simulator
-# loads dib-module-* libraries from.
+# loads module-* libraries from.
 if(WIN32)
     set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)

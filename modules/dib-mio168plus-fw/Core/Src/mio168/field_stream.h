@@ -4,7 +4,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Sample streams of the sampled custom fields: AIN1 .. AIN4 (ain1 .. ain4) and
 // the DIN pins (din, a bit field), the shared module implementation in
-// bb3-plus-dib-interface/bb3p-field-stream.c, see bb3p-field-stream.h.
+// bb3-plus-dib-interface/bb3-field-stream.c, see bb3-field-stream.h.
 //
 // The readings are the ADC readings (readings.c), the window is one AIN sample
 // (1 ms of readings). The analog inputs can be faster than the window, from
@@ -14,8 +14,8 @@
 
 #include <stdint.h>
 
-#define BB3P_FS_MAX_STREAMS 5
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-field-stream.h"
+#define BB3_FS_MAX_STREAMS 5
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-field-stream.h"
 
 // All streams stopped (until BB3+ asks for them).
 void fs_init(void);

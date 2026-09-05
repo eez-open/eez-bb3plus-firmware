@@ -222,7 +222,7 @@ static void usb_rx_byte(uint8_t byte) {
         usb_rx_frame_crc |= (uint16_t)(byte << (8 * usb_rx_count));
         if (++usb_rx_count == USB_FRAME_CRC_SIZE) {
             if (usb_rx_frame_crc == usb_rx_crc) {
-                bb3p_on_frame_received(&global_vars.usb_link, usb_rx_frame, usb_rx_length);
+                bb3_on_frame_received(&global_vars.usb_link, usb_rx_frame, usb_rx_length);
             }
             usb_rx_state = USB_RX_STATE_SOF_0;
         }
@@ -303,7 +303,7 @@ static void usb_tx_tick(void) {
         uint32_t i = usb_tx_queued & 1;
         uint8_t *frame = usb_tx_frames[i];
 
-        uint32_t length = bb3p_build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
 
         frame[0] = USB_SOF_0;
         frame[1] = USB_SOF_1;

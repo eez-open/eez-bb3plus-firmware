@@ -3,11 +3,11 @@ MIO168+ firmware as a dynamic library for the BB3+ simulator.
 
 The scope is to test and debug the comm protocol and the SCPI commands between
 BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
-reused as is (protocol.c, assets.c, scpi.c, dib_scpi.c, aout.c, pwm.c,
+reused as is (protocol.c, assets.c, scpi.c, module_scpi.c, aout.c, pwm.c,
 afe3/ain.c, readings.c, field_stream.c from Core/Src/mio168), while the
 hardware (ADC, DIN, SPI, USB, ...) is not emulated: this file only provides the
 hardware driver functions, with made up values, and glues protocol.c to the
-DIB module library interface (bb3p-dib-module.h).
+Module library interface (bb3-module.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -28,7 +28,7 @@ response to the assets request frame.
 #endif
 
 #include "../../Core/Src/mio168/afe3/afe3.h"
-#include "../../Core/Src/mio168/dib_scpi.h"
+#include "../../Core/Src/mio168/module_scpi.h"
 
 // BB3+ has its own MIO168 module with type 168, so the simulated one gets a
 // different type.
@@ -53,8 +53,8 @@ static uint64_t get_tick_us(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Library name and test settings
 //
-// The library name is its file name without "dib-module-" and the extension,
-// "mio168plus" for dib-module-mio168plus.dll. Environment variables with the
+// The library name is its file name without "module-" and the extension,
+// "mio168plus" for module-mio168plus.dll. Environment variables with the
 // upper case name as the prefix (e.g. MIO168PLUS_ADC_PPM) set, for the tests:
 //   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
 //                        drift apart), default 0
@@ -83,7 +83,7 @@ static void init_library_name(void) {
     }
     const char *base = strrchr(path, '\\');
     base = base ? base + 1 : path;
-    if (strncmp(base, "dib-module-", 11) == 0) {
+    if (strncmp(base, "module-", 7) == 0) {
         base += 11;
     }
     size_t n = strcspn(base, ".");
@@ -489,7 +489,7 @@ static void update_inputs(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// DIB module library
+// Module library
 
 // largest frame supported
 #define MAX_FRAME_SIZE 4096
@@ -498,8 +498,8 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // state of the link with the master (protocol.c, bb3p-dib-link.h)
-    bb3p_link_t link;
+    // state of the link with the master (protocol.c, bb3-link.h)
+    bb3_link_t link;
 
     // transfer rate measurement
     uint32_t rate_last_tick;
@@ -537,7 +537,7 @@ static void *create_module_context(void) {
     aout_init();
     ain_init();
     funcgen_init();
-    dib_scpi_init();
+    module_scpi_init();
     protocol_init();
 
     return module_context;
@@ -569,15 +569,15 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // frame built in the previous exchange
     memcpy(out_data, module_context->tx_frame, (size_t)data_length);
 
-    bb3p_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
+    bb3_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
 
     // same as in mio168_tick(), the response goes in the next frame
     funcgen_tick();
-    dib_scpi_poll();
+    module_scpi_poll();
     update_inputs();
 
     // build the frame for the next exchange, the rest of the frame after the
-    // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c
+    // fields is zero filled (BB3_FIELD_TAG_NONE), same as in spi.c
     memset(module_context->tx_frame, 0, (size_t)data_length);
     // not the assets, they continue from the start of each frame up to its
     // end
@@ -585,31 +585,31 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
         frame_size = (uint32_t)frame_limit;
     }
-    bb3p_build_frame(&module_context->link, module_context->tx_frame, frame_size);
+    bb3_build_frame(&module_context->link, module_context->tx_frame, frame_size);
 
     return 0;
 }
 
-// DIB SYNC pulse: the readings taken by now are before it.
-static void dib_sync(void *module_context) {
+// Sync pulse: the readings taken by now are before it.
+static void sync_pulse(void *module_context) {
     (void)module_context;
     uint64_t now_us = get_tick_us();
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
-    bb3p_fs_on_dib_sync_pulse(reading_seq, (float)(position - floor(position)));
+    bb3_fs_on_sync_pulse(reading_seq, (float)(position - floor(position)));
     // *TRG starts the waveforms at the pulse
-    funcgen_on_dib_sync_pulse();
+    funcgen_on_sync_pulse();
 }
 
-static BB3P_DIBModuleLibrary dib_module_library = {
+static BB3_ModuleLibrary module_library = {
     MODULE_TYPE,
     "MIO168+ Sim",
     create_module_context,
     destroy_module_context,
     transmit,
-    dib_sync
+    sync_pulse
 };
 
-BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {
-    return &dib_module_library;
+BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+    return &module_library;
 }

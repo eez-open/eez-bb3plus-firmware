@@ -1,6 +1,6 @@
 #include "mio168.h"
 
-#include "dib_scpi.h"
+#include "module_scpi.h"
 #include "field_stream.h"
 
 extern TIM_HandleTypeDef htim4;
@@ -76,7 +76,7 @@ void mio168_init(void) {
     	HAL_Delay(1);
     }
 
-    dib_scpi_init();
+    module_scpi_init();
 
     protocol_init();
     spi_init();
@@ -106,9 +106,9 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         adc_on_drdy();
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
-        bb3p_fs_on_dib_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
+        bb3_fs_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
         // *TRG starts the waveforms at the pulse
-        funcgen_on_dib_sync_pulse();
+        funcgen_on_sync_pulse();
     }
 }
 
@@ -127,7 +127,7 @@ void mio168_tick(void) {
 
     // execute the SCPI command received from BB3+, the response is sent in
     // the next frame
-    dib_scpi_poll();
+    module_scpi_poll();
 
     spi_tick();
 

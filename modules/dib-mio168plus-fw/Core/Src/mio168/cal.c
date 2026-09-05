@@ -283,7 +283,7 @@ static struct {
 } editor;
 
 int cal_start(uint8_t channel) {
-    if (funcgen_get_trigger_state() != BB3P_TRIGGER_STATE_IDLE) {
+    if (funcgen_get_trigger_state() != BB3_TRIGGER_STATE_IDLE) {
         return FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 

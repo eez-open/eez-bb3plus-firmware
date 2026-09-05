@@ -11,8 +11,8 @@
 //
 // The waveforms run from the trigger start until ABORt, the BB3+ trigger
 // drives them with the internal SCPI commands (see "Trigger" in
-// bb3p-dib-module.h): INITiate, *TRG (the waveforms start at the DIB SYNC
-// pulse that follows the next DIB_SYNC field, together with the other
+// bb3-module.h): INITiate, *TRG (the waveforms start at the sync
+// pulse that follows the next SYNC field, together with the other
 // modules), ABORt. The sample timer interrupt (FUNCGEN_SAMPLE_RATE) calls
 // funcgen_on_sample(): all the
 // running digital outputs are written (only if changed) and one of the running
@@ -32,11 +32,11 @@ typedef struct {
 
 static resource_t resources[FUNCGEN_NUM_RESOURCES];
 
-static uint8_t trigger_state = BB3P_TRIGGER_STATE_IDLE;
+static uint8_t trigger_state = BB3_TRIGGER_STATE_IDLE;
 
-// *TRG received, waiting for the DIB_SYNC field
+// *TRG received, waiting for the SYNC field
 static bool trg_pending;
-// the DIB_SYNC field after *TRG received, waiting for its pulse
+// the SYNC field after *TRG received, waiting for its pulse
 static volatile bool trg_armed;
 // the pulse came, the waveforms start in funcgen_tick()
 static volatile bool start_requested;
@@ -273,7 +273,7 @@ void funcgen_get_limits(uint8_t resource, uint8_t parameter, float *min, float *
 // Running
 
 static bool is_executing(void) {
-    return trigger_state == BB3P_TRIGGER_STATE_EXECUTING;
+    return trigger_state == BB3_TRIGGER_STATE_EXECUTING;
 }
 
 static bool should_run(uint8_t resource) {
@@ -374,7 +374,7 @@ static void on_params_changed(uint8_t resource) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void funcgen_init(void) {
-    trigger_state = BB3P_TRIGGER_STATE_IDLE;
+    trigger_state = BB3_TRIGGER_STATE_IDLE;
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         resources[resource].trigger_mode = FUNCGEN_TRIGGER_MODE_FIXED;
         set_default_params(resource);
@@ -393,12 +393,12 @@ static void set_trigger_state(uint8_t state) {
     trigger_state = state;
     // waiting for trigger: the channels with the resources in FUNCgen mode
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
-        bb3p_status_set_oper(get_channel(resource), BB3P_OPER_TRIG, false);
+        bb3_status_set_oper(get_channel(resource), BB3_OPER_TRIG, false);
     }
-    if (state == BB3P_TRIGGER_STATE_INITIATED) {
+    if (state == BB3_TRIGGER_STATE_INITIATED) {
         for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
             if (resources[resource].trigger_mode == FUNCGEN_TRIGGER_MODE_FUNCGEN) {
-                bb3p_status_set_oper(get_channel(resource), BB3P_OPER_TRIG, true);
+                bb3_status_set_oper(get_channel(resource), BB3_OPER_TRIG, true);
             }
         }
     }
@@ -415,31 +415,31 @@ static bool is_armed(void) {
 }
 
 int funcgen_initiate(void) {
-    if (trigger_state == BB3P_TRIGGER_STATE_EXECUTING) {
+    if (trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         return FUNCGEN_ERROR_INIT_IGNORED;
     }
     trg_pending = false;
     trg_armed = false;
     start_requested = false;
-    set_trigger_state(is_armed() ? BB3P_TRIGGER_STATE_INITIATED : BB3P_TRIGGER_STATE_IDLE);
+    set_trigger_state(is_armed() ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
     return 0;
 }
 
 int funcgen_trigger(void) {
-    if (trigger_state == BB3P_TRIGGER_STATE_INITIATED) {
+    if (trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         trg_pending = true;
     }
     return 0;
 }
 
-void funcgen_on_dib_sync_field(void) {
+void funcgen_on_sync_field(void) {
     if (trg_pending) {
         trg_pending = false;
         trg_armed = true;
     }
 }
 
-void funcgen_on_dib_sync_pulse(void) {
+void funcgen_on_sync_pulse(void) {
     if (trg_armed) {
         trg_armed = false;
         start_requested = true;
@@ -450,17 +450,17 @@ void funcgen_abort(void) {
     trg_pending = false;
     trg_armed = false;
     start_requested = false;
-    if (trigger_state != BB3P_TRIGGER_STATE_IDLE) {
-        set_trigger_state(BB3P_TRIGGER_STATE_IDLE);
+    if (trigger_state != BB3_TRIGGER_STATE_IDLE) {
+        set_trigger_state(BB3_TRIGGER_STATE_IDLE);
     }
 }
 
 void funcgen_tick(void) {
     if (start_requested) {
         start_requested = false;
-        if (trigger_state == BB3P_TRIGGER_STATE_INITIATED) {
+        if (trigger_state == BB3_TRIGGER_STATE_INITIATED) {
             // the waveforms run until ABORt, they never finish
-            set_trigger_state(BB3P_TRIGGER_STATE_EXECUTING);
+            set_trigger_state(BB3_TRIGGER_STATE_EXECUTING);
         }
     }
 }
@@ -495,7 +495,7 @@ uint8_t funcgen_get_trigger_mode(uint8_t resource) {
 }
 
 int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode) {
-    if (trigger_state != BB3P_TRIGGER_STATE_IDLE) {
+    if (trigger_state != BB3_TRIGGER_STATE_IDLE) {
         return FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     resources[resource].trigger_mode = mode;
