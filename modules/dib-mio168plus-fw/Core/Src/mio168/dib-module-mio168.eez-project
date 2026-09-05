@@ -35,7 +35,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "assets.h",
-          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "template": "#include <stdint.h>\n\n#include <bb3-module.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -45,7 +45,7 @@
         {
           "objID": "f5ee81f1-e1de-4d49-839e-e6c894587bb6",
           "fileName": "module_scpi.h",
-          "template": "#ifndef MODULE_SCPI_H\n#define MODULE_SCPI_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h\"\n\n//${eez-studio BB3_MODULE_SCPI_DECL}\n\n#endif // MODULE_SCPI_H\n"
+          "template": "#ifndef MODULE_SCPI_H\n#define MODULE_SCPI_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_SCPI_DECL}\n\n#endif // MODULE_SCPI_H\n"
         },
         {
           "objID": "38b282be-1f0e-46d3-9b4d-556fde7aed4d",
@@ -55,7 +55,7 @@
         {
           "objID": "b22d3e26-5508-4285-8a5a-aaa7402b6e90",
           "fileName": "module_fields.h",
-          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "816f96a9-82c2-4472-a3ee-dd7612289f5c",

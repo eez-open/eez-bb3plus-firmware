@@ -15,7 +15,7 @@
 #include <stdint.h>
 
 #define BB3_FS_MAX_STREAMS 5
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.h"
+#include <bb3-module.h>
 
 // All streams stopped (until BB3+ asks for them).
 void fs_init(void);

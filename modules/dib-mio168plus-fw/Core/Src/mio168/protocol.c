@@ -563,4 +563,4 @@ void protocol_init(void) {
     bb3_link_init(&callbacks, assets, sizeof(assets));
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.c"
+#include <bb3-module.c>

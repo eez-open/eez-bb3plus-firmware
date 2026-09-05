@@ -33,6 +33,10 @@ add_library(${PROJECT_NAME} SHARED
 # with BB3+ are not as regular as the firmware main loop.
 target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR READINGS_RING_SIZE=16384)
 
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
+)
+
 # Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
 # that's what the BB3+ simulator module loader looks for.
 set_target_properties(${PROJECT_NAME} PROPERTIES
