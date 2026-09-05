@@ -464,34 +464,6 @@ static void printTime(uint32_t time, char *text, int count) {
 
 #pragma region Custom value types
 
-bool compare_PASSWORD_value(const Value &a, const Value &b) {
-    const char *astr = a.getString();
-    const char *bstr = b.getString();
-    if (!astr && !bstr) {
-        return true;
-    }
-    if ((!astr && bstr) || (astr && !bstr)) {
-        return false;
-    }
-    return strcmp(astr, bstr) == 0;
-}
-
-void PASSWORD_value_to_text(const Value &value, char *text, int count) {
-    const char *srcStr = value.getString();
-    size_t i = 0;
-    if (srcStr) {
-        size_t end = MIN(strlen(srcStr), (size_t)count);
-        for (; i < end; i++) {
-            text[i] = '*';
-        }
-    }
-    text[i] = 0;
-}
-
-const char *PASSWORD_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_PERCENTAGE_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
@@ -543,46 +515,6 @@ void GREATER_THEN_MAX_FLOAT_value_to_text(const Value &value, char *text, int co
 }
 
 const char *GREATER_THEN_MAX_FLOAT_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_LABEL_value(const Value &a, const Value &b) {
-    return a.getUInt8() == b.getUInt8();
-}
-
-void CHANNEL_LABEL_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "Channel %d:", value.getUInt8());
-}
-
-const char *CHANNEL_LABEL_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_SHORT_LABEL_value(const Value &a, const Value &b) {
-    return a.getUInt8() == b.getUInt8();
-}
-
-void CHANNEL_SHORT_LABEL_value_to_text(const Value &value, char *text, int count) {
-    if (value.getUInt8() < CH_NUM) {
-        snprintf(text, count, "Ch%d:", value.getUInt8() + 1);
-    } else {
-        text[0] = 0;
-    }
-}
-
-const char *CHANNEL_SHORT_LABEL_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_CHANNEL_SHORT_LABEL_WITHOUT_COLUMN_value(const Value &a, const Value &b) {
-    return a.getUInt8() == b.getUInt8();
-}
-
-void CHANNEL_SHORT_LABEL_WITHOUT_COLUMN_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "Ch. %d", value.getUInt8() + 1);
-}
-
-const char *CHANNEL_SHORT_LABEL_WITHOUT_COLUMN_value_type_name(const Value &value) {
     return "internal";
 }
 
