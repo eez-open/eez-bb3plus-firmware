@@ -218,6 +218,8 @@ private:
 #define WRITE_PROPERTY(p1, p2) if (!ctx.property(p1, p2)) return false
 #define WRITE_LIST_PROPERTY(p1, p2, p3, p4, p5, p6, p7) if (!ctx.property(p1, p2, p3, p4, p5, p6, p7)) return false
 
+struct List;
+
 class ReadContext {
 public:
     ReadContext(File &file_);

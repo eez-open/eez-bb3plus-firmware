@@ -36,11 +36,6 @@ namespace eez {
 namespace profile {
 class WriteContext;
 class ReadContext;
-struct List;
-}
-
-namespace gui {
-    class Page;
 }
 
 static const uint16_t MODULE_TYPE_NONE = 0;

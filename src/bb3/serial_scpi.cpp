@@ -38,7 +38,7 @@ static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 size_t serialWrite(const char *data, size_t len) {
     g_messageAvailable = true;
-    Serial.write(data, len);
+    Serial.write(data, (int)len);
     return len;
 }
 

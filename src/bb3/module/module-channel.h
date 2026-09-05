@@ -35,16 +35,15 @@ struct Module;
 // pins of the digital input and output channels
 static const int NUM_DIGITAL_PINS = 8;
 
-/// Channel of a module (from SYSTem:CHANnel:CATalog?, read at boot, see
-/// Module::start) and its status, read from the module over SCPI
-/// (module-client.h). Its labels and colors are kept by BB3+
-/// (labels-and-colors.h), what BB3+ does with a channel of the type POWER is
-/// in power_channels.h.
+// Channel of a module (from SYSTem:CHANnel:CATalog?, read at boot, see Module::start) and its status, 
+// read from the module over SCPI (module-client.h).
+// Its labels and colors are kept by BB3+ (labels-and-colors.h), 
+// what BB3+ does with a channel of the type POWER is in power_channels.h.
 struct ModuleChannel {
     ModuleChannelType channelType;
-    // Slot index starts from 0. The subchannel index is the index of the
-    // channel in the module metadata.
+   
     ChannelAddress channelAddress;
+   
     // index of the channel among the module channels of the same type and
     // the number of them (e.g. AIN1 .. AIN4: 0 .. 3, 4)
     uint8_t typeIndex = 0;

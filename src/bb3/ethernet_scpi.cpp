@@ -50,7 +50,7 @@ static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 size_t ethernetClientWrite(const char *data, size_t len) {
     g_messageAvailable = true;
-    return eez::mcu::ethernet::writeScpiBuffer(data, len);
+    return eez::mcu::ethernet::writeScpiBuffer(data, (uint32_t)len);
 }
 
 static OutputBufferWriter g_outputBufferWriter(&g_outputBuffer[0], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite);

@@ -53,11 +53,11 @@ void UARTClass::getInputBuffer(int bufferPosition, uint8_t **buffer, uint32_t *l
 
 int UARTClass::write(const char *buffer, int size) {
 
-    return fwrite(buffer, 1, size, stdout);
+    return (int)fwrite(buffer, 1, (size_t)size, stdout);
 }
 
 int UARTClass::print(const char *data) {
-    return write(data, strlen(data));
+    return write(data, (int)strlen(data));
 }
 
 int UARTClass::println(const char *data) {
