@@ -965,6 +965,8 @@ void SysSettingsIOPinsPage::set() {
 // its SCPI commands
 
 void SysSettingsRampAndDelayPage::pageAlloc() {
+    using dib_generic::ScpiArg;
+
     for (int i = 0; i < CH_NUM; i++) {
         TriggerMode uMode, iMode;
         power_channels::getTriggerModes(i, uMode, iMode);
@@ -976,9 +978,21 @@ void SysSettingsRampAndDelayPage::pageAlloc() {
         scpi.queryNumber("VOLT:TRIG?", triggerVoltage[i]);
         triggerVoltageOrig[i] = triggerVoltage[i];
 
+        triggerVoltageMin[i] = 0;
+        scpi.queryNumber("VOLT?", { ScpiArg::MINIMUM }, triggerVoltageMin[i]);
+
+        triggerVoltageMax[i] = 0;
+        scpi.queryNumber("VOLT?", { ScpiArg::MAXIMUM }, triggerVoltageMax[i]);
+
         triggerCurrent[i] = 0;
         scpi.queryNumber("CURR:TRIG?", triggerCurrent[i]);
         triggerCurrentOrig[i] = triggerCurrent[i];
+
+        triggerCurrentMin[i] = 0;
+        scpi.queryNumber("CURR?", { ScpiArg::MINIMUM }, triggerCurrentMin[i]);
+
+        triggerCurrentMax[i] = 0;
+        scpi.queryNumber("CURR?", { ScpiArg::MAXIMUM }, triggerCurrentMax[i]);
 
         voltageRampDuration[i] = 0;
         scpi.queryNumber("VOLT:RAMP:DUR?", voltageRampDuration[i]);

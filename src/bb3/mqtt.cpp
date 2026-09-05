@@ -60,7 +60,8 @@ namespace eez {
 namespace mqtt {
 
 static const uint32_t RECONNECT_AFTER_ERROR_MS = 10000;
-static const uint32_t CONF_STARTING_TIMEOUT_MS = 2000; // wait a acouple of seconds, after ethernet is ready, before starting MQTT connect 
+static const uint32_t CONF_STARTING_TIMEOUT_MS = 2000; // wait a acouple of seconds, after ethernet is ready, before starting MQTT connect
+static const uint32_t SET_VALUE_POLL_PERIOD_MS = 1000;
 
 static const size_t MAX_PUB_TOPIC_LENGTH = 128;
 
@@ -122,16 +123,20 @@ struct {
     bool full;
 } g_eventQueue;
 
+struct SetValueState {
+    float value;
+    uint32_t tick;
+    uint32_t pollTick;
+};
+
 static struct {
     bool modelPublished;
 
     int oe;
 
-    float uSet;
-    uint32_t uSetTick;
+    SetValueState uSet;
 
-    float iSet;
-    uint32_t iSetTick;
+    SetValueState iSet;
 
     uint32_t uMonTick;
 
@@ -432,8 +437,8 @@ void setState(ConnectionState connectionState) {
         for(int i = 0; i < CH_NUM; i++) {
             g_channelStates[i].modelPublished = false;
             g_channelStates[i].oe = -1;
-            g_channelStates[i].uSet = NAN;
-            g_channelStates[i].iSet = NAN;
+            g_channelStates[i].uSet.value = NAN;
+            g_channelStates[i].iSet.value = NAN;
             g_channelStates[i].temperature = NAN;
             g_channelStates[i].totalOnTime = 0xFFFFFFFF;
             g_channelStates[i].lastOnTime = 0xFFFFFFFF;
@@ -445,6 +450,40 @@ void setState(ConnectionState connectionState) {
 
     g_connectionState = connectionState;
     g_connectionStateChangedTickCount = millis();
+}
+
+// The set value is read from the module every second and published when it
+// changes, at most once per period.
+static void publishSetValue(int powerChannelIndex, const char *header, const char *pubTopic, SetValueState &state, uint32_t tickCount, uint32_t period) {
+    if ((tickCount - state.tick) < period || (tickCount - state.pollTick) < SET_VALUE_POLL_PERIOD_MS) {
+        return;
+    }
+    state.pollTick = tickCount;
+
+    float value;
+    if (dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
+        return;
+    }
+
+    if (isNaN(state.value) || value != state.value) {
+        if (publish(powerChannelIndex, pubTopic, value, true)) {
+            state.value = value;
+            state.tick = tickCount;
+        }
+    }
+}
+
+// The measured value is read from the module once per period.
+static void publishMeasuredValue(int powerChannelIndex, const char *header, const char *pubTopic, uint32_t &lastTick, uint32_t tickCount, uint32_t period) {
+    if ((tickCount - lastTick) < period) {
+        return;
+    }
+    lastTick = tickCount;
+
+    float value;
+    if (!dib_generic::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).queryNumber(header, value)) {
+        publish(powerChannelIndex, pubTopic, value, true);
+    }
 }
 
 void tick() {
@@ -583,39 +622,17 @@ void tick() {
                 }
             } else {
                 if (g_lastValueIndex == 1) {
-                    if (oe && (tickCount - g_channelStates[powerChannelIndex].uMonTick) >= period) {
-                        float uMon = power_channels::getUMon(powerChannelIndex);
-                        if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_MON, uMon, true)) {
-                            g_channelStates[powerChannelIndex].uMonTick = tickCount;
-                        }
+                    if (oe) {
+                        publishMeasuredValue(powerChannelIndex, "MEAS:VOLT?", PUB_TOPIC_DCPSUPPLY_U_MON, g_channelStates[powerChannelIndex].uMonTick, tickCount, period);
                     }
                 } else if (g_lastValueIndex == 2) {
-                    if (oe && (tickCount - g_channelStates[powerChannelIndex].iMonTick) >= period) {
-                        float iMon = power_channels::getIMon(powerChannelIndex);
-                        if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_MON, iMon, true)) {
-                            g_channelStates[powerChannelIndex].iMonTick = tickCount;
-                        }
+                    if (oe) {
+                        publishMeasuredValue(powerChannelIndex, "MEAS:CURR?", PUB_TOPIC_DCPSUPPLY_I_MON, g_channelStates[powerChannelIndex].iMonTick, tickCount, period);
                     }
                 } else if (g_lastValueIndex == 3) {
-                    if ((tickCount - g_channelStates[powerChannelIndex].uSetTick) >= period) {
-                        float uSet = power_channels::getUSet(powerChannelIndex);
-                        if (isNaN(g_channelStates[powerChannelIndex].uSet) || uSet != g_channelStates[powerChannelIndex].uSet) {
-                            if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_U_SET, uSet, true)) {
-                                g_channelStates[powerChannelIndex].uSet = uSet;
-                                g_channelStates[powerChannelIndex].uSetTick = tickCount;
-                            }
-                        }
-                    }
+                    publishSetValue(powerChannelIndex, "VOLT?", PUB_TOPIC_DCPSUPPLY_U_SET, g_channelStates[powerChannelIndex].uSet, tickCount, period);
                 } else if (g_lastValueIndex == 4) {
-                    if ((tickCount - g_channelStates[powerChannelIndex].iSetTick) >= period) {
-                        float iSet = power_channels::getISet(powerChannelIndex);
-                        if (isNaN(g_channelStates[powerChannelIndex].iSet) || iSet != g_channelStates[powerChannelIndex].iSet) {
-                            if (publish(powerChannelIndex, PUB_TOPIC_DCPSUPPLY_I_SET, iSet, true)) {
-                                g_channelStates[powerChannelIndex].iSet = iSet;
-                                g_channelStates[powerChannelIndex].iSetTick = tickCount;
-                            }
-                        }
-                    }
+                    publishSetValue(powerChannelIndex, "CURR?", PUB_TOPIC_DCPSUPPLY_I_SET, g_channelStates[powerChannelIndex].iSet, tickCount, period);
                 } else if (g_lastValueIndex == 5) {
                     // publish channel temperature
                     if ((tickCount - g_channelStates[powerChannelIndex].temperatureTick) >= period) {

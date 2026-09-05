@@ -310,9 +310,13 @@ public:
     void toggleRampState(int powerChannelIndex);
 
     float triggerVoltage[CH_MAX];
+    float triggerVoltageMin[CH_MAX];
+    float triggerVoltageMax[CH_MAX];
     void setTriggerVoltage(int powerChannelIndex, float value);
 
     float triggerCurrent[CH_MAX];
+    float triggerCurrentMin[CH_MAX];
+    float triggerCurrentMax[CH_MAX];
     void setTriggerCurrent(int powerChannelIndex, float value);
 
     float voltageRampDuration[CH_MAX];

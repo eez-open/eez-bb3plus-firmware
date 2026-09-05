@@ -56,7 +56,7 @@ static const int NUM_DIGITAL_PINS = 8;
 
 /// Channel of a DIB module (from the module metadata). BB3+ keeps its labels
 /// (the slot profile) and what it reads from the module over SCPI
-/// (dib-module-client.h): the status and the values of the power channels.
+/// (dib-module-client.h): the status and the temperature of the power channels.
 struct DibChannel {
     DibChannelType channelType;
     // Slot index starts from 0. The subchannel index is the index of the
@@ -84,22 +84,10 @@ struct DibChannel {
     uint16_t operCondition = BB3P_OPER_OE_OFF;
     bool statusReceived = false;
 
-    // power channel values, read every second: the set values, the measured
-    // values (MEASure:VOLTage? and :CURRent?), the temperature (NAN if not
-    // measured)
-    float uSet = 0;
-    float iSet = 0;
-    float uMon = 0;
-    float iMon = 0;
+    // power channel temperature, read every second (NAN if not measured)
     float temperature = NAN;
 
-    // power channel limits, read after connect: VOLTage? MIN, MAX,
-    // CURRent? MIN, MAX, POWer:LIMit? MAX, VOLTage:RAMP:DURation? MIN
-    float uMin = 0;
-    float uMax = 0;
-    float iMin = 0;
-    float iMax = 0;
-    float pMax = 0;
+    // power channel limit, read after connect: VOLTage:RAMP:DURation? MIN
     float uRampDurationMin = eez::RAMP_DURATION_MIN_VALUE;
 
     DibChannel(DibChannelType channelType_, uint8_t slotIndex, uint8_t subchannelIndex)

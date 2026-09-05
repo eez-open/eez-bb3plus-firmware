@@ -46,7 +46,7 @@ namespace dib_generic {
 static const uint32_t STATUS_POLL_PERIOD_MS = 100;
 // the end of the trigger (BB3+ idle again) soon after the module
 static const uint32_t TRIGGER_POLL_PERIOD_MS = ListFeeder::POLL_PERIOD_MS;
-static const uint32_t VALUES_POLL_PERIOD_MS = 1000;
+static const uint32_t TEMPERATURE_POLL_PERIOD_MS = 1000;
 static const uint32_t FUNCGEN_POLL_PERIOD_MS = 2000;
 static const uint32_t DATETIME_PERIOD_MS = 60000;
 static const uint32_t IDLE_PERIOD_MS = 20;
@@ -174,9 +174,9 @@ void ModuleClient::threadMain() {
             }
         }
 
-        if (now - valuesPollTime >= VALUES_POLL_PERIOD_MS) {
-            valuesPollTime = now;
-            pollValues();
+        if (now - temperaturePollTime >= TEMPERATURE_POLL_PERIOD_MS) {
+            temperaturePollTime = now;
+            pollTemperature();
         }
 
         // the limits too after a command forwarded to the module (e.g. a
@@ -221,8 +221,8 @@ void ModuleClient::onConnected() {
     statusPollTime = 0;
     pollStatus();
 
-    pollValues();
-    valuesPollTime = millis();
+    pollTemperature();
+    temperaturePollTime = millis();
 
     readFuncgen(true);
     funcgenPollTime = millis();
@@ -402,57 +402,27 @@ void ModuleClient::pushEvent(const Event &event) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Values of the power channels
+// Power channels
 
 void ModuleClient::readLimits(DibChannel *channel) {
     ScpiClient scpi(channel->channelAddress);
-
-    float uMin, uMax, iMin, iMax, pMax;
-    if (
-        scpi.queryNumber("VOLT?", { ScpiArg::MINIMUM }, uMin) ||
-        scpi.queryNumber("VOLT?", { ScpiArg::MAXIMUM }, uMax) ||
-        scpi.queryNumber("CURR?", { ScpiArg::MINIMUM }, iMin) ||
-        scpi.queryNumber("CURR?", { ScpiArg::MAXIMUM }, iMax) ||
-        scpi.queryNumber("POW:LIM?", { ScpiArg::MAXIMUM }, pMax)
-    ) {
-        return;
-    }
 
     float uRampDurationMin;
     if (!scpi.has("VOLT:RAMP:DUR?") || scpi.queryNumber("VOLT:RAMP:DUR?", { ScpiArg::MINIMUM }, uRampDurationMin)) {
         uRampDurationMin = RAMP_DURATION_MIN_VALUE;
     }
 
-    channel->uMin = uMin;
-    channel->uMax = uMax;
-    channel->iMin = iMin;
-    channel->iMax = iMax;
-    channel->pMax = pMax;
     channel->uRampDurationMin = uRampDurationMin;
 }
 
-void ModuleClient::pollValues() {
+void ModuleClient::pollTemperature() {
     for (unsigned i = 0; i < module->numChannels; i++) {
         DibChannel *channel = module->channels[i];
         ScpiClient scpi(channel->channelAddress);
 
-        if (channel->isPowerChannel()) {
+        if (channel->isPowerChannel() && scpi.has("MEAS:TEMP?")) {
             float value;
-            if (!scpi.queryNumber("VOLT?", value)) {
-                channel->uSet = value;
-            }
-            if (!scpi.queryNumber("CURR?", value)) {
-                channel->iSet = value;
-            }
-            if (!scpi.queryNumber("MEAS:VOLT?", value)) {
-                channel->uMon = value;
-            }
-            if (!scpi.queryNumber("MEAS:CURR?", value)) {
-                channel->iMon = value;
-            }
-            if (scpi.has("MEAS:TEMP?")) {
-                channel->temperature = !scpi.queryNumber("MEAS:TEMP?", value) ? value : NAN;
-            }
+            channel->temperature = !scpi.queryNumber("MEAS:TEMP?", value) ? value : NAN;
         }
     }
 }

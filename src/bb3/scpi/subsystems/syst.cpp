@@ -535,26 +535,31 @@ scpi_result_t scpi_cmd_systemChannelCountQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemChannelInformationCurrentQ(scpi_t *context) {
+// the maximum of the power channel from the module
+static scpi_result_t resultChannelMaximum(scpi_t *context, const char *header) {
     ChannelAddress channelAddress;
     if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, power_channels::getIMax(power_channels::getPowerChannelIndex(channelAddress)));
+    float value;
+    int err = dib_generic::ScpiClient(channelAddress).queryNumber(header, { dib_generic::ScpiArg::MAXIMUM }, value);
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultFloat(context, value);
 
     return SCPI_RES_OK;
 }
 
+scpi_result_t scpi_cmd_systemChannelInformationCurrentQ(scpi_t *context) {
+    return resultChannelMaximum(context, "CURR?");
+}
+
 scpi_result_t scpi_cmd_systemChannelInformationPowerQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultFloat(context, power_channels::getPMax(power_channels::getPowerChannelIndex(channelAddress)));
-
-    return SCPI_RES_OK;
+    return resultChannelMaximum(context, "POW:LIM?");
 }
 
 scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
@@ -591,14 +596,7 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationVoltageQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultFloat(context, power_channels::getUMax(power_channels::getPowerChannelIndex(channelAddress)));
-
-    return SCPI_RES_OK;
+    return resultChannelMaximum(context, "VOLT?");
 }
 
 scpi_result_t scpi_cmd_systemChannelInformationOntimeTotalQ(scpi_t *context) {

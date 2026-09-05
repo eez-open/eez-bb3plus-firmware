@@ -2143,9 +2143,15 @@ void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor
 static void triggerValueOperation(Unit unit, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(unit == UNIT_VOLT ? power_channels::getUMin(cursor) : power_channels::getIMin(cursor), unit);
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            value = MakeValue(unit == UNIT_VOLT ? page->triggerVoltageMin[cursor] : page->triggerCurrentMin[cursor], unit);
+        }
     } else if (operation == DATA_OPERATION_GET_MAX || operation == DATA_OPERATION_GET_LIMIT) {
-        value = MakeValue(unit == UNIT_VOLT ? power_channels::getUMax(cursor) : power_channels::getIMax(cursor), unit);
+        auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
+        if (page) {
+            value = MakeValue(unit == UNIT_VOLT ? page->triggerVoltageMax[cursor] : page->triggerCurrentMax[cursor], unit);
+        }
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = unit;
     } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {

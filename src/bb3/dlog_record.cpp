@@ -110,23 +110,25 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
 // The Y axis range of a column: the limits of the power channel, the range the
 // analog input uses now (not from the high priority thread).
 static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range &range) {
-    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    using dib_generic::ScpiArg;
 
-    if (powerChannelIndex == -1) {
-        float upper = 0;
-        dib_generic::ScpiClient(channelAddress).queryNumber(dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?", upper);
-        range.min = -upper;
-        range.max = upper;
+    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
+    dib_generic::ScpiClient scpi(channelAddress);
+
+    range.min = 0;
+    range.max = 0;
+
+    if (!power_channels::isPowerChannel(channelAddress)) {
+        scpi.queryNumber(dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?", range.max);
+        range.min = -range.max;
     } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-        range.min = power_channels::getUMin(powerChannelIndex);
-        range.max = power_channels::getUMax(powerChannelIndex);
+        scpi.queryNumber("VOLT?", { ScpiArg::MINIMUM }, range.min);
+        scpi.queryNumber("VOLT?", { ScpiArg::MAXIMUM }, range.max);
     } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-        range.min = power_channels::getIMin(powerChannelIndex);
-        range.max = power_channels::getIMax(powerChannelIndex);
+        scpi.queryNumber("CURR?", { ScpiArg::MINIMUM }, range.min);
+        scpi.queryNumber("CURR?", { ScpiArg::MAXIMUM }, range.max);
     } else {
-        range.min = 0;
-        range.max = power_channels::getPMax(powerChannelIndex);
+        scpi.queryNumber("POW:LIM?", { ScpiArg::MAXIMUM }, range.max);
     }
 }
 

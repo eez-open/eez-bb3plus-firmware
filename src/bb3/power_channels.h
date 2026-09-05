@@ -79,21 +79,10 @@ bool isOk(int powerChannelIndex);
 bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
 
-// values read every second: VOLTage?, CURRent?, MEASure:VOLTage?,
-// MEASure:CURRent?, MEASure:TEMPerature? (NAN if not measured)
-float getUSet(int powerChannelIndex);
-float getISet(int powerChannelIndex);
-float getUMon(int powerChannelIndex);
-float getIMon(int powerChannelIndex);
+// read every second: MEASure:TEMPerature? (NAN if not measured)
 float getTemperature(int powerChannelIndex);
 
-// limits of the channel, read after connect: VOLTage? MIN|MAX, CURRent?
-// MIN|MAX, POWer:LIMit? MAX, VOLTage:RAMP:DURation? MIN
-float getUMin(int powerChannelIndex);
-float getUMax(int powerChannelIndex);
-float getIMin(int powerChannelIndex);
-float getIMax(int powerChannelIndex);
-float getPMax(int powerChannelIndex);
+// read after connect: VOLTage:RAMP:DURation? MIN
 float getURampDurationMin(int powerChannelIndex);
 
 const char *getLabel(int powerChannelIndex);

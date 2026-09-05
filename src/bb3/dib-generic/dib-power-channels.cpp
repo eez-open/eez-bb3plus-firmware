@@ -125,21 +125,10 @@ bool isTripped(int powerChannelIndex) {
     return powerChannel && powerChannel->isTripped();
 }
 
-#define CHANNEL_VALUE(name, defaultValue) \
-    auto powerChannel = get(powerChannelIndex); \
-    return powerChannel ? powerChannel->name : defaultValue
-
-float getUSet(int powerChannelIndex) { CHANNEL_VALUE(uSet, 0); }
-float getISet(int powerChannelIndex) { CHANNEL_VALUE(iSet, 0); }
-float getUMon(int powerChannelIndex) { CHANNEL_VALUE(uMon, 0); }
-float getIMon(int powerChannelIndex) { CHANNEL_VALUE(iMon, 0); }
-float getTemperature(int powerChannelIndex) { CHANNEL_VALUE(temperature, NAN); }
-
-float getUMin(int powerChannelIndex) { CHANNEL_VALUE(uMin, 0); }
-float getUMax(int powerChannelIndex) { CHANNEL_VALUE(uMax, 0); }
-float getIMin(int powerChannelIndex) { CHANNEL_VALUE(iMin, 0); }
-float getIMax(int powerChannelIndex) { CHANNEL_VALUE(iMax, 0); }
-float getPMax(int powerChannelIndex) { CHANNEL_VALUE(pMax, 0); }
+float getTemperature(int powerChannelIndex) {
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel ? powerChannel->temperature : NAN;
+}
 
 float getURampDurationMin(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);

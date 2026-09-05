@@ -44,9 +44,8 @@ struct DibChannel;
 ///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the high priority thread
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
-/// - reads the values of the power channels every second (the set values,
-///   the measured values, the temperature),
-/// - reads the power channel limits after connect,
+/// - reads the temperature of the power channels every second,
+/// - reads the power channel ramp duration limit after connect,
 /// - runs the reads of the function generator (function_generator.h): the
 ///   resources after connect, their state after a command forwarded to the
 ///   module and every 2 seconds,
@@ -108,7 +107,7 @@ private:
     uint32_t forwardedCommandCount = 0;
 
     uint32_t statusPollTime = 0;
-    uint32_t valuesPollTime = 0;
+    uint32_t temperaturePollTime = 0;
     uint32_t funcgenPollTime = 0;
     uint32_t datetimeSentTime = 0;
     uint32_t triggerPollTime = 0;
@@ -141,7 +140,7 @@ private:
     void onConnected();
 
     void pollStatus();
-    void pollValues();
+    void pollTemperature();
     void readLimits(DibChannel *channel);
     // the state of the function generator resources, see
     // function_generator::readState
