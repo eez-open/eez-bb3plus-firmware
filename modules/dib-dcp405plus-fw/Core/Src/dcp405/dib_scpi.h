@@ -185,17 +185,18 @@ enum DibScpiCommandId {
     DIB_SCPI_CMD_CALIBRATION_CLEAR = 110, // CALibration:CLEar
     DIB_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 111, // DIAGnostic[:INFOrmation]:CALibration?
     DIB_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 112, // DIAGnostic[:INFOrmation]:ADC?
-    DIB_SCPI_CMD_CORE_STB_Q = 113, // *STB?
-    DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 114, // STATus:INSTrument:ISUMmary?
-    DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 115, // SYSTem:EVENt[:NEXT]?
-    DIB_SCPI_CMD_INITIATE_IMMEDIATE = 116, // INITiate[:IMMediate]
-    DIB_SCPI_CMD_CORE_TRG = 117, // *TRG
-    DIB_SCPI_CMD_ABORT = 118, // ABORt
-    DIB_SCPI_CMD_TRIGGER_STATE_Q = 119, // TRIGger:STATe?
-    DIB_SCPI_CMD_CORE_RST = 120, // *RST
-    DIB_SCPI_CMD_SYSTEM_DATE = 121, // SYSTem:DATE
-    DIB_SCPI_CMD_SYSTEM_TIME = 122, // SYSTem:TIME
-    DIB_SCPI_NUM_COMMANDS = 123
+    DIB_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 113, // SYSTem:CHANnel:CATalog?
+    DIB_SCPI_CMD_CORE_STB_Q = 114, // *STB?
+    DIB_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 115, // STATus:INSTrument:ISUMmary?
+    DIB_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 116, // SYSTem:EVENt[:NEXT]?
+    DIB_SCPI_CMD_INITIATE_IMMEDIATE = 117, // INITiate[:IMMediate]
+    DIB_SCPI_CMD_CORE_TRG = 118, // *TRG
+    DIB_SCPI_CMD_ABORT = 119, // ABORt
+    DIB_SCPI_CMD_TRIGGER_STATE_Q = 120, // TRIGger:STATe?
+    DIB_SCPI_CMD_CORE_RST = 121, // *RST
+    DIB_SCPI_CMD_SYSTEM_DATE = 122, // SYSTem:DATE
+    DIB_SCPI_CMD_SYSTEM_TIME = 123, // SYSTem:TIME
+    DIB_SCPI_NUM_COMMANDS = 124
 };
 
 // Runtime. dib_scpi_on_field and dib_scpi_put_response are called while
@@ -762,6 +763,10 @@ int scpi_cmd_diagnosticInformationCalibrationQ(dib_scpi_req_t *req, const dib_sc
 // DIAGnostic[:INFOrmation]:ADC?
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_diagnosticInformationAdcQ(dib_scpi_req_t *req, const dib_scpi_channel_list_t *chanlist);
+
+// SYSTem:CHANnel:CATalog?
+//   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none
+int scpi_cmd_systemChannelCatalogQ(dib_scpi_req_t *req, uint8_t channel);
 
 // *STB?
 //   channel: module channel index, BB3P_SCPI_NO_CHANNEL if none

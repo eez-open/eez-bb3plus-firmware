@@ -1317,6 +1317,15 @@ int scpi_cmd_measureScalarTemperatureDcQ(dib_scpi_req_t *req, const dib_scpi_cha
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Channels for BB3+ (internal)
+
+int scpi_cmd_systemChannelCatalogQ(dib_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    dib_scpi_result_int32(req, BB3P_CHANNEL_TYPE_POWER);
+    return DIB_SCPI_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Status and events for BB3+ (internal), see bb3p-status.h
 
 int scpi_cmd_coreStbQ(dib_scpi_req_t *req, uint8_t channel) {

@@ -25823,12 +25823,6 @@
     "moduleType": "999A",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "channels": [
-      {
-        "objID": "5daba4b4-da8f-447c-be45-71cd2aa1b138",
-        "type": "Power"
-      }
-    ],
     "scpiMaxMessageSize": 1024,
     "ytRateField": "ch_yt_view_rate"
   },
@@ -29584,6 +29578,28 @@
         "objID": "5d2fb49a-4823-4102-a352-527dc21ee5ba",
         "name": "Status",
         "commands": [
+          {
+            "objID": "64ab21a3-59e2-4902-a7fa-6c18bf8c5d49",
+            "name": "SYSTem:CHANnel:CATalog?",
+            "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
+            "parameters": [],
+            "response": {
+              "objID": "1ff6ab8e-9951-438a-8115-74385eb0a4fc",
+              "type": [
+                {
+                  "objID": "f90271e1-76d0-426a-9947-e38da0ded286",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": []
+            },
+            "addressing": {
+              "objID": "261f8163-62d9-4e08-a293-dd6decbfe2cb",
+              "kind": "internal"
+            },
+            "applyOnDibSync": false
+          },
           {
             "objID": "ac3ed46c-4ba6-4c1e-b1a6-b19dc94f13d3",
             "name": "*STB?",
