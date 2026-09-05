@@ -1,7 +1,7 @@
 #include "dcp405.h"
 
 #include "channel.h"
-#include "dib_scpi.h"
+#include "module_scpi.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -169,7 +169,7 @@ void dcp405_tick(void) {
 
     ch_tick();
 
-    dib_scpi_poll();
+    module_scpi_poll();
 
     spi_tick();
 

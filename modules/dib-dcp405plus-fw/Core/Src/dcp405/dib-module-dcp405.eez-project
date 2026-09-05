@@ -35,7 +35,7 @@
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
           "fileName": "assets.h",
-          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+          "template": "#include <stdint.h>\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-module.h\"\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
@@ -44,23 +44,23 @@
         },
         {
           "objID": "d9ed1e96-646f-4890-a628-6140e1087742",
-          "fileName": "dib_scpi.h",
-          "template": "#ifndef DIB_SCPI_H\n#define DIB_SCPI_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h\"\n\n//${eez-studio DIB_SCPI_DECL}\n\n#endif // DIB_SCPI_H\n"
+          "fileName": "module_scpi.h",
+          "template": "#ifndef MODULE_SCPI_H\n#define MODULE_SCPI_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-module.h\"\n\n//${eez-studio BB3_MODULE_SCPI_DECL}\n\n#endif // MODULE_SCPI_H\n"
         },
         {
           "objID": "07cc5a4b-cffc-4339-a5d3-14604eb15d3e",
-          "fileName": "dib_scpi.c",
-          "template": "#include \"dib_scpi.h\"\n\n//${eez-studio DIB_SCPI_DEF}\n"
+          "fileName": "module_scpi.c",
+          "template": "#include \"module_scpi.h\"\n\n//${eez-studio BB3_MODULE_SCPI_DEF}\n"
         },
         {
           "objID": "0c38ec2e-3abc-46d5-a1be-881440eef2ba",
-          "fileName": "dib_fields.h",
-          "template": "#ifndef DIB_FIELDS_H\n#define DIB_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-fields.h\"\n\n//${eez-studio DIB_FIELDS_DECL}\n\n#endif // DIB_FIELDS_H\n"
+          "fileName": "module_fields.h",
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "697bac29-89a4-4eb7-8f70-82e1130ddc17",
-          "fileName": "dib_fields.c",
-          "template": "#include \"dib_fields.h\"\n\n//${eez-studio DIB_FIELDS_DEF}\n"
+          "fileName": "module_fields.c",
+          "template": "#include \"module_fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DEF}\n"
         }
       ],
       "destinationFolder": ".",
@@ -87,8 +87,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "2a212974-6685-433c-8ff9-5f8c1eadff1f",
@@ -97,8 +97,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "16651d05-61e9-4c4e-b342-1b1d03508be2",
@@ -107,8 +107,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "896a35e1-7be7-4758-bcdf-7591a84ebf78",
@@ -117,8 +117,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "3b84c640-a14f-40c0-b847-41e9ca0a5b04",
@@ -127,8 +127,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
@@ -137,8 +137,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "cdb1adbf-d1fa-4bf7-b73c-0d104b837cb8",
@@ -147,8 +147,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "watt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "watt"
       },
       {
         "objID": "7958dbb6-8929-41eb-8be8-df2843820088",
@@ -157,7 +157,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "5cd90d76-44de-4aa4-8879-83743cbb669d",
@@ -166,9 +166,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 1
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 1
       },
       {
         "objID": "28ddf36c-9500-452d-a60c-32793d0d4c5d",
@@ -177,8 +177,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "e649cbcd-cdcf-488d-a638-0459ab4562fe",
@@ -187,8 +187,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second"
       },
       {
         "objID": "b04ef9c0-b60e-4720-ae02-7dad22d8b1f7",
@@ -197,7 +197,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "aeb77cb0-6efc-4a0c-8a2b-0107e31d86d9",
@@ -206,8 +206,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second"
       },
       {
         "objID": "652e97e7-5de5-424d-8fec-4599ec4d77ca",
@@ -216,7 +216,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "b3b2bc32-480f-4bd4-a4d9-bb5535ebcaf3",
@@ -225,8 +225,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "watt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "watt"
       },
       {
         "objID": "18550bff-8b38-4ee0-bf40-e640b63a6442",
@@ -235,8 +235,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second"
       },
       {
         "objID": "ffc0e015-c26c-45a5-8629-827861369e9a",
@@ -245,7 +245,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "20dcf0f8-694f-408c-bbd2-7c852a1da714",
@@ -254,7 +254,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "01791d64-9acb-4afe-8718-3593a8881c9c",
@@ -263,9 +263,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 2
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "3bd0f3eb-8335-405f-97b2-b37f5a92a379",
@@ -274,7 +274,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "fad23025-f2fa-4634-ae69-3ea0f944fcbf",
@@ -283,7 +283,7 @@
         "defaultValue": "false",
         "persistent": false,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "6600b35e-d820-49e0-8082-bf79134d8197",
@@ -292,7 +292,7 @@
         "defaultValue": "false",
         "persistent": false,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "5a93a6f0-e0a7-4d51-9824-00fc526a0ac9",
@@ -301,9 +301,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 3
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 3
       },
       {
         "objID": "34788bdc-bb54-4ee7-bd3e-1d1c448ec990",
@@ -312,9 +312,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 3
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 3
       },
       {
         "objID": "fe61a8e7-d2c9-4a26-99b6-840297e56b3b",
@@ -323,8 +323,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "15da83a9-3297-4142-bfe9-7a410549896a",
@@ -333,8 +333,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "c2c8a398-a916-4e61-9b70-75ed864d843e",
@@ -343,10 +343,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second",
-        "dibFieldMin": 0,
-        "dibFieldMax": 10
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 10
       },
       {
         "objID": "a4fb86cb-30e8-4c71-850f-64890e0ea9f4",
@@ -355,10 +355,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second",
-        "dibFieldMin": 0,
-        "dibFieldMax": 10
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 10
       },
       {
         "objID": "b940841b-adc2-49f4-a15c-b16ae6e9363b",
@@ -367,10 +367,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "second",
-        "dibFieldMin": 0,
-        "dibFieldMax": 10
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 10
       },
       {
         "objID": "3a6bd9e3-26e0-4c21-a4f5-621038614ac2",
@@ -379,7 +379,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "429d0e18-af31-4660-b312-8eebe8e81e8c",
@@ -388,9 +388,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 3
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 3
       },
       {
         "objID": "0ff10b6a-1ddb-4343-84ed-2f18f94119bb",
@@ -399,9 +399,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 1,
-        "dibFieldMax": 8
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 1,
+        "bb3ModuleFieldMax": 8
       },
       {
         "objID": "c4fdd5bb-14b8-49eb-b95e-948841443ef5",
@@ -410,10 +410,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "hertz",
-        "dibFieldMin": 0.01,
-        "dibFieldMax": 200
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "hertz",
+        "bb3ModuleFieldMin": 0.01,
+        "bb3ModuleFieldMax": 200
       },
       {
         "objID": "dbd0ca0f-6bd1-482e-8437-bf99fbb6ced9",
@@ -422,10 +422,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "degree",
-        "dibFieldMin": 0,
-        "dibFieldMax": 360
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "degree",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 360
       },
       {
         "objID": "2f9d6e23-c6c9-4069-af20-959831473b64",
@@ -434,8 +434,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "0eef0a53-5cd5-48d1-80bf-4d6ec974696e",
@@ -444,8 +444,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "volt"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt"
       },
       {
         "objID": "f81aa288-a758-4fee-a53c-f195749adb06",
@@ -454,10 +454,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "percent",
-        "dibFieldMin": 0,
-        "dibFieldMax": 100
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "percent",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 100
       },
       {
         "objID": "45349356-eadc-46e3-a6a4-74312dca57c4",
@@ -466,9 +466,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 1,
-        "dibFieldMax": 8
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 1,
+        "bb3ModuleFieldMax": 8
       },
       {
         "objID": "8b4bf401-6e23-4612-8e6b-bb7307a82132",
@@ -477,10 +477,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "hertz",
-        "dibFieldMin": 0.01,
-        "dibFieldMax": 200
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "hertz",
+        "bb3ModuleFieldMin": 0.01,
+        "bb3ModuleFieldMax": 200
       },
       {
         "objID": "26a304a0-bcf9-407e-a311-181d131ab11f",
@@ -489,10 +489,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "degree",
-        "dibFieldMin": 0,
-        "dibFieldMax": 360
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "degree",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 360
       },
       {
         "objID": "16040022-b54e-402d-83f8-66c454875c25",
@@ -501,8 +501,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "b0ee9554-f4bb-4ce3-90d9-9a4e388e61c3",
@@ -511,8 +511,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "2b1dd52a-a535-4726-9c70-52f2a6e8e3f0",
@@ -521,10 +521,10 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldUnit": "percent",
-        "dibFieldMin": 0,
-        "dibFieldMax": 100
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "percent",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 100
       },
       {
         "objID": "9d3c2f41-1b5d-4752-a4dd-4dab37fc9e3c",
@@ -533,9 +533,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 2
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "09d23c42-4a14-40e0-8a37-de32ece36174",
@@ -544,9 +544,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 2
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "1786abe9-6494-42b7-aad4-d8cdc2d03080",
@@ -555,7 +555,7 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "121b3240-bd65-41f7-8f77-9959f2a254a6",
@@ -564,9 +564,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 2
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "582d3cb2-f60e-437b-b24b-922c4a4ec7e7",
@@ -575,9 +575,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0,
-        "dibFieldMax": 2
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "4b2ee639-59bd-4d41-9344-a70d6c1722de",
@@ -586,7 +586,7 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "39e17c2e-65f2-4914-99d7-dc2bd2e4b39c",
@@ -595,9 +595,9 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "dibField": "input-output",
-        "dibFieldMin": 0.001,
-        "dibFieldMax": 300
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0.001,
+        "bb3ModuleFieldMax": 300
       },
       {
         "objID": "74039007-fe61-4285-9d7a-da6961eb880a",
@@ -606,7 +606,7 @@
         "defaultValue": "false",
         "persistent": false,
         "native": false,
-        "dibField": "input-output"
+        "bb3ModuleField": "input-output"
       },
       {
         "objID": "2cc30ede-0548-4e81-8bff-8352ce475f83",
@@ -615,7 +615,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output"
+        "bb3ModuleField": "output"
       },
       {
         "objID": "9d2014ff-05da-4174-bf69-a5ba3f0beb2a",
@@ -624,12 +624,12 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "volt",
-        "dibFieldMaxSampleRate": 128000,
-        "dibFieldMeasurement": "voltage",
-        "dibFieldMeasurementChannel": 0,
-        "dibFieldUpdatePeriod": 20
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldMaxSampleRate": 128000,
+        "bb3ModuleFieldMeasurement": "voltage",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -638,12 +638,12 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "amper",
-        "dibFieldMaxSampleRate": 128000,
-        "dibFieldMeasurement": "current",
-        "dibFieldMeasurementChannel": 0,
-        "dibFieldUpdatePeriod": 20
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldMaxSampleRate": 128000,
+        "bb3ModuleFieldMeasurement": "current",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
       },
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
@@ -652,12 +652,12 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "watt",
-        "dibFieldMaxSampleRate": 1000,
-        "dibFieldMeasurement": "power",
-        "dibFieldMeasurementChannel": 0,
-        "dibFieldUpdatePeriod": 20
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "watt",
+        "bb3ModuleFieldMaxSampleRate": 1000,
+        "bb3ModuleFieldMeasurement": "power",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
       },
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
@@ -666,9 +666,9 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "celsius",
-        "dibFieldUpdatePeriod": 20
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "celsius",
+        "bb3ModuleFieldUpdatePeriod": 20
       },
       {
         "objID": "09efdeb3-746d-42cc-8fe5-fd330f623849",
@@ -677,8 +677,8 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "amper"
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "amper"
       },
       {
         "objID": "f89de635-4d46-4196-a4b4-fcff3cd35472",
@@ -688,8 +688,8 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "hertz"
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "hertz"
       },
       {
         "objID": "534fe846-8d3f-4966-80d7-ebabc4dae858",
@@ -699,8 +699,8 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "dibField": "output",
-        "dibFieldUnit": "hertz"
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "hertz"
       },
       {
         "objID": "8d2aab4f-445f-4510-82ae-387b247c26fc",
@@ -25816,7 +25816,7 @@
     }
   ],
   "fonts": [],
-  "dibModuleMetadata": {
+  "bb3ModuleMetadata": {
     "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
     "moduleName": "DCP405+",
     "moduleBrand": "Envox",
@@ -25927,7 +25927,7 @@
               "objID": "3bf5fc35-8d9d-4fe0-a3fe-7ed356a4c075",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "13c633be-059b-425f-b051-41ee12f07834",
@@ -25962,7 +25962,7 @@
               "objID": "4dad25db-40d6-4801-86bf-9841fd3f06e4",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d8a01cff-8fc8-4324-b391-72dd05fe99f1",
@@ -25992,7 +25992,7 @@
               "objID": "786d3041-e7ce-4e51-b897-df6651589109",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e63f77d3-f2ac-4735-abda-2c0e7263d616",
@@ -26027,7 +26027,7 @@
               "objID": "f0f6d2a1-064c-4bd9-847f-99693db2ab81",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "f6626055-4f65-44ec-9654-4cc07e053664",
@@ -26057,7 +26057,7 @@
               "objID": "1aec7b54-246a-41e6-85f6-7c21eeaf6985",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "2582bdca-cb89-4c62-bee3-970f2698b6fc",
@@ -26092,7 +26092,7 @@
               "objID": "2758b5f3-31d8-4c91-9c28-b40354f316d6",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d8b54eb3-5031-4538-8eaf-aed52ea7a3ec",
@@ -26122,7 +26122,7 @@
               "objID": "4476335e-cd90-4ba9-b96f-856683da75e3",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "82e6af29-e41f-436c-9b38-210df28b1671",
@@ -26157,7 +26157,7 @@
               "objID": "fad321b8-45b2-4565-bcd7-ac5120836f2f",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "850127e1-9c23-440e-bbd3-35580d3f9182",
@@ -26187,7 +26187,7 @@
               "objID": "3f501bdd-7e3b-43d3-a8b6-9c8b4a922f89",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "869bf548-178f-4acf-880d-4819727d6152",
@@ -26222,7 +26222,7 @@
               "objID": "099f911d-f3da-4325-8518-d3a9bf4905f3",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "4658cb2e-3938-4f80-8727-7c4a9d7e0bca",
@@ -26252,7 +26252,7 @@
               "objID": "a30391bb-8f59-4a6b-a409-1a612885c17c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e4c103e7-6550-44cd-85eb-e68a1869fbf5",
@@ -26287,7 +26287,7 @@
               "objID": "b91a736d-7fae-4784-9ad8-d2584c4679fb",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d65ab05d-62a6-437a-beee-71bb23787220",
@@ -26317,7 +26317,7 @@
               "objID": "a965a5eb-20e3-4b74-847e-676a4cb22096",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "c8b7bf45-5240-4018-b062-0753ff3fdd45",
@@ -26352,7 +26352,7 @@
               "objID": "f959438c-4ae2-41fc-a42e-f86e574833a7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ea056fef-9969-48f1-b725-67a96a06dd22",
@@ -26381,7 +26381,7 @@
               "objID": "2ab17020-43aa-4cbb-8361-896f801f7cb3",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5b3738f2-52b7-43fe-98ab-1bd65fb45614",
@@ -26402,7 +26402,7 @@
               "objID": "fee13578-cd82-4211-ab74-d520e0368b32",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "a3231159-7d2d-4840-b7d8-3b2f9023d6a1",
@@ -26431,7 +26431,7 @@
               "objID": "2126eb78-7410-4708-a43f-deb8745cce4e",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9c026142-daee-492f-b3e8-9c6a8df263bc",
@@ -26452,7 +26452,7 @@
               "objID": "915702eb-a34a-4a99-bce3-88ec31b3ecf7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -26488,7 +26488,7 @@
               "objID": "d830f9fd-8192-4d52-9894-8726cd6b25b0",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "f1bb5bb0-11e0-4df5-933d-7d09c0268abe",
@@ -26523,7 +26523,7 @@
               "objID": "f1e5ab88-9cbc-4e52-aca6-19942567a2dd",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "06f32ca1-b6fa-4c3d-a61a-244a0e51a29d",
@@ -26553,7 +26553,7 @@
               "objID": "bc73281b-b2ff-4d06-98c2-1b328a7cc891",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "1c3abc23-49f7-4df7-8a6a-f5b93765887c",
@@ -26575,7 +26575,7 @@
               "objID": "2c3cf828-3f35-4a8f-9f9d-86c29f56ac28",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5903c972-753b-43b7-a415-40c4645a867a",
@@ -26603,7 +26603,7 @@
               "objID": "9b70408f-59a0-4a08-a347-8dafbfaed16a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9d4019ec-fe5b-40d9-8893-c8573615e729",
@@ -26624,7 +26624,7 @@
               "objID": "d0896f49-eb51-47e3-bce5-2ee607fd4314",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9956644d-09a7-4034-a6e7-a6b60c34f134",
@@ -26645,7 +26645,7 @@
               "objID": "7e790e78-fbb6-4bf2-a2c6-cb804a75ea03",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "903bafdd-2d44-41c0-a3d2-39b9c96f350e",
@@ -26674,7 +26674,7 @@
               "objID": "592968a6-269e-458e-b81d-8756a3941ebc",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "86579f4f-7877-4847-9ff2-252004a0dc08",
@@ -26696,7 +26696,7 @@
               "objID": "71334d7b-f836-45dc-ac42-a7166d84b14b",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "f4ab43a5-24a8-4059-8956-42f85527d506",
@@ -26726,7 +26726,7 @@
               "objID": "511cf009-fd6a-4743-a46e-c6f57caca92f",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "b72d83cf-2a8f-4346-ba0c-5d47ba415e8e",
@@ -26748,7 +26748,7 @@
               "objID": "f1c041a3-3ff1-43fd-a781-ca08365e955e",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e1c890e5-bc3f-40dc-885a-e58bee2e4e98",
@@ -26776,7 +26776,7 @@
               "objID": "006fefe2-c708-41ca-a85b-587aabb7c1c7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "8f49ffbf-38fd-47b4-bb28-1e4115c96239",
@@ -26797,7 +26797,7 @@
               "objID": "1fd6027d-acf1-4950-9c11-a46b754ca5e0",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "17bc4daf-4df2-4164-ac4c-46981f406130",
@@ -26818,7 +26818,7 @@
               "objID": "45dd2463-97c3-4fe0-bd3c-9024401d19a8",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "824fb451-282b-4a12-995c-5d7d6d8ff374",
@@ -26848,7 +26848,7 @@
               "objID": "f046c4be-f134-4358-8e96-fcf493937cb7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "6a99f470-a327-4ac7-a628-f5df284f616e",
@@ -26883,7 +26883,7 @@
               "objID": "95f54fc3-dbff-498e-b257-e388b8b43daf",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9c0b681b-b86f-4c6a-95ac-765570c2b04d",
@@ -26913,7 +26913,7 @@
               "objID": "b4a6792f-7e23-4bc6-a1c7-b5e4b13c3648",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "55194f0a-a3a7-4450-b3d0-63b7efacad39",
@@ -26935,7 +26935,7 @@
               "objID": "12c3e5a4-2e49-485f-8da0-d77def899820",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "02ffc161-5f49-4332-bcce-38d2ab2eae50",
@@ -26963,7 +26963,7 @@
               "objID": "fb1f52f4-bca1-4595-9281-fd0f380e3aa7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "90fc6c25-ce34-45c2-85cb-d529d9beb122",
@@ -26984,7 +26984,7 @@
               "objID": "560ccd04-eb20-420c-991b-bb287b6a1f76",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "cac0ad03-ef35-436e-b8ea-bbcaa8befff3",
@@ -27005,7 +27005,7 @@
               "objID": "54e9eabd-c04c-495a-b756-55731793142a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -27016,7 +27016,7 @@
           {
             "objID": "e67521fa-72b2-43f6-8a63-77d5a7c18938",
             "name": "OUTPut[:STATe]",
-            "description": "Enables or disables the output, in all the modules at the same time (DIB SYNC).",
+            "description": "Enables or disables the output, in all the modules at the same time (sync).",
             "parameters": [
               {
                 "objID": "9a62ab33-3027-4d95-a2a7-d4bb79667430",
@@ -27051,7 +27051,7 @@
               "objID": "a81d3eca-b0e2-4e9d-981b-a8290acdf19a",
               "kind": "auto"
             },
-            "applyOnDibSync": true
+            "applyOnSync": true
           },
           {
             "objID": "eccb9b0d-6111-41fe-8566-7e3e20dd7f10",
@@ -27085,7 +27085,7 @@
               "objID": "15b99f65-b42c-4a4f-bf3f-84891b67ed7a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "c4fc263b-5eea-4b03-8735-8157968eb626",
@@ -27119,7 +27119,7 @@
               "objID": "c83bdb48-a2e5-48d0-bab2-1d45f84af17c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "2cc92bdf-1c74-44cc-9f3d-6281490e2a55",
@@ -27148,7 +27148,7 @@
               "objID": "3cd4f917-c0c8-46ed-b1cf-e589b2ac6dc3",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "1ce4b6d6-cfa8-4cac-b2e4-8c5ca989edee",
@@ -27203,7 +27203,7 @@
               "objID": "5d04751f-7119-4db2-9463-c65f7bdfa9bb",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5031e661-d1f6-470a-9d00-5196360f142c",
@@ -27249,7 +27249,7 @@
               "objID": "74dce750-9dfe-4d40-bd6d-8c922ac72c30",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -27290,7 +27290,7 @@
               "objID": "b1e64e8e-808e-42d0-b946-91502bf4d491",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "347b3456-8579-4941-a956-56b48457245f",
@@ -27325,7 +27325,7 @@
               "objID": "ebdb59c8-92da-418c-ba69-57166261c004",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "a82a2722-fc1a-496b-8872-6695be4fbb7e",
@@ -27360,7 +27360,7 @@
               "objID": "b3526a50-13eb-4422-8c55-7dc50d64bcfd",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "34a75591-49d6-42b6-8296-34e8b701b0de",
@@ -27405,7 +27405,7 @@
               "objID": "fc426271-5449-4bc9-acce-21435eb77fb8",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "4e60a54c-0440-4b0a-8d54-7577d43657b0",
@@ -27444,7 +27444,7 @@
               "objID": "e9ec6923-b4fa-4aa2-8327-aaa1367569ef",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ac59a98c-9121-4c8d-ac64-ec411da809d3",
@@ -27479,7 +27479,7 @@
               "objID": "8bac6557-d38a-4344-a41a-75142cce5d44",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -27514,7 +27514,7 @@
               "objID": "ab19ea7f-6c4b-45db-9413-0c46a1f74baf",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "4d59fd5d-7942-4040-9fcd-64ffb54ada4c",
@@ -27536,7 +27536,7 @@
               "objID": "942db765-6b88-4405-a3f1-75fd52fed439",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5b73319b-48d2-431d-9f7a-d6cbfa0f92df",
@@ -27566,7 +27566,7 @@
               "objID": "50fccef6-cd7e-40b8-8656-24ac7b2eaeb8",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "46518fb1-c5b3-486e-bcf9-251f2844cf7f",
@@ -27601,7 +27601,7 @@
               "objID": "87667d2d-f86b-424c-acf8-5b316867169c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "8d67d6db-24ec-4589-8221-f25317a7eb26",
@@ -27631,7 +27631,7 @@
               "objID": "98dd477a-12da-48dc-9e52-e7e914b829e7",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "0f56efd9-112e-4058-a9e4-25b40708e0de",
@@ -27666,7 +27666,7 @@
               "objID": "34032672-9f37-4c52-97f5-8fbe1679748c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "1c6e5764-d080-4f35-ad8e-a769fb3f1f8d",
@@ -27695,7 +27695,7 @@
               "objID": "745dd602-e7a1-452f-9347-aa486d1b0547",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "6f4a29c3-c819-4049-acbf-03d0973ef2eb",
@@ -27717,7 +27717,7 @@
               "objID": "b5c2011e-24c9-4723-a63a-9685436fc4bb",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ddb17c0c-6a5e-4b12-a573-096ad0532e7d",
@@ -27747,7 +27747,7 @@
               "objID": "32c9248c-a09e-4689-b503-35cbeb84ed7b",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "8ae6d710-c1e3-404c-8990-c0693e1ff31e",
@@ -27783,7 +27783,7 @@
               "objID": "9a2fe3cf-91c1-4168-8256-612d823fdb6c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "176800d3-54ed-4361-a16f-86ea5f057ede",
@@ -27812,7 +27812,7 @@
               "objID": "4ceafc2e-2b15-4911-957a-5dce5bcdef00",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "3f72e694-5266-4bcf-9a44-3ca5d4400a44",
@@ -27847,7 +27847,7 @@
               "objID": "6d5be2fe-90a7-479c-a10a-d28e28f0c106",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e1622e66-d79a-4f0b-ad0a-a1baa36c4fad",
@@ -27877,7 +27877,7 @@
               "objID": "b30e8ec6-5685-4597-9197-d5e0a19358d5",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e9bb9273-a0c1-44ec-aad5-d8c753c83e99",
@@ -27913,7 +27913,7 @@
               "objID": "cdda444d-2d12-416e-a0af-de9e85a2f838",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "a3ca44d2-a345-47c2-b973-29fbc834b3ad",
@@ -27943,7 +27943,7 @@
               "objID": "8364d97f-4b3a-4d39-8e74-8fca27b339ac",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "b69bed2d-1f04-4ba4-82ce-cde01c384fc5",
@@ -27979,7 +27979,7 @@
               "objID": "bd66f0b8-0998-4b68-80ee-349a13dd48fa",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "2efaa015-3d87-4239-911e-26cb34bbbb80",
@@ -28008,7 +28008,7 @@
               "objID": "0c3a362d-d4da-4d93-8463-d0cf1529982b",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "722659ad-7ad7-4f49-8af3-ade266994ceb",
@@ -28043,7 +28043,7 @@
               "objID": "a0f55784-2f9a-476f-b2e6-fdd076a16c2e",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "76405e56-103a-4427-a977-203a0b9ab88b",
@@ -28072,7 +28072,7 @@
               "objID": "187e661b-3124-4329-9616-eaf5ef9d9223",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "48af709a-a1f3-4560-b9bc-eb782220fbf7",
@@ -28094,7 +28094,7 @@
               "objID": "23d79153-446c-4b58-81fe-b4c705cc235a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d60a6c95-a0d5-428e-b0ae-a7d0bdd8de4e",
@@ -28124,7 +28124,7 @@
               "objID": "5a5bc9a5-ee7a-470e-a797-0cbb91c35125",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "f46db17d-788a-4470-a518-d25e4bc05343",
@@ -28159,7 +28159,7 @@
               "objID": "3cf37b97-25fe-478c-85d9-f5061facd208",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9c8b59c2-5fa5-4bdb-8c44-7f182d9f4b03",
@@ -28189,7 +28189,7 @@
               "objID": "d2470956-e2cd-42fc-a85d-84450adfb7b5",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "74f3be08-c126-4a9d-9aa7-678adce25d98",
@@ -28224,7 +28224,7 @@
               "objID": "baa15c57-8bb1-470e-a602-84572cd9f44b",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9a7fdb53-626a-4137-840a-bf2a154e4603",
@@ -28253,7 +28253,7 @@
               "objID": "e2d88228-44d4-43f4-84ee-51dab275663d",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ed6fdb24-497a-4b84-95f8-e04fee63c674",
@@ -28275,7 +28275,7 @@
               "objID": "b6fa8739-8665-4d45-b564-77711f83b743",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "0333004e-0b98-471b-ade7-a407a8181110",
@@ -28305,7 +28305,7 @@
               "objID": "929d8e91-344d-4100-958a-f80ced3e3923",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "a9ec80c0-35f3-4014-af9c-474c9a1b4952",
@@ -28341,7 +28341,7 @@
               "objID": "803999ae-ff36-401c-bc10-e18da4f61053",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5cc1b075-99f0-463e-b20d-45c5750ea819",
@@ -28370,7 +28370,7 @@
               "objID": "90d60a2b-4bc8-4218-af5b-8382b519b5fe",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "a1fee990-d3eb-43ed-a713-4cf1524ec6ed",
@@ -28405,7 +28405,7 @@
               "objID": "53793eb2-9216-4d0d-910f-05bf278940d1",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ddd0df42-fb58-4da8-8799-203beffd1380",
@@ -28435,7 +28435,7 @@
               "objID": "d673acd9-b057-4732-8aac-d433a8fad54c",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d9c2c234-e377-4959-a56c-4cf565f10c4c",
@@ -28471,7 +28471,7 @@
               "objID": "c872f15e-f891-4cd2-9497-fef050bc9330",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "02dece82-8373-4055-93e4-c3ee671399be",
@@ -28501,7 +28501,7 @@
               "objID": "3a92fc7e-8386-43be-8481-2d3d2ce4625b",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "6afac8d8-796d-4e23-a27b-227383c34f10",
@@ -28537,7 +28537,7 @@
               "objID": "e373c0ff-fafb-4a18-94ea-f0ac62720b25",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "c849f3d5-e9f3-4ac9-8876-d125aa7f848f",
@@ -28566,7 +28566,7 @@
               "objID": "2c7cafba-bf16-4e9a-aef5-2cbbc47dcb01",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "efc35472-9836-40fd-bf8a-5390a9f27444",
@@ -28601,7 +28601,7 @@
               "objID": "50878897-2eef-4d0e-b09e-2f64c0d99e5a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "8b01d61a-bb29-4141-a15e-d289411d64cb",
@@ -28641,7 +28641,7 @@
               "objID": "f3f68e92-12f5-453c-b781-375d0a95995d",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "4fb4fe2f-b934-4b63-83d8-57f30734bd2b",
@@ -28675,7 +28675,7 @@
               "objID": "d985aefd-eab4-42cc-8b51-d35a38770596",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "310a0595-733c-44f6-a531-f9457963d21d",
@@ -28717,7 +28717,7 @@
               "objID": "84bff93d-6314-4c8d-ac76-b7e46277ce12",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "98a990c0-7834-4d0c-acb9-ab6f8a58dd46",
@@ -28764,7 +28764,7 @@
               "objID": "588ca8f3-3c51-4d22-9f86-a355cefc0b09",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e3ceee3c-4600-4596-9a7e-fc490ae8fd1d",
@@ -28805,7 +28805,7 @@
               "objID": "6802801f-7211-4424-b2a4-a73a9f36f721",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "51a7ec8b-df1c-4a49-a4dc-ee3b476d0408",
@@ -28840,7 +28840,7 @@
               "objID": "514846e7-0c42-4041-9080-3d1494e1718f",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "8807a2be-cf56-4998-a0e0-bbc62a7d577e",
@@ -28889,7 +28889,7 @@
               "objID": "65f83231-6d71-4f92-8208-277bcd640ffe",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "1b0192db-304a-4bf6-94d5-eb88e28d0da8",
@@ -28988,7 +28988,7 @@
               "objID": "362b53a9-555c-462b-bd29-05840e3b6092",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ea94691a-e0ff-48e3-ad01-ec8e5ab84047",
@@ -29027,7 +29027,7 @@
               "objID": "3adeb77a-05d9-4b43-9a37-264fecd8fd04",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "d8ed23d9-bc40-4373-9d74-0b6a4f15193a",
@@ -29084,7 +29084,7 @@
               "objID": "56946da1-a5be-465d-991a-c1e452524401",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "08686e0f-85c0-41a5-9b71-2a77cdadc347",
@@ -29119,7 +29119,7 @@
               "objID": "1c3bc4b0-7e19-42d6-8275-7c6b7afbb56e",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -29166,7 +29166,7 @@
               "objID": "536fcbd4-7293-4109-bfd3-cefc1f7619a9",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "efa2d22f-f876-4353-90e7-9eed9d8c614c",
@@ -29187,7 +29187,7 @@
               "objID": "00c90a1c-9b2e-4468-90ba-fe080635e42c",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "5f2d2573-e233-4418-b422-d2dd7c84b134",
@@ -29228,7 +29228,7 @@
               "objID": "cedce3c3-113c-4c90-82d4-34c12b221def",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ac592f6a-0017-4995-92f0-3a38f45dc6c2",
@@ -29257,7 +29257,7 @@
               "objID": "bf2236b6-3319-4138-9311-56147dd312f1",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e13beb3b-d6f7-4d17-a7fc-a35e3ae22d43",
@@ -29298,7 +29298,7 @@
               "objID": "bd4a18e0-8849-4107-b109-8d3f36f7da57",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "53319701-942f-4148-a13d-b057e4b63c41",
@@ -29327,7 +29327,7 @@
               "objID": "2f50a8ee-dde5-403a-ab74-db50e9250f54",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "63c01d46-3d18-41b7-8ad7-abc7c8da3d22",
@@ -29356,7 +29356,7 @@
               "objID": "3abfa3a8-80b5-4dad-bd9b-a0c2d383353a",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "3e2be489-700b-4454-b40e-be647f285eb5",
@@ -29384,7 +29384,7 @@
               "objID": "2a17052a-6a8f-43d4-9ef3-5cbc6bc117c0",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "9c648a5f-066e-4910-be88-48c30abdec9c",
@@ -29405,7 +29405,7 @@
               "objID": "0842f372-ec50-4899-b48f-456fb74e55b6",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "357792d6-0f9f-4202-bd7d-e37dec66148d",
@@ -29421,7 +29421,7 @@
               "objID": "dde743ae-7d47-4c53-9ee4-856335acfdc0",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "3ddb57ce-d1e1-4252-bfde-b5c40e690569",
@@ -29449,7 +29449,7 @@
               "objID": "a0369dea-c932-4032-9cce-ca9a3d343c21",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "6008eb57-dd6a-4aab-b0fe-359f87322623",
@@ -29470,7 +29470,7 @@
               "objID": "0c5b48a0-40a0-4299-b891-8eebfc6aa18e",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "7bfccd77-d1f6-44e0-b0b9-624844dbf26c",
@@ -29500,7 +29500,7 @@
               "objID": "7dfe5d2d-81a6-4137-ab57-a7148ad87319",
               "kind": "selected"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e9739bcc-b883-43e1-8d4c-48695f2a639d",
@@ -29535,7 +29535,7 @@
               "objID": "d10d45fd-ada1-45b2-98c0-7dcedee5643a",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "04ae9a53-b09e-4699-8f49-20cc6a6e0714",
@@ -29570,7 +29570,7 @@
               "objID": "6dcbaaa5-e03b-4a91-bc2e-168c4a2bc69f",
               "kind": "auto"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -29598,7 +29598,7 @@
               "objID": "261f8163-62d9-4e08-a293-dd6decbfe2cb",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "ac3ed46c-4ba6-4c1e-b1a6-b19dc94f13d3",
@@ -29619,7 +29619,7 @@
               "objID": "42fee24e-df7c-4341-8e6e-90fa02c6e141",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "def8fb58-5b8f-44f3-92e4-1a9098784f40",
@@ -29641,7 +29641,7 @@
               "objID": "753f9f71-9856-45af-a5c1-04aa0c766c08",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "e6871831-21db-4717-aa75-38de7baa72bf",
@@ -29688,7 +29688,7 @@
               "objID": "f10f9245-3949-431a-af8b-e6bf586babdd",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -29710,12 +29710,12 @@
               "objID": "d0a93e89-02b4-4ff7-af27-359ed6f4f58f",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "187b3509-2989-4c8c-9b39-ddf19af3fe2d",
             "name": "*TRG",
-            "description": "Starts the execution at the DIB SYNC pulse that follows the next DIB_SYNC field.",
+            "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
             "parameters": [],
             "response": {
               "objID": "d511b47a-32ca-44d6-b301-dba5f6901887",
@@ -29726,7 +29726,7 @@
               "objID": "cc0fd11f-30f3-449d-8fc5-febba8d685d0",
               "kind": "internal"
             },
-            "applyOnDibSync": true
+            "applyOnSync": true
           },
           {
             "objID": "f6f679bd-b678-4101-9c8c-a346e422f607",
@@ -29742,7 +29742,7 @@
               "objID": "275b5451-776d-4a7e-92cc-3a6d5f78039d",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "aa3e89e0-4632-4ea5-99c1-80a0cb641e84",
@@ -29763,7 +29763,7 @@
               "objID": "45bd2718-9387-4b43-bf0c-eb61a03302d1",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       },
@@ -29785,7 +29785,7 @@
               "objID": "7c2ddbc9-aa1d-4250-a268-07de3a4da5d7",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "c1b7214a-1ee8-4245-8858-87c90fb48c4d",
@@ -29835,7 +29835,7 @@
               "objID": "0952e08b-bba3-43fd-8b77-f689604f3fb9",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           },
           {
             "objID": "90c5f078-7272-4173-8e70-75d3caa7db04",
@@ -29885,7 +29885,7 @@
               "objID": "77b0a48b-67b7-4efe-8678-c8f8916c2dd0",
               "kind": "internal"
             },
-            "applyOnDibSync": false
+            "applyOnSync": false
           }
         ]
       }

@@ -5,7 +5,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-// Waveform functions used by BB3P_OUTPUT_VALUE_MODE_WAVEFORM. These mirror BB3+'s
+// Waveform functions used by BB3_OUTPUT_VALUE_MODE_WAVEFORM. These mirror BB3+'s
 // function_generator.cpp (and MIO168's funcgen.cpp) exactly, so all three
 // waveform engines produce the same shape for the same parameters.
 
@@ -66,17 +66,17 @@ static float arbitraryf(float t) {
 
 static WaveformFunction get_waveform_function(uint32_t waveform, float dutyCycle) {
     switch (waveform) {
-    case BB3P_WAVEFORM_DC: return dcf;
-    case BB3P_WAVEFORM_SINE: return sinf;
-    case BB3P_WAVEFORM_HALF_RECTIFIED: return sineHalfRectifiedf;
-    case BB3P_WAVEFORM_FULL_RECTIFIED: return sineFullRectifiedf;
-    case BB3P_WAVEFORM_TRIANGLE: return trianglef;
-    case BB3P_WAVEFORM_SQUARE: return squaref;
-    case BB3P_WAVEFORM_PULSE:
+    case BB3_WAVEFORM_DC: return dcf;
+    case BB3_WAVEFORM_SINE: return sinf;
+    case BB3_WAVEFORM_HALF_RECTIFIED: return sineHalfRectifiedf;
+    case BB3_WAVEFORM_FULL_RECTIFIED: return sineFullRectifiedf;
+    case BB3_WAVEFORM_TRIANGLE: return trianglef;
+    case BB3_WAVEFORM_SQUARE: return squaref;
+    case BB3_WAVEFORM_PULSE:
         g_pulseDutyCycle = dutyCycle;
         return pulsef;
-    case BB3P_WAVEFORM_SAWTOOTH: return sawtoothf;
-    default: return arbitraryf; // BB3P_WAVEFORM_NONE, BB3P_WAVEFORM_ARBITRARY
+    case BB3_WAVEFORM_SAWTOOTH: return sawtoothf;
+    default: return arbitraryf; // BB3_WAVEFORM_NONE, BB3_WAVEFORM_ARBITRARY
     }
 }
 
@@ -98,7 +98,7 @@ static float normalize_phase(float phi) {
 // that's the whole point of moving this to a timer.
 
 typedef struct {
-    BB3P_OutputValue command; // last command applied from the master, for edge detection
+    BB3_OutputValue command; // last command applied from the master, for edge detection
 
     uint32_t rampElapsedTicks;
 
@@ -130,8 +130,8 @@ static uint16_t clamp_dac(int32_t value) {
 // I want" level, not a one-shot "start" edge - so this must only reset the
 // ramp/waveform execution state when the command actually changes, never on
 // every call.
-static void dac_apply_command(DacChannelState *state, const BB3P_OutputValue *newCommand) {
-    if (memcmp(&state->command, newCommand, sizeof(BB3P_OutputValue)) == 0) {
+static void dac_apply_command(DacChannelState *state, const BB3_OutputValue *newCommand) {
+    if (memcmp(&state->command, newCommand, sizeof(BB3_OutputValue)) == 0) {
         return;
     }
 
@@ -141,12 +141,12 @@ static void dac_apply_command(DacChannelState *state, const BB3P_OutputValue *ne
 
     state->command = *newCommand;
 
-    if (newCommand->mode == BB3P_OUTPUT_VALUE_MODE_RAMP) {
+    if (newCommand->mode == BB3_OUTPUT_VALUE_MODE_RAMP) {
         state->rampElapsedTicks = 0;
-    } else if (newCommand->mode == BB3P_OUTPUT_VALUE_MODE_WAVEFORM) {
+    } else if (newCommand->mode == BB3_OUTPUT_VALUE_MODE_WAVEFORM) {
         // DC is just a constant level. BB3+ folds it into this same formula
         // (offset_dac + amplitude_dac * waveformFunc(phi) / 2) by sending
-        // waveform == BB3P_WAVEFORM_DC (which evaluates to a constant 0 here),
+        // waveform == BB3_WAVEFORM_DC (which evaluates to a constant 0 here),
         // amplitude_dac == 0 and offset_dac == the DC level - see
         // Sync::setVoltageWaveform on the BB3+ side - so there's no separate
         // DC case needed here.
@@ -160,11 +160,11 @@ static void dac_apply_command(DacChannelState *state, const BB3P_OutputValue *ne
     DAC_COMMAND_UNLOCK();
 }
 
-void dac_apply_u_command(const BB3P_OutputValue *command) {
+void dac_apply_u_command(const BB3_OutputValue *command) {
     dac_apply_command(&g_uDacState, command);
 }
 
-void dac_apply_i_command(const BB3P_OutputValue *command) {
+void dac_apply_i_command(const BB3_OutputValue *command) {
     dac_apply_command(&g_iDacState, command);
 }
 
@@ -173,7 +173,7 @@ void dac_apply_i_command(const BB3P_OutputValue *command) {
 static uint16_t dac_compute_value(DacChannelState *state) {
     switch (state->command.mode) {
 
-    case BB3P_OUTPUT_VALUE_MODE_RAMP: {
+    case BB3_OUTPUT_VALUE_MODE_RAMP: {
         float delay = state->command.ramp.delay;
         float duration = state->command.ramp.duration;
         float target = (float)state->command.ramp.value_dac;
@@ -189,7 +189,7 @@ static uint16_t dac_compute_value(DacChannelState *state) {
         return clamp_dac((int32_t)(target * (elapsed - delay) / duration + 0.5f));
     }
 
-    case BB3P_OUTPUT_VALUE_MODE_WAVEFORM: {
+    case BB3_OUTPUT_VALUE_MODE_WAVEFORM: {
         float phi = normalize_phase(state->waveformPhi0 + state->waveformTickCounter * state->waveformDphi);
         state->waveformTickCounter++;
 
@@ -201,7 +201,7 @@ static uint16_t dac_compute_value(DacChannelState *state) {
         return clamp_dac((int32_t)(offset + amplitude * shape / 2.0f + 0.5f));
     }
 
-    case BB3P_OUTPUT_VALUE_MODE_FIXED:
+    case BB3_OUTPUT_VALUE_MODE_FIXED:
     default:
         return clamp_dac((int32_t)state->command.fixed.value_dac);
     }
@@ -220,7 +220,7 @@ uint16_t dac_compute_i_value(void) {
 
 #include "channel.h"
 
-static void apply_resource_command(uint8_t resource, const BB3P_OutputValue *command) {
+static void apply_resource_command(uint8_t resource, const BB3_OutputValue *command) {
     if (resource == CH_RESOURCE_U) {
         dac_apply_u_command(command);
     } else {
@@ -229,9 +229,9 @@ static void apply_resource_command(uint8_t resource, const BB3P_OutputValue *com
 }
 
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_RAMP;
+    command.mode = BB3_OUTPUT_VALUE_MODE_RAMP;
     command.ramp.delay = delay;
     command.ramp.duration = duration;
     command.ramp.value_dac = value;
@@ -249,9 +249,9 @@ static uint32_t dac_code(float value) {
 }
 
 void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, float phase_shift, float amplitude_dac, float offset_dac, float duty) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_WAVEFORM;
+    command.mode = BB3_OUTPUT_VALUE_MODE_WAVEFORM;
     command.waveform.waveform = waveform;
     command.waveform.frequency = frequency;
     command.waveform.phaseShift = phase_shift;
@@ -263,7 +263,7 @@ void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, fl
 
 bool hw_get_dac_waveform_shape(uint8_t resource, float *shape) {
     const DacChannelState *state = resource == CH_RESOURCE_U ? &g_uDacState : &g_iDacState;
-    if (state->command.mode != BB3P_OUTPUT_VALUE_MODE_WAVEFORM) {
+    if (state->command.mode != BB3_OUTPUT_VALUE_MODE_WAVEFORM) {
         return false;
     }
     *shape = state->waveformShape;

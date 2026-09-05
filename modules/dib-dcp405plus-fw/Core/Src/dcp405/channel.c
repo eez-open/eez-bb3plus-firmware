@@ -1,7 +1,7 @@
 #include "channel.h"
-#include "dib_fields.h"
+#include "module_fields.h"
 
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-dib-module.h"
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-module.h"
 
 #include "field_stream.h"
 
@@ -115,11 +115,11 @@ static uint16_t to_dac(float value, float max) {
 }
 
 void ch_set_ques_bits(uint16_t mask, bool on) {
-    bb3p_status_set_ques(0, mask, on);
+    bb3_status_set_ques(0, mask, on);
 }
 
 void ch_set_oper_bits(uint16_t mask, bool on) {
-    bb3p_status_set_oper(0, mask, on);
+    bb3_status_set_oper(0, mask, on);
 }
 
 #define set_ques_bits ch_set_ques_bits
@@ -444,8 +444,8 @@ static void do_output_enable(bool enable) {
 
     set_oper_bits(CH_OPER_OE_OFF, !enable);
 
-    // the output enable is latched by the DIB SYNC pulse
-    ch.dib_sync_request = true;
+    // the output enable is latched by the sync pulse
+    ch.sync_request = true;
 
     if (!enable) {
         cal_on_output_disabled();
@@ -454,7 +454,7 @@ static void do_output_enable(bool enable) {
 }
 
 void ch_push_event(uint8_t type, const char *text) {
-    bb3p_status_push_event(type, 0, text);
+    bb3_status_push_event(type, 0, text);
 }
 
 // While inhibited, the output stays enabled (as in BB3, OUTPut? is 1) but the
@@ -475,7 +475,7 @@ void ch_set_inhibited(bool inhibited) {
             ch.output_enabled = false;
             if (ch_output_enable(true) != 0) {
                 // e.g. tripped protection
-                ch.dib_sync_request = true;
+                ch.sync_request = true;
             }
         }
     }
@@ -484,7 +484,7 @@ void ch_set_inhibited(bool inhibited) {
 void ch_all_outputs_off(void) {
     if (ch.inhibited) {
         ch.output_enabled = false;
-        ch.dib_sync_request = true;
+        ch.sync_request = true;
         return;
     }
     if (ch.output_enabled) {
@@ -737,7 +737,7 @@ static float get_i_trip(void) {
 static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
     do_output_enable(false);
 
-    ch_push_event(BB3P_EVENT_TYPE_ERROR, protection == &ch.ovp ? "OVP tripped" :
+    ch_push_event(BB3_EVENT_TYPE_ERROR, protection == &ch.ovp ? "OVP tripped" :
         protection == &ch.ocp ? "OCP tripped" : "OPP tripped");
 
     protection->tripped = true;
@@ -998,7 +998,7 @@ void ch_tick(void) {
         ch.power_ok = power_ok;
         set_ques_bits(CH_QUES_FAULT, !power_ok);
         if (!power_ok) {
-            ch_push_event(BB3P_EVENT_TYPE_ERROR, "Fault detected");
+            ch_push_event(BB3_EVENT_TYPE_ERROR, "Fault detected");
         }
     }
     if (!ch_is_ok()) {
@@ -1020,7 +1020,7 @@ void ch_tick(void) {
     }
     if (rpol && ch.output_enabled) {
         do_output_enable(false);
-        ch_push_event(BB3P_EVENT_TYPE_ERROR, "Remote sense reverse polarity detected");
+        ch_push_event(BB3_EVENT_TYPE_ERROR, "Remote sense reverse polarity detected");
     }
 
     if (ch.output_enabled && !ch.inhibited) {
@@ -1106,13 +1106,13 @@ void ch_init(void) {
     bool cal_enabled = cal_init();
 
     // GUI display view settings, only stored (not changed by *RST)
-    dib_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
-    dib_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    dib_fields.ch_dv1_range = ch_params.U_MAX;
-    dib_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
-    dib_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    dib_fields.ch_dv2_range = ch_params.I_MAX;
-    dib_fields.ch_yt_view_rate = 0.1f;
+    module_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
+    module_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.ch_dv1_range = ch_params.U_MAX;
+    module_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
+    module_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.ch_dv2_range = ch_params.I_MAX;
+    module_fields.ch_yt_view_rate = 0.1f;
 
     tr_init();
 

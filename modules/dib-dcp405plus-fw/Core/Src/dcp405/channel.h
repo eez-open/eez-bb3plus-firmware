@@ -5,19 +5,19 @@
 // Power channel core: set values, limits, current ranges, measurement,
 // protections, calibration and the output enable sequence, as in BB3+
 // PowerChannel / GenericPowerChannel (eez-bb3plus-cm5-firmware, psu/channel.cpp
-// and dib-generic/dib-channel.cpp) and BB3 DCP405 (modular-psu-firmware,
+// and module/module-channel.cpp) and BB3 DCP405 (modular-psu-firmware,
 // dib-dcp405/dib-dcp405.cpp).
 //
 // The core doesn't use the STM32 HAL: the hardware is reached only through the
 // hw_... functions declared at the end, implemented in hw.c (STM32) and in
-// simulator/src/dib-module.c. DCP405+ has one power channel.
+// simulator/src/module.c. DCP405+ has one power channel.
 
 #include <stdbool.h>
 #include <stdint.h>
 
 // the status registers and the event queue for BB3+, DCP405+ has one channel
-#define BB3P_STATUS_NUM_CHANNELS 1
-#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3p-status.h"
+#define BB3_STATUS_NUM_CHANNELS 1
+#include "../../../../eez-bb3plus-cm5-firmware/bb3-plus-dib-interface/bb3-status.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters, same values as the Power channel in the module metadata
@@ -101,25 +101,25 @@ extern const ch_params_t ch_params;
 #define CH_OVP_TYPE_SW 0
 #define CH_OVP_TYPE_HW 1
 
-// QUEStionable / OPERation INSTrument summary bits (BB3P_QUES_...,
-// BB3P_OPER_...), BB3+ reads them with STATus:INSTrument:ISUMmary?
-#define CH_QUES_VOLT BB3P_QUES_VOLT
-#define CH_QUES_CURR BB3P_QUES_CURR
-#define CH_QUES_TEMP BB3P_QUES_TEMP
-#define CH_QUES_RPOL BB3P_QUES_RPOL
-#define CH_QUES_OVP BB3P_QUES_OVP
-#define CH_QUES_OCP BB3P_QUES_OCP
-#define CH_QUES_OPP BB3P_QUES_OPP
-#define CH_QUES_LIST_UNDERRUN BB3P_QUES_LIST_UNDERRUN
-#define CH_QUES_FAULT BB3P_QUES_FAULT
+// QUEStionable / OPERation INSTrument summary bits (BB3_QUES_...,
+// BB3_OPER_...), BB3+ reads them with STATus:INSTrument:ISUMmary?
+#define CH_QUES_VOLT BB3_QUES_VOLT
+#define CH_QUES_CURR BB3_QUES_CURR
+#define CH_QUES_TEMP BB3_QUES_TEMP
+#define CH_QUES_RPOL BB3_QUES_RPOL
+#define CH_QUES_OVP BB3_QUES_OVP
+#define CH_QUES_OCP BB3_QUES_OCP
+#define CH_QUES_OPP BB3_QUES_OPP
+#define CH_QUES_LIST_UNDERRUN BB3_QUES_LIST_UNDERRUN
+#define CH_QUES_FAULT BB3_QUES_FAULT
 
-#define CH_OPER_CALI BB3P_OPER_CALI
-#define CH_OPER_TRIG BB3P_OPER_TRIG
-#define CH_OPER_CV BB3P_OPER_CV
-#define CH_OPER_CC BB3P_OPER_CC
-#define CH_OPER_OE_OFF BB3P_OPER_OE_OFF
-#define CH_OPER_RSENS_ON BB3P_OPER_RSENS_ON
-#define CH_OPER_RPROG_ON BB3P_OPER_RPROG_ON
+#define CH_OPER_CALI BB3_OPER_CALI
+#define CH_OPER_TRIG BB3_OPER_TRIG
+#define CH_OPER_CV BB3_OPER_CV
+#define CH_OPER_CC BB3_OPER_CC
+#define CH_OPER_OE_OFF BB3_OPER_OE_OFF
+#define CH_OPER_RSENS_ON BB3_OPER_RSENS_ON
+#define CH_OPER_RPROG_ON BB3_OPER_RPROG_ON
 
 // ch_status field (the module GUI pages): the channel state flags
 #define CH_STATUS_OUTPUT_ENABLED    (1U << 0)
@@ -157,11 +157,11 @@ extern const ch_params_t ch_params;
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
 
-// BB3P_TRIGGER_STATE_... (TRIGger:STATe?)
-#define CH_TRIGGER_STATE_IDLE BB3P_TRIGGER_STATE_IDLE
-#define CH_TRIGGER_STATE_INITIATED BB3P_TRIGGER_STATE_INITIATED
-#define CH_TRIGGER_STATE_EXECUTING BB3P_TRIGGER_STATE_EXECUTING
-#define CH_TRIGGER_STATE_FINISHED BB3P_TRIGGER_STATE_FINISHED
+// BB3_TRIGGER_STATE_... (TRIGger:STATe?)
+#define CH_TRIGGER_STATE_IDLE BB3_TRIGGER_STATE_IDLE
+#define CH_TRIGGER_STATE_INITIATED BB3_TRIGGER_STATE_INITIATED
+#define CH_TRIGGER_STATE_EXECUTING BB3_TRIGGER_STATE_EXECUTING
+#define CH_TRIGGER_STATE_FINISHED BB3_TRIGGER_STATE_FINISHED
 
 // BB3 TriggerMode
 #define CH_TRIGGER_MODE_FIXED 0
@@ -175,7 +175,7 @@ extern const ch_params_t ch_params;
 #define CH_LIST_STOP_SET_TO_LAST_STEP 2
 #define CH_LIST_STOP_STANDBY 3
 
-// BB3P_WAVEFORM_... (BB3 function_generator::Waveform)
+// BB3_WAVEFORM_... (BB3 function_generator::Waveform)
 #define CH_WAVEFORM_DC 1
 #define CH_WAVEFORM_SINE 2
 #define CH_WAVEFORM_HALF_RECTIFIED 3
@@ -283,7 +283,7 @@ typedef struct {
 #define CH_DISPLAY_VALUE_SCALE_CUSTOM 2
 
 // (the settings are the fields ch_dv1_*, ch_dv2_* and ch_yt_view_rate,
-// see dib_fields.h)
+// see module_fields.h)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Channel state
@@ -343,13 +343,13 @@ typedef struct {
     // by the set value
     bool transient_dac[2];
 
-    // BB3+ inhibit input (BB3P_FIELD_TAG_INHIBIT): the hardware output is
+    // BB3+ inhibit input (BB3_FIELD_TAG_INHIBIT): the hardware output is
     // off, output_enabled is not changed (enabled again when released)
     bool inhibited;
 
-    // the output enable changed, BB3+ is asked for DIB SYNC
-    // (BB3P_FIELD_TAG_DIB_SYNC_REQUEST)
-    bool dib_sync_request;
+    // the output enable changed, BB3+ is asked for sync
+    // (BB3_FIELD_TAG_SYNC_REQUEST)
+    bool sync_request;
 
     // internal
     uint32_t last_mon_ms;
@@ -404,15 +404,15 @@ bool ch_is_voltage_limit_exceeded(float u);
 bool ch_is_current_limit_exceeded(float i);
 bool ch_is_power_limit_exceeded(float u, float i);
 
-// BB3P_FIELD_TAG_INHIBIT
+// BB3_FIELD_TAG_INHIBIT
 void ch_set_inhibited(bool inhibited);
-// BB3P_FIELD_TAG_ALL_OUTPUTS_OFF
+// BB3_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
 
 // The status bits of the channel (CH_QUES_..., CH_OPER_...) for BB3+.
 void ch_set_ques_bits(uint16_t mask, bool on);
 void ch_set_oper_bits(uint16_t mask, bool on);
-// Event of the channel for BB3+ (BB3P_EVENT_TYPE_...), e.g. "OCP tripped".
+// Event of the channel for BB3+ (BB3_EVENT_TYPE_...), e.g. "OCP tripped".
 void ch_push_event(uint8_t type, const char *text);
 
 // Returns 0 or the SCPI error, as BB3 testOutputEnable.
@@ -511,13 +511,13 @@ void tr_tick(void);
 
 // INITiate, returns 0 or the SCPI error (BB3 checkTrigger)
 int tr_initiate(void);
-// *TRG: the execution starts at the DIB SYNC pulse after the next DIB_SYNC
+// *TRG: the execution starts at the sync pulse after the next SYNC
 // field
 int tr_trigger(void);
-// DIB_SYNC field received, from the comm protocol
-void tr_on_dib_sync_field(void);
-// DIB SYNC pulse, from the interrupt (the simulator dib_sync)
-void tr_on_dib_sync_pulse(void);
+// SYNC field received, from the comm protocol
+void tr_on_sync_field(void);
+// Sync pulse, from the interrupt (the simulator sync_pulse)
+void tr_on_sync_pulse(void);
 // ABORt
 void tr_abort(void);
 // CH_TRIGGER_STATE_...
@@ -568,7 +568,7 @@ void datetime_set_time(int hour, int minute, int second);
 uint32_t datetime_now(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Hardware, implemented in hw.c (STM32) and simulator/src/dib-module.c
+// Hardware, implemented in hw.c (STM32) and simulator/src/module.c
 
 uint32_t hw_tick_ms(void);
 // microseconds, wraps around, called at least every few seconds
@@ -579,7 +579,7 @@ void hw_set_u_dac(uint16_t value);
 void hw_set_i_dac(uint16_t value);
 // ramp from 0 to the value after the delay (s), executed by the DAC tick
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value);
-// waveform offset_dac + amplitude_dac * f(phi) / 2 (BB3P_OutputValue
+// waveform offset_dac + amplitude_dac * f(phi) / 2 (BB3_OutputValue
 // WAVEFORM), executed by the DAC tick
 void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, float phase_shift, float amplitude_dac, float offset_dac, float duty);
 // f(phi) of the waveform value the DAC outputs now, false if the DAC doesn't

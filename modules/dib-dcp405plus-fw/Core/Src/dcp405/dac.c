@@ -72,7 +72,7 @@ void dac_init(void) {
     set_voltage(0);
 }
 
-// g_uDacState/g_iDacState start out zero-initialized (BB3P_OUTPUT_VALUE_MODE_FIXED,
+// g_uDacState/g_iDacState start out zero-initialized (BB3_OUTPUT_VALUE_MODE_FIXED,
 // value_dac == 0), matching the set_voltage(0)/set_current(0) in dac_init(), so
 // starting the timer won't cause a spurious first DAC write.
 void dac_start(void) {

@@ -52,7 +52,7 @@ _Static_assert((USB_RX_RING_SIZE & (USB_RX_RING_SIZE - 1)) == 0, "USB_RX_RING_SI
 //   (field samples or assets that didn't fit), then the next one is built as
 //   soon as a buffer is free
 // - for USB_RESPONSE_WINDOW_US after a frame was received from the master:
-//   the response to it (SCPI response, DIB_SYNC_ACK, the changed settings and
+//   the response to it (SCPI response, SYNC_ACK, the changed settings and
 //   streams) goes out right away. BB3+ sends a frame only when it has
 //   something to send.
 #define USB_FRAME_INTERVAL_US 1000
@@ -239,7 +239,7 @@ static void usb_rx_byte(uint8_t byte) {
         usb_rx_frame_crc |= (uint16_t)(byte << (8 * usb_rx_count));
         if (++usb_rx_count == USB_FRAME_CRC_SIZE) {
             if (usb_rx_frame_crc == usb_rx_crc) {
-                bb3p_on_frame_received(&global_vars.usb_link, usb_rx_frame, usb_rx_length);
+                bb3_on_frame_received(&global_vars.usb_link, usb_rx_frame, usb_rx_length);
                 usb_rx_frame_cycles = DWT->CYCCNT;
                 usb_rx_frame_recent = true;
             }
@@ -354,7 +354,7 @@ static void usb_tx_tick(void) {
         uint32_t start = DWT->CYCCNT;
         usb_last_frame_cycles = start;
 
-        uint32_t length = bb3p_build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_build_frame(&global_vars.usb_link, frame + USB_FRAME_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
         usb_last_frame_length = length;
 
         frame[0] = USB_SOF_0;

@@ -42,17 +42,17 @@ uint32_t hw_tick_us(void) {
 // DAC
 
 void hw_set_u_dac(uint16_t value) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
     command.fixed.value_dac = value;
     dac_apply_u_command(&command);
 }
 
 void hw_set_i_dac(uint16_t value) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
     command.fixed.value_dac = value;
     dac_apply_i_command(&command);
 }
@@ -169,15 +169,15 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// DIB SYNC (PC14, EXTI14): the field sample streams take the ADC sample at
+// Sync (PC14, EXTI14): the field sample streams take the ADC sample at
 // the pulse (rising edge) as its time, the output enable is latched by the
 // pulse in the hardware, the trigger (*TRG) starts the execution.
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
-        bb3p_fs_on_dib_sync_pulse(adc_get_write_seq(), 0);
+        bb3_fs_on_sync_pulse(adc_get_write_seq(), 0);
         // *TRG starts the execution at the pulse
-        tr_on_dib_sync_pulse();
+        tr_on_sync_pulse();
     }
 }
 

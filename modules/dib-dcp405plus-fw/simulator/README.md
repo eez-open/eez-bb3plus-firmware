@@ -1,27 +1,27 @@
 # DCP405+ simulator module
 
-Builds the DCP405+ firmware as a dynamic library (`dib-module-dcp405plus.dll`,
+Builds the DCP405+ firmware as a dynamic library (`module-dcp405plus.dll`,
 `.so` or `.dylib`) that is loaded by the BB3+ simulator
-(`eez-bb3plus-cm5-firmware`, `dib-generic/dib-bridge-local.cpp`).
+(`eez-bb3plus-cm5-firmware`, `module/module-bridge-local.cpp`).
 
 The STM32 firmware part that doesn't depend on the STM32 HAL is reused
 unchanged, the hardware is replaced by a simple model:
 
-| Reused from `Core/Src/dcp405`                                   | Replaced in `src/dib-module.c`                     |
+| Reused from `Core/Src/dcp405`                                   | Replaced in `src/module.c`                     |
 |-----------------------------------------------------------------|----------------------------------------------------|
 | `protocol.c` - frame parsing/building, power state and settings fields | `hw_...` functions of `channel.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
 | `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
 | `cal.c` - calibration (EEPROM storage and procedure)            | power stage model                                  |
 | `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
-| `scpi.c`, `dib_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
+| `scpi.c`, `module_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `assets.c` - module assets | |
-| `field_stream.c` - field sample streams (YT graphs, data logging) | DIB SYNC pulse (`dib_sync` of the library) |
+| `field_stream.c` - field sample streams (YT graphs, data logging) | sync pulse (`sync_pulse` of the library) |
 
 `dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the
 drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
 `main.h` when `DCP405_SIMULATOR` is defined.
 
-Power stage model (see `update_model` in `src/dib-module.c`): 40 V / 5 A,
+Power stage model (see `update_model` in `src/module.c`): 40 V / 5 A,
 10 ohm resistive load, so CV/CC is decided by the load and the current limit,
 I_MON is on the scale of the current range in use. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
@@ -30,7 +30,7 @@ streams above 1 kSPS. The EEPROM (calibration) is kept in
 `dcp405plus-eeprom.bin` in the BB3+ simulator directory.
 
 The simulated state is global, one library is one DCP405+. For a second one,
-copy the library under another name, e.g. `dib-module-dcp405plus2.dll`: the
+copy the library under another name, e.g. `module-dcp405plus2.dll`: the
 BB3+ simulator gives the slots with the same module type different copies,
 and the copy keeps its EEPROM in `dcp405plus2-eeprom.bin`. Environment
 variables with the upper case library name as the prefix set, for the tests:
@@ -40,10 +40,10 @@ variables with the upper case library name as the prefix set, for the tests:
 | `DCP405PLUS_ADC_PPM`      | 0       | ADC clock error in ppm, so the clocks of two modules drift apart |
 | `DCP405PLUS_TEST_SINE_HZ` | 0 (off) | U_mon measures 10 V + 5 V sine of this frequency, the same signal (phase from the PC clock) in all the modules |
 
-(`DCP405PLUS2_ADC_PPM` etc. for `dib-module-dcp405plus2.dll`.)
+(`DCP405PLUS2_ADC_PPM` etc. for `module-dcp405plus2.dll`.)
 
 Module type is `10405` (the built-in DCP405 is `405`). It replaces the former
-`dib-module-dcp405-sim` example.
+`module-dcp405-sim` example.
 
 ## Build
 
@@ -62,9 +62,9 @@ Linux / macOS:
 The build copies the library next to the BB3+ simulator executable
 (`eez-bb3plus-cm5-firmware/eez/src/simulator/build/win64/<config>`,
 `build/linux` or `build/macos`), where the simulator loads
-`dib-module-*.dll|so|dylib` from.
+`module-*.dll|so|dylib` from.
 
-Note: `dib-bridge-local.cpp` exchanges 4 KB frames, as the USB link, while the
+Note: `module-bridge-local.cpp` exchanges 4 KB frames, as the USB link, while the
 real SPI link uses 1024 byte frames (`FRAME_SIZE` in `dcp405.h`). The protocol
 handles any frame size, but e.g. the number of samples that fit in a frame
 differs.

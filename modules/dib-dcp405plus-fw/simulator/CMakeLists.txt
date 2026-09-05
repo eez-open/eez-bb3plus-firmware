@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-set(PROJECT_NAME "dib-module-dcp405plus")
+set(PROJECT_NAME "module-dcp405plus")
 
 project(${PROJECT_NAME} C)
 
@@ -13,16 +13,16 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
 # protocol with the master, the power channel core, the calibration, the SCPI
 # commands, the DAC output execution (FIXED, RAMP, WAVEFORM) and the assets.
 # The hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by
-# src/dib-module.c.
+# src/module.c.
 add_library(${PROJECT_NAME} SHARED
-    src/dib-module.c
+    src/module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/channel.c
     ${FW_DIR}/cal.c
     ${FW_DIR}/transient.c
     ${FW_DIR}/scpi.c
-    ${FW_DIR}/dib_scpi.c
-    ${FW_DIR}/dib_fields.c
+    ${FW_DIR}/module_scpi.c
+    ${FW_DIR}/module_fields.c
     ${FW_DIR}/dac_output.c
     ${FW_DIR}/field_stream.c
     ${FW_DIR}/assets.c
@@ -30,8 +30,8 @@ add_library(${PROJECT_NAME} SHARED
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE DCP405_SIMULATOR)
 
-# Name must be dib-module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
-# that's what the BB3+ simulator DIB module loader looks for.
+# Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,
+# that's what the BB3+ simulator module loader looks for.
 set_target_properties(${PROJECT_NAME} PROPERTIES
     OUTPUT_NAME ${PROJECT_NAME}
     PREFIX ""
@@ -52,7 +52,7 @@ if(MSVC)
 endif()
 
 # Copy the library next to the BB3+ simulator executable, where the simulator
-# loads dib-module-* libraries from.
+# loads module-* libraries from.
 if(WIN32)
     set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)

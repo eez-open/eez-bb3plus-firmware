@@ -6,9 +6,9 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes, as in BB3 (psu/trigger.cpp, psu/ramp.cpp,
 // psu/list_program.cpp and function_generator.cpp), run by the BB3+ trigger
-// through the internal SCPI commands (see "Trigger" in bb3p-dib-module.h):
+// through the internal SCPI commands (see "Trigger" in bb3-module.h):
 // INITiate checks the channel and waits for the trigger, *TRG starts the
-// execution at the DIB SYNC pulse that follows the next DIB_SYNC field (all
+// execution at the sync pulse that follows the next SYNC field (all
 // the modules triggered together start at the same moment), ABORt stops it.
 // When the execution starts, the output is set to the trigger output state
 // (OUTPut:STATe:TRIGgered) and:
@@ -47,9 +47,9 @@ typedef struct {
 } list_point_t;
 
 static struct {
-    // *TRG received, waiting for the DIB_SYNC field
+    // *TRG received, waiting for the SYNC field
     bool trg_pending;
-    // the DIB_SYNC field after *TRG received, waiting for its pulse
+    // the SYNC field after *TRG received, waiting for its pulse
     volatile bool trg_armed;
     // the pulse came, the execution starts in tr_tick()
     volatile bool start_requested;
@@ -395,7 +395,7 @@ static void list_stop_action(void) {
 static void list_underrun(void) {
     tr.list_underrun = true;
     ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, true);
-    ch_push_event(BB3P_EVENT_TYPE_ERROR, "List underrun");
+    ch_push_event(BB3_EVENT_TYPE_ERROR, "List underrun");
     finish();
     list_stop_action();
 }
@@ -649,14 +649,14 @@ int tr_trigger(void) {
     return 0;
 }
 
-void tr_on_dib_sync_field(void) {
+void tr_on_sync_field(void) {
     if (tr.trg_pending) {
         tr.trg_pending = false;
         tr.trg_armed = true;
     }
 }
 
-void tr_on_dib_sync_pulse(void) {
+void tr_on_sync_pulse(void) {
     if (tr.trg_armed) {
         tr.trg_armed = false;
         tr.start_requested = true;

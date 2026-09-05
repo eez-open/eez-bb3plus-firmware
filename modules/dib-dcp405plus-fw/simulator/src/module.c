@@ -3,12 +3,12 @@ DCP405+ firmware as a dynamic library for the BB3+ simulator.
 
 The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
 as is (Core/Src/dcp405: protocol.c - frames, channel.c - the power channel
-core, cal.c - calibration, scpi.c and dib_scpi.c - SCPI commands,
+core, cal.c - calibration, scpi.c and module_scpi.c - SCPI commands,
 dac_output.c - FIXED/RAMP/WAVEFORM output execution, assets.c), while the
 hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by this file: the
 hw_... functions of channel.h with a simple model of the power stage
-(resistive load), glued to the DIB module library interface
-(bb3p-dib-module.h).
+(resistive load), glued to the module library interface
+(bb3-module.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -30,7 +30,7 @@ response to the assets request frame.
 
 #include "../../Core/Src/dcp405/dcp405.h"
 #include "../../Core/Src/dcp405/channel.h"
-#include "../../Core/Src/dcp405/dib_scpi.h"
+#include "../../Core/Src/dcp405/module_scpi.h"
 
 // BB3+ has its own DCP405 module with type 405, so the simulated one gets a
 // different type.
@@ -77,9 +77,9 @@ uint32_t hw_tick_us(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Library name and test settings
 //
-// The library name is its file name without "dib-module-" and the extension,
-// "dcp405plus" for dib-module-dcp405plus.dll. A copy of the library with
-// another name (e.g. dib-module-dcp405plus2.dll) is a second module, with its
+// The library name is its file name without "module-" and the extension,
+// "dcp405plus" for module-dcp405plus.dll. A copy of the library with
+// another name (e.g. module-dcp405plus2.dll) is a second module, with its
 // own EEPROM file. Environment variables with the upper case name as the
 // prefix (e.g. DCP405PLUS2_ADC_PPM) set, for the tests:
 //   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
@@ -108,7 +108,7 @@ static void init_library_name(void) {
     }
     const char *base = strrchr(path, '\\');
     base = base ? base + 1 : path;
-    if (strncmp(base, "dib-module-", 11) == 0) {
+    if (strncmp(base, "module-", 7) == 0) {
         base += 11;
     }
     size_t n = strcspn(base, ".");
@@ -190,17 +190,17 @@ static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
 }
 
 void hw_set_u_dac(uint16_t value) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
     command.fixed.value_dac = value;
     dac_apply_u_command(&command);
 }
 
 void hw_set_i_dac(uint16_t value) {
-    BB3P_OutputValue command;
+    BB3_OutputValue command;
     memset(&command, 0, sizeof(command));
-    command.mode = BB3P_OUTPUT_VALUE_MODE_FIXED;
+    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
     command.fixed.value_dac = value;
     dac_apply_i_command(&command);
 }
@@ -464,7 +464,7 @@ static void update_model(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// DIB module library
+// Module library
 
 // largest frame supported
 #define MAX_FRAME_SIZE 4096
@@ -473,8 +473,8 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // state of the link with the master (protocol.c, bb3p-dib-link.h)
-    bb3p_link_t link;
+    // state of the link with the master (protocol.c, bb3-link.h)
+    bb3_link_t link;
 
     // transfer rate measurement
     uint64_t rate_last_us;
@@ -533,16 +533,16 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // frame built in the previous exchange
     memcpy(out_data, module_context->tx_frame, (size_t)data_length);
 
-    bb3p_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
+    bb3_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
 
     // main loop of the firmware (dcp405_tick)
     update_model();
     ch_tick();
-    dib_scpi_poll();
+    module_scpi_poll();
     update_model();
 
     // build the frame for the next exchange, the rest of the frame after the
-    // fields is zero filled (BB3P_FIELD_TAG_NONE), same as in spi.c
+    // fields is zero filled (BB3_FIELD_TAG_NONE), same as in spi.c
     memset(module_context->tx_frame, 0, (size_t)data_length);
     // not the assets, they continue from the start of each frame up to its
     // end
@@ -550,31 +550,31 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
         frame_size = (uint32_t)frame_limit;
     }
-    bb3p_build_frame(&module_context->link, module_context->tx_frame, frame_size);
+    bb3_build_frame(&module_context->link, module_context->tx_frame, frame_size);
 
     return 0;
 }
 
-// DIB SYNC pulse: the ADC samples taken by now are before it.
-static void dib_sync(void *module_context) {
+// Sync pulse: the ADC samples taken by now are before it.
+static void sync_pulse(void *module_context) {
     (void)module_context;
     update_model();
     uint64_t now_us = get_tick_us();
     double position = adc_position_at(now_us);
-    bb3p_fs_on_dib_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
+    bb3_fs_on_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
     // *TRG starts the execution at the pulse
-    tr_on_dib_sync_pulse();
+    tr_on_sync_pulse();
 }
 
-static BB3P_DIBModuleLibrary dib_module_library = {
+static BB3_ModuleLibrary module_library = {
     MODULE_TYPE,
     "DCP405+ Sim",
     create_module_context,
     destroy_module_context,
     transmit,
-    dib_sync
+    sync_pulse
 };
 
-BB3P_DLLEXPORT BB3P_DIBModuleLibrary *BB3P_get_dib_module_library() {
-    return &dib_module_library;
+BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+    return &module_library;
 }
