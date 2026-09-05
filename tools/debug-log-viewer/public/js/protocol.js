@@ -1,4 +1,4 @@
-// Module communication protocol (bb3-plus-dib-interface/bb3-module.h):
+// Module communication protocol (eez-bb3plus-module-interface/bb3-module.h):
 // frames, fields and their values, and the module metadata as it is in the
 // debug log ("metadata" records).
 

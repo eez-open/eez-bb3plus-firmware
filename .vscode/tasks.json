@@ -56,7 +56,7 @@
             "windows": {
                 "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1",
+                    "cwd": "${workspaceFolder}/eez-bb3plus-module-interface/examples/module-custom1",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -67,14 +67,14 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1"
+                    "cwd": "${workspaceFolder}/eez-bb3plus-module-interface/examples/module-custom1"
                 },
                 "problemMatcher": "$gcc"
             },
             "osx": {
                 "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
-                    "cwd": "${workspaceFolder}/bb3-plus-dib-interface/examples/module-custom1"
+                    "cwd": "${workspaceFolder}/eez-bb3plus-module-interface/examples/module-custom1"
                 },
                 "problemMatcher": "$gcc"
             }
