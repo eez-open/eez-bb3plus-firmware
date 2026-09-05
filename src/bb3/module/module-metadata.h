@@ -56,8 +56,8 @@ struct ModuleFieldMetadata {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// SCPI commands forwarded to the module, see BB3_FIELD_TAG_SCPI_REQUEST in
-// bb3-module.h
+// SCPI commands forwarded to the module, see "SCPI transport" in
+// docs/module_protocol.md
 
 enum {
     SCPI_PARAM_FLAG_OPTIONAL = 1 << 0,

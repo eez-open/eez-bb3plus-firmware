@@ -29,8 +29,8 @@ namespace modules {
 
 struct ModuleComm;
 
-// Sends SCPI requests to the module and receives the responses, see
-// BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h. One request is in flight
+// Sends SCPI requests to the module and receives the responses, see "SCPI
+// transport" in docs/module_protocol.md. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
 // and waits for the response, the chunks are sent and received on the high priority
 // thread (queueChunk and onResponseField).

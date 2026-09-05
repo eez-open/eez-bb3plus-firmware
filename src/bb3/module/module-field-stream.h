@@ -46,7 +46,7 @@ struct FieldStreamSink {
 };
 
 // Sample stream of one sampled custom field (MODULE_FIELD_FLAG_SAMPLED, see
-// BB3_FIELD_TAG_FIELD_STREAM in bb3-module.h) and the YT history built
+// "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
 struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;

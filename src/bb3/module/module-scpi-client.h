@@ -31,8 +31,8 @@
 // module (function generator, trigger, lists, status polling, ...) calls the
 // module SCPI commands, the same ones an external application uses.
 //
-// The commands don't go through the BB3+ SCPI parser: the request (see
-// BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h) is built directly from the
+// The commands don't go through the BB3+ SCPI parser: the request (see "SCPI
+// transport" in docs/module_protocol.md) is built directly from the
 // command definition in the module metadata and the response items are
 // returned as typed values. A command is given by its header, as in the SCPI
 // text (short or long form, with the suffix numbers it needs), e.g.

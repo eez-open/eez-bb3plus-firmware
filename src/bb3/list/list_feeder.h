@@ -30,7 +30,7 @@ namespace list {
 
 /// Feeds the steps of the lists of a power channel (kept on BB3+,
 /// list_program.h) to the module while the trigger runs, see "Lists" in
-/// bb3-module.h: LIST:BUFFer:DEFine and the first steps at INITiate,
+/// docs/module_protocol.md: LIST:BUFFer:DEFine and the first steps at INITiate,
 /// then LIST:BUFFer:STATe? and :DATA with the steps the module has room for.
 /// If all the steps of one pass through the lists fit in the module buffer,
 /// they are sent once and the module loops over them (the cyclic length).

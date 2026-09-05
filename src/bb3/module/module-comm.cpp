@@ -189,8 +189,8 @@ bool ModuleComm::reportTransmitResult(bool ok) {
 
 // Exchanges one frame and waits for it to finish. Used only while reading the
 // assets, before any exchange is started from tick().
-// SCPI request chunk and response chunks, see BB3_FIELD_TAG_SCPI_REQUEST in
-// bb3-module.h. The request id is 0, ModuleScpiTransport starts from 1.
+// SCPI request chunk and response chunks, see "SCPI transport" in
+// docs/module_protocol.md. The request id is 0, ModuleScpiTransport starts from 1.
 static const uint16_t BOOT_SCPI_REQUEST_ID = 0;
 // the response of a query at boot is small, but it can't be larger than the
 // response buffer of ModuleScpiTransport either

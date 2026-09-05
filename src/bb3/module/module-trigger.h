@@ -22,7 +22,7 @@ namespace eez {
 namespace modules {
 
 // The modules in the BB3+ trigger (trigger.cpp), see "Trigger" in
-// bb3-module.h. The functions send the module SCPI commands, so they
+// docs/module_protocol.md. The functions send the module SCPI commands, so they
 // can't be called from the high priority thread (see runJob).
 
 /// INITiate of all the modules, then the lists of their power channels

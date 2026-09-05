@@ -19,7 +19,7 @@
 // scpi_cmd_dispatch: callback of the commands defined by modules. Finds
 // the target of the command (from the addressing rule in the metadata) and
 // either calls the built-in handler or forwards the command to the module(s),
-// see BB3_FIELD_TAG_SCPI_REQUEST in bb3-module.h.
+// see "SCPI transport" in docs/module_protocol.md.
 
 #include <ctype.h>
 #include <stdio.h>
