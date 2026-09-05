@@ -115,6 +115,9 @@ the power channel state, the trigger, the lists or the reset. A module
 implements the commands of the features it has, BB3+ finds them in the module
 metadata:
 
+- **Channels** (`SYSTem:CHANnel:CATalog?`): the type of every module channel
+  (`BB3P_CHANNEL_TYPE_...`), BB3+ reads it at boot. The channels are not in
+  the metadata; a module without the command has no channels.
 - **Status and events** (`*STB?`, `STATus:INSTrument:ISUMmary?`,
   `SYSTem:EVENt?`): with `bb3p-status.h`, the module sets the QUES / OPER
   condition bits of its channels and pushes the events (e.g. "OCP tripped")
@@ -141,7 +144,7 @@ BB3+ has no channel commands of its own for these features: a command like
 `MEASure?`, `OUTPut[:STATe]` or `SOURce:VOLTage:MODE` exists for a channel only
 if its module defines it.
 
-The commands only BB3+ calls (status, trigger, reset, time) have the
+The commands only BB3+ calls (channels, status, trigger, reset, time) have the
 **internal** addressing in Studio: the module implements them, BB3+ does not
 put them in its command tree (it has its own `*RST`, `INITiate`, ...). The
 exact commands, parameters and responses are in "Module SCPI used by BB3+" in

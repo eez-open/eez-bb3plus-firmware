@@ -238,6 +238,19 @@ All predefined BB3+ field tags.
     The module handles everything time critical itself (protections, faults),
     BB3+ only informs the user (GUI, event log, SCPI status), with a delay.
 
+    Channels (internal). The module channels are not in the metadata, BB3+
+    reads them at boot, right after the assets, with a blocking exchange (its
+    threads are not running yet):
+
+        SYSTem:CHANnel:CATalog?      nr1 for every module channel, in the order
+                                     of the module channel indexes: the type
+                                     of the channel (BB3P_CHANNEL_TYPE_...)
+
+    A module without the command has no channels (e.g. a module with only its
+    GUI pages). BB3+ numbers the power channels (CHn, in the order of the
+    slots) and gives the other channels their default labels (AIN1, DOUT, ...)
+    from the types.
+
     Status and events (internal), BB3+ polls them every 100 ms and at once
     before it answers its status queries (*STB?, STATus:...:CONDition? and
     :EVENt?), so they show the module status after the preceding commands:
@@ -349,6 +362,17 @@ All predefined BB3+ field tags.
     logging, YT) finds the stream of a channel measurement without the field
     name.
 */
+
+/* SYSTem:CHANnel:CATalog? (internal): the type of a module channel */
+#define BB3P_CHANNEL_TYPE_POWER          0
+#define BB3P_CHANNEL_TYPE_DIGITAL_INPUT  1
+#define BB3P_CHANNEL_TYPE_DIGITAL_OUTPUT 2
+#define BB3P_CHANNEL_TYPE_ANALOG_INPUT   3
+#define BB3P_CHANNEL_TYPE_ANALOG_OUTPUT  4
+#define BB3P_CHANNEL_TYPE_PWM_SOURCE     5
+#define BB3P_CHANNEL_TYPE_RELAY          6
+#define BB3P_CHANNEL_TYPE_ROUTE          7
+#define BB3P_CHANNEL_TYPE_TEMPERATURE    8
 
 /* status byte, *STB? (internal) */
 #define BB3P_STB_EAV  (1U << 2) /* event queue not empty, SYSTem:EVENt? */

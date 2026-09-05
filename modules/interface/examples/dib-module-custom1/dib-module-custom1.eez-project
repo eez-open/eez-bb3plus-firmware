@@ -616,7 +616,6 @@
     "moduleType": "999B",
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
-    "channels": [],
     "moduleDataItems": [
       {
         "objID": "4ad2a985-6b8f-4340-c083-55ebe3f2c080",
