@@ -36,6 +36,7 @@
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/power_channels.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 
 #include "dib-generic.h"
 #include "dib-module-client.h"
@@ -361,7 +362,7 @@ void ModuleClient::pushEvent(const Event &event) {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     DibChannel *channel = module->findChannel(event.channel);
     if (channel) {
-        snprintf(text, sizeof(text), "%s %s", module->getChannelLabelOrDefault(channel->channelAddress.subchannelIndex), event.text.c_str());
+        snprintf(text, sizeof(text), "%s %s", labels_and_colors::getChannelLabelOrDefault(channel->channelAddress), event.text.c_str());
     } else {
         snprintf(text, sizeof(text), "Slot %d %s", module->slotIndex + 1, event.text.c_str());
     }

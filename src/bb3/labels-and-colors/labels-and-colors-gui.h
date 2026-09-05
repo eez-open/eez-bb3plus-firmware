@@ -20,11 +20,16 @@
 #pragma once
 
 #include <eez/gui/gui.h>
+
+#include <bb3/index.h>
+
 using namespace eez::gui;
 
 namespace eez {
 namespace gui {
 
+/// The labels and colors page: the user edits copies of the labels and colors
+/// (labels-and-colors.h), Set applies them.
 class LabelsAndColorsPage : public SetPage {
 public:
     static int g_colorIndex;

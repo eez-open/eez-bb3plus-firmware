@@ -610,12 +610,12 @@ static void saveState(Parameters &profile, List *lists) {
         profile.slots[i].moduleType = g_slots[i]->moduleType;
         profile.slots[i].moduleRevision = g_slots[i]->moduleRevision;
         profile.slots[i].parametersAreValid = 1;
+        labels_and_colors::getSlotProfileParameters(i, profile.slots[i].labelsAndColors);
         g_slots[i]->getProfileParameters((uint8_t *)profile.slots[i].parameters);
     }
 
     for (int i = 0; i < CH_NUM; ++i) {
-        stringCopy(profile.powerChannels[i].label, sizeof(profile.powerChannels[i].label), power_channels::getLabel(i));
-        profile.powerChannels[i].color = power_channels::getColor(i);
+        labels_and_colors::getPowerChannelProfileParameters(i, profile.powerChannels[i]);
     }
 
     if (lists) {
@@ -709,13 +709,13 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
+            labels_and_colors::setSlotProfileParameters(i, profile.slots[i].labelsAndColors);
             g_slots[i]->setProfileParameters((uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
         }
     }
 
     for (int i = 0; i < CH_NUM; ++i) {
-        power_channels::setLabel(i, profile.powerChannels[i].label);
-        power_channels::setColor(i, profile.powerChannels[i].color);
+        labels_and_colors::setPowerChannelProfileParameters(i, profile.powerChannels[i]);
         if (recallOptions & RECALL_OPTION_FORCE_DISABLE_OUTPUT) {
             // after the restored module fields: they are put in the frames
             // before the SCPI request, the module applies them first
@@ -906,6 +906,10 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("moduleType", slot.moduleType);
             WRITE_PROPERTY("moduleRevision", slot.moduleRevision);
 
+            if (!labels_and_colors::writeSlotProfileProperties(ctx, slot.labelsAndColors)) {
+                return false;
+            }
+
             if (!g_slots[slotIndex]->writeProfileProperties(ctx, (uint8_t *)slot.parameters)) {
                 return false;
             }
@@ -923,8 +927,9 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
         ctx.group("ch", powerChannelIndex + 1);
 
-        WRITE_PROPERTY("label", parameters.powerChannels[powerChannelIndex].label);
-        WRITE_PROPERTY("color", (unsigned int)parameters.powerChannels[powerChannelIndex].color);
+        if (!labels_and_colors::writePowerChannelProfileProperties(ctx, parameters.powerChannels[powerChannelIndex])) {
+            return false;
+        }
 
         if (lists) {
             WRITE_LIST_PROPERTY(
@@ -1351,6 +1356,10 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_PROPERTY("moduleType", slot.moduleType);
         READ_PROPERTY("moduleRevision", slot.moduleRevision);
 
+        if (labels_and_colors::readSlotProfileProperties(ctx, slot.labelsAndColors)) {
+            return true;
+        }
+
         if (g_slots[slotIndex]->moduleType == slot.moduleType) {
             if (g_slots[slotIndex]->readProfileProperties(ctx, (uint8_t *)slot.parameters)) {
                 return true;
@@ -1364,11 +1373,9 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         --powerChannelIndex;
 
         if (powerChannelIndex >= 0 && powerChannelIndex < CH_MAX) {
-            auto &powerChannel = parameters.powerChannels[powerChannelIndex];
-            if (ctx.property("label", powerChannel.label, sizeof(powerChannel.label))) {
+            if (labels_and_colors::readPowerChannelProfileProperties(ctx, parameters.powerChannels[powerChannelIndex])) {
                 return true;
             }
-            READ_PROPERTY("color", powerChannel.color);
         }
 
         if (powerChannelIndex < CH_NUM && lists) {

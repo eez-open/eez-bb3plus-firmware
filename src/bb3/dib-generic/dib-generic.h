@@ -113,29 +113,6 @@ public:
     int getSlotSettingsPageId() override;
     int getLabelsAndColorsPageId() override;
 
-    ////////////////////////////////////////////////////////////////////////
-    // Channel labels and colors, kept by BB3+ (the power channels' by
-    // power_channels, the others' here). The methods fall back to the Module
-    // implementation for the channels without them.
-    ////////////////////////////////////////////////////////////////////////
-
-    size_t getChannelLabelMaxLength(int subchannelIndex) override;
-    const char *getChannelLabel(int subchannelIndex) override;
-    const char *getDefaultChannelLabel(int subchannelIndex) override;
-
-    eez_err_t getChannelLabel(int subchannelIndex, const char *&label) override;
-    eez_err_t setChannelLabel(int subchannelIndex, const char *label, int length) override;
-
-    size_t getChannelPinLabelMaxLength(int subchannelIndex, int pin) override;
-    const char *getDefaultChannelPinLabel(int subchannelIndex, int pin) override;
-    eez_err_t getChannelPinLabel(int subchannelIndex, int pin, const char *&label) override;
-    eez_err_t setChannelPinLabel(int subchannelIndex, int pin, const char *label, int length) override;
-
-    uint8_t getChannelColor(int subchannelIndex) override;
-
-    eez_err_t getChannelColor(int subchannelIndex, uint8_t &color) override;
-    eez_err_t setChannelColor(int subchannelIndex, uint8_t color) override;
-
     void queueFields();
     void queueCustomFields();
     // *RST, sent to the module
@@ -160,8 +137,8 @@ public:
     uint32_t getProfileVariableValue(int profileVariableIndex);
     void setProfileVariableValue(int profileVariableIndex, uint32_t value);
 
-    // profile: label, color, the persistent custom fields (D7) and the
-    // persistent global variables
+    // profile: the persistent custom fields (D7) and the persistent global
+    // variables (the labels and colors are in labels-and-colors.h)
     void resetProfileToDefaults(uint8_t *buffer) override;
     void getProfileParameters(uint8_t *buffer) override;
     void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) override;

@@ -27,6 +27,7 @@
 #include <stdio.h>
 
 #include <bb3/system.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <eez/core/alloc.h>
 #include <eez/core/util.h>
 #include <bb3/index.h>
@@ -1084,7 +1085,7 @@ bool compare_SLOT_TITLE_DEF_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_DEF_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    snprintf(text, count, "%s", g_slots[slotIndex]->getLabelOrDefault());
+    snprintf(text, count, "%s", labels_and_colors::getSlotLabelOrDefault(slotIndex));
 }
 
 const char *SLOT_TITLE_DEF_value_type_name(const Value &value) {
@@ -1097,7 +1098,7 @@ bool compare_SLOT_TITLE_MAX_value(const Value &a, const Value &b) {
 
 void SLOT_TITLE_MAX_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
-    snprintf(text, count, "%s #%d", g_slots[slotIndex]->getLabelOrDefault(), slotIndex + 1);
+    snprintf(text, count, "%s #%d", labels_and_colors::getSlotLabelOrDefault(slotIndex), slotIndex + 1);
 }
 
 const char *SLOT_TITLE_MAX_value_type_name(const Value &value) {
@@ -1112,11 +1113,9 @@ void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count
     int slotIndex = value.getInt() & 0xFF;
     int powerChannelIndex = value.getInt() >> 8;
     if (powerChannelIndex != -1) {
-        int chSlotIndex, chSubchannelIndex;
-        power_channels::getChannelAddress(powerChannelIndex, chSlotIndex, chSubchannelIndex);
-        snprintf(text, count, "%s:", g_slots[chSlotIndex]->getChannelLabelOrDefault(chSubchannelIndex));
+        snprintf(text, count, "%s:", labels_and_colors::getChannelLabelOrDefault(power_channels::getChannelAddress(powerChannelIndex)));
     } else {
-        snprintf(text, count, "%s #%d:", g_slots[slotIndex]->getLabelOrDefault(), slotIndex + 1);
+        snprintf(text, count, "%s #%d:", labels_and_colors::getSlotLabelOrDefault(slotIndex), slotIndex + 1);
     }
 }
 
@@ -3982,11 +3981,8 @@ void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &w
         auto array = value.getArray();
         for (int i = 0; i < numChannels; i++) {
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
-            const char *label = "";
-            if (g_slots[channelAddress.slotIndex]->getChannelLabel(channelAddress.subchannelIndex, label) != SCPI_RES_OK || !label || !*label) {
-                label = g_slots[channelAddress.slotIndex]->getDefaultChannelLabel(channelAddress.subchannelIndex);
-            }
-            array->values[i] = Value::makeStringRef(label ? label : "", -1, 0x2f7b91c4);
+            const char *label = labels_and_colors::getChannelLabelOrDefault(channelAddress);
+            array->values[i] = Value::makeStringRef(label, -1, 0x2f7b91c4);
         }
     }
 }
@@ -4002,12 +3998,10 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             for (int pin = 1; pin <= NUM_PINS; pin++) {
                 const char *label = "";
-                if (g_slots[channelAddress.slotIndex]->getChannelPinLabel(channelAddress.subchannelIndex, pin, label) != SCPI_RES_OK || !label) {
-                    label = "";
-                } else if (!*label) {
-                    label = g_slots[channelAddress.slotIndex]->getDefaultChannelPinLabel(channelAddress.subchannelIndex, pin);
+                if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) == SCPI_RES_OK && !*label) {
+                    label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
                 }
-                array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label ? label : "", -1, 0x7c3a5e19);
+                array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label, -1, 0x7c3a5e19);
             }
         }
     }

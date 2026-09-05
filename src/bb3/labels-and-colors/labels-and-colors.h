@@ -1,0 +1,129 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <bb3/index.h>
+
+namespace eez {
+
+namespace profile {
+class WriteContext;
+class ReadContext;
+}
+
+/// Labels and colors of the slots and of the module channels, kept by BB3+
+/// (in the profile), edited on the labels and colors page
+/// (labels-and-colors-gui.cpp) and over SCPI (SYSTem:SLOT:LABel, :COLor,
+/// SYSTem:CHANnel:LABel, :COLor, :PIN:LABel). The modules know nothing about
+/// them. An empty label means the default one: the module name for a slot,
+/// "Ch1" for a power channel (CHn), "AIN1", "DIN", ... for the other module
+/// channels (from the channel type) and "DIN1" for a pin of a digital channel.
+/// Only the power channels have a color of their own (the slot color for the
+/// other channels); 0 is the default color (of CHn, of the slot).
+namespace labels_and_colors {
+
+static const size_t SLOT_LABEL_MAX_LENGTH = 10;
+static const size_t POWER_CHANNEL_LABEL_MAX_LENGTH = 10;
+// the other module channels and the pins
+static const size_t CHANNEL_LABEL_MAX_LENGTH = 5;
+
+// per slot: the labels of this many module channels (by the module channel
+// index) and this many pin labels (the pins of the digital channels in order)
+static const int MAX_CHANNEL_LABELS = 16;
+static const int MAX_PIN_LABELS = 16;
+
+////////////////////////////////////////////////////////////////////////////////
+// Slots
+
+const char *getSlotLabel(int slotIndex);
+const char *getSlotDefaultLabel(int slotIndex);
+const char *getSlotLabelOrDefault(int slotIndex);
+void setSlotLabel(int slotIndex, const char *label, int length = -1);
+uint8_t getSlotColor(int slotIndex);
+void setSlotColor(int slotIndex, uint8_t color);
+
+////////////////////////////////////////////////////////////////////////////////
+// Module channels. The set functions return SCPI_RES_OK or the SCPI error
+// (SCPI_ERROR_HARDWARE_MISSING: no such channel, no color, no such pin).
+
+/// The channels of the module were created and the power channels registered
+/// (GenericModule::start): the default labels of the channels and pins are
+/// made (they are read from several threads, so they are not built on demand).
+void onModuleChannelsCreated(int slotIndex);
+
+// 0 if there is no such channel
+size_t getChannelLabelMaxLength(ChannelAddress channelAddress);
+const char *getChannelLabel(ChannelAddress channelAddress);
+const char *getChannelDefaultLabel(ChannelAddress channelAddress);
+const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
+eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);
+
+// only the power channels have a color
+bool hasChannelColor(ChannelAddress channelAddress);
+// 0 if the channel has no color
+uint8_t getChannelColor(ChannelAddress channelAddress);
+eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color);
+eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
+
+// the pins (1 .. NUM_DIGITAL_PINS) of the digital channels, 0 if the channel
+// has no such pin
+size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin);
+const char *getChannelPinDefaultLabel(ChannelAddress channelAddress, int pin);
+eez_err_t getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label);
+eez_err_t setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length = -1);
+
+////////////////////////////////////////////////////////////////////////////////
+
+/// *RST: the slot labels and colors and the channel and pin labels are
+/// cleared, the power channel labels and colors stay (as in BB3).
+void resetConfiguration();
+
+////////////////////////////////////////////////////////////////////////////////
+// Profile (profile.cpp): the slot with its channel and pin labels is in the
+// slot group of the profile file (label, color, channelLabelN, pinLabelN), the
+// power channel in its ch group (label, color).
+
+struct SlotParameters {
+    char label[SLOT_LABEL_MAX_LENGTH + 1];
+    uint8_t color;
+    char channelLabels[MAX_CHANNEL_LABELS][CHANNEL_LABEL_MAX_LENGTH + 1];
+    char pinLabels[MAX_PIN_LABELS][CHANNEL_LABEL_MAX_LENGTH + 1];
+};
+
+struct PowerChannelParameters {
+    char label[POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
+    uint8_t color;
+};
+
+void getSlotProfileParameters(int slotIndex, SlotParameters &parameters);
+void setSlotProfileParameters(int slotIndex, const SlotParameters &parameters);
+bool writeSlotProfileProperties(profile::WriteContext &ctx, const SlotParameters &parameters);
+// true if the property was one of the slot labels and colors
+bool readSlotProfileProperties(profile::ReadContext &ctx, SlotParameters &parameters);
+
+void getPowerChannelProfileParameters(int powerChannelIndex, PowerChannelParameters &parameters);
+void setPowerChannelProfileParameters(int powerChannelIndex, const PowerChannelParameters &parameters);
+bool writePowerChannelProfileProperties(profile::WriteContext &ctx, const PowerChannelParameters &parameters);
+bool readPowerChannelProfileProperties(profile::ReadContext &ctx, PowerChannelParameters &parameters);
+
+} // namespace labels_and_colors
+} // namespace eez

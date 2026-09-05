@@ -57,7 +57,8 @@
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
 #include <eez/gui/touch_calibration.h>
-#include <bb3/gui/labels_and_colors.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/labels-and-colors/labels-and-colors-gui.h>
 
 #include <bb3/gui/display-hooks.h>
 
@@ -1656,7 +1657,7 @@ uint16_t transformColorHook(uint16_t color) {
         if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
             if (hmi::g_selectedSubchannelIndex >= 0) {
                 if (power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
-                    uint8_t channelColor = g_slots[hmi::g_selectedSlotIndex]->getChannelColor(hmi::g_selectedSubchannelIndex);
+                    uint8_t channelColor = labels_and_colors::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
                     if (channelColor) {
                         return color + channelColor - 1;
                     } else {
@@ -1664,7 +1665,7 @@ uint16_t transformColorHook(uint16_t color) {
                     }
                 }
             }
-            auto slotColor = g_slots[hmi::g_selectedSlotIndex]->getColor();
+            auto slotColor = labels_and_colors::getSlotColor(hmi::g_selectedSlotIndex);
             if (slotColor) {
                 return color + slotColor - 1;
             } else {

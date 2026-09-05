@@ -65,8 +65,6 @@ struct BlockHeader {
     uint16_t version;
 };
 
-static const size_t SLOT_LABEL_MAX_LENGTH = 10;
-
 typedef int eez_err_t;
 
 struct Module {
@@ -87,8 +85,6 @@ struct Module {
 	uint32_t idw0 = 0;
 	uint32_t idw1 = 0;
 	uint32_t idw2 = 0;
-    char label[SLOT_LABEL_MAX_LENGTH + 1] = { 0 };
-    uint8_t color = 0;
     TestResult testResult = TEST_NONE;
 
     virtual void setEnabled(bool value);
@@ -107,11 +103,9 @@ struct Module {
     virtual int getSlotSettingsPageId();
     virtual int getLabelsAndColorsPageId();
 
-    struct ProfileParameters {
-        char label[SLOT_LABEL_MAX_LENGTH + 1];
-        uint8_t color;
-    };
-
+    // the module settings in the slot parameters of the profile (profile.h,
+    // MAX_SLOT_PARAMETERS_SIZE); the labels and colors are not here
+    // (labels-and-colors.h)
     virtual void resetProfileToDefaults(uint8_t *buffer);
     virtual void getProfileParameters(uint8_t *buffer);
     virtual void setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions);
@@ -123,33 +117,6 @@ struct Module {
     int getNumSubchannels();
     virtual bool isValidSubchannelIndex(int subchannelIndex);
     virtual int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex);
-
-    const char *getLabel();
-    const char *getDefaultLabel();
-    const char *getLabelOrDefault() {return *label ? label : getDefaultLabel(); }
-    virtual eez_err_t getLabel(const char *&label);
-    virtual eez_err_t setLabel(const char *label, int length = -1);
-    uint8_t getColor();
-    virtual eez_err_t getColor(uint8_t &color);
-    virtual eez_err_t setColor(uint8_t color);
-
-    virtual size_t getChannelLabelMaxLength(int subchannelIndex);
-    virtual const char *getChannelLabel(int subchannelIndex);
-    virtual const char *getDefaultChannelLabel(int subchannelIndex);
-    const char *getChannelLabelOrDefault(int subchannelIndex);
-
-    virtual eez_err_t getChannelLabel(int subchannelIndex, const char *&label);
-    virtual eez_err_t setChannelLabel(int subchannelIndex, const char *label, int length = -1);
-    
-    virtual size_t getChannelPinLabelMaxLength(int subchannelIndex, int pin);
-    virtual const char *getDefaultChannelPinLabel(int subchannelIndex, int pin);
-    virtual eez_err_t getChannelPinLabel(int subchannelIndex, int pin, const char *&label);
-    virtual eez_err_t setChannelPinLabel(int subchannelIndex, int pin, const char *label, int length = -1);
-
-    virtual uint8_t getChannelColor(int subchannelIndex);
-
-    virtual eez_err_t getChannelColor(int subchannelIndex, uint8_t &color);
-    virtual eez_err_t setChannelColor(int subchannelIndex, uint8_t color);
 
     virtual const char *getPinoutFile();
 

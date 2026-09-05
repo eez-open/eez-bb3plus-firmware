@@ -44,14 +44,14 @@ static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FU
 // type POWER (BB3P_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
 // runs the channel (settings, protections, calibration, ramps, lists, function
 // generator waveforms) and defines its SCPI commands and GUI pages. BB3+
-// numbers the power channels (CHn, in the order of the slots), keeps their
-// labels and colors (the profile) and the lists (streamed to the module while
-// the trigger runs), runs the trigger and the function generator page, puts
-// their status in its status registers and logs the measured values.
+// numbers the power channels (CHn, in the order of the slots), keeps the lists
+// (streamed to the module while the trigger runs), runs the trigger and the
+// function generator page, puts their status in its status registers and logs
+// the measured values.
 //
 // Everything BB3+ does with a power channel is here or in the trigger, the
-// lists and the data logging (trigger.cpp, list_program.cpp, list_feeder.cpp,
-// dlog_record.cpp). The DIB module interface (dib-generic) knows the module
+// lists, the data logging and the labels (trigger.cpp, list_program.cpp,
+// list_feeder.cpp, dlog_record.cpp, labels-and-colors.h). The DIB module interface (dib-generic) knows the module
 // channels only by their type and calls the hooks below, it has no power
 // channel logic of its own. BB3+ controls the channel with the module SCPI
 // commands (dib_generic::ScpiClient with getChannelAddress), the state below
@@ -74,8 +74,6 @@ static const float RAMP_DURATION_MAX_VALUE = 10.0f;
 extern int g_errorPowerChannelIndex;
 
 namespace power_channels {
-
-static const size_t CHANNEL_LABEL_MAX_LENGTH = 10;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Hooks called by the DIB module interface (dib-generic)
@@ -132,14 +130,6 @@ bool isOk(int powerChannelIndex);
 // status of the channel, from the module (STATus:INSTrument:ISUMmary?)
 bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
-
-// label and color of the channel, kept by BB3+ (the profile), not cleared by *RST
-const char *getLabel(int powerChannelIndex);
-const char *getDefaultLabel(int powerChannelIndex);
-const char *getLabelOrDefault(int powerChannelIndex);
-void setLabel(int powerChannelIndex, const char *label, int length = -1);
-uint8_t getColor(int powerChannelIndex);
-void setColor(int powerChannelIndex, uint8_t color);
 
 /// OUTPut of the channel (applied on the next DIB SYNC), returns 0 or the
 /// SCPI error (always 0 from the high priority thread, the command is sent later).

@@ -53,10 +53,8 @@ namespace power_channels {
 
 using namespace dib_generic;
 
-// the registry (CHn), their labels and colors
+// the registry (CHn)
 static DibChannel *g_powerChannels[CH_MAX];
-static char g_labels[CH_MAX][CHANNEL_LABEL_MAX_LENGTH + 1];
-static uint8_t g_colors[CH_MAX];
 
 // Temperature: a power channel above FAN_MAX_TEMP for more than
 // FAN_MAX_TEMP_DELAY while the power is up (checkTemperature, the module
@@ -102,8 +100,6 @@ bool onChannelCreated(DibChannel *channel) {
 
     int powerChannelIndex = CH_NUM++;
     g_powerChannels[powerChannelIndex] = channel;
-    g_labels[powerChannelIndex][0] = 0;
-    g_colors[powerChannelIndex] = 0;
     g_listExitStandby[powerChannelIndex] = false;
 
     list::resetChannelList(powerChannelIndex);
@@ -389,48 +385,6 @@ bool isOutputEnabled(int powerChannelIndex) {
 bool isTripped(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     return powerChannel && powerChannel->isTripped();
-}
-
-const char *getLabel(int powerChannelIndex) {
-    return get(powerChannelIndex) ? g_labels[powerChannelIndex] : "";
-}
-
-const char *getDefaultLabel(int powerChannelIndex) {
-    static char labels[CH_MAX][5];
-    if (powerChannelIndex < 0 || powerChannelIndex >= CH_MAX) {
-        return "";
-    }
-    snprintf(labels[powerChannelIndex], sizeof(labels[powerChannelIndex]), "Ch%d", powerChannelIndex + 1);
-    return labels[powerChannelIndex];
-}
-
-const char *getLabelOrDefault(int powerChannelIndex) {
-    const char *label = getLabel(powerChannelIndex);
-    return *label ? label : getDefaultLabel(powerChannelIndex);
-}
-
-void setLabel(int powerChannelIndex, const char *label, int length) {
-    if (!get(powerChannelIndex)) {
-        return;
-    }
-    if (length == -1) {
-        length = (int)strlen(label);
-    }
-    if (length > (int)CHANNEL_LABEL_MAX_LENGTH) {
-        length = CHANNEL_LABEL_MAX_LENGTH;
-    }
-    memcpy(g_labels[powerChannelIndex], label, length);
-    g_labels[powerChannelIndex][length] = 0;
-}
-
-uint8_t getColor(int powerChannelIndex) {
-    return get(powerChannelIndex) ? g_colors[powerChannelIndex] : 0;
-}
-
-void setColor(int powerChannelIndex, uint8_t color) {
-    if (get(powerChannelIndex)) {
-        g_colors[powerChannelIndex] = color;
-    }
 }
 
 int outputEnable(int powerChannelIndex, bool enable) {

@@ -26,6 +26,7 @@
 #include <eez/core/alloc.h>
 
 #include <bb3/index.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <eez/core/sound.h>
 #include <bb3/system.h>
 
@@ -98,11 +99,11 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
         static const char *RESOURCE_LABELS[] = { "U", "I", "P" };
-        snprintf(g_label, sizeof(g_label), "%s %s", power_channels::getLabelOrDefault(powerChannelIndex), RESOURCE_LABELS[resourceIndex]);
+        snprintf(g_label, sizeof(g_label), "%s %s", labels_and_colors::getChannelLabelOrDefault(channelAddress), RESOURCE_LABELS[resourceIndex]);
     } else if (findMeasurement(channelAddress, BB3P_MEASUREMENT_DIGITAL)) {
-        snprintf(g_label, sizeof(g_label), "%s %d", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex), resourceIndex + 1);
+        snprintf(g_label, sizeof(g_label), "%s %d", labels_and_colors::getChannelLabelOrDefault(channelAddress), resourceIndex + 1);
     } else {
-        snprintf(g_label, sizeof(g_label), "%s", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex));
+        snprintf(g_label, sizeof(g_label), "%s", labels_and_colors::getChannelLabelOrDefault(channelAddress));
     }
     return g_label;
 }

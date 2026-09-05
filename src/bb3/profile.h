@@ -19,7 +19,7 @@
 #pragma once
 
 #include <bb3/temperature.h>
-#include <bb3/power_channels.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/io_pins.h>
 #include <bb3/sd_card.h>
 
@@ -33,12 +33,14 @@ namespace profile {
 // the channel labels of a DIB module (dib_generic::GenericModule)
 #define MAX_SLOT_PARAMETERS_SIZE 1024
 
-/// Slot (module) parameters stored in profile. The settings of the power
-/// channels are the module fields saved here.
+/// Slot (module) parameters stored in profile: the slot label and color and
+/// the channel labels (labels-and-colors.h) and the module settings (the
+/// module fields of the power channels are saved here).
 struct SlotParameters {
     uint16_t moduleType;
     uint16_t moduleRevision;
     bool parametersAreValid;
+    labels_and_colors::SlotParameters labelsAndColors;
     uint32_t parameters[MAX_SLOT_PARAMETERS_SIZE  / 4];
 };
 
@@ -113,20 +115,16 @@ struct ScriptingParameters {
 	ScriptingOptions options;
 };
 
-/// Label and color of a power channel (CHn), see power_channels.h. The rest
-/// of the channel is in the module fields of its slot, the lists are in List.
-struct PowerChannelParameters {
-    char label[power_channels::CHANNEL_LABEL_MAX_LENGTH + 1];
-    uint8_t color;
-};
-
 /// Profile parameters.
 struct Parameters {
     LoadStatus loadStatus;
     ProfileFlags flags;
     char name[PROFILE_NAME_MAX_LENGTH + 1];
     SlotParameters slots[NUM_SLOTS];
-    PowerChannelParameters powerChannels[CH_MAX];
+    // label and color of the power channels (CHn, labels-and-colors.h), the
+    // rest of a power channel is in the module fields of its slot, the lists
+    // are in List
+    labels_and_colors::PowerChannelParameters powerChannels[CH_MAX];
     temperature::ProtectionConfiguration tempProt[temp_sensor::MAX_NUM_TEMP_SENSORS];
     uint16_t triggerSource;
     float triggerDelay;

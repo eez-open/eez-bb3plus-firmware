@@ -26,7 +26,10 @@
 #include <bb3/memory.h>
 #include <bb3/firmware.h>
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/labels_and_colors.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/labels-and-colors/labels-and-colors-gui.h>
+
+using namespace eez::labels_and_colors;
 
 #include <bb3/gui/document.h>
 
@@ -71,7 +74,7 @@ uint16_t LabelsAndColorsPage::g_colorDataId;
 
 const char *LabelsAndColorsPage::getSlotLabelOrDefault(int slotIndex) {
     const char *label = getSlotLabelAndColor(slotIndex)->label;
-    return *label ? label : g_slots[slotIndex]->getDefaultLabel();
+    return *label ? label : getSlotDefaultLabel(slotIndex);
 }
 
 void LabelsAndColorsPage::setSlotLabel(int slotIndex, const char *label) {
@@ -99,16 +102,12 @@ const char *LabelsAndColorsPage::getChannelLabel(ChannelAddress channelAddress) 
 }
 
 const char *LabelsAndColorsPage::getChannelLabelOrDefault(ChannelAddress channelAddress) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
     const char *label = getChannelLabelAndColor(channelAddress)->label;
-    return *label ? label : g_slots[slotIndex]->getDefaultChannelLabel(subchannelIndex);
+    return *label ? label : getChannelDefaultLabel(channelAddress);
 }
 
 void LabelsAndColorsPage::setChannelLabel(ChannelAddress channelAddress, const char *label) {
-    int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
-    auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);    
+    auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
     memcpy(getChannelLabelAndColor(channelAddress)->label, label, labelMaxLength + 1);
 }
 
@@ -124,8 +123,8 @@ void LabelsAndColorsPage::pageAlloc() {
     ChannelLabelAndColor *channelLabelAndColors = (ChannelLabelAndColor *)(FILE_VIEW_BUFFER + NUM_SLOTS * sizeof(SlotLabelAndColor));
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, g_slots[slotIndex]->getLabel());
-        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = g_slots[slotIndex]->getColor();
+        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, getSlotLabel(slotIndex));
+        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = getSlotColor(slotIndex);
         SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first = channelLabelAndColors;
 
         auto numChannels = g_slots[slotIndex]->getNumSubchannels();
@@ -135,12 +134,13 @@ void LabelsAndColorsPage::pageAlloc() {
             for (int relativeChannelIndex = 0; relativeChannelIndex < numChannels; relativeChannelIndex++) {
                 int subchannelIndex = g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
                 channelLabelAndColors->subchannelIndex = subchannelIndex;
-                
-                auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(subchannelIndex);
+
+                ChannelAddress channelAddress(slotIndex, subchannelIndex);
+                auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
                 channelLabelAndColors->label = (char *)(channelLabelAndColors + 1);
-                memcpy(channelLabelAndColors->label, g_slots[slotIndex]->getChannelLabel(subchannelIndex), labelMaxLength + 1);
-                channelLabelAndColors->color = g_slots[slotIndex]->getChannelColor(subchannelIndex);
+                memcpy(channelLabelAndColors->label, getChannelLabel(channelAddress), labelMaxLength + 1);
+                channelLabelAndColors->color = getChannelColor(channelAddress);
 
                 ChannelLabelAndColor *next = (ChannelLabelAndColor *)((uint8_t *)(channelLabelAndColors + 1) + (((labelMaxLength + 1) + 3) / 4) * 4);
 
@@ -160,24 +160,25 @@ void LabelsAndColorsPage::pageAlloc() {
 
 int LabelsAndColorsPage::getDirty() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, g_slots[slotIndex]->getLabel()) != 0) {
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, getSlotLabel(slotIndex)) != 0) {
             return 1;
         }
 
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != g_slots[slotIndex]->getColor()) {
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != getSlotColor(slotIndex)) {
             return 1;
         }
 
         for (ChannelLabelAndColor *p = SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first; p; p = p->next) {
             ChannelLabelAndColor &channelLabelAndColors = *p;
+            ChannelAddress channelAddress(slotIndex, channelLabelAndColors.subchannelIndex);
 
-            auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(channelLabelAndColors.subchannelIndex);
+            auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
-            if (memcmp(channelLabelAndColors.label, g_slots[slotIndex]->getChannelLabel(channelLabelAndColors.subchannelIndex), labelMaxLength) != 0) {
+            if (memcmp(channelLabelAndColors.label, getChannelLabel(channelAddress), labelMaxLength) != 0) {
                 return 1;
             }
 
-            if (channelLabelAndColors.color != g_slots[slotIndex]->getChannelColor(channelLabelAndColors.subchannelIndex)) {
+            if (channelLabelAndColors.color != getChannelColor(channelAddress)) {
                 return 1;
             }
          }
@@ -188,25 +189,26 @@ int LabelsAndColorsPage::getDirty() {
 
 void LabelsAndColorsPage::set() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, g_slots[slotIndex]->getLabel()) != 0) {
-            g_slots[slotIndex]->setLabel(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, getSlotLabel(slotIndex)) != 0) {
+            setSlotLabel(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
         }
-        
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != g_slots[slotIndex]->getColor()) {
-            g_slots[slotIndex]->setColor(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
+
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != getSlotColor(slotIndex)) {
+            setSlotColor(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
         }
 
         for (ChannelLabelAndColor *p = SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first; p; p = p->next) {
             ChannelLabelAndColor &channelLabelAndColors = *p;
+            ChannelAddress channelAddress(slotIndex, channelLabelAndColors.subchannelIndex);
 
-            auto labelMaxLength = g_slots[slotIndex]->getChannelLabelMaxLength(channelLabelAndColors.subchannelIndex);
+            auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
-            if (memcmp(channelLabelAndColors.label, g_slots[slotIndex]->getChannelLabel(channelLabelAndColors.subchannelIndex), labelMaxLength) != 0) {
-                g_slots[slotIndex]->setChannelLabel(channelLabelAndColors.subchannelIndex, channelLabelAndColors.label);
+            if (memcmp(channelLabelAndColors.label, getChannelLabel(channelAddress), labelMaxLength) != 0) {
+                setChannelLabel(channelAddress, channelLabelAndColors.label);
             }
-            
-            if (channelLabelAndColors.color != g_slots[slotIndex]->getChannelColor(channelLabelAndColors.subchannelIndex)) {
-                g_slots[slotIndex]->setChannelColor(channelLabelAndColors.subchannelIndex, channelLabelAndColors.color);
+
+            if (channelLabelAndColors.color != getChannelColor(channelAddress)) {
+                setChannelColor(channelAddress, channelLabelAndColors.color);
             }
         }
     }
@@ -241,14 +243,14 @@ void data_colors(DataOperationEnum operation, const WidgetCursor &widgetCursor, 
         LabelsAndColorsPage::g_colorIndex = cursor;
     } else if (operation == DATA_OPERATION_DESELECT) {
         LabelsAndColorsPage::g_colorIndex = value.getInt();
-    } 
+    }
 }
 
 void data_color_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         value = (eez::gui::g_hooks.transformColor(LabelsAndColorsPage::g_colorDataId) - COLOR_ID_CHANNEL1) == cursor;
-    } 
+    }
 }
 
 void data_labels_and_colors_page_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

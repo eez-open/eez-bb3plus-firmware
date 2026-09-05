@@ -27,6 +27,7 @@
 #include <math.h>
 
 #include <bb3/function_generator.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 
 #include <bb3/index.h>
 #include <bb3/hmi.h>
@@ -202,14 +203,14 @@ static const char *getResourceLabel(const Resource &resource) {
 
 	if (powerChannelIndex != -1) {
 		// e.g. "Ch1 U"
-		snprintf(g_label, sizeof(g_label), "%s %s", power_channels::getLabelOrDefault(powerChannelIndex), resource.label);
+		snprintf(g_label, sizeof(g_label), "%s %s", labels_and_colors::getChannelLabelOrDefault(channelAddress), resource.label);
 	} else if (resource.type == RESOURCE_TYPE_DIGITAL) {
 		int pin = resource.resourceIndex + 1;
 		const char *label = "";
-		g_slots[channelAddress.slotIndex]->getChannelPinLabel(channelAddress.subchannelIndex, pin, label);
-		snprintf(g_label, sizeof(g_label), "%s", *label ? label : g_slots[channelAddress.slotIndex]->getDefaultChannelPinLabel(channelAddress.subchannelIndex, pin));
+		labels_and_colors::getChannelPinLabel(channelAddress, pin, label);
+		snprintf(g_label, sizeof(g_label), "%s", *label ? label : labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin));
 	} else {
-		snprintf(g_label, sizeof(g_label), "%s", g_slots[channelAddress.slotIndex]->getChannelLabelOrDefault(channelAddress.subchannelIndex));
+		snprintf(g_label, sizeof(g_label), "%s", labels_and_colors::getChannelLabelOrDefault(channelAddress));
 	}
 
 	return g_label;

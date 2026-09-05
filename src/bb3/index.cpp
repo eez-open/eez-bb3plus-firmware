@@ -81,49 +81,23 @@ int Module::getLabelsAndColorsPageId() {
 }
 
 void Module::resetProfileToDefaults(uint8_t *buffer) {
-    auto parameters = (ProfileParameters *)buffer;
-
-    *parameters->label = 0;
-    parameters->color = 0;
 }
 
 void Module::getProfileParameters(uint8_t *buffer) {
-    auto parameters = (ProfileParameters *)buffer;
-
-    stringCopy(parameters->label, sizeof(parameters->label), label);
-
-    parameters->color = color;
 }
 
 void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) {
-    auto parameters = (ProfileParameters *)buffer;
-
-    stringCopy(label, sizeof(label), parameters->label);
-
-    color = parameters->color;
 }
 
 bool Module::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer) {
-    auto parameters = (ProfileParameters *)buffer;
-
-    WRITE_PROPERTY("label", parameters->label);
-    WRITE_PROPERTY("color", parameters->color);
-
     return true;
 }
 
 bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
-    auto parameters = (ProfileParameters *)buffer;
-
-    READ_STRING_PROPERTY("label", parameters->label, SLOT_LABEL_MAX_LENGTH);
-    READ_PROPERTY("color", parameters->color);
-
     return false;
 }
 
 void Module::resetConfiguration() {
-    *label = 0;
-    color = 0;
 }
 
 int Module::getNumSubchannels() {
@@ -136,97 +110,6 @@ bool Module::isValidSubchannelIndex(int subchannelIndex) {
 
 int Module::getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) {
     return relativeChannelIndex;
-}
-
-const char *Module::getLabel() {
-    return label;
-}
-
-const char *Module::getDefaultLabel() {
-    return moduleName;
-}
-
-eez_err_t Module::getLabel(const char *&label) {
-    label = this->label;
-    return SCPI_RES_OK;
-}
-
-eez_err_t Module::setLabel(const char *value, int length) {
-    if (length == -1) {
-        length = (int)strlen(value);
-    }
-    if (length > (int)SLOT_LABEL_MAX_LENGTH) {
-        length = SLOT_LABEL_MAX_LENGTH;
-    }
-	stringCopy(label, length + 1, value);
-    return SCPI_RES_OK;
-}
-
-uint8_t Module::getColor() {
-    return color;
-}
-
-eez_err_t Module::getColor(uint8_t &color) {
-    color = this->color;
-    return SCPI_RES_OK;
-}
-
-eez_err_t Module::setColor(uint8_t value) {
-    color = value;
-    return SCPI_RES_OK;
-}
-
-size_t Module::getChannelLabelMaxLength(int subchannelIndex) {
-    return 0;
-}
-
-const char *Module::getChannelLabel(int subchannelIndex) {
-    return "";
-}
-
-const char *Module::getDefaultChannelLabel(int subchannelIndex) {
-    return "";
-}
-
-const char *Module::getChannelLabelOrDefault(int subchannelIndex) {
-    const char *channelLabel = getChannelLabel(subchannelIndex);
-    return (channelLabel && *channelLabel) ? channelLabel : getDefaultChannelLabel(subchannelIndex);
-}
-
-eez_err_t Module::getChannelLabel(int subchannelIndex, const char *&label) {
-    return SCPI_ERROR_HARDWARE_MISSING;
-}
-
-eez_err_t Module::setChannelLabel(int subchannelIndex, const char *label, int length) {
-    return SCPI_ERROR_HARDWARE_MISSING;
-}
-
-size_t Module::getChannelPinLabelMaxLength(int subchannelIndex, int pin) {
-    return 0;
-}
-
-const char *Module::getDefaultChannelPinLabel(int subchannelIndex, int pin) {
-    return "";
-}
-
-eez_err_t Module::getChannelPinLabel(int subchannelIndex, int pin, const char *&label) {
-    return SCPI_ERROR_HARDWARE_MISSING;
-}
-
-eez_err_t Module::setChannelPinLabel(int subchannelIndex, int pin, const char *label, int length) {
-    return SCPI_ERROR_HARDWARE_MISSING;
-}
-
-uint8_t Module::getChannelColor(int subchannelIndex) {
-    return 0;
-}
-
-eez_err_t Module::getChannelColor(int subchannelIndex, uint8_t &color) {
-    return SCPI_ERROR_HARDWARE_MISSING;
-}
-
-eez_err_t Module::setChannelColor(int subchannelIndex, uint8_t color) {
-    return SCPI_ERROR_HARDWARE_MISSING;
 }
 
 #ifdef EEZ_PLATFORM_SIMULATOR

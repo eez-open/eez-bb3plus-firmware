@@ -19,6 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/firmware.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/system.h>
 #include <bb3/uart.h>
 #include <bb3/usb.h>
@@ -2042,15 +2043,11 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, SLOT_LABEL_MAX_LENGTH)) {
+    if (!getLabelFromParam(context, label, labelLength, labels_and_colors::SLOT_LABEL_MAX_LENGTH)) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[slotIndex]->setLabel(label, labelLength);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
+    labels_and_colors::setSlotLabel(slotIndex, label, labelLength);
 
 #if OPTION_DISPLAY
     refreshScreen();
@@ -2065,18 +2062,7 @@ scpi_result_t scpi_cmd_systemSlotLabelQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    const char *label;
-    auto err = g_slots[slotIndex]->getLabel(label);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    if (*label) {
-        SCPI_ResultText(context, label);
-    } else {
-        SCPI_ResultText(context, g_slots[slotIndex]->getDefaultLabel());
-    }
+    SCPI_ResultText(context, labels_and_colors::getSlotLabelOrDefault(slotIndex));
 
     return SCPI_RES_OK;
 }
@@ -2105,11 +2091,7 @@ scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[slotIndex]->setColor(color);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
+    labels_and_colors::setSlotColor(slotIndex, color);
 
 #if OPTION_DISPLAY
     refreshScreen();
@@ -2124,14 +2106,7 @@ scpi_result_t scpi_cmd_systemSlotColorQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    uint8_t color;
-    auto err = g_slots[slotIndex]->getColor(color);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultUInt8(context, color);
+    SCPI_ResultUInt8(context, labels_and_colors::getSlotColor(slotIndex));
 
     return SCPI_RES_OK;
 }
@@ -2144,11 +2119,11 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, g_slots[channelAddress.slotIndex]->getChannelLabelMaxLength(channelAddress.subchannelIndex))) {
+    if (!getLabelFromParam(context, label, labelLength, labels_and_colors::getChannelLabelMaxLength(channelAddress))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[channelAddress.slotIndex]->setChannelLabel(channelAddress.subchannelIndex, label, labelLength);
+    auto err = labels_and_colors::setChannelLabel(channelAddress, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2169,18 +2144,11 @@ scpi_result_t scpi_cmd_systemChannelLabelQ(scpi_t *context) {
     }
 
     for (int i = 0; i < channelList.numChannels; i++) {
-        const char *label;
-        auto err = g_slots[channelList.channels[i].slotIndex]->getChannelLabel(channelList.channels[i].subchannelIndex, label);
-        if (err != SCPI_RES_OK) {
-            SCPI_ErrorPush(context, err);
+        if (labels_and_colors::getChannelLabelMaxLength(channelList.channels[i]) == 0) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
             return SCPI_RES_ERR;
         }
-
-        if (*label) {
-            SCPI_ResultText(context, label);
-        } else {
-            SCPI_ResultText(context, g_slots[channelList.channels[i].slotIndex]->getDefaultChannelLabel(channelList.channels[i].subchannelIndex));
-        }
+        SCPI_ResultText(context, labels_and_colors::getChannelLabelOrDefault(channelList.channels[i]));
     }
 
     return SCPI_RES_OK;
@@ -2197,7 +2165,7 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[channelAddress.slotIndex]->setChannelColor(channelAddress.subchannelIndex, color);
+    auto err = labels_and_colors::setChannelColor(channelAddress, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2217,7 +2185,7 @@ scpi_result_t scpi_cmd_systemChannelColorQ(scpi_t *context) {
     }
 
     uint8_t color;
-    auto err = g_slots[channelAddress.slotIndex]->getChannelColor(channelAddress.subchannelIndex, color);
+    auto err = labels_and_colors::getChannelColor(channelAddress, color);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2245,11 +2213,11 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
 
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, g_slots[channelAddress.slotIndex]->getChannelPinLabelMaxLength(channelAddress.subchannelIndex, pin))) {
+    if (!getLabelFromParam(context, label, labelLength, labels_and_colors::getChannelPinLabelMaxLength(channelAddress, pin))) {
         return SCPI_RES_ERR;
     }
 
-    auto err = g_slots[channelAddress.slotIndex]->setChannelPinLabel(channelAddress.subchannelIndex, pin, label, labelLength);
+    auto err = labels_and_colors::setChannelPinLabel(channelAddress, pin, label, labelLength);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2278,7 +2246,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
 	}
 
     const char *label;
-    auto err = g_slots[channelAddress.slotIndex]->getChannelPinLabel(channelAddress.subchannelIndex, pin, label);
+    auto err = labels_and_colors::getChannelPinLabel(channelAddress, pin, label);
     if (err != SCPI_RES_OK) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -2287,7 +2255,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
     if (*label) {
         SCPI_ResultText(context, label);
     } else {
-        SCPI_ResultText(context, g_slots[channelAddress.slotIndex]->getDefaultChannelPinLabel(channelAddress.subchannelIndex, pin));
+        SCPI_ResultText(context, labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin));
     }
 
     return SCPI_RES_OK;
