@@ -10,11 +10,11 @@
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // Comm protocol with BB3+: the frames and the custom fields are handled by the
-// shared runtime (bb3-link.h, included at the end), this file provides
+// shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // as the SCPI commands do (on_field_set) and the module state is copied to
 // the fields (update_fields). The rest (status, trigger) is SCPI, see scpi.c
-// and the status registers (bb3-status.h, included at the end).
+// and the status registers in the runtime.
 
 // function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
 // the same order as the funcgen_params_t members after the trigger mode
@@ -563,5 +563,4 @@ void protocol_init(void) {
     bb3_link_init(&callbacks, assets, sizeof(assets));
 }
 
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-link.c"
-#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-status.c"
+#include "../../../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.c"

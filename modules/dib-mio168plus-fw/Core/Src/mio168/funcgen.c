@@ -11,7 +11,7 @@
 //
 // The waveforms run from the trigger start until ABORt, the BB3+ trigger
 // drives them with the internal SCPI commands (see "Trigger" in
-// bb3-module.h): INITiate, *TRG (the waveforms start at the sync
+// docs/module_protocol.md): INITiate, *TRG (the waveforms start at the sync
 // pulse that follows the next SYNC field, together with the other
 // modules), ABORt. The sample timer interrupt (FUNCGEN_SAMPLE_RATE) calls
 // funcgen_on_sample(): all the

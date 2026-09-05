@@ -498,7 +498,7 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // state of the link with the master (protocol.c, bb3-link.h)
+    // state of the link with the master (protocol.c, bb3-module.h)
     bb3_link_t link;
 
     // transfer rate measurement
