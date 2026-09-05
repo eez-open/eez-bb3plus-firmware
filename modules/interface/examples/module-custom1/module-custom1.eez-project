@@ -45,7 +45,7 @@
         {
           "objID": "e76f4bf9-e7f3-4bda-bcd2-cdbecc72797a",
           "fileName": "src/module_fields.h",
-          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../bb3-fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include \"../../../bb3-module.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "d7480fa0-cbd1-4147-92f0-7e09c5e35311",

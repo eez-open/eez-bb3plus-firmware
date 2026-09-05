@@ -2,7 +2,7 @@
     Minimal module for the BB3+ simulator, as a dynamic library
     (bb3-module.h, BB3_ModuleLibrary). The comm protocol with BB3+
     (the frames, the assets, the custom fields) is handled by the shared
-    runtime bb3-link.h, this file provides the module logic:
+    runtime bb3-module.c, this file provides the module logic:
 
       - var1 (input field, 0 .. 100): set by BB3+, e.g. from the module GUI
       - var2 (output field): var1 / 2, computed by the module
@@ -29,7 +29,7 @@
 
 // this module has no SCPI commands (no module_scpi.h)
 #define BB3_LINK_WITHOUT_SCPI
-#include "../../../bb3-link.h"
+#include "../../../bb3-module.h"
 
 // largest frame supported
 #define MAX_FRAME_SIZE 4096
@@ -51,7 +51,7 @@ typedef struct {
     uint8_t *frame_out;
     int frame_length;
 
-    // the link with BB3+ (bb3-link.h)
+    // the link with BB3+
     bb3_link_t link;
 } module_context_t;
 
@@ -171,4 +171,4 @@ BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
 }
 
 // the runtime, compiled with this file
-#include "../../../bb3-link.c"
+#include "../../../bb3-module.c"

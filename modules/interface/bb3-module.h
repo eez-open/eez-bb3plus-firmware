@@ -1,77 +1,132 @@
 #ifndef BB3_MODULE_H
 #define BB3_MODULE_H
 
+// The interface between BB3+ and its modules:
+//
+//   Protocol        the fields of the frames and the values of the SCPI
+//                   commands BB3+ uses, shared by BB3+ and the modules
+//   Module library  a module as a dynamic library, in the BB3+ process
+//   Module runtime  the module side of the protocol, in bb3-module.c
+//
+// A module includes this file after module_fields.h (see bb3_link_t at the end)
+// and compiles bb3-module.c by including it in one of its source files.
+//
+// docs/module_firmware.md: how to write a module.
+// docs/module_protocol.md: the frames, the fields, the SCPI commands BB3+ uses.
+
 #include <inttypes.h>
+#include <stdbool.h>
+#include <stddef.h>
 
-/*
-All predefined BB3+ field tags.
-*/
+////////////////////////////////////////////////////////////////////////////////
+// Protocol: fields
 
-#define BB3_FIELD_TAG_NONE    0 /* void */
+// a frame is a sequence of fields (u16 tag, u32 length, value, little endian),
+// ended by BB3_FIELD_TAG_NONE or the frame size
+#define BB3_FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
-#define BB3_FIELD_TAG_ASSETS   1 /* blob */
+#define BB3_FIELD_TAG_NONE            0
+#define BB3_FIELD_TAG_ASSETS          1  // blob
+#define BB3_FIELD_TAG_SYNC            2  // u32 sequence number
+#define BB3_FIELD_TAG_SYNC_ACK        3  // u32 sequence number from SYNC
+#define BB3_FIELD_TAG_SCPI_REQUEST    4
+#define BB3_FIELD_TAG_SCPI_RESPONSE   5
+#define BB3_FIELD_TAG_SYNC_REQUEST    13 // no value, the module asks for a sync
+#define BB3_FIELD_TAG_INHIBIT         14 // u8, 1 - inhibited
+#define BB3_FIELD_TAG_ALL_OUTPUTS_OFF 15 // no value
+#define BB3_FIELD_TAG_FIELD_STREAM    16
+#define BB3_FIELD_TAG_FIELD_SAMPLES   17
+#define BB3_FIELD_TAG_FIELD_SYNC      18
 
-/*
-    Sync handshake, module fields, i.e. channel index is not sent.
-    Before sync pulse BB3+ sends SYNC and waits for SYNC_ACK with
-    the same sequence number. Module sends SYNC_ACK after it has processed
-    all the fields received before SYNC.
-*/
-#define BB3_FIELD_TAG_SYNC     2 /* uint32_t, sequence number */
-#define BB3_FIELD_TAG_SYNC_ACK 3 /* uint32_t, sequence number from SYNC */
+// sent by the module
+#define BB3_FIELD_TAG_DIAG_ADC_SPS_RATE      10000 // u32, measured ADC samples per second
+#define BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 // u32, measured SPI transfers per second
 
-/*
-    SCPI command forwarded by BB3+ to the module and its response. These are
-    module fields, i.e. channel index is not sent. The command definitions
-    (patterns, parameters, response) are in the module metadata (assets).
+// the tag of a custom field is this + its index
+#define BB3_CUSTOM_FIELD_TAG_START 50000
 
-    Message (request or response body) can be larger than the frame, so it is
-    sent in one or more chunks, each chunk is one field:
-        u16 request_id
-        u8  chunk_flags   BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST
-        u8  reserved
-        u32 total_length  length of the whole message body
-        u32 offset        offset of this chunk in the message body
-        u8  data[]        chunk of the message body
+////////////////////////////////////////////////////////////////////////////////
+// Protocol: custom fields
 
-    Request body:
-        u16 command_id    index in the module metadata scpiCommands
-        u8  local_channel module channel index, BB3_SCPI_NO_CHANNEL if none
-        u8  num_suffixes  header suffixes not used for addressing
-        i32 suffixes[num_suffixes]
-        u8  num_params
-        params[num_params]
+// the same values as the valueType in the module metadata
+#define BB3_FIELD_TYPE_BOOL   2
+#define BB3_FIELD_TYPE_INT8   3
+#define BB3_FIELD_TYPE_UINT8  4
+#define BB3_FIELD_TYPE_INT16  5
+#define BB3_FIELD_TYPE_UINT16 6
+#define BB3_FIELD_TYPE_INT32  7
+#define BB3_FIELD_TYPE_UINT32 8
+#define BB3_FIELD_TYPE_INT64  9
+#define BB3_FIELD_TYPE_UINT64 10
+#define BB3_FIELD_TYPE_FLOAT  11
+#define BB3_FIELD_TYPE_DOUBLE 12
 
-    Response body:
-        u8  num_errors
-        i16 errors[num_errors]   SCPI error codes, pushed in this order
-        u16 num_items
-        items[num_items]
+#define BB3_FIELD_DIRECTION_INPUT        0 // BB3+ sets it
+#define BB3_FIELD_DIRECTION_OUTPUT       1 // the module sets it
+#define BB3_FIELD_DIRECTION_INPUT_OUTPUT 2 // both
 
-    Each param and item is: u8 wire type (BB3_SCPI_WIRE_TYPE_...) + value:
-        NONE          no value, optional parameter not given
-        INT32         i32
-        NUMBER        u8 special (BB3_SCPI_NUMBER_...), f64 value in base unit
-        BOOL          u8
-        CHOICE        i32 enum member value
-        STRING, RAW   u16 length + bytes (not NUL terminated)
-        BLOCK         u32 length + bytes
-        CHANNEL_LIST  u8 count + count x u8 module channel index
-        LIST          u16 count + count x (u8 wire type + value), params only
+#define BB3_FIELD_FLAG_PERSISTENT (1U << 0) // saved in the BB3+ profiles
+#define BB3_FIELD_FLAG_SAMPLED    (1U << 1) // streamed
+#define BB3_FIELD_FLAG_HAS_MIN    (1U << 2)
+#define BB3_FIELD_FLAG_HAS_MAX    (1U << 3)
 
-    BB3+ translates the addressing of the command into module channel indexes:
-    with POWER_CHANNEL_PARAM addressing that parameter is sent as NONE and the
-    channel is in local_channel, with POWER_CHANNEL_SUFFIX and SLOT_SUFFIX
-    addressing that suffix is not sent, with SELECTED addressing the selected
-    channel is in local_channel, and a CHANNEL_LIST parameter contains module
-    channel indexes.
+// what a sampled custom field measures
+#define BB3_MEASUREMENT_NONE    0
+#define BB3_MEASUREMENT_VOLTAGE 1 // MEASure:VOLTage
+#define BB3_MEASUREMENT_CURRENT 2 // MEASure:CURRent
+#define BB3_MEASUREMENT_POWER   3 // MEASure:POWer
+#define BB3_MEASUREMENT_ANALOG  4 // voltage or current, by SENSe:FUNCtion
+#define BB3_MEASUREMENT_DIGITAL 5 // MEASure:DIGital, bit field
 
-    All values are little endian. BB3+ sends one request per module at a time
-    and waits for the response, so module needs only one request and one
-    response buffer (scpiMaxMessageSize from the metadata).
-*/
-#define BB3_FIELD_TAG_SCPI_REQUEST  4
-#define BB3_FIELD_TAG_SCPI_RESPONSE 5
+// value of a field, the member of its type
+typedef union {
+    bool b;
+    int8_t i8;
+    uint8_t u8;
+    int16_t i16;
+    uint16_t u16;
+    int32_t i32;
+    uint32_t u32;
+    int64_t i64;
+    uint64_t u64;
+    float f;
+    double d;
+} bb3_field_value_t;
+
+// definition of a field (module_field_defs, generated by EEZ Studio)
+typedef struct {
+    uint8_t type;      // BB3_FIELD_TYPE_...
+    uint8_t direction; // BB3_FIELD_DIRECTION_...
+    uint8_t flags;     // BB3_FIELD_FLAG_...
+    uint8_t size;      // bytes, of the type
+    uint16_t offset;   // of the member in module_fields_t
+    // an output field is compared with the value sent at most this often,
+    // 0: for every frame
+    uint16_t update_period_ms;
+    // range of an input field (BB3_FIELD_FLAG_HAS_MIN, _MAX)
+    bb3_field_value_t min;
+    bb3_field_value_t max;
+} bb3_field_def_t;
+
+////////////////////////////////////////////////////////////////////////////////
+// Protocol: field sample streams
+
+#define BB3_FIELD_STREAM_FLAG_START_ON_SYNC (1U << 0)
+
+#define BB3_FIELD_SAMPLES_HEADER_SIZE 16
+
+#define BB3_SAMPLE_FORMAT_FLOAT 0 // f32
+#define BB3_SAMPLE_FORMAT_INT16 1 // i16 raw value, with the transform
+#define BB3_SAMPLE_FORMAT_INT24 2 // i24 raw value, with the transform
+#define BB3_SAMPLE_FORMAT_UINT8 3 // u8 bit pattern of a bit field
+
+#define BB3_FIELD_SYNC_HEADER_SIZE 8
+#define BB3_FIELD_SYNC_ENTRY_SIZE 12
+
+#define BB3_FIELD_SYNC_FLAG_STARTED (1U << 0)
+
+////////////////////////////////////////////////////////////////////////////////
+// Protocol: SCPI transport
 
 #define BB3_SCPI_CHUNK_HEADER_SIZE 12
 #define BB3_SCPI_CHUNK_FIRST (1U << 0)
@@ -90,7 +145,7 @@ All predefined BB3+ field tags.
 #define BB3_SCPI_WIRE_TYPE_RAW          8
 #define BB3_SCPI_WIRE_TYPE_LIST         9
 
-/* same values as scpi_special_number_t in libscpi */
+// the same values as scpi_special_number_t in libscpi
 #define BB3_SCPI_NUMBER_VALUE 0
 #define BB3_SCPI_NUMBER_MIN   1
 #define BB3_SCPI_NUMBER_MAX   2
@@ -102,7 +157,7 @@ All predefined BB3+ field tags.
 #define BB3_SCPI_NUMBER_NINF  8
 #define BB3_SCPI_NUMBER_AUTO  9
 
-/* SCPI command addressing kinds, see ScpiAddressingMetadata */
+// addressing of a SCPI command, see ScpiAddressingMetadata
 #define BB3_SCPI_ADDRESSING_BB3                  0
 #define BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM   1
 #define BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM  2
@@ -110,260 +165,12 @@ All predefined BB3+ field tags.
 #define BB3_SCPI_ADDRESSING_SLOT_SUFFIX          4
 #define BB3_SCPI_ADDRESSING_SELECTED             5
 #define BB3_SCPI_ADDRESSING_MODULE               6
-/* the module implements the command, BB3+ calls it itself (e.g. *RST,
-   INITiate, *STB?) with the module channel in local_channel
-   (BB3_SCPI_NO_CHANNEL for the module), it is not in the BB3+ command tree */
-#define BB3_SCPI_ADDRESSING_INTERNAL             7
+#define BB3_SCPI_ADDRESSING_INTERNAL             7 // called only by BB3+, not in its command tree
 
-/*
-    Tags 6 - 12 were used by the trigger (TRIGGER_STATE, _MODULE_FLAGS,
-    _EXECUTION, _FINISHED, _ERROR), DATETIME and RESET, replaced by the SCPI
-    commands (see "Module SCPI used by BB3+" below).
-*/
+////////////////////////////////////////////////////////////////////////////////
+// Protocol: values of the SCPI commands BB3+ uses
 
-/*
-    SYNC_REQUEST: module sends it (no value) when it changed its outputs on
-    its own (e.g. protection trip, end of the list, trigger output state), BB3+
-    sends sync to it, so the change is applied (e.g. the output enable is
-    latched by the sync pulse). The commands marked "apply on sync"
-    (e.g. OUTPut) are followed by one sync to all the target modules, the
-    requests received while such a command is executed are joined to it.
-*/
-#define BB3_FIELD_TAG_SYNC_REQUEST 13
-
-/*
-    INHIBIT: BB3+ sends it (u8, 1 - inhibited) when the inhibit input changes
-    and after (re)connect. While inhibited, the module outputs are disabled and
-    they are enabled again (if they were enabled) when the inhibit is released.
-
-    ALL_OUTPUTS_OFF: BB3+ sends it (no value) e.g. on the system OTP and power
-    down, the module disables all its outputs.
-*/
-#define BB3_FIELD_TAG_INHIBIT 14
-#define BB3_FIELD_TAG_ALL_OUTPUTS_OFF 15
-
-/*
-    Field sample streams, module fields. A sampled custom field (flag
-    MODULE_FIELD_FLAG_SAMPLED in the module metadata, with its max sample rate)
-    is streamed by the module at the period BB3+ asks for. The YT graphs and
-    the data logging read the same stream.
-
-    FIELD_STREAM (BB3+): sent when the period BB3+ needs changes and after
-    (re)connect:
-        u16 field index   custom field index (tag - BB3_CUSTOM_FIELD_TAG_START)
-        u8  generation    incremented by BB3+ for every FIELD_STREAM of the field
-        u8  flags         BB3_FIELD_STREAM_FLAG_...
-        f32 period        seconds between the samples, 0 stops the stream
-    The module (re)starts the stream: it rounds the period to one it can
-    produce (not shorter than 1 / max sample rate), starts the sequence
-    numbers from 0 and drops the samples not sent yet. With
-    BB3_FIELD_STREAM_FLAG_START_ON_SYNC the first sample starts at the
-    sync pulse that follows the next SYNC field, so the streams of
-    all the modules that got it start at the same moment (data logging).
-
-    FIELD_SAMPLES (module): consecutive samples of one field, as many as fit
-    in the frame (BB3_FIELD_SAMPLES_HEADER_SIZE bytes of header):
-        u16 field index
-        u8  generation    of the FIELD_STREAM the samples belong to, BB3+
-                          ignores the chunks of the other generations
-        u8  format        BB3_SAMPLE_FORMAT_...
-        u8  flags         reserved, 0
-        u8  reserved
-        u16 count         number of samples
-        u32 seq           sequence number of the first sample
-        f32 period        seconds between the samples, as produced
-        [raw formats only: f32 offset, f32 scale, value = offset + scale * raw]
-        count x sample, little endian
-    A sample is the average of the field value over its period (the value at
-    the end of the period for the fields that are not measured). A sequence
-    number jump means the samples in between were lost (the module buffer
-    overflowed). A chunk never spans a change of the raw transform (e.g. the
-    current range), the module starts a new chunk.
-
-    An integer sampled field is a bit field (e.g. the digital input pins, bit
-    0 is the first pin): its samples are BB3_SAMPLE_FORMAT_UINT8, the state
-    at the end of the period, and BB3+ asks for it at its max sample rate.
-
-    FIELD_SYNC (module): where the streams were at the sync pulse that
-    followed a SYNC field, sent once after the pulse (BB3+ uses it to
-    keep the streams of different modules, each on its own clock, aligned):
-        u32 seq           sequence number from the SYNC field
-        u8  count         number of streams
-        u8  reserved[3]
-        count x {
-            u16 field index
-            u8  generation
-            u8  flags     BB3_FIELD_SYNC_FLAG_...
-            u32 seq       sequence number of the sample in progress at the pulse
-            f32 fraction  part of that sample's period before the pulse, 0..1
-        }
-    A stream started at the pulse (BB3_FIELD_STREAM_FLAG_START_ON_SYNC)
-    has seq 0, fraction 0 and BB3_FIELD_SYNC_FLAG_STARTED.
-*/
-#define BB3_FIELD_TAG_FIELD_STREAM  16
-#define BB3_FIELD_TAG_FIELD_SAMPLES 17
-#define BB3_FIELD_TAG_FIELD_SYNC    18
-
-#define BB3_FIELD_STREAM_FLAG_START_ON_SYNC (1U << 0)
-
-#define BB3_FIELD_SAMPLES_HEADER_SIZE 16
-
-#define BB3_FIELD_SYNC_HEADER_SIZE 8
-#define BB3_FIELD_SYNC_ENTRY_SIZE 12
-
-#define BB3_FIELD_SYNC_FLAG_STARTED (1U << 0)
-
-#define BB3_SAMPLE_FORMAT_FLOAT 0 /* f32 */
-#define BB3_SAMPLE_FORMAT_INT16 1 /* i16 raw value, with the transform */
-#define BB3_SAMPLE_FORMAT_INT24 2 /* i24 raw value, with the transform */
-#define BB3_SAMPLE_FORMAT_UINT8 3 /* u8 bit pattern of a bit field */
-
-/*
-    Tags 1000 - 1016 were used by the power channels (POWER_STATE, events,
-    lists, the channel index) and CHANNEL_VALUE, replaced by the SCPI commands.
-*/
-
-/*
-    Module SCPI used by BB3+.
-
-    SCPI is the only standard way to control and query a module: BB3+ itself
-    uses the module SCPI commands, the same ones an external application
-    reaches through BB3+ (BB3+ calls them directly, without its SCPI parser,
-    see module-scpi-client.h). A module that has a feature implements the
-    commands of the feature, BB3+ finds them in the module metadata. The
-    commands with the "internal" addressing (BB3_SCPI_ADDRESSING_INTERNAL) are
-    called only by BB3+, they are not in the BB3+ command tree (BB3+ has its
-    own commands with these names, e.g. *RST, INITiate).
-
-    The module handles everything time critical itself (protections, faults),
-    BB3+ only informs the user (GUI, event log, SCPI status), with a delay.
-
-    Channels (internal). The module channels are not in the metadata, BB3+
-    reads them at boot, right after the assets, with a blocking exchange (its
-    threads are not running yet):
-
-        SYSTem:CHANnel:CATalog?      nr1 for every module channel, in the order
-                                     of the module channel indexes: the type
-                                     of the channel (ModuleChannelType)
-
-    A module without the command has no channels (e.g. a module with only its
-    GUI pages). BB3+ numbers the power channels (CHn, in the order of the
-    slots) and gives the other channels their default labels (AIN1, DOUT, ...)
-    from the types.
-
-    Status and events (internal), BB3+ polls them every 100 ms and at once
-    before it answers its status queries (*STB?, STATus:...:CONDition? and
-    :EVENt?), so they show the module status after the preceding commands:
-
-        *STB?                        nr1, status byte BB3_STB_...: one round
-                                     trip per poll while nothing changed
-        STATus:INSTrument:ISUMmary?  4 x nr1 for every module channel: QUES
-                                     condition, QUES event, OPER condition,
-                                     OPER event (BB3 INSTrument summary bits,
-                                     BB3_QUES_... and BB3_OPER_...); the
-                                     event registers latch the bits that went
-                                     to 1 and are cleared by this query
-        SYSTem:EVENt[:NEXT]?         nr1 type (BB3_EVENT_TYPE_..., NONE if
-                                     the queue is empty), nr1 module channel
-                                     (BB3_SCPI_NO_CHANNEL for the module),
-                                     quoted-string text without the channel
-                                     (e.g. "OCP tripped"), BB3+ adds it
-
-    BB3+ puts the events in its event log and publishes them on MQTT. An error
-    is also shown on the display, with a button that opens the slot settings
-    page of the module; if its channel is tripped (OVP, OCP, OPP) the message
-    closes when the trip is cleared.
-
-    See bb3-status.h (the module side, shared by the modules).
-
-    Trigger (internal). BB3+ runs the trigger subsystem (INITiate, TRIGger,
-    ABORt, the delay and the sources) and drives the modules:
-
-        INITiate[:IMMediate]   the module checks its channels in a non-fixed
-                               trigger mode (lists, ramps, function generator)
-                               and waits for the trigger (state INITIATED),
-                               the error otherwise (e.g. tripped protection,
-                               incompatible transient modes); with all the
-                               channels in the fixed mode it stays IDLE
-        *TRG                   "apply on sync": the execution starts at
-                               the sync pulse that follows the next
-                               SYNC field, so all the modules triggered
-                               together start at the same moment
-        ABORt                  stops the execution, back to IDLE
-        TRIGger:STATe?         nr1, BB3_TRIGGER_STATE_...: BB3+ polls it
-                               every 10 ms while the execution runs, FINISHED
-                               when all the module outputs finished (lists,
-                               ramps; the function generator runs until
-                               ABORt)
-
-    The BB3+ INITiate (immediate trigger, no delay) and *TRG return after the
-    sync pulse, when the module outputs have started.
-
-    While the state is not IDLE the trigger modes can't be changed (as in BB3,
-    SCPI error 308).
-
-    Reset and time (internal): *RST (the module resets its channels to the
-    defaults, as BB3 *RST; BB3+ sends it at its own *RST and boot, its *RST
-    returns after the modules reset), SYSTem:DATE <year>,<month>,<day> and
-    SYSTem:TIME <hour>,<minute>,<second> (BB3+ local time, sent after connect
-    and then every minute, e.g. for the calibration date).
-
-    Lists (power channels). BB3+ keeps the lists (LIST:VOLTage, :CURRent,
-    :DWELl, :COUNt, the list files) and turns them into a flat sequence of
-    steps (step k is the point k % longest list length, a shorter list
-    repeats), checked against the limits before INITiate. The module executes
-    the steps from a small buffer in real time from the trigger start, BB3+
-    keeps refilling it:
-
-        [SOURce#]:LIST:BUFFer:CAPability?   nr1 buffer size in steps, nr3 min
-                                            dwell, nr3 max dwell
-        [SOURce#]:LIST:BUFFer:DEFine <steps>,<max current>,<first U>,
-            <first I>,<last U>,<last I>[,<cyclic length>]
-                                            before the run: steps 0 is
-                                            infinite, the max current selects
-                                            the current range, the first and
-                                            the last step are for
-                                            TRIGger:EXIT:CONDition; with the
-                                            cyclic length (if the steps fit in
-                                            the buffer) BB3+ sends them once
-                                            and the module loops over them
-        [SOURce#]:LIST:BUFFer:DATA <first step>,<block>
-                                            steps from first step, block is
-                                            N x (f32 U, f32 I, f32 dwell),
-                                            little endian; the module takes
-                                            only the steps it needs and has
-                                            room for, so a chunk can be sent
-                                            again
-        [SOURce#]:LIST:BUFFer:STATe?        nr1 step being executed, nr1 next
-                                            step needed, nr1 free steps in the
-                                            buffer, boolean underrun
-
-    Underrun: when the next step is not in the buffer at the end of a dwell,
-    the module aborts the run, applies the exit condition, sets
-    BB3_QUES_LIST_UNDERRUN and pushes an error event. The output is never
-    left undefined.
-
-    Function generator. The waveforms are run by the module from its trigger
-    start, BB3+ runs the function generator page and edits them with the
-    module commands ({VOLTage|CURRent}:MODE, {VOLTage|CURRent}:FUNCtion:...,
-    SOURce:DIGital:MODE and SOURce:DIGital:FUNCtion:... with the pin), the
-    queries accept MIN, MAX and DEF (they depend on the current mode and
-    range). The resources of a channel:
-
-        SYSTem:CHANnel:FUNCtion[:CATalog]? [<channel list>]
-                    pairs of quoted-string: the type ("U", "I", "UI" - voltage
-                    or current by SOURce:FUNCtion, "DIG" - a digital pin) and
-                    the default label
-
-    Measurements. MEASure:TEMPerature? [<channel list>] (nr3 Celsius) where
-    the module measures it, BB3+ polls it for the fan and the GUI. The live
-    values (U, I, AIN, DIN) are the sampled custom fields, streamed, with the
-    measurement in their metadata (BB3_MEASUREMENT_...), so BB3+ (data
-    logging, YT) finds the stream of a channel measurement without the field
-    name.
-*/
-
-/* SYSTem:CHANnel:CATalog? (internal): the type of a module channel */
+// SYSTem:CHANnel:CATalog?
 typedef enum {
     MODULE_CHANNEL_TYPE_POWER = 0,
     MODULE_CHANNEL_TYPE_DIGITAL_INPUT = 1,
@@ -376,122 +183,45 @@ typedef enum {
     MODULE_CHANNEL_TYPE_TEMPERATURE = 8
 } ModuleChannelType;
 
-/* status byte, *STB? (internal) */
-#define BB3_STB_EAV  (1U << 2) /* event queue not empty, SYSTem:EVENt? */
-#define BB3_STB_QUES (1U << 3) /* QUEStionable status of a channel changed */
-#define BB3_STB_OPER (1U << 7) /* OPERation status of a channel changed */
+// *STB?
+#define BB3_STB_EAV  (1U << 2) // event queue not empty, SYSTem:EVENt?
+#define BB3_STB_QUES (1U << 3) // QUEStionable status of a channel changed
+#define BB3_STB_OPER (1U << 7) // OPERation status of a channel changed
 
-/* SYSTem:EVENt? (internal) */
+// SYSTem:EVENt?
 #define BB3_EVENT_TYPE_NONE    0
 #define BB3_EVENT_TYPE_INFO    1
 #define BB3_EVENT_TYPE_WARNING 2
 #define BB3_EVENT_TYPE_ERROR   3
 
-/* QUEStionable INSTrument summary bits of a channel, as in BB3 */
+// STATus:INSTrument:ISUMmary?, QUEStionable bits of a channel, as in BB3
 #define BB3_QUES_VOLT          (1U << 0)
 #define BB3_QUES_CURR          (1U << 1)
 #define BB3_QUES_TEMP          (1U << 4)
-#define BB3_QUES_RPOL          (1U << 7)  /* remote sense reverse polarity */
+#define BB3_QUES_RPOL          (1U << 7)  // remote sense reverse polarity
 #define BB3_QUES_OVP           (1U << 8)
 #define BB3_QUES_OCP           (1U << 9)
 #define BB3_QUES_OPP           (1U << 10)
 #define BB3_QUES_LIST_UNDERRUN (1U << 11)
-#define BB3_QUES_FAULT         (1U << 12) /* channel fault (e.g. power not OK) */
+#define BB3_QUES_FAULT         (1U << 12) // channel fault (e.g. power not OK)
 
-/* OPERation INSTrument summary bits of a channel, as in BB3 */
-#define BB3_OPER_CALI          (1U << 0)  /* calibrating */
-#define BB3_OPER_TRIG          (1U << 5)  /* waiting for trigger */
+// STATus:INSTrument:ISUMmary?, OPERation bits of a channel, as in BB3
+#define BB3_OPER_CALI          (1U << 0)  // calibrating
+#define BB3_OPER_TRIG          (1U << 5)  // waiting for trigger
 #define BB3_OPER_CV            (1U << 8)
 #define BB3_OPER_CC            (1U << 9)
-#define BB3_OPER_OE_OFF        (1U << 10) /* output disabled */
+#define BB3_OPER_OE_OFF        (1U << 10) // output disabled
 #define BB3_OPER_RSENS_ON      (1U << 12)
 #define BB3_OPER_RPROG_ON      (1U << 13)
 
-/* TRIGger:STATe? (internal) */
+// TRIGger:STATe?
 #define BB3_TRIGGER_STATE_IDLE      0
 #define BB3_TRIGGER_STATE_INITIATED 1
 #define BB3_TRIGGER_STATE_EXECUTING 2
 #define BB3_TRIGGER_STATE_FINISHED  3
 
-/* measurement of a sampled custom field (in the metadata) */
-#define BB3_MEASUREMENT_NONE    0
-#define BB3_MEASUREMENT_VOLTAGE 1 /* MEASure:VOLTage */
-#define BB3_MEASUREMENT_CURRENT 2 /* MEASure:CURRent */
-#define BB3_MEASUREMENT_POWER   3 /* MEASure:POWer */
-#define BB3_MEASUREMENT_ANALOG  4 /* voltage or current, by SENSe:FUNCtion */
-#define BB3_MEASUREMENT_DIGITAL 5 /* MEASure:DIGital, bit field */
-
-/*
-    Diagnostic fields, sent by the module.
-    These are module fields, i.e. channel index is not sent.
-*/
-#define BB3_FIELD_TAG_DIAG_ADC_SPS_RATE 10000 /* uint32_t, measured ADC samples per second */
-#define BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 /* uint32_t, measured SPI transfers per second */
-
-/*
-    Custom fields of the module, from BB3_CUSTOM_FIELD_TAG_START: the global
-    variables of the module EEZ Studio project with "module field" set, in their
-    order, described in the module metadata (type, direction, flags, size,
-    name, unit, max sample rate). The value is the type of the field (bool,
-    int8 .. uint64, float, double, little endian), its size is the field
-    length. BB3+ keeps a copy of all the fields and sends the input fields it
-    changes, the module sends the fields it changes, see bb3-fields.h
-    and bb3-link.h (the module runtime).
-*/
-#define BB3_CUSTOM_FIELD_TAG_START   50000
-
-/*
-Power channel specific section.
-*/
-
-/* DAC output value of a power channel output (fixed, ramp or waveform), used
-   by the power modules between the power core and the DAC driver */
-enum {
-	BB3_OUTPUT_VALUE_MODE_FIXED,
-	BB3_OUTPUT_VALUE_MODE_RAMP,
-	BB3_OUTPUT_VALUE_MODE_WAVEFORM,
-};
-
-enum {
-	BB3_WAVEFORM_NONE,
-	BB3_WAVEFORM_DC,
-	BB3_WAVEFORM_SINE,
-	BB3_WAVEFORM_HALF_RECTIFIED,
-	BB3_WAVEFORM_FULL_RECTIFIED,
-	BB3_WAVEFORM_TRIANGLE,
-	BB3_WAVEFORM_SQUARE,
-	BB3_WAVEFORM_PULSE,
-	BB3_WAVEFORM_SAWTOOTH,
-	BB3_WAVEFORM_ARBITRARY
-};
-
-typedef struct {
-    uint32_t mode; /* OUTPUT_VALUE_MODE_... */
-    union {
-        struct {
-            uint32_t value_dac;
-        } fixed;
-
-        struct {
-            float delay;
-            float duration;
-            uint32_t value_dac;
-        } ramp;
-
-        struct {
-            uint32_t waveform; /* WAVEFORM_... */
-            float frequency;
-            float phaseShift;
-            uint32_t amplitude_dac;
-            uint32_t offset_dac;
-            float dutyCycle;
-        } waveform;
-    };
-} BB3_OutputValue;
-
-/*
-In-process communication using dynamic linking mechanisms.
-*/
+////////////////////////////////////////////////////////////////////////////////
+// Module library
 
 typedef struct {
     uint16_t module_type;
@@ -502,8 +232,8 @@ typedef struct {
 
     int (*transmit)(void *module_context, uint8_t* in_data, uint8_t* out_data, int data_length);
 
-    /* sync pulse (rising edge), there is no sync line in the
-       simulator. Optional, NULL if the module doesn't need it. */
+    // sync pulse (rising edge), there is no sync line in the simulator,
+    // NULL if the module doesn't need it
     void (*sync_pulse)(void *module_context);
 } BB3_ModuleLibrary;
 
@@ -518,4 +248,291 @@ typedef struct {
 
 BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library();
 
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: the link with BB3+
+
+// State of one comm link with BB3+ (e.g. SPI and USB CDC), zero initialized,
+// defined at the end of this file
+typedef struct bb3_link bb3_link_t;
+
+// Frame being built, for the put_fields callback
+typedef struct {
+    uint8_t *buffer;
+    uint32_t size;
+    uint32_t pos;
+} bb3_writer_t;
+
+// What the module provides, NULL where it has nothing to do
+typedef struct {
+    // milliseconds since the start (e.g. HAL_GetTick), required
+    uint32_t (*tick_ms)(void);
+
+    // An input field received from BB3+, clamped to its range: index is
+    // MODULE_FIELD_..., value is of the type of the field. The module applies
+    // it and returns true to store it in module_fields (it can change it first)
+    // or false to leave the field as it is. NULL: all the values are stored.
+    bool (*on_field_set)(uint16_t index, bb3_field_value_t *value);
+
+    // Copies the state the module keeps elsewhere into module_fields, called
+    // before the fields are compared with the values sent before.
+    void (*update_fields)(void);
+
+    // Puts the module fields to send in every frame (e.g.
+    // BB3_FIELD_TAG_SYNC_REQUEST), see bb3_put_field.
+    void (*put_fields)(bb3_writer_t *writer, bb3_link_t *link);
+
+    // BB3+ (re)started and requested the assets over the link.
+    void (*on_assets_requested)(bb3_link_t *link);
+
+    void (*on_inhibit)(bool inhibited);
+    void (*on_all_outputs_off)(void);
+
+    // BB3_FIELD_TAG_SYNC received, the sync pulse follows (e.g. *TRG starts
+    // the execution at it).
+    void (*on_sync_field)(uint32_t seq);
+
+    // BB3_FIELD_TAG_FIELD_STREAM received in the frame, called once after all
+    // its fields (e.g. to change the ADC rate for the streams).
+    void (*on_streams_changed)(void);
+
+    // any other field
+    void (*on_other_field)(uint16_t tag, const uint8_t *value, uint32_t length);
+} bb3_link_callbacks_t;
+
+// Call once before the links are used, assets are the module assets (assets.c
+// generated by EEZ Studio).
+void bb3_link_init(const bb3_link_callbacks_t *callbacks, const uint8_t *assets, uint32_t assets_size);
+
+// A frame received over the link.
+void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t frame_size);
+
+// Builds the next frame to send over the link, returns its length (the rest of
+// the buffer is not touched, the caller zero fills it if the frame has a fixed
+// size).
+uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size);
+
+// Puts a field in the frame, false (the field is dropped) if it doesn't fit.
+bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length);
+
+// Puts a channel field (tag, length, channel index, value) in the frame.
+bool bb3_put_channel_field(bb3_writer_t *writer, uint16_t tag, uint8_t channel, const void *value, uint32_t value_length);
+
+// Sends the field to BB3+ in the next frames even if its value did not change.
+void bb3_field_resend(uint16_t index);
+
+// The value of the field as a double / int64.
+double bb3_field_to_double(const bb3_field_def_t *def, const bb3_field_value_t *value);
+int64_t bb3_field_to_int64(const bb3_field_def_t *def, const bb3_field_value_t *value);
+
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: field sample streams, for the module with BB3_FS_MAX_STREAMS
+
+// kinds of the streams, the module measures in windows of window_readings
+// readings
+#define BB3_FS_WINDOWS 0 // float, average of the windows (bb3_fs_push_window)
+#define BB3_FS_RAW 1     // BB3_FS_WINDOWS, shorter periods from the raw readings
+#define BB3_FS_BITS 2    // bit field, at the end of the period (bb3_fs_push_bits)
+
+typedef struct {
+    uint16_t field_index; // custom field index
+    uint8_t kind;         // BB3_FS_...
+    uint8_t channel;      // BB3_FS_RAW: the channel of the raw readings
+} bb3_fs_stream_def_t;
+
+// Raw readings of the module, for the BB3_FS_RAW streams
+typedef struct {
+    // the number of the readings taken so far, the oldest reading still kept
+    uint32_t (*write_seq)(void);
+    uint32_t (*oldest_seq)(void);
+    // false if the reading is invalid (e.g. lost or while the range settles)
+    bool (*get_raw)(uint8_t channel, uint32_t seq, int32_t *raw);
+    // value = offset + scale * raw for the reading seq, the same up to
+    // *end_seq (if *has_end), false if not linear (raw_to_value is used)
+    bool (*get_transform)(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
+    float (*raw_to_value)(uint8_t channel, uint32_t seq, int32_t raw);
+    // format of the samples of one reading: BB3_SAMPLE_FORMAT_INT16 (the top
+    // 16 bits of the signed 24-bit reading) or BB3_SAMPLE_FORMAT_INT24, the
+    // averages of more readings are BB3_SAMPLE_FORMAT_INT24
+    uint8_t one_reading_format;
+} bb3_fs_raw_t;
+
+// All the streams stopped until BB3+ asks for them, raw can be NULL if there
+// are no BB3_FS_RAW streams.
+void bb3_fs_init(const bb3_fs_stream_def_t *defs, uint8_t num_streams, const bb3_fs_raw_t *raw, double readings_per_second, uint32_t window_readings);
+
+// The measured rate of the readings, the streams started from now on report
+// their period by it.
+void bb3_fs_set_readings_per_second(double readings_per_second);
+
+// The shortest period (seconds) BB3+ asked for of the BB3_FS_RAW streams that
+// are armed or running, 0 if none: the module can choose its reading rate by it.
+float bb3_fs_get_min_raw_period(void);
+
+// The readings from the reading seq on are at readings_per_second, with
+// window_readings readings in a window (the windows before seq are pushed
+// before this). The streams keep their periods in seconds and continue: the
+// window and bits samples without a step, the raw samples from seq (the one in
+// progress is dropped, the ones not sent yet are lost).
+void bb3_fs_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq);
+
+// Format of the raw samples of one reading, instead of
+// bb3_fs_raw_t.one_reading_format (e.g. BB3_SAMPLE_FORMAT_INT16 while the
+// readings have only 16 bits).
+void bb3_fs_set_one_reading_format(uint8_t format);
+
+// Sync pulse (rising edge), can be called from an interrupt: seq is the number
+// of the readings taken before the pulse, fraction (0 .. 1) the part of the
+// reading in progress before the pulse, 0 if not known.
+void bb3_fs_on_sync_pulse(uint32_t seq, float fraction);
+
+// The value of the stream (index in defs) in the window of the num_readings
+// readings before the reading end_seq. All the windows are pushed, in order.
+void bb3_fs_push_window(uint8_t stream, float value, uint32_t num_readings, uint32_t end_seq);
+void bb3_fs_push_bits(uint8_t stream, uint8_t bits, uint32_t num_readings, uint32_t end_seq);
+
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: status of the channels, for the module with
+// BB3_STATUS_NUM_CHANNELS
+
+#define BB3_STATUS_EVENT_TEXT_MAX_LENGTH 31
+
+// Sets (on) or clears the condition bits of the channel.
+void bb3_status_set_ques(uint8_t channel, uint16_t bits, bool on);
+void bb3_status_set_oper(uint8_t channel, uint16_t bits, bool on);
+
+uint16_t bb3_status_get_ques(uint8_t channel);
+uint16_t bb3_status_get_oper(uint8_t channel);
+
+// Pushes the event (BB3_EVENT_TYPE_...) of the channel (BB3_SCPI_NO_CHANNEL for
+// the module), the text is without the channel, BB3+ adds it.
+void bb3_status_push_event(uint8_t type, uint8_t channel, const char *text);
+
+// For the SCPI handlers: *STB?
+uint8_t bb3_status_get_stb(void);
+
+// For the SCPI handlers: STATus:INSTrument:ISUMmary?, for every channel, the
+// event registers are cleared.
+void bb3_status_read_channel(uint8_t channel, uint16_t *ques_condition, uint16_t *ques_event, uint16_t *oper_condition, uint16_t *oper_event);
+
+// For the SCPI handlers: SYSTem:EVENt?, false if there is no event.
+bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t text_size);
+
+// *RST: the event queue is cleared, the conditions follow the channel state.
+void bb3_status_reset(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// Power channels
+
+// DAC output value of a power channel output, used by the power modules between
+// the power core and the DAC driver
+enum {
+    BB3_OUTPUT_VALUE_MODE_FIXED,
+    BB3_OUTPUT_VALUE_MODE_RAMP,
+    BB3_OUTPUT_VALUE_MODE_WAVEFORM,
+};
+
+enum {
+    BB3_WAVEFORM_NONE,
+    BB3_WAVEFORM_DC,
+    BB3_WAVEFORM_SINE,
+    BB3_WAVEFORM_HALF_RECTIFIED,
+    BB3_WAVEFORM_FULL_RECTIFIED,
+    BB3_WAVEFORM_TRIANGLE,
+    BB3_WAVEFORM_SQUARE,
+    BB3_WAVEFORM_PULSE,
+    BB3_WAVEFORM_SAWTOOTH,
+    BB3_WAVEFORM_ARBITRARY
+};
+
+typedef struct {
+    uint32_t mode; // BB3_OUTPUT_VALUE_MODE_...
+    union {
+        struct {
+            uint32_t value_dac;
+        } fixed;
+
+        struct {
+            float delay;
+            float duration;
+            uint32_t value_dac;
+        } ramp;
+
+        struct {
+            uint32_t waveform; // BB3_WAVEFORM_...
+            float frequency;
+            float phaseShift;
+            uint32_t amplitude_dac;
+            uint32_t offset_dac;
+            float dutyCycle;
+        } waveform;
+    };
+} BB3_OutputValue;
+
 #endif // BB3_MODULE_H
+
+////////////////////////////////////////////////////////////////////////////////
+// bb3_link_t: sized by the module, so it is defined when this file is included
+// after module_fields.h, with BB3_FS_MAX_STREAMS already defined.
+
+#if defined(MODULE_NUM_FIELDS) && !defined(BB3_LINK_DEFINED)
+#define BB3_LINK_DEFINED
+
+// the number of the sampled fields of the module
+#ifndef BB3_FS_MAX_STREAMS
+#define BB3_FS_MAX_STREAMS 0
+#endif
+
+#if BB3_FS_MAX_STREAMS > 0
+
+// Position of a stream at a sync pulse (BB3_FIELD_TAG_FIELD_SYNC)
+typedef struct {
+    uint16_t field_index;
+    uint8_t generation;
+    uint8_t flags; // BB3_FIELD_SYNC_FLAG_...
+    uint32_t seq;
+    float fraction;
+} bb3_fs_sync_entry_t;
+
+// Field sample streams sent over a link
+typedef struct {
+    // sequence number of the next sample to send, of this generation
+    uint32_t read_seq[BB3_FS_MAX_STREAMS];
+    uint8_t generation[BB3_FS_MAX_STREAMS];
+
+    // FIELD_SYNC to send: the positions at the sync pulse that followed the
+    // SYNC field with sync_seq received over this link
+    bool sync_pending;
+    uint32_t sync_seq;
+    uint8_t sync_count;
+    bb3_fs_sync_entry_t sync[BB3_FS_MAX_STREAMS];
+} bb3_fs_link_t;
+
+#endif
+
+struct bb3_link {
+    // the assets are being sent, assets_pos bytes are already in the frames
+    bool assets_sending;
+    uint32_t assets_pos;
+
+    // frames sent per second over the link, measured by the module, sent as
+    // BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE
+    uint32_t transfer_rate;
+
+    // SYNC received, SYNC_ACK with sync_seq is sent in the next frame
+    bool sync_ack_pending;
+    uint32_t sync_seq;
+
+    // versions of the custom fields sent over the link and the next field sent
+    // round robin
+    uint8_t field_versions[MODULE_NUM_FIELDS > 0 ? MODULE_NUM_FIELDS : 1];
+    uint16_t field_round_robin;
+
+#if BB3_FS_MAX_STREAMS > 0
+    bb3_fs_link_t streams;
+#endif
+
+    // for the module
+    void *user;
+};
+
+#endif // BB3_LINK_DEFINED
