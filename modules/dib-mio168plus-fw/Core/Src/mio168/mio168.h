@@ -560,30 +560,12 @@ bool pwm_get_state(uint8_t channel);
 #define FUNCGEN_RESOURCE_AOUT1 FUNCGEN_NUM_DOUT
 #define FUNCGEN_NUM_RESOURCES (FUNCGEN_NUM_DOUT + AOUT_NUM_CHANNELS)
 
-// trigger modes, same values as the TriggerMode enum in the SCPI section of
-// the project
-#define FUNCGEN_TRIGGER_MODE_FIXED 0
-#define FUNCGEN_TRIGGER_MODE_LIST 1
-#define FUNCGEN_TRIGGER_MODE_STEP 2
-#define FUNCGEN_TRIGGER_MODE_FUNCGEN 3
-
-// waveforms, same values as the Waveform enum in the SCPI section of the
-// project. Digital outputs: DC, SQUARE and PULSE only.
-#define FUNCGEN_WAVEFORM_DC 0
-#define FUNCGEN_WAVEFORM_SINE 1
-#define FUNCGEN_WAVEFORM_HALF_RECTIFIED 2
-#define FUNCGEN_WAVEFORM_FULL_RECTIFIED 3
-#define FUNCGEN_WAVEFORM_TRIANGLE 4
-#define FUNCGEN_WAVEFORM_SQUARE 5
-#define FUNCGEN_WAVEFORM_PULSE 6
-#define FUNCGEN_WAVEFORM_SAWTOOTH 7
-
 // Waveform parameters, as in BB3. Amplitude is peak to peak (the waveform is
 // offset - amplitude / 2 .. offset + amplitude / 2), except: DC - the value
 // is the amplitude, half and full rectified - offset .. offset + amplitude.
 // Digital outputs: high if the value is above 0.5.
 typedef struct {
-    uint8_t waveform;
+    uint8_t waveform;  // BB3_WAVEFORM_..., digital outputs: DC, SQUARE and PULSE only
     float frequency;   // Hz
     float phase_shift; // degrees, 0 .. 360
     float amplitude;

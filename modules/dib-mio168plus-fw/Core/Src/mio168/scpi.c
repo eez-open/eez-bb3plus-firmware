@@ -770,7 +770,7 @@ static int get_funcgen_param(module_scpi_req_t *req, uint8_t resource, funcgen_p
 
 static int set_funcgen_mode(module_scpi_req_t *req, uint8_t resource, int32_t mode) {
     // as in BB3, only the function generator for the MIO168 outputs
-    if (mode != FUNCGEN_TRIGGER_MODE_FIXED && mode != FUNCGEN_TRIGGER_MODE_FUNCGEN) {
+    if (mode != BB3_TRIGGER_MODE_FIXED && mode != BB3_TRIGGER_MODE_FUNCGEN) {
         return error(req, MODULE_SCPI_ERROR_PARAMETER_NOT_ALLOWED);
     }
     return funcgen_result(req, funcgen_set_trigger_mode(resource, (uint8_t)mode));

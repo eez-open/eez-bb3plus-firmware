@@ -26,9 +26,6 @@ _Static_assert(MODULE_FIELD_DOUT2_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MOD
 _Static_assert(MODULE_FIELD_AOUT1_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MODE + FUNCGEN_RESOURCE_AOUT1 * FUNC_FIELDS, "AOUT function generator fields");
 _Static_assert(MODULE_FIELD_AOUT4_FUNC_DUTY == LAST_FUNC_FIELD, "function generator fields");
 
-// BB3 function_generator::Waveform is FUNCGEN_WAVEFORM_... + 1
-#define BB3_WAVEFORM_OFFSET 1
-
 // AIN fields, 4 per channel
 #define AIN_FIELDS 4
 _Static_assert(MODULE_FIELD_AIN2 == MODULE_FIELD_AIN1 + AIN_FIELDS && MODULE_FIELD_AIN4_NPLC == MODULE_FIELD_AIN1 + 4 * AIN_FIELDS - 1, "AIN fields");
@@ -137,17 +134,16 @@ static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
 
     switch ((index - FIRST_FUNC_FIELD) % FUNC_FIELDS) {
     case 0:
-        if ((i == FUNCGEN_TRIGGER_MODE_FIXED || i == FUNCGEN_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
+        if ((i == BB3_TRIGGER_MODE_FIXED || i == BB3_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
             funcgen_set_trigger_mode(resource, (uint8_t)i);
         }
         value->i32 = funcgen_get_trigger_mode(resource);
         break;
     case 1:
-        i -= BB3_WAVEFORM_OFFSET;
-        if (i >= FUNCGEN_WAVEFORM_DC && i <= FUNCGEN_WAVEFORM_SAWTOOTH && i != params->waveform) {
+        if (i >= BB3_WAVEFORM_DC && i <= BB3_WAVEFORM_SAWTOOTH && i != params->waveform) {
             funcgen_set_waveform(resource, (uint8_t)i);
         }
-        value->i32 = params->waveform + BB3_WAVEFORM_OFFSET;
+        value->i32 = params->waveform;
         break;
     case 2:
         if (value->f != params->frequency) {
@@ -419,7 +415,7 @@ static void update_func_fields(uint8_t resource) {
     float f;
     i = funcgen_get_trigger_mode(resource);
     memcpy(base + 0 * sizeof(int32_t), &i, sizeof(i));
-    i = params->waveform + BB3_WAVEFORM_OFFSET;
+    i = params->waveform;
     memcpy(base + 1 * sizeof(int32_t), &i, sizeof(i));
     f = params->frequency;
     memcpy(base + 2 * sizeof(float), &f, sizeof(f));

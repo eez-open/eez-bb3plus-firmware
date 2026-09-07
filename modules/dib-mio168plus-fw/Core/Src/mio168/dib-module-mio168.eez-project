@@ -37610,42 +37610,42 @@
           {
             "objID": "0aebceac-0306-4149-ba83-21c84a251bb0",
             "name": "DC",
-            "value": "0"
+            "value": "1"
           },
           {
             "objID": "44ab341e-47ff-4879-b201-c1e99ec3bbca",
             "name": "SINe",
-            "value": "1"
+            "value": "2"
           },
           {
             "objID": "9ba0ea71-9f88-40e9-b164-ce75d173eb48",
             "name": "HALFrectified",
-            "value": "2"
+            "value": "3"
           },
           {
             "objID": "6c74cd5f-576d-415c-99b4-2897085c2447",
             "name": "FULLrectified",
-            "value": "3"
+            "value": "4"
           },
           {
             "objID": "66c19f6a-f954-4434-93b1-50af1ec21209",
             "name": "TRIangle",
-            "value": "4"
+            "value": "5"
           },
           {
             "objID": "d3a348ac-93ce-4baf-ac5f-1d36bbbe80a1",
             "name": "SQUare",
-            "value": "5"
+            "value": "6"
           },
           {
             "objID": "63ed6474-83d3-4781-8405-30b0739f07d4",
             "name": "PULSe",
-            "value": "6"
+            "value": "7"
           },
           {
             "objID": "755f0857-2a8c-42fe-9220-ce779c8e493b",
             "name": "SAWTooth",
-            "value": "7"
+            "value": "8"
           }
         ]
       },
@@ -37656,17 +37656,17 @@
           {
             "objID": "1b5f7e5c-84ba-4609-a54c-5ddb4b4f9ad5",
             "name": "DC",
-            "value": "0"
+            "value": "1"
           },
           {
             "objID": "c2a045dd-fdc3-4883-bd88-e5d28c9c91e0",
             "name": "SQUare",
-            "value": "5"
+            "value": "6"
           },
           {
             "objID": "7c874d0b-5aab-4089-807e-a33de83a9ed5",
             "name": "PULSe",
-            "value": "6"
+            "value": "7"
           }
         ]
       },
