@@ -5,11 +5,11 @@ write a module, start with [module_firmware.md](module_firmware.md).
 
 It has two parts:
 
-- [SCPI used by BB3+](#scpi-used-by-bb3) lists the commands your module implements.
-  Every module developer needs this part.
+- [SCPI used by BB3+](#scpi-used-by-bb3) lists the commands a module implements.
+  It applies to every module.
 - [Wire format](#wire-format) describes the links, frames and fields. The runtime
-  `bb3-module.c` handles all of this for you. Read it if you are debugging the
-  communication, or writing your own runtime.
+  `bb3-module.c` implements all of it. This part is needed only to debug the
+  communication or to write another runtime.
 
 The constants are in `bb3-module.h`.
 
@@ -20,8 +20,8 @@ same module SCPI commands that an external application reaches through BB3+. BB3
 calls them directly, without its SCPI parser (see `module-scpi-client.h`).
 
 BB3+ finds these commands by name in your module metadata. A module implements
-only the commands of the features it has. If a command is missing, BB3+ goes
-without that feature.
+only the commands of the features it has. If a command is missing, BB3+ doesn't
+use that feature.
 
 The module handles everything time critical on its own, such as protections and
 faults. BB3+ only informs the user, through the GUI, the event log and the SCPI
@@ -269,7 +269,7 @@ Data logging asks for the Y range of a value with these commands:
 
 ## Wire format
 
-The rest of this document describes what the runtime does for you. All the values
+The rest of this document describes what the runtime implements. All the values
 are little endian.
 
 ## Links
@@ -554,7 +554,7 @@ A calibration password parameter is checked by BB3+ and sent as `NONE`.
 A sampled custom field has a flag and a max sample rate in the module metadata. The
 module streams it at the period BB3+ asks for. The YT graphs and data logging read
 the same stream. BB3+ requests every sampled field after it connects, so the streams
-run all the time.
+run continuously.
 
 ```
 BB3+                                    module

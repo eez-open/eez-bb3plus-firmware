@@ -1,19 +1,19 @@
 # Writing a module firmware
 
-This guide shows how to write the firmware of a new BB3+ module. You should know
-C and have some experience with microcontroller firmware. You don't need to know
-anything about BB3+ yet.
+This guide describes how to write the firmware of a new BB3+ module. It assumes
+knowledge of C and of microcontroller firmware. No knowledge of BB3+ is required.
 
-You will write less code than you might expect. EEZ Studio generates code from
-your project, and a shared runtime handles all the communication with BB3+. Your
-firmware contains only what is specific to your hardware.
+EEZ Studio generates code from the module project, and a shared runtime handles all
+the communication with BB3+. The module firmware contains only the code that is
+specific to the hardware.
 
-How to read this guide:
+The guide is organized as follows:
 
-1. Read [How a module works](#how-a-module-works).
-2. Run the example in [Try the example](#try-the-example).
-3. Follow the steps in [Create your own module](#create-your-own-module).
-4. Use the remaining sections as a reference, when your module needs the feature.
+1. [How a module works](#how-a-module-works) explains the concepts.
+2. [Try the example](#try-the-example) runs a minimal module in the simulator.
+3. [Create your own module](#create-your-own-module) lists the steps for a new
+   module.
+4. The remaining sections are a reference for the individual features.
 
 [module_protocol.md](module_protocol.md) lists the exact SCPI commands BB3+ uses
 and describes the data on the wire.
@@ -21,8 +21,8 @@ and describes the data on the wire.
 ## How a module works
 
 A module is a board with its own microcontroller that plugs into a slot of BB3+.
-BB3+ has no built-in knowledge of any module. The module brings with it
-everything BB3+ needs to know: its GUI pages, its settings and its SCPI commands.
+BB3+ has no built-in knowledge of any module. The module provides everything BB3+
+needs: its GUI pages, its settings and its SCPI commands.
 
 ```
        BB3+                                  Your module
@@ -43,7 +43,7 @@ When BB3+ starts, it does this for every module:
    constant array.
 2. It asks which channels the module has (`SYSTem:CHANnel:CATalog?`).
 3. It adds your SCPI commands to its own command tree and starts your GUI.
-4. From then on it exchanges data with the module all the time.
+4. From then on it exchanges data with the module continuously.
 
 ### Three ways to exchange data
 
@@ -55,7 +55,7 @@ When BB3+ starts, it does this for every module:
 | What you write | Code that applies a received value | One C function per command | Code that feeds in the measured values |
 
 A setting often exists both as a field, for the GUI, and as a SCPI command, for
-external applications. Make both call the same function, so they behave the same.
+external applications. When both call the same function, they behave the same.
 
 ### Who makes what
 
@@ -70,17 +70,17 @@ external applications. Make both call the same function, so they behave the same
 | SCPI command handlers | You | `scpi.c` in `module-demo-psu` |
 | Hardware drivers and module logic | You | Your source files |
 
-These projects are good places to look at working code:
+These projects contain working code:
 
 | Project | What it shows |
 |---|---|
-| `examples/module-custom1` | The smallest possible module, for the simulator only |
-| [`examples/module-demo-psu`](../examples/module-demo-psu/README.md) | A simulated power supply that uses almost every feature of the interface. Look here first when you need working code. |
+| `examples/module-custom1` | A minimal module, for the simulator only |
+| [`examples/module-demo-psu`](../examples/module-demo-psu/README.md) | A simulated power supply that uses almost every feature of the interface |
 | [dib-dcp405plus-fw](https://github.com/eez-open/dib-dcp405plus-fw), in `Core/Src/dcp405` | A power module with one power channel |
 | [dib-mio168plus-fw](https://github.com/eez-open/dib-mio168plus-fw), in `Core/Src/mio168` | An I/O module with digital and analog inputs and outputs |
 
-Check out the reference modules next to `eez-bb3plus-cm5-firmware`. Their simulator
-builds expect that layout.
+The simulator builds of the reference modules expect them to be cloned next to
+`eez-bb3plus-cm5-firmware`.
 
 ### Words used in this guide
 
@@ -97,13 +97,13 @@ builds expect that layout.
 
 ## Try the example
 
-`examples/module-custom1` is the smallest possible module. It has no hardware:
-it is a shared library that the BB3+ simulator loads. It has two fields:
+`examples/module-custom1` is a minimal module. It has no hardware: it is a shared
+library that the BB3+ simulator loads. It has two fields:
 
 - `var1` is an input field. BB3+ sets it from an input widget on the module page.
 - `var2` is an output field. The module sets it to `var1 / 2`.
 
-You need these on Windows:
+Requirements on Windows:
 
 - CMake and Visual Studio 2026.
 - [EEZ Studio](https://github.com/eez-open/studio), to open and build the project.
@@ -129,7 +129,7 @@ The second build copies `module-custom1.dll` next to `bb3-plus.exe`, in
 `src/simulator/build/win64/Debug`. The simulator loads every `module-*.dll` file
 from that folder.
 
-To see it working:
+To run it:
 
 1. Start `bb3-plus.exe`.
 2. Below the simulated display are the buttons **#1** to **#5**, one per slot. Click
@@ -149,7 +149,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 }
 ```
 
-Here is what happens when you change `var1` on the page:
+When `var1` is changed on the page:
 
 1. BB3+ sends the new value to the module.
 2. The runtime checks the value against the declared range of `var1` and calls
@@ -159,31 +159,29 @@ Here is what happens when you change `var1` on the page:
 5. Before the next frame, the runtime sees that `var2` changed and sends it.
 6. The page shows the new `var2`.
 
-Every module works this way. A real module does more in step 3, and it writes
-measured values to `module_fields` all the time.
+All modules use this mechanism. A module with hardware also applies the value to
+the hardware in step 3, and writes its measured values to `module_fields`
+continuously.
 
 The rest of `module.c` connects the module to the simulator, see
 [Running in the simulator](#running-in-the-simulator).
 
 ### The complete example
 
-When you want to see more, look at
-[`examples/module-demo-psu`](../examples/module-demo-psu/README.md). It is a simulated
+[`examples/module-demo-psu`](../examples/module-demo-psu/README.md) is a simulated
 power supply with one power channel and a digital input, in about 1,700 lines of C.
-It uses almost everything this guide describes, and you can run all of it in the
-simulator.
-Its README has a list of things to try, and a table that says where each feature is
-in the code.
+It uses almost every feature this guide describes, and all of it runs in the
+simulator. Its README lists things to try and where each feature is in the code.
 
 ## Create your own module
 
-These steps take you from an empty project to a running module. Stay in the
-simulator as long as you can, because it is much faster than flashing a board.
+These steps lead from an empty project to a running module. A change tested in the
+simulator needs no flashing, so do as much of the work there as possible.
 
 ### Step 1: Create the project
 
 Copy `examples/module-custom1` to a new folder and rename it. The copy has paths
-that depend on its location, so fix these:
+that depend on its location, so update these:
 
 - In Studio, in the general settings of the project: **Master project**. It has
   to point to `src/bb3-plus-firmware.eez-project` in `eez-bb3plus-cm5-firmware`.
@@ -194,10 +192,10 @@ that depend on its location, so fix these:
   `MODULE_TYPE`, because the simulator treats two libraries with the same type as
   copies of one module.
 
-If your module has channels, copy `examples/module-demo-psu` instead. It already has
-the SCPI section, the commands BB3+ expects and all the build files. Fix the same
+For a module with channels, copy `examples/module-demo-psu` instead. It already has
+the SCPI section, the commands BB3+ expects and all the build files. Update the same
 things, but `MODULE_TYPE` and `.name` are in `src/hardware_sim.c`. Then remove the
-features you don't need.
+features the module doesn't need.
 
 Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 
@@ -226,8 +224,8 @@ The other properties are described in [Custom fields](#custom-fields).
 ### Step 3: Design the pages
 
 Create your pages in Studio. A page reads and writes a field like any other
-global variable. Name your pages as listed in [GUI pages](#gui-pages). The example
-doesn't follow these names, so rename the pages you copied.
+global variable. BB3+ finds the pages by the names listed in
+[GUI pages](#gui-pages). The copied example already uses these names.
 
 ### Step 4: Build in Studio
 
@@ -255,7 +253,7 @@ the size of the link state `bb3_link_t` depends on these definitions.
 
 #include "module_fields.h"
 #include "module_scpi.h"          // only if the module has SCPI commands
-#include <bb3-module.h>           // yes, again after module_fields.h
+#include <bb3-module.h>           // again, after module_fields.h: defines bb3_link_t
 ```
 
 Then compile the runtime by including `bb3-module.c` at the end of one source
@@ -278,8 +276,8 @@ If your module has no SCPI commands, put `#define BB3_LINK_WITHOUT_SCPI` before
 
 ### Step 6: Connect the fields to your code
 
-This is the main part of `protocol.c`. You give the runtime a set of callbacks.
-Leave out the ones you don't need.
+This is the main part of `protocol.c`. The runtime calls your code through a set of
+callbacks. The ones the module doesn't need can be left out.
 
 ```c
 // A value arrived from BB3+.
@@ -337,8 +335,8 @@ exception is `bb3_fs_on_sync_pulse`, which you can call from an interrupt.
 
 ### Step 8: Connect the link
 
-The runtime doesn't touch your hardware. You give it each received frame and you
-ask it for each frame to send. Each link has its own `bb3_link_t`, which must
+The runtime doesn't access the hardware. Your link code passes it each received
+frame and asks it for each frame to send. Each link has its own `bb3_link_t`, which must
 start zero initialized.
 
 ```c
@@ -350,9 +348,8 @@ memset(tx_frame, 0, FRAME_SIZE); // the unused part of the frame has to be zero
 bb3_build_frame(&spi_link, tx_frame, FRAME_SIZE);
 ```
 
-SPI is the default link, so it is the one your module needs. Don't write the link
-code from scratch. Start from `spi.c` of a reference module and change the
-peripherals and pins. [Links](module_protocol.md#links) describes what the hardware
+SPI is the default link, so a module needs the SPI link. `spi.c` of a reference
+module is a starting point: change the peripherals and pins. [Links](module_protocol.md#links) describes what the hardware
 has to do.
 
 ### Step 9: Run it
@@ -393,7 +390,7 @@ extern module_fields_t module_fields;                      // the values
 | Persistent | BB3+ saves the field in profiles, and sends it to the module when the profile is recalled. |
 | BB3 module field unit | The unit of a `float` or `double` field, such as V, A or W. The GUI uses it. |
 | BB3 module field min, max | The allowed range of a field BB3+ can set. The runtime clamps received values to this range and rejects NaN. |
-| BB3 module field update period (ms) | Use this for a value that changes all the time, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
+| BB3 module field update period (ms) | For a value that changes continuously, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
 | BB3 module field max sample rate (S/s) | Setting this makes the field a sampled field, see [Sample streams](#sample-streams). |
 | BB3 module field measurement, measurement channel | What a sampled field measures, and on which module channel. See [Sample streams](#sample-streams). |
 
@@ -419,7 +416,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         }
         // this limit depends on the module state, so Studio can't declare it
         ch_set_voltage(clamp(value->f, ch_params.U_MIN, ch.u_limit));
-        value->f = ch.u_set;    // store the value the channel really took
+        value->f = ch.u_set;    // store the value the channel actually took
         return true;
 
     case MODULE_FIELD_CH_CLEAR_PROTECTION:
@@ -444,8 +441,9 @@ enough.
 
 ### Sending a field to BB3+
 
-Write the new value to `module_fields`. That's all. Before each frame, the runtime
-compares the fields with the values it sent before and sends the changed ones.
+To send a field, write the new value to `module_fields`. Before each frame, the
+runtime compares the fields with the values it sent before and sends the changed
+ones.
 
 Write the value in one of two places:
 
@@ -453,9 +451,9 @@ Write the value in one of two places:
 - In your `update_fields` callback, if you keep the state in your own variables.
   Use plain assignments here, because the runtime calls it often.
 
-The runtime also sends two unchanged fields in each frame, in turn. So BB3+ ends
-up with correct values even if it missed something. After BB3+ restarts and asks
-for the assets, the runtime sends all the fields again.
+The runtime also sends two unchanged fields in each frame, in turn. This corrects
+any value BB3+ missed. After BB3+ restarts and asks for the assets, the runtime
+sends all the fields again.
 
 To force a field to be sent although its value didn't change, call
 `bb3_field_resend(index)`.
@@ -507,8 +505,8 @@ BB3+ finds your pages by name:
 If `slot_view_vert`, `slot_view_horz` or `slot_settings` is missing, BB3+ uses the
 pages with ids 1, 2 and 3 instead.
 
-You don't have to draw the slot views as separate pages. Make one page called
-`slot_view_` and add three layouts to it: `vert` (266 × 404), `horz` (714 × 140) and
+The slot views don't have to be separate pages. One page called `slot_view_` can
+have three layouts: `vert` (266 × 404), `horz` (714 × 140) and
 `max` (800 × 480). Studio builds one page per layout and names it the page name
 followed by the layout name, so you get `slot_view_vert`, `slot_view_horz` and
 `slot_view_max`. The widgets are shared, and each layout can change their position
@@ -523,14 +521,14 @@ the slot settings.
 
 ## SCPI commands
 
-Your module needs SCPI commands for two reasons:
+A module uses SCPI commands for two purposes:
 
 - External applications control your module with them.
 - BB3+ itself uses SCPI for things like status, the trigger and the reset. See
   [Commands BB3+ expects](#commands-bb3-expects).
 
-BB3+ doesn't need to know what a command does. To add a new command to the
-instrument, you only define it in your project and implement it in your module.
+BB3+ doesn't need to know what a command does. A new command is defined in the
+project and implemented in the module, and nothing changes in BB3+.
 
 ### Add a command
 
@@ -548,14 +546,14 @@ Then add the command in the SCPI section. Set its name, parameters and response.
 To accept `MIN`, `MAX` or `DEF`, list them in the **Special values** property of
 the parameter.
 
-After you build, `module_scpi.h` has a prototype for each command. Copy the
+After the build, `module_scpi.h` has a prototype for each command. Copy the
 prototype to your `scpi.c` and write the function. Its parameters depend on the
-parameters and the addressing of the command. If you miss one, the linker tells
-you which.
+parameters and the addressing of the command. A command without a handler causes a
+linker error that names the missing function.
 
 ### Write a handler
 
-This is a command and its query from the MIO168+, slightly simplified:
+A command and its query from the MIO168+, simplified:
 
 ```c
 // SOURce:BIAS[:STATe] <state>
@@ -581,7 +579,7 @@ The rules for handlers:
   `module_scpi_error_push` first and returns `MODULE_SCPI_ERR`.
 - A query writes its response with `module_scpi_result_int32`, `_number`, `_bool`,
   `_choice`, `_text`, `_raw` or `_block`, one call per response item, in order.
-- Numbers arrive in base units (V, A, s). A number parameter also tells you if the
+- Numbers arrive in base units (V, A, s). A number parameter also shows whether the
   user wrote `MIN`, `MAX` or `DEF`: check `value.special` against
   `BB3_SCPI_NUMBER_VALUE`, `BB3_SCPI_NUMBER_MIN` and the others.
 - `module_scpi_poll` runs the handler in your main loop, and no frames are
@@ -650,14 +648,14 @@ trigger and the function generator.
 BB3+ has no channel commands of its own for these features. A command like
 `MEASure?` or `OUTPut[:STATe]` exists for a channel only if its module defines it.
 
-`module-demo-psu` implements all of these commands, so you can copy their definitions
-from its project and their handlers from its `scpi.c`.
+`module-demo-psu` implements all of these commands. Their definitions are in its
+project, and their handlers in its `scpi.c`.
 
 ## Status and events
 
-BB3+ doesn't watch your module closely. Your module handles everything time
-critical on its own, such as protections. It only tells BB3+ what happened, and
-BB3+ tells the user. The runtime keeps two things for this:
+The module handles everything time critical on its own, such as protections. It
+reports what happened, and BB3+ informs the user. The runtime keeps two things for
+this:
 
 - **Status registers**, per channel. *Condition* registers hold the current state,
   e.g. "output is in constant voltage mode". *Event* registers remember that a
@@ -681,8 +679,8 @@ bb3_status_push_event(BB3_EVENT_TYPE_ERROR, channel, "OCP tripped");
 Use `BB3_SCPI_NO_CHANNEL` as the channel of an event that is about the whole
 module. The available bits are `BB3_QUES_...` and `BB3_OPER_...` in `bb3-module.h`.
 
-BB3+ reads all this with three SCPI commands. Their handlers are always the same,
-so copy them:
+BB3+ reads this with three SCPI commands. Their handlers are the same in every
+module:
 
 ```c
 int scpi_cmd_coreStbQ(module_scpi_req_t *req, uint8_t channel) {
@@ -722,11 +720,11 @@ queue. The condition bits follow the channel state, so your code sets them again
 
 ## Sample streams
 
-Skip this section if your module has no measurements for YT graphs or data logging.
+This section applies to modules with measurements for YT graphs or data logging.
 
 A sample stream is a sequence of values of one field, taken at a fixed period.
-BB3+ asks for all your sampled fields after it connects and tells the module the
-period. So the streams run all the time, not only while a graph is visible. The
+BB3+ asks for all the sampled fields after it connects and tells the module the
+period. So the streams run continuously, not only while a graph is visible. The
 YT graphs and data logging read the same streams. The runtime does the buffering
 and the sending. Your code only feeds in the values.
 
@@ -773,8 +771,8 @@ Choose a kind of stream for each field:
 | `BB3_FS_BITS` | Digital input pins | One window | The pin state at the end of the period |
 | `BB3_FS_RAW` | Analog values faster than one window | One reading | Like `BB3_FS_WINDOWS` for long periods, from raw readings for short ones |
 
-Start with `BB3_FS_WINDOWS`. Use `BB3_FS_RAW` only if you need more samples per
-second than you have windows.
+`BB3_FS_WINDOWS` covers most fields. `BB3_FS_RAW` is needed only for more samples
+per second than there are windows.
 
 ### Feed the streams
 
@@ -819,7 +817,7 @@ parameter is the number of the reading that follows the window.
 
 A sampled field is still a normal field, and the push functions don't write to
 `module_fields`. So write the value there too, or a page that shows the field keeps
-showing its default. If the value changes all the time, also give the field an
+showing its default. If the value changes continuously, also give the field an
 update period.
 
 If you can measure your real reading rate, pass it to
@@ -839,12 +837,12 @@ void sync_line_interrupt(void) {
 }
 ```
 
-If you don't, the streams that wait for the pulse never start, so data logging gets
-no samples.
+Without this call, the streams that wait for the pulse never start, and data
+logging gets no samples.
 
 ### Faster streams
 
-Skip this until you need it. To stream faster than one window, make the stream
+To stream faster than one window, make the stream
 `BB3_FS_RAW` and keep the recent readings in a buffer. Describe the buffer to the
 runtime with a `bb3_fs_raw_t` and pass it to `bb3_fs_init`:
 
@@ -879,8 +877,8 @@ jump in the sequence numbers.
 
 ## Running in the simulator
 
-The simulator lets you run your module on your PC, without hardware. It loads your
-module as a shared library. The library exports one function, which returns a
+The simulator runs a module on a PC, without hardware. It loads the module as a
+shared library. The library exports one function, which returns a
 description of the module:
 
 ```c
@@ -898,7 +896,7 @@ BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
 }
 ```
 
-Some rules:
+Requirements:
 
 - The file name has to start with `module-`, and the file has to be next to the
   simulator executable. The `CMakeLists.txt` of the example copies it there.
@@ -910,8 +908,8 @@ Some rules:
 - One library is one module instance, because its state is in global variables. If
   you put the same module in two slots, the simulator loads a copy of the library.
 
-For a real module, reuse your firmware. In the `simulator` folder of a reference
-module, `CMakeLists.txt` compiles the firmware sources that don't depend on the
+A module with hardware runs its own firmware in the simulator. In the `simulator`
+folder of a reference module, `CMakeLists.txt` compiles the firmware sources that don't depend on the
 STM32 HAL, and `src/module.c` replaces the hardware with simulated values. The
 protocol, the SCPI commands and the module logic are the same code that runs on
 the board. `module-demo-psu` is split the same way: `hardware.h` is the boundary, and
@@ -919,8 +917,8 @@ the board. `module-demo-psu` is split the same way: `hardware.h` is the boundary
 
 ## Runtime options
 
-Define these before the runtime sees them. The table says where. The defaults are
-fine for a simple module.
+Each option has to be defined before the file given in the table. A simple module
+can use the defaults.
 
 | Option | Default | Define it | Meaning |
 |---|---|---|---|
@@ -932,8 +930,8 @@ fine for a simple module.
 | `BB3_STATUS_EVENT_QUEUE_SIZE` | 8 | Before `bb3-module.c` | Events kept until BB3+ reads them. More events are dropped. |
 | `BB3_LINK_WITHOUT_SCPI` | Not defined | Before `bb3-module.c` | Define it if the module has no SCPI commands and no `module_scpi.h`. |
 
-The easiest way is to define all of them in your main header, before
-`module_fields.h`, as in [Step 5](#step-5-add-the-runtime-to-your-firmware).
+All the options can be defined in the main header, before `module_fields.h`, as in
+[Step 5](#step-5-add-the-runtime-to-your-firmware).
 
 ## Project build files
 
@@ -966,7 +964,7 @@ To build without the Studio window, for example on a build server, run
 | Compile error `include module_scpi.h ... or define BB3_LINK_WITHOUT_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_LINK_WITHOUT_SCPI`. |
 | Compiler warning that `BB3_FS_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
-| A value on the GUI jumps back after you change it | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
+| A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
 | A field set from the GUI has no effect | Is the field `input` or `input-output`? Does `on_field_set` handle it? |
 | SCPI commands time out | Is `module_scpi_poll` in the main loop? Did you call `module_scpi_init`? |
