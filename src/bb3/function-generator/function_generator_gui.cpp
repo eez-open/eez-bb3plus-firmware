@@ -948,19 +948,17 @@ void action_function_generator_item_toggle_checked() {
 
 	bool isSelected = g_functionGeneratorSelectChannelsPage.m_selectedChannels & (uint64_t)1 << absoluteResourceIndex;
 
+	// U and I of a power channel go together, if the channel has both
 	Resource resource;
 	if (getResource(absoluteResourceIndex, resource) && power_channels::isPowerChannel(resource.getChannelAddress())) {
-		if (resource.resourceIndex == 0) {
+		int otherIndex = resource.resourceIndex == 0 ? absoluteResourceIndex + 1 : absoluteResourceIndex - 1;
+
+		Resource other;
+		if (getResource(otherIndex, other) && other.slotIndex == resource.slotIndex && other.subchannelIndex == resource.subchannelIndex) {
 			if (isSelected) {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << (absoluteResourceIndex + 1);
+				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << otherIndex;
 			} else {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << (absoluteResourceIndex + 1));
-			}
-		} else {
-			if (isSelected) {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << (absoluteResourceIndex - 1);
-			} else {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << (absoluteResourceIndex - 1));
+				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << otherIndex);
 			}
 		}
 	}
