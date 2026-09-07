@@ -514,6 +514,13 @@ followed by the layout name, so you get `slot_view_vert`, `slot_view_horz` and
 `slot_view_max`. The widgets are shared, and each layout can change their position
 and size. `module-custom1` and DCP405+ work this way.
 
+Your flows run on BB3+. If a flow error isn't caught, BB3+ stops the flow of your
+module. It sends `*RST` to the module, so nothing the flow did stays active, and
+marks the slot as failed. A component catches an error on its error output, a
+**Catch Error** component catches the errors of its flow. An expression of a widget
+that fails is an error too. The user can start the flow again with **Resync** in
+the slot settings.
+
 ## SCPI commands
 
 Your module needs SCPI commands for two reasons:
@@ -968,6 +975,7 @@ To build without the Studio window, for example on a build server, run
 | BB3+ shows a channel as always in the fixed trigger mode | The enum of the mode query has to use the names BB3+ expects. See [Power channels](module_protocol.md#power-channels). |
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [Power channels](module_protocol.md#power-channels). |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
+| BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_fs_init` called? Is `BB3_FS_MAX_STREAMS` large enough? Are the windows pushed? |
 | Data logging gets no samples | Is `bb3_fs_on_sync_pulse` called? Does the field have the right **measurement** and **measurement channel**? |
 | Samples are lost | The link is too slow for the requested period. Raise `BB3_FS_RING_SIZE` or use raw streams. |

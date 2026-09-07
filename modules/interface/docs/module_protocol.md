@@ -139,7 +139,7 @@ module returns the SCPI error 308.
 
 | Command | Details |
 |---|---|
-| `*RST` (internal) | The module resets its channels to their default settings. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. |
+| `*RST` (internal) | The module resets its channels to their default settings. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
 | `SYSTem:DATE <year>,<month>,<day>` (internal) | BB3+ local time, e.g. for the calibration date. BB3+ sends this after connect and then every minute. |
 | `SYSTem:TIME <hour>,<minute>,<second>` (internal) | As above. |
 
