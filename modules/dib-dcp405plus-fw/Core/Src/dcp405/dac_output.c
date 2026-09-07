@@ -5,87 +5,6 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-// Waveform functions used by BB3_OUTPUT_VALUE_MODE_WAVEFORM. These mirror BB3+'s
-// function_generator.cpp (and MIO168's funcgen.cpp) exactly, so all three
-// waveform engines produce the same shape for the same parameters.
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
-#define M_PI_F ((float)M_PI)
-
-typedef float (*WaveformFunction)(float);
-
-static float dcf(float t) {
-    (void)t;
-    return 0.0f;
-}
-
-static float sineHalfRectifiedf(float t) {
-    if (t < M_PI_F) {
-        return 2.0f * sinf(t);
-    }
-    return 0.0f;
-}
-
-static float sineFullRectifiedf(float t) {
-    return 2.0f * sinf(t / 2.0f);
-}
-
-static float trianglef(float t) {
-    float a, b, c;
-    if (t < M_PI_F / 2.0f) {
-        a = 0.0f; b = 1.0f; c = 0.0f;
-    } else if (t < 3.0f * M_PI_F / 2.0f) {
-        a = 1.0f; b = -1.0f; c = M_PI_F / 2.0f;
-    } else {
-        a = -1.0f; b = 1.0f; c = 3.0f * M_PI_F / 2.0f;
-    }
-    return a + b * (t - c) / (M_PI_F / 2.0f);
-}
-
-static float squaref(float t) {
-    return t < M_PI_F ? 1.0f : -1.0f;
-}
-
-static float g_pulseDutyCycle;
-
-static float pulsef(float t) {
-    return t < g_pulseDutyCycle * 2.0f * M_PI_F / 100.0f ? 1.0f : -1.0f;
-}
-
-static float sawtoothf(float t) {
-    return -1.0f + t / M_PI_F;
-}
-
-static float arbitraryf(float t) {
-    (void)t;
-    return 0.0f;
-}
-
-static WaveformFunction get_waveform_function(uint32_t waveform, float dutyCycle) {
-    switch (waveform) {
-    case BB3_WAVEFORM_DC: return dcf;
-    case BB3_WAVEFORM_SINE: return sinf;
-    case BB3_WAVEFORM_HALF_RECTIFIED: return sineHalfRectifiedf;
-    case BB3_WAVEFORM_FULL_RECTIFIED: return sineFullRectifiedf;
-    case BB3_WAVEFORM_TRIANGLE: return trianglef;
-    case BB3_WAVEFORM_SQUARE: return squaref;
-    case BB3_WAVEFORM_PULSE:
-        g_pulseDutyCycle = dutyCycle;
-        return pulsef;
-    case BB3_WAVEFORM_SAWTOOTH: return sawtoothf;
-    default: return arbitraryf; // BB3_WAVEFORM_NONE, BB3_WAVEFORM_ARBITRARY
-    }
-}
-
-static float normalize_phase(float phi) {
-    return phi - floorf(phi / (2.0f * M_PI_F)) * (2.0f * M_PI_F);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
 // DAC output execution (FIXED / RAMP / WAVEFORM), driven by TIM6 every 250 us.
 //
 // on_frame_received() (main loop, whenever a U/I output field arrives from
@@ -102,11 +21,11 @@ typedef struct {
 
     uint32_t rampElapsedTicks;
 
-    WaveformFunction waveformFunc;
-    float waveformPhi0;
-    float waveformDphi;
+    // in periods (bb3_waveform_shape)
+    float waveformPhase0;
+    float waveformDphase;
     uint32_t waveformTickCounter;
-    // waveformFunc(phi) of the last DAC value, read by the main loop
+    // bb3_waveform_shape of the last DAC value, read by the main loop
     volatile float waveformShape;
 } DacChannelState;
 
@@ -145,16 +64,16 @@ static void dac_apply_command(DacChannelState *state, const BB3_OutputValue *new
         state->rampElapsedTicks = 0;
     } else if (newCommand->mode == BB3_OUTPUT_VALUE_MODE_WAVEFORM) {
         // DC is just a constant level. BB3+ folds it into this same formula
-        // (offset_dac + amplitude_dac * waveformFunc(phi) / 2) by sending
-        // waveform == BB3_WAVEFORM_DC (which evaluates to a constant 0 here),
+        // (offset_dac + amplitude_dac * shape / 2) by sending
+        // waveform == BB3_WAVEFORM_DC (its shape is a constant 0),
         // amplitude_dac == 0 and offset_dac == the DC level - see
         // Sync::setVoltageWaveform on the BB3+ side - so there's no separate
         // DC case needed here.
-        state->waveformFunc = get_waveform_function(newCommand->waveform.waveform, newCommand->waveform.dutyCycle);
-        state->waveformPhi0 = 2.0f * M_PI_F * newCommand->waveform.phaseShift / 360.0f;
-        state->waveformDphi = 2.0f * M_PI_F * newCommand->waveform.frequency * DAC_TICK_PERIOD_SEC;
+        float phase0 = newCommand->waveform.phaseShift / 360.0f;
+        state->waveformPhase0 = phase0 - floorf(phase0);
+        state->waveformDphase = newCommand->waveform.frequency * DAC_TICK_PERIOD_SEC;
         state->waveformTickCounter = 0;
-        state->waveformShape = state->waveformFunc(state->waveformPhi0);
+        state->waveformShape = bb3_waveform_shape(newCommand->waveform.waveform, state->waveformPhase0, newCommand->waveform.dutyCycle);
     }
 
     DAC_COMMAND_UNLOCK();
@@ -190,12 +109,13 @@ static uint16_t dac_compute_value(DacChannelState *state) {
     }
 
     case BB3_OUTPUT_VALUE_MODE_WAVEFORM: {
-        float phi = normalize_phase(state->waveformPhi0 + state->waveformTickCounter * state->waveformDphi);
+        float phase = state->waveformPhase0 + state->waveformTickCounter * state->waveformDphase;
+        phase -= floorf(phase);
         state->waveformTickCounter++;
 
         float amplitude = (float)state->command.waveform.amplitude_dac;
         float offset = (float)state->command.waveform.offset_dac;
-        float shape = state->waveformFunc ? state->waveformFunc(phi) : 0.0f;
+        float shape = bb3_waveform_shape(state->command.waveform.waveform, phase, state->command.waveform.dutyCycle);
         state->waveformShape = shape;
 
         return clamp_dac((int32_t)(offset + amplitude * shape / 2.0f + 0.5f));

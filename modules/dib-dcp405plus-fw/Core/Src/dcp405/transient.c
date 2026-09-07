@@ -56,7 +56,7 @@ static struct {
 
     // execution in progress
     bool running;
-    uint8_t mode; // CH_TRIGGER_MODE_...
+    uint8_t mode; // BB3_TRIGGER_MODE_...
 
     // current range selection changed for the execution (list, function
     // generator), restored at the end
@@ -96,19 +96,15 @@ static uint64_t now_us(void) {
 
 static void set_trigger_state(uint8_t state) {
     ch.trigger_state = state;
-    ch_set_oper_bits(CH_OPER_TRIG, state == CH_TRIGGER_STATE_INITIATED);
+    ch_set_oper_bits(BB3_OPER_TRIG, state == BB3_TRIGGER_STATE_INITIATED);
 }
 
 bool tr_is_idle(void) {
-    return ch.trigger_state == CH_TRIGGER_STATE_IDLE || ch.trigger_state == CH_TRIGGER_STATE_FINISHED;
+    return ch.trigger_state == BB3_TRIGGER_STATE_IDLE || ch.trigger_state == BB3_TRIGGER_STATE_FINISHED;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator parameters (BB3 function_generator.cpp)
-
-static bool is_rectified(uint8_t waveform) {
-    return waveform == CH_WAVEFORM_HALF_RECTIFIED || waveform == CH_WAVEFORM_FULL_RECTIFIED;
-}
 
 // BB3 getFunctionGeneratorAmplitudeInfo
 static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
@@ -123,15 +119,7 @@ static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
 
 // waveform min and max value, BB3 getMin and getMax
 static void get_waveform_limits(const ch_funcgen_t *params, float *min, float *max) {
-    if (params->waveform == CH_WAVEFORM_DC) {
-        *min = *max = params->amplitude;
-    } else if (is_rectified(params->waveform)) {
-        *min = params->offset;
-        *max = params->offset + params->amplitude;
-    } else {
-        *min = params->offset - params->amplitude / 2.0f;
-        *max = params->offset + params->amplitude / 2.0f;
-    }
+    bb3_waveform_range(params->waveform, params->amplitude, params->offset, min, max);
 }
 
 // BB3 initWaveformParameters
@@ -140,7 +128,7 @@ static void set_default_funcgen(uint8_t resource) {
     get_amplitude_limits(resource, &min, &max);
 
     ch_funcgen_t *params = &ch.funcgen[resource];
-    params->waveform = CH_WAVEFORM_DC;
+    params->waveform = BB3_WAVEFORM_DC;
     params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
     params->amplitude = (min + max) / 2.0f;
@@ -179,7 +167,7 @@ static void funcgen_apply(uint8_t resource) {
     float value_min = params->offset - params->amplitude / 2.0f;
     float value_max = params->offset + params->amplitude / 2.0f;
     float offset = params->offset;
-    if (params->waveform == CH_WAVEFORM_DC) {
+    if (params->waveform == BB3_WAVEFORM_DC) {
         value_min = value_max = offset = params->amplitude;
     }
 
@@ -207,19 +195,19 @@ static void funcgen_start(void) {
 }
 
 void tr_funcgen_changed(uint8_t resource) {
-    if (tr.running && tr.mode == CH_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
+    if (tr.running && tr.mode == BB3_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
         funcgen_apply(resource);
     }
 }
 
 static void on_funcgen_changed(uint8_t resource) {
-    if (tr.running && tr.mode == CH_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
+    if (tr.running && tr.mode == BB3_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
         funcgen_apply(resource);
     }
 }
 
 bool tr_get_funcgen_value(uint8_t resource, float *value) {
-    if (!tr.running || tr.mode != CH_TRIGGER_MODE_FUNCGEN || !ch.transient_dac[resource]) {
+    if (!tr.running || tr.mode != BB3_TRIGGER_MODE_FUNCGEN || !ch.transient_dac[resource]) {
         return false;
     }
 
@@ -231,7 +219,7 @@ bool tr_get_funcgen_value(uint8_t resource, float *value) {
 
     // as in funcgen_apply
     const ch_funcgen_t *params = &ch.funcgen[resource];
-    if (params->waveform == CH_WAVEFORM_DC) {
+    if (params->waveform == BB3_WAVEFORM_DC) {
         *value = params->amplitude;
     } else {
         *value = params->offset + params->amplitude * shape / 2.0f;
@@ -364,7 +352,7 @@ static void stop(bool output_off);
 
 static void finish(void) {
     tr.running = false;
-    set_trigger_state(CH_TRIGGER_STATE_FINISHED);
+    set_trigger_state(BB3_TRIGGER_STATE_FINISHED);
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.transient_dac[resource] = false;
     }
@@ -375,10 +363,10 @@ static void finish(void) {
 // BB3 onTriggerFinished
 static void list_stop_action(void) {
     switch (ch.trigger_on_list_stop) {
-    case CH_LIST_STOP_SET_TO_FIRST_STEP:
+    case BB3_LIST_STOP_SET_TO_FIRST_STEP:
         list_set_value(tr.list_first_u, tr.list_first_i);
         break;
-    case CH_LIST_STOP_SET_TO_LAST_STEP:
+    case BB3_LIST_STOP_SET_TO_LAST_STEP:
         list_set_value(tr.list_last_u, tr.list_last_i);
         break;
     default:
@@ -394,7 +382,7 @@ static void list_stop_action(void) {
 // the list stop action, BB3+ sees the QUES bit and the event.
 static void list_underrun(void) {
     tr.list_underrun = true;
-    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, true);
+    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, true);
     ch_push_event(BB3_EVENT_TYPE_ERROR, "List underrun");
     finish();
     list_stop_action();
@@ -447,7 +435,7 @@ static float read_f32(const uint8_t *p) {
 #define LIST_POINT_SIZE (3U * 4U)
 
 int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
-    if (ch.trigger_state == CH_TRIGGER_STATE_EXECUTING) {
+    if (ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     if (cyclic_length > LIST_RING_SIZE || (num_steps != 0 && cyclic_length > num_steps)) {
@@ -523,7 +511,7 @@ void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) 
 // Execution
 
 static bool is_armed_mode(void) {
-    return ch.trigger_mode[CH_RESOURCE_U] != CH_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != CH_TRIGGER_MODE_FIXED;
+    return ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED;
 }
 
 static void start(void) {
@@ -536,13 +524,13 @@ static void start(void) {
 
     tr.mode = ch.trigger_mode[CH_RESOURCE_U];
     tr.running = true;
-    set_trigger_state(CH_TRIGGER_STATE_EXECUTING);
+    set_trigger_state(BB3_TRIGGER_STATE_EXECUTING);
 
-    if (tr.mode == CH_TRIGGER_MODE_STEP) {
+    if (tr.mode == BB3_TRIGGER_MODE_STEP) {
         step_start();
-    } else if (tr.mode == CH_TRIGGER_MODE_LIST) {
+    } else if (tr.mode == BB3_TRIGGER_MODE_LIST) {
         list_start();
-    } else if (tr.mode == CH_TRIGGER_MODE_FUNCGEN) {
+    } else if (tr.mode == BB3_TRIGGER_MODE_FUNCGEN) {
         funcgen_start();
     }
 
@@ -595,10 +583,10 @@ static int get_init_error(void) {
     }
 
     float u, i;
-    if (ch.trigger_mode[CH_RESOURCE_U] == CH_TRIGGER_MODE_STEP) {
+    if (ch.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_STEP) {
         u = ch.trigger_level[CH_RESOURCE_U];
         i = ch.trigger_level[CH_RESOURCE_I];
-    } else if (ch.trigger_mode[CH_RESOURCE_U] == CH_TRIGGER_MODE_FUNCGEN) {
+    } else if (ch.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_FUNCGEN) {
         float min;
         get_waveform_limits(&ch.funcgen[CH_RESOURCE_U], &min, &u);
         get_waveform_limits(&ch.funcgen[CH_RESOURCE_I], &min, &i);
@@ -620,7 +608,7 @@ static int get_init_error(void) {
 }
 
 int tr_initiate(void) {
-    if (ch.trigger_state == CH_TRIGGER_STATE_EXECUTING) {
+    if (ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         return -213; // SCPI_ERROR_INIT_IGNORED
     }
 
@@ -636,14 +624,14 @@ int tr_initiate(void) {
     // the list steps come again (LIST:BUFFer:DEFine and :DATA after INITiate)
     list_reset();
     tr.list_underrun = false;
-    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, false);
+    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
 
-    set_trigger_state(is_armed_mode() ? CH_TRIGGER_STATE_INITIATED : CH_TRIGGER_STATE_IDLE);
+    set_trigger_state(is_armed_mode() ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
     return 0;
 }
 
 int tr_trigger(void) {
-    if (ch.trigger_state == CH_TRIGGER_STATE_INITIATED) {
+    if (ch.trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         tr.trg_pending = true;
     }
     return 0;
@@ -669,7 +657,7 @@ void tr_abort(void) {
     tr.start_requested = false;
     stop(true);
     list_reset();
-    set_trigger_state(CH_TRIGGER_STATE_IDLE);
+    set_trigger_state(BB3_TRIGGER_STATE_IDLE);
 }
 
 uint8_t tr_get_state(void) {
@@ -679,7 +667,7 @@ uint8_t tr_get_state(void) {
 void tr_tick(void) {
     if (tr.start_requested) {
         tr.start_requested = false;
-        if (ch.trigger_state == CH_TRIGGER_STATE_INITIATED) {
+        if (ch.trigger_state == BB3_TRIGGER_STATE_INITIATED) {
             start();
         }
     }
@@ -688,11 +676,11 @@ void tr_tick(void) {
         return;
     }
 
-    if (tr.mode == CH_TRIGGER_MODE_STEP) {
+    if (tr.mode == BB3_TRIGGER_MODE_STEP) {
         if (step_tick()) {
             finish();
         }
-    } else if (tr.mode == CH_TRIGGER_MODE_LIST) {
+    } else if (tr.mode == BB3_TRIGGER_MODE_LIST) {
         if (list_tick()) {
             finish();
             list_stop_action();
@@ -713,16 +701,16 @@ int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
 
 // BB3 onWaveformChanged
 static void on_waveform_changed(ch_funcgen_t *params, uint8_t old_waveform, uint8_t new_waveform) {
-    if (new_waveform == CH_WAVEFORM_DC) {
-        if (is_rectified(old_waveform)) {
+    if (new_waveform == BB3_WAVEFORM_DC) {
+        if (bb3_waveform_is_rectified(old_waveform)) {
             params->amplitude = params->offset + params->amplitude / 2.0f;
         } else {
             params->amplitude = params->offset;
         }
         params->offset = 0;
-    } else if (old_waveform == CH_WAVEFORM_DC) {
+    } else if (old_waveform == BB3_WAVEFORM_DC) {
         float amplitude = params->amplitude;
-        if (is_rectified(new_waveform)) {
+        if (bb3_waveform_is_rectified(new_waveform)) {
             if (amplitude >= 0) {
                 params->amplitude = amplitude;
                 params->offset = 0;
@@ -738,9 +726,9 @@ static void on_waveform_changed(ch_funcgen_t *params, uint8_t old_waveform, uint
                 params->offset = amplitude / 2.0f;
             }
         }
-    } else if (!is_rectified(old_waveform) && is_rectified(new_waveform)) {
+    } else if (!bb3_waveform_is_rectified(old_waveform) && bb3_waveform_is_rectified(new_waveform)) {
         params->offset -= params->amplitude / 2;
-    } else if (is_rectified(old_waveform) && !is_rectified(new_waveform)) {
+    } else if (bb3_waveform_is_rectified(old_waveform) && !bb3_waveform_is_rectified(new_waveform)) {
         params->offset += params->amplitude / 2;
     }
 }
@@ -783,11 +771,11 @@ int tr_set_amplitude(uint8_t resource, float amplitude) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
 
-    if (params->waveform == CH_WAVEFORM_DC) {
+    if (params->waveform == BB3_WAVEFORM_DC) {
         if (amplitude < min - LIMIT_TOLERANCE || amplitude > max + LIMIT_TOLERANCE) {
             return -222;
         }
-    } else if (is_rectified(params->waveform)) {
+    } else if (bb3_waveform_is_rectified(params->waveform)) {
         if (params->offset + amplitude > max + LIMIT_TOLERANCE) {
             return -222;
         }
@@ -805,14 +793,14 @@ int tr_set_amplitude(uint8_t resource, float amplitude) {
 int tr_set_offset(uint8_t resource, float offset) {
     ch_funcgen_t *params = &ch.funcgen[resource];
 
-    if (params->waveform == CH_WAVEFORM_DC) {
+    if (params->waveform == BB3_WAVEFORM_DC) {
         return -200; // SCPI_ERROR_EXECUTION_ERROR
     }
 
     float min, max;
     get_amplitude_limits(resource, &min, &max);
 
-    if (is_rectified(params->waveform)) {
+    if (bb3_waveform_is_rectified(params->waveform)) {
         if (offset + params->amplitude > max + LIMIT_TOLERANCE) {
             return -222;
         }
@@ -871,10 +859,10 @@ void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, floa
 void tr_reset(void) {
     tr_abort();
     tr.list_underrun = false;
-    ch_set_ques_bits(CH_QUES_LIST_UNDERRUN, false);
+    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
 
     for (uint8_t resource = 0; resource < 2; resource++) {
-        ch.trigger_mode[resource] = CH_TRIGGER_MODE_FIXED;
+        ch.trigger_mode[resource] = BB3_TRIGGER_MODE_FIXED;
         set_default_funcgen(resource);
     }
     ch.trigger_level[CH_RESOURCE_U] = ch_params.U_MIN;
@@ -883,11 +871,11 @@ void tr_reset(void) {
     ch.ramp_duration[CH_RESOURCE_I] = CH_RAMP_DURATION_DEF_VALUE_I;
     ch.output_delay = 0;
     ch.trigger_output_state = true;
-    ch.trigger_on_list_stop = CH_LIST_STOP_OUTPUT_OFF;
+    ch.trigger_on_list_stop = BB3_LIST_STOP_OUTPUT_OFF;
 }
 
 void tr_init(void) {
     memset(&tr, 0, sizeof(tr));
     tr.last_us = hw_tick_us();
-    ch.trigger_state = CH_TRIGGER_STATE_IDLE;
+    ch.trigger_state = BB3_TRIGGER_STATE_IDLE;
 }

@@ -299,7 +299,7 @@ static void editor_start(void) {
 
     ch_set_calibration_enabled(false);
     ch_output_enable(true);
-    ch_set_oper_bits(CH_OPER_CALI, true);
+    ch_set_oper_bits(BB3_OPER_CALI, true);
 
     for (uint8_t i = 0; i < CH_NUM_CAL_VALUES; i++) {
         editor.values[i].type = i;
@@ -317,7 +317,7 @@ static void editor_stop(void) {
 
     editor.enabled = false;
 
-    ch_set_oper_bits(CH_OPER_CALI, false);
+    ch_set_oper_bits(BB3_OPER_CALI, false);
 
     if (ch_is_calibration_exists()) {
         ch_set_calibration_enabled(true);

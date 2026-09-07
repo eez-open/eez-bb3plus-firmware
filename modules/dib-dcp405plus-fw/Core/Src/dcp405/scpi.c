@@ -231,7 +231,7 @@ static void append_g(char *buffer, size_t size, float value, const char *suffix)
 // the set value can't be changed while the resource is in a transient mode
 // and the trigger is not idle (BB3 error 308)
 static bool is_transient_trigger(uint8_t resource) {
-    return ch.trigger_mode[resource] != CH_TRIGGER_MODE_FIXED && !tr_is_idle();
+    return ch.trigger_mode[resource] != BB3_TRIGGER_MODE_FIXED && !tr_is_idle();
 }
 
 int scpi_cmd_sourceVoltageLevelImmediateAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {

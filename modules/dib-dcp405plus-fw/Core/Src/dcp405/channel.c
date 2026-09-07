@@ -400,16 +400,16 @@ static void reset_mon(ch_mon_t *mon) {
 static void set_cv_mode(bool cv) {
     if (cv != ch.cv_mode) {
         ch.cv_mode = cv;
-        set_oper_bits(CH_OPER_CV, cv);
-        set_ques_bits(CH_QUES_CURR, cv);
+        set_oper_bits(BB3_OPER_CV, cv);
+        set_ques_bits(BB3_QUES_CURR, cv);
     }
 }
 
 static void set_cc_mode(bool cc) {
     if (cc != ch.cc_mode) {
         ch.cc_mode = cc;
-        set_oper_bits(CH_OPER_CC, cc);
-        set_ques_bits(CH_QUES_VOLT, cc);
+        set_oper_bits(BB3_OPER_CC, cc);
+        set_ques_bits(BB3_QUES_VOLT, cc);
     }
 }
 
@@ -440,7 +440,7 @@ static void do_output_enable(bool enable) {
         set_cc_mode(false);
     }
 
-    set_oper_bits(CH_OPER_OE_OFF, !enable);
+    set_oper_bits(BB3_OPER_OE_OFF, !enable);
 
     // the output enable is latched by the sync pulse
     ch.sync_request = true;
@@ -519,8 +519,8 @@ int ch_test_output_enable(bool enable) {
         // BB3 aborts the initiated trigger, the trigger in progress can't be
         // changed
         if (
-            (ch.trigger_mode[CH_RESOURCE_U] != CH_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != CH_TRIGGER_MODE_FIXED) &&
-            ch.trigger_state == CH_TRIGGER_STATE_EXECUTING &&
+            (ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED) &&
+            ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING &&
             !tr_is_running()
         ) {
             return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
@@ -714,9 +714,9 @@ static void clear_protection(ch_protection_t *protection, uint16_t ques_bit) {
 }
 
 void ch_clear_protection(void) {
-    clear_protection(&ch.ovp, CH_QUES_OVP);
-    clear_protection(&ch.ocp, CH_QUES_OCP);
-    clear_protection(&ch.opp, CH_QUES_OPP);
+    clear_protection(&ch.ovp, BB3_QUES_OVP);
+    clear_protection(&ch.ocp, BB3_QUES_OCP);
+    clear_protection(&ch.opp, BB3_QUES_OPP);
 }
 
 // BB3 getITrip: 0.1% lower trip level than I_SET, at least 0.5 mA (high range)
@@ -744,7 +744,7 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
     if (protection == &ch.ovp && ch.rprog_enabled) {
         ch.rprog_enabled = false;
         hw_set_remote_programming(false);
-        set_oper_bits(CH_OPER_RPROG_ON, false);
+        set_oper_bits(BB3_OPER_RPROG_ON, false);
     }
 }
 
@@ -773,11 +773,11 @@ static void protections_check(void) {
     // programming)
     bool ovp_state = (ch.rprog_enabled || ch.ovp.state) && !(ch.ovp_type == CH_OVP_TYPE_HW && !ch.rprog_enabled);
     bool ovp_condition = !ch.falling_edge && ch.u_mon.last > ch.ovp.level;
-    protection_check(&ch.ovp, CH_QUES_OVP, ovp_state, ovp_condition, ch.ovp.delay - PROT_DELAY_CORRECTION);
+    protection_check(&ch.ovp, BB3_QUES_OVP, ovp_state, ovp_condition, ch.ovp.delay - PROT_DELAY_CORRECTION);
 
-    protection_check(&ch.ocp, CH_QUES_OCP, ch.ocp.state, ch.i_mon.last >= get_i_trip(), ch.ocp.delay - PROT_DELAY_CORRECTION);
+    protection_check(&ch.ocp, BB3_QUES_OCP, ch.ocp.state, ch.i_mon.last >= get_i_trip(), ch.ocp.delay - PROT_DELAY_CORRECTION);
 
-    protection_check(&ch.opp, CH_QUES_OPP, ch.opp.state, ch.u_mon.last * ch.i_mon.last > ch.opp.level, ch.opp.delay);
+    protection_check(&ch.opp, BB3_QUES_OPP, ch.opp.state, ch.u_mon.last * ch.i_mon.last > ch.opp.level, ch.opp.delay);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -789,7 +789,7 @@ void ch_set_remote_sense(bool enable) {
     }
     ch.rsense_enabled = enable;
     hw_set_remote_sense(enable);
-    set_oper_bits(CH_OPER_RSENS_ON, enable);
+    set_oper_bits(BB3_OPER_RSENS_ON, enable);
 }
 
 void ch_set_remote_programming(bool enable) {
@@ -812,7 +812,7 @@ void ch_set_remote_programming(bool enable) {
     }
 
     hw_set_remote_programming(enable);
-    set_oper_bits(CH_OPER_RPROG_ON, enable);
+    set_oper_bits(BB3_OPER_RPROG_ON, enable);
 
     if (!enable) {
         ch_set_voltage(ch_params.U_MIN);
@@ -986,7 +986,7 @@ static void hw_ovp_tick(void) {
     }
 
     if (ch.hw_ovp_active && hw_is_ovp_fault()) {
-        protection_enter(&ch.ovp, CH_QUES_OVP);
+        protection_enter(&ch.ovp, BB3_QUES_OVP);
     }
 }
 
@@ -994,7 +994,7 @@ void ch_tick(void) {
     bool power_ok = hw_is_power_good();
     if (power_ok != ch.power_ok) {
         ch.power_ok = power_ok;
-        set_ques_bits(CH_QUES_FAULT, !power_ok);
+        set_ques_bits(BB3_QUES_FAULT, !power_ok);
         if (!power_ok) {
             ch_push_event(BB3_EVENT_TYPE_ERROR, "Fault detected");
         }
@@ -1014,7 +1014,7 @@ void ch_tick(void) {
     bool rpol = hw_is_rsense_error();
     if (rpol != ch.rpol) {
         ch.rpol = rpol;
-        set_ques_bits(CH_QUES_RPOL, rpol);
+        set_ques_bits(BB3_QUES_RPOL, rpol);
     }
     if (rpol && ch.output_enabled) {
         do_output_enable(false);
@@ -1091,7 +1091,7 @@ void ch_reset(void) {
 
     tr_reset();
 
-    set_oper_bits(CH_OPER_OE_OFF, true);
+    set_oper_bits(BB3_OPER_OE_OFF, true);
 }
 
 void ch_init(void) {
@@ -1099,7 +1099,7 @@ void ch_init(void) {
     ch.temperature = NAN;
     ch.test_ok = true;
     ch.power_ok = hw_is_power_good();
-    set_ques_bits(CH_QUES_FAULT, !ch.power_ok);
+    set_ques_bits(BB3_QUES_FAULT, !ch.power_ok);
 
     bool cal_enabled = cal_init();
 

@@ -101,26 +101,6 @@ extern const ch_params_t ch_params;
 #define CH_OVP_TYPE_SW 0
 #define CH_OVP_TYPE_HW 1
 
-// QUEStionable / OPERation INSTrument summary bits (BB3_QUES_...,
-// BB3_OPER_...), BB3+ reads them with STATus:INSTrument:ISUMmary?
-#define CH_QUES_VOLT BB3_QUES_VOLT
-#define CH_QUES_CURR BB3_QUES_CURR
-#define CH_QUES_TEMP BB3_QUES_TEMP
-#define CH_QUES_RPOL BB3_QUES_RPOL
-#define CH_QUES_OVP BB3_QUES_OVP
-#define CH_QUES_OCP BB3_QUES_OCP
-#define CH_QUES_OPP BB3_QUES_OPP
-#define CH_QUES_LIST_UNDERRUN BB3_QUES_LIST_UNDERRUN
-#define CH_QUES_FAULT BB3_QUES_FAULT
-
-#define CH_OPER_CALI BB3_OPER_CALI
-#define CH_OPER_TRIG BB3_OPER_TRIG
-#define CH_OPER_CV BB3_OPER_CV
-#define CH_OPER_CC BB3_OPER_CC
-#define CH_OPER_OE_OFF BB3_OPER_OE_OFF
-#define CH_OPER_RSENS_ON BB3_OPER_RSENS_ON
-#define CH_OPER_RPROG_ON BB3_OPER_RPROG_ON
-
 // ch_status field (the module GUI pages): the channel state flags
 #define CH_STATUS_OUTPUT_ENABLED    (1U << 0)
 #define CH_STATUS_CV                (1U << 1)
@@ -156,34 +136,6 @@ extern const ch_params_t ch_params;
 // the errors of CH1, BB3+ changes them to the CHn of the channel
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
-
-// BB3_TRIGGER_STATE_... (TRIGger:STATe?)
-#define CH_TRIGGER_STATE_IDLE BB3_TRIGGER_STATE_IDLE
-#define CH_TRIGGER_STATE_INITIATED BB3_TRIGGER_STATE_INITIATED
-#define CH_TRIGGER_STATE_EXECUTING BB3_TRIGGER_STATE_EXECUTING
-#define CH_TRIGGER_STATE_FINISHED BB3_TRIGGER_STATE_FINISHED
-
-// BB3 TriggerMode
-#define CH_TRIGGER_MODE_FIXED 0
-#define CH_TRIGGER_MODE_LIST 1
-#define CH_TRIGGER_MODE_STEP 2
-#define CH_TRIGGER_MODE_FUNCGEN 3
-
-// BB3 TriggerOnListStop
-#define CH_LIST_STOP_OUTPUT_OFF 0
-#define CH_LIST_STOP_SET_TO_FIRST_STEP 1
-#define CH_LIST_STOP_SET_TO_LAST_STEP 2
-#define CH_LIST_STOP_STANDBY 3
-
-// BB3_WAVEFORM_... (BB3 function_generator::Waveform)
-#define CH_WAVEFORM_DC 1
-#define CH_WAVEFORM_SINE 2
-#define CH_WAVEFORM_HALF_RECTIFIED 3
-#define CH_WAVEFORM_FULL_RECTIFIED 4
-#define CH_WAVEFORM_TRIANGLE 5
-#define CH_WAVEFORM_SQUARE 6
-#define CH_WAVEFORM_PULSE 7
-#define CH_WAVEFORM_SAWTOOTH 8
 
 // resources of the trigger modes and the function generator
 #define CH_RESOURCE_U 0
@@ -263,7 +215,7 @@ typedef struct {
 // Function generator waveform of a resource (BB3 WaveformParameters)
 
 typedef struct {
-    uint8_t waveform; // CH_WAVEFORM_...
+    uint8_t waveform; // BB3_WAVEFORM_...
     float frequency;
     float phase_shift; // degrees
     float amplitude;
@@ -315,12 +267,12 @@ typedef struct {
     ch_cal_conf_t cal_conf;
 
     // transient modes (transient.c), [CH_RESOURCE_U], [CH_RESOURCE_I]
-    uint8_t trigger_mode[2]; // CH_TRIGGER_MODE_...
+    uint8_t trigger_mode[2]; // BB3_TRIGGER_MODE_...
     float trigger_level[2];
     float ramp_duration[2];
     float output_delay;
     bool trigger_output_state;
-    uint8_t trigger_on_list_stop; // CH_LIST_STOP_...
+    uint8_t trigger_on_list_stop; // BB3_LIST_STOP_...
     ch_funcgen_t funcgen[2];
 
     // status
@@ -337,7 +289,7 @@ typedef struct {
     float i_mon_adc;
     float temperature; // C, NAN if not measured
 
-    uint8_t trigger_state; // CH_TRIGGER_STATE_... (transient.c)
+    uint8_t trigger_state; // BB3_TRIGGER_STATE_... (transient.c)
 
     // DAC of the resource is driven by a transient mode (ramp, waveform), not
     // by the set value
@@ -409,7 +361,7 @@ void ch_set_inhibited(bool inhibited);
 // BB3_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
 
-// The status bits of the channel (CH_QUES_..., CH_OPER_...) for BB3+.
+// The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+.
 void ch_set_ques_bits(uint16_t mask, bool on);
 void ch_set_oper_bits(uint16_t mask, bool on);
 // Event of the channel for BB3+ (BB3_EVENT_TYPE_...), e.g. "OCP tripped".
@@ -520,7 +472,7 @@ void tr_on_sync_field(void);
 void tr_on_sync_pulse(void);
 // ABORt
 void tr_abort(void);
-// CH_TRIGGER_STATE_...
+// BB3_TRIGGER_STATE_...
 uint8_t tr_get_state(void);
 // IDLE or FINISHED: the trigger modes and the set values can be changed
 bool tr_is_idle(void);
