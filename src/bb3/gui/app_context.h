@@ -177,6 +177,9 @@ public:
 
     bool isExternalPageOnStack();
 	void removeExternalPagesFromTheStack();
+	// false if the first page of the stack is of the assets, it can't be
+	// removed
+	bool removeExternalPagesFromTheStack(Assets *externalAssets);
     int getExternalAssetsMainPageId() { return getExternalAssetsPageId(g_scriptExternalAssets, 1); }
 
 protected:

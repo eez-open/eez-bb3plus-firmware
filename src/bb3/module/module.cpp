@@ -28,6 +28,7 @@
 #include <bb3/debug_log.h>
 
 #include <bb3/firmware.h>
+#include <bb3/hmi.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
@@ -42,6 +43,9 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/registry.h>
 
+#include <bb3/flow/flow.h>
+
+#include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 
 #include <bb3-module.h>
@@ -81,6 +85,10 @@ static const uint32_t SYNC_ACK_TIMEOUT_MS = 100;
 
 // minimum sync pulse duration
 static const uint32_t SYNC_PULSE_MS = 1;
+
+// after a flow error, how long to wait for the sync that follows *RST, then
+// the slot is put in error anyway
+static const uint32_t FLOW_ERROR_SYNC_TIMEOUT_MS = 1000;
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -348,7 +356,7 @@ void Module::initChannels() {
     if (!enabled || !firmwareInstalled) {
         return;
     }
-    setTestResult(comm.slotInError ? TEST_FAILED : TEST_OK);
+    setTestResult(comm.slotInError || flowError ? TEST_FAILED : TEST_OK);
 }
 
 void Module::tick() {
@@ -362,9 +370,14 @@ void Module::tick() {
         inhibitSent = 0xFF;
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
+        flowError = false;
         if (assets) {
             registerScpiCommands();
         }
+    }
+
+    if (flowErrorResetDone.exchange(false) && flowError && !comm.slotInError) {
+        comm.setSlotInError();
     }
 
     // exchange frames continuously, even without queued fields, so the
@@ -459,6 +472,109 @@ void Module::resetConfiguration() {
 void Module::resetModule() {
     ScpiClient(slotIndex).command("*RST");
     client.refreshFuncgen();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Flow error
+
+int findModuleSlot(Assets *assets) {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = getModule(slotIndex);
+        if (module && module->assets == assets) {
+            return slotIndex;
+        }
+    }
+    return -1;
+}
+
+bool onFlowError(Assets *assets, const char *errorMessage) {
+    int slotIndex = findModuleSlot(assets);
+    if (slotIndex == -1) {
+        return false;
+    }
+    g_slots[slotIndex]->onFlowError(errorMessage);
+    return true;
+}
+
+void stopFlowsAfterError() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = getModule(slotIndex);
+        if (module && module->flowStopPending) {
+            module->stopFlowAfterError();
+        }
+    }
+}
+
+// In the GUI thread, also while rendering (the expression of a widget): the
+// slot view shows the slot error from now on and the flow executes nothing
+// more. The pages and the flow states are removed in stopFlowAfterError, then
+// the module is reset (resetAfterFlowError).
+void Module::onFlowError(const char *errorMessage) {
+    if (flowError) {
+        return;
+    }
+
+    stringCopy(flowErrorMessage, sizeof(flowErrorMessage), errorMessage);
+    // some messages end with a new line
+    size_t length = strlen(flowErrorMessage);
+    while (length > 0 && (flowErrorMessage[length - 1] == '\n' || flowErrorMessage[length - 1] == '\r')) {
+        flowErrorMessage[--length] = 0;
+    }
+
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        debug_log::Record record(debug_log::LEVEL_BASIC, "module");
+        record.severity("error");
+        record.slot(slotIndex);
+        record.str("type", "flow");
+        record.str("msg", flowErrorMessage);
+        record.write();
+    }
+
+    setTestResult(TEST_FAILED);
+    flow::setExternalFlowError(assets);
+    flowStopPending = true;
+    flowError = true;
+}
+
+void Module::stopFlowAfterError() {
+    flowStopPending = false;
+
+    // the module pages on the stack would create the flow states again, the
+    // slot settings page has resync
+    auto &appContext = gui::g_deviceAppContext;
+    if (!appContext.removeExternalPagesFromTheStack(assets)) {
+        hmi::selectSlot(slotIndex);
+        appContext.showPage(PAGE_ID_SLOT_SETTINGS);
+    }
+
+    flow::stopExternalFlow(assets);
+
+    char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+    snprintf(text, sizeof(text), "Slot %d flow error: ", slotIndex + 1);
+    stringAppendString(text, sizeof(text), flowErrorMessage);
+    event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text, slotIndex, -1);
+
+    client.post([this] {
+        resetAfterFlowError();
+    });
+}
+
+// The module thread: *RST, so nothing the stopped flow set stays active, e.g.
+// an output it turned on. The custom fields queued before go out before it.
+// Then sync, the DCP405+ applies the output enable at the sync pulse, and
+// tick() puts the slot in error.
+void Module::resetAfterFlowError() {
+    int err = ScpiClient(slotIndex).command("*RST");
+    if (err) {
+        comm.reportError("error", "*RST after the flow error failed, error %d", err);
+    }
+
+    bool slots[NUM_SLOTS] = {};
+    slots[slotIndex] = true;
+    requestSync(slots);
+    waitSync(slots, FLOW_ERROR_SYNC_TIMEOUT_MS);
+
+    flowErrorResetDone = true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

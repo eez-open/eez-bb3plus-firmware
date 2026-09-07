@@ -978,6 +978,25 @@ void DeviceAppContext::removeExternalPagesFromTheStack() {
 	}
 }
 
+bool DeviceAppContext::removeExternalPagesFromTheStack(Assets *externalAssets) {
+	auto isExternalAssetsPage = [&] (int i) {
+		Assets *assets = nullptr;
+		if (m_pageNavigationStack[i].pageId < 0) {
+			resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
+		}
+		return assets == externalAssets;
+	};
+
+	for (int i = 1; i <= m_pageNavigationStackPointer; ++i) {
+		if (isExternalAssetsPage(i)) {
+			removePageFromStack(m_pageNavigationStack[i].pageId);
+			i = 0;
+		}
+	}
+
+	return !isExternalAssetsPage(0);
+}
+
 void MenuInputParams::onSet(int value) {
     g_deviceAppContext.m_menuInputParams.m_input = value;
     g_deviceAppContext.m_inputReady = true;
@@ -1491,6 +1510,9 @@ void stateManagmentHook() {
     g_frontPanelAppContext.stateManagment();
 #endif
     g_deviceAppContext.stateManagment();
+
+	// before the flow tick, it deletes the stopped flow states
+	modules::stopFlowsAfterError();
 
 	scripting::flowTick();
 

@@ -92,6 +92,7 @@ struct ModuleComm {
     bool reportTransmitResult(bool ok);
     bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveAssetsFrame(uint32_t timeoutMs);
+    void setSlotInError();
     void resync();
     void sendSyncField(uint32_t seq);
     bool isSyncAckReceived();

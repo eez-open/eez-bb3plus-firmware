@@ -383,6 +383,11 @@ void action_channel_lists_file_export() {
     file_manager::browseForFile("Export list as", LISTS_DIR, FILE_TYPE_LIST, file_manager::DIALOG_TYPE_SAVE, onListFileExport);
 }
 
+void action_edit_lists() {
+    g_listsVersion++;
+    pushPage(PAGE_ID_SETTINGS_LISTS);    
+}
+
 void action_trigger_select_source() {
     ((SysSettingsTriggerPage *)getActivePage())->selectSource();
 }

@@ -2482,16 +2482,17 @@ static void do_OPERATION_TYPE_ARRAY_APPEND(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_ARRAY_INSERT(EvalStack &stack) {
     auto arrayValue = stack.pop().getValue();
+    auto positionValue = stack.pop().getValue();
+    auto value = stack.pop().getValue();
+
     if (arrayValue.isError()) {
         stack.push(arrayValue);
         return;
     }
-    auto positionValue = stack.pop().getValue();
     if (positionValue.isError()) {
         stack.push(positionValue);
         return;
     }
-    auto value = stack.pop().getValue();
     if (value.isError()) {
         stack.push(value);
         return;

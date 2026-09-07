@@ -196,6 +196,8 @@ double (*getDateNowHook)() = nullptr;
 
 void (*onFlowErrorHook)(FlowState *flowState, int componentIndex, const char *errorMessage) = nullptr;
 
+void (*logInfoHook)(FlowState *flowState, unsigned componentIndex, const char *message) = nullptr;
+
 Value (*getDibFieldHook)(uint32_t dibFieldId) = nullptr;
 void (*setDibFieldHook)(uint32_t dibFieldId, const Value &sourceValue) = nullptr;
 bool (*getDibFieldYtHistoryHook)(uint32_t dibFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) = nullptr;

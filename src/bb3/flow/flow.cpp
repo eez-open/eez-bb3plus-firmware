@@ -25,6 +25,7 @@
 
 #include <bb3/module/module.h>
 #include <bb3/assets.h>
+#include <bb3/debug_log.h>
 #include <bb3/hmi.h>
 #include <bb3/gui/app_context.h>
 
@@ -34,6 +35,8 @@ namespace modules {
 extern Value getModuleField(uint32_t moduleFieldId);
 extern void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
 extern bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+extern int findModuleSlot(Assets *assets);
+extern bool onFlowError(Assets *assets, const char *errorMessage);
 }
 
 namespace flow {
@@ -85,11 +88,57 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
     propagateValueThroughSeqout(flowState, componentIndex);
 }
 
+static void setFlowStateError(FlowState *flowState) {
+    flowState->error = true;
+    for (FlowState *child = flowState->firstChild; child; child = child->nextSibling) {
+        setFlowStateError(child);
+    }
+}
+
+void setExternalFlowError(Assets *assets) {
+    for (FlowState *flowState = g_firstFlowState; flowState; flowState = flowState->nextSibling) {
+        if (flowState->assets == assets) {
+            setFlowStateError(flowState);
+        }
+    }
+}
+
+void stopExternalFlow(Assets *assets) {
+    setExternalFlowError(assets);
+    stop(assets);
+}
+
+// The framework calls stopScriptHook right after onFlowErrorHook, without the
+// flow state. An error in the flow of a module stops only that module
+// (modules::onFlowError), the app script keeps running.
+static bool g_moduleFlowError;
+
+static void onFlowError(FlowState *flowState, int componentIndex, const char *errorMessage) {
+    g_moduleFlowError = modules::onFlowError(flowState->assets, errorMessage);
+}
+
+static void onStopScript() {
+    if (g_moduleFlowError) {
+        g_moduleFlowError = false;
+        return;
+    }
+    stopScript();
+}
+
+// Log component, with the slot if it is in the flow of a module
+static void logInfo(FlowState *flowState, unsigned componentIndex, const char *message) {
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        debug_log::message(debug_log::LEVEL_BASIC, "flow", "info", modules::findModuleSlot(flowState->assets), "%s", message);
+    }
+}
+
 void init() {
     replacePageHook = replacePage;
     showKeyboardHook = showKeyboard;
     showKeypadHook = showKeypad;
-    stopScriptHook = stopScript;
+    stopScriptHook = onStopScript;
+    onFlowErrorHook = onFlowError;
+    logInfoHook = logInfo;
 
     scpiComponentInitHook = scpiComponentInit;
     registerComponent(defs_v3::COMPONENT_TYPE_SCPI_ACTION, executeScpiComponent);

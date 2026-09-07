@@ -170,12 +170,8 @@ bool ModuleComm::reportTransmitResult(bool ok) {
         }
         if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
             reportError("error", "Declared in error after %u consecutive transmit failures", consecutiveTransmitErrors);
-            slotInError = true;
+            setSlotInError();
             event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
-            module->setTestResult(TEST_FAILED);
-            // module commands are not available while the slot is in error
-            eez::scpi::unregisterModuleCommands(module->slotIndex);
-            module->scpiTransport.cancel();
         }
         return false;
     }
@@ -336,6 +332,16 @@ int ModuleComm::receiveAssetsFrame(uint32_t timeoutMs) {
         return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
     }
     return transmitBlocking(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
+}
+
+// No more frames are exchanged until resync. Called from the high priority
+// thread.
+void ModuleComm::setSlotInError() {
+    slotInError = true;
+    module->setTestResult(TEST_FAILED);
+    // module commands are not available while the slot is in error
+    eez::scpi::unregisterModuleCommands(module->slotIndex);
+    module->scpiTransport.cancel();
 }
 
 // Clears the error state, after communication with the module failed, so

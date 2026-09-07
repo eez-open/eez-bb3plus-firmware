@@ -53,7 +53,7 @@ static const size_t MAX_FILE_SIZE = 64 * 1024 * 1024;
 
 // longer MicroPython output lines are split
 
-std::atomic<int> g_level(LEVEL_MODULE);
+std::atomic<int> g_level(LEVEL_BASIC);
 
 static const auto g_startTime = std::chrono::steady_clock::now();
 

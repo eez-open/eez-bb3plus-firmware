@@ -63,6 +63,9 @@ extern double (*getDateNowHook)();
 
 extern void (*onFlowErrorHook)(FlowState *flowState, int componentIndex, const char *errorMessage);
 
+// the message of the Log component
+extern void (*logInfoHook)(FlowState *flowState, unsigned componentIndex, const char *message);
+
 extern Value (*getDibFieldHook)(uint32_t dibFieldId);
 extern void (*setDibFieldHook)(uint32_t dibFieldId, const Value &sourceValue);
 

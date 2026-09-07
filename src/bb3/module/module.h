@@ -174,6 +174,18 @@ struct Module {
     // set when the module responded, see start()
     std::atomic<bool> started{false};
 
+    // An error in the module flow that the flow didn't catch (onFlowError):
+    // the flow stops, the module gets *RST and the slot is put in error.
+    // Set in the GUI thread, cleared by the resync in tick(), then the module
+    // pages start the flow again.
+    std::atomic<bool> flowError{false};
+    char flowErrorMessage[256];
+    // GUI thread: stopFlowAfterError is to be called
+    bool flowStopPending = false;
+    // the module thread sent *RST and the sync after it, tick() puts the slot
+    // in error
+    std::atomic<bool> flowErrorResetDone{false};
+
     // sample streams and YT histories of the sampled custom fields
     FieldStreams fieldStreams;
 
@@ -198,6 +210,10 @@ struct Module {
     int getSlotSettingsPageId();
     int getLabelsAndColorsPageId();
     const char *getPinoutFile();
+
+    void onFlowError(const char *errorMessage);
+    void stopFlowAfterError();
+    void resetAfterFlowError();
 
     void queueFields();
     void queueCustomFields();
@@ -258,6 +274,15 @@ Value getModuleField(uint32_t moduleFieldId);
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
 // YT history of the module field, see flow::getDibFieldYtHistoryHook
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+
+// the slot of the module the assets (its flows) belong to, -1 if none
+int findModuleSlot(Assets *assets);
+// An error in a flow that the flow didn't catch (flow::onFlowErrorHook), false
+// if the flow is not of a module
+bool onFlowError(Assets *assets, const char *errorMessage);
+// GUI thread, before the flow tick and not while rendering: the rest of
+// Module::onFlowError
+void stopFlowsAfterError();
 
 // Sync can be sent now: no sync in progress and no "apply on sync" command
 // executing
