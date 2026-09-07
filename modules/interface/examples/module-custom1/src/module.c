@@ -12,18 +12,20 @@
     from them (and module_assets.h / module_assets.c with the module metadata
     and GUI).
 
-    The module runs in its own thread (cmsis_os2.h, as the firmware of a real
-    module would run in its main loop): transmit() lends the frame buffers to
-    the thread for one exchange. As over SPI, the module sends the frame it
-    built in the previous exchange, before it sees the received one: the
-    reply to a request (e.g. the assets) comes in the next exchange.
+    BB3+ calls transmit() for each exchange of frames, so that function does what
+    the main loop of a real module does. As over SPI, the module sends the frame
+    it built in the previous exchange, before it sees the received one: the reply
+    to a request (e.g. the assets) comes in the next exchange.
 */
 
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "cmsis_os2.h"
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
 
 #include "module_assets.h"
 #include "module_fields.h"
@@ -35,32 +37,26 @@
 // largest frame supported
 #define MAX_FRAME_SIZE 4096
 
-typedef struct {
+// one library is one module, so the state can be global
+static struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // Module thread and its synchronization with the caller of transmit().
-    // Each transmit() call lends its buffers to the module thread for one
-    // frame: frame_ready is released by transmit() when a frame is available,
-    // frame_done is released by the module thread when it is finished with it.
-    osThreadId_t thread;
-    osSemaphoreId_t frame_ready;
-    osSemaphoreId_t frame_done;
-    volatile int stop;
-
-    uint8_t *frame_in;
-    uint8_t *frame_out;
-    int frame_length;
-
     // the link with BB3+
     bb3_link_t link;
-} module_context_t;
+} module;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module logic
 
 static uint32_t tick_ms(void) {
-    return osKernelGetTickCount();
+#ifdef _WIN32
+    return GetTickCount();
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)(ts.tv_sec * 1000U + ts.tv_nsec / 1000000U);
+#endif
 }
 
 // An input field received from BB3+, already clamped to its declared range:
@@ -79,81 +75,37 @@ static const bb3_link_callbacks_t callbacks = {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// Module thread
-
-// Waits until transmit() provides the next frame. Returns 0 if the module is
-// being destroyed.
-static int wait_frame(module_context_t *module_context) {
-    osSemaphoreAcquire(module_context->frame_ready, osWaitForever);
-    return !module_context->stop;
-}
-
-static void module_thread(void *argument) {
-    module_context_t *module_context = (module_context_t *)argument;
-
-    while (wait_frame(module_context)) {
-        uint32_t frame_length = (uint32_t)module_context->frame_length;
-
-        // frame built in the previous exchange (empty in the first one)
-        memcpy(module_context->frame_out, module_context->tx_frame, frame_length);
-
-        bb3_on_frame_received(&module_context->link, module_context->frame_in, frame_length);
-
-        // the frame for the next exchange, the rest of the frame after the
-        // fields is zero filled (BB3_FIELD_TAG_NONE)
-        uint32_t length = bb3_build_frame(&module_context->link, module_context->tx_frame, frame_length);
-        memset(module_context->tx_frame + length, 0, frame_length - length);
-
-        osSemaphoreRelease(module_context->frame_done);
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////
 // Module library
 
 static void *create_module_context(void) {
-    module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
+    memset(&module, 0, sizeof(module));
 
     bb3_link_init(&callbacks, assets, sizeof(assets));
 
-    module_context->frame_ready = osSemaphoreNew(1, 0, NULL);
-    module_context->frame_done = osSemaphoreNew(1, 0, NULL);
-
-    osThreadAttr_t thread_attr = { 0 };
-    thread_attr.name = "custom1";
-    thread_attr.attr_bits = osThreadJoinable;
-    module_context->thread = osThreadNew(module_thread, module_context, &thread_attr);
-
-    return module_context;
+    return &module;
 }
 
-static void destroy_module_context(void *module_context_) {
-    module_context_t *module_context = (module_context_t *)module_context_;
-
-    module_context->stop = 1;
-    osSemaphoreRelease(module_context->frame_ready);
-    osThreadJoin(module_context->thread);
-
-    osSemaphoreDelete(module_context->frame_done);
-    osSemaphoreDelete(module_context->frame_ready);
-
-    free(module_context);
+static void destroy_module_context(void *module_context) {
+    (void)module_context;
 }
 
-// Lends the given buffers to the module thread for one frame and waits until
-// the thread has filled out_data.
-static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
-    module_context_t *module_context = (module_context_t *)module_context_;
+static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    (void)module_context;
 
     if (data_length <= 0 || data_length > MAX_FRAME_SIZE) {
         return -1;
     }
 
-    module_context->frame_in = in_data;
-    module_context->frame_out = out_data;
-    module_context->frame_length = data_length;
-    osSemaphoreRelease(module_context->frame_ready);
-    osSemaphoreAcquire(module_context->frame_done, osWaitForever);
+    // frame built in the previous exchange (empty in the first one)
+    memcpy(out_data, module.tx_frame, (size_t)data_length);
+
+    bb3_on_frame_received(&module.link, in_data, (uint32_t)data_length);
+
+    // the frame for the next exchange, the rest of the frame after the fields
+    // is zero filled (BB3_FIELD_TAG_NONE)
+    memset(module.tx_frame, 0, (size_t)data_length);
+    bb3_build_frame(&module.link, module.tx_frame, (uint32_t)data_length);
+
     return 0;
 }
 

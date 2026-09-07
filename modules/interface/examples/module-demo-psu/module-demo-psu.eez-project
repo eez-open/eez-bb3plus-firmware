@@ -1,0 +1,4550 @@
+{
+  "objID": "6666cd76-f969-5646-9e7b-e39d750cc7d9",
+  "settings": {
+    "objID": "e007d988-9fba-797d-72e9-efc33ca6d05c",
+    "general": {
+      "objID": "fd434352-2277-c4a8-e87e-e96cfcbf2305",
+      "projectVersion": "v3",
+      "projectType": "firmware",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-firmware.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayWidth": 480,
+      "displayHeight": 272,
+      "displayBorderRadius": 0,
+      "colorBpp": "16",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "commandsProtocol": "SCPI",
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "build": {
+      "objID": "72794a43-a0fc-13c2-7eb5-67dd952141a4",
+      "configurations": [
+        {
+          "objID": "d6db62b3-646f-680e-91e4-9d27cb07462d",
+          "name": "default"
+        }
+      ],
+      "files": [
+        {
+          "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
+          "fileName": "src/module_assets.h",
+          "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
+        },
+        {
+          "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
+          "fileName": "src/module_assets.c",
+          "template": "#include \"module_assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
+        },
+        {
+          "objID": "b51ca877-318b-5ed0-b7a4-93c77a233c4e",
+          "fileName": "src/module_scpi.h",
+          "template": "#ifndef MODULE_SCPI_H\n#define MODULE_SCPI_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_SCPI_DECL}\n\n#endif // MODULE_SCPI_H\n"
+        },
+        {
+          "objID": "fc138efc-f20c-5ca6-8f22-cbf92657f0eb",
+          "fileName": "src/module_scpi.c",
+          "template": "#include \"module_scpi.h\"\n\n//${eez-studio BB3_MODULE_SCPI_DEF}\n"
+        },
+        {
+          "objID": "e76f4bf9-e7f3-4bda-bcd2-cdbecc72797a",
+          "fileName": "src/module_fields.h",
+          "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
+        },
+        {
+          "objID": "d7480fa0-cbd1-4147-92f0-7e09c5e35311",
+          "fileName": "src/module_fields.c",
+          "template": "#include \"module_fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DEF}\n"
+        }
+      ],
+      "destinationFolder": ".",
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
+    "globalVariables": [
+      {
+        "objID": "1e487f93-ae3d-56f1-8bcc-a47cfebcb8de",
+        "name": "u_set",
+        "description": "Set voltage",
+        "type": "float",
+        "defaultValue": "5",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 40
+      },
+      {
+        "objID": "67940b66-2069-55bd-920b-3d823dc8af26",
+        "name": "i_set",
+        "description": "Set current",
+        "type": "float",
+        "defaultValue": "1",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 5
+      },
+      {
+        "objID": "2ba0ab2e-45c6-5f35-a9b6-84d16207469e",
+        "name": "output_enable",
+        "description": "The output is on",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output"
+      },
+      {
+        "objID": "5351c1ba-bf5d-5a66-92f0-00675bd3dba2",
+        "name": "ovp_state",
+        "description": "Over-voltage protection is enabled",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output"
+      },
+      {
+        "objID": "443f28c1-1ddd-56a0-81cf-7580b36b5023",
+        "name": "ovp_level",
+        "description": "Over-voltage protection level",
+        "type": "float",
+        "defaultValue": "42",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 42
+      },
+      {
+        "objID": "756bc71e-b9dd-5143-bd37-353f55f6fd3a",
+        "name": "ocp_state",
+        "description": "Over-current protection is enabled",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output"
+      },
+      {
+        "objID": "7d48119e-7e02-5d08-9508-12d74de97e89",
+        "name": "clear_protection",
+        "description": "A command: set to true to clear the tripped protections, the module sets it back to false",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output"
+      },
+      {
+        "objID": "8aa32306-25a1-52d3-b7aa-f16dfe43d5fb",
+        "name": "load_r",
+        "description": "Simulated load",
+        "type": "float",
+        "defaultValue": "10",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "ohm",
+        "bb3ModuleFieldMin": 1,
+        "bb3ModuleFieldMax": 1000
+      },
+      {
+        "objID": "a7b019fe-b94d-5900-a8f9-3528bd261d18",
+        "name": "trigger_mode",
+        "description": "Trigger mode: 0 fixed, 1 list, 2 step, 3 function generator",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 3
+      },
+      {
+        "objID": "3f3fb68f-9b69-5264-8017-b6aaaec9623a",
+        "name": "yt_rate",
+        "description": "Seconds per sample of the YT graph. It is the YT rate field in the module metadata.",
+        "type": "float",
+        "defaultValue": "0.01",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "second",
+        "bb3ModuleFieldMin": 0.001,
+        "bb3ModuleFieldMax": 300
+      },
+      {
+        "objID": "7726a2c4-741c-5f83-bbec-19d3ccd829b6",
+        "name": "state",
+        "description": "For the pages: 0 off, 1 CV, 2 CC, 3 OVP tripped, 4 OCP tripped",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output"
+      },
+      {
+        "objID": "3bebba81-6136-5505-9be8-5804e7c9eb0a",
+        "name": "u_mon",
+        "description": "Measured voltage",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldMaxSampleRate": 10000,
+        "bb3ModuleFieldMeasurement": "voltage",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
+      },
+      {
+        "objID": "3d449a17-ff4a-56bd-8f00-2d4ffc286ebb",
+        "name": "i_mon",
+        "description": "Measured current",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldMaxSampleRate": 10000,
+        "bb3ModuleFieldMeasurement": "current",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
+      },
+      {
+        "objID": "eec8c8ca-5a4a-5155-88be-1b93945d78f8",
+        "name": "p_mon",
+        "description": "Measured power",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "watt",
+        "bb3ModuleFieldMaxSampleRate": 1000,
+        "bb3ModuleFieldMeasurement": "power",
+        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldUpdatePeriod": 20
+      },
+      {
+        "objID": "4f2aa6d0-a664-5d7d-bd7d-677e7930e0ad",
+        "name": "temperature",
+        "description": "Temperature of the power stage",
+        "type": "float",
+        "defaultValue": "25",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldUnit": "celsius",
+        "bb3ModuleFieldUpdatePeriod": 500
+      },
+      {
+        "objID": "4e0e3c5a-42f9-599b-a9ce-d937da53144e",
+        "name": "din",
+        "description": "Digital input pins, bit 0 is the first pin",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "output",
+        "bb3ModuleFieldMaxSampleRate": 1000,
+        "bb3ModuleFieldMeasurement": "digital",
+        "bb3ModuleFieldMeasurementChannel": 1
+      }
+    ],
+    "structures": [],
+    "enums": [
+      {
+        "objID": "80ede414-3248-557f-8851-44e197ea70b1",
+        "name": "SlotViewConfigurationDisplayMode",
+        "members": [
+          {
+            "objID": "3ac5e0ea-0b2c-56d6-b2b1-17e5167d842a",
+            "name": "Numeric",
+            "automaticValue": true
+          },
+          {
+            "objID": "1baf39f1-239b-5a5d-b7c5-708c605f36cd",
+            "name": "VerticalBar",
+            "automaticValue": true
+          },
+          {
+            "objID": "127deff8-be8d-53d5-a8cf-1792d420d295",
+            "name": "HorizontalBar",
+            "automaticValue": true
+          },
+          {
+            "objID": "996c3560-d396-5241-a52b-0a0bcdcc3f7f",
+            "name": "YtScroll",
+            "automaticValue": true
+          },
+          {
+            "objID": "3c275f1b-6999-50fb-96f4-b06a353f5f9c",
+            "name": "YtScan",
+            "automaticValue": true
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "objID": "3d0f853b-a0c8-5356-9fd4-632a1fc91595",
+      "components": [
+        {
+          "objID": "16814c61-c66c-5a19-a86b-8f40e03531f9",
+          "type": "StartActionComponent",
+          "left": -200,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "type": "SwitchActionComponent",
+          "left": -60,
+          "top": 0,
+          "width": 329,
+          "height": 130,
+          "customInputs": [],
+          "customOutputs": [],
+          "tests": [
+            {
+              "objID": "585cd262-256e-5f45-a9e4-c28e05fee2df",
+              "condition": "output_enable && trigger_mode != 0",
+              "outputName": "abort_and_off",
+              "outputValue": ""
+            },
+            {
+              "objID": "000ce14a-97a1-5fb3-b603-570943dd2900",
+              "condition": "output_enable",
+              "outputName": "off",
+              "outputValue": ""
+            },
+            {
+              "objID": "a9c7dd1b-b531-59bb-9c06-997ff55e9da0",
+              "condition": "state >= 3",
+              "outputName": "tripped",
+              "outputValue": ""
+            },
+            {
+              "objID": "502d9374-b11f-53cf-a2da-04596bd222ae",
+              "condition": "trigger_mode == 0",
+              "outputName": "on",
+              "outputValue": ""
+            },
+            {
+              "objID": "3e0caf7c-382e-5ce1-b7bc-5a0d879d1f82",
+              "condition": "true",
+              "outputName": "initiate",
+              "outputValue": ""
+            }
+          ]
+        },
+        {
+          "objID": "9c7b5431-b3f1-52eb-be8e-4f094189a173",
+          "type": "SCPIActionComponent",
+          "left": 321,
+          "top": -75,
+          "width": 87,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": false,
+          "scpi": "ABOR",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "fc34692e-3dee-5701-85cd-623b36cf3f6b",
+          "type": "SetVariableActionComponent",
+          "left": 480,
+          "top": -40,
+          "width": 177,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "202b7aaf-45c5-5d21-b383-8b86797548b4",
+              "variable": "output_enable",
+              "value": "false"
+            }
+          ]
+        },
+        {
+          "objID": "5f4995c9-f339-52ad-8e9a-a47280bccb67",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 340,
+          "top": 60,
+          "width": 200,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "messageType": 2,
+          "message": "\"Channel is tripped!\""
+        },
+        {
+          "objID": "ecc79015-9e92-55b6-bf97-8dd22c400eb8",
+          "type": "SetVariableActionComponent",
+          "left": 340,
+          "top": 130,
+          "width": 171,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "355b99ce-9056-5d89-af0b-1ca38c07692c",
+              "variable": "output_enable",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "objID": "089fc449-e245-5516-a6d8-fc370548da29",
+          "type": "SCPIActionComponent",
+          "left": 340,
+          "top": 210,
+          "width": 90,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": true,
+          "scpi": "INIT",
+          "timeout": "5000",
+          "delay": "0"
+        },
+        {
+          "objID": "55be9ca8-e14e-5b11-8024-629ea5808cc8",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 480,
+          "top": 210,
+          "width": 175,
+          "height": 54,
+          "customInputs": [
+            {
+              "objID": "76f8e184-b1db-5402-89fa-44627f0de2c0",
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "customOutputs": [],
+          "messageType": 2,
+          "message": "message"
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "e8bf0291-2239-5e9b-a258-d6b4a910effa",
+          "source": "16814c61-c66c-5a19-a86b-8f40e03531f9",
+          "output": "@seqout",
+          "target": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "input": "@seqin"
+        },
+        {
+          "objID": "c5448fa7-dd42-5de3-941d-9df12dc79be5",
+          "source": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "output": "abort_and_off",
+          "target": "9c7b5431-b3f1-52eb-be8e-4f094189a173",
+          "input": "@seqin"
+        },
+        {
+          "objID": "09031c0a-3171-5b6e-b8a3-a34523b76987",
+          "source": "9c7b5431-b3f1-52eb-be8e-4f094189a173",
+          "output": "@seqout",
+          "target": "fc34692e-3dee-5701-85cd-623b36cf3f6b",
+          "input": "@seqin"
+        },
+        {
+          "objID": "fcb27aa7-b321-56c9-b5d8-21ea929146e3",
+          "source": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "output": "off",
+          "target": "fc34692e-3dee-5701-85cd-623b36cf3f6b",
+          "input": "@seqin"
+        },
+        {
+          "objID": "30dc14c6-c87f-5d02-aafc-90e10ba391b3",
+          "source": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "output": "tripped",
+          "target": "5f4995c9-f339-52ad-8e9a-a47280bccb67",
+          "input": "@seqin"
+        },
+        {
+          "objID": "3cc82ae2-6144-5c16-b8d7-0e517171b2f7",
+          "source": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "output": "on",
+          "target": "ecc79015-9e92-55b6-bf97-8dd22c400eb8",
+          "input": "@seqin"
+        },
+        {
+          "objID": "95e26150-9c00-52f1-9291-36e80ea742af",
+          "source": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
+          "output": "initiate",
+          "target": "089fc449-e245-5516-a6d8-fc370548da29",
+          "input": "@seqin"
+        },
+        {
+          "objID": "78f098e0-9ff2-5001-b0cb-b05e3dd28874",
+          "source": "089fc449-e245-5516-a6d8-fc370548da29",
+          "output": "@error",
+          "target": "55be9ca8-e14e-5b11-8024-629ea5808cc8",
+          "input": "@seqin"
+        },
+        {
+          "objID": "13d8ddfe-609d-5e27-9e82-d9d001946768",
+          "source": "089fc449-e245-5516-a6d8-fc370548da29",
+          "output": "@error",
+          "target": "55be9ca8-e14e-5b11-8024-629ea5808cc8",
+          "input": "message"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "toggle_output",
+      "description": "Output button: turns the output on or off. In a trigger mode it starts the trigger, and the module turns the output on when the run starts.",
+      "implementationType": "flow"
+    },
+    {
+      "objID": "557b956b-eadf-5d5b-91fa-20da23dbe16d",
+      "components": [
+        {
+          "objID": "f9d26c37-9cdb-5206-9817-75e9d7b95e2b",
+          "type": "StartActionComponent",
+          "left": 0,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "587cefd3-6640-508a-9822-a50d87611329",
+          "type": "SetVariableActionComponent",
+          "left": 150,
+          "top": 0,
+          "width": 260,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "b123e2a6-4607-5e90-8bc8-89bc4e8e225a",
+              "variable": "ovp_state",
+              "value": "!ovp_state"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "666b099d-14a1-5635-8898-496cd443ff8e",
+          "source": "f9d26c37-9cdb-5206-9817-75e9d7b95e2b",
+          "output": "@seqout",
+          "target": "587cefd3-6640-508a-9822-a50d87611329",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "toggle_ovp",
+      "implementationType": "flow"
+    },
+    {
+      "objID": "fc7ed19d-b608-58ec-aa24-e857ab443c2e",
+      "components": [
+        {
+          "objID": "1adf5b1b-d68c-5fea-9761-33e1d4fbcd93",
+          "type": "StartActionComponent",
+          "left": 0,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "9f1e9058-b49d-5cb3-aa9e-7cc7e493ebb5",
+          "type": "SetVariableActionComponent",
+          "left": 150,
+          "top": 0,
+          "width": 260,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "8f8d0d44-bb32-503a-8dbb-8dd82c0c0c70",
+              "variable": "ocp_state",
+              "value": "!ocp_state"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "1ef792af-2536-502d-bb95-980bd441668e",
+          "source": "1adf5b1b-d68c-5fea-9761-33e1d4fbcd93",
+          "output": "@seqout",
+          "target": "9f1e9058-b49d-5cb3-aa9e-7cc7e493ebb5",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "toggle_ocp",
+      "implementationType": "flow"
+    },
+    {
+      "objID": "2819d1fd-0b97-5ad3-8289-24c9a29ce939",
+      "components": [
+        {
+          "objID": "f254aef8-4291-5c2b-a8ad-7d38158398d4",
+          "type": "StartActionComponent",
+          "left": 0,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "6ed5acd2-819d-543c-b314-997fa641d1a5",
+          "type": "SetVariableActionComponent",
+          "left": 150,
+          "top": 0,
+          "width": 189,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "a3d77087-fa0c-5df5-9164-ac90e0fbea55",
+              "variable": "clear_protection",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "207fc3eb-b676-516b-bf7d-f8a2560258d8",
+          "source": "f254aef8-4291-5c2b-a8ad-7d38158398d4",
+          "output": "@seqout",
+          "target": "6ed5acd2-819d-543c-b314-997fa641d1a5",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "clear_tripped",
+      "description": "The module clears the protections and sets the field back to false",
+      "implementationType": "flow"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "d35991ca-6728-5a4e-a329-9d7e0b0d3a1c",
+      "components": [
+        {
+          "objID": "ebc04b19-c69e-5309-87f0-1547392d77ee",
+          "type": "TextWidget",
+          "left": 8,
+          "top": 8,
+          "width": 170,
+          "height": 50,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "state == 0 ? channel_off_label : state == 1 ? \"CV\" : state == 2 ? \"CC\" : state == 3 ? \"OVP\" : \"OCP\"",
+          "style": {
+            "objID": "9adf94a6-273f-558c-87ef-054a98d540fb",
+            "useStyle": "button_M",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 6,
+              "top": 6,
+              "width": 110,
+              "height": 86
+            },
+            "max": {
+              "left": 20,
+              "top": 106,
+              "width": 240,
+              "height": 60
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "1bbdd0b0-2b4b-5291-9378-68571f4efefb",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "toggle_output",
+              "userData": 0
+            }
+          ],
+          "focusStyle": {
+            "objID": "710fbf0d-df0f-5fbe-aea0-d41d2b11ff02",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "0937a886-9318-5dd2-9890-d7046042d7c0",
+          "type": "DisplayDataWidget",
+          "left": 182,
+          "top": 8,
+          "width": 80,
+          "height": 50,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "temperature",
+          "style": {
+            "objID": "b526e60f-a23a-5ab5-893a-469cb718bb82",
+            "useStyle": "default_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 6,
+              "top": 94,
+              "width": 110,
+              "height": 40
+            },
+            "max": {
+              "left": 20,
+              "top": 170,
+              "width": 240,
+              "height": 50
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "80f4eee2-83d0-5a73-96e9-d150df42b529",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "displayOption": 0,
+          "refreshRate": "250"
+        },
+        {
+          "objID": "8f9855c7-723e-532b-9c73-e75d4aaa9ee0",
+          "type": "SelectWidget",
+          "left": 0,
+          "top": 62,
+          "width": 266,
+          "height": 150,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScroll || slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0",
+          "style": {
+            "objID": "f1a0974a-e88e-54ea-83c3-7229f074f29d",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 120,
+              "top": 0,
+              "width": 280,
+              "height": 140
+            },
+            "max": {
+              "left": 270,
+              "top": 40,
+              "width": 520,
+              "height": 270
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "ce5a860e-4bc4-5ebd-ac19-7eee2cfc755a",
+              "type": "ContainerWidget",
+              "left": 0,
+              "top": 0,
+              "width": 266,
+              "height": 150,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "32fce584-4a8f-502f-b715-38eeb6f267a4",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 280,
+                  "height": 140
+                },
+                "max": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 520,
+                  "height": 270
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Numeric",
+              "widgets": [
+                {
+                  "objID": "94c5be88-a1e4-527e-9348-84d02816c816",
+                  "type": "DisplayDataWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 258,
+                  "height": 74,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "u_mon",
+                  "style": {
+                    "objID": "97e36e81-b54a-5249-bd5a-33c54c7d9e49",
+                    "useStyle": "mon_value_48_right",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "font": "Oswald38"
+                  },
+                  "layoutProperties": {
+                    "horz": {
+                      "left": 0,
+                      "top": 0,
+                      "width": 272,
+                      "height": 70
+                    },
+                    "max": {
+                      "left": 0,
+                      "top": 0,
+                      "width": 510,
+                      "height": 134,
+                      "style": {
+                        "font": "Oswald48"
+                      }
+                    }
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "preview": "12.451V",
+                  "focusStyle": {
+                    "objID": "e376dfac-8b01-53da-a2e8-b64569b1fcf8",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "displayOption": 0,
+                  "refreshRate": "250"
+                },
+                {
+                  "objID": "6323f9d6-8e0c-575a-9418-dc7a1d9f3cc8",
+                  "type": "DisplayDataWidget",
+                  "left": 0,
+                  "top": 76,
+                  "width": 258,
+                  "height": 74,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "i_mon",
+                  "style": {
+                    "objID": "2bb0dbac-034f-5b2b-8fb3-c5fc4db02bd1",
+                    "useStyle": "mon_value_48_right",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "font": "Oswald38"
+                  },
+                  "layoutProperties": {
+                    "horz": {
+                      "left": 0,
+                      "top": 70,
+                      "width": 272,
+                      "height": 70
+                    },
+                    "max": {
+                      "left": 0,
+                      "top": 136,
+                      "width": 510,
+                      "height": 134,
+                      "style": {
+                        "font": "Oswald48"
+                      }
+                    }
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "preview": "1.2451A",
+                  "focusStyle": {
+                    "objID": "6d57655a-6711-5e47-803e-4d4a82c79c2f",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "displayOption": 0,
+                  "refreshRate": "250"
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "1f7fafcc-fa42-5376-872f-ec4f023d90a5",
+              "type": "YTChart",
+              "left": 0,
+              "top": 0,
+              "width": 266,
+              "height": 150,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "ca5c524d-9f1c-56f9-b1ef-f734fa147a28",
+                "useStyle": "yt_graph",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 280,
+                  "height": 140
+                },
+                "max": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 520,
+                  "height": 270
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "c895a9f5-fe38-507a-8104-78db276ab337",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "toggle_output",
+                  "userData": 0
+                }
+              ],
+              "traces": [
+                {
+                  "objID": "a405eef1-5f50-54ad-8cd9-5a763077e7a6",
+                  "field": "u_mon",
+                  "color": "bar_graph_voltage",
+                  "min": "0",
+                  "max": "40",
+                  "visible": "true"
+                },
+                {
+                  "objID": "b30bc049-6a36-5701-be56-fd5c38482e91",
+                  "field": "i_mon",
+                  "color": "bar_graph_current",
+                  "min": "0",
+                  "max": "5",
+                  "visible": "true"
+                }
+              ],
+              "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
+            }
+          ]
+        },
+        {
+          "objID": "9b33aae5-9d34-5647-ad33-aed3380297e4",
+          "type": "TextWidget",
+          "left": 8,
+          "top": 218,
+          "width": 70,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"U Set\"",
+          "style": {
+            "objID": "3dc724a8-8c8e-5825-b156-0f29033b099c",
+            "useStyle": "default_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 404,
+              "top": 3,
+              "width": 70,
+              "height": 44
+            },
+            "max": {
+              "left": 20,
+              "top": 318,
+              "width": 110,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "3ce8b977-23aa-56b5-8360-7f5af5ca42fd",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "8ca9f5e4-ec75-5820-a00f-2a998a7b5596",
+          "type": "InputEmbeddedWidget",
+          "left": 80,
+          "top": 218,
+          "width": 178,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "u_set",
+          "style": {
+            "objID": "58108e1c-5caf-56ff-817c-6b2591f93ecc",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 476,
+              "top": 3,
+              "width": 232,
+              "height": 44
+            },
+            "max": {
+              "left": 132,
+              "top": 318,
+              "width": 250,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "0",
+          "max": "40",
+          "precision": "0.01",
+          "unit": "\"V\"",
+          "info": "\"Voltage\""
+        },
+        {
+          "objID": "13a432fe-05d2-5f8a-bda1-acfdf35db0f0",
+          "type": "TextWidget",
+          "left": 8,
+          "top": 276,
+          "width": 70,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"I Set\"",
+          "style": {
+            "objID": "b40756ea-e824-552f-8e93-54c487718c30",
+            "useStyle": "default_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 404,
+              "top": 48,
+              "width": 70,
+              "height": 44
+            },
+            "max": {
+              "left": 20,
+              "top": 370,
+              "width": 110,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "37fe8f33-6657-58e8-98aa-414f4284eb9c",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "0cf2485c-352c-5f1d-b5cc-d3447507a142",
+          "type": "InputEmbeddedWidget",
+          "left": 80,
+          "top": 276,
+          "width": 178,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "i_set",
+          "style": {
+            "objID": "81d4a8a1-1970-5363-a7ed-5090afab1cb5",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 476,
+              "top": 48,
+              "width": 232,
+              "height": 44
+            },
+            "max": {
+              "left": 132,
+              "top": 370,
+              "width": 250,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "0",
+          "max": "5",
+          "precision": "0.01",
+          "unit": "\"A\"",
+          "info": "\"Current\""
+        },
+        {
+          "objID": "f1dca138-d977-57ac-98d3-35775500a1f5",
+          "type": "TextWidget",
+          "left": 8,
+          "top": 334,
+          "width": 70,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Load\"",
+          "style": {
+            "objID": "b4b0f567-f342-5d1a-8b9c-980f0b2cf4e8",
+            "useStyle": "default_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 404,
+              "top": 93,
+              "width": 70,
+              "height": 44
+            },
+            "max": {
+              "left": 410,
+              "top": 318,
+              "width": 110,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "632f70aa-3bee-597e-b26f-0f09d9a93354",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "7ab3a290-281b-5fd4-8e3b-185177f79f11",
+          "type": "InputEmbeddedWidget",
+          "left": 80,
+          "top": 334,
+          "width": 178,
+          "height": 52,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "load_r",
+          "style": {
+            "objID": "04eb8b52-9cb5-5b80-a614-17b0a534b622",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "layoutProperties": {
+            "horz": {
+              "left": 476,
+              "top": 93,
+              "width": 232,
+              "height": 44
+            },
+            "max": {
+              "left": 522,
+              "top": 318,
+              "width": 250,
+              "height": 48
+            }
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "1",
+          "max": "1000",
+          "precision": "0.1",
+          "unit": "\"\\u00b4\"",
+          "info": "\"Simulated load\""
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "slot_view_",
+      "style": "default",
+      "left": 0,
+      "top": 0,
+      "width": 266,
+      "height": 404,
+      "layouts": [
+        {
+          "objID": "c8ab52c4-bc10-5a1a-aaae-e29ac145965c",
+          "name": "vert",
+          "width": 266,
+          "height": 404
+        },
+        {
+          "objID": "1cc21838-51fc-50ac-b50a-d62a795f2ed5",
+          "name": "horz",
+          "width": 714,
+          "height": 140
+        },
+        {
+          "objID": "8964f2f8-7bf8-548a-8dc9-58cf8c12237d",
+          "name": "max",
+          "width": 800,
+          "height": 480
+        }
+      ],
+      "isUsedAsUserWidget": false,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "7d60bbda-ac24-5251-bfc3-c0010d1b936e",
+      "components": [
+        {
+          "objID": "92286b60-9742-51f7-8bcf-678fc151e1cf",
+          "type": "TextWidget",
+          "left": 16,
+          "top": 14,
+          "width": 366,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Protections\"",
+          "style": {
+            "objID": "43f729c9-0645-5606-a9c3-bb95b85a2f50",
+            "useStyle": "edit_value_S_centered",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "dbd0ca95-47dc-518d-9705-f23a245969be",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "1023c2ba-d576-547c-9e98-2280b9310b08",
+          "type": "TextWidget",
+          "left": 16,
+          "top": 80,
+          "width": 110,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"OVP\"",
+          "style": {
+            "objID": "146e7f85-3766-5d57-b54e-21afdfeb6176",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "0e67030f-54ce-5092-912a-88fbb5992841",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "2c841a85-6178-5009-a6a1-eedfba28ea93",
+          "type": "TextWidget",
+          "left": 128,
+          "top": 80,
+          "width": 100,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "ovp_state ? \"ON\" : \"OFF\"",
+          "style": {
+            "objID": "6def227d-0b13-53b1-ba42-6f54e25314b5",
+            "useStyle": "button_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "6c160036-68a5-5752-95dd-3820e59a15c5",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "toggle_ovp",
+              "userData": 0
+            }
+          ],
+          "focusStyle": {
+            "objID": "238df2b9-fcca-5334-be50-36f789214675",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "f842c276-f6ff-5820-a0a6-38852aad1d9a",
+          "type": "InputEmbeddedWidget",
+          "left": 236,
+          "top": 80,
+          "width": 146,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "ovp_level",
+          "style": {
+            "objID": "c9d2ed95-1948-54c6-b9c8-5acffcb4a07d",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "0",
+          "max": "42",
+          "precision": "0.01",
+          "unit": "\"V\"",
+          "info": "\"OVP level\""
+        },
+        {
+          "objID": "429d6439-cfc8-5649-b042-3a7562e97a2f",
+          "type": "TextWidget",
+          "left": 16,
+          "top": 146,
+          "width": 110,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"OCP\"",
+          "style": {
+            "objID": "c4a7bef4-9235-542c-93ec-29f049ba677c",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "45dba7aa-19d8-59c6-ba3f-857df2954398",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "5694a159-7dce-5951-9f55-ff9ff77af572",
+          "type": "TextWidget",
+          "left": 128,
+          "top": 146,
+          "width": 100,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "ocp_state ? \"ON\" : \"OFF\"",
+          "style": {
+            "objID": "a84ca61f-db58-5a52-b24f-2da44dabb46e",
+            "useStyle": "button_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "4adbfc76-2903-5957-8464-a0c9a5d2401a",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "toggle_ocp",
+              "userData": 0
+            }
+          ],
+          "focusStyle": {
+            "objID": "f812b011-0ac0-5030-9fd8-eb7fcec103d3",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "433d8241-1342-54ee-afbd-2f46f6a4d8db",
+          "type": "ButtonWidget",
+          "left": 16,
+          "top": 222,
+          "width": 366,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Clear protection\"",
+          "style": {
+            "objID": "4b7c19b2-6df7-5079-8c7e-d97e3399b6b9",
+            "useStyle": "button_S",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "f7d266b9-36a6-5687-9ae4-6bb9afbbfdb4",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "clear_tripped",
+              "userData": 0
+            }
+          ],
+          "enabled": "state >= 3",
+          "disabledStyle": {
+            "objID": "08920b19-da58-5dcc-afe3-1da4141ef02e",
+            "useStyle": "button_S_disabled",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
+        },
+        {
+          "objID": "fc8d94d5-fc8b-51df-afb3-fee9fee4aa22",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 14,
+          "width": 374,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Settings\"",
+          "style": {
+            "objID": "4eb7bdd1-1b7d-574e-ac34-dae3adbfc24b",
+            "useStyle": "edit_value_S_centered",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "a1e8bc78-e6f8-54a4-920d-5774d7f9b540",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "e4fe5098-3b57-5f6e-af0a-659316db060d",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 80,
+          "width": 190,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Trigger mode\"",
+          "style": {
+            "objID": "b1f97467-ecb2-5672-9702-71f8c4f55b11",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "450d2d2c-ee0d-5376-977e-e0cbbe9543b9",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "288925b4-688c-5bd2-8411-a5caf0901eaf",
+          "type": "DropDownListWidget",
+          "left": 602,
+          "top": 80,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "trigger_mode",
+          "style": {
+            "objID": "25eb13a5-b008-51ab-bf1d-32a413441b57",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "options": "[\"Fixed\", \"List\", \"Step\", \"Func. gen.\"]"
+        },
+        {
+          "objID": "826715a7-c660-5763-be35-950cd2e14425",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 146,
+          "width": 190,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Load\"",
+          "style": {
+            "objID": "413a330d-9296-5586-977b-e09a4dfe514f",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "790ce220-f04d-5912-b629-674c74f848ee",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "2801bbd1-d9bb-58b7-a22b-92a098f12357",
+          "type": "InputEmbeddedWidget",
+          "left": 602,
+          "top": 146,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "load_r",
+          "style": {
+            "objID": "cc3c65fb-7b21-538a-985e-317c2f250dcb",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "1",
+          "max": "1000",
+          "precision": "0.1",
+          "unit": "\"\\u00b4\"",
+          "info": "\"Simulated load\""
+        },
+        {
+          "objID": "605bb1af-4f92-5377-97b0-2f4ab5ae6d6c",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 212,
+          "width": 190,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"YT period\"",
+          "style": {
+            "objID": "eaa51bff-0b2c-5471-a942-66928070e25d",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "b690501f-e0bd-5ad9-a18c-62d4a7ce34d8",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "b9ff66ae-2d39-5569-a608-eedc548c1192",
+          "type": "InputEmbeddedWidget",
+          "left": 602,
+          "top": 212,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "yt_rate",
+          "style": {
+            "objID": "4771bf8a-6dcb-52fe-ada4-2ff27f4ac664",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "inputType": "number",
+          "min": "0.001",
+          "max": "300",
+          "precision": "0.001",
+          "unit": "\"s\"",
+          "info": "\"Seconds per sample\""
+        },
+        {
+          "objID": "a7a5d91d-9a93-5b89-ac3c-ad00e9e8943e",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 278,
+          "width": 190,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Temperature\"",
+          "style": {
+            "objID": "b67bab15-3925-5348-8973-325681755d29",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "9e7319b0-ffd4-57c6-9a39-1e4523f9ec3d",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "a962557b-5ea4-5e97-8f89-0f47b28b0bd2",
+          "type": "DisplayDataWidget",
+          "left": 602,
+          "top": 278,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "temperature",
+          "style": {
+            "objID": "ae3e0431-15e7-5236-891c-010bcfb86cb9",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "32f953c2-c730-5635-ab4e-f37774b7314d",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "displayOption": 0,
+          "refreshRate": "250"
+        },
+        {
+          "objID": "87867db6-09d7-57ae-9ab0-6495385e531c",
+          "type": "TextWidget",
+          "left": 410,
+          "top": 344,
+          "width": 190,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Digital input\"",
+          "style": {
+            "objID": "d7dcf834-7e69-5f74-8e62-76f80c91ed09",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "6ad63eb5-9867-5cc5-ae4a-c089c67a08e4",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
+          "objID": "6d401224-bd5b-5847-90aa-cdab04317610",
+          "type": "DisplayDataWidget",
+          "left": 602,
+          "top": 344,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "din",
+          "style": {
+            "objID": "895ce346-9949-5d4d-8f30-1437bfd48915",
+            "useStyle": "default_M_left",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "focusStyle": {
+            "objID": "1cf68ed2-be5d-5e2e-8b8f-929b8b2a0bb1",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "displayOption": 0,
+          "refreshRate": "250"
+        },
+        {
+          "objID": "74d3951b-7b28-50bc-99c8-c26cecc07616",
+          "type": "ContainerWidget",
+          "left": 0,
+          "top": 423,
+          "width": 800,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "objID": "4923d2ea-3679-5a35-af1f-a8452d2e3156",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Status line",
+          "widgets": [
+            {
+              "objID": "cf147c18-688b-574c-9309-a6d2065e29ef",
+              "type": "TextWidget",
+              "left": 0,
+              "top": 0,
+              "width": 68,
+              "height": 57,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"H\"",
+              "style": {
+                "objID": "474a49f4-8998-522c-ac14-b446fa591db1",
+                "useStyle": "status_icon_enabled",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "fe1e6757-a582-582e-b3ea-d0107e603388",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_main_page",
+                  "userData": 0
+                }
+              ],
+              "focusStyle": {
+                "objID": "575a3917-2ae1-546e-a3f1-dc6b7c1ab68f",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "fitToContent": "none"
+            },
+            {
+              "objID": "92598d86-3d9f-5af4-a84f-bd34cdb387ab",
+              "type": "TextWidget",
+              "left": 68,
+              "top": 0,
+              "width": 200,
+              "height": 57,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "slot_title_settings",
+              "style": {
+                "objID": "8bb17d64-26e8-59aa-94ee-9079d8a9fb65",
+                "useStyle": "status_title",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "focusStyle": {
+                "objID": "4b726ee1-b0c6-526f-b788-a939c6f73168",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "fitToContent": "none"
+            },
+            {
+              "objID": "0cc77ed7-4df3-5fb0-abee-bb71189ee06c",
+              "type": "TextWidget",
+              "left": 268,
+              "top": 0,
+              "width": 532,
+              "height": 57,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"Settings\"",
+              "style": {
+                "objID": "49fd3226-0f2f-5b86-b616-96826da66647",
+                "useStyle": "status_title",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "focusStyle": {
+                "objID": "f26d3297-d223-53ed-90e5-8f486a8161a4",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "fitToContent": "none"
+            }
+          ],
+          "layout": "static"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "slot_settings",
+      "description": "Protections and settings of the channel",
+      "style": "default",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "isUsedAsUserWidget": false,
+      "dataContextOverrides": "{\n    \"slot_title_settings\": \"Demo PSU #1:\"\n}",
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bb3ModuleMetadata": {
+    "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
+    "moduleName": "Demo PSU",
+    "moduleBrand": "Envox",
+    "moduleType": "999C",
+    "moduleRevision": "0001",
+    "firmwareVersion": "0001",
+    "scpiMaxMessageSize": 1024,
+    "ytRateField": "yt_rate"
+  },
+  "bitmaps": [],
+  "scpi": {
+    "objID": "8f47c430-9140-57f9-8d2a-66ba4a0d85e9",
+    "subsystems": [
+      {
+        "objID": "8dd4f020-342f-5426-9a10-0db1f4e1580d",
+        "name": "Source",
+        "commands": [
+          {
+            "objID": "b2b7ac91-701d-566d-943e-e8ad805dbb9a",
+            "name": "[SOURce#]:VOLTage[:LEVel]",
+            "description": "Set voltage.",
+            "parameters": [
+              {
+                "objID": "5bff0b5d-2979-5ff4-bcce-11c3460c6132",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "83717313-fad7-5c94-8bd9-cf0a0f824a8b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "b9cd7e3e-93ac-5026-8ea2-64116054d302",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "eb283300-4e7e-5e4b-a15b-7b094ca07a4f",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "10a34953-70c0-5aff-aafe-a41bfa408dda",
+            "name": "[SOURce#]:VOLTage[:LEVel]?",
+            "description": "Set voltage.",
+            "parameters": [
+              {
+                "objID": "2922dcae-43c9-581d-9a29-656b4afcda25",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "19e79fbe-2c1b-5235-bc53-e647776cc976",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "831b9e51-46f2-5579-a54b-51dcbc585658",
+              "type": [
+                {
+                  "objID": "d8b215e0-f978-547d-a7a8-7852140c7215",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "f7a7ea50-9b38-5721-b83d-efe486b54006",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9af76ec9-46d4-588c-8eb3-7c4457c596ef",
+            "name": "[SOURce#]:CURRent[:LEVel]",
+            "description": "Set current.",
+            "parameters": [
+              {
+                "objID": "ff17db8f-744d-5e74-a439-f5139f1a9b62",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "de55ca34-7961-5e13-a248-24783b48f02b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "149cb094-096a-5ccb-8d34-977897e49619",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "dc445790-5fa1-52a4-af23-e05598ec16b4",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "5ba47cd2-0e71-5fd2-bf03-c096a28d483b",
+            "name": "[SOURce#]:CURRent[:LEVel]?",
+            "description": "Set current.",
+            "parameters": [
+              {
+                "objID": "9960e089-3170-5908-9137-43e823c32d14",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "e07d0619-ea14-5eba-bee3-abf9e3d28ee3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "d654d0e1-1147-5a97-8354-96d1b7504eb9",
+              "type": [
+                {
+                  "objID": "e8e8b2c7-f34e-5d55-a19d-df650d652d6f",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper",
+              "items": []
+            },
+            "addressing": {
+              "objID": "c1e4d691-96d0-5029-b4c5-9af70eac1db5",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "358724a5-2494-5da4-8ad2-62d05fe8eafa",
+            "name": "[SOURce#]:VOLTage:LIMit?",
+            "description": "The highest voltage of the channel, BB3+ checks the lists against it.",
+            "parameters": [
+              {
+                "objID": "87f2ff47-4144-542b-87e1-8eb8203de825",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "8719196f-28c2-57f3-86e4-44eda88e0a33",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "9e4bc3be-8a9f-5493-ba39-d3ed19c2802b",
+              "type": [
+                {
+                  "objID": "5bb5325e-e43b-5afd-aeb4-ad3e8a71a566",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "ca156c9e-e24d-5795-93aa-810d79a7629a",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "ceefea1c-a29a-5388-933e-cea5f4a300b4",
+            "name": "[SOURce#]:CURRent:LIMit?",
+            "description": "The highest current of the channel, BB3+ checks the lists against it.",
+            "parameters": [
+              {
+                "objID": "c5d4dfab-f3b3-5ad6-9e43-5d02299e19b8",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "87549f84-03e1-50dd-ab41-baae3a6da9e7",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "cdf38366-d7bf-5c34-be71-9c4ea40a057f",
+              "type": [
+                {
+                  "objID": "9dc1c422-a74e-53eb-9743-b44cef22d965",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper",
+              "items": []
+            },
+            "addressing": {
+              "objID": "d16431b1-13be-5aa8-bbed-7aea801c7f9b",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "ce92fe88-fe5a-5630-b2d2-3d36c858d27b",
+            "name": "[SOURce#]:POWer:LIMit?",
+            "description": "The highest power of the channel, BB3+ checks the lists against it and uses it for the data logging range.",
+            "parameters": [
+              {
+                "objID": "4d57eeec-2e81-5a89-831e-b033c4d6d74f",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "cd6f4761-44f1-52b1-a45a-49396b9d6505",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "6b6af2b6-c6ab-52f3-89d3-c5f0bee5162b",
+              "type": [
+                {
+                  "objID": "562c5fbe-7f80-5236-8500-9e9b3f17faae",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "watt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "af087f3c-7ac6-5fdd-9ded-2beeac3e06c3",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "c8e6ce2e-54b4-5837-b8df-a08534b54f7d",
+        "name": "Protection",
+        "commands": [
+          {
+            "objID": "70527252-0f8a-57af-b59e-05e13d71d72e",
+            "name": "[SOURce#]:VOLTage:PROTection[:LEVel]",
+            "description": "OVP level.",
+            "parameters": [
+              {
+                "objID": "1e1ead0f-8094-5480-af32-b2097bd7a39b",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "74f356e1-4fcb-55d4-a413-89ae2550574e",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "8f706f94-77d2-5dc8-b9d6-ce1eee570734",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "59733051-4b73-5d9b-a03c-c206014c344e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "e89fc12f-0483-517f-a941-ce0ba5a58036",
+            "name": "[SOURce#]:VOLTage:PROTection[:LEVel]?",
+            "description": "OVP level.",
+            "parameters": [
+              {
+                "objID": "2599269b-9230-597a-b580-ecc8590dab23",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "0127505d-4c4c-55b4-aff4-5ef4513a2206",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "cf7826be-9065-56f6-8a26-2888e134e277",
+              "type": [
+                {
+                  "objID": "9babf68b-e04c-5b40-8b6e-b5cbbd307fe9",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "5ce4ce2a-6901-5748-8ea2-d406ea74c169",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "c0f48482-2c2b-5e92-b1da-b20b243c4b68",
+            "name": "[SOURce#]:VOLTage:PROTection:STATe",
+            "description": "OVP is enabled.",
+            "parameters": [
+              {
+                "objID": "234ab96a-0497-5139-bc24-5e6dbba454a5",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "67e72b61-fd92-560f-a82c-9f142f814047",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "96a8c8ef-d0e5-5207-bb92-afaabfc1afa3",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "8f1e1614-5de9-5cf2-afdc-746f0fad6e1d",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "1ce232b4-07ca-520c-aa7b-ee27fefadfc1",
+            "name": "[SOURce#]:VOLTage:PROTection:STATe?",
+            "description": "OVP is enabled.",
+            "parameters": [],
+            "response": {
+              "objID": "dc90e70e-ab56-5528-ac87-08e286456e60",
+              "type": [
+                {
+                  "objID": "6ea89937-680f-5a42-ae92-d55527509bd8",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "659820df-3e72-5f6a-b129-32c4235928de",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "4a6eace8-a79e-5ea7-b58a-55e755afecf3",
+            "name": "[SOURce#]:VOLTage:PROTection:TRIPped?",
+            "description": "Has the OVP tripped.",
+            "parameters": [],
+            "response": {
+              "objID": "5e25cb88-1286-52d0-ab66-ade486045147",
+              "type": [
+                {
+                  "objID": "ca9a699c-b581-537a-b0b6-e9b4877b3ec1",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "a9d7a204-51c6-516e-986c-7530b9b482c0",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "d66592db-54c5-577c-b66b-ab0ed2920ac9",
+            "name": "[SOURce#]:CURRent:PROTection:STATe",
+            "description": "OCP is enabled.",
+            "parameters": [
+              {
+                "objID": "a73d326e-0bbe-5cd0-9a0d-d4c212debf6f",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "a1703b33-01df-50e7-a671-3928cee63138",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "3b88b5bb-2996-5d7a-858d-6ecebef41c8a",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "081db18c-20df-50cf-9e71-72286cf955ee",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "e5ffb102-1b8d-5e43-b3d8-ebfe8cbd234a",
+            "name": "[SOURce#]:CURRent:PROTection:STATe?",
+            "description": "OCP is enabled.",
+            "parameters": [],
+            "response": {
+              "objID": "d2c52adf-b10e-545e-8658-96b696f31287",
+              "type": [
+                {
+                  "objID": "2d5cce0f-587e-559c-aa57-cda9f9ad5f7d",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "9940959a-5a7e-5119-9114-9eac018ea600",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "d0748622-91b9-5738-a492-400634fa41be",
+            "name": "[SOURce#]:CURRent:PROTection:TRIPped?",
+            "description": "Has the OCP tripped.",
+            "parameters": [],
+            "response": {
+              "objID": "3a6e81a3-8f8a-5f04-ab1c-bf85a29a541c",
+              "type": [
+                {
+                  "objID": "23f1f1c7-8fc3-51a0-85a3-86be06f91e04",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "07713207-dc69-5ca7-964d-fa4b7b3e1940",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9863d23b-1c76-5f42-9cb5-73dcffb00240",
+            "name": "OUTPut:PROTection:CLEar",
+            "description": "Clears the tripped protections.",
+            "parameters": [
+              {
+                "objID": "0b80c6c2-724f-529f-9ed6-1586f93c3a05",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "dade46e2-7a90-5eb0-85fa-7d6c2be1a071",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "32b9f35d-fd26-50c2-9e30-5137fb77feae",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "2c396979-2d62-5a8e-9bff-35a397e58895",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "d15d4bc1-7743-555b-82dc-060519155211",
+        "name": "Output",
+        "commands": [
+          {
+            "objID": "dcf0099a-a879-577f-8a55-864d74d261a7",
+            "name": "OUTPut[:STATe]",
+            "description": "Turns the output on or off. All the modules do it at the same moment, at the sync pulse.",
+            "parameters": [
+              {
+                "objID": "f6386b99-8c16-5ada-b258-53ee7047b981",
+                "name": "enable",
+                "type": [
+                  {
+                    "objID": "77fb0579-dbe8-5465-8947-087f18537e28",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "b090d1fb-3964-55fc-a5c0-314ea2c22225",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "c74055f8-720d-576b-b124-48f36e7396ee",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "8bcade7e-46a9-5dbd-b7ac-d2f25a6ff672",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "3556093d-553b-57e1-aaa5-4f8710480075",
+              "kind": "auto"
+            },
+            "applyOnSync": true
+          },
+          {
+            "objID": "25ac05fc-fd6e-52df-8afd-2d02c4d6a132",
+            "name": "OUTPut[:STATe]?",
+            "description": "Is the output on.",
+            "parameters": [
+              {
+                "objID": "452eb776-9e9c-54bc-8ba6-9f97c49b0c92",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "e9d116dd-998e-5bae-8cee-4c29630ccf42",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "a5b7e030-6b2b-5cf5-832e-ed96f1f66ca5",
+              "type": [
+                {
+                  "objID": "3a9cdf4e-b700-5608-8d64-fd6a8848e242",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "fbe5bdf5-abfe-5c7a-84dc-b8e58438fe1d",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "8b972144-0788-5d58-9c77-b4874bc21ba9",
+        "name": "Measure",
+        "commands": [
+          {
+            "objID": "08313f7a-ca17-5753-b543-1f5943ab9ded",
+            "name": "MEASure[:SCALar][:VOLTage][:DC]?",
+            "description": "Measured voltage.",
+            "parameters": [
+              {
+                "objID": "63c7ed68-d143-598f-8b01-817e2ebdaa83",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "1e05b4de-6378-5d2b-8a87-90eaa79d2c95",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "b74f29de-028e-5f0f-b7f5-dd7f9b0f4fbc",
+              "type": [
+                {
+                  "objID": "629c51fa-eacb-5460-b237-26889fd569c1",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "187d23a9-b483-5af0-bd0f-ff20bc029a55",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "8095f162-0e10-5a05-8028-47803df5f687",
+            "name": "MEASure[:SCALar]:CURRent[:DC]?",
+            "description": "Measured current.",
+            "parameters": [
+              {
+                "objID": "f61a8ea1-bf80-5c4a-a77a-1a80395366bd",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "fe0c9486-2f2d-52b5-9ff9-caf95f90a172",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "55de68cf-ec70-5698-ad5f-f5c4d21bc0f6",
+              "type": [
+                {
+                  "objID": "96b47592-927e-541a-b708-837389da894e",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper",
+              "items": []
+            },
+            "addressing": {
+              "objID": "d88a7ca5-e0e8-5a83-83b5-bbeece6f731b",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "490baf5a-f0c9-578c-9315-cc3a97618596",
+            "name": "MEASure[:SCALar]:POWer[:DC]?",
+            "description": "Measured power.",
+            "parameters": [
+              {
+                "objID": "a55cc53a-9a78-5216-a8c3-e128e079e747",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "590957fa-eccf-5a04-aec6-d03c60aee1cb",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "0dc12b62-f7bd-528b-adf6-c28365be3d03",
+              "type": [
+                {
+                  "objID": "a3a5440c-64d3-5542-adbd-fede33c553bd",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "watt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "1a48bedc-d9af-5224-bec4-80efe1bc49ed",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "c2e6f814-5694-5518-bbd1-fa20161fce59",
+            "name": "MEASure[:SCALar]:TEMPerature[:DC]?",
+            "description": "Measured temperature, NaN if the module doesn't measure it.",
+            "parameters": [
+              {
+                "objID": "eda12cd1-37b8-5133-9707-7c7dbc823948",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "d9035939-d6b9-53ed-9906-c310a79f7b5a",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "72964b33-5930-5a22-84db-ab353fda67fe",
+              "type": [
+                {
+                  "objID": "944ee227-61a5-5070-833c-b6361c05596e",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "celsius",
+              "items": []
+            },
+            "addressing": {
+              "objID": "67bdb053-3d6d-59bc-8eb2-2a2c73020ef7",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "28c6df81-d235-5529-94cc-71e1f91443f0",
+            "name": "MEASure:DIGital[:BYTE]?",
+            "description": "The digital input pins.",
+            "parameters": [
+              {
+                "objID": "8ab4ae91-968e-5253-90ff-0793ea0862b7",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "67a29e38-7991-58fd-beac-dc5e472d3edb",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "bac97ea4-6cef-5159-8769-c0771409543f",
+              "type": [
+                {
+                  "objID": "108a3d94-2670-5edf-9328-9049c402b893",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e14ea56f-2879-56e9-993a-d5084270a7da",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "bbf41b93-2d0e-5532-ba89-ef5f5f08f438",
+        "name": "Simulation",
+        "commands": [
+          {
+            "objID": "ebc0ba30-4659-5325-a5e4-c8a434f058f7",
+            "name": "SIMulation:LOAD",
+            "description": "The simulated load of the selected channel.",
+            "parameters": [
+              {
+                "objID": "0266a787-718d-5155-9d43-192ceaee9a15",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "4892abb9-9844-53e3-a20b-318eaca1df10",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "ohm"
+              }
+            ],
+            "response": {
+              "objID": "2da9467f-d9e5-5cbb-a56b-6a2dac28776b",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "c238c74c-54f6-50db-94b9-1d6bafc9e3dc",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "06ae002e-f4b2-5e58-a95c-ba406b940c9d",
+            "name": "SIMulation:LOAD?",
+            "description": "The simulated load of the selected channel.",
+            "parameters": [],
+            "response": {
+              "objID": "4dd0a23e-fc8a-54f3-8359-f0c82635c27c",
+              "type": [
+                {
+                  "objID": "cc88bb82-1691-55ab-a361-616f88372811",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "ohm",
+              "items": []
+            },
+            "addressing": {
+              "objID": "445d780f-d8a3-5dab-abbd-409a52e52be6",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "a084558b-beaf-5fec-aca7-6f5377c86353",
+            "name": "SIMulation:TEMPerature:AMBient",
+            "description": "The simulated ambient temperature.",
+            "parameters": [
+              {
+                "objID": "ba322801-3b0e-5cac-b4fd-c6f0c6066597",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "9e355d46-64f6-5fd6-a23e-18988a07828f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "celsius"
+              }
+            ],
+            "response": {
+              "objID": "799afcbf-904a-5a8a-bb85-6b94ee8d5be6",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1a154d37-5c19-50f2-9639-3c4d5932735f",
+              "kind": "module"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "944d3dda-5a4b-5712-a789-225f6dbcf0c9",
+            "name": "SIMulation:TEMPerature:AMBient?",
+            "description": "The simulated ambient temperature.",
+            "parameters": [],
+            "response": {
+              "objID": "e415c7dd-e0f2-584e-9cc4-e80d4958e53c",
+              "type": [
+                {
+                  "objID": "f651bc5e-4350-5bfe-a84a-69af4d63d7e7",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "celsius",
+              "items": []
+            },
+            "addressing": {
+              "objID": "9e5a7c05-dced-574c-9167-330545458f18",
+              "kind": "module"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "803a8ab6-5015-5375-8960-a8f71adcbb67",
+            "name": "SIMulation#:READings?",
+            "description": "The number of the simulated ADC readings taken so far. The number in the header is the slot.",
+            "parameters": [],
+            "response": {
+              "objID": "24197c3b-0ba9-5e28-8b13-f6eb42726ccc",
+              "type": [
+                {
+                  "objID": "c9d4ed47-3471-5a13-8aba-fd1d7ecb7c32",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "4de81561-6c19-50cb-bfcf-0e0e9e535217",
+              "kind": "slot-suffix"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "93a3634d-15e0-547a-82f0-5f1d9ab22575",
+        "name": "Transient",
+        "commands": [
+          {
+            "objID": "6933299f-e92d-5197-a140-45298d523dde",
+            "name": "[SOURce#]:VOLTage:MODE",
+            "description": "Trigger mode.",
+            "parameters": [
+              {
+                "objID": "27f52aad-6248-5fa8-bcc8-82468b71831a",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "efc5c13d-ccd5-5265-8d27-36eb0b2911ab",
+                    "type": "discrete",
+                    "enumeration": "TriggerMode"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "0dac11cb-63a4-562e-95d4-138d7f106883",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "5a58ec28-6642-5524-bd28-96e59609f7e0",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "c21da235-833a-5696-af6f-694602bc05c3",
+            "name": "[SOURce#]:VOLTage:MODE?",
+            "description": "Trigger mode.",
+            "parameters": [],
+            "response": {
+              "objID": "ac95cd8e-d2d7-53f4-abd9-9caa7b0630b1",
+              "type": [
+                {
+                  "objID": "74822235-f9fd-574c-8e05-4839e4fe6228",
+                  "type": "discrete",
+                  "enumeration": "TriggerMode"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "920fac44-716f-5fb7-b03e-b7c373b3a773",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "f8cdf29a-546b-5220-a11a-28735a70a79e",
+            "name": "[SOURce#]:CURRent:MODE",
+            "description": "Trigger mode.",
+            "parameters": [
+              {
+                "objID": "88b1517d-6e5c-563f-9e5e-cfd67bb405b2",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "295939a4-579b-5492-9ac5-47bea2db22f6",
+                    "type": "discrete",
+                    "enumeration": "TriggerMode"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "59a85bc9-fe5d-5049-a575-8c2546621d26",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "af315701-e78f-5495-a2f6-7af1e7a91373",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "1794d6c5-b181-5ac6-a70a-31aa502deff0",
+            "name": "[SOURce#]:CURRent:MODE?",
+            "description": "Trigger mode.",
+            "parameters": [],
+            "response": {
+              "objID": "609f2008-8e43-59b6-9997-db7ee61d47ae",
+              "type": [
+                {
+                  "objID": "19482383-e071-5045-ba05-4d7db7b8c849",
+                  "type": "discrete",
+                  "enumeration": "TriggerMode"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "27026d85-cef8-5f5f-bca5-7c1d948c37d3",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "85c2ecf7-77df-517e-b56a-7384298ce4b1",
+            "name": "[SOURce#]:VOLTage:TRIGgered",
+            "description": "Voltage after the trigger, in the step mode.",
+            "parameters": [
+              {
+                "objID": "6f23f241-b269-5eb3-975d-81a634e60719",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "e78302a1-f138-5754-a73e-687398de6667",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "1b4455a5-5206-5c0f-8346-86f202963f1f",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "eb8f62b1-0bc8-59d9-aa32-d3edeb9af9fd",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "b53ab981-f566-5119-9a15-879604255d0d",
+            "name": "[SOURce#]:VOLTage:TRIGgered?",
+            "description": "Voltage after the trigger, in the step mode.",
+            "parameters": [
+              {
+                "objID": "fe1c9a15-a77a-547f-a289-f061b82b3607",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "812bcb7e-62d2-58ab-b34f-9257573cb182",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "701a1ee2-c23e-5755-b10e-556d38cef2e0",
+              "type": [
+                {
+                  "objID": "abbe6eee-2966-59bc-b272-5f875188abed",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "b5fbdcee-5e73-5ee4-a2f3-d43e7051cd41",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "c88a5487-98ad-5fed-8ecd-5633b6f8a651",
+            "name": "[SOURce#]:CURRent:TRIGgered",
+            "description": "Current after the trigger, in the step mode.",
+            "parameters": [
+              {
+                "objID": "bdaae43a-991b-5597-866b-2b969fb25379",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "bcfe4a9c-b089-577f-8662-b146c1b2ae87",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "25106fbe-37e1-5626-9ec0-ea88d91a945d",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "143fc3f2-e497-513f-a3d7-ca6b7abc931e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "2ebde7c1-256d-5845-a3bf-7e84c8a8de9f",
+            "name": "[SOURce#]:CURRent:TRIGgered?",
+            "description": "Current after the trigger, in the step mode.",
+            "parameters": [
+              {
+                "objID": "bb1af580-e1d9-57ed-9032-467b25d5f79b",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "c16d7ddb-9c98-5da1-afd3-f7d8b905f8f3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "0a5937c5-fb71-5af4-8762-091e3e033d90",
+              "type": [
+                {
+                  "objID": "f4b707ed-09d9-5551-9741-b616821e13c3",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "amper",
+              "items": []
+            },
+            "addressing": {
+              "objID": "8383f0b7-2504-5ff6-90a5-4344f69059f8",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "36d6065e-aa29-5592-91fc-6ec58f96b286",
+            "name": "[SOURce#]:VOLTage:RAMP:DURation",
+            "description": "How long the voltage takes to reach its level, in the step mode.",
+            "parameters": [
+              {
+                "objID": "b5dffab0-4f8c-513a-aaf7-f6d7faa3bb6c",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "1f095fdb-7e1d-52ec-b694-bb973f9ce53d",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "second",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "e361293a-60aa-5a40-b2f4-5c9e9f65faae",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d5935670-3755-5133-80ed-e26a6c486837",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "972adc81-5c69-5f11-872e-13d69de262e8",
+            "name": "[SOURce#]:VOLTage:RAMP:DURation?",
+            "description": "How long the voltage takes to reach its level, in the step mode.",
+            "parameters": [
+              {
+                "objID": "d65d0760-85ae-542a-af19-2cefb6bda291",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "e46d8e94-afff-5535-abac-b5ca536aff02",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "1f7c906c-ff3d-51ef-966f-1db4bfb59c43",
+              "type": [
+                {
+                  "objID": "019c8c97-259d-5bae-a7fd-8c0a8082d8b1",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "second",
+              "items": []
+            },
+            "addressing": {
+              "objID": "de482b98-1a9c-542a-a2ff-ef1df452245f",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "3ab068d9-7a60-5ea3-b745-0d83e5187f6c",
+            "name": "[SOURce#]:CURRent:RAMP:DURation",
+            "description": "How long the current takes to reach its level, in the step mode.",
+            "parameters": [
+              {
+                "objID": "37d78227-9461-5dc3-ad89-646bd435d0fa",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "415875e9-c82b-5df5-b233-da07ba7d49e0",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "second",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "884d891b-068d-59a4-ba2b-4315d40d238f",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1ddc12a4-c780-5939-a048-3ebc112836d8",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "2ac94ccd-3d66-52a2-a127-94e0bf60f20c",
+            "name": "[SOURce#]:CURRent:RAMP:DURation?",
+            "description": "How long the current takes to reach its level, in the step mode.",
+            "parameters": [
+              {
+                "objID": "1470db54-e9cb-5c9f-bfad-fd1bb20c58c4",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "82e43df1-6f55-56d7-802e-2864a0dc8f14",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "df1d80ae-1984-5ea5-b33b-16b4f76c88a0",
+              "type": [
+                {
+                  "objID": "75c5a002-bfdd-5081-a050-c9fcede513c3",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "second",
+              "items": []
+            },
+            "addressing": {
+              "objID": "cefb8f1e-1e4b-5f6e-8a3f-33860e0e2c81",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "b1084f7a-edb9-579d-8975-842eab9b9eca",
+            "name": "OUTPut:DELay:DURation",
+            "description": "The delay before the ramps, in the step mode.",
+            "parameters": [
+              {
+                "objID": "c4db5fca-f903-527c-ae80-f0d32512ec46",
+                "name": "duration",
+                "type": [
+                  {
+                    "objID": "9c438dfa-ffd7-55f1-931d-4e23551887ff",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "second",
+                "specialValues": "MIN,MAX,DEF"
+              },
+              {
+                "objID": "57853841-a036-58b5-8cae-be0619cd6f75",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "a3e75ab3-94bd-5cb6-a0ec-6e89f087f93b",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "47c8e5df-a957-539f-82b7-ccfd1ecbe025",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "3260e2e4-6373-552c-a894-b3c7c4df5281",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "6114d35f-7e49-5ad0-9e0f-dc9e2ae76add",
+            "name": "OUTPut:DELay:DURation?",
+            "description": "The delay before the ramps, in the step mode.",
+            "parameters": [
+              {
+                "objID": "697986e4-f039-5ee8-adee-02bbd5433243",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "df676576-8c94-57b7-86bd-b50ff3c6a722",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              },
+              {
+                "objID": "8c47688f-53e0-5487-bcf6-11188060c270",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "abcdfbad-c6e0-51b1-ae3b-6ec5c85e8226",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "32bcfadb-eabc-5603-a8b0-e7543b79ebed",
+              "type": [
+                {
+                  "objID": "559ac75a-d1f7-577a-a0c3-616ebefefe0b",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "second",
+              "items": []
+            },
+            "addressing": {
+              "objID": "fe6f4040-5229-54be-a535-a248f53ce390",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "7c509cf7-fb52-5eaf-83bf-39219e3057ec",
+            "name": "OUTPut[:STATe]:TRIGgered",
+            "description": "The output state after the trigger.",
+            "parameters": [
+              {
+                "objID": "acd6b172-bf79-59f7-ab5a-9f0865499437",
+                "name": "enable",
+                "type": [
+                  {
+                    "objID": "46ea5b8f-072c-5216-8a34-f2ff177d1474",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "bfb833de-4938-5e7d-b43e-f9c197987deb",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "3008abd0-57a7-5444-b2dc-4746fbfe1e9a",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "4a95116d-b4cf-556d-a5d2-6b8ac0232bed",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "88f1256e-dfa8-5538-8731-5e88c9a5599e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "2880e33f-0589-5877-bd35-3070e561408c",
+            "name": "OUTPut[:STATe]:TRIGgered?",
+            "description": "The output state after the trigger.",
+            "parameters": [
+              {
+                "objID": "4992060f-f746-5b88-9368-cf027ec09249",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "5b97c2ef-9621-5554-98ad-a262f0f62330",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "c52c6e8b-8973-5867-ad4c-e3e2a8f4d207",
+              "type": [
+                {
+                  "objID": "81292c96-5688-51ba-9e83-ba2394a19ed8",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1e45c2b0-ff15-51a5-ba35-7cc1a4a22c8f",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9332b65e-900b-5908-a60b-70772aee69b1",
+            "name": "TRIGger[:SEQuence]:EXIT:CONDition",
+            "description": "What is done at the end of the list.",
+            "parameters": [
+              {
+                "objID": "7b594413-e86b-513d-815e-eebc5098f810",
+                "name": "condition",
+                "type": [
+                  {
+                    "objID": "b0bce2c8-36a9-5dde-88e7-ff8c5430bafe",
+                    "type": "discrete",
+                    "enumeration": "ListStop"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "944415cc-deae-5de7-b9d9-ab0853c3c5aa",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "8103dfaf-0a32-5654-96bb-4cc59eb8a9d4",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "7c6eb4eb-65fc-5655-b9fb-39f83d9ccf7b",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "9cfbb29d-6f01-5b3b-a40a-3d74f4f5235e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "f734506e-c392-51f1-b132-0273d97f5d1b",
+            "name": "TRIGger[:SEQuence]:EXIT:CONDition?",
+            "description": "What is done at the end of the list.",
+            "parameters": [
+              {
+                "objID": "b37f61f8-a844-561f-9f3a-d67ec9efe36f",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "62937ac3-d69f-5093-b5f8-ba208d40ace7",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "f72a72b4-5745-56c9-86ed-a32089d1c78a",
+              "type": [
+                {
+                  "objID": "0de555c1-3c38-583e-b144-1bdda2939888",
+                  "type": "discrete",
+                  "enumeration": "ListStop"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1e8029a3-8425-584e-b1de-ca61fdae75d6",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "0f216841-1a1c-5202-891c-838ff8758a35",
+            "name": "[SOURce#]:LIST:BUFFer:CAPability?",
+            "description": "Size of the step buffer, the shortest and the longest dwell.",
+            "parameters": [],
+            "response": {
+              "objID": "6b9cd666-118d-5301-8e34-f3ccc2aa45b0",
+              "type": [],
+              "items": [
+                {
+                  "objID": "32b7fabe-edd3-58f0-ae87-07e1872a5ac7",
+                  "name": "size",
+                  "type": [
+                    {
+                      "objID": "802c3cf8-667d-5a9a-b567-34f3e184bddb",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "2b263b5a-fcf4-5358-9621-bc6d403c20d7",
+                  "name": "minDwell",
+                  "type": [
+                    {
+                      "objID": "d185a29c-6e57-565d-b5b5-a6dd9dc3f585",
+                      "type": "nr3"
+                    }
+                  ]
+                },
+                {
+                  "objID": "049efedb-01c6-59a9-beee-7d878114d98f",
+                  "name": "maxDwell",
+                  "type": [
+                    {
+                      "objID": "560f8a18-acd1-5c64-9f1e-9a0295c8ffa5",
+                      "type": "nr3"
+                    }
+                  ]
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "22bbc769-bc68-58d5-9f5e-d307e2a52a46",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "2e61f296-57a7-5529-864a-4a5c403a3a28",
+            "name": "[SOURce#]:LIST:BUFFer:DEFine",
+            "description": "Describes the list before the run. BB3+ sends the steps with LIST:BUFFer:DATA.",
+            "parameters": [
+              {
+                "objID": "0ea79e8e-f5d9-52cb-975c-e2e76f037d1d",
+                "name": "steps",
+                "type": [
+                  {
+                    "objID": "38dbc15d-dcd1-5bc9-82ae-128489c503ac",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "4170c7c2-cb4b-587f-955e-05cd34bc2154",
+                "name": "maxCurrent",
+                "type": [
+                  {
+                    "objID": "3cfa5c8f-8cbd-5092-9e87-e6a031ac932d",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "ef1d6de9-9ec3-5d46-bb4a-86c33b78b856",
+                "name": "firstVoltage",
+                "type": [
+                  {
+                    "objID": "d897bfa7-aedb-5d0e-9e51-8fc8d63d1aa0",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              },
+              {
+                "objID": "7a884ae7-6a08-5022-88d1-f40970335ac3",
+                "name": "firstCurrent",
+                "type": [
+                  {
+                    "objID": "9109b99c-cd33-5275-ae94-82b11edd590b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "dd031af7-13e1-52f3-9acc-139e88c189d6",
+                "name": "lastVoltage",
+                "type": [
+                  {
+                    "objID": "d8a58e72-af06-54b5-b525-5d0e751fe92b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt"
+              },
+              {
+                "objID": "bc0cdabe-b101-5564-9480-4e477336b88a",
+                "name": "lastCurrent",
+                "type": [
+                  {
+                    "objID": "263fd213-5822-512e-abe4-02beb47d47e6",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "amper"
+              },
+              {
+                "objID": "d5e73b10-55a2-5b99-974c-6fe142519bb3",
+                "name": "cyclicLength",
+                "type": [
+                  {
+                    "objID": "4e57a5a8-db89-5267-9fd7-e5fd2d94ea9b",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true
+              }
+            ],
+            "response": {
+              "objID": "0f27e43d-0588-511d-a4f9-124ee9f29424",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e74144be-cced-57c5-8336-93be6300cd1d",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "7453f76b-7cd0-59d5-a00f-5cdde8c753a0",
+            "name": "[SOURce#]:LIST:BUFFer:DATA",
+            "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken.",
+            "parameters": [
+              {
+                "objID": "05157e68-fe0d-5931-8a1d-0be04a52a3ff",
+                "name": "firstStep",
+                "type": [
+                  {
+                    "objID": "05c5e2b9-cbb3-59b5-99f1-474f3f214e22",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "7957fa97-e40f-50de-a868-d77fade283b8",
+                "name": "data",
+                "type": [
+                  {
+                    "objID": "48dc7f64-2ef7-50d8-946a-50e81e52dbdd",
+                    "type": "data-block"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "7aecce1b-7a92-5f8f-b80f-5bc687e616c1",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "8d978189-6cce-58e0-b25d-d5358af5ad33",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9cfdcb09-bde6-5bc0-b6b4-9b75f3707813",
+            "name": "[SOURce#]:LIST:BUFFer:STATe?",
+            "description": "Step being executed, next step needed, free steps in the buffer, underrun.",
+            "parameters": [],
+            "response": {
+              "objID": "c4d37b9f-f26e-5840-b472-d55532cb22f6",
+              "type": [],
+              "items": [
+                {
+                  "objID": "fc4abca6-a3b2-505d-a221-4bfaa1cd4681",
+                  "name": "step",
+                  "type": [
+                    {
+                      "objID": "8718d284-ce3c-5dd0-89fe-fd606903da47",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "5e9210f0-84b9-549c-8a2a-cf65c901ab2f",
+                  "name": "nextStep",
+                  "type": [
+                    {
+                      "objID": "d6d3e3b3-133a-5ab2-90be-2bb4d67ad70d",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "80704697-73b7-57e0-8544-d79382159e67",
+                  "name": "free",
+                  "type": [
+                    {
+                      "objID": "e0dca332-d4ee-52a9-9ec2-6d8964e02936",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "454a5cc9-07ce-52b4-be76-109272a140b8",
+                  "name": "underrun",
+                  "type": [
+                    {
+                      "objID": "9c036a63-5487-50af-ba60-a72a3201177c",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "d0534a62-4c0f-564a-bb63-ec5c0d6f5ee5",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "42857b0e-ff62-5cb1-8010-864840ef91f8",
+            "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
+            "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
+            "parameters": [
+              {
+                "objID": "01d0fdef-d047-5393-95f6-010b71b84b8a",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "b0a3182b-9852-53d2-a69d-057353724f88",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "394a0c96-3818-544c-9ec7-de191ee7a6c4",
+              "type": [
+                {
+                  "objID": "e188e95b-35b9-5b81-beee-9331d287cfe0",
+                  "type": "quoted-string"
+                }
+              ],
+              "repeat": "list",
+              "items": []
+            },
+            "addressing": {
+              "objID": "bb450664-a47c-5356-9e8d-960e6982f463",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "edf99de4-018e-5b21-afe6-8ca2b1ee6d65",
+            "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
+            "description": "Function generator waveform.",
+            "parameters": [
+              {
+                "objID": "51fcacd4-d14f-57ed-8adb-1b90f9b4f6eb",
+                "name": "shape",
+                "type": [
+                  {
+                    "objID": "919a8dc0-36b9-5e1c-abe0-b6e52c3d358c",
+                    "type": "discrete",
+                    "enumeration": "Waveform"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "1628201b-db42-5160-91a5-a28d259119a1",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d5529dda-5892-5d9c-8a27-92f056cb69ff",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "96cad165-03e5-54cf-a06a-5a6581933b9e",
+            "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
+            "description": "Function generator waveform.",
+            "parameters": [],
+            "response": {
+              "objID": "07a8cb0e-78d4-52ce-bc46-f3f86d7678cd",
+              "type": [
+                {
+                  "objID": "f92588fd-30b5-5f54-83c5-64cbf89ffa29",
+                  "type": "discrete",
+                  "enumeration": "Waveform"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1f6b6f20-aaa1-522a-851f-7d5bbca4a86e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "5ca4602b-90ec-5197-827d-f945ab1db296",
+            "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
+            "description": "Function generator frequency.",
+            "parameters": [
+              {
+                "objID": "41d7d653-ab2b-58e2-a9fd-2131f27484b0",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "960d354a-a97f-5dbc-bb6b-193556f3603b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "hertz",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "9fd24614-5618-5abd-b8da-f19c9b1b05c4",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "4237174e-0760-58d4-b72f-032715f3fe90",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "409a9a88-da93-5700-97ea-1fb23b9bf5b1",
+            "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
+            "description": "Function generator frequency.",
+            "parameters": [
+              {
+                "objID": "5823ac49-aa98-56a4-898f-ea79c842a020",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "bc77dee6-6275-565f-9bbb-479baf4a0589",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "82d59049-50f8-5c92-89b0-171820bc35a3",
+              "type": [
+                {
+                  "objID": "0649a771-7969-5f61-84a4-2dbffdd90a3f",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "hertz",
+              "items": []
+            },
+            "addressing": {
+              "objID": "51a249e8-b7a6-5620-a762-67662c9f1a48",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "7feb39c0-a2c8-54ba-a384-d28bad5698c6",
+            "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
+            "description": "Function generator phase shift.",
+            "parameters": [
+              {
+                "objID": "22dc4701-6f4a-52c2-8161-3744a177fdcf",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "6ee2c34e-2456-5c5b-a0b1-1bff060a585b",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "degree",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "aa634879-8098-5f77-8619-3cc15c97dc6c",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "19692a4a-db4b-593c-ad08-dba5ed32d4e9",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9b28fac3-f745-5218-b382-de5e97daef7c",
+            "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
+            "description": "Function generator phase shift.",
+            "parameters": [
+              {
+                "objID": "deb987bf-89c8-5398-965e-e3b7a1117ad8",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "4ae9d3c9-07d1-593a-bd6b-0282ea841f76",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "6e6e4cbc-b033-5384-b161-fceea4eab67f",
+              "type": [
+                {
+                  "objID": "40ee8980-6113-5ec9-9193-fec105a0f03f",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "degree",
+              "items": []
+            },
+            "addressing": {
+              "objID": "46457f6e-0355-5c1e-aaf5-e625b1d7446c",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "151d40dc-a602-5ae5-a56c-e137aca9a673",
+            "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
+            "description": "Function generator amplitude.",
+            "parameters": [
+              {
+                "objID": "4d92b3b8-48d6-5a9b-a4ac-5e7c2639116b",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "6be4b590-2db8-56d1-a479-0ec5db415377",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "1c81a241-bff0-51d7-8e90-cf3c8290ea52",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "9a1aeb3f-28f8-57a2-a6d5-c29c4efb0801",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "f0669f61-4e42-5035-a6cf-ecd061c14501",
+            "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
+            "description": "Function generator amplitude.",
+            "parameters": [
+              {
+                "objID": "7eb71eaf-f17e-59f6-870d-dd263807d638",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "47dbfbc8-5c50-5fd7-ae55-2fc3d0a295e4",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "286e59e2-acc2-5829-9803-c9a8018df99f",
+              "type": [
+                {
+                  "objID": "3f4d7ce9-c125-5221-8a80-0cb8226b6058",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "728be06d-338a-5b0e-b354-005cffa25432",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "8a8386a7-f2a2-55c2-8fb9-b592c577eb04",
+            "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
+            "description": "Function generator offset.",
+            "parameters": [
+              {
+                "objID": "3a8debfb-bd69-501d-9207-b88903a23243",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "b072cd78-4d03-5651-a9ce-7e7d4e8a35d3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "90e36ade-b048-55c1-90bd-8b3b238315de",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e5fb5ab1-f322-546d-aa9e-9404f9283ce1",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "6e13aff7-fd2a-5a3e-b780-457bc5ed8526",
+            "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
+            "description": "Function generator offset.",
+            "parameters": [
+              {
+                "objID": "4bfe8ca0-dff6-5721-8d59-8c318e81f848",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "72320c90-b3e1-507a-b89d-440ce23f9b68",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "775b2ee7-0ed4-5da6-b5b1-d217f8c7d6ce",
+              "type": [
+                {
+                  "objID": "6b3a19c5-dc13-5df6-beac-57fa873f3ae9",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": []
+            },
+            "addressing": {
+              "objID": "199bfb82-bdc5-5bd1-9363-2682ecff7fa4",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9077823f-5ef2-5ae6-80b2-5bf3ee107450",
+            "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
+            "description": "Function generator duty cycle.",
+            "parameters": [
+              {
+                "objID": "be3a5de5-f880-5fe2-8db2-a5d85a8da94e",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "aafac963-f8ec-56de-b853-03b720f65c76",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "percent",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "84139223-272e-5cfb-a0cb-15cee8f2f113",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "07874388-a561-5b51-ab70-a286e22c627f",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "9e741929-7f5c-529a-993e-92e6e6bb7512",
+            "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
+            "description": "Function generator duty cycle.",
+            "parameters": [
+              {
+                "objID": "74256127-fef4-59df-bc7b-852e8e88368f",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "baf41a6b-8e9e-58fc-9401-642ed129ff42",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "158b9089-f859-5011-89c1-e899bddde16a",
+              "type": [
+                {
+                  "objID": "e5186336-9b30-5316-a94c-bc4f47e04ad2",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "percent",
+              "items": []
+            },
+            "addressing": {
+              "objID": "8f65bffb-6df0-54e7-bfe4-6470b123da97",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "250621c9-3457-5734-84c8-a5cf8a81f78b",
+        "name": "Status",
+        "commands": [
+          {
+            "objID": "c81bdab0-4001-5283-8ddf-c2e0e170163c",
+            "name": "*STB?",
+            "description": "Status byte for BB3+: event queue not empty (bit 2), QUEStionable (bit 3) and OPERation (bit 7) status of a channel changed.",
+            "parameters": [],
+            "response": {
+              "objID": "d2fbe637-9984-5514-a1db-0ecb16b36018",
+              "type": [
+                {
+                  "objID": "e1ab1e12-36c0-5de1-ba84-95bab02d09ab",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "942b832b-019e-58bc-89c5-66da60612f36",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "057408e2-6141-5706-a0e9-fd2ab2adade2",
+            "name": "STATus:INSTrument:ISUMmary?",
+            "description": "For every module channel: QUES condition, QUES event, OPER condition, OPER event.",
+            "parameters": [],
+            "response": {
+              "objID": "cb7f19ec-2902-5a73-b7ae-74ca3042ba54",
+              "type": [
+                {
+                  "objID": "7dbc30a1-4826-53a6-ae20-a0528065692f",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": []
+            },
+            "addressing": {
+              "objID": "2625f045-d0f3-57b5-bda8-4d0d0b5dc8bb",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "f7dfc67c-57ec-5d7d-8bc7-0603fdc5c697",
+            "name": "SYSTem:EVENt[:NEXT]?",
+            "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
+            "parameters": [],
+            "response": {
+              "objID": "c50357d8-9250-583f-a971-7ec8377b0dee",
+              "type": [],
+              "items": [
+                {
+                  "objID": "62931bb9-4447-5677-b1d7-2e10499fbe62",
+                  "name": "type",
+                  "type": [
+                    {
+                      "objID": "5a2f6fe7-b30f-5a70-a5c9-2563bd5632bd",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "efbd8437-8f01-5b73-b6b3-487a0688a842",
+                  "name": "channel",
+                  "type": [
+                    {
+                      "objID": "52fbafa9-3427-54e4-a637-51d96dd3ab99",
+                      "type": "nr1"
+                    }
+                  ]
+                },
+                {
+                  "objID": "d7897bb4-c8a2-5a37-8c63-59bab228dce7",
+                  "name": "text",
+                  "type": [
+                    {
+                      "objID": "c6c49c7a-9062-51d9-a92f-859dc2568870",
+                      "type": "quoted-string"
+                    }
+                  ]
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "3becdd9d-46fc-5c81-813f-010056b27b44",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "c81813e1-e7db-51c9-9371-03b143440850",
+        "name": "Trigger",
+        "commands": [
+          {
+            "objID": "9c600260-e603-5b57-a8c4-ebcc44382736",
+            "name": "INITiate[:IMMediate]",
+            "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
+            "parameters": [],
+            "response": {
+              "objID": "e60bb04e-6341-5624-ba14-5dbc15902610",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d6361eff-bedd-5fe6-9dd1-185a25262b4d",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "4b3443a4-2b7c-5266-a537-b57c63ea1bdd",
+            "name": "*TRG",
+            "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
+            "parameters": [],
+            "response": {
+              "objID": "82aa5ff1-3e97-5acc-909d-46748d8c99e0",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "2c568637-afb0-5563-9e68-a3c79307c6c9",
+              "kind": "internal"
+            },
+            "applyOnSync": true
+          },
+          {
+            "objID": "6a537542-c5b1-5888-979f-45be3ba9a9e4",
+            "name": "ABORt",
+            "description": "Stops the execution and goes back to idle.",
+            "parameters": [],
+            "response": {
+              "objID": "b081d3f4-3d84-5e95-9d49-20b899cb6f5c",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "bd4ee064-fa04-5cc9-a4f8-380e6fc06ddc",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "33a25b3d-9718-57e3-a7fa-7f3de181e32a",
+            "name": "TRIGger:STATe?",
+            "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
+            "parameters": [],
+            "response": {
+              "objID": "a847a6df-da0a-5b20-83b1-331460c04017",
+              "type": [
+                {
+                  "objID": "69776a3f-d025-5252-8bb5-09fd1a83e978",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "3731051f-b864-5628-85f5-55fa1855d86f",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          }
+        ]
+      },
+      {
+        "objID": "12079cb9-403d-5c2f-a850-7b0cb89c930c",
+        "name": "System",
+        "commands": [
+          {
+            "objID": "6cec3f46-93fa-5a0f-8a11-8a3634e6dad3",
+            "name": "SYSTem:CHANnel:CATalog?",
+            "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
+            "parameters": [],
+            "response": {
+              "objID": "34466124-eba0-58d6-bde5-e638d2370891",
+              "type": [
+                {
+                  "objID": "6801996b-cf35-5e0e-903a-040e50fd0809",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": []
+            },
+            "addressing": {
+              "objID": "90e9dc6e-60bd-55db-964d-fa3c2b523770",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "cdc7665d-7a85-5771-840e-c5ead66cd6b6",
+            "name": "*RST",
+            "description": "Resets the module channels to the defaults.",
+            "parameters": [],
+            "response": {
+              "objID": "0160e3c3-e224-5401-85bf-b3209b4544bf",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "54bd42aa-6170-51b0-b694-79a62fb100f4",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "6d9d3916-9f2d-597e-aae0-34470aaed457",
+            "name": "SYSTem:DATE",
+            "description": "BB3+ local date.",
+            "parameters": [
+              {
+                "objID": "c8bd8f57-03c0-5c77-bea4-cbd80f68c6e3",
+                "name": "year",
+                "type": [
+                  {
+                    "objID": "64ab463f-2364-570e-a1e2-9c6f852e2ea3",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "ad863864-7775-58bb-8627-a3f41387c58a",
+                "name": "month",
+                "type": [
+                  {
+                    "objID": "87a5fe00-b729-512e-87b5-42c5f644c99a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "ec347d89-6e58-5a1c-a72b-217bab1b2ed8",
+                "name": "day",
+                "type": [
+                  {
+                    "objID": "1f5290cd-67c9-5b5a-895b-177e1d52814a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "a00f6c6d-e962-54a4-8ffd-adf107801085",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "6dc86fb7-e07f-56ae-9eae-9a6244583e73",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "077db484-6a2d-5f6c-abb9-ccfad42c2625",
+            "name": "SYSTem:TIME",
+            "description": "BB3+ local time.",
+            "parameters": [
+              {
+                "objID": "2eb6f4c3-6d1e-5fe3-b110-46d53705de72",
+                "name": "hour",
+                "type": [
+                  {
+                    "objID": "f374169d-e52c-57ee-91a8-9db18724f21b",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "26a83910-f609-57e2-8112-6c2ba5eb586a",
+                "name": "minute",
+                "type": [
+                  {
+                    "objID": "7872f6b8-f24f-5f60-8bf6-70f1dbc3750e",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "bb4f620b-3511-52b3-9e2d-2e737df25976",
+                "name": "second",
+                "type": [
+                  {
+                    "objID": "39d00821-908d-57a6-89a4-8d54cb3f4970",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "5b310447-4762-5b93-b54e-68dacecaf401",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "f5641e62-6bc0-5b0a-a8a1-57ff4c503f74",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          }
+        ]
+      }
+    ],
+    "enums": [
+      {
+        "objID": "ca9e0794-6802-5d78-be28-ab19a1934679",
+        "name": "TriggerMode",
+        "members": [
+          {
+            "objID": "a76a3c4a-b986-5180-bb84-9e736d7b5a7c",
+            "name": "FIXed",
+            "value": "0"
+          },
+          {
+            "objID": "43d09430-8d15-5bea-9e0a-15faa1ec7b1c",
+            "name": "LIST",
+            "value": "1"
+          },
+          {
+            "objID": "016f8f91-23f8-5503-8a83-4f945dd619a9",
+            "name": "STEP",
+            "value": "2"
+          },
+          {
+            "objID": "9504744a-69ff-5846-b1b5-07b255987215",
+            "name": "FUNCgen",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "objID": "1369a9d0-2bbc-501b-b4c2-223eb2ce01b0",
+        "name": "ListStop",
+        "members": [
+          {
+            "objID": "7764e803-039b-5b65-876e-e5c87747c8c8",
+            "name": "OFF",
+            "value": "0"
+          },
+          {
+            "objID": "83b5bbc8-afa7-59da-82ca-bd6056a476c0",
+            "name": "FIRSt",
+            "value": "1"
+          },
+          {
+            "objID": "9cb0dabb-6034-5368-80ef-fb4b5cc49ca0",
+            "name": "LAST",
+            "value": "2"
+          },
+          {
+            "objID": "0a2799b9-e97a-5ad6-8582-2be962bc60f0",
+            "name": "STANdby",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "objID": "05bb75e3-bd57-5bf4-92db-af531c27f41a",
+        "name": "Waveform",
+        "members": [
+          {
+            "objID": "f88774e4-ddaa-5edf-82b3-cd507f07c237",
+            "name": "DC",
+            "value": "1"
+          },
+          {
+            "objID": "edeb5c76-c9fc-5a23-88cb-a272ba174fb5",
+            "name": "SINe",
+            "value": "2"
+          },
+          {
+            "objID": "ed7f4dbb-2f06-5dee-adb9-98148f6846ed",
+            "name": "HALFrectified",
+            "value": "3"
+          },
+          {
+            "objID": "6b9b7399-ecd0-5276-854f-ef38590dbd8e",
+            "name": "FULLrectified",
+            "value": "4"
+          },
+          {
+            "objID": "3f15257a-b3d6-50ca-95a0-1a2207876394",
+            "name": "TRIangle",
+            "value": "5"
+          },
+          {
+            "objID": "07bef6b4-d8ca-5cc0-953d-4a0ddd73f33a",
+            "name": "SQUare",
+            "value": "6"
+          },
+          {
+            "objID": "0b653946-d524-5032-aa9a-746b72af6cd5",
+            "name": "PULSe",
+            "value": "7"
+          },
+          {
+            "objID": "3d51483d-a5e1-599d-83aa-dc1373f87260",
+            "name": "SAWTooth",
+            "value": "8"
+          }
+        ]
+      }
+    ]
+  },
+  "colors": [
+    {
+      "objID": "a4771d1c-1385-aa2a-51c3-422528b3a556",
+      "name": "background"
+    },
+    {
+      "objID": "35893de2-9ed1-3de9-f2ac-785807351a6c",
+      "name": "text"
+    },
+    {
+      "objID": "b7cea4e2-7b78-5459-21d6-ff7734fe9e94",
+      "name": "text_inactive"
+    },
+    {
+      "objID": "0a0636ab-7489-1cfb-8c54-784b2ed42d94",
+      "name": "dark_text"
+    },
+    {
+      "objID": "05234ece-86d1-04fb-3009-b724ffbd9a1b",
+      "name": "border"
+    },
+    {
+      "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
+      "id": 1,
+      "name": "backdrop"
+    },
+    {
+      "objID": "db4b6da8-21e6-b7bd-95cd-2b61dcbc9e9d",
+      "name": "active_background"
+    },
+    {
+      "objID": "a37e158b-0380-1bf9-b572-f354f374c198",
+      "name": "button_text"
+    },
+    {
+      "objID": "5e24822a-e190-e8b9-e7f1-ea39987b80c5",
+      "name": "button_background"
+    },
+    {
+      "objID": "657d42f2-508a-7090-11b3-693f576d96b6",
+      "name": "button_active_background"
+    },
+    {
+      "objID": "8fe0ea1b-eb68-6a91-a6c4-f4427571b564",
+      "name": "button_border"
+    },
+    {
+      "objID": "4648650f-15ca-df51-1b6e-57cd4a95c54f",
+      "name": "button_disabled_text"
+    },
+    {
+      "objID": "de66d0d9-e90e-73f4-06ed-29f197c750df",
+      "name": "button_disabled_background"
+    },
+    {
+      "objID": "339bd2cf-9a53-e360-3101-39f575c9ed30",
+      "name": "button_disabled_border"
+    },
+    {
+      "objID": "6dad7c6c-eb09-0f5d-ac1b-65b889f303bb",
+      "name": "error"
+    },
+    {
+      "objID": "fd1d3927-8215-fff3-e85c-e67b16910e20",
+      "name": "switch_widget_color"
+    },
+    {
+      "objID": "0733aeec-61d9-7f52-b7ed-af735aeb9c7f",
+      "name": "switch_widget_background_on"
+    },
+    {
+      "objID": "fee3a4bd-067a-2cb7-b906-97647e6f43c7",
+      "name": "switch_widget_background_off"
+    },
+    {
+      "objID": "7405fd2a-591b-3706-0b86-273fe8bde2d3",
+      "name": "switch_widget_border"
+    },
+    {
+      "objID": "ae2638c7-0dd8-aa2b-92c8-5225a7dc9b82",
+      "name": "slider_widget_color"
+    },
+    {
+      "objID": "263fed03-56a3-c3ec-96e2-27df4d83738e",
+      "name": "slider_widget_background"
+    },
+    {
+      "objID": "af79967b-6c54-88f2-85d2-9a51e24290c0",
+      "name": "drop_down_list_color"
+    },
+    {
+      "objID": "ca74695b-dbe9-7420-549a-3e65ff05b8fb",
+      "name": "drop_down_list_color_disabled"
+    },
+    {
+      "objID": "86bc879e-8caa-be4a-e81d-047e83482499",
+      "name": "drop_down_list_background"
+    },
+    {
+      "objID": "8c3cc8a6-dd01-66e8-4246-df58ca7ad3f3",
+      "name": "drop_down_list_border"
+    },
+    {
+      "objID": "ec09e8d8-3a03-dbc0-a0c7-81dcc2fbabbf",
+      "name": "drop_down_list_active_background"
+    }
+  ],
+  "themes": []
+}
