@@ -85,18 +85,6 @@ void ch_all_outputs_off(void);
 ////////////////////////////////////////////////////////////////////////////////
 // trigger.c: the trigger, ramps, lists and the function generator
 
-// The values of the TriggerMode enum in the SCPI section of the project
-#define TRIGGER_MODE_FIXED 0
-#define TRIGGER_MODE_LIST 1
-#define TRIGGER_MODE_STEP 2
-#define TRIGGER_MODE_FUNCGEN 3
-
-// The values of the ListStop enum in the SCPI section of the project
-#define LIST_STOP_OUTPUT_OFF 0
-#define LIST_STOP_FIRST_STEP 1
-#define LIST_STOP_LAST_STEP 2
-#define LIST_STOP_STANDBY 3
-
 #define RAMP_DURATION_MIN 0.001f
 #define RAMP_DURATION_MAX 10.0f
 #define RAMP_DURATION_DEF 0.01f
@@ -114,7 +102,7 @@ void ch_all_outputs_off(void);
 typedef struct {
     // This channel has one trigger mode. BB3+ sets VOLTage:MODE and
     // CURRent:MODE, and here both change it.
-    uint8_t mode; // TRIGGER_MODE_...
+    uint8_t mode; // BB3_TRIGGER_MODE_...
 
     // step mode
     float u_level;
@@ -124,7 +112,7 @@ typedef struct {
     float output_delay;
 
     bool output_state;   // the output state after the trigger
-    uint8_t list_stop;   // LIST_STOP_...
+    uint8_t list_stop;   // BB3_LIST_STOP_...
 
     // function generator
     uint8_t waveform;    // BB3_WAVEFORM_...

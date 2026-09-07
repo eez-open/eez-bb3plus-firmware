@@ -12,10 +12,9 @@
 //     IDLE ----------> INITIATED -----------------> EXECUTING ----------> FINISHED
 //
 // output_tick() makes the output during a run. On a real board it is a timer
-// interrupt, so it never calls the runtime: it sets a flag, and trigger_tick()
-// handles the flag in the main loop.
+// interrupt, so it changes no runtime state (e.g. the status bits): it sets a
+// flag, and trigger_tick() handles the flag in the main loop.
 
-#define PI_F 3.14159265f
 #define TICKS_PER_SECOND ((float)READINGS_PER_SECOND)
 
 // The phase of a waveform is an unsigned 32-bit number: its whole range is one
@@ -89,41 +88,11 @@ bool trigger_is_locked(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The function generator
-
-// t is 0 .. 2 PI. These are the same shapes as in BB3+, so the preview on its
-// function generator page matches the output.
-static float waveform_shape(uint8_t waveform, float t, float duty) {
-    switch (waveform) {
-    case BB3_WAVEFORM_SINE:
-        return sinf(t);
-    case BB3_WAVEFORM_HALF_RECTIFIED:
-        return t < PI_F ? 2.0f * sinf(t) : 0.0f;
-    case BB3_WAVEFORM_FULL_RECTIFIED:
-        return 2.0f * sinf(t / 2.0f);
-    case BB3_WAVEFORM_TRIANGLE:
-        if (t < PI_F / 2.0f) {
-            return t / (PI_F / 2.0f);
-        }
-        if (t < 3.0f * PI_F / 2.0f) {
-            return 1.0f - (t - PI_F / 2.0f) / (PI_F / 2.0f);
-        }
-        return -1.0f + (t - 3.0f * PI_F / 2.0f) / (PI_F / 2.0f);
-    case BB3_WAVEFORM_SQUARE:
-        return t < PI_F ? 1.0f : -1.0f;
-    case BB3_WAVEFORM_PULSE:
-        return t < duty * 2.0f * PI_F / 100.0f ? 1.0f : -1.0f;
-    case BB3_WAVEFORM_SAWTOOTH:
-        return -1.0f + t / PI_F;
-    default:
-        return 0.0f;
-    }
-}
+// The function generator, the shapes are bb3_waveform_shape
 
 static float funcgen_output(void) {
     uint32_t phase = tr.phase + (uint32_t)(fmodf(trg.phase_shift, 360.0f) / 360.0f * PHASE_RANGE);
-    float t = phase / PHASE_RANGE * 2.0f * PI_F;
-    float shape = waveform_shape(trg.waveform, t, trg.duty);
+    float shape = bb3_waveform_shape(trg.waveform, phase / PHASE_RANGE, trg.duty);
 
     tr.phase += (uint32_t)(trg.frequency / TICKS_PER_SECOND * PHASE_RANGE);
 
@@ -133,27 +102,9 @@ static float funcgen_output(void) {
     return trg.offset + trg.amplitude * shape / 2.0f;
 }
 
-static bool is_rectified(uint8_t waveform) {
-    return waveform == BB3_WAVEFORM_HALF_RECTIFIED || waveform == BB3_WAVEFORM_FULL_RECTIFIED;
-}
-
-// The lowest and the highest value of a waveform
-static void get_waveform_range(uint8_t waveform, float amplitude, float offset, float *min, float *max) {
-    if (waveform == BB3_WAVEFORM_DC) {
-        *min = amplitude;
-        *max = amplitude;
-    } else if (is_rectified(waveform)) {
-        *min = offset;
-        *max = offset + amplitude;
-    } else {
-        *min = offset - amplitude / 2.0f;
-        *max = offset + amplitude / 2.0f;
-    }
-}
-
 static bool is_waveform_in_range(float amplitude, float offset) {
     float min, max;
-    get_waveform_range(trg.waveform, amplitude, offset, &min, &max);
+    bb3_waveform_range(trg.waveform, amplitude, offset, &min, &max);
     return min >= -LIMIT_TOLERANCE && max <= U_MAX + LIMIT_TOLERANCE;
 }
 
@@ -161,7 +112,7 @@ static bool is_waveform_in_range(float amplitude, float offset) {
 // its limits. A DC level becomes a waveform from 0 to that level.
 void trigger_set_waveform(uint8_t waveform) {
     float min, max;
-    get_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
+    bb3_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
     if (trg.waveform == BB3_WAVEFORM_DC) {
         min = 0;
     }
@@ -171,7 +122,7 @@ void trigger_set_waveform(uint8_t waveform) {
         trg.offset = 0;
     } else {
         trg.amplitude = max - min;
-        trg.offset = is_rectified(waveform) ? min : (min + max) / 2.0f;
+        trg.offset = bb3_waveform_is_rectified(waveform) ? min : (min + max) / 2.0f;
     }
     trg.waveform = waveform;
 }
@@ -348,12 +299,13 @@ void list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, b
     }
 }
 
-// TRIGger:EXIT:CONDition. BB3+ goes to standby by itself for LIST_STOP_STANDBY.
+// TRIGger:EXIT:CONDition. BB3+ goes to standby by itself for
+// BB3_LIST_STOP_STANDBY.
 static void list_stop_action(void) {
-    if (trg.list_stop == LIST_STOP_FIRST_STEP) {
+    if (trg.list_stop == BB3_LIST_STOP_SET_TO_FIRST_STEP) {
         ch.u_set = tr.list_first_u;
         ch.i_set = tr.list_first_i;
-    } else if (trg.list_stop == LIST_STOP_LAST_STEP) {
+    } else if (trg.list_stop == BB3_LIST_STOP_SET_TO_LAST_STEP) {
         ch.u_set = tr.list_last_u;
         ch.i_set = tr.list_last_i;
     } else {
@@ -378,11 +330,11 @@ void output_tick(void) {
     float i = ch.i_set;
 
     if (tr.running) {
-        if (trg.mode == TRIGGER_MODE_STEP) {
+        if (trg.mode == BB3_TRIGGER_MODE_STEP) {
             step_output(&u, &i);
-        } else if (trg.mode == TRIGGER_MODE_LIST) {
+        } else if (trg.mode == BB3_TRIGGER_MODE_LIST) {
             list_output(&u, &i);
-        } else if (trg.mode == TRIGGER_MODE_FUNCGEN) {
+        } else if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
             u = funcgen_output();
         }
         tr.ticks++;
@@ -414,7 +366,7 @@ static void start(void) {
 
     // after running is set: until then a tick would send these levels straight
     // to the DACs, and the ramp must start from 0
-    if (trg.mode == TRIGGER_MODE_STEP) {
+    if (trg.mode == BB3_TRIGGER_MODE_STEP) {
         ch.u_set = trg.u_level;
         ch.i_set = trg.i_level;
     }
@@ -455,7 +407,7 @@ void trigger_tick(void) {
         }
 
         // before finish(), because after it the output follows the set values
-        if (trg.mode == TRIGGER_MODE_LIST) {
+        if (trg.mode == BB3_TRIGGER_MODE_LIST) {
             list_stop_action();
         }
         finish();
@@ -474,12 +426,12 @@ void trigger_on_output_disabled(void) {
 
 // BB3+ checks the lists before INITiate, the rest is up to the module
 static bool is_over_power_limit(void) {
-    if (trg.mode == TRIGGER_MODE_STEP) {
+    if (trg.mode == BB3_TRIGGER_MODE_STEP) {
         return trg.u_level * trg.i_level > P_MAX;
     }
-    if (trg.mode == TRIGGER_MODE_FUNCGEN) {
+    if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
         float min, max;
-        get_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
+        bb3_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
         return max * ch.i_set > P_MAX;
     }
     return false;
@@ -491,7 +443,7 @@ int trigger_initiate(void) {
     }
 
     // a channel in the fixed mode doesn't take part in the run
-    if (trg.mode != TRIGGER_MODE_FIXED) {
+    if (trg.mode != BB3_TRIGGER_MODE_FIXED) {
         if (ch_is_tripped()) {
             return ERROR_CLEAR_PROTECTION_FIRST;
         }
@@ -509,7 +461,7 @@ int trigger_initiate(void) {
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    set_state(trg.mode != TRIGGER_MODE_FIXED ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
+    set_state(trg.mode != BB3_TRIGGER_MODE_FIXED ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
     return 0;
 }
 
@@ -555,14 +507,14 @@ void trigger_reset(void) {
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    trg.mode = TRIGGER_MODE_FIXED;
+    trg.mode = BB3_TRIGGER_MODE_FIXED;
     trg.u_level = 0;
     trg.i_level = 0;
     trg.u_ramp = RAMP_DURATION_DEF;
     trg.i_ramp = RAMP_DURATION_DEF;
     trg.output_delay = 0;
     trg.output_state = true;
-    trg.list_stop = LIST_STOP_OUTPUT_OFF;
+    trg.list_stop = BB3_LIST_STOP_OUTPUT_OFF;
 
     trg.waveform = BB3_WAVEFORM_DC;
     trg.frequency = FUNCGEN_FREQUENCY_DEF;

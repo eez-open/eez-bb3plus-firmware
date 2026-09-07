@@ -1106,6 +1106,55 @@ void bb3_status_reset(void) {
 #endif // BB3_STATUS_NUM_CHANNELS > 0
 
 ////////////////////////////////////////////////////////////////////////////////
+// Function generator waveforms
+
+#define BB3_PI_F 3.14159265358979f
+
+float bb3_waveform_shape(uint8_t waveform, float phase, float duty) {
+    switch (waveform) {
+    case BB3_WAVEFORM_SINE:
+        return sinf(2.0f * BB3_PI_F * phase);
+    case BB3_WAVEFORM_HALF_RECTIFIED:
+        return phase < 0.5f ? 2.0f * sinf(2.0f * BB3_PI_F * phase) : 0.0f;
+    case BB3_WAVEFORM_FULL_RECTIFIED:
+        return 2.0f * sinf(BB3_PI_F * phase);
+    case BB3_WAVEFORM_TRIANGLE:
+        if (phase < 0.25f) {
+            return 4.0f * phase;
+        }
+        if (phase < 0.75f) {
+            return 2.0f - 4.0f * phase;
+        }
+        return 4.0f * phase - 4.0f;
+    case BB3_WAVEFORM_SQUARE:
+        return phase < 0.5f ? 1.0f : -1.0f;
+    case BB3_WAVEFORM_PULSE:
+        return 100.0f * phase < duty ? 1.0f : -1.0f;
+    case BB3_WAVEFORM_SAWTOOTH:
+        return -1.0f + 2.0f * phase;
+    default:
+        return 0.0f;
+    }
+}
+
+bool bb3_waveform_is_rectified(uint8_t waveform) {
+    return waveform == BB3_WAVEFORM_HALF_RECTIFIED || waveform == BB3_WAVEFORM_FULL_RECTIFIED;
+}
+
+void bb3_waveform_range(uint8_t waveform, float amplitude, float offset, float *min, float *max) {
+    if (waveform == BB3_WAVEFORM_DC) {
+        *min = amplitude;
+        *max = amplitude;
+    } else if (bb3_waveform_is_rectified(waveform)) {
+        *min = offset;
+        *max = offset + amplitude;
+    } else {
+        *min = offset - amplitude / 2.0f;
+        *max = offset + amplitude / 2.0f;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Frames
 
 void bb3_link_init(const bb3_link_callbacks_t *callbacks, const uint8_t *assets, uint32_t assets_size) {

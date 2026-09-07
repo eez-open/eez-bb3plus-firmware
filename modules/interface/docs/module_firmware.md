@@ -651,6 +651,12 @@ BB3+ has no channel commands of its own for these features. A command like
 `module-demo-psu` implements all of these commands. Their definitions are in its
 project, and their handlers in its `scpi.c`.
 
+BB3+ reads the enums of these commands by the member names. For the values,
+`bb3-module.h` has the ones of BB3: `BB3_TRIGGER_MODE_...`, `BB3_LIST_STOP_...` and
+`BB3_WAVEFORM_...`. For a function generator, the runtime has
+`bb3_waveform_shape()`, the shapes that the BB3+ function generator page draws, and
+`bb3_waveform_range()`, the lowest and the highest value of a waveform.
+
 ## Status and events
 
 The module handles everything time critical on its own, such as protections. It

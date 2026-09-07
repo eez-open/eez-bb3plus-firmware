@@ -220,6 +220,36 @@ typedef enum {
 #define BB3_TRIGGER_STATE_EXECUTING 2
 #define BB3_TRIGGER_STATE_FINISHED  3
 
+// BB3+ reads the enums below by the names of their members, not by their
+// values. These are the values of BB3, used for the enums in the SCPI section
+// of all the module projects.
+
+// VOLTage:MODE, CURRent:MODE (BB3 TriggerMode)
+#define BB3_TRIGGER_MODE_FIXED   0
+#define BB3_TRIGGER_MODE_LIST    1
+#define BB3_TRIGGER_MODE_STEP    2
+#define BB3_TRIGGER_MODE_FUNCGEN 3
+
+// TRIGger:EXIT:CONDition (BB3 TriggerOnListStop)
+#define BB3_LIST_STOP_OUTPUT_OFF        0
+#define BB3_LIST_STOP_SET_TO_FIRST_STEP 1
+#define BB3_LIST_STOP_SET_TO_LAST_STEP  2
+#define BB3_LIST_STOP_STANDBY           3 // BB3+ goes to standby by itself
+
+// ...:FUNCtion:SHAPe (BB3 function_generator::Waveform)
+enum {
+    BB3_WAVEFORM_NONE,
+    BB3_WAVEFORM_DC,
+    BB3_WAVEFORM_SINE,
+    BB3_WAVEFORM_HALF_RECTIFIED,
+    BB3_WAVEFORM_FULL_RECTIFIED,
+    BB3_WAVEFORM_TRIANGLE,
+    BB3_WAVEFORM_SQUARE,
+    BB3_WAVEFORM_PULSE,
+    BB3_WAVEFORM_SAWTOOTH,
+    BB3_WAVEFORM_ARBITRARY
+};
+
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
@@ -421,6 +451,22 @@ bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t 
 void bb3_status_reset(void);
 
 ////////////////////////////////////////////////////////////////////////////////
+// Module runtime: function generator waveforms, the same as in BB3+, so the
+// preview on its function generator page matches the output
+
+// The shape of the waveform (BB3_WAVEFORM_...) at the phase (0 .. 1 is one
+// period): -1 .. 1, the rectified ones 0 .. 2, 0 for DC and the others. duty is
+// for BB3_WAVEFORM_PULSE, in percent. The value of the waveform is offset +
+// amplitude * shape / 2, except for DC, where it is the amplitude.
+float bb3_waveform_shape(uint8_t waveform, float phase, float duty);
+
+// BB3_WAVEFORM_HALF_RECTIFIED or BB3_WAVEFORM_FULL_RECTIFIED
+bool bb3_waveform_is_rectified(uint8_t waveform);
+
+// The lowest and the highest value of the waveform.
+void bb3_waveform_range(uint8_t waveform, float amplitude, float offset, float *min, float *max);
+
+////////////////////////////////////////////////////////////////////////////////
 // Power channels
 
 // DAC output value of a power channel output, used by the power modules between
@@ -429,19 +475,6 @@ enum {
     BB3_OUTPUT_VALUE_MODE_FIXED,
     BB3_OUTPUT_VALUE_MODE_RAMP,
     BB3_OUTPUT_VALUE_MODE_WAVEFORM,
-};
-
-enum {
-    BB3_WAVEFORM_NONE,
-    BB3_WAVEFORM_DC,
-    BB3_WAVEFORM_SINE,
-    BB3_WAVEFORM_HALF_RECTIFIED,
-    BB3_WAVEFORM_FULL_RECTIFIED,
-    BB3_WAVEFORM_TRIANGLE,
-    BB3_WAVEFORM_SQUARE,
-    BB3_WAVEFORM_PULSE,
-    BB3_WAVEFORM_SAWTOOTH,
-    BB3_WAVEFORM_ARBITRARY
 };
 
 typedef struct {
