@@ -77,9 +77,6 @@ static std::atomic<bool> g_feedLists[NUM_SLOTS];
 // the channel in the trigger mode LIST has the exit condition STANDBY
 static bool g_listExitStandby[CH_MAX];
 
-// TRIGger:EXIT:CONDition, by TriggerOnListStop
-static const char *const EXIT_CONDITION_MNEMONICS[] = { "OFF", "FIRS", "LAST", "STAN" };
-
 static void checkTemperature(int slotIndex);
 static void feedLists(int slotIndex);
 
@@ -242,7 +239,7 @@ int startLists(int slotIndex) {
         int exitCondition;
         g_listExitStandby[i] =
             !scpi.query("TRIG:EXIT:COND?", result) &&
-            result.getChoice(0, EXIT_CONDITION_MNEMONICS, 4, exitCondition) &&
+            result.getChoice(0, TRIGGER_ON_LIST_STOP_MNEMONICS, 4, exitCondition) &&
             exitCondition == TRIGGER_ON_LIST_STOP_STANDBY;
     }
     return 0;

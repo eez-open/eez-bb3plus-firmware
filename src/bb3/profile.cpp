@@ -60,6 +60,8 @@ struct List {
 
     float currentList[MAX_LIST_LENGTH];
     uint16_t currentListLength;
+
+    uint16_t count;
 };
 
 
@@ -165,13 +167,14 @@ bool recallFromLocation(int location, int recallOptions, bool showProgress, int 
         bool forceDisableOutput = false;
 
         // the settings of the power channels (the module fields in the slot
-        // parameters) are different
+        // parameters) are different, or there is no profile 0 to compare with
         for (int i = 0; i < NUM_SLOTS; ++i) {
             if (g_slots[i]->numPowerChannels == 0) {
                 continue;
             }
             if (
                 !(
+                    defaultProfile &&
                     recallProfile->slots[i].parametersAreValid && defaultProfile->slots[i].parametersAreValid &&
                     recallProfile->slots[i].moduleType == defaultProfile->slots[i].moduleType &&
                     memcmp(recallProfile->slots[i].parameters, defaultProfile->slots[i].parameters, sizeof(recallProfile->slots[i].parameters)) == 0
@@ -625,6 +628,7 @@ static void saveState(Parameters &profile, List *lists) {
             memcpy(list.dwellList, list::getDwellList(i, &list.dwellListLength), sizeof(list.dwellList));
             memcpy(list.voltageList, list::getVoltageList(i, &list.voltageListLength), sizeof(list.voltageList));
             memcpy(list.currentList, list::getCurrentList(i, &list.currentListLength), sizeof(list.currentList));
+            list.count = list::getListCount(i);
         }
     }
 
@@ -736,6 +740,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
         list::setDwellList(i, list.dwellList, list.dwellListLength);
         list::setVoltageList(i, list.voltageList, list.voltageListLength);
         list::setCurrentList(i, list.currentList, list.currentListLength);
+        list::setListCount(i, list.count);
     }
 
     trigger::g_triggerContinuousInitializationEnabled = profile.flags.triggerContinuousInitializationEnabled;
@@ -942,6 +947,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
                 lists[powerChannelIndex].currentList,
                 lists[powerChannelIndex].currentListLength
             );
+            WRITE_PROPERTY("listCount", lists[powerChannelIndex].count);
         } else {
             uint16_t dwellListLength;
             float *dwellList = list::getDwellList(powerChannelIndex, &dwellListLength);
@@ -961,6 +967,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
                 currentList,
                 currentListLength
             );
+            WRITE_PROPERTY("listCount", list::getListCount(powerChannelIndex));
         }
 
 #if OPTION_DISPLAY
@@ -1380,6 +1387,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
 
         if (powerChannelIndex < CH_NUM && lists) {
             READ_LIST_PROPERTY("list", powerChannelIndex, lists);
+            READ_PROPERTY("listCount", lists[powerChannelIndex].count);
         }
     }
 
@@ -1467,6 +1475,14 @@ static bool loadProfileFromFile(const char *filePath, Parameters &profile, List 
         return false;
     }
 
+    // the profiles saved without the list count get the default
+    // (list::resetChannelList)
+    if (lists) {
+        for (int i = 0; i < CH_MAX; i++) {
+            lists[i].count = 1;
+        }
+    }
+
     ReadContext ctx(file);
 
     bool result = profileRead(ctx, profile, lists, options, showProgress);
@@ -1532,6 +1548,10 @@ static bool isProfile0Dirty() {
         uint16_t currentListLength;
         float *currentList = list::getCurrentList(powerChannelIndex, &currentListLength);
         if (currentListLength != list.currentListLength || memcmp(currentList, list.currentList, sizeof(list.currentList)) != 0) {
+            return true;
+        }
+
+        if (list::getListCount(powerChannelIndex) != list.count) {
             return true;
         }
     }

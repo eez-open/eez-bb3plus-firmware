@@ -61,7 +61,6 @@
 #include <bb3/mqtt.h>
 #endif
 #include <bb3/event_queue.h>
-#include <bb3/list/list_program.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>
@@ -3741,81 +3740,6 @@ void data_slot_view_configuration_layout(DataOperationEnum operation, const Widg
 
 void data_slot_view_configuration_display_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     value = persist_conf::getSlotViewConfigurationDisplayMode();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// Lists of the power channel of the selected slot, as flow arrays (e.g. for the
-// list editor of a module, which edits a copy and sets the whole list)
-
-// power channel of the selected slot, -1 if none
-static int getSelectedSlotPowerChannelIndex() {
-    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
-}
-
-static void listDataOperation(
-    float *(*getList)(int, uint16_t *),
-    void (*setList)(int, float *, uint16_t),
-    DataOperationEnum operation, Value &value
-) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    if (iChannel == -1) {
-        return;
-    }
-
-    if (operation == DATA_OPERATION_GET) {
-        uint16_t listLength;
-        float *list = getList(iChannel, &listLength);
-        value = Value::makeArrayRef(listLength, flow::defs_v3::ARRAY_TYPE_FLOAT, 0x3b9f6c21);
-        auto array = value.getArray();
-        for (uint16_t i = 0; i < listLength; i++) {
-            array->values[i] = Value(list[i], VALUE_TYPE_FLOAT);
-        }
-    } else if (operation == DATA_OPERATION_SET) {
-        if (!value.isArray()) {
-            return;
-        }
-        auto array = value.getArray();
-        static float list[MAX_LIST_LENGTH];
-        uint16_t listLength = 0;
-        for (; listLength < array->arraySize && listLength < MAX_LIST_LENGTH; listLength++) {
-            list[listLength] = array->values[listLength].toFloat();
-        }
-        setList(iChannel, list, listLength);
-    }
-}
-
-void data_channel_lists_dwell(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(list::getDwellList, list::setDwellList, operation, value);
-}
-
-void data_channel_lists_voltage(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(list::getVoltageList, list::setVoltageList, operation, value);
-}
-
-void data_channel_lists_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    listDataOperation(list::getCurrentList, list::setCurrentList, operation, value);
-}
-
-uint32_t getListsVersion();
-
-void data_channel_lists_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = (int)getListsVersion();
-    }
-}
-
-void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    if (iChannel == -1) {
-        return;
-    }
-
-    if (operation == DATA_OPERATION_GET) {
-        value = (int)list::getListCount(iChannel);
-    } else if (operation == DATA_OPERATION_SET) {
-        int count = value.toInt32();
-        list::setListCount(iChannel, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

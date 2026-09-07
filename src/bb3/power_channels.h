@@ -51,7 +51,7 @@ static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FU
 //
 // Everything BB3+ does with a power channel is here or in the trigger, the
 // lists, the data logging and the labels (trigger.cpp, list_program.cpp,
-// list_feeder.cpp, dlog_record.cpp, labels-and-colors.h). The module interface (module) knows the module
+// list_feeder.cpp, list_editor.cpp, dlog_record.cpp, labels-and-colors.h). The module interface (module) knows the module
 // channels only by their type and calls the hooks below, it has no power
 // channel logic of its own. BB3+ controls the channel with the module SCPI
 // commands (modules::ScpiClient with getChannelAddress), the state below
@@ -66,6 +66,9 @@ enum TriggerOnListStop {
     TRIGGER_ON_LIST_STOP_SET_TO_LAST_STEP,
     TRIGGER_ON_LIST_STOP_STANDBY
 };
+
+/// The SCPI mnemonics (TRIGger:EXIT:CONDition), by TriggerOnListStop.
+static const char *const TRIGGER_ON_LIST_STOP_MNEMONICS[] = { "OFF", "FIRS", "LAST", "STAN" };
 
 static const float RAMP_DURATION_MIN_VALUE = 0.002f;
 static const float RAMP_DURATION_MAX_VALUE = 10.0f;

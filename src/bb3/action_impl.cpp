@@ -46,7 +46,6 @@
 #include <bb3/gui/page_user_profiles.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
-#include <bb3/list/list_program.h>
 #include <bb3/module/module.h>
 
 #include <eez/gui/touch_calibration.h>
@@ -83,6 +82,10 @@ void action_edit_no_focus() {
 void action_edit_value() {
     auto dataId = getFoundWidgetAtDown().widget->data;
     edit_mode::editValue(dataId);
+}
+
+void action_pop_page() {
+    popPage();
 }
 
 void action_show_previous_page() {
@@ -342,50 +345,6 @@ void action_sys_settings_encoder_toggle_confirmation_mode() {
 #if OPTION_ENCODER
     ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
 #endif
-}
-
-// Lists of the power channel of the selected slot (e.g. from the list editor of
-// a module, see data_channel_lists_* and data_channel_lists_version)
-
-static int getSelectedSlotPowerChannelIndex() {
-    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
-}
-
-static uint32_t g_listsVersion;
-
-uint32_t getListsVersion() {
-    return g_listsVersion;
-}
-
-static void onListFileImport(const char *filePath) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    int err;
-    if (iChannel != -1 && list::loadList(iChannel, filePath, &err)) {
-        g_listsVersion++;
-    } else {
-        g_deviceAppContext.errorMessage("List import failed!");
-    }
-}
-
-static void onListFileExport(const char *filePath) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    int err;
-    if (iChannel == -1 || !list::saveList(iChannel, filePath, &err)) {
-        g_deviceAppContext.errorMessage("List export failed!");
-    }
-}
-
-void action_channel_lists_file_import() {
-    file_manager::browseForFile("Import list", LISTS_DIR, FILE_TYPE_LIST, file_manager::DIALOG_TYPE_OPEN, onListFileImport);
-}
-
-void action_channel_lists_file_export() {
-    file_manager::browseForFile("Export list as", LISTS_DIR, FILE_TYPE_LIST, file_manager::DIALOG_TYPE_SAVE, onListFileExport);
-}
-
-void action_edit_lists() {
-    g_listsVersion++;
-    pushPage(PAGE_ID_SETTINGS_LISTS);    
 }
 
 void action_trigger_select_source() {
