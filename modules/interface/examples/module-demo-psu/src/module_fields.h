@@ -26,17 +26,18 @@ enum ModuleFieldIndex {
     MODULE_FIELD_OCP_STATE = 5, // input-output, persistent, boolean
     MODULE_FIELD_CLEAR_PROTECTION = 6, // input-output, boolean
     MODULE_FIELD_LOAD_R = 7, // input-output, persistent, float [ohm], 1 .. 1000
-    MODULE_FIELD_TRIGGER_MODE = 8, // input-output, integer, 0 .. 3
-    MODULE_FIELD_YT_RATE = 9, // input-output, persistent, float [second], 0.001 .. 300
-    MODULE_FIELD_STATE = 10, // output, integer
-    MODULE_FIELD_U_MON = 11, // output, float [volt], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_I_MON = 12, // output, float [amper], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_P_MON = 13, // output, float [watt], every 20 ms, sampled up to 1000 S/s
-    MODULE_FIELD_TEMPERATURE = 14, // output, float [celsius], every 500 ms
-    MODULE_FIELD_DIN = 15, // output, integer, sampled up to 1000 S/s
+    MODULE_FIELD_TRIGGER_MODE = 8, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_LIST_STOP = 9, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_YT_RATE = 10, // input-output, persistent, float [second], 0.001 .. 300
+    MODULE_FIELD_STATE = 11, // output, integer
+    MODULE_FIELD_U_MON = 12, // output, float [volt], every 20 ms, sampled up to 10000 S/s
+    MODULE_FIELD_I_MON = 13, // output, float [amper], every 20 ms, sampled up to 10000 S/s
+    MODULE_FIELD_P_MON = 14, // output, float [watt], every 20 ms, sampled up to 1000 S/s
+    MODULE_FIELD_TEMPERATURE = 15, // output, float [celsius], every 500 ms
+    MODULE_FIELD_DIN = 16, // output, integer, sampled up to 1000 S/s
 };
 
-#define MODULE_NUM_FIELDS 16
+#define MODULE_NUM_FIELDS 17
 #define MODULE_FIELD_TAG(index) ((uint16_t)(BB3_CUSTOM_FIELD_TAG_START + (index)))
 
 typedef struct {
@@ -49,6 +50,7 @@ typedef struct {
     bool clear_protection;
     float load_r;
     int32_t trigger_mode;
+    int32_t list_stop;
     float yt_rate;
     int32_t state;
     float u_mon;

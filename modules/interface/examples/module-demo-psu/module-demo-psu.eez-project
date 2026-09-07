@@ -178,7 +178,19 @@
         "description": "Trigger mode: 0 fixed, 1 list, 2 step, 3 function generator",
         "type": "integer",
         "defaultValue": "0",
-        "persistent": false,
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 3
+      },
+      {
+        "objID": "1d80f857-11cb-43f4-b471-a01991575378",
+        "name": "list_stop",
+        "description": "What is done at the end of the list (TRIGger:EXIT:CONDition): 0 output off, 1 first step, 2 last step, 3 standby",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldMin": 0,
@@ -1439,7 +1451,7 @@
           "objID": "433d8241-1342-54ee-afbd-2f46f6a4d8db",
           "type": "ButtonWidget",
           "left": 16,
-          "top": 222,
+          "top": 212,
           "width": 366,
           "height": 56,
           "customInputs": [],
@@ -1545,7 +1557,7 @@
           "objID": "826715a7-c660-5763-be35-950cd2e14425",
           "type": "TextWidget",
           "left": 410,
-          "top": 146,
+          "top": 212,
           "width": 190,
           "height": 56,
           "customInputs": [],
@@ -1571,7 +1583,7 @@
           "objID": "2801bbd1-d9bb-58b7-a22b-92a098f12357",
           "type": "InputEmbeddedWidget",
           "left": 602,
-          "top": 146,
+          "top": 212,
           "width": 182,
           "height": 56,
           "customInputs": [],
@@ -1596,7 +1608,7 @@
           "objID": "605bb1af-4f92-5377-97b0-2f4ab5ae6d6c",
           "type": "TextWidget",
           "left": 410,
-          "top": 212,
+          "top": 278,
           "width": 190,
           "height": 56,
           "customInputs": [],
@@ -1622,7 +1634,7 @@
           "objID": "b9ff66ae-2d39-5569-a608-eedc548c1192",
           "type": "InputEmbeddedWidget",
           "left": 602,
-          "top": 212,
+          "top": 278,
           "width": 182,
           "height": 56,
           "customInputs": [],
@@ -1646,8 +1658,8 @@
         {
           "objID": "a7a5d91d-9a93-5b89-ac3c-ad00e9e8943e",
           "type": "TextWidget",
-          "left": 410,
-          "top": 278,
+          "left": 16,
+          "top": 344,
           "width": 190,
           "height": 56,
           "customInputs": [],
@@ -1672,8 +1684,8 @@
         {
           "objID": "a962557b-5ea4-5e97-8f89-0f47b28b0bd2",
           "type": "DisplayDataWidget",
-          "left": 602,
-          "top": 278,
+          "left": 208,
+          "top": 344,
           "width": 182,
           "height": 56,
           "customInputs": [],
@@ -1856,6 +1868,41 @@
             }
           ],
           "layout": "static"
+        },
+        {
+          "objID": "e1ed6c65-ccc9-4a17-c578-8a0242a6227a",
+          "type": "Text",
+          "left": 602,
+          "top": 146,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"\\u00a1 Edit lists\"",
+          "visible": "trigger_mode == 1",
+          "style": {
+            "objID": "909dd792-9a6a-42d6-b9f9-130ed367bef7",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "a0af7b51-0093-450e-c190-8073580a1b77",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "edit_lists",
+              "userData": 0
+            }
+          ],
+          "focusStyle": {
+            "objID": "9f115a66-82fb-4265-da52-7131a038f113",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
         }
       ],
       "connectionLines": [],

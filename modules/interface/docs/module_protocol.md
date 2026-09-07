@@ -154,7 +154,7 @@ BB3+ calls these commands for a power channel:
 | Checking the lists against the limits | `VOLTage:LIMit?`, `CURRent:LIMit?`, `POWer:LIMit?` |
 | Trigger modes | `VOLTage:MODE`, `CURRent:MODE`, and their queries |
 | The BB3+ trigger settings page | `VOLTage:TRIGgered`, `CURRent:TRIGgered`, `VOLTage:RAMP:DURation`, `CURRent:RAMP:DURation`, `OUTPut:DELay:DURation`, `OUTPut:TRIGgered`, and their queries |
-| The end of a list | `TRIGger:EXIT:CONDition?` |
+| The end of a list | `TRIGger:EXIT:CONDition` (the BB3+ list editor) and its query |
 | Lists | `LIST:BUFFer:...`, see [Lists](#lists) |
 | Live values for MQTT | `MEASure:VOLTage?`, `MEASure:CURRent?` |
 | Temperature | `MEASure:TEMPerature? [<channel list>]`, `nr3` in Celsius, or NaN if the module doesn't measure it |

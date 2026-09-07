@@ -57,6 +57,13 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         trg.mode = (uint8_t)value->i32;
         return true;
 
+    case MODULE_FIELD_LIST_STOP:
+        if (trigger_is_locked()) {
+            return false;
+        }
+        trg.list_stop = (uint8_t)value->i32;
+        return true;
+
     default:
         // load_r and yt_rate: the runtime stores them, and that is all they need
         return true;
@@ -85,6 +92,7 @@ static void update_fields(void) {
     module_fields.ovp_level = ch.ovp_level;
     module_fields.ocp_state = ch.ocp_enabled;
     module_fields.trigger_mode = trg.mode;
+    module_fields.list_stop = trg.list_stop;
     module_fields.state = get_state();
     // one decimal is enough for the pages, and the field changes less often
     module_fields.temperature = roundf(hw_read_temperature() * 10.0f) / 10.0f;
