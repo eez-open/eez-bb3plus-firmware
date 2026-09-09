@@ -330,8 +330,9 @@ int main(void) {
 ```
 
 Call all the runtime functions from the main loop, not from interrupts. The
-callbacks run inside these calls, so they run in the main loop too. The one
-exception is `bb3_fs_on_sync_pulse`, which you can call from an interrupt.
+callbacks run inside these calls, so they run in the main loop too. The
+exceptions are `bb3_fs_on_sync_pulse` and the waveform functions
+(`bb3_waveform_...`), which you can call from an interrupt.
 
 ### Step 8: Connect the link
 
@@ -653,9 +654,23 @@ project, and their handlers in its `scpi.c`.
 
 BB3+ reads the enums of these commands by the member names. For the values,
 `bb3-module.h` has the ones of BB3: `BB3_TRIGGER_MODE_...`, `BB3_LIST_STOP_...` and
-`BB3_WAVEFORM_...`. For a function generator, the runtime has
-`bb3_waveform_shape()`, the shapes that the BB3+ function generator page draws, and
-`bb3_waveform_range()`, the lowest and the highest value of a waveform.
+`BB3_WAVEFORM_...`.
+
+For a function generator, the runtime has the waveforms. BB3+ uses the same code
+on its function generator page, so the preview there is what the module outputs:
+
+- Keep the parameters of each waveform in a `bb3_waveform_params_t`.
+- Check new parameters with `bb3_waveform_is_in_range()`. Change the shape with
+  `bb3_waveform_set_shape()`, which keeps the range of the waveform.
+- Call `bb3_waveform_init()` with the sample rate of the output, and
+  `bb3_waveform_update()` when the parameters change. The waveform doesn't
+  restart.
+- In the sample interrupt, `bb3_waveform_get_value()` gives the value at sample
+  n, counted from the trigger start. Reset the counter at the trigger start, and
+  mask the interrupt while you change the waveform.
+
+In `module-demo-psu` this is in `trigger.c`: `trigger_set_funcgen()` and
+`output_tick()`.
 
 ## Status and events
 

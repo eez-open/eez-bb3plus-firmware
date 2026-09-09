@@ -114,13 +114,8 @@ typedef struct {
     bool output_state;   // the output state after the trigger
     uint8_t list_stop;   // BB3_LIST_STOP_...
 
-    // function generator
-    uint8_t waveform;    // BB3_WAVEFORM_...
-    float frequency;
-    float phase_shift;
-    float amplitude;
-    float offset;
-    float duty;
+    // function generator, the voltage
+    bb3_waveform_params_t funcgen;
 } trigger_settings_t;
 
 extern trigger_settings_t trg;
@@ -145,10 +140,8 @@ void trigger_on_sync_field(void);
 void trigger_on_sync_pulse(void);
 void trigger_on_output_disabled(void);
 
-// The function generator, the last two return 0 or a SCPI error
-void trigger_set_waveform(uint8_t waveform);
-int trigger_set_amplitude(float amplitude);
-int trigger_set_offset(float offset);
+// New function generator parameters, returns 0 or a SCPI error
+int trigger_set_funcgen(const bb3_waveform_params_t *params);
 
 // LIST:BUFFer:DEFine and :DATA return 0 or a SCPI error
 int list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);

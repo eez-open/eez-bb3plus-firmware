@@ -451,55 +451,61 @@ bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t 
 void bb3_status_reset(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Module runtime: function generator waveforms, the same as in BB3+, so the
-// preview on its function generator page matches the output
+// Module runtime: function generator waveforms. BB3+ compiles the same code
+// (bb3-module.c with BB3_WAVEFORM_ONLY defined) for its function generator
+// page, so the preview there is what the module outputs, and the page follows
+// the same rules.
+//
+// These functions don't use the runtime state, so they can be called from an
+// interrupt. The module changes a bb3_waveform_t (init, update) with the
+// interrupt that reads it masked.
 
-// The shape of the waveform (BB3_WAVEFORM_...) at the phase (0 .. 1 is one
-// period): -1 .. 1, the rectified ones 0 .. 2, 0 for DC and the others. duty is
-// for BB3_WAVEFORM_PULSE, in percent. The value of the waveform is offset +
-// amplitude * shape / 2, except for DC, where it is the amplitude.
-float bb3_waveform_shape(uint8_t waveform, float phase, float duty);
-
-// BB3_WAVEFORM_HALF_RECTIFIED or BB3_WAVEFORM_FULL_RECTIFIED
-bool bb3_waveform_is_rectified(uint8_t waveform);
-
-// The lowest and the highest value of the waveform.
-void bb3_waveform_range(uint8_t waveform, float amplitude, float offset, float *min, float *max);
-
-////////////////////////////////////////////////////////////////////////////////
-// Power channels
-
-// DAC output value of a power channel output, used by the power modules between
-// the power core and the DAC driver
-enum {
-    BB3_OUTPUT_VALUE_MODE_FIXED,
-    BB3_OUTPUT_VALUE_MODE_RAMP,
-    BB3_OUTPUT_VALUE_MODE_WAVEFORM,
-};
-
+// The parameters of a waveform. amplitude and offset can be in any unit (V, A,
+// DAC codes), the value is in the same unit.
 typedef struct {
-    uint32_t mode; // BB3_OUTPUT_VALUE_MODE_...
-    union {
-        struct {
-            uint32_t value_dac;
-        } fixed;
+    uint8_t waveform;  // BB3_WAVEFORM_...
+    float frequency;   // Hz
+    float phase_shift; // degrees, 0 .. 360
+    float amplitude;   // peak to peak, for DC the level
+    float offset;      // the middle, for the rectified ones the lowest value
+    float duty;        // percent, for BB3_WAVEFORM_PULSE
+} bb3_waveform_params_t;
 
-        struct {
-            float delay;
-            float duration;
-            uint32_t value_dac;
-        } ramp;
+// A waveform the module generates, the fields are private
+typedef struct {
+    bb3_waveform_params_t params;
+    float sample_rate;
+    uint32_t start_phase; // at sample 0, from params.phase_shift
+    uint32_t phase_step;  // from one sample to the next
+} bb3_waveform_t;
 
-        struct {
-            uint32_t waveform; // BB3_WAVEFORM_...
-            float frequency;
-            float phaseShift;
-            uint32_t amplitude_dac;
-            uint32_t offset_dac;
-            float dutyCycle;
-        } waveform;
-    };
-} BB3_OutputValue;
+// sample_rate: how many values per second the module takes from the waveform
+void bb3_waveform_init(bb3_waveform_t *waveform, const bb3_waveform_params_t *params, float sample_rate);
+
+// Changed parameters. The waveform doesn't restart: the value at a sample
+// depends only on the parameters and the number of the sample.
+void bb3_waveform_update(bb3_waveform_t *waveform, const bb3_waveform_params_t *params);
+
+// The value at the sample n, counted from the trigger start. n can wrap around,
+// the waveform goes on without a jump. Waveforms with the same frequency stay
+// their phase shift apart, also on different modules.
+float bb3_waveform_get_value(const bb3_waveform_t *waveform, uint32_t n);
+
+// The lowest and the highest value
+void bb3_waveform_get_range(const bb3_waveform_params_t *params, float *min, float *max);
+
+// Sets the amplitude and the offset, so the waveform goes from min to max. DC
+// gets the level in the middle.
+void bb3_waveform_set_range(bb3_waveform_params_t *params, float min, float max);
+
+// The waveform stays within min .. max, the limits of the output. The values
+// come from a decimal text, so the check has a small tolerance: a millionth of
+// the larger limit, at least 1e-6.
+bool bb3_waveform_is_in_range(const bb3_waveform_params_t *params, float min, float max);
+
+// A new shape, the waveform keeps its range. A DC level becomes the range from
+// 0 to the level, and DC gets the level in the middle of the range.
+void bb3_waveform_set_shape(bb3_waveform_params_t *params, uint8_t waveform);
 
 #endif // BB3_MODULE_H
 

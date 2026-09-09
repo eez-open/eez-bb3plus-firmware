@@ -1,6 +1,5 @@
 #include "module.h"
 
-#include <math.h>
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -16,14 +15,6 @@
 // flag, and trigger_tick() handles the flag in the main loop.
 
 #define TICKS_PER_SECOND ((float)READINGS_PER_SECOND)
-
-// The phase of a waveform is an unsigned 32-bit number: its whole range is one
-// period. It wraps around by itself, and adding a small step to it, unlike to a
-// float angle, loses no precision.
-#define PHASE_RANGE 4294967296.0f
-
-// the values come from a decimal text
-#define LIMIT_TOLERANCE 1E-6f
 
 // f32 voltage, f32 current, f32 dwell
 #define LIST_POINT_SIZE 12U
@@ -54,9 +45,11 @@ static struct {
     volatile bool done;
     volatile bool underrun;
 
-    // the time since the start, in ticks, and the phase of the waveform
+    // the time since the start, in ticks
     volatile uint32_t ticks;
-    uint32_t phase;
+
+    // the function generator, from trg.funcgen
+    bb3_waveform_t waveform;
 
     // the list, BB3+ sends the steps while the run goes on
     bool list_defined;
@@ -88,58 +81,17 @@ bool trigger_is_locked(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The function generator, the shapes are bb3_waveform_shape
+// The function generator: output_tick() takes the value of tr.waveform at the
+// tick, see bb3_waveform_get_value
 
-static float funcgen_output(void) {
-    uint32_t phase = tr.phase + (uint32_t)(fmodf(trg.phase_shift, 360.0f) / 360.0f * PHASE_RANGE);
-    float shape = bb3_waveform_shape(trg.waveform, phase / PHASE_RANGE, trg.duty);
-
-    tr.phase += (uint32_t)(trg.frequency / TICKS_PER_SECOND * PHASE_RANGE);
-
-    if (trg.waveform == BB3_WAVEFORM_DC) {
-        return trg.amplitude;
-    }
-    return trg.offset + trg.amplitude * shape / 2.0f;
-}
-
-static bool is_waveform_in_range(float amplitude, float offset) {
-    float min, max;
-    bb3_waveform_range(trg.waveform, amplitude, offset, &min, &max);
-    return min >= -LIMIT_TOLERANCE && max <= U_MAX + LIMIT_TOLERANCE;
-}
-
-// A new shape keeps the range of the old one, so the output doesn't jump out of
-// its limits. A DC level becomes a waveform from 0 to that level.
-void trigger_set_waveform(uint8_t waveform) {
-    float min, max;
-    bb3_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
-    if (trg.waveform == BB3_WAVEFORM_DC) {
-        min = 0;
-    }
-
-    if (waveform == BB3_WAVEFORM_DC) {
-        trg.amplitude = (min + max) / 2.0f;
-        trg.offset = 0;
-    } else {
-        trg.amplitude = max - min;
-        trg.offset = bb3_waveform_is_rectified(waveform) ? min : (min + max) / 2.0f;
-    }
-    trg.waveform = waveform;
-}
-
-int trigger_set_amplitude(float amplitude) {
-    if (!is_waveform_in_range(amplitude, trg.offset)) {
+int trigger_set_funcgen(const bb3_waveform_params_t *params) {
+    if (!bb3_waveform_is_in_range(params, 0, U_MAX)) {
         return MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
-    trg.amplitude = amplitude;
-    return 0;
-}
-
-int trigger_set_offset(float offset) {
-    if (!is_waveform_in_range(trg.amplitude, offset)) {
-        return MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE;
-    }
-    trg.offset = offset;
+    trg.funcgen = *params;
+    // A running waveform goes on with the new parameters. On a real board the
+    // timer interrupt of output_tick() is masked here.
+    bb3_waveform_update(&tr.waveform, &trg.funcgen);
     return 0;
 }
 
@@ -335,7 +287,7 @@ void output_tick(void) {
         } else if (trg.mode == BB3_TRIGGER_MODE_LIST) {
             list_output(&u, &i);
         } else if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
-            u = funcgen_output();
+            u = bb3_waveform_get_value(&tr.waveform, tr.ticks);
         }
         tr.ticks++;
     }
@@ -353,7 +305,6 @@ static void start(void) {
     }
 
     tr.ticks = 0;
-    tr.phase = 0;
     tr.done = false;
     tr.underrun = false;
     tr.list_step = 0;
@@ -431,7 +382,7 @@ static bool is_over_power_limit(void) {
     }
     if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
         float min, max;
-        bb3_waveform_range(trg.waveform, trg.amplitude, trg.offset, &min, &max);
+        bb3_waveform_get_range(&trg.funcgen, &min, &max);
         return max * ch.i_set > P_MAX;
     }
     return false;
@@ -516,10 +467,11 @@ void trigger_reset(void) {
     trg.output_state = true;
     trg.list_stop = BB3_LIST_STOP_OUTPUT_OFF;
 
-    trg.waveform = BB3_WAVEFORM_DC;
-    trg.frequency = FUNCGEN_FREQUENCY_DEF;
-    trg.phase_shift = 0;
-    trg.amplitude = U_MAX / 2.0f;
-    trg.offset = 0;
-    trg.duty = FUNCGEN_DUTY_DEF;
+    trg.funcgen.waveform = BB3_WAVEFORM_DC;
+    trg.funcgen.frequency = FUNCGEN_FREQUENCY_DEF;
+    trg.funcgen.phase_shift = 0;
+    trg.funcgen.amplitude = U_MAX / 2.0f;
+    trg.funcgen.offset = 0;
+    trg.funcgen.duty = FUNCGEN_DUTY_DEF;
+    bb3_waveform_init(&tr.waveform, &trg.funcgen, TICKS_PER_SECOND);
 }

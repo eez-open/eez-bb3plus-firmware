@@ -251,6 +251,18 @@ and range. The enum names follow the same rule as for the
 | `...:FUNCtion:SHAPe?` | `NONE`, `DC`, `SIN`, `HALF`, `FULL`, `TRI`, `SQU`, `PULS`, `SAWT`, `ARB` |
 | `SOURce:FUNCtion?` | `VOLT`, `CURR` |
 
+BB3+ draws the waveforms on its page with the waveform functions of the runtime
+(`bb3_waveform_...` in `bb3-module.h`). The module uses the same functions, so
+the output is what the page shows:
+
+- The value at a moment depends only on the parameters and the time since the
+  trigger start. A changed parameter doesn't restart the waveform. Waveforms with
+  the same frequency stay their phase shift apart on all the modules.
+- A new shape keeps the range of the waveform. A DC level becomes the range from 0
+  to the level, and DC gets the level in the middle of the range.
+- The module refuses an amplitude or an offset that would take the waveform out of
+  the limits of the output.
+
 ### Measurements
 
 YT graphs and data logging don't use SCPI for the live values (U, I, AIN, DIN). They

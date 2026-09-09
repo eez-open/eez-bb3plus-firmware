@@ -25,16 +25,19 @@ static bool is_channel(const module_scpi_channel_list_t *chanlist, uint8_t chann
     return chanlist && chanlist->count == 1 && chanlist->channels[0] == channel;
 }
 
-// A number parameter: the value, or what MIN, MAX or DEF stand for
+// A number parameter: the value, or what MIN, MAX or DEF stand for. On an
+// error value doesn't change.
 static bool get_number(module_scpi_req_t *req, const module_scpi_number_t *number, float min, float max, float def, float *value) {
     switch (number->special) {
-    case BB3_SCPI_NUMBER_VALUE:
-        *value = (float)number->value;
-        if (*value < min || *value > max) {
+    case BB3_SCPI_NUMBER_VALUE: {
+        float number_value = (float)number->value;
+        if (!(number_value >= min && number_value <= max)) {
             module_scpi_error_push(req, MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE);
             return false;
         }
+        *value = number_value;
         return true;
+    }
     case BB3_SCPI_NUMBER_MIN:
         *value = min;
         return true;
@@ -432,62 +435,77 @@ int scpi_cmd_systemChannelFunctionCatalogQ(module_scpi_req_t *req, const module_
     return MODULE_SCPI_OK;
 }
 
+// The handlers change one parameter in a copy, trigger_set_funcgen() checks it
+
 int scpi_cmd_sourceVoltageFunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) {
-    trigger_set_waveform((uint8_t)shape);
-    return MODULE_SCPI_OK;
+    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_set_shape(&params, (uint8_t)shape);
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionShapeQ(module_scpi_req_t *req, uint8_t channel) {
-    module_scpi_result_choice(req, trg.waveform);
+    module_scpi_result_choice(req, trg.funcgen.waveform);
     return MODULE_SCPI_OK;
 }
 
 int scpi_cmd_sourceVoltageFunctionFrequency(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
-    return set_value(req, &value, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF, &trg.frequency);
+    bb3_waveform_params_t params = trg.funcgen;
+    if (!get_number(req, &value, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF, &params.frequency)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionFrequencyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
-    return result_value(req, value, trg.frequency, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF);
+    return result_value(req, value, trg.funcgen.frequency, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF);
 }
 
 int scpi_cmd_sourceVoltageFunctionPhaseshift(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
-    return set_value(req, &value, 0, 360.0f, 0, &trg.phase_shift);
+    bb3_waveform_params_t params = trg.funcgen;
+    if (!get_number(req, &value, 0, 360.0f, 0, &params.phase_shift)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
-    return result_value(req, value, trg.phase_shift, 0, 360.0f, 0);
+    return result_value(req, value, trg.funcgen.phase_shift, 0, 360.0f, 0);
 }
 
 int scpi_cmd_sourceVoltageFunctionAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
-    float amplitude;
-    if (!get_number(req, &value, 0, U_MAX, U_MAX / 2.0f, &amplitude)) {
+    bb3_waveform_params_t params = trg.funcgen;
+    if (!get_number(req, &value, 0, U_MAX, U_MAX / 2.0f, &params.amplitude)) {
         return MODULE_SCPI_ERR;
     }
-    return result(req, trigger_set_amplitude(amplitude));
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
-    return result_value(req, value, trg.amplitude, 0, U_MAX, U_MAX / 2.0f);
+    return result_value(req, value, trg.funcgen.amplitude, 0, U_MAX, U_MAX / 2.0f);
 }
 
 int scpi_cmd_sourceVoltageFunctionOffset(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
-    float offset;
-    if (!get_number(req, &value, 0, U_MAX, 0, &offset)) {
+    bb3_waveform_params_t params = trg.funcgen;
+    if (!get_number(req, &value, 0, U_MAX, 0, &params.offset)) {
         return MODULE_SCPI_ERR;
     }
-    return result(req, trigger_set_offset(offset));
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionOffsetQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
-    return result_value(req, value, trg.offset, 0, U_MAX, 0);
+    return result_value(req, value, trg.funcgen.offset, 0, U_MAX, 0);
 }
 
 int scpi_cmd_sourceVoltageFunctionDuty(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
-    return set_value(req, &value, 0, 100.0f, FUNCGEN_DUTY_DEF, &trg.duty);
+    bb3_waveform_params_t params = trg.funcgen;
+    if (!get_number(req, &value, 0, 100.0f, FUNCGEN_DUTY_DEF, &params.duty)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, trigger_set_funcgen(&params));
 }
 
 int scpi_cmd_sourceVoltageFunctionDutyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
-    return result_value(req, value, trg.duty, 0, 100.0f, FUNCGEN_DUTY_DEF);
+    return result_value(req, value, trg.funcgen.duty, 0, 100.0f, FUNCGEN_DUTY_DEF);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
