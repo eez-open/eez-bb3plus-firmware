@@ -17,7 +17,7 @@
 // and the status registers in the runtime.
 
 // function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
-// the same order as the funcgen_params_t members after the trigger mode
+// the same order as the bb3_waveform_params_t members after the trigger mode
 #define FUNC_FIELDS 7
 #define FIRST_FUNC_FIELD MODULE_FIELD_DOUT1_TRIGGER_MODE
 #define LAST_FUNC_FIELD (FIRST_FUNC_FIELD + FUNCGEN_NUM_RESOURCES * FUNC_FIELDS - 1)
@@ -129,7 +129,7 @@ static int32_t get_aout_output_range(uint8_t aout) {
 
 static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
     uint8_t resource = (uint8_t)((index - FIRST_FUNC_FIELD) / FUNC_FIELDS);
-    const funcgen_params_t *params = funcgen_get_params(resource);
+    const bb3_waveform_params_t *params = funcgen_get_params(resource);
     int32_t i = value->i32;
 
     switch ((index - FIRST_FUNC_FIELD) % FUNC_FIELDS) {
@@ -406,7 +406,7 @@ static int32_t get_cal_bits(bool enabled) {
 // the function generator fields of the resource, 7 consecutive fields from
 // MODULE_FIELD_<resource>_TRIGGER_MODE
 static void update_func_fields(uint8_t resource) {
-    const funcgen_params_t *params = funcgen_get_params(resource);
+    const bb3_waveform_params_t *params = funcgen_get_params(resource);
 
     // the 7 fields are consecutive members of module_fields_t, the same layout
     // for every resource (see the static asserts)

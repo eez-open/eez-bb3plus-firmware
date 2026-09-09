@@ -742,7 +742,7 @@ static int set_funcgen_param(module_scpi_req_t *req, uint8_t resource, funcgen_p
 
 // the value of the parameter or its MIN, MAX or DEF
 static int get_funcgen_param(module_scpi_req_t *req, uint8_t resource, funcgen_param_t param, const module_scpi_number_t *special) {
-    const funcgen_params_t *params = funcgen_get_params(resource);
+    const bb3_waveform_params_t *params = funcgen_get_params(resource);
     float value = 0;
     switch (param) {
     case PARAM_FREQUENCY: value = params->frequency; break;

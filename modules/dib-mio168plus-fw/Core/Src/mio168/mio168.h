@@ -560,18 +560,8 @@ bool pwm_get_state(uint8_t channel);
 #define FUNCGEN_RESOURCE_AOUT1 FUNCGEN_NUM_DOUT
 #define FUNCGEN_NUM_RESOURCES (FUNCGEN_NUM_DOUT + AOUT_NUM_CHANNELS)
 
-// Waveform parameters, as in BB3. Amplitude is peak to peak (the waveform is
-// offset - amplitude / 2 .. offset + amplitude / 2), except: DC - the value
-// is the amplitude, half and full rectified - offset .. offset + amplitude.
-// Digital outputs: high if the value is above 0.5.
-typedef struct {
-    uint8_t waveform;  // BB3_WAVEFORM_..., digital outputs: DC, SQUARE and PULSE only
-    float frequency;   // Hz
-    float phase_shift; // degrees, 0 .. 360
-    float amplitude;
-    float offset;
-    float duty;        // PULSE, percent
-} funcgen_params_t;
+// The waveform parameters of a resource are a bb3_waveform_params_t. Digital
+// outputs: DC, SQUARE and PULSE only, high if the value is above 0.5.
 
 // SCPI errors returned by the setters (0 - OK)
 #define FUNCGEN_ERROR_EXECUTION_ERROR -200
@@ -607,7 +597,7 @@ int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode);
 
 // Waveform parameters. The setters check the values (BB3 limits and errors),
 // return 0 or the SCPI error. A running waveform is updated immediately.
-const funcgen_params_t *funcgen_get_params(uint8_t resource);
+const bb3_waveform_params_t *funcgen_get_params(uint8_t resource);
 int funcgen_set_waveform(uint8_t resource, uint8_t waveform);
 int funcgen_set_frequency(uint8_t resource, double frequency);
 int funcgen_set_phase_shift(uint8_t resource, double phase_shift);

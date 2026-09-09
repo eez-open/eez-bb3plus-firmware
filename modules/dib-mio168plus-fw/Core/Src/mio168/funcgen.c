@@ -1,4 +1,3 @@
-#include <math.h>
 #include <string.h>
 
 #include "mio168.h"
@@ -21,11 +20,13 @@
 //
 // The interrupt uses a snapshot of the running waveforms (run_t), built in
 // the main loop and swapped with the interrupt masked, so the parameters can
-// be changed while running.
+// be changed while running. The value of a waveform comes from the number of
+// the sample since the trigger start (bb3_waveform_get_value), so a waveform
+// doesn't restart when its parameters change.
 
 typedef struct {
     uint8_t trigger_mode;
-    funcgen_params_t params;
+    bb3_waveform_params_t params;
 } resource_t;
 
 static resource_t resources[FUNCGEN_NUM_RESOURCES];
@@ -46,19 +47,10 @@ static uint8_t dout_fixed_state;
 // Snapshot of the running waveforms, used by the interrupt
 
 typedef struct {
-    uint8_t waveform;
-    float phase;   // cycles, 0 .. 1
-    float dphase;  // per update
-    float amplitude;
-    float offset;
-    float duty;    // percent
-} wave_t;
-
-typedef struct {
     // running resources
     bool running[FUNCGEN_NUM_RESOURCES];
 
-    wave_t waves[FUNCGEN_NUM_RESOURCES];
+    bb3_waveform_t waves[FUNCGEN_NUM_RESOURCES];
 
     // digital outputs driven by the function generator
     uint8_t dout_mask;
@@ -78,38 +70,21 @@ static volatile uint8_t dout_funcgen_bits;
 // last analog output values computed by the interrupt
 static volatile float aout_funcgen_values[AOUT_NUM_CHANNELS];
 
+// samples since the trigger start, counted by the interrupt (the main loop
+// resets it while the timer is stopped)
+static volatile uint32_t sample_count;
+
 ////////////////////////////////////////////////////////////////////////////////
-// Waveform values, the shapes are bb3_waveform_shape
-
-// Value at the current phase
-static float current_value(const wave_t *wave) {
-    if (wave->waveform == BB3_WAVEFORM_DC) {
-        return wave->amplitude;
-    }
-    return wave->offset + wave->amplitude * bb3_waveform_shape(wave->waveform, wave->phase, wave->duty) / 2.0f;
-}
-
-// Value at the current phase, then the phase advances.
-static float next_value(wave_t *wave) {
-    float value = current_value(wave);
-
-    float phase = wave->phase + wave->dphase;
-    if (phase >= 1.0f) {
-        phase -= floorf(phase);
-    }
-    wave->phase = phase;
-
-    return value;
-}
 
 void funcgen_on_sample(void) {
     run_t *run = current_run;
+    uint32_t n = sample_count++;
 
     if (run->dout_mask) {
         uint8_t bits = 0;
         for (uint8_t pin = 0; pin < FUNCGEN_NUM_DOUT; pin++) {
             if (run->dout_mask & (1 << pin)) {
-                if (next_value(&run->waves[FUNCGEN_RESOURCE_DOUT1 + pin]) > 0.5f) {
+                if (bb3_waveform_get_value(&run->waves[FUNCGEN_RESOURCE_DOUT1 + pin], n) > 0.5f) {
                     bits |= 1 << pin;
                 }
             }
@@ -127,7 +102,9 @@ void funcgen_on_sample(void) {
         if (++run->next_aout >= run->num_aouts) {
             run->next_aout = 0;
         }
-        float value = next_value(&run->waves[FUNCGEN_RESOURCE_AOUT1 + aout]);
+        // the phase comes from the sample number, so it doesn't matter that an
+        // analog output is updated only in every num_aouts-th sample
+        float value = bb3_waveform_get_value(&run->waves[FUNCGEN_RESOURCE_AOUT1 + aout], n);
         aout_funcgen_values[aout] = value;
         aout_funcgen_write(aout, value);
     }
@@ -183,17 +160,11 @@ static void set_default_params(uint8_t resource) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
 
-    funcgen_params_t *params = &resources[resource].params;
+    bb3_waveform_params_t *params = &resources[resource].params;
     params->waveform = is_dout(resource) ? BB3_WAVEFORM_SQUARE : BB3_WAVEFORM_DC;
     params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
-    if (params->waveform == BB3_WAVEFORM_DC) {
-        params->amplitude = (min + max) / 2.0f;
-        params->offset = 0;
-    } else {
-        params->amplitude = max - min;
-        params->offset = (min + max) / 2.0f;
-    }
+    bb3_waveform_set_range(params, min, max);
     params->duty = FUNCGEN_DUTY_DEF;
 }
 
@@ -236,7 +207,7 @@ static bool should_run(uint8_t resource) {
 }
 
 // Builds the snapshot of the waveforms that should run now and switches the
-// interrupt to it. Phases of the waveforms that keep running continue.
+// interrupt to it.
 static void update_run(void) {
     run_t *old_run = current_run;
     run_t *new_run = old_run == &runs[0] ? &runs[1] : &runs[0];
@@ -261,19 +232,7 @@ static void update_run(void) {
             continue;
         }
 
-        const funcgen_params_t *params = &resources[resource].params;
-        wave_t *wave = &new_run->waves[resource];
-
-        // digital outputs are updated in each sample, analog outputs in
-        // every num_aouts-th sample
-        uint32_t samples_per_update = is_dout(resource) ? 1 : new_run->num_aouts;
-
-        wave->waveform = params->waveform;
-        wave->phase = params->phase_shift / 360.0f;
-        wave->dphase = params->frequency * samples_per_update / FUNCGEN_SAMPLE_RATE;
-        wave->amplitude = params->amplitude;
-        wave->offset = params->offset;
-        wave->duty = params->duty;
+        bb3_waveform_init(&new_run->waves[resource], &resources[resource].params, FUNCGEN_SAMPLE_RATE);
     }
 
     // analog outputs that start, or keep running (the range may have to
@@ -281,25 +240,20 @@ static void update_run(void) {
     for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
         uint8_t resource = FUNCGEN_RESOURCE_AOUT1 + aout;
         if (new_run->running[resource]) {
-            const funcgen_params_t *params = &resources[resource].params;
             float min, max;
-            bb3_waveform_range(params->waveform, params->amplitude, params->offset, &min, &max);
+            bb3_waveform_get_range(&resources[resource].params, &min, &max);
             aout_funcgen_begin(aout, min, max);
         }
     }
 
     bool running = new_run->dout_mask || new_run->num_aouts;
 
-    // switch with the interrupt masked, the phases of the waveforms that keep
-    // running are taken over
+    // switch with the interrupt masked
     io_lock();
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
-        if (new_run->running[resource] && old_run->running[resource]) {
-            new_run->waves[resource].phase = old_run->waves[resource].phase;
-        }
         if (new_run->running[resource] && !is_dout(resource)) {
             // until the first sample is written
-            aout_funcgen_values[get_aout(resource)] = current_value(&new_run->waves[resource]);
+            aout_funcgen_values[get_aout(resource)] = bb3_waveform_get_value(&new_run->waves[resource], sample_count);
         }
     }
     current_run = new_run;
@@ -357,6 +311,10 @@ static void set_trigger_state(uint8_t state) {
                 bb3_status_set_oper(get_channel(resource), BB3_OPER_TRIG, true);
             }
         }
+    }
+    if (state == BB3_TRIGGER_STATE_EXECUTING) {
+        // the trigger start, the timer is stopped until update_run()
+        sample_count = 0;
     }
     update_run();
 }
@@ -458,59 +416,26 @@ int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode) {
     return 0;
 }
 
-const funcgen_params_t *funcgen_get_params(uint8_t resource) {
+const bb3_waveform_params_t *funcgen_get_params(uint8_t resource) {
     return &resources[resource].params;
 }
 
-// BB3 onWaveformChanged
-static void on_waveform_changed(funcgen_params_t *params, uint8_t old_waveform, uint8_t new_waveform) {
-    if (new_waveform == BB3_WAVEFORM_DC) {
-        if (bb3_waveform_is_rectified(old_waveform)) {
-            params->amplitude = params->offset + params->amplitude / 2.0f;
-        } else {
-            params->amplitude = params->offset;
-        }
-        params->offset = 0;
-    } else if (old_waveform == BB3_WAVEFORM_DC) {
-        float amplitude = params->amplitude;
-        if (bb3_waveform_is_rectified(new_waveform)) {
-            if (amplitude >= 0) {
-                params->amplitude = amplitude;
-                params->offset = 0;
-            } else {
-                params->amplitude = -amplitude;
-                params->offset = amplitude;
-            }
-        } else {
-            if (amplitude >= 0) {
-                params->amplitude = params->offset = amplitude / 2.0f;
-            } else {
-                params->amplitude = -amplitude / 2.0f;
-                params->offset = amplitude / 2.0f;
-            }
-        }
-    } else if (!bb3_waveform_is_rectified(old_waveform) && bb3_waveform_is_rectified(new_waveform)) {
-        params->offset -= params->amplitude / 2;
-    } else if (bb3_waveform_is_rectified(old_waveform) && !bb3_waveform_is_rectified(new_waveform)) {
-        params->offset += params->amplitude / 2;
-    }
-}
-
 int funcgen_set_waveform(uint8_t resource, uint8_t waveform) {
-    funcgen_params_t *params = &resources[resource].params;
+    bb3_waveform_params_t *params = &resources[resource].params;
     if (params->waveform == waveform) {
         return 0;
     }
 
     if (is_dout(resource)) {
+        // low and high, the amplitude and the offset stay
         if (waveform != BB3_WAVEFORM_DC && waveform != BB3_WAVEFORM_SQUARE && waveform != BB3_WAVEFORM_PULSE) {
             return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
         }
+        params->waveform = waveform;
     } else {
-        on_waveform_changed(params, params->waveform, waveform);
+        bb3_waveform_set_shape(params, waveform);
     }
 
-    params->waveform = waveform;
     on_params_changed(resource);
     return 0;
 }
@@ -535,57 +460,34 @@ int funcgen_set_phase_shift(uint8_t resource, double phase_shift) {
     return 0;
 }
 
-// small tolerance, values come from the decimal text
-#define LIMIT_TOLERANCE 1E-6
-
-int funcgen_set_amplitude(uint8_t resource, double amplitude) {
-    funcgen_params_t *params = &resources[resource].params;
-
+// The new parameters, if the waveform stays within the limits of the resource
+static int set_params(uint8_t resource, const bb3_waveform_params_t *params) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
-
-    if (params->waveform == BB3_WAVEFORM_DC) {
-        if (amplitude < min - LIMIT_TOLERANCE || amplitude > max + LIMIT_TOLERANCE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
-        }
-    } else if (bb3_waveform_is_rectified(params->waveform)) {
-        if (params->offset + amplitude > max + LIMIT_TOLERANCE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
-        }
-    } else {
-        if (params->offset - amplitude / 2.0 < min - LIMIT_TOLERANCE || params->offset + amplitude / 2.0 > max + LIMIT_TOLERANCE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
-        }
+    if (!bb3_waveform_is_in_range(params, min, max)) {
+        return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
     }
 
-    params->amplitude = (float)amplitude;
+    resources[resource].params = *params;
     on_params_changed(resource);
     return 0;
 }
 
-int funcgen_set_offset(uint8_t resource, double offset) {
-    funcgen_params_t *params = &resources[resource].params;
+int funcgen_set_amplitude(uint8_t resource, double amplitude) {
+    bb3_waveform_params_t params = resources[resource].params;
+    params.amplitude = (float)amplitude;
+    return set_params(resource, &params);
+}
 
-    if (params->waveform == BB3_WAVEFORM_DC) {
+int funcgen_set_offset(uint8_t resource, double offset) {
+    bb3_waveform_params_t params = resources[resource].params;
+
+    if (params.waveform == BB3_WAVEFORM_DC) {
         return FUNCGEN_ERROR_EXECUTION_ERROR;
     }
 
-    float min, max;
-    get_amplitude_limits(resource, &min, &max);
-
-    if (bb3_waveform_is_rectified(params->waveform)) {
-        if (offset + params->amplitude > max + LIMIT_TOLERANCE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
-        }
-    } else {
-        if (offset - params->amplitude / 2.0 < min - LIMIT_TOLERANCE || offset + params->amplitude / 2.0 > max + LIMIT_TOLERANCE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
-        }
-    }
-
-    params->offset = (float)offset;
-    on_params_changed(resource);
-    return 0;
+    params.offset = (float)offset;
+    return set_params(resource, &params);
 }
 
 int funcgen_set_duty(uint8_t resource, double duty) {
