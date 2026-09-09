@@ -23,8 +23,9 @@
 
 #include <memory.h>
 #include <float.h>
-#define _USE_MATH_DEFINES
 #include <math.h>
+
+#include <bb3-module.h>
 
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -44,8 +45,6 @@
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/document.h>
-
-#define M_PI_F ((float)M_PI)
 
 using namespace eez::function_generator;
 using namespace eez::gui;
@@ -71,8 +70,6 @@ static EnumItem g_waveformEnumDefinition[] = {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef float(*WaveformFunction)(float);
-
 FunctionGeneratorOptions g_options = {
 	1, /* isFreq */
 	1, /* isAmpl */
@@ -85,112 +82,42 @@ float g_previewPeriod = PREVIEW_PERIOD_DEF;
 
 
 ////////////////////////////////////////////////////////////////////////////////
+// The waveforms and their rules are the ones of the modules (bb3_waveform_...
+// in bb3-module.h, compiled in waveform.cpp), so the preview shows what the
+// module outputs once the trigger starts.
 
-float dcf(float t) {
-	return 0.0f;
+static bb3_waveform_params_t getWaveformParams(const Resource &resource) {
+	bb3_waveform_params_t params;
+	params.waveform = (uint8_t)resource.waveform;
+	params.frequency = resource.frequency;
+	params.phase_shift = resource.phaseShift;
+	params.amplitude = resource.amplitude;
+	params.offset = resource.offset;
+	params.duty = resource.dutyCycle;
+	return params;
 }
 
-float sineHalfRectifiedf(float t) {
-	if (t < M_PI_F) {
-		return 2.0f * sinf(t);
-	}
-
-	return 0.0f;
+// The minimum or the maximum edited instead of the amplitude and the offset
+// (g_options.isAmpl is 0)
+static void getMinMax(const Resource &resource, float &min, float &max) {
+	auto params = getWaveformParams(resource);
+	bb3_waveform_get_range(&params, &min, &max);
 }
 
-float sineFullRectifiedf(float t) {
-	return 2.0f * sinf(t / 2.0f);
+static void setMinMax(Resource &resource, float min, float max) {
+	auto params = getWaveformParams(resource);
+	bb3_waveform_set_range(&params, min, max);
+	resource.amplitude = params.amplitude;
+	resource.offset = params.offset;
 }
 
-float trianglef(float t) {
-	float a, b, c;
-
-	if (t < M_PI_F / 2.0f) {
-		a = 0;
-		b = 1;
-		c = 0;
-	} else if (t < 3.0f * M_PI_F / 2.0f) {
-		a = 1;
-		b = -1;
-		c = M_PI_F / 2.0f;
-	} else {
-		a = -1;
-		b = 1;
-		c = 3.0f * M_PI_F / 2.0f;
-	}
-
-	return a + b * (t - c) / (M_PI_F / 2.0f);
-}
-
-float squaref(float t) {
-	if (t < M_PI_F) {
-		return 1.0f;
-	}
-	return -1.0f;
-}
-
-static float g_dutyCycle;
-
-float pulsef(float t) {
-	if (t < g_dutyCycle * 2.0f * M_PI_F / 100.0f) {
-		return 1.0f;
-	}
-	return -1.0f;
-}
-
-float sawtoothf(float t) {
-	return -1.0f + t / M_PI_F;
-}
-
-float arbitraryf(float t) {
-	return 0.0f;
-}
-
-WaveformFunction getWaveformFunction(Resource &resource) {
-	if (resource.waveform == WAVEFORM_DC) {
-		return dcf;
-	} else if (resource.waveform == WAVEFORM_SINE) {
-		return sinf;
-	} else if (resource.waveform == WAVEFORM_HALF_RECTIFIED) {
-		return sineHalfRectifiedf;
-	} else if (resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return sineFullRectifiedf;
-	} else if (resource.waveform == WAVEFORM_TRIANGLE) {
-		return trianglef;
-	} else if (resource.waveform == WAVEFORM_SQUARE) {
-		return squaref;
-	} else if (resource.waveform == WAVEFORM_PULSE) {
-		g_dutyCycle = resource.dutyCycle;
-		return pulsef;
-	} else if (resource.waveform == WAVEFORM_SAWTOOTH) {
-		return sawtoothf;
-	} else {
-		return arbitraryf;
-	}
-}
-
-float getMin(Resource &resource) {
-	if (resource.waveform == WAVEFORM_DC) {
-		return resource.amplitude;
-	}
-
-	if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return resource.offset;
-	}
-
-	return resource.offset - resource.amplitude / 2.0f;
-}
-
-float getMax(Resource &resource) {
-	if (resource.waveform == WAVEFORM_DC) {
-		return resource.amplitude;
-	}
-
-	if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-		return resource.offset + resource.amplitude;
-	}
-
-	return resource.offset + resource.amplitude / 2.0f;
+// The waveform goes from offset + amplitude * low to offset + amplitude * high,
+// for the limits of the amplitude and the offset
+static void getRangeFactors(const Resource &resource, float &low, float &high) {
+	auto params = getWaveformParams(resource);
+	params.amplitude = 1.0f;
+	params.offset = 0;
+	bb3_waveform_get_range(&params, &low, &high);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -392,16 +319,6 @@ public:
 		font::Font font = styleGetFont(style);
 		int textHeight = font.getHeight();
 
-		float frequency = resource.frequency;
-		float phaseShift = resource.phaseShift;
-		float amplitude = resource.amplitude;
-		float offset = resource.offset;
-
-		if (resource.waveform == WAVEFORM_DC) {
-			offset = amplitude;
-			amplitude = 0;
-		}
-
 		float lower = resource.amplitudeMin;
 		float upper = resource.amplitudeMax;
 
@@ -413,7 +330,17 @@ public:
 		hmi::g_selectedSlotIndex = tmpSlotIndex;
 		hmi::g_selectedSubchannelIndex = tmpSubchannelIndex;
 
-		auto func = getWaveformFunction(resource);
+		// the waveform of the module, with D samples in each column, the first
+		// one at the trigger start
+		auto params = getWaveformParams(resource);
+		bb3_waveform_t waveform;
+		bb3_waveform_init(&waveform, &params, widgetCursor.w * D / T);
+
+		float ytMin, ytMax;
+		bb3_waveform_get_range(&params, &ytMin, &ytMax);
+
+		// a period or more in a column: the whole range
+		bool wholeRange = resource.waveform != WAVEFORM_DC && resource.frequency * T / widgetCursor.w >= 1.0f;
 
 		float range = max - min;
 
@@ -423,27 +350,13 @@ public:
 		int yPrev1 = 0;
 		int yPrev2 = 0;
 
-		float ytMin = getMin(resource);
-		float ytMax = getMax(resource);
-
 		for (int xOffset = 0; xOffset < widgetCursor.w; xOffset++) {
-			float t1 = xOffset * T / widgetCursor.w;
-			float t2 = (xOffset + 1) * T / widgetCursor.w;
-
-			float fi1 = (2 * frequency * t1 + phaseShift / 180.0f) * M_PI_F;
-			float fi2 = (2 * frequency * t2 + phaseShift / 180.0f) * M_PI_F;
-				
 			float yt1 = ytMax;
 			float yt2 = ytMin;
 
-			if (fi2 - fi1 < 2 * M_PI || resource.waveform == WAVEFORM_DC) {
-				float dfi = (fi2 - fi1) / D;
+			if (!wholeRange) {
 				for (int i = 0; i < D; i++) {
-					float fi = fi1 + dfi * i;
-					int k = floorf(fi / (2 * M_PI));
-					fi = fi - k * (2 * M_PI);
-
-					float yt = offset + amplitude * func(fi) / 2.0f;
+					float yt = bb3_waveform_get_value(&waveform, (uint32_t)(xOffset * D + i));
 					if (yt < lower) {
 						yt = lower;
 					} else if (yt > upper) {
@@ -1226,42 +1139,36 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
-			if (resource.waveform == WAVEFORM_DC) {
+			if (g_options.isAmpl || resource.waveform == WAVEFORM_DC) {
 				value = MakeValue(resource.amplitude, unit);
-			} else if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-				value = MakeValue(g_options.isAmpl ? resource.amplitude : resource.offset, unit);
 			} else {
-				value = MakeValue(g_options.isAmpl ? resource.amplitude : (resource.offset - resource.amplitude / 2.0f), unit);
+				float min, max;
+				getMinMax(resource, min, max);
+				value = MakeValue(min, unit);
 			}
 			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 0;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		if (resource.waveform == WAVEFORM_DC) {
-			value = MakeValue(min, unit);
-		} else if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(g_options.isAmpl ? 0 : min, unit);
-		} else {
-			value = MakeValue(g_options.isAmpl ? 0 : min, unit);
-		}
+		value = MakeValue(g_options.isAmpl && resource.waveform != WAVEFORM_DC ? 0 : min, unit);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
 		if (resource.waveform == WAVEFORM_DC) {
 			value = MakeValue(max, unit);
-		} else if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(
-				g_options.isAmpl ?
-					max - resource.offset : 
-					resource.offset + resource.amplitude,
-				unit
-			);
+		} else if (g_options.isAmpl) {
+			// the largest amplitude with this offset
+			float low, high;
+			getRangeFactors(resource, low, high);
+			float amplitudeMax = (max - resource.offset) / high;
+			if (low < 0) {
+				amplitudeMax = MIN(amplitudeMax, (min - resource.offset) / low);
+			}
+			value = MakeValue(amplitudeMax, unit);
 		} else {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					2.0f * MIN(resource.offset - min, max - resource.offset) : 
-					resource.offset + resource.amplitude / 2,
-				unit
-			);
+			// the minimum goes up to the maximum
+			float rangeMin, rangeMax;
+			getMinMax(resource, rangeMin, rangeMax);
+			value = MakeValue(rangeMax, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = g_options.isAmpl ? "Amplitude" : "Minimum";
@@ -1287,17 +1194,10 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 		if (g_options.isAmpl || resource.waveform == WAVEFORM_DC) {
 			resource.amplitude = amplitude;
 		} else {
-			if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-				float min = amplitude;
-				float max = resource.offset + resource.amplitude;
-				resource.offset = min;
-				resource.amplitude = max - min;
-			} else {
-				float min = amplitude;
-				float max = resource.offset + resource.amplitude / 2.0f;
-				resource.amplitude = max - min;
-				resource.offset = (min + max) / 2.0f;
-			}
+			// the new minimum, the maximum stays
+			float min, max;
+			getMinMax(resource, min, max);
+			setMinMax(resource, amplitude, max);
 		}
 		sendParameters(resource);
 	}
@@ -1326,40 +1226,37 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
 			data_keypad_text(operation, widgetCursor, value);
 		} else {
-			if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-				value = MakeValue(g_options.isAmpl ? resource.offset : resource.offset + resource.amplitude, unit);
+			if (g_options.isAmpl) {
+				value = MakeValue(resource.offset, unit);
 			} else {
-				value = MakeValue(g_options.isAmpl ? resource.offset : (resource.offset + resource.amplitude / 2.0f), unit);
+				float min, max;
+				getMinMax(resource, min, max);
+				value = MakeValue(max, unit);
 			}
 			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 0;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(g_options.isAmpl ? min : resource.offset, unit);
+		if (g_options.isAmpl) {
+			// the lowest offset with this amplitude
+			float low, high;
+			getRangeFactors(resource, low, high);
+			value = MakeValue(min - resource.amplitude * low, unit);
 		} else {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					min + resource.amplitude / 2.0f : 
-					resource.offset - resource.amplitude / 2,
-				unit
-			);
+			// the maximum goes down to the minimum
+			float rangeMin, rangeMax;
+			getMinMax(resource, rangeMin, rangeMax);
+			value = MakeValue(rangeMin, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-			value = MakeValue(
-				g_options.isAmpl ? 
-					max - resource.amplitude : 
-					max,
-				unit
-			);
+		if (g_options.isAmpl) {
+			// the highest offset with this amplitude
+			float low, high;
+			getRangeFactors(resource, low, high);
+			value = MakeValue(max - resource.amplitude * high, unit);
 		} else {
-			value = MakeValue(
-				g_options.isAmpl ?
-					max - resource.amplitude / 2.0f :
-					max,
-				unit);
+			value = MakeValue(max, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = g_options.isAmpl ? "Offset" : "Maximum";
@@ -1385,14 +1282,10 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 		if (g_options.isAmpl) {
 			resource.offset = offset;
 		} else {
-			if (resource.waveform == WAVEFORM_HALF_RECTIFIED || resource.waveform == WAVEFORM_FULL_RECTIFIED) {
-				resource.amplitude = offset - resource.offset;
-			} else {
-				float min = resource.offset - resource.amplitude / 2.0f;
-				float max = offset;
-				resource.amplitude = max - min;
-				resource.offset = (min + max) / 2.0f;
-			}
+			// the new maximum, the minimum stays
+			float min, max;
+			getMinMax(resource, min, max);
+			setMinMax(resource, min, offset);
 		}
 		sendParameters(resource);
 	}
