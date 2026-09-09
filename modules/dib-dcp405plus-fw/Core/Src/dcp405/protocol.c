@@ -71,7 +71,7 @@ static bool on_funcgen_field(uint16_t index, bb3_field_value_t *value) {
     // the parameters are set directly (they come from the module, e.g. from
     // a profile), the waveform values are checked by INITiate
     uint8_t resource = index >= MODULE_FIELD_CH_I_FUNC_WAVEFORM ? CH_RESOURCE_I : CH_RESOURCE_U;
-    ch_funcgen_t *params = &ch.funcgen[resource];
+    bb3_waveform_params_t *params = &ch.funcgen[resource];
     switch (index - (resource == CH_RESOURCE_I ? MODULE_FIELD_CH_I_FUNC_WAVEFORM : MODULE_FIELD_CH_U_FUNC_WAVEFORM)) {
     case 0: params->waveform = (uint8_t)value->i32; break;
     case 1: params->frequency = value->f; break;

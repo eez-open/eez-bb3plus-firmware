@@ -117,22 +117,16 @@ static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
     }
 }
 
-// waveform min and max value, BB3 getMin and getMax
-static void get_waveform_limits(const ch_funcgen_t *params, float *min, float *max) {
-    bb3_waveform_range(params->waveform, params->amplitude, params->offset, min, max);
-}
-
 // BB3 initWaveformParameters
 static void set_default_funcgen(uint8_t resource) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
 
-    ch_funcgen_t *params = &ch.funcgen[resource];
+    bb3_waveform_params_t *params = &ch.funcgen[resource];
     params->waveform = BB3_WAVEFORM_DC;
     params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
-    params->amplitude = (min + max) / 2.0f;
-    params->offset = 0;
+    bb3_waveform_set_range(params, min, max);
     params->duty = FUNCGEN_DUTY_DEF;
 }
 
@@ -161,33 +155,32 @@ static void restore_execution_range(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator execution
 
+static float value_to_dac(uint8_t resource, float value) {
+    return resource == CH_RESOURCE_U ? ch_voltage_to_dac(value) : ch_current_to_dac(value, ch.current_range);
+}
+
+// The DAC outputs the waveform in DAC codes. The conversion is linear (a scale
+// and an offset), so only the amplitude and the offset are converted.
 static void funcgen_apply(uint8_t resource) {
-    const ch_funcgen_t *params = &ch.funcgen[resource];
+    const bb3_waveform_params_t *params = &ch.funcgen[resource];
 
-    float value_min = params->offset - params->amplitude / 2.0f;
-    float value_max = params->offset + params->amplitude / 2.0f;
-    float offset = params->offset;
-    if (params->waveform == BB3_WAVEFORM_DC) {
-        value_min = value_max = offset = params->amplitude;
+    bb3_waveform_params_t dac_params = *params;
+    dac_params.offset = value_to_dac(resource, params->offset);
+    dac_params.amplitude = value_to_dac(resource, params->amplitude);
+    if (params->waveform != BB3_WAVEFORM_DC) {
+        // peak to peak, a difference (DC: the level)
+        dac_params.amplitude -= value_to_dac(resource, 0);
     }
 
-    float offset_dac, amplitude_dac;
-    if (resource == CH_RESOURCE_U) {
-        offset_dac = ch_voltage_to_dac(offset);
-        amplitude_dac = ch_voltage_to_dac(value_max) - ch_voltage_to_dac(value_min);
-    } else {
-        offset_dac = ch_current_to_dac(offset, ch.current_range);
-        amplitude_dac = ch_current_to_dac(value_max, ch.current_range) - ch_current_to_dac(value_min, ch.current_range);
-    }
-
-    hw_set_dac_waveform(resource, params->waveform, params->frequency, params->phase_shift, amplitude_dac, offset_dac, params->duty);
+    hw_set_dac_waveform(resource, &dac_params);
 }
 
 static void funcgen_start(void) {
     float min, max;
-    get_waveform_limits(&ch.funcgen[CH_RESOURCE_I], &min, &max);
+    bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_I], &min, &max);
     select_execution_range(max);
 
+    hw_start_dac_waveforms();
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.transient_dac[resource] = true;
         funcgen_apply(resource);
@@ -211,19 +204,11 @@ bool tr_get_funcgen_value(uint8_t resource, float *value) {
         return false;
     }
 
-    float shape;
-    if (!hw_get_dac_waveform_shape(resource, &shape)) {
+    if (!hw_get_dac_waveform_value(resource, &ch.funcgen[resource], value)) {
         // e.g. inhibited
         return false;
     }
 
-    // as in funcgen_apply
-    const ch_funcgen_t *params = &ch.funcgen[resource];
-    if (params->waveform == BB3_WAVEFORM_DC) {
-        *value = params->amplitude;
-    } else {
-        *value = params->offset + params->amplitude * shape / 2.0f;
-    }
     *value = resource == CH_RESOURCE_U ? ch_round_voltage(*value) : ch_round_current(*value);
     return true;
 }
@@ -588,8 +573,8 @@ static int get_init_error(void) {
         i = ch.trigger_level[CH_RESOURCE_I];
     } else if (ch.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_FUNCGEN) {
         float min;
-        get_waveform_limits(&ch.funcgen[CH_RESOURCE_U], &min, &u);
-        get_waveform_limits(&ch.funcgen[CH_RESOURCE_I], &min, &i);
+        bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_U], &min, &u);
+        bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_I], &min, &i);
     } else {
         return 0;
     }
@@ -699,45 +684,10 @@ int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
     return 0;
 }
 
-// BB3 onWaveformChanged
-static void on_waveform_changed(ch_funcgen_t *params, uint8_t old_waveform, uint8_t new_waveform) {
-    if (new_waveform == BB3_WAVEFORM_DC) {
-        if (bb3_waveform_is_rectified(old_waveform)) {
-            params->amplitude = params->offset + params->amplitude / 2.0f;
-        } else {
-            params->amplitude = params->offset;
-        }
-        params->offset = 0;
-    } else if (old_waveform == BB3_WAVEFORM_DC) {
-        float amplitude = params->amplitude;
-        if (bb3_waveform_is_rectified(new_waveform)) {
-            if (amplitude >= 0) {
-                params->amplitude = amplitude;
-                params->offset = 0;
-            } else {
-                params->amplitude = -amplitude;
-                params->offset = amplitude;
-            }
-        } else {
-            if (amplitude >= 0) {
-                params->amplitude = params->offset = amplitude / 2.0f;
-            } else {
-                params->amplitude = -amplitude / 2.0f;
-                params->offset = amplitude / 2.0f;
-            }
-        }
-    } else if (!bb3_waveform_is_rectified(old_waveform) && bb3_waveform_is_rectified(new_waveform)) {
-        params->offset -= params->amplitude / 2;
-    } else if (bb3_waveform_is_rectified(old_waveform) && !bb3_waveform_is_rectified(new_waveform)) {
-        params->offset += params->amplitude / 2;
-    }
-}
-
 int tr_set_waveform(uint8_t resource, uint8_t waveform) {
-    ch_funcgen_t *params = &ch.funcgen[resource];
+    bb3_waveform_params_t *params = &ch.funcgen[resource];
     if (params->waveform != waveform) {
-        on_waveform_changed(params, params->waveform, waveform);
-        params->waveform = waveform;
+        bb3_waveform_set_shape(params, waveform);
         on_funcgen_changed(resource);
     }
     return 0;
@@ -765,54 +715,34 @@ int tr_set_phase_shift(uint8_t resource, float phase_shift) {
     return 0;
 }
 
-int tr_set_amplitude(uint8_t resource, float amplitude) {
-    ch_funcgen_t *params = &ch.funcgen[resource];
-
+// The new parameters, if the waveform stays within the limits of the resource
+static int set_funcgen(uint8_t resource, const bb3_waveform_params_t *params) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
-
-    if (params->waveform == BB3_WAVEFORM_DC) {
-        if (amplitude < min - LIMIT_TOLERANCE || amplitude > max + LIMIT_TOLERANCE) {
-            return -222;
-        }
-    } else if (bb3_waveform_is_rectified(params->waveform)) {
-        if (params->offset + amplitude > max + LIMIT_TOLERANCE) {
-            return -222;
-        }
-    } else {
-        if (params->offset - amplitude / 2.0f < min - LIMIT_TOLERANCE || params->offset + amplitude / 2.0f > max + LIMIT_TOLERANCE) {
-            return -222;
-        }
+    if (!bb3_waveform_is_in_range(params, min, max)) {
+        return -222; // SCPI_ERROR_DATA_OUT_OF_RANGE
     }
 
-    params->amplitude = amplitude;
+    ch.funcgen[resource] = *params;
     on_funcgen_changed(resource);
     return 0;
 }
 
-int tr_set_offset(uint8_t resource, float offset) {
-    ch_funcgen_t *params = &ch.funcgen[resource];
+int tr_set_amplitude(uint8_t resource, float amplitude) {
+    bb3_waveform_params_t params = ch.funcgen[resource];
+    params.amplitude = amplitude;
+    return set_funcgen(resource, &params);
+}
 
-    if (params->waveform == BB3_WAVEFORM_DC) {
+int tr_set_offset(uint8_t resource, float offset) {
+    bb3_waveform_params_t params = ch.funcgen[resource];
+
+    if (params.waveform == BB3_WAVEFORM_DC) {
         return -200; // SCPI_ERROR_EXECUTION_ERROR
     }
 
-    float min, max;
-    get_amplitude_limits(resource, &min, &max);
-
-    if (bb3_waveform_is_rectified(params->waveform)) {
-        if (offset + params->amplitude > max + LIMIT_TOLERANCE) {
-            return -222;
-        }
-    } else {
-        if (offset - params->amplitude / 2.0f < min - LIMIT_TOLERANCE || offset + params->amplitude / 2.0f > max + LIMIT_TOLERANCE) {
-            return -222;
-        }
-    }
-
-    params->offset = offset;
-    on_funcgen_changed(resource);
-    return 0;
+    params.offset = offset;
+    return set_funcgen(resource, &params);
 }
 
 int tr_set_duty(uint8_t resource, float duty) {

@@ -212,18 +212,6 @@ typedef struct {
 } ch_mon_t;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Function generator waveform of a resource (BB3 WaveformParameters)
-
-typedef struct {
-    uint8_t waveform; // BB3_WAVEFORM_...
-    float frequency;
-    float phase_shift; // degrees
-    float amplitude;
-    float offset;
-    float duty; // %
-} ch_funcgen_t;
-
-////////////////////////////////////////////////////////////////////////////////
 // Display view settings of the GUI (module pages), only stored by the module
 
 #define CH_DISPLAY_VALUE_VOLTAGE 0
@@ -273,7 +261,7 @@ typedef struct {
     float output_delay;
     bool trigger_output_state;
     uint8_t trigger_on_list_stop; // BB3_LIST_STOP_...
-    ch_funcgen_t funcgen[2];
+    bb3_waveform_params_t funcgen[2]; // function generator, by CH_RESOURCE_...
 
     // status
     bool cv_mode;
@@ -526,17 +514,21 @@ uint32_t hw_tick_ms(void);
 // microseconds, wraps around, called at least every few seconds
 uint32_t hw_tick_us(void);
 
-// DAC values (16-bit), the DAC tick writes them (dac_output.c)
+// What the DACs output, executed by the DAC tick (dac_output.c, also in the
+// simulator). The values are DAC codes.
+// a fixed value (16-bit)
 void hw_set_u_dac(uint16_t value);
 void hw_set_i_dac(uint16_t value);
-// ramp from 0 to the value after the delay (s), executed by the DAC tick
+// ramp from 0 to the value after the delay (s)
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value);
-// waveform offset_dac + amplitude_dac * f(phi) / 2 (BB3_OutputValue
-// WAVEFORM), executed by the DAC tick
-void hw_set_dac_waveform(uint8_t resource, uint8_t waveform, float frequency, float phase_shift, float amplitude_dac, float offset_dac, float duty);
-// f(phi) of the waveform value the DAC outputs now, false if the DAC doesn't
-// execute a waveform
-bool hw_get_dac_waveform_shape(uint8_t resource, float *shape);
+// the waveforms start: the DAC ticks are counted from here
+void hw_start_dac_waveforms(void);
+// a waveform, amplitude and offset in DAC codes. The waveform doesn't restart,
+// its value comes from the DAC ticks since hw_start_dac_waveforms().
+void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
+// the value of a waveform with these parameters (e.g. in V) at the current DAC
+// tick, false if the DAC doesn't output a waveform now (e.g. inhibited)
+bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 void hw_set_output_enable(bool enable);
 void hw_set_current_range(uint8_t range);

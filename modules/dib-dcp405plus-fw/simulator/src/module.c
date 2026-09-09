@@ -189,22 +189,6 @@ static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
     rate_start_seq = seq;
 }
 
-void hw_set_u_dac(uint16_t value) {
-    BB3_OutputValue command;
-    memset(&command, 0, sizeof(command));
-    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
-    command.fixed.value_dac = value;
-    dac_apply_u_command(&command);
-}
-
-void hw_set_i_dac(uint16_t value) {
-    BB3_OutputValue command;
-    memset(&command, 0, sizeof(command));
-    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
-    command.fixed.value_dac = value;
-    dac_apply_i_command(&command);
-}
-
 void hw_set_output_enable(bool enable) {
     hw.output_enabled = enable;
 }
@@ -450,8 +434,7 @@ static void update_model(void) {
     uint32_t ticks = (uint32_t)(elapsed_us / DAC_TICK_PERIOD_US);
 
     for (uint32_t i = 0; i < ticks; i++) {
-        global_vars.u_dac = dac_compute_u_value();
-        global_vars.i_dac = dac_compute_i_value();
+        dac_compute_values(&global_vars.u_dac, &global_vars.i_dac);
         update_output();
         last_update_us += DAC_TICK_PERIOD_US;
         take_adc_samples(last_update_us);

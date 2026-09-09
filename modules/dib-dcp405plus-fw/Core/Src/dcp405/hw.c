@@ -6,8 +6,8 @@
 #include "channel.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Hardware of the power channel core (channel.h) on the STM32: DAC (through
-// the DAC tick, dac_output.c), IOEXP outputs and inputs, ADC, EEPROM.
+// Hardware of the power channel core (channel.h) on the STM32: IOEXP outputs
+// and inputs, ADC, EEPROM. The DAC functions are in dac_output.c.
 
 uint32_t hw_tick_ms(void) {
     return HAL_GetTick();
@@ -36,25 +36,6 @@ uint32_t hw_tick_us(void) {
     us += remainder / cycles_per_us;
     remainder %= cycles_per_us;
     return us;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// DAC
-
-void hw_set_u_dac(uint16_t value) {
-    BB3_OutputValue command;
-    memset(&command, 0, sizeof(command));
-    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
-    command.fixed.value_dac = value;
-    dac_apply_u_command(&command);
-}
-
-void hw_set_i_dac(uint16_t value) {
-    BB3_OutputValue command;
-    memset(&command, 0, sizeof(command));
-    command.mode = BB3_OUTPUT_VALUE_MODE_FIXED;
-    command.fixed.value_dac = value;
-    dac_apply_i_command(&command);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

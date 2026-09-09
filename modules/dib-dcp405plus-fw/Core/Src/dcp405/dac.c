@@ -37,14 +37,15 @@ void set_current(uint16_t value) {
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-// DAC output execution (FIXED / RAMP / WAVEFORM), driven by TIM6 every 250 us.
-// The commands are recorded and the ramp/waveform computed in dac_output.c,
-// dac_tick() only writes the computed values to the DAC.
+// DAC output execution (FIXED / RAMP / WAVEFORM), driven by TIM6 every
+// DAC_TICK_PERIOD_SEC. The values are computed in dac_output.c, dac_tick() only
+// writes them to the DAC.
 
-// TIM6 period-elapsed callback (every 250 us, see HAL_TIM_PeriodElapsedCallback).
+// TIM6 period-elapsed callback (every DAC_TICK_PERIOD_SEC, see
+// HAL_TIM_PeriodElapsedCallback).
 static void dac_tick(void) {
-    uint16_t newUDac = dac_compute_u_value();
-    uint16_t newIDac = dac_compute_i_value();
+    uint16_t newUDac, newIDac;
+    dac_compute_values(&newUDac, &newIDac);
 
     if (newUDac == global_vars.u_dac && newIDac == global_vars.i_dac) {
         return;
@@ -72,9 +73,9 @@ void dac_init(void) {
     set_voltage(0);
 }
 
-// g_uDacState/g_iDacState start out zero-initialized (BB3_OUTPUT_VALUE_MODE_FIXED,
-// value_dac == 0), matching the set_voltage(0)/set_current(0) in dac_init(), so
-// starting the timer won't cause a spurious first DAC write.
+// The DACs start as FIXED 0 in dac_output.c, matching the
+// set_voltage(0)/set_current(0) in dac_init(), so starting the timer won't
+// cause a spurious first DAC write.
 void dac_start(void) {
     HAL_TIM_Base_Start_IT(&htim6);
 }

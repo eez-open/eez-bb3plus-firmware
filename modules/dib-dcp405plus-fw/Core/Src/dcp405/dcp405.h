@@ -248,12 +248,10 @@ void set_current(uint16_t value);
 #define DAC_COMMAND_UNLOCK()
 #endif
 
-void dac_apply_u_command(const BB3_OutputValue *command);
-void dac_apply_i_command(const BB3_OutputValue *command);
-// Advance the ramp/waveform by one tick and return the DAC value the output
-// should now have.
-uint16_t dac_compute_u_value(void);
-uint16_t dac_compute_i_value(void);
+// The DAC values the outputs should have in this tick, then the ramps and the
+// waveforms advance by one tick. What the DACs output is set with the hw_...
+// functions in channel.h.
+void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
 
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c
