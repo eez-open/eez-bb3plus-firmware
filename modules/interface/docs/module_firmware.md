@@ -29,7 +29,7 @@ needs: its GUI pages, its settings and its SCPI commands.
   +---------------------------+            +---------------------------+
   | Shows your GUI pages      |            | Shared runtime            |
   | Keeps a copy of your      |   frames   | Generated code            |
-  | custom fields             | <--------> | Your field handling       |
+  | module fields             | <--------> | Your field handling       |
   | Offers your SCPI commands |    SPI     | Your SCPI handlers        |
   | to external applications  |            | Your hardware drivers     |
   +---------------------------+            +---------------------------+
@@ -47,7 +47,7 @@ When BB3+ starts, it does this for every module:
 
 ### Three ways to exchange data
 
-| | Custom fields | SCPI commands | Sample streams |
+| | Module fields | SCPI commands | Sample streams |
 |---|---|---|---|
 | What it is | Variables that exist on both sides and are kept equal | A request followed by a response | A fast flow of timed values of one field |
 | Who uses it | Your GUI pages and flows, BB3+ profiles | External applications, and BB3+ itself | YT graphs and data logging |
@@ -88,9 +88,9 @@ The simulator builds of the reference modules expect them to be cloned next to
 |---|---|
 | Slot | A place in BB3+ where a module plugs in. |
 | Channel | A part of the module that BB3+ can address on its own, such as a power output or an analog input. The first channel of a module has the *module channel index* 0. |
-| Custom field | A global variable of your project that BB3+ and the module share. |
+| Module field | A global variable of your project that BB3+ and the module share. |
 | Link | A connection between BB3+ and a module: SPI, USB CDC, or a function call in the simulator. |
-| Frame | A block of data sent over a link. It contains *protocol fields*, such as custom field values and SCPI requests. The runtime builds and reads the frames. |
+| Frame | A block of data sent over a link. It contains *protocol fields*, such as module field values and SCPI requests. The runtime builds and reads the frames. |
 | Sync pulse | A signal on a line shared by all the modules. BB3+ uses it to make several modules do something at the same moment. |
 | Profile | A saved set of BB3+ settings. |
 | YT graph | A graph of a value over time on the BB3+ display. |
@@ -219,7 +219,7 @@ Add a global variable for each value your GUI shows or sets. Set its
 | `output` | The module | A measured value |
 | `input-output` | Both | A setting that the module can also change on its own, or that a SCPI command can change |
 
-The other properties are described in [Custom fields](#custom-fields).
+The other properties are described in [Module fields](#module-fields).
 
 ### Step 3: Design the pages
 
@@ -366,9 +366,9 @@ empty and BB3+ never talks to your module. See
 
 If something doesn't work, see [Troubleshooting](#troubleshooting).
 
-## Custom fields
+## Module fields
 
-A custom field is a global variable of the project with **BB3 module field** set.
+A module field is a global variable of the project with **BB3 module field** set.
 BB3+ keeps a copy of every field. Your pages and flows work with that copy. When
 they change an input field, BB3+ sends it to the module. When the module changes
 a field, the runtime sends it to BB3+.
