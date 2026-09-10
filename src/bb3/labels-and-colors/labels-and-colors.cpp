@@ -47,6 +47,10 @@ static PowerChannelParameters g_powerChannels[CH_MAX];
 static char g_defaultChannelLabels[NUM_SLOTS][MAX_CHANNEL_LABELS][POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
 static char g_defaultPinLabels[NUM_SLOTS][MAX_PIN_LABELS][CHANNEL_LABEL_MAX_LENGTH + 1];
 
+// the default labels of the slots: the module name and the slot number, e.g.
+// "DCP405+ #1"
+static char g_defaultSlotLabels[NUM_SLOTS][32];
+
 static bool isValidSlotIndex(int slotIndex) {
     return slotIndex >= 0 && slotIndex < NUM_SLOTS;
 }
@@ -77,7 +81,14 @@ const char *getSlotLabel(int slotIndex) {
 }
 
 const char *getSlotDefaultLabel(int slotIndex) {
-    return isValidSlotIndex(slotIndex) ? g_slots[slotIndex]->moduleName : "";
+    if (!isValidSlotIndex(slotIndex)) {
+        return "";
+    }
+    char *label = g_defaultSlotLabels[slotIndex];
+    if (!*label) {
+        snprintf(label, sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);
+    }
+    return label;
 }
 
 const char *getSlotLabelOrDefault(int slotIndex) {
@@ -158,6 +169,8 @@ void onModuleChannelsCreated(int slotIndex) {
     if (!isValidSlotIndex(slotIndex) || !module) {
         return;
     }
+
+    snprintf(g_defaultSlotLabels[slotIndex], sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", module->moduleName, slotIndex + 1);
 
     memset(g_defaultChannelLabels[slotIndex], 0, sizeof(g_defaultChannelLabels[slotIndex]));
     memset(g_defaultPinLabels[slotIndex], 0, sizeof(g_defaultPinLabels[slotIndex]));

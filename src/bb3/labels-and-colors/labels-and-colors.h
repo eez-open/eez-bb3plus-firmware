@@ -55,6 +55,7 @@ static const int MAX_PIN_LABELS = 16;
 // Slots
 
 const char *getSlotLabel(int slotIndex);
+/// The module name and the slot number, e.g. "DCP405+ #1".
 const char *getSlotDefaultLabel(int slotIndex);
 const char *getSlotLabelOrDefault(int slotIndex);
 void setSlotLabel(int slotIndex, const char *label, int length = -1);

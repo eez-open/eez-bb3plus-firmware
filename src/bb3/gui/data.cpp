@@ -995,24 +995,6 @@ const char *SLOT_TITLE_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_SLOT_TITLE_SETTINGS_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void SLOT_TITLE_SETTINGS_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex = value.getInt() & 0xFF;
-    int powerChannelIndex = value.getInt() >> 8;
-    if (powerChannelIndex != -1) {
-        snprintf(text, count, "%s:", labels_and_colors::getChannelLabelOrDefault(power_channels::getChannelAddress(powerChannelIndex)));
-    } else {
-        snprintf(text, count, "%s #%d:", labels_and_colors::getSlotLabelOrDefault(slotIndex), slotIndex + 1);
-    }
-}
-
-const char *SLOT_TITLE_SETTINGS_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_SLOT_TITLE_SHORT_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
@@ -2874,7 +2856,8 @@ void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCurs
 
 void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE_SHORT);
+        auto channelAddress = power_channels::getChannelAddress(widgetCursor.cursor);
+        value = Value(channelAddress.slotIndex, VALUE_TYPE_SLOT_TITLE_SHORT);
     }
 }
 
