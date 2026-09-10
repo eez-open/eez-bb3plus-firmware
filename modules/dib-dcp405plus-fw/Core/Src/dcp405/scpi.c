@@ -1150,36 +1150,215 @@ static int result_funcgen_value(module_scpi_req_t *req, uint8_t resource, uint8_
     return result_value(req, special, value, min, max, def);
 }
 
-#define FUNCGEN_PARAMETER_HANDLERS(Name, Parameter, resource, parameter, setter, member) \
-int scpi_cmd_source##Name##Function##Parameter(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) { \
-    if (!check_channel(req, channel)) return MODULE_SCPI_ERR; \
-    float value; \
-    if (!get_funcgen_value(req, resource, parameter, &number, &value)) return MODULE_SCPI_ERR; \
-    return result(req, setter(resource, value)); \
-} \
-int scpi_cmd_source##Name##Function##Parameter##Q(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) { \
-    if (!check_channel(req, channel)) return MODULE_SCPI_ERR; \
-    return result_funcgen_value(req, resource, parameter, special, ch.funcgen[resource].member); \
+int scpi_cmd_sourceVoltageFunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_waveform(CH_RESOURCE_U, (uint8_t)shape));
 }
 
-#define FUNCGEN_HANDLERS(Name, resource) \
-int scpi_cmd_source##Name##FunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) { \
-    if (!check_channel(req, channel)) return MODULE_SCPI_ERR; \
-    return result(req, tr_set_waveform(resource, (uint8_t)shape)); \
-} \
-int scpi_cmd_source##Name##FunctionShapeQ(module_scpi_req_t *req, uint8_t channel) { \
-    if (!check_channel(req, channel)) return MODULE_SCPI_ERR; \
-    module_scpi_result_choice(req, ch.funcgen[resource].waveform); \
-    return MODULE_SCPI_OK; \
-} \
-FUNCGEN_PARAMETER_HANDLERS(Name, Frequency, resource, TR_FUNCGEN_FREQUENCY, tr_set_frequency, frequency) \
-FUNCGEN_PARAMETER_HANDLERS(Name, Phaseshift, resource, TR_FUNCGEN_PHASE_SHIFT, tr_set_phase_shift, phase_shift) \
-FUNCGEN_PARAMETER_HANDLERS(Name, Amplitude, resource, TR_FUNCGEN_AMPLITUDE, tr_set_amplitude, amplitude) \
-FUNCGEN_PARAMETER_HANDLERS(Name, Offset, resource, TR_FUNCGEN_OFFSET, tr_set_offset, offset) \
-FUNCGEN_PARAMETER_HANDLERS(Name, Duty, resource, TR_FUNCGEN_DUTY, tr_set_duty, duty)
+int scpi_cmd_sourceVoltageFunctionShapeQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_U].waveform);
+    return MODULE_SCPI_OK;
+}
 
-FUNCGEN_HANDLERS(Voltage, CH_RESOURCE_U)
-FUNCGEN_HANDLERS(Current, CH_RESOURCE_I)
+int scpi_cmd_sourceVoltageFunctionFrequency(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_FREQUENCY, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_frequency(CH_RESOURCE_U, value));
+}
+
+int scpi_cmd_sourceVoltageFunctionFrequencyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_FREQUENCY, special, ch.funcgen[CH_RESOURCE_U].frequency);
+}
+
+int scpi_cmd_sourceVoltageFunctionPhaseshift(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_PHASE_SHIFT, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_phase_shift(CH_RESOURCE_U, value));
+}
+
+int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_PHASE_SHIFT, special, ch.funcgen[CH_RESOURCE_U].phase_shift);
+}
+
+int scpi_cmd_sourceVoltageFunctionAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_AMPLITUDE, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_amplitude(CH_RESOURCE_U, value));
+}
+
+int scpi_cmd_sourceVoltageFunctionAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_AMPLITUDE, special, ch.funcgen[CH_RESOURCE_U].amplitude);
+}
+
+int scpi_cmd_sourceVoltageFunctionOffset(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_OFFSET, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_offset(CH_RESOURCE_U, value));
+}
+
+int scpi_cmd_sourceVoltageFunctionOffsetQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_OFFSET, special, ch.funcgen[CH_RESOURCE_U].offset);
+}
+
+int scpi_cmd_sourceVoltageFunctionDuty(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_DUTY, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_duty(CH_RESOURCE_U, value));
+}
+
+int scpi_cmd_sourceVoltageFunctionDutyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_DUTY, special, ch.funcgen[CH_RESOURCE_U].duty);
+}
+
+int scpi_cmd_sourceCurrentFunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_waveform(CH_RESOURCE_I, (uint8_t)shape));
+}
+
+int scpi_cmd_sourceCurrentFunctionShapeQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_I].waveform);
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_sourceCurrentFunctionFrequency(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_FREQUENCY, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_frequency(CH_RESOURCE_I, value));
+}
+
+int scpi_cmd_sourceCurrentFunctionFrequencyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_FREQUENCY, special, ch.funcgen[CH_RESOURCE_I].frequency);
+}
+
+int scpi_cmd_sourceCurrentFunctionPhaseshift(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_PHASE_SHIFT, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_phase_shift(CH_RESOURCE_I, value));
+}
+
+int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_PHASE_SHIFT, special, ch.funcgen[CH_RESOURCE_I].phase_shift);
+}
+
+int scpi_cmd_sourceCurrentFunctionAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_AMPLITUDE, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_amplitude(CH_RESOURCE_I, value));
+}
+
+int scpi_cmd_sourceCurrentFunctionAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_AMPLITUDE, special, ch.funcgen[CH_RESOURCE_I].amplitude);
+}
+
+int scpi_cmd_sourceCurrentFunctionOffset(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_OFFSET, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_offset(CH_RESOURCE_I, value));
+}
+
+int scpi_cmd_sourceCurrentFunctionOffsetQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_OFFSET, special, ch.funcgen[CH_RESOURCE_I].offset);
+}
+
+int scpi_cmd_sourceCurrentFunctionDuty(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    float value;
+    if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_DUTY, &number, &value)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result(req, tr_set_duty(CH_RESOURCE_I, value));
+}
+
+int scpi_cmd_sourceCurrentFunctionDutyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+    if (!check_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_DUTY, special, ch.funcgen[CH_RESOURCE_I].duty);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Output on trigger, output delay, list stop
