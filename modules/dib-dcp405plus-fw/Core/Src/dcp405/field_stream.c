@@ -9,10 +9,10 @@
 #define STREAM_I 1
 #define STREAM_P 2
 
-static const bb3_fs_stream_def_t stream_defs[BB3_FS_MAX_STREAMS] = {
-    { MODULE_FIELD_CH_U_MON, BB3_FS_RAW, CH_RESOURCE_U },
-    { MODULE_FIELD_CH_I_MON, BB3_FS_RAW, CH_RESOURCE_I },
-    { MODULE_FIELD_CH_P_MON, BB3_FS_WINDOWS, 0 },
+static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+    { MODULE_FIELD_CH_U_MON, BB3_STREAMS_RAW, CH_RESOURCE_U },
+    { MODULE_FIELD_CH_I_MON, BB3_STREAMS_RAW, CH_RESOURCE_I },
+    { MODULE_FIELD_CH_P_MON, BB3_STREAMS_WINDOWS, 0 },
 };
 
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
@@ -28,7 +28,7 @@ static float raw_to_value(uint8_t channel, uint32_t seq, int32_t raw) {
     return ch_mon_raw_to_value(channel, seq, (float)raw);
 }
 
-static const bb3_fs_raw_t raw_readings = {
+static const bb3_streams_raw_t raw_readings = {
     hw_mon_write_seq,
     hw_mon_oldest_seq,
     get_raw,
@@ -70,7 +70,7 @@ static double get_readings_per_second(uint32_t rate) {
 }
 
 static uint32_t get_window_readings(double readings_per_second) {
-    return (uint32_t)(readings_per_second * FS_MIN_PERIOD_MS / 1000);
+    return (uint32_t)(readings_per_second * STREAMS_MIN_PERIOD_MS / 1000);
 }
 
 // relative error of the period in the whole readings at the rate
@@ -88,7 +88,7 @@ static double get_period_error(double period, double readings_per_second) {
 // the smallest one, e.g. 10240 SPS for 10 kSPS (1 reading, 2.3 % error,
 // 128 kSPS has 1.6 %).
 static uint32_t get_needed_rate(void) {
-    double period = bb3_fs_get_min_raw_period();
+    double period = bb3_streams_get_min_raw_period();
     if (!(period > 0)) {
         return CH_MON_SAMPLE_RATE_DEFAULT;
     }
@@ -116,10 +116,10 @@ static uint32_t get_needed_rate(void) {
 }
 
 static void set_one_reading_format(uint32_t rate) {
-    bb3_fs_set_one_reading_format(rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_set_one_reading_format(rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
 }
 
-void fs_update_rate(void) {
+void streams_update_rate(void) {
     uint32_t rate = get_needed_rate();
     if (rate == hw_mon_sample_rate()) {
         return;
@@ -130,7 +130,7 @@ void fs_update_rate(void) {
         // the window of the readings at the old rate first
         ch_measure_now();
         double readings_per_second = get_readings_per_second(rate);
-        bb3_fs_change_rate(readings_per_second, get_window_readings(readings_per_second), seq);
+        bb3_streams_change_rate(readings_per_second, get_window_readings(readings_per_second), seq);
         set_one_reading_format(rate);
     }
     hw_mon_rate_switch_end();
@@ -138,15 +138,15 @@ void fs_update_rate(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void fs_init(void) {
+void streams_init(void) {
     uint32_t rate = hw_mon_sample_rate();
     double readings_per_second = get_readings_per_second(rate);
-    bb3_fs_init(stream_defs, BB3_FS_MAX_STREAMS, &raw_readings, readings_per_second, get_window_readings(readings_per_second));
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, readings_per_second, get_window_readings(readings_per_second));
     set_one_reading_format(rate);
 }
 
-void fs_on_measurement(float u, float i, uint32_t num_readings, uint32_t end_seq) {
-    bb3_fs_push_window(STREAM_U, u, num_readings, end_seq);
-    bb3_fs_push_window(STREAM_I, i, num_readings, end_seq);
-    bb3_fs_push_window(STREAM_P, u * i, num_readings, end_seq);
+void streams_on_measurement(float u, float i, uint32_t num_readings, uint32_t end_seq) {
+    bb3_streams_push_window(STREAM_U, u, num_readings, end_seq);
+    bb3_streams_push_window(STREAM_I, i, num_readings, end_seq);
+    bb3_streams_push_window(STREAM_P, u * i, num_readings, end_seq);
 }

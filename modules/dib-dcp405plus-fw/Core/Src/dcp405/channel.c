@@ -955,7 +955,7 @@ static void measure(bool force) {
     add_mon_value(&ch.i_mon, i, ch_get_current_resolution_of_range());
 
     // not rounded to the resolution
-    fs_on_measurement(u, i, num_samples, end_seq);
+    streams_on_measurement(u, i, num_samples, end_seq);
 
     protections_check();
 }
@@ -1114,7 +1114,7 @@ void ch_init(void) {
 
     tr_init();
 
-    fs_init();
+    streams_init();
 
     ch_reset();
 

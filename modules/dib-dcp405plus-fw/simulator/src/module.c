@@ -604,7 +604,7 @@ static void sync_pulse(void *module_context) {
     update_model();
     uint64_t now_us = get_tick_us();
     double position = adc_position_at(now_us);
-    bb3_fs_on_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
+    bb3_streams_on_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
     // *TRG starts the execution at the pulse
     tr_on_sync_pulse();
 }
