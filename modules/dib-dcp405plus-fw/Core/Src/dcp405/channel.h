@@ -536,7 +536,7 @@ int tr_set_duty(uint8_t resource, float duty);
 #define TR_FUNCGEN_DUTY 4
 void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
 // the function generator parameters of the resource were changed directly
-// (BB3+ custom fields), applied if running
+// (BB3+ module fields), applied if running
 void tr_funcgen_changed(uint8_t resource);
 // Value (V or A) the DAC outputs now while the function generator runs, it is
 // reported as the set value (as BB3 set it in the function generator tick),

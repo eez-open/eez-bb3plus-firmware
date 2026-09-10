@@ -2,7 +2,7 @@
 #define FIELD_STREAM_H
 
 ////////////////////////////////////////////////////////////////////////////////
-// Sample streams of the sampled custom fields: U, I and P of the power channel
+// Sample streams of the sampled module fields: U, I and P of the power channel
 // (ch_u_mon, ch_i_mon, ch_p_mon), the shared module implementation in
 // eez-bb3plus-module-interface/bb3-module.c, see bb3-module.h.
 //
