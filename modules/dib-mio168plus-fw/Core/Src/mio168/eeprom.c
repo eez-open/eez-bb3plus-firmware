@@ -10,9 +10,20 @@ extern I2C_HandleTypeDef hi2c1;
 #define EEPROM_PAGE_SIZE 32
 #define EEPROM_TIMEOUT_MS 20
 
-// the write cycle ends when the EEPROM acknowledges its address again
+// The write cycle ends when the EEPROM acknowledges its address again. The
+// trials of HAL_I2C_IsDeviceReady follow each other without a delay (a trial
+// takes about 0.1 ms at 100 kHz), so the trials are made here, by time.
 static bool wait_write_cycle(void) {
-    return HAL_I2C_IsDeviceReady(&hi2c1, EEPROM_I2C_ADDRESS, EEPROM_TIMEOUT_MS, EEPROM_TIMEOUT_MS) == HAL_OK;
+    uint32_t start = HAL_GetTick();
+    for (;;) {
+        if (HAL_I2C_IsDeviceReady(&hi2c1, EEPROM_I2C_ADDRESS, 1, EEPROM_TIMEOUT_MS) == HAL_OK) {
+            return true;
+        }
+        if (HAL_GetTick() - start >= EEPROM_TIMEOUT_MS) {
+            return false;
+        }
+        HAL_Delay(1);
+    }
 }
 
 bool eeprom_read(uint16_t address, void *data, uint16_t size) {
