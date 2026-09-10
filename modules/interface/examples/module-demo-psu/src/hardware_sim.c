@@ -214,7 +214,7 @@ static void sync_pulse(void *context) {
 
     double position = (double)(get_time_us() - sim.start_us) / READING_PERIOD_US;
     uint32_t reading = (uint32_t)position;
-    bb3_fs_on_sync_pulse(reading, (float)(position - reading));
+    bb3_streams_on_sync_pulse(reading, (float)(position - reading));
 
     ch_on_sync_pulse();
     trigger_on_sync_pulse();

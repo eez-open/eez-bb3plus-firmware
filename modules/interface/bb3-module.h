@@ -449,21 +449,21 @@ typedef struct {
 bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Module runtime: field sample streams, for the module with BB3_FS_MAX_STREAMS
+// Module runtime: field sample streams, for the module with BB3_MAX_STREAMS
 
 // kinds of the streams, the module measures in windows of window_readings
 // readings
-#define BB3_FS_WINDOWS 0 // float, average of the windows (bb3_fs_push_window)
-#define BB3_FS_RAW 1     // BB3_FS_WINDOWS, shorter periods from the raw readings
-#define BB3_FS_BITS 2    // bit field, at the end of the period (bb3_fs_push_bits)
+#define BB3_STREAMS_WINDOWS 0 // float, average of the windows (bb3_streams_push_window)
+#define BB3_STREAMS_RAW 1     // BB3_STREAMS_WINDOWS, shorter periods from the raw readings
+#define BB3_STREAMS_BITS 2    // bit field, at the end of the period (bb3_streams_push_bits)
 
 typedef struct {
     uint16_t field_index; // module field index
-    uint8_t kind;         // BB3_FS_...
-    uint8_t channel;      // BB3_FS_RAW: the channel of the raw readings
-} bb3_fs_stream_def_t;
+    uint8_t kind;         // BB3_STREAMS_...
+    uint8_t channel;      // BB3_STREAMS_RAW: the channel of the raw readings
+} bb3_stream_def_t;
 
-// Raw readings of the module, for the BB3_FS_RAW streams
+// Raw readings of the module, for the BB3_STREAMS_RAW streams
 typedef struct {
     // the number of the readings taken so far, the oldest reading still kept
     uint32_t (*write_seq)(void);
@@ -478,41 +478,42 @@ typedef struct {
     // 16 bits of the signed 24-bit reading) or BB3_SAMPLE_FORMAT_INT24, the
     // averages of more readings are BB3_SAMPLE_FORMAT_INT24
     uint8_t one_reading_format;
-} bb3_fs_raw_t;
+} bb3_streams_raw_t;
 
 // All the streams stopped until BB3+ asks for them, raw can be NULL if there
-// are no BB3_FS_RAW streams.
-void bb3_fs_init(const bb3_fs_stream_def_t *defs, uint8_t num_streams, const bb3_fs_raw_t *raw, double readings_per_second, uint32_t window_readings);
+// are no BB3_STREAMS_RAW streams.
+void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_raw_t *raw, double readings_per_second, uint32_t window_readings);
 
 // The measured rate of the readings, the streams started from now on report
 // their period by it.
-void bb3_fs_set_readings_per_second(double readings_per_second);
+void bb3_streams_set_readings_per_second(double readings_per_second);
 
-// The shortest period (seconds) BB3+ asked for of the BB3_FS_RAW streams that
-// are armed or running, 0 if none: the module can choose its reading rate by it.
-float bb3_fs_get_min_raw_period(void);
+// The shortest period (seconds) BB3+ asked for of the BB3_STREAMS_RAW streams
+// that are armed or running, 0 if none: the module can choose its reading rate
+// by it.
+float bb3_streams_get_min_raw_period(void);
 
 // The readings from the reading seq on are at readings_per_second, with
 // window_readings readings in a window (the windows before seq are pushed
 // before this). The streams keep their periods in seconds and continue: the
 // window and bits samples without a step, the raw samples from seq (the one in
 // progress is dropped, the ones not sent yet are lost).
-void bb3_fs_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq);
+void bb3_streams_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq);
 
 // Format of the raw samples of one reading, instead of
-// bb3_fs_raw_t.one_reading_format (e.g. BB3_SAMPLE_FORMAT_INT16 while the
+// bb3_streams_raw_t.one_reading_format (e.g. BB3_SAMPLE_FORMAT_INT16 while the
 // readings have only 16 bits).
-void bb3_fs_set_one_reading_format(uint8_t format);
+void bb3_streams_set_one_reading_format(uint8_t format);
 
 // Sync pulse (rising edge), can be called from an interrupt: seq is the number
 // of the readings taken before the pulse, fraction (0 .. 1) the part of the
 // reading in progress before the pulse, 0 if not known.
-void bb3_fs_on_sync_pulse(uint32_t seq, float fraction);
+void bb3_streams_on_sync_pulse(uint32_t seq, float fraction);
 
 // The value of the stream (index in defs) in the window of the num_readings
 // readings before the reading end_seq. All the windows are pushed, in order.
-void bb3_fs_push_window(uint8_t stream, float value, uint32_t num_readings, uint32_t end_seq);
-void bb3_fs_push_bits(uint8_t stream, uint8_t bits, uint32_t num_readings, uint32_t end_seq);
+void bb3_streams_push_window(uint8_t stream, float value, uint32_t num_readings, uint32_t end_seq);
+void bb3_streams_push_bits(uint8_t stream, uint8_t bits, uint32_t num_readings, uint32_t end_seq);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: status of the channels, for the module with
@@ -605,17 +606,17 @@ void bb3_waveform_set_shape(bb3_waveform_params_t *params, uint8_t waveform);
 
 ////////////////////////////////////////////////////////////////////////////////
 // bb3_link_t: sized by the module, so it is defined when this file is included
-// after module_fields.h, with BB3_FS_MAX_STREAMS already defined.
+// after module_fields.h, with BB3_MAX_STREAMS already defined.
 
 #if defined(MODULE_NUM_FIELDS) && !defined(BB3_LINK_DEFINED)
 #define BB3_LINK_DEFINED
 
 // the number of the sampled fields of the module
-#ifndef BB3_FS_MAX_STREAMS
-#define BB3_FS_MAX_STREAMS 0
+#ifndef BB3_MAX_STREAMS
+#define BB3_MAX_STREAMS 0
 #endif
 
-#if BB3_FS_MAX_STREAMS > 0
+#if BB3_MAX_STREAMS > 0
 
 // Position of a stream at a sync pulse (BB3_FIELD_TAG_FIELD_SYNC)
 typedef struct {
@@ -624,21 +625,21 @@ typedef struct {
     uint8_t flags; // BB3_FIELD_SYNC_FLAG_...
     uint32_t seq;
     float fraction;
-} bb3_fs_sync_entry_t;
+} bb3_streams_sync_entry_t;
 
 // Field sample streams sent over a link
 typedef struct {
     // sequence number of the next sample to send, of this generation
-    uint32_t read_seq[BB3_FS_MAX_STREAMS];
-    uint8_t generation[BB3_FS_MAX_STREAMS];
+    uint32_t read_seq[BB3_MAX_STREAMS];
+    uint8_t generation[BB3_MAX_STREAMS];
 
     // FIELD_SYNC to send: the positions at the sync pulse that followed the
     // SYNC field with sync_seq received over this link
     bool sync_pending;
     uint32_t sync_seq;
     uint8_t sync_count;
-    bb3_fs_sync_entry_t sync[BB3_FS_MAX_STREAMS];
-} bb3_fs_link_t;
+    bb3_streams_sync_entry_t sync[BB3_MAX_STREAMS];
+} bb3_streams_link_t;
 
 #endif
 
@@ -660,8 +661,8 @@ struct bb3_link {
     uint8_t field_versions[MODULE_NUM_FIELDS > 0 ? MODULE_NUM_FIELDS : 1];
     uint16_t field_round_robin;
 
-#if BB3_FS_MAX_STREAMS > 0
-    bb3_fs_link_t streams;
+#if BB3_MAX_STREAMS > 0
+    bb3_streams_link_t streams;
 #endif
 
     // for the module

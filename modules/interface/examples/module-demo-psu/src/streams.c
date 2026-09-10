@@ -8,9 +8,9 @@
 // The hardware takes READINGS_PER_SECOND readings per second, and a window is
 // 1 ms of them. Each kind of stream is used once:
 //
-//   u_mon, i_mon  BB3_FS_RAW: up to one sample per reading, 10000 per second
-//   p_mon         BB3_FS_WINDOWS: one value per window, for a calculated value
-//   din           BB3_FS_BITS: the digital input pins
+//   u_mon, i_mon  BB3_STREAMS_RAW: up to one sample per reading, 10000 per second
+//   p_mon         BB3_STREAMS_WINDOWS: one value per window, for a calculated value
+//   din           BB3_STREAMS_BITS: the digital input pins
 
 #define WINDOW_READINGS 10
 
@@ -20,11 +20,11 @@
 #define STREAM_P 2
 #define STREAM_DIN 3
 
-static const bb3_fs_stream_def_t stream_defs[BB3_FS_MAX_STREAMS] = {
-    { MODULE_FIELD_U_MON, BB3_FS_RAW, READING_U },
-    { MODULE_FIELD_I_MON, BB3_FS_RAW, READING_I },
-    { MODULE_FIELD_P_MON, BB3_FS_WINDOWS, 0 },
-    { MODULE_FIELD_DIN, BB3_FS_BITS, 0 },
+static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+    { MODULE_FIELD_U_MON, BB3_STREAMS_RAW, READING_U },
+    { MODULE_FIELD_I_MON, BB3_STREAMS_RAW, READING_I },
+    { MODULE_FIELD_P_MON, BB3_STREAMS_WINDOWS, 0 },
+    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, 0 },
 };
 
 // the first reading of the next window
@@ -47,7 +47,7 @@ static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *s
     return true;
 }
 
-static const bb3_fs_raw_t raw_readings = {
+static const bb3_streams_raw_t raw_readings = {
     .write_seq = hw_readings_taken,
     .oldest_seq = hw_oldest_reading,
     .get_raw = hw_get_reading,
@@ -80,10 +80,10 @@ void streams_tick(void) {
         uint32_t window_end = window_start + WINDOW_READINGS;
         window_start = window_end;
 
-        bb3_fs_push_window(STREAM_U, u, WINDOW_READINGS, window_end);
-        bb3_fs_push_window(STREAM_I, i, WINDOW_READINGS, window_end);
-        bb3_fs_push_window(STREAM_P, u * i, WINDOW_READINGS, window_end);
-        bb3_fs_push_bits(STREAM_DIN, din, WINDOW_READINGS, window_end);
+        bb3_streams_push_window(STREAM_U, u, WINDOW_READINGS, window_end);
+        bb3_streams_push_window(STREAM_I, i, WINDOW_READINGS, window_end);
+        bb3_streams_push_window(STREAM_P, u * i, WINDOW_READINGS, window_end);
+        bb3_streams_push_bits(STREAM_DIN, din, WINDOW_READINGS, window_end);
 
         // the push functions don't touch the fields, and the pages show these
         module_fields.u_mon = u;
@@ -94,5 +94,5 @@ void streams_tick(void) {
 }
 
 void streams_init(void) {
-    bb3_fs_init(stream_defs, BB3_FS_MAX_STREAMS, &raw_readings, READINGS_PER_SECOND, WINDOW_READINGS);
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, READINGS_PER_SECOND, WINDOW_READINGS);
 }

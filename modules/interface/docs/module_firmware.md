@@ -248,7 +248,7 @@ the size of the link state `bb3_link_t` depends on these definitions.
 // module.h, the main header of your module
 
 // Leave out the options you don't need. See "Runtime options".
-#define BB3_FS_MAX_STREAMS 1      // the number of sampled fields
+#define BB3_MAX_STREAMS 1         // the number of sampled fields
 #define BB3_STATUS_NUM_CHANNELS 1 // the number of module channels
 
 #include "module_fields.h"
@@ -331,7 +331,7 @@ int main(void) {
 
 Call all the runtime functions from the main loop, not from interrupts. The
 callbacks run inside these calls, so they run in the main loop too. The
-exceptions are `bb3_fs_on_sync_pulse` and the waveform functions
+exceptions are `bb3_streams_on_sync_pulse` and the waveform functions
 (`bb3_waveform_...`), which you can call from an interrupt.
 
 ### Step 8: Connect the link
@@ -781,12 +781,12 @@ Choose a kind of stream for each field:
 
 | Kind | Use it for | Shortest period | How the value is made |
 |---|---|---|---|
-| `BB3_FS_WINDOWS` | Analog values | One window | The average of the windows in the period, weighted by their length |
-| `BB3_FS_BITS` | Digital input pins | One window | The pin state at the end of the period |
-| `BB3_FS_RAW` | Analog values faster than one window | One reading | Like `BB3_FS_WINDOWS` for long periods, from raw readings for short ones |
+| `BB3_STREAMS_WINDOWS` | Analog values | One window | The average of the windows in the period, weighted by their length |
+| `BB3_STREAMS_BITS` | Digital input pins | One window | The pin state at the end of the period |
+| `BB3_STREAMS_RAW` | Analog values faster than one window | One reading | Like `BB3_STREAMS_WINDOWS` for long periods, from raw readings for short ones |
 
-`BB3_FS_WINDOWS` covers most fields. `BB3_FS_RAW` is needed only for more samples
-per second than there are windows.
+`BB3_STREAMS_WINDOWS` covers most fields. `BB3_STREAMS_RAW` is needed only for more
+samples per second than there are windows.
 
 ### Feed the streams
 
@@ -795,7 +795,7 @@ readings:
 
 ```c
 // module.h, before module_fields.h: the number of the sampled fields
-#define BB3_FS_MAX_STREAMS 2
+#define BB3_MAX_STREAMS 2
 
 // streams.c
 #define STREAM_AIN 0
@@ -803,22 +803,22 @@ readings:
 #define READINGS_PER_SECOND 1000.0
 #define WINDOW_READINGS 10
 
-static const bb3_fs_stream_def_t stream_defs[BB3_FS_MAX_STREAMS] = {
-    { MODULE_FIELD_AIN, BB3_FS_WINDOWS, 0 },
-    { MODULE_FIELD_DIN, BB3_FS_BITS, 0 },
+static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+    { MODULE_FIELD_AIN, BB3_STREAMS_WINDOWS, 0 },
+    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, 0 },
 };
 
 static uint32_t readings; // the number of the readings taken so far
 
 void streams_init(void) {
-    bb3_fs_init(stream_defs, BB3_FS_MAX_STREAMS, NULL, READINGS_PER_SECOND, WINDOW_READINGS);
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, NULL, READINGS_PER_SECOND, WINDOW_READINGS);
 }
 
 // call this from the main loop for each window, without skipping any
 void streams_on_window(float ain, uint8_t din) {
     readings += WINDOW_READINGS;
-    bb3_fs_push_window(STREAM_AIN, ain, WINDOW_READINGS, readings);
-    bb3_fs_push_bits(STREAM_DIN, din, WINDOW_READINGS, readings);
+    bb3_streams_push_window(STREAM_AIN, ain, WINDOW_READINGS, readings);
+    bb3_streams_push_bits(STREAM_DIN, din, WINDOW_READINGS, readings);
 
     // for the pages that show the current value
     module_fields.ain = ain;
@@ -835,19 +835,19 @@ showing its default. If the value changes continuously, also give the field an
 update period.
 
 If you can measure your real reading rate, pass it to
-`bb3_fs_set_readings_per_second`. The streams started after that call report their
-true period.
+`bb3_streams_set_readings_per_second`. The streams started after that call report
+their true period.
 
 ### Handle the sync pulse
 
 Data logging starts the streams of all the modules at the same sync pulse, and it
-uses later pulses to keep them aligned. So call `bb3_fs_on_sync_pulse` at the
+uses later pulses to keep them aligned. So call `bb3_streams_on_sync_pulse` at the
 rising edge of the sync line. You can do this from an interrupt:
 
 ```c
 void sync_line_interrupt(void) {
     // the reading in progress, and how much of it has passed (0 if not known)
-    bb3_fs_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
+    bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
 }
 ```
 
@@ -856,9 +856,9 @@ logging gets no samples.
 
 ### Faster streams
 
-To stream faster than one window, make the stream
-`BB3_FS_RAW` and keep the recent readings in a buffer. Describe the buffer to the
-runtime with a `bb3_fs_raw_t` and pass it to `bb3_fs_init`:
+To stream faster than one window, make the stream `BB3_STREAMS_RAW` and keep the
+recent readings in a buffer. Describe the buffer to the runtime with a
+`bb3_streams_raw_t` and pass it to `bb3_streams_init`:
 
 | Member | Returns |
 |---|---|
@@ -869,23 +869,24 @@ runtime with a `bb3_fs_raw_t` and pass it to `bb3_fs_init`:
 | `one_reading_format` | The sample format for one reading: `BB3_SAMPLE_FORMAT_INT24`, or `BB3_SAMPLE_FORMAT_INT16` for the top 16 bits of the reading. `get_raw` always returns the 24-bit scale. |
 
 Sending raw readings saves bandwidth, because BB3+ does the conversion. The third
-member of `bb3_fs_stream_def_t` is the channel passed to these functions. `streams.c`
+member of `bb3_stream_def_t` is the channel passed to these functions. `streams.c`
 in `module-demo-psu` is a small example, with a linear conversion and no range
 switching. The reference modules show the full case in `field_stream.c`.
 
 You can also change your ADC rate to what the streams need:
 
-1. In your `on_streams_changed` callback, call `bb3_fs_get_min_raw_period()`. It
-   returns the shortest period BB3+ asked for.
-2. Switch the ADC, and call `bb3_fs_change_rate()` starting from the first reading
-   at the new rate.
+1. In your `on_streams_changed` callback, call
+   `bb3_streams_get_min_raw_period()`. It returns the shortest period BB3+ asked
+   for.
+2. Switch the ADC, and call `bb3_streams_change_rate()` starting from the first
+   reading at the new rate.
 
 The streams keep their periods in seconds and continue.
 
 ### If the link falls behind
 
 The module can't always send the samples as fast as it produces them. The runtime
-keeps `BB3_FS_RING_SIZE` window and bits samples per stream. For raw streams it
+keeps `BB3_STREAMS_RING_SIZE` window and bits samples per stream. For raw streams it
 uses the readings your buffer still holds. Older samples are lost, and BB3+ sees a
 jump in the sequence numbers.
 
@@ -936,8 +937,8 @@ can use the defaults.
 
 | Option | Default | Define it | Meaning |
 |---|---|---|---|
-| `BB3_FS_MAX_STREAMS` | 0 | Before `module_fields.h` | The number of sampled fields. 0 means no streams. |
-| `BB3_FS_RING_SIZE` | 64 | Before `bb3-module.c` | Window and bits samples kept per stream while waiting to be sent. |
+| `BB3_MAX_STREAMS` | 0 | Before `module_fields.h` | The number of sampled fields. 0 means no streams. |
+| `BB3_STREAMS_RING_SIZE` | 64 | Before `bb3-module.c` | Window and bits samples kept per stream while waiting to be sent. |
 | `BB3_FIELDS_SCAN_PERIOD_MS` | 0 | Before `bb3-module.c` | How often the runtime compares the fields, at most. 0 means for every frame. Set this if comparing all your fields is too slow, as the MIO168+ does with 5 ms. |
 | `BB3_FIELDS_ROUND_ROBIN` | 2 | Before `bb3-module.c` | Unchanged fields sent in each frame. |
 | `BB3_STATUS_NUM_CHANNELS` | 0 | Before `bb3-module.c` | The number of module channels. 0 means no status registers and no event queue. |
@@ -976,7 +977,7 @@ To build without the Studio window, for example on a build server, run
 | BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_link_init` called? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
 | Compile error `include module_fields.h ... before bb3-module.c` | The file that includes `bb3-module.c` doesn't see your main header. See [Step 5](#step-5-add-the-runtime-to-your-firmware). |
 | Compile error `include module_scpi.h ... or define BB3_LINK_WITHOUT_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_LINK_WITHOUT_SCPI`. |
-| Compiler warning that `BB3_FS_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
+| Compiler warning that `BB3_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
@@ -988,9 +989,9 @@ To build without the Studio window, for example on a build server, run
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [Power channels](module_protocol.md#power-channels). |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
-| No samples in YT graphs | Is `bb3_fs_init` called? Is `BB3_FS_MAX_STREAMS` large enough? Are the windows pushed? |
-| Data logging gets no samples | Is `bb3_fs_on_sync_pulse` called? Does the field have the right **measurement** and **measurement channel**? |
-| Samples are lost | The link is too slow for the requested period. Raise `BB3_FS_RING_SIZE` or use raw streams. |
+| No samples in YT graphs | Is `bb3_streams_init` called? Is `BB3_MAX_STREAMS` large enough? Are the windows pushed? |
+| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **measurement channel**? |
+| Samples are lost | The link is too slow for the requested period. Raise `BB3_STREAMS_RING_SIZE` or use raw streams. |
 | New fields or pages don't appear | Build in Studio, build the firmware, then restart BB3+. |
 
 To see what BB3+ exchanges with your module, turn on the BB3+ debug log with the
