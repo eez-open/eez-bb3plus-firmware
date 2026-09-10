@@ -469,27 +469,20 @@ required.
 | `tick_ms` | When the runtime needs the time | Return milliseconds since the start, e.g. `HAL_GetTick` |
 | `on_field_set` | An input field arrived | Apply the value, see [Receiving a field](#receiving-a-field-from-bb3) |
 | `update_fields` | Before the fields are compared | Copy your state to `module_fields` |
-| `put_fields` | While a frame is built | Send your own protocol fields, with `bb3_put_field` |
-| `on_assets_requested` | BB3+ asked for the assets | React to a BB3+ restart |
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#fields-with-a-special-meaning) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_sync_field` | A sync pulse will follow | Prepare what has to start at the pulse |
 | `on_streams_changed` | BB3+ changed the sample streams | Change your ADC rate, see [Sample streams](#sample-streams) |
-| `on_other_field` | A protocol field the runtime doesn't handle arrived | Handle your own protocol fields |
 
 If your hardware applies an output change only at a sync pulse, the module has to
 ask for a pulse when it changes its outputs on its own, for example after a
-protection trip. On the DCP405+ the output enable works this way. Send
-`SYNC_REQUEST` in `put_fields`, as its `protocol.c` does:
+protection trip. On the DCP405+ the output enable works this way. Call
+`bb3_request_sync()` then, as its `channel.c` does. The runtime sends
+`SYNC_REQUEST` in the next frame, and BB3+ answers with a sync pulse.
 
-```c
-static void put_fields(bb3_writer_t *writer, bb3_link_t *link) {
-    (void)link;
-    if (ch.sync_request && bb3_put_field(writer, BB3_FIELD_TAG_SYNC_REQUEST, NULL, 0)) {
-        ch.sync_request = false;
-    }
-}
-```
+If the module measures its ADC rate, it can report it with
+`bb3_set_adc_sps_rate`. The runtime sends it in every frame, and BB3+ shows it on
+its debug page.
 
 ## GUI pages
 

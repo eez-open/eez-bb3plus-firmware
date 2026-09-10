@@ -415,7 +415,8 @@ The runtime puts the fields in a frame in this order:
 1. `SYNC_ACK`
 2. The assets. A frame that carries assets contains nothing else.
 3. The SCPI response
-4. The fields from the `put_fields` callback
+4. `SYNC_REQUEST`, after `bb3_request_sync`, and `DIAG_ADC_SPS_RATE`, from
+   `bb3_set_adc_sps_rate`
 5. `DIAG_SPI_TRANSFER_RATE`, from `bb3_link_t.transfer_rate`
 6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame

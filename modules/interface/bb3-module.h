@@ -286,13 +286,6 @@ BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library();
 // defined at the end of this file
 typedef struct bb3_link bb3_link_t;
 
-// Frame being built, for the put_fields callback
-typedef struct {
-    uint8_t *buffer;
-    uint32_t size;
-    uint32_t pos;
-} bb3_writer_t;
-
 // What the module provides, NULL where it has nothing to do
 typedef struct {
     // milliseconds since the start (e.g. HAL_GetTick), required
@@ -308,13 +301,6 @@ typedef struct {
     // before the fields are compared with the values sent before.
     void (*update_fields)(void);
 
-    // Puts the module fields to send in every frame (e.g.
-    // BB3_FIELD_TAG_SYNC_REQUEST), see bb3_put_field.
-    void (*put_fields)(bb3_writer_t *writer, bb3_link_t *link);
-
-    // BB3+ (re)started and requested the assets over the link.
-    void (*on_assets_requested)(bb3_link_t *link);
-
     void (*on_inhibit)(bool inhibited);
     void (*on_all_outputs_off)(void);
 
@@ -325,9 +311,6 @@ typedef struct {
     // BB3_FIELD_TAG_FIELD_STREAM received in the frame, called once after all
     // its fields (e.g. to change the ADC rate for the streams).
     void (*on_streams_changed)(void);
-
-    // any other field
-    void (*on_other_field)(uint16_t tag, const uint8_t *value, uint32_t length);
 } bb3_link_callbacks_t;
 
 // Call once before the links are used, assets are the module assets
@@ -342,11 +325,14 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
 // size).
 uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size);
 
-// Puts a field in the frame, false (the field is dropped) if it doesn't fit.
-bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length);
+// Asks BB3+ for a sync pulse (BB3_FIELD_TAG_SYNC_REQUEST in the next frame),
+// e.g. the module changed an output on its own and the hardware applies the
+// change at the pulse.
+void bb3_request_sync(void);
 
-// Puts a channel field (tag, length, channel index, value) in the frame.
-bool bb3_put_channel_field(bb3_writer_t *writer, uint16_t tag, uint8_t channel, const void *value, uint32_t value_length);
+// The measured ADC samples per second, sent in every frame from the first call
+// on (BB3_FIELD_TAG_DIAG_ADC_SPS_RATE, shown on the BB3+ debug page).
+void bb3_set_adc_sps_rate(uint32_t rate);
 
 // Sends the field to BB3+ in the next frames even if its value did not change.
 void bb3_field_resend(uint16_t index);

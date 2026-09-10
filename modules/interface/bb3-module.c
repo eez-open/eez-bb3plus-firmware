@@ -187,6 +187,39 @@ static const bb3_link_callbacks_t *bb3_callbacks;
 static const uint8_t *bb3_assets;
 static uint32_t bb3_assets_size;
 
+// bb3_request_sync called, SYNC_REQUEST not sent yet
+static bool bb3_sync_requested;
+
+// from bb3_set_adc_sps_rate
+static bool bb3_adc_sps_rate_set;
+static uint32_t bb3_adc_sps_rate;
+
+// Frame being built
+typedef struct {
+    uint8_t *buffer;
+    uint32_t size;
+    uint32_t pos;
+} bb3_writer_t;
+
+// Puts a field in the frame, false (the field is dropped) if it doesn't fit.
+static bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length) {
+    if (writer->pos + BB3_FIELD_HEADER_SIZE + value_length > writer->size) {
+        return false;
+    }
+
+    uint8_t *p = writer->buffer + writer->pos;
+    memcpy(p, &tag, sizeof(tag));
+    p += sizeof(tag);
+    memcpy(p, &value_length, sizeof(value_length));
+    p += sizeof(value_length);
+    if (value_length > 0) {
+        memcpy(p, value, value_length);
+    }
+
+    writer->pos += BB3_FIELD_HEADER_SIZE + value_length;
+    return true;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields
 
@@ -1672,9 +1705,6 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
             link->assets_sending = true;
             link->assets_pos = 0;
             memset(link->field_versions, 0, sizeof(link->field_versions));
-            if (cb->on_assets_requested) {
-                cb->on_assets_requested(link);
-            }
         } else if (tag == BB3_FIELD_TAG_SYNC) {
             // the fields received before SYNC are processed, so SYNC_ACK goes
             // in the next frame, BB3+ sends the sync pulse after it
@@ -1702,8 +1732,6 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
             if (cb->on_all_outputs_off) {
                 cb->on_all_outputs_off();
             }
-        } else if (cb->on_other_field) {
-            cb->on_other_field(tag, value, length);
         }
 
         pos += length;
@@ -1714,42 +1742,13 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
     }
 }
 
-bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length) {
-    if (writer->pos + BB3_FIELD_HEADER_SIZE + value_length > writer->size) {
-        return false;
-    }
-
-    uint8_t *p = writer->buffer + writer->pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &value_length, sizeof(value_length));
-    p += sizeof(value_length);
-    if (value_length > 0) {
-        memcpy(p, value, value_length);
-    }
-
-    writer->pos += BB3_FIELD_HEADER_SIZE + value_length;
-    return true;
+void bb3_request_sync(void) {
+    bb3_sync_requested = true;
 }
 
-bool bb3_put_channel_field(bb3_writer_t *writer, uint16_t tag, uint8_t channel, const void *value, uint32_t value_length) {
-    uint32_t length = sizeof(uint8_t) + value_length;
-    if (writer->pos + BB3_FIELD_HEADER_SIZE + length > writer->size) {
-        return false;
-    }
-
-    uint8_t *p = writer->buffer + writer->pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &length, sizeof(length));
-    p += sizeof(length);
-    *p++ = channel;
-    if (value_length > 0) {
-        memcpy(p, value, value_length);
-    }
-
-    writer->pos += BB3_FIELD_HEADER_SIZE + length;
-    return true;
+void bb3_set_adc_sps_rate(uint32_t rate) {
+    bb3_adc_sps_rate = rate;
+    bb3_adc_sps_rate_set = true;
 }
 
 // Puts the next part of the assets field (tag, length, data) in the frame.
@@ -1802,8 +1801,13 @@ uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size) 
     writer.pos += bb3_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
 #endif
 
-    if (bb3_callbacks->put_fields) {
-        bb3_callbacks->put_fields(&writer, link);
+    // stays requested until it fits in a frame
+    if (bb3_sync_requested && bb3_put_field(&writer, BB3_FIELD_TAG_SYNC_REQUEST, NULL, 0)) {
+        bb3_sync_requested = false;
+    }
+
+    if (bb3_adc_sps_rate_set) {
+        bb3_put_field(&writer, BB3_FIELD_TAG_DIAG_ADC_SPS_RATE, &bb3_adc_sps_rate, sizeof(bb3_adc_sps_rate));
     }
 
     // transfer rate of the link this frame is sent over
