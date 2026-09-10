@@ -531,7 +531,7 @@ static void *create_module_context(void) {
 
     // same as in mio168_init()
     readings_init();
-    fs_init();
+    streams_init();
     cal_init();
     pwm_init();
     aout_init();
@@ -595,7 +595,7 @@ static void sync_pulse(void *module_context) {
     uint64_t now_us = get_tick_us();
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
-    bb3_fs_on_sync_pulse(reading_seq, (float)(position - floor(position)));
+    bb3_streams_on_sync_pulse(reading_seq, (float)(position - floor(position)));
     // *TRG starts the waveforms at the pulse
     funcgen_on_sync_pulse();
 }

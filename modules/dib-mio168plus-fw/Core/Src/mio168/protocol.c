@@ -552,7 +552,7 @@ static const bb3_link_callbacks_t callbacks = {
     .on_sync_field = on_sync_field,
     // the ADC rate for the streams, before SYNC_ACK goes out in the next
     // frame: the streams armed by the frame start at the following pulse
-    .on_streams_changed = fs_update_rate,
+    .on_streams_changed = streams_update_rate,
 };
 
 void protocol_init(void) {

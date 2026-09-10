@@ -55,7 +55,7 @@ void mio168_init(void) {
 
     // the time base of the field sample streams, before the ranges are set
     readings_init();
-    fs_init();
+    streams_init();
 
     // calibration first, the outputs are set calibrated
     cal_init();
@@ -104,7 +104,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         adc_on_drdy();
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
-        bb3_fs_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
+        bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
         // *TRG starts the waveforms at the pulse
         funcgen_on_sync_pulse();
     }

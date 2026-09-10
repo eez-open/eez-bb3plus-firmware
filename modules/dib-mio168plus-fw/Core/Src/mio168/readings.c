@@ -199,7 +199,7 @@ static void measure_rate(uint32_t seq) {
     double measured = (double)(seq - rate_start.seq) * 1000.0 / (now - rate_start.tick);
     if (measured > 0.9 * rate && measured < 1.1 * rate) {
         rate_ratio = measured / rate;
-        fs_set_readings_per_second(measured);
+        streams_set_readings_per_second(measured);
     }
 
     if (!rate_next_set && now - rate_start.tick >= RATE_MAX_MS / 2) {
@@ -239,7 +239,7 @@ static void process_window(const windows_t *w, uint32_t first, uint32_t count, b
         processed_din = din_ring[window % DIN_RING_SIZE].din;
     }
 
-    fs_on_window(instant, processed_din, count, first + count);
+    streams_on_window(instant, processed_din, count, first + count);
 }
 
 // The complete windows of the readings below end.
@@ -275,7 +275,7 @@ void readings_tick(void) {
             processed_seq = old_end;
         }
         old_pending = false;
-        fs_on_rate_change(rate, old_end);
+        streams_on_rate_change(rate, old_end);
     }
 
     process_windows(&windows, seq);
