@@ -83,7 +83,7 @@ ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
 
     uint8_t bmpHeader[14];
 
-    bytesRead = file.read(bmpHeader, sizeof(bmpHeader));
+    bytesRead = (uint32_t)file.read(bmpHeader, sizeof(bmpHeader));
     if (bytesRead != sizeof(bmpHeader)) {
         file.close();
         return IMAGE_DECODE_ERR_FILE_READ;
@@ -91,7 +91,7 @@ ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
 
     uint8_t dibHeader[40];
 
-    bytesRead = file.read(dibHeader, sizeof(dibHeader));
+    bytesRead = (uint32_t)file.read(dibHeader, sizeof(dibHeader));
     if (bytesRead != sizeof(dibHeader)) {
         file.close();
         return IMAGE_DECODE_ERR_FILE_READ;
@@ -136,7 +136,7 @@ ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
             return IMAGE_DECODE_ERR_FILE_READ;
         }
 
-        bytesRead = file.read(lineBuffer, lineBytes);
+        bytesRead = (uint32_t)file.read(lineBuffer, lineBytes);
         if (bytesRead != lineBytes) {
             file.close();
             return IMAGE_DECODE_ERR_FILE_READ;

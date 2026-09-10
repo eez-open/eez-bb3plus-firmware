@@ -254,12 +254,6 @@ void data_color_is_selected(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
-void data_labels_and_colors_page_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = LabelsAndColorsPage::getSlotLabelOrDefault(hmi::g_selectedSlotIndex);
-    }
-}
-
 void data_labels_and_colors_is_color_modified(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = LabelsAndColorsPage::isSlotColorModified(hmi::g_selectedSlotIndex);

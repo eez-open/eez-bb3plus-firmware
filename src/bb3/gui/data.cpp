@@ -826,18 +826,6 @@ const char *FLOAT_LIST_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "#%d", value.getInt() + 1);
-}
-
-const char *CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON_value_type_name(const Value &value) {
-    return "internal";
-}
-
 bool compare_CHANNEL_ID_value(const Value &a, const Value &b) {
     return a.getUInt32() == b.getUInt32();
 }
@@ -994,29 +982,16 @@ const char *SLOT_INFO_WITH_FW_VER_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_SLOT_TITLE_DEF_value(const Value &a, const Value &b) {
+bool compare_SLOT_TITLE_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
 
-void SLOT_TITLE_DEF_value_to_text(const Value &value, char *text, int count) {
+void SLOT_TITLE_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt();
     snprintf(text, count, "%s", labels_and_colors::getSlotLabelOrDefault(slotIndex));
 }
 
-const char *SLOT_TITLE_DEF_value_type_name(const Value &value) {
-    return "internal";
-}
-
-bool compare_SLOT_TITLE_MAX_value(const Value &a, const Value &b) {
-    return a.getInt() == b.getInt();
-}
-
-void SLOT_TITLE_MAX_value_to_text(const Value &value, char *text, int count) {
-    int slotIndex = value.getInt();
-    snprintf(text, count, "%s #%d", labels_and_colors::getSlotLabelOrDefault(slotIndex), slotIndex + 1);
-}
-
-const char *SLOT_TITLE_MAX_value_type_name(const Value &value) {
+const char *SLOT_TITLE_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -1038,16 +1013,16 @@ const char *SLOT_TITLE_SETTINGS_value_type_name(const Value &value) {
     return "internal";
 }
 
-bool compare_SLOT_SHORT_TITLE_value(const Value &a, const Value &b) {
+bool compare_SLOT_TITLE_SHORT_value(const Value &a, const Value &b) {
     return a.getInt() == b.getInt();
 }
 
-void SLOT_SHORT_TITLE_value_to_text(const Value &value, char *text, int count) {
+void SLOT_TITLE_SHORT_value_to_text(const Value &value, char *text, int count) {
     int slotIndex = value.getInt() & 0xFF;
     snprintf(text, count, "#%d", slotIndex + 1);
 }
 
-const char *SLOT_SHORT_TITLE_value_type_name(const Value &value) {
+const char *SLOT_TITLE_SHORT_value_type_name(const Value &value) {
     return "internal";
 }
 
@@ -1337,13 +1312,6 @@ void data_edit_info(DataOperationEnum operation, const WidgetCursor &widgetCurso
 void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = io_pins::isInhibited() ? "INH" : "OFF";
-    }
-}
-
-void data_channel_short_title_without_tracking_icon(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor >= 0 ? cursor : 0, VALUE_TYPE_CHANNEL_SHORT_TITLE_WITHOUT_TRACKING_ICON);
     }
 }
 
@@ -2866,7 +2834,7 @@ void data_master_error_message(DataOperationEnum operation, const WidgetCursor &
 
 void data_slots(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_COUNT) {
-        value = 3;
+        value = 5;
     }
 }
 
@@ -2898,31 +2866,15 @@ void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
-void data_slot_title_def(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE_DEF);
+        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE);
     }
 }
 
-void data_slot_title_max(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE_MAX);
-    }
-}
-
-void data_slot_title_settings(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        // slot index and, in the upper bits, the power channel of the slot
-        // (-1 if none), see SLOT_TITLE_SETTINGS_value_to_text
-        int slotIndex = hmi::g_selectedSlotIndex;
-        int powerChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)slotIndex, 0 });
-        value = Value((int)(((unsigned)powerChannelIndex << 8) | (unsigned)slotIndex), VALUE_TYPE_SLOT_TITLE_SETTINGS);
-    }
-}
-
-void data_slot_short_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_SHORT_TITLE);
+        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE_SHORT);
     }
 }
 
