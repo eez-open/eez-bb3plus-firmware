@@ -26,25 +26,25 @@
 #define APPLY_VALUE_VOLTAGE 1
 
 #define SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE -114
-#define SCPI_ERROR_ILLEGAL_PARAMETER_VALUE MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
+#define SCPI_ERROR_ILLEGAL_PARAMETER_VALUE BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
 
-static int error(module_scpi_req_t *req, int error) {
-    module_scpi_error_push(req, (int16_t)error);
-    return MODULE_SCPI_ERR;
+static int error(bb3_scpi_req_t *req, int error) {
+    bb3_scpi_error_push(req, (int16_t)error);
+    return BB3_SCPI_ERR;
 }
 
-static int result(module_scpi_req_t *req, int err) {
-    return err ? error(req, err) : MODULE_SCPI_OK;
+static int result(bb3_scpi_req_t *req, int err) {
+    return err ? error(req, err) : BB3_SCPI_OK;
 }
 
 // BB3 checkPowerChannel
-static bool check_power_channel(module_scpi_req_t *req) {
+static bool check_power_channel(bb3_scpi_req_t *req) {
     if (!ch.test_ok) {
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_HARDWARE_ERROR);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
         return false;
     }
     if (!ch.power_ok) {
-        module_scpi_error_push(req, (int16_t)CH_ERROR_CH1_FAULT_DETECTED);
+        bb3_scpi_error_push(req, (int16_t)CH_ERROR_CH1_FAULT_DETECTED);
         return false;
     }
     return true;
@@ -52,23 +52,23 @@ static bool check_power_channel(module_scpi_req_t *req) {
 
 // Power channel from the header suffix (or the selected channel), BB3
 // getPowerChannelFromCommandNumber.
-static bool check_channel(module_scpi_req_t *req, uint8_t channel) {
+static bool check_channel(bb3_scpi_req_t *req, uint8_t channel) {
     if (channel != 0) {
-        module_scpi_error_push(req, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+        bb3_scpi_error_push(req, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
         return false;
     }
     return check_power_channel(req);
 }
 
 // Channel list with the power channel (one or more times)
-static bool check_chanlist(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+static bool check_chanlist(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!chanlist || chanlist->count == 0) {
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_HARDWARE_MISSING);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
         if (chanlist->channels[i] != 0) {
-            module_scpi_error_push(req, MODULE_SCPI_ERROR_HARDWARE_MISSING);
+            bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
             return false;
         }
     }
@@ -76,9 +76,9 @@ static bool check_chanlist(module_scpi_req_t *req, const module_scpi_channel_lis
 }
 
 // One channel, BB3 getChannelFromParam
-static bool check_one_channel(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+static bool check_one_channel(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!chanlist || chanlist->count != 1 || chanlist->channels[0] != 0) {
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_HARDWARE_MISSING);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
     return true;
@@ -86,12 +86,12 @@ static bool check_one_channel(module_scpi_req_t *req, const module_scpi_channel_
 
 // Number parameter: MIN, MAX, DEF, UP and DOWN (if step is not NAN) or the
 // value within min .. max (BB3 get_voltage_from_param and the others).
-static bool get_number(module_scpi_req_t *req, const module_scpi_number_t *number, float min, float max, float def, float value, float step, float *out) {
+static bool get_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float value, float step, float *out) {
     switch (number->special) {
     case BB3_SCPI_NUMBER_VALUE:
         *out = (float)number->value;
         if (*out < min || *out > max) {
-            module_scpi_error_push(req, MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE);
+            bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
             return false;
         }
         return true;
@@ -123,12 +123,12 @@ static bool get_number(module_scpi_req_t *req, const module_scpi_number_t *numbe
         }
         break;
     }
-    module_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    bb3_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     return false;
 }
 
 // Query of a value or its MIN, MAX or DEF (BB3 get_source_value).
-static int result_value(module_scpi_req_t *req, const module_scpi_number_t *special, float value, float min, float max, float def) {
+static int result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *special, float value, float min, float max, float def) {
     if (special) {
         if (special->special == BB3_SCPI_NUMBER_MIN) {
             value = min;
@@ -140,12 +140,12 @@ static int result_value(module_scpi_req_t *req, const module_scpi_number_t *spec
             return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         }
     }
-    module_scpi_result_number(req, value);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, value);
+    return BB3_SCPI_OK;
 }
 
-static void result_text(module_scpi_req_t *req, const char *text) {
-    module_scpi_result_text(req, text, (uint16_t)strlen(text));
+static void result_text(bb3_scpi_req_t *req, const char *text) {
+    bb3_scpi_result_text(req, text, (uint16_t)strlen(text));
 }
 
 // "%g" without the printf float support
@@ -234,14 +234,14 @@ static bool is_transient_trigger(uint8_t resource) {
     return ch.trigger_mode[resource] != BB3_TRIGGER_MODE_FIXED && !tr_is_idle();
 }
 
-int scpi_cmd_sourceVoltageLevelImmediateAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     float voltage;
     if (!get_number(req, &value, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF, ch.u_set, ch.u_step, &voltage)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     if (is_transient_trigger(CH_RESOURCE_U)) {
@@ -249,7 +249,7 @@ int scpi_cmd_sourceVoltageLevelImmediateAmplitude(module_scpi_req_t *req, uint8_
     }
 
     if (ch.rprog_enabled) {
-        return error(req, MODULE_SCPI_ERROR_EXECUTION_ERROR);
+        return error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 
     if (ch_is_voltage_limit_exceeded(voltage)) {
@@ -261,24 +261,24 @@ int scpi_cmd_sourceVoltageLevelImmediateAmplitude(module_scpi_req_t *req, uint8_
     }
 
     ch_set_voltage(voltage);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.u_set, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF);
 }
 
-int scpi_cmd_sourceCurrentLevelImmediateAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     float current;
     if (!get_number(req, &value, ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF, ch.i_set, ch.i_step, &current)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     if (is_transient_trigger(CH_RESOURCE_I)) {
@@ -294,80 +294,80 @@ int scpi_cmd_sourceCurrentLevelImmediateAmplitude(module_scpi_req_t *req, uint8_
     }
 
     ch_set_current(current);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.i_set, ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF);
 }
 
 // BB3 set_step: DEF or the value within min .. max
-static bool get_step(module_scpi_req_t *req, const module_scpi_number_t *number, float min, float max, float def, float *step) {
+static bool get_step(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float *step) {
     if (number->special == BB3_SCPI_NUMBER_DEF) {
         *step = def;
         return true;
     }
     if (number->special != BB3_SCPI_NUMBER_VALUE) {
-        module_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        bb3_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;
     }
     *step = (float)number->value;
     if (*step < min || *step > max) {
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
         return false;
     }
     return true;
 }
 
 // query of a value or its DEF
-static int result_value_def(module_scpi_req_t *req, const module_scpi_number_t *special, float value, float def) {
+static int result_value_def(bb3_scpi_req_t *req, const bb3_scpi_number_t *special, float value, float def) {
     if (special) {
         if (special->special != BB3_SCPI_NUMBER_DEF) {
             return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         }
         value = def;
     }
-    module_scpi_result_number(req, value);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, value);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLevelImmediateStepIncrement(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t step) {
+int scpi_cmd_sourceVoltageLevelImmediateStepIncrement(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t step) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_step(req, &step, ch_params.U_MIN_STEP, ch_params.U_MAX_STEP, ch_params.U_DEF_STEP, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_voltage_step(value);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLevelImmediateStepIncrementQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageLevelImmediateStepIncrementQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value_def(req, value, ch.u_step, ch_params.U_DEF_STEP);
 }
 
-int scpi_cmd_sourceCurrentLevelImmediateStepIncrement(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t step) {
+int scpi_cmd_sourceCurrentLevelImmediateStepIncrement(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t step) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_step(req, &step, ch_params.I_MIN_STEP, ch_params.I_MAX_STEP, ch_params.I_DEF_STEP, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_current_step(value);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentLevelImmediateStepIncrementQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceCurrentLevelImmediateStepIncrementQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value_def(req, value, ch.i_step, ch_params.I_DEF_STEP);
 }
@@ -375,64 +375,64 @@ int scpi_cmd_sourceCurrentLevelImmediateStepIncrementQ(module_scpi_req_t *req, u
 ////////////////////////////////////////////////////////////////////////////////
 // Source: limits
 
-int scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float limit;
     if (!get_number(req, &value, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_MAX, 0, NAN, &limit)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_voltage_limit(limit);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.u_limit, 0, ch_params.U_MAX, ch_params.U_MAX);
 }
 
-int scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float max = ch_get_max_current_limit();
     float limit;
     if (!get_number(req, &value, ch_params.I_MIN, max, max, 0, NAN, &limit)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_current_limit(limit);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float max = ch_get_max_current_limit();
     return result_value(req, value, ch.i_limit, 0, max, max);
 }
 
-int scpi_cmd_sourcePowerLimit(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourcePowerLimit(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (ch.rprog_enabled) {
-        return error(req, MODULE_SCPI_ERROR_EXECUTION_ERROR);
+        return error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
     float limit;
     if (!get_number(req, &value, 0, ch_params.PTOT, ch_params.PTOT, 0, NAN, &limit)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_power_limit(limit);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerLimitQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourcePowerLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.p_limit, 0, ch_params.PTOT, ch_params.PTOT);
 }
@@ -440,280 +440,280 @@ int scpi_cmd_sourcePowerLimitQ(module_scpi_req_t *req, uint8_t channel, const mo
 ////////////////////////////////////////////////////////////////////////////////
 // Source: remote sense and programming
 
-int scpi_cmd_sourceVoltageSenseSource(module_scpi_req_t *req, uint8_t channel, int32_t source) {
+int scpi_cmd_sourceVoltageSenseSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_remote_sense(source == INTERNAL_EXTERNAL_EXTERNAL);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageSenseSourceQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageSenseSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.rsense_enabled);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.rsense_enabled);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProgramSource(module_scpi_req_t *req, uint8_t channel, int32_t source) {
+int scpi_cmd_sourceVoltageProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_remote_programming(source == INTERNAL_EXTERNAL_EXTERNAL);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProgramSourceQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.rprog_enabled);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.rprog_enabled);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protections
 
-static bool get_delay(module_scpi_req_t *req, const module_scpi_number_t *number, float min, float max, float def, float *delay) {
+static bool get_delay(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float *delay) {
     return get_number(req, number, min, max, def, 0, NAN, delay);
 }
 
-int scpi_cmd_sourceVoltageProtectionLevel(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceVoltageProtectionLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float level;
     if (!get_number(req, &value, ch.u_set, ch_params.U_MAX, ch_get_u_max_ovp_level(), 0, NAN, &level)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ovp_level(level);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionLevelQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageProtectionLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.ovp.level, ch.u_set, ch_params.U_MAX, ch_params.U_MAX);
 }
 
-int scpi_cmd_sourceVoltageProtectionDelayTime(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t delay) {
+int scpi_cmd_sourceVoltageProtectionDelayTime(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t delay) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_delay(req, &delay, ch_params.OVP_MIN_DELAY, ch_params.OVP_MAX_DELAY, ch_params.OVP_DEFAULT_DELAY, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ovp_delay(value);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionDelayTimeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageProtectionDelayTimeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.ovp.delay);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.ovp.delay);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionState(module_scpi_req_t *req, uint8_t channel, bool state) {
+int scpi_cmd_sourceVoltageProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ovp_state(state);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.ovp.state);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.ovp.state);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionTrippedQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.ovp.tripped);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.ovp.tripped);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionType(module_scpi_req_t *req, uint8_t channel, int32_t type) {
+int scpi_cmd_sourceVoltageProtectionType(bb3_scpi_req_t *req, uint8_t channel, int32_t type) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ovp_type((uint8_t)type);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProtectionTypeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageProtectionTypeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.ovp_type);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.ovp_type);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentProtectionDelayTime(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t delay) {
+int scpi_cmd_sourceCurrentProtectionDelayTime(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t delay) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_delay(req, &delay, ch_params.OCP_MIN_DELAY, ch_params.OCP_MAX_DELAY, ch_params.OCP_DEFAULT_DELAY, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ocp_delay(value);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentProtectionDelayTimeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceCurrentProtectionDelayTimeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.ocp.delay);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.ocp.delay);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentProtectionState(module_scpi_req_t *req, uint8_t channel, bool state) {
+int scpi_cmd_sourceCurrentProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_ocp_state(state);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentProtectionStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceCurrentProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.ocp.state);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.ocp.state);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentProtectionTrippedQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceCurrentProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.ocp.tripped);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.ocp.tripped);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionLevel(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourcePowerProtectionLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float level;
     if (!get_number(req, &value, ch_params.OPP_MIN_LEVEL, ch_params.PTOT, ch_params.OPP_DEFAULT_LEVEL, 0, NAN, &level)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_opp_level(level);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionLevelQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourcePowerProtectionLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.opp.level, ch_params.OPP_MIN_LEVEL, ch_params.PTOT, ch_params.OPP_DEFAULT_LEVEL);
 }
 
-int scpi_cmd_sourcePowerProtectionDelayTime(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t delay) {
+int scpi_cmd_sourcePowerProtectionDelayTime(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t delay) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_delay(req, &delay, ch_params.OPP_MIN_DELAY, ch_params.OPP_MAX_DELAY, ch_params.OPP_DEFAULT_DELAY, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_opp_delay(value);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionDelayTimeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourcePowerProtectionDelayTimeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.opp.delay);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.opp.delay);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionState(module_scpi_req_t *req, uint8_t channel, bool state) {
+int scpi_cmd_sourcePowerProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_set_opp_state(state);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourcePowerProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.opp.state);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.opp.state);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourcePowerProtectionTrippedQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourcePowerProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.opp.tripped);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.opp.tripped);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Output
 
-int scpi_cmd_outputState(module_scpi_req_t *req, bool enable, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_chanlist(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, ch_output_enable(enable));
 }
 
-int scpi_cmd_outputStateQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_chanlist(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        module_scpi_result_bool(req, ch.output_enabled);
+        bb3_scpi_result_bool(req, ch.output_enabled);
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputModeQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     result_text(req, ch_get_mode_str());
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputProtectionClear(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_chanlist(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch_clear_protection();
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_apply(module_scpi_req_t *req, module_scpi_channel_list_t chanlist, module_scpi_number_t voltage, const module_scpi_number_t *current) {
+int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_scpi_number_t voltage, const bb3_scpi_number_t *current) {
     if (!check_one_channel(req, &chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     float u;
     if (!get_number(req, &voltage, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF, 0, NAN, &u)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     float i = ch.i_set;
     if (current && !get_number(req, current, ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF, 0, NAN, &i)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     if (ch_is_voltage_limit_exceeded(u)) {
@@ -733,12 +733,12 @@ int scpi_cmd_apply(module_scpi_req_t *req, module_scpi_channel_list_t chanlist, 
         ch_set_current(i);
     }
 
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_applyQ(module_scpi_req_t *req, module_scpi_channel_list_t chanlist, const int32_t *value) {
+int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const int32_t *value) {
     if (!check_one_channel(req, &chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     char buffer[64] = { 0 };
@@ -756,40 +756,40 @@ int scpi_cmd_applyQ(module_scpi_req_t *req, module_scpi_channel_list_t chanlist,
         append_g(buffer, sizeof(buffer), ch.u_set, "");
     }
 
-    module_scpi_result_raw(req, buffer, (uint16_t)strlen(buffer));
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_raw(req, buffer, (uint16_t)strlen(buffer));
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Measure
 
-int scpi_cmd_measureScalarVoltageDcQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.u_mon.last);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.u_mon.last);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarCurrentDcQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.i_mon.last);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.i_mon.last);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarPowerDcQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, ch.u_mon.last * ch.i_mon.last);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.u_mon.last * ch.i_mon.last);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_senseCurrentDcRange(module_scpi_req_t *req, const module_scpi_value_t *range, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     uint8_t mode;
@@ -808,51 +808,51 @@ int scpi_cmd_senseCurrentDcRange(module_scpi_req_t *req, const module_scpi_value
     }
 
     ch_set_current_range_selection_mode(mode);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_senseCurrentDcRangeQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
-        module_scpi_result_number(req, ch_params.I_LOW_RANGE_MAX);
+        bb3_scpi_result_number(req, ch_params.I_LOW_RANGE_MAX);
     } else if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
-        module_scpi_result_number(req, ch_params.I_MAX);
+        bb3_scpi_result_number(req, ch_params.I_MAX);
     } else {
         result_text(req, "BEST");
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration, see cal.c
 
-static bool check_cal_channel(module_scpi_req_t *req, uint8_t channel) {
+static bool check_cal_channel(bb3_scpi_req_t *req, uint8_t channel) {
     if (channel != 0) {
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_HARDWARE_MISSING);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
     return true;
 }
 
-int scpi_cmd_calibrationMode(module_scpi_req_t *req, uint8_t channel, bool state) {
+int scpi_cmd_calibrationMode(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_mode(state));
 }
 
-int scpi_cmd_calibrationModeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    module_scpi_result_bool(req, cal_is_calibrating());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, cal_is_calibrating());
+    return BB3_SCPI_OK;
 }
 
-static int calibration_level(module_scpi_req_t *req, uint8_t channel, bool voltage, int32_t point, const module_scpi_number_t *level) {
+static int calibration_level(bb3_scpi_req_t *req, uint8_t channel, bool voltage, int32_t point, const bb3_scpi_number_t *level) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     if (!cal_is_calibrating()) {
@@ -866,149 +866,149 @@ static int calibration_level(module_scpi_req_t *req, uint8_t channel, bool volta
     float value;
     if (voltage) {
         if (!get_number(req, level, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF, 0, NAN, &value)) {
-            return MODULE_SCPI_ERR;
+            return BB3_SCPI_ERR;
         }
     } else {
         if (!get_number(req, level, ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF, 0, NAN, &value)) {
-            return MODULE_SCPI_ERR;
+            return BB3_SCPI_ERR;
         }
     }
 
     return result(req, cal_level(voltage, point, value));
 }
 
-int scpi_cmd_calibrationVoltageLevel(module_scpi_req_t *req, uint8_t channel, int32_t point, module_scpi_number_t level) {
+int scpi_cmd_calibrationVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
     return calibration_level(req, channel, true, point, &level);
 }
 
-int scpi_cmd_calibrationVoltageData(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_calibrationVoltageData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_data(true, (float)value.value));
 }
 
-int scpi_cmd_calibrationCurrentLevel(module_scpi_req_t *req, uint8_t channel, int32_t point, module_scpi_number_t level) {
+int scpi_cmd_calibrationCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
     return calibration_level(req, channel, false, point, &level);
 }
 
-int scpi_cmd_calibrationCurrentData(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_calibrationCurrentData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_data(false, (float)value.value));
 }
 
-int scpi_cmd_calibrationCurrentRange(module_scpi_req_t *req, uint8_t channel, int32_t range) {
+int scpi_cmd_calibrationCurrentRange(bb3_scpi_req_t *req, uint8_t channel, int32_t range) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_current_range((uint8_t)range));
 }
 
-int scpi_cmd_calibrationRemark(module_scpi_req_t *req, uint8_t channel, module_scpi_string_t remark) {
+int scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_string_t remark) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_set_remark(remark.data, remark.length));
 }
 
-int scpi_cmd_calibrationRemarkQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     result_text(req, cal_get_remark());
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationSave(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationSave(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_save());
 }
 
-int scpi_cmd_calibrationState(module_scpi_req_t *req, uint8_t channel, bool state) {
+int scpi_cmd_calibrationState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_set_state(state));
 }
 
-int scpi_cmd_calibrationStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.cal_enabled);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.cal_enabled);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationClear(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationClear(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_clear());
 }
 
 // The calibrated value of the optional parameter, the selected value if not
 // given.
-static bool get_cal_value(module_scpi_req_t *req, const int32_t *value, int *type) {
+static bool get_cal_value(bb3_scpi_req_t *req, const int32_t *value, int *type) {
     *type = value ? *value : cal_get_selected_value();
     if (!cal_get_value_name(*type)) {
-        module_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        bb3_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;
     }
     return true;
 }
 
-int scpi_cmd_calibrationValueCatalogQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationValueCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     for (int type = 0; cal_get_value_name(type); type++) {
         result_text(req, cal_get_value_name(type));
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationValue(module_scpi_req_t *req, uint8_t channel, int32_t value) {
+int scpi_cmd_calibrationValue(bb3_scpi_req_t *req, uint8_t channel, int32_t value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_select_value(value));
 }
 
-int scpi_cmd_calibrationValueQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationValueQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_int32(req, cal_get_selected_value());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, cal_get_selected_value());
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationValueInfoQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value) {
+int scpi_cmd_calibrationValueInfoQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     int type;
     if (!get_cal_value(req, value, &type)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     cal_value_info_t info;
     cal_get_value_info(type, &info);
     result_text(req, info.unit);
-    module_scpi_result_number(req, info.min);
-    module_scpi_result_number(req, info.max);
-    module_scpi_result_number(req, info.resolution);
-    module_scpi_result_int32(req, info.max_points);
-    module_scpi_result_int32(req, info.source);
-    module_scpi_result_int32(req, info.mode);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, info.min);
+    bb3_scpi_result_number(req, info.max);
+    bb3_scpi_result_number(req, info.resolution);
+    bb3_scpi_result_int32(req, info.max_points);
+    bb3_scpi_result_int32(req, info.source);
+    bb3_scpi_result_int32(req, info.mode);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationPointLevel(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t level) {
+int scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t level) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (level.special != BB3_SCPI_NUMBER_VALUE) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -1016,21 +1016,21 @@ int scpi_cmd_calibrationPointLevel(module_scpi_req_t *req, uint8_t channel, modu
     return result(req, cal_set_point_level((float)level.value));
 }
 
-int scpi_cmd_calibrationPointLevelQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationPointLevelQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, cal_get_point_level());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, cal_get_point_level());
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationPointData(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     // the measured value is entered (CAL_SOURCE_USER)
     if (!value) {
-        return error(req, MODULE_SCPI_ERROR_MISSING_PARAMETER);
+        return error(req, BB3_SCPI_ERROR_MISSING_PARAMETER);
     }
     if (value->special != BB3_SCPI_NUMBER_VALUE) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -1038,63 +1038,63 @@ int scpi_cmd_calibrationPointData(module_scpi_req_t *req, uint8_t channel, const
     return result(req, cal_set_point_data((float)value->value));
 }
 
-int scpi_cmd_calibrationPointDelete(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, cal_delete_point());
 }
 
-int scpi_cmd_calibrationPointCatalogQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value) {
+int scpi_cmd_calibrationPointCatalogQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     int type;
     if (!get_cal_value(req, value, &type)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     const ch_cal_value_t *points = cal_get_points(type);
     for (uint8_t i = 0; i < points->num_points; i++) {
-        module_scpi_result_number(req, points->points[i].dac);
-        module_scpi_result_number(req, points->points[i].value);
+        bb3_scpi_result_number(req, points->points[i].dac);
+        bb3_scpi_result_number(req, points->points[i].value);
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationPointMeasureQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, cal_measure(cal_get_selected_value()));
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, cal_measure(cal_get_selected_value()));
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationDateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_number(req, cal_get_date());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, cal_get_date());
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Diagnostic
 
 static void diag_line(void *ctx, const char *text) {
-    result_text((module_scpi_req_t *)ctx, text);
+    result_text((bb3_scpi_req_t *)ctx, text);
 }
 
-int scpi_cmd_diagnosticInformationCalibrationQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     cal_diag_lines(diag_line, req);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticInformationAdcQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
 
     char buffer[48];
@@ -1117,82 +1117,82 @@ int scpi_cmd_diagnosticInformationAdcQ(module_scpi_req_t *req, const module_scpi
 
     hw_diag_lines(diag_line, req);
 
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes, see transient.c
 
-int scpi_cmd_sourceVoltageMode(module_scpi_req_t *req, uint8_t channel, int32_t mode) {
+int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_trigger_mode(CH_RESOURCE_U, (uint8_t)mode));
 }
 
-int scpi_cmd_sourceVoltageModeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.trigger_mode[CH_RESOURCE_U]);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.trigger_mode[CH_RESOURCE_U]);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentMode(module_scpi_req_t *req, uint8_t channel, int32_t mode) {
+int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_trigger_mode(CH_RESOURCE_I, (uint8_t)mode));
 }
 
-int scpi_cmd_sourceCurrentModeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.trigger_mode[CH_RESOURCE_I]);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.trigger_mode[CH_RESOURCE_I]);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLevelTriggeredAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceVoltageLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float voltage;
     if (!get_number(req, &value, ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF, ch.u_set, ch.u_step, &voltage)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch.trigger_level[CH_RESOURCE_U] = voltage;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.trigger_level[CH_RESOURCE_U], ch_params.U_MIN, ch_params.U_MAX, ch_params.U_DEF);
 }
 
-int scpi_cmd_sourceCurrentLevelTriggeredAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t value) {
+int scpi_cmd_sourceCurrentLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float current;
     if (!get_number(req, &value, ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF, ch.i_set, ch.i_step, &current)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch.trigger_level[CH_RESOURCE_I] = current;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.trigger_level[CH_RESOURCE_I], ch_params.I_MIN, ch_params.I_MAX, ch_params.I_DEF);
 }
 
 // MIN, MAX, DEF or the value, which is not checked (as in BB3)
-static bool get_duration(module_scpi_req_t *req, const module_scpi_number_t *number, float min, float max, float def, float *duration) {
+static bool get_duration(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float *duration) {
     if (number->special == BB3_SCPI_NUMBER_VALUE) {
         *duration = (float)number->value;
         return true;
@@ -1208,38 +1208,38 @@ static float ramp_duration_def(uint8_t resource) {
     return resource == CH_RESOURCE_U ? CH_RAMP_DURATION_DEF_VALUE_U : CH_RAMP_DURATION_DEF_VALUE_I;
 }
 
-static int set_ramp_duration(module_scpi_req_t *req, uint8_t channel, uint8_t resource, const module_scpi_number_t *duration) {
+static int set_ramp_duration(bb3_scpi_req_t *req, uint8_t channel, uint8_t resource, const bb3_scpi_number_t *duration) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_duration(req, duration, ramp_duration_min(resource), CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource), &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch.ramp_duration[resource] = value;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-static int get_ramp_duration(module_scpi_req_t *req, uint8_t channel, uint8_t resource, const module_scpi_number_t *value) {
+static int get_ramp_duration(bb3_scpi_req_t *req, uint8_t channel, uint8_t resource, const bb3_scpi_number_t *value) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.ramp_duration[resource], ramp_duration_min(resource), CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource));
 }
 
-int scpi_cmd_sourceVoltageRampDuration(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t duration) {
+int scpi_cmd_sourceVoltageRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duration) {
     return set_ramp_duration(req, channel, CH_RESOURCE_U, &duration);
 }
 
-int scpi_cmd_sourceVoltageRampDurationQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceVoltageRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return get_ramp_duration(req, channel, CH_RESOURCE_U, value);
 }
 
-int scpi_cmd_sourceCurrentRampDuration(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t duration) {
+int scpi_cmd_sourceCurrentRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duration) {
     return set_ramp_duration(req, channel, CH_RESOURCE_I, &duration);
 }
 
-int scpi_cmd_sourceCurrentRampDurationQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_sourceCurrentRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return get_ramp_duration(req, channel, CH_RESOURCE_I, value);
 }
 
@@ -1248,7 +1248,7 @@ int scpi_cmd_sourceCurrentRampDurationQ(module_scpi_req_t *req, uint8_t channel,
 // tr_get_funcgen_limits
 
 // the value of a parameter setter: the number, MIN, MAX or DEF
-static bool get_funcgen_value(module_scpi_req_t *req, uint8_t resource, uint8_t parameter, const module_scpi_number_t *number, float *value) {
+static bool get_funcgen_value(bb3_scpi_req_t *req, uint8_t resource, uint8_t parameter, const bb3_scpi_number_t *number, float *value) {
     float min, max, def;
     tr_get_funcgen_limits(resource, parameter, &min, &max, &def);
     switch (number->special) {
@@ -1267,222 +1267,222 @@ static bool get_funcgen_value(module_scpi_req_t *req, uint8_t resource, uint8_t 
         *value = def;
         return true;
     }
-    module_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    bb3_scpi_error_push(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     return false;
 }
 
-static int result_funcgen_value(module_scpi_req_t *req, uint8_t resource, uint8_t parameter, const module_scpi_number_t *special, float value) {
+static int result_funcgen_value(bb3_scpi_req_t *req, uint8_t resource, uint8_t parameter, const bb3_scpi_number_t *special, float value) {
     float min, max, def;
     tr_get_funcgen_limits(resource, parameter, &min, &max, &def);
     return result_value(req, special, value, min, max, def);
 }
 
-int scpi_cmd_sourceVoltageFunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) {
+int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_waveform(CH_RESOURCE_U, (uint8_t)shape));
 }
 
-int scpi_cmd_sourceVoltageFunctionShapeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceVoltageFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_U].waveform);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_U].waveform);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageFunctionFrequency(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_FREQUENCY, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_frequency(CH_RESOURCE_U, value));
 }
 
-int scpi_cmd_sourceVoltageFunctionFrequencyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceVoltageFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_FREQUENCY, special, ch.funcgen[CH_RESOURCE_U].frequency);
 }
 
-int scpi_cmd_sourceVoltageFunctionPhaseshift(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_PHASE_SHIFT, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_phase_shift(CH_RESOURCE_U, value));
 }
 
-int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_PHASE_SHIFT, special, ch.funcgen[CH_RESOURCE_U].phase_shift);
 }
 
-int scpi_cmd_sourceVoltageFunctionAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_AMPLITUDE, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_amplitude(CH_RESOURCE_U, value));
 }
 
-int scpi_cmd_sourceVoltageFunctionAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_AMPLITUDE, special, ch.funcgen[CH_RESOURCE_U].amplitude);
 }
 
-int scpi_cmd_sourceVoltageFunctionOffset(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_OFFSET, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_offset(CH_RESOURCE_U, value));
 }
 
-int scpi_cmd_sourceVoltageFunctionOffsetQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceVoltageFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_OFFSET, special, ch.funcgen[CH_RESOURCE_U].offset);
 }
 
-int scpi_cmd_sourceVoltageFunctionDuty(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_DUTY, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_duty(CH_RESOURCE_U, value));
 }
 
-int scpi_cmd_sourceVoltageFunctionDutyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_U, TR_FUNCGEN_DUTY, special, ch.funcgen[CH_RESOURCE_U].duty);
 }
 
-int scpi_cmd_sourceCurrentFunctionShape(module_scpi_req_t *req, uint8_t channel, int32_t shape) {
+int scpi_cmd_sourceCurrentFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_waveform(CH_RESOURCE_I, (uint8_t)shape));
 }
 
-int scpi_cmd_sourceCurrentFunctionShapeQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceCurrentFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_I].waveform);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.funcgen[CH_RESOURCE_I].waveform);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceCurrentFunctionFrequency(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceCurrentFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_FREQUENCY, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_frequency(CH_RESOURCE_I, value));
 }
 
-int scpi_cmd_sourceCurrentFunctionFrequencyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceCurrentFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_FREQUENCY, special, ch.funcgen[CH_RESOURCE_I].frequency);
 }
 
-int scpi_cmd_sourceCurrentFunctionPhaseshift(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceCurrentFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_PHASE_SHIFT, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_phase_shift(CH_RESOURCE_I, value));
 }
 
-int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_PHASE_SHIFT, special, ch.funcgen[CH_RESOURCE_I].phase_shift);
 }
 
-int scpi_cmd_sourceCurrentFunctionAmplitude(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceCurrentFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_AMPLITUDE, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_amplitude(CH_RESOURCE_I, value));
 }
 
-int scpi_cmd_sourceCurrentFunctionAmplitudeQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceCurrentFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_AMPLITUDE, special, ch.funcgen[CH_RESOURCE_I].amplitude);
 }
 
-int scpi_cmd_sourceCurrentFunctionOffset(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceCurrentFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_OFFSET, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_offset(CH_RESOURCE_I, value));
 }
 
-int scpi_cmd_sourceCurrentFunctionOffsetQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceCurrentFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_OFFSET, special, ch.funcgen[CH_RESOURCE_I].offset);
 }
 
-int scpi_cmd_sourceCurrentFunctionDuty(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t number) {
+int scpi_cmd_sourceCurrentFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t number) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     float value;
     if (!get_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_DUTY, &number, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result(req, tr_set_duty(CH_RESOURCE_I, value));
 }
 
-int scpi_cmd_sourceCurrentFunctionDutyQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *special) {
+int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *special) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_funcgen_value(req, CH_RESOURCE_I, TR_FUNCGEN_DUTY, special, ch.funcgen[CH_RESOURCE_I].duty);
 }
@@ -1490,82 +1490,82 @@ int scpi_cmd_sourceCurrentFunctionDutyQ(module_scpi_req_t *req, uint8_t channel,
 ////////////////////////////////////////////////////////////////////////////////
 // Output on trigger, output delay, list stop
 
-int scpi_cmd_outputStateTriggered(module_scpi_req_t *req, bool enable, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch.trigger_output_state = enable;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputStateTriggeredQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_bool(req, ch.trigger_output_state);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_bool(req, ch.trigger_output_state);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputDelayDuration(module_scpi_req_t *req, module_scpi_number_t duration, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist) {
     float value;
     if (!get_duration(req, &duration, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE, &value)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     ch.output_delay = value;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputDelayDurationQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist, const module_scpi_number_t *value) {
+int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, const bb3_scpi_number_t *value) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     return result_value(req, value, ch.output_delay, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE);
 }
 
-int scpi_cmd_triggerSequenceExitCondition(module_scpi_req_t *req, int32_t condition, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (!tr_is_idle()) {
         return error(req, CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
     ch.trigger_on_list_stop = (uint8_t)condition;
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_triggerSequenceExitConditionQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
-    module_scpi_result_choice(req, ch.trigger_on_list_stop);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_choice(req, ch.trigger_on_list_stop);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Lists: the steps from BB3+, see transient.c
 
-int scpi_cmd_sourceListBufferCapabilityQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceListBufferCapabilityQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     uint32_t size;
     float min_dwell, max_dwell;
     tr_list_get_capability(&size, &min_dwell, &max_dwell);
-    module_scpi_result_int32(req, (int32_t)size);
-    module_scpi_result_number(req, min_dwell);
-    module_scpi_result_number(req, max_dwell);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, (int32_t)size);
+    bb3_scpi_result_number(req, min_dwell);
+    bb3_scpi_result_number(req, max_dwell);
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceListBufferDefine(module_scpi_req_t *req, uint8_t channel, int32_t steps, module_scpi_number_t maxCurrent,
-    module_scpi_number_t firstVoltage, module_scpi_number_t firstCurrent, module_scpi_number_t lastVoltage, module_scpi_number_t lastCurrent,
+int scpi_cmd_sourceListBufferDefine(bb3_scpi_req_t *req, uint8_t channel, int32_t steps, bb3_scpi_number_t maxCurrent,
+    bb3_scpi_number_t firstVoltage, bb3_scpi_number_t firstCurrent, bb3_scpi_number_t lastVoltage, bb3_scpi_number_t lastCurrent,
     const int32_t *cyclicLength)
 {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (steps < 0 || (cyclicLength && *cyclicLength < 0)) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -1575,9 +1575,9 @@ int scpi_cmd_sourceListBufferDefine(module_scpi_req_t *req, uint8_t channel, int
         cyclicLength ? (uint32_t)*cyclicLength : 0));
 }
 
-int scpi_cmd_sourceListBufferData(module_scpi_req_t *req, uint8_t channel, int32_t firstStep, module_scpi_block_t data) {
+int scpi_cmd_sourceListBufferData(bb3_scpi_req_t *req, uint8_t channel, int32_t firstStep, bb3_scpi_block_t data) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     if (firstStep < 0) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -1585,136 +1585,136 @@ int scpi_cmd_sourceListBufferData(module_scpi_req_t *req, uint8_t channel, int32
     return result(req, tr_list_data((uint32_t)firstStep, data.data, data.length));
 }
 
-int scpi_cmd_sourceListBufferStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_channel(req, channel)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     uint32_t step, next_step, free;
     bool underrun;
     tr_list_get_state(&step, &next_step, &free, &underrun);
-    module_scpi_result_int32(req, (int32_t)step);
-    module_scpi_result_int32(req, (int32_t)next_step);
-    module_scpi_result_int32(req, (int32_t)free);
-    module_scpi_result_bool(req, underrun);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, (int32_t)step);
+    bb3_scpi_result_int32(req, (int32_t)next_step);
+    bb3_scpi_result_int32(req, (int32_t)free);
+    bb3_scpi_result_bool(req, underrun);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator resources of the channel: voltage and current
 
-int scpi_cmd_systemChannelFunctionCatalogQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     result_text(req, "U");
     result_text(req, "U");
     result_text(req, "I");
     result_text(req, "I");
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarTemperatureDcQ(module_scpi_req_t *req, const module_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_one_channel(req, chanlist)) {
-        return MODULE_SCPI_ERR;
+        return BB3_SCPI_ERR;
     }
     // NAN if not measured
-    module_scpi_result_number(req, ch.temperature);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, ch.temperature);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Channels for BB3+ (internal)
 
-int scpi_cmd_systemChannelCatalogQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    module_scpi_result_int32(req, MODULE_CHANNEL_TYPE_POWER);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_POWER);
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Status and events for BB3+ (internal), see bb3-module.h
 
-int scpi_cmd_coreStbQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_coreStbQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    module_scpi_result_int32(req, bb3_status_get_stb());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, bb3_status_get_stb());
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_statusInstrumentIsummaryQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_statusInstrumentIsummaryQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     for (uint8_t i = 0; i < BB3_STATUS_NUM_CHANNELS; i++) {
         uint16_t ques_condition, ques_event, oper_condition, oper_event;
         bb3_status_read_channel(i, &ques_condition, &ques_event, &oper_condition, &oper_event);
-        module_scpi_result_int32(req, ques_condition);
-        module_scpi_result_int32(req, ques_event);
-        module_scpi_result_int32(req, oper_condition);
-        module_scpi_result_int32(req, oper_event);
+        bb3_scpi_result_int32(req, ques_condition);
+        bb3_scpi_result_int32(req, ques_event);
+        bb3_scpi_result_int32(req, oper_condition);
+        bb3_scpi_result_int32(req, oper_event);
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemEventNextQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_systemEventNextQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     uint8_t type = BB3_EVENT_TYPE_NONE;
     uint8_t event_channel = BB3_SCPI_NO_CHANNEL;
     char text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH + 1] = { 0 };
     bb3_status_pop_event(&type, &event_channel, text, sizeof(text));
-    module_scpi_result_int32(req, type);
-    module_scpi_result_int32(req, event_channel);
+    bb3_scpi_result_int32(req, type);
+    bb3_scpi_result_int32(req, event_channel);
     result_text(req, text);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Trigger, reset and time from BB3+ (internal)
 
-int scpi_cmd_initiateImmediate(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_initiateImmediate(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     return result(req, tr_initiate());
 }
 
-int scpi_cmd_coreTrg(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_coreTrg(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     return result(req, tr_trigger());
 }
 
-int scpi_cmd_abort(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_abort(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     (void)req;
     tr_abort();
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_triggerStateQ(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_triggerStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    module_scpi_result_int32(req, tr_get_state());
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_int32(req, tr_get_state());
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_coreRst(module_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     (void)req;
     ch_reset();
     bb3_status_reset();
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemDate(module_scpi_req_t *req, uint8_t channel, int32_t year, int32_t month, int32_t day) {
+int scpi_cmd_systemDate(bb3_scpi_req_t *req, uint8_t channel, int32_t year, int32_t month, int32_t day) {
     (void)channel;
     if (month < 1 || month > 12 || day < 1 || day > 31) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
     datetime_set_date(year, month, day);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTime(module_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second) {
+int scpi_cmd_systemTime(bb3_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second) {
     (void)channel;
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
         return error(req, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
     datetime_set_time(hour, minute, second);
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1722,16 +1722,16 @@ int scpi_cmd_systemTime(module_scpi_req_t *req, uint8_t channel, int32_t hour, i
 
 #ifndef DCP405_SIMULATOR
 
-int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t resistance) {
+int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
     (void)channel;
     (void)resistance;
-    return error(req, MODULE_SCPI_ERROR_UNDEFINED_HEADER);
+    return error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }
 
-int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
     (void)value;
-    return error(req, MODULE_SCPI_ERROR_UNDEFINED_HEADER);
+    return error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }
 
 #endif

@@ -429,13 +429,13 @@ static void update_output(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // SIMUlator commands, on the module they are an undefined header (scpi.c)
 
-int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t resistance) {
+int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
     (void)channel;
     switch (resistance.special) {
     case BB3_SCPI_NUMBER_VALUE:
         if (resistance.value < LOAD_OHM_MIN || resistance.value > LOAD_OHM_MAX) {
-            module_scpi_error_push(req, MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return MODULE_SCPI_ERR;
+            bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
+            return BB3_SCPI_ERR;
         }
         hw.load_ohm = (float)resistance.value;
         break;
@@ -452,13 +452,13 @@ int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_
         hw.load_ohm = INFINITY;
         break;
     default:
-        module_scpi_error_push(req, MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return MODULE_SCPI_ERR;
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return BB3_SCPI_ERR;
     }
-    return MODULE_SCPI_OK;
+    return BB3_SCPI_OK;
 }
 
-int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
     float load = hw.load_ohm;
     if (value) {
@@ -469,12 +469,12 @@ int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const modul
         } else if (value->special == BB3_SCPI_NUMBER_DEF) {
             load = LOAD_OHM_DEF;
         } else {
-            module_scpi_error_push(req, MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return MODULE_SCPI_ERR;
+            bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            return BB3_SCPI_ERR;
         }
     }
-    module_scpi_result_number(req, load);
-    return MODULE_SCPI_OK;
+    bb3_scpi_result_number(req, load);
+    return BB3_SCPI_OK;
 }
 
 // Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
@@ -580,7 +580,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     // main loop of the firmware (dcp405_tick)
     update_model();
     ch_tick();
-    module_scpi_poll();
+    bb3_scpi_poll();
     update_model();
 
     // build the frame for the next exchange, the rest of the frame after the

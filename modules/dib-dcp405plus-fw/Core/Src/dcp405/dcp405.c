@@ -169,7 +169,7 @@ void dcp405_tick(void) {
 
     ch_tick();
 
-    module_scpi_poll();
+    bb3_scpi_poll();
 
     spi_tick();
 
