@@ -537,7 +537,6 @@ static void *create_module_context(void) {
     aout_init();
     ain_init();
     funcgen_init();
-    module_scpi_init();
     protocol_init();
 
     return module_context;
@@ -573,7 +572,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 
     // same as in mio168_tick(), the response goes in the next frame
     funcgen_tick();
-    module_scpi_poll();
+    bb3_scpi_poll();
     update_inputs();
 
     // build the frame for the next exchange, the rest of the frame after the

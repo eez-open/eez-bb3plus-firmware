@@ -76,8 +76,6 @@ void mio168_init(void) {
     	HAL_Delay(1);
     }
 
-    module_scpi_init();
-
     protocol_init();
     spi_init();
 }
@@ -127,7 +125,7 @@ void mio168_tick(void) {
 
     // execute the SCPI command received from BB3+, the response is sent in
     // the next frame
-    module_scpi_poll();
+    bb3_scpi_poll();
 
     spi_tick();
 
