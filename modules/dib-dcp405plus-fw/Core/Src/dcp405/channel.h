@@ -429,6 +429,48 @@ int cal_mode(bool enable);
 int cal_level(bool voltage, int32_t point, float level);
 int cal_data(bool voltage, float data);
 int cal_current_range(uint8_t range);
+
+// Calibrated values (CH_CAL_VALUE_...) and their points by the level (the
+// BB3+ calibration pages): CALibration:VALue and CALibration:POINt commands
+int cal_select_value(int32_t type);
+int cal_get_selected_value(void);
+// NULL if there is no such value
+const char *cal_get_value_name(int type);
+
+// who measures the value: the user enters it, or the module measures it
+#define CAL_SOURCE_USER 0
+#define CAL_SOURCE_MODULE 1
+// the channel mode needed to calibrate the value
+#define CAL_MODE_ANY 0
+#define CAL_MODE_CV 1
+#define CAL_MODE_CC 2
+
+typedef struct {
+    const char *unit; // "V" or "A"
+    float min; // of the level
+    float max;
+    float resolution;
+    uint8_t max_points;
+    uint8_t source; // CAL_SOURCE_...
+    uint8_t mode; // CAL_MODE_...
+} cal_value_info_t;
+
+// false if there is no such value
+bool cal_get_value_info(int type, cal_value_info_t *info);
+
+int cal_set_point_level(float level);
+float cal_get_point_level(void);
+// the point at the level is added or replaced
+int cal_set_point_data(float data);
+int cal_delete_point(void);
+// points of the value: while calibrating the edited ones, else the saved
+// ones (none if the value is not calibrated), NULL if there is no such value
+const ch_cal_value_t *cal_get_points(int type);
+// the value measured by the module (not calibrated while calibrating)
+float cal_measure(int type);
+// of the saved calibration, seconds since 1970 (0 if unknown)
+uint32_t cal_get_date(void);
+
 int cal_set_remark(const char *remark, uint16_t length);
 // editor remark while calibrating, else the saved one
 const char *cal_get_remark(void);

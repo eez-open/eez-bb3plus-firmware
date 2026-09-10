@@ -112,7 +112,7 @@ static void init_library_name(void) {
     const char *base = strrchr(path, '\\');
     base = base ? base + 1 : path;
     if (strncmp(base, "module-", 7) == 0) {
-        base += 11;
+        base += 7;
     }
     size_t n = strcspn(base, ".");
     if (n > 0 && n < sizeof(library_name)) {

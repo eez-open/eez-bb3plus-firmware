@@ -189,22 +189,33 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_CALIBRATION_STATE = 108, // CALibration:STATe
     MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 109, // CALibration:STATe?
     MODULE_SCPI_CMD_CALIBRATION_CLEAR = 110, // CALibration:CLEar
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 111, // DIAGnostic[:INFOrmation]:CALibration?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 112, // DIAGnostic[:INFOrmation]:ADC?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 113, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_CORE_STB_Q = 114, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 115, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 116, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 117, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 118, // *TRG
-    MODULE_SCPI_CMD_ABORT = 119, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 120, // TRIGger:STATe?
-    MODULE_SCPI_CMD_CORE_RST = 121, // *RST
-    MODULE_SCPI_CMD_SYSTEM_DATE = 122, // SYSTem:DATE
-    MODULE_SCPI_CMD_SYSTEM_TIME = 123, // SYSTem:TIME
-    MODULE_SCPI_CMD_SIMULATOR_LOAD = 124, // SIMUlator:LOAD
-    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 125, // SIMUlator:LOAD?
-    MODULE_SCPI_NUM_COMMANDS = 126
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 111, // CALibration:VALue:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE = 112, // CALibration:VALue
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 113, // CALibration:VALue?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 114, // CALibration:VALue:INFO?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 115, // CALibration:POINt:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 116, // CALibration:POINt:LEVel?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 117, // CALibration:POINt:DATA
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 118, // CALibration:POINt:DELete
+    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 119, // CALibration:POINt:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 120, // CALibration:POINt:MEASure?
+    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 121, // CALibration:DATE?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 122, // DIAGnostic[:INFOrmation]:CALibration?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 123, // DIAGnostic[:INFOrmation]:ADC?
+    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 124, // SYSTem:CHANnel:CATalog?
+    MODULE_SCPI_CMD_CORE_STB_Q = 125, // *STB?
+    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 126, // STATus:INSTrument:ISUMmary?
+    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 127, // SYSTem:EVENt[:NEXT]?
+    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 128, // INITiate[:IMMediate]
+    MODULE_SCPI_CMD_CORE_TRG = 129, // *TRG
+    MODULE_SCPI_CMD_ABORT = 130, // ABORt
+    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 131, // TRIGger:STATe?
+    MODULE_SCPI_CMD_CORE_RST = 132, // *RST
+    MODULE_SCPI_CMD_SYSTEM_DATE = 133, // SYSTem:DATE
+    MODULE_SCPI_CMD_SYSTEM_TIME = 134, // SYSTem:TIME
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 135, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 136, // SIMUlator:LOAD?
+    MODULE_SCPI_NUM_COMMANDS = 137
 };
 
 // Runtime. module_scpi_on_field and module_scpi_put_response are called while
@@ -763,6 +774,55 @@ int scpi_cmd_calibrationStateQ(module_scpi_req_t *req, uint8_t channel);
 // CALibration:CLEar
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_calibrationClear(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:VALue:CATalog?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationValueCatalogQ(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:VALue
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   value: INT32
+int scpi_cmd_calibrationValue(module_scpi_req_t *req, uint8_t channel, int32_t value);
+
+// CALibration:VALue?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationValueQ(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:VALue:INFO?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   value: INT32, optional (NULL if not given)
+int scpi_cmd_calibrationValueInfoQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value);
+
+// CALibration:POINt:LEVel
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   level: NUMBER
+int scpi_cmd_calibrationPointLevel(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t level);
+
+// CALibration:POINt:LEVel?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationPointLevelQ(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:POINt:DATA
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   value: NUMBER, optional (NULL if not given)
+int scpi_cmd_calibrationPointData(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value);
+
+// CALibration:POINt:DELete
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationPointDelete(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:POINt:CATalog?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   value: INT32, optional (NULL if not given)
+int scpi_cmd_calibrationPointCatalogQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value);
+
+// CALibration:POINt:MEASure?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationPointMeasureQ(module_scpi_req_t *req, uint8_t channel);
+
+// CALibration:DATE?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_calibrationDateQ(module_scpi_req_t *req, uint8_t channel);
 
 // DIAGnostic[:INFOrmation]:CALibration?
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
