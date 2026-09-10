@@ -64,6 +64,10 @@ namespace edit_mode_step {
 
 void getStepValues(StepValues &stepValues);
 
+// every GUI tick: the encoder mode of a value without its own step values is
+// reset to auto when the focus moves
+void checkFocus();
+
 static const int NUM_STEPS = 4;
 
 int getStepIndex();
@@ -99,7 +103,10 @@ extern EncoderMode g_functionGeneratorOffsetEncoderMode;
 extern EncoderMode g_functionGeneratorDutyCycleEncoderMode;
 extern EncoderMode g_functionGeneratorPreviewPeriodEncoderMode;
 
-float getEncoderStepValue();
+#if OPTION_ENCODER
+// the value after counter detents in the encoder mode of the focused value
+float getEncoderValue(float value, int counter, float min, float max);
+#endif
 void switchToNextEncoderMode();
 
 void getProfileParameters(profile::Parameters &profileParams);

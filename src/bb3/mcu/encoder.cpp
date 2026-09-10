@@ -22,6 +22,9 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
+
+#include <atomic>
 
 #include <bb3/system.h>
 #include <eez/core/util.h>
@@ -33,17 +36,14 @@
 #include <eez/platform/simulator/events.h>
 
 #include <bb3/firmware.h>
-#include <bb3/persist_conf.h>
 
 namespace eez {
 namespace mcu {
 namespace encoder {
 
-static volatile int g_counter;
-
-bool g_accelerationEnabled = false;
-float g_range;
-float g_step;
+// written by the thread that reads SYSMCU frames, read by the GUI thread
+static std::atomic<int> g_counter;
+static std::atomic<float> g_speed;
 
 bool g_simulatorClicked;
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -55,7 +55,7 @@ static bool g_hardwareClicked;
 
 static bool isButtonClicked();
 static int getCounter();
-static int getAcceleratedCounter(int increment);
+static void addCounter(int counter);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -64,20 +64,18 @@ void read(int &counter, bool &clicked) {
     counter = getCounter();
 }
 
-void enableAcceleration(bool enable, float range, float step) {
-    g_accelerationEnabled = enable;
-    g_range = range;
-    g_step = step;
+float getSpeed() {
+    return g_speed;
 }
 
 void write(int counter, bool clicked) {
-	g_counter += getAcceleratedCounter(counter);
+	addCounter(counter);
 	g_simulatorClicked = clicked;
 }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 void write(int counter) {
-    g_counter += getAcceleratedCounter(counter);
+    addCounter(counter);
 }
 
 void setButtonState(bool pressed) {
@@ -112,51 +110,45 @@ static bool isButtonClicked() {
 }
 
 static int getCounter() {
-    int counter = g_counter;
-    g_counter = 0;
-    return counter;
+    return g_counter.exchange(0);
 }
 
-static int getAcceleratedCounter(int increment) {
-    if (increment == 0 || !g_accelerationEnabled) {
-        return increment;
-    }
+// The speed is the exponential average of the time per detent. The counts
+// come in frames (every 17 ms from SYSMCU, every display frame in the
+// simulator), a frame with n counts after dt ms is taken as n detents of
+// dt / n ms each. A pause or a change of direction starts again from slow
+// turning, so the first detent after it always moves by the smallest step.
+static const uint32_t PAUSE_MS = 300;
+static const float AVERAGE_WEIGHT = 0.35f;
 
-    static int g_lastSign = 0;
-    int sign = increment > 0 ? 1 : -1;
-    bool diffSign = sign != g_lastSign;
-    g_lastSign = sign;
+static void updateSpeed(int counter, uint32_t timeMs) {
+    static int g_lastSign;
+    static uint32_t g_lastTimeMs;
+    static float g_msPerDetent;
 
-    static uint32_t g_lastTimeMs = 0;
-    uint32_t currentTimeMs = millis();
-    float dt = 1.0f * (currentTimeMs - g_lastTimeMs) * sign / increment;
-    g_lastTimeMs = currentTimeMs;
+    int sign = counter > 0 ? 1 : -1;
+    int detents = abs(counter);
+    uint32_t elapsedMs = timeMs - g_lastTimeMs;
 
-    const float MIN_DT_MS = 8;
-    const float MAX_DT_MS = 150;
-
-    if (diffSign) {
-        dt = MAX_DT_MS;
+    if (sign != g_lastSign || elapsedMs > PAUSE_MS) {
+        g_msPerDetent = PAUSE_MS;
     } else {
-        dt = clamp(dt, MIN_DT_MS, MAX_DT_MS);
+        float msPerDetent = MAX(1.0f * elapsedMs / detents, 1.0f);
+        g_msPerDetent = msPerDetent + (g_msPerDetent - msPerDetent) * powf(1.0f - AVERAGE_WEIGHT, 1.0f * detents);
     }
 
-    // Heuristic: when dt is MIN_DT_MS and speed options is MAX_MOVING_SPEED then 1/2 rotation (= 12 pulses) should give us full range.
-    const float MIN_VELOCITY = 1.0f;
-    const float MAX_VELOCITY = g_range / 12.0f / g_step;
+    g_lastSign = sign;
+    g_lastTimeMs = timeMs;
 
-    uint8_t speedOption = increment > 0 ? persist_conf::devConf.encoderMovingSpeedUp : persist_conf::devConf.encoderMovingSpeedDown;
-    float maxVelocity = remap(
-        1.0f * speedOption, 
-        1.0f * MIN_MOVING_SPEED, MAX_VELOCITY / (MAX_MOVING_SPEED - MIN_MOVING_SPEED + 1), 
-        1.0f * MAX_MOVING_SPEED, MAX_VELOCITY);
+    g_speed = 1000.0f / g_msPerDetent;
+}
 
-    float velocity = remap(dt, MIN_DT_MS, maxVelocity, MAX_DT_MS, MIN_VELOCITY);
-    if (velocity < 1.0f) {
-        velocity = 1.0f;
+static void addCounter(int counter) {
+    if (counter != 0) {
+        // the speed first, the GUI thread reads it after the counter
+        updateSpeed(counter, millis());
+        g_counter += counter;
     }
-
-    return (int)(increment * velocity);
 }
 
 } // namespace encoder

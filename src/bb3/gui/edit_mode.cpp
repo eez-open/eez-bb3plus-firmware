@@ -34,6 +34,7 @@
 #endif
 
 #include <bb3/firmware.h>
+#include <bb3/persist_conf.h>
 #include <bb3/profile.h>
 
 #include <bb3/gui/app_context.h>
@@ -358,10 +359,61 @@ int getStepIndex() {
 
 #define PAGE_ID_CH_SETTINGS_LISTS 0
 
+// A value without step values of its own (e.g. an Input widget on a module
+// page) gets the steps of 1, 10, ... 10000 times the precision, up to half of
+// the range. Its encoder mode is kept until the focus moves to another value.
+static const int NUM_DEFAULT_STEPS = ENCODER_MODE_MAX - ENCODER_MODE_STEP1 + 1;
+static float g_defaultStepValues[NUM_DEFAULT_STEPS];
+static bool g_defaultSteps;
+static EncoderMode g_defaultStepsEncoderMode = ENCODER_MODE_AUTO;
+static WidgetCursor g_defaultStepsFocusCursor;
+static int16_t g_defaultStepsFocusDataId = DATA_ID_NONE;
+
+void checkFocus() {
+    if (g_focusCursor != g_defaultStepsFocusCursor || g_focusDataId != g_defaultStepsFocusDataId) {
+        g_defaultStepsFocusCursor = g_focusCursor;
+        g_defaultStepsFocusDataId = g_focusDataId;
+        g_defaultStepsEncoderMode = ENCODER_MODE_AUTO;
+    }
+}
+
+static void getDefaultStepValues(StepValues &stepValues) {
+    float precision = stepValues.encoderSettings.step;
+    if (!(precision > 0)) {
+        return;
+    }
+
+    int count = 0;
+    for (int i = 0; i < NUM_DEFAULT_STEPS; i++) {
+        float step = precision * powf(10.0f, 1.0f * i);
+        if (i > 0 && step > stepValues.encoderSettings.range / 2) {
+            break;
+        }
+        g_defaultStepValues[count++] = step;
+    }
+
+    checkFocus();
+
+    stepValues.values = g_defaultStepValues;
+    stepValues.count = count;
+    stepValues.unit = get(g_focusCursor, g_focusDataId).getUnit();
+    stepValues.encoderSettings.mode = g_defaultStepsEncoderMode;
+    if (g_defaultStepsEncoderMode != ENCODER_MODE_AUTO) {
+        stepValues.encoderSettings.accelerationEnabled = false;
+    }
+
+    g_defaultSteps = true;
+}
+
 void getStepValues(StepValues &stepValues) {
 	stepValues.count = 0;
+    g_defaultSteps = false;
 
     getEncoderStepValues(g_focusCursor, g_focusDataId, stepValues);
+
+    if (stepValues.count == 0) {
+        getDefaultStepValues(stepValues);
+    }
 }
 
 void increment(int counter, bool playClick) {
@@ -450,23 +502,78 @@ static Value getCurrentEncoderStepValue() {
 	return Value(stepValues.values[stepValueIndex], stepValues.unit);
 }
 
-float getEncoderStepValue() {
-    StepValues stepValues;
+#if OPTION_ENCODER
 
-    edit_mode_step::getStepValues(stepValues);
+// Auto mode. The step is encoderSettings.step (the precision) up to
+// FINE_SPEED detents/s, above it the step grows tenfold for every
+// DECADE_SPEED detents/s, rounded down to 1, 2 or 5 times a power of ten of
+// the precision. It is at most range / RANGE_DETENTS, so one fast turn (24
+// detents) covers the range. In a wide range (min > 0 and max >= 100 * min,
+// e.g. frequency or time) it is also at most VALUE_FRACTION of the value, so
+// each decade takes about the same number of detents. A coarse step lands on
+// its multiple: 1234.5 Hz -> 1300 Hz -> 1400 Hz with the step 100 Hz.
+static const float FINE_SPEED = 6.0f;
+static const float DECADE_SPEED = 6.0f; // with the moving speed option 6, see getDecadeSpeed
+static const float RANGE_DETENTS = 25.0f;
+static const float WIDE_RANGE_RATIO = 100.0f;
+static const float VALUE_FRACTION = 0.25f;
 
-	if (stepValues.encoderSettings.mode == ENCODER_MODE_AUTO) {
-		mcu::encoder::enableAcceleration(stepValues.encoderSettings.accelerationEnabled, stepValues.encoderSettings.range, stepValues.encoderSettings.step);
-	} else {
-		mcu::encoder::enableAcceleration(false);
-	}
+// The moving speed options (1 - 10, separate for up and down) change the
+// speed needed for a tenfold step by 19 % per option: 14.3 detents/s with 1,
+// 3 detents/s with 10.
+static float getDecadeSpeed(int counter) {
+    uint8_t speedOption = counter > 0 ? persist_conf::devConf.encoderMovingSpeedUp : persist_conf::devConf.encoderMovingSpeedDown;
+    return DECADE_SPEED * powf(2.0f, (6.0f - speedOption) / 4.0f);
+}
 
-    if (stepValues.encoderSettings.mode == ENCODER_MODE_AUTO) {
-        return stepValues.encoderSettings.step;
+static double roundDownTo125(double n) {
+    if (n < 2.0) {
+        return 1.0;
+    }
+    double decade = pow(10.0, floor(log10(n)));
+    double mantissa = n / decade;
+    return (mantissa >= 5.0 ? 5.0 : mantissa >= 2.0 ? 2.0 : 1.0) * decade;
+}
+
+static float getAutoModeValue(const StepValues &stepValues, float value, int counter, float min, float max) {
+    double precision = stepValues.encoderSettings.step;
+    if (!(precision > 0)) {
+        return value + counter;
     }
 
-	return edit_mode_step::getCurrentEncoderStepValue().getFloat();
+    // the step in precision units
+    double step = 1.0;
+
+    float speed = mcu::encoder::getSpeed();
+    if (stepValues.encoderSettings.accelerationEnabled && speed > FINE_SPEED) {
+        step = pow(10.0, (speed - FINE_SPEED) / getDecadeSpeed(counter));
+
+        double maxStep = stepValues.encoderSettings.range / RANGE_DETENTS / precision;
+        if ((min > 0 && max >= WIDE_RANGE_RATIO * min) || !isfinite(maxStep)) {
+            maxStep = MIN(maxStep, MAX(fabs(value), MAX(min, precision)) * VALUE_FRACTION / precision);
+        }
+
+        step = roundDownTo125(MIN(step, maxStep));
+    }
+
+    double n = round(value / precision);
+    double multiple = counter > 0 ? floor(n / step) * step : ceil(n / step) * step;
+    return (float)((multiple + counter * step) * precision);
 }
+
+float getEncoderValue(float value, int counter, float min, float max) {
+    StepValues stepValues;
+    getStepValues(stepValues);
+
+    if (stepValues.encoderSettings.mode == ENCODER_MODE_AUTO) {
+        return getAutoModeValue(stepValues, value, counter, min, max);
+    }
+
+    float step = getCurrentEncoderStepValue().getFloat();
+    return roundPrec(value + counter * step, step);
+}
+
+#endif
 
 void switchToNextEncoderMode() {
     if (gui::isEncoderEnabledInActivePage() || getActivePageId() == PAGE_ID_CH_SETTINGS_LISTS) {
@@ -478,7 +585,11 @@ void switchToNextEncoderMode() {
 			encoderMode = ENCODER_MODE_AUTO;
 		}
 
-        setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
+        if (g_defaultSteps) {
+            g_defaultStepsEncoderMode = encoderMode;
+        } else {
+            setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
+        }
 
 		if (encoderMode == ENCODER_MODE_AUTO) {
 			g_deviceAppContext.infoMessage("Auto");

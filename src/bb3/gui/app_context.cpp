@@ -388,6 +388,8 @@ void DeviceAppContext::stateManagment() {
     if (g_widgetStateStructureChanged) {
         testIsEncoderEnabledInActivePage();
     }
+
+    edit_mode_step::checkFocus();
 }
 
 int DeviceAppContext::getMainPageId() {
@@ -1386,9 +1388,7 @@ void onEncoder(int counter, bool clicked) {
             float min = getMin(g_focusCursor, g_focusDataId).getFloat();
             float max = getMax(g_focusCursor, g_focusDataId).getFloat();
             
-            float step = edit_mode_step::getEncoderStepValue();
-
-            float newValue = roundPrec(value.toFloat() + counter * step, step);
+            float newValue = edit_mode_step::getEncoderValue(value.toFloat(), counter, min, max);
             if (getAllowZero(g_focusCursor, g_focusDataId) && newValue < value.getFloat() && newValue < min) {
                 newValue = 0;
             } else {
@@ -1412,8 +1412,6 @@ void onEncoder(int counter, bool clicked) {
                     showErrorMessage(g_focusCursor.cursor, result);
                 }
             }
-        } else {
-            mcu::encoder::enableAcceleration(false);
         }
 
         if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
