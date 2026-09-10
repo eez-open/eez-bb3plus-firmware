@@ -398,7 +398,7 @@ function renderFilters() {
     // field names for the field filter
     const names = new Set(model.fieldNames);
     for (const meta of model.modules) {
-        for (const field of meta.customFields) {
+        for (const field of meta.moduleFields) {
             if (field) {
                 names.add(field.name);
             }

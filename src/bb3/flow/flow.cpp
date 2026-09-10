@@ -149,9 +149,9 @@ void init() {
     finishToDebuggerMessageHook = finishToDebuggerMessage;
     onDebuggerInputAvailableHook = onDebuggerInputAvailable;
 
-    getDibFieldHook = modules::getModuleField;
-    setDibFieldHook = modules::setModuleField;
-    getDibFieldYtHistoryHook = modules::getModuleFieldYtHistory;
+    getModuleFieldHook = modules::getModuleField;
+    setModuleFieldHook = modules::setModuleField;
+    getModuleFieldYtHistoryHook = modules::getModuleFieldYtHistory;
 }
 
 } // namespace flow

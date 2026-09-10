@@ -103,10 +103,10 @@ void sendSync(bool *sendSyncToSlots);
 void tick();
 
 /// Module: the general mechanism for extending BB3+, like a plugin. A module
-/// brings its GUI pages, flows, custom fields, sample streams and SCPI commands,
+/// brings its GUI pages, flows, module fields, sample streams and SCPI commands,
 /// the bridge only carries its frames (module-bridge.h), so it can be a DIB
 /// hardware module or a module library. BB3+ talks to it with the frames of the
-/// custom fields (the module GUI pages), the field sample streams, sync, INHIBIT
+/// module fields (the module GUI pages), the field sample streams, sync, INHIBIT
 /// and ALL_OUTPUTS_OFF, everything else is the module SCPI (module-scpi-client.h,
 /// module-client.h). An empty slot has a module of the type MODULE_TYPE_NONE: it
 /// is never started and has no channels.
@@ -147,15 +147,15 @@ struct Module {
     ModuleChannel **channels;
     unsigned numChannels;
 
-    uint8_t *customFields;
-    unsigned customFieldsSize;
+    uint8_t *moduleFields;
+    unsigned moduleFieldsSize;
 
     // setModuleField can be called from the GUI thread, so it only stores the
     // value and marks the field dirty. Dirty fields are queued for sending
-    // in queueFields(), from the high priority thread. customFieldsMutex protects
-    // customFields and customFieldsDirty.
-    bool *customFieldsDirty;
-    std::mutex customFieldsMutex;
+    // in queueFields(), from the high priority thread. moduleFieldsMutex protects
+    // moduleFields and moduleFieldsDirty.
+    bool *moduleFieldsDirty;
+    std::mutex moduleFieldsMutex;
 
     // Sync requests (BB3_FIELD_TAG_SYNC_REQUEST received, BB3+
     // requests), counted. tick() sends sync when syncRequestSeq
@@ -186,7 +186,7 @@ struct Module {
     // in error
     std::atomic<bool> flowErrorResetDone{false};
 
-    // sample streams and YT histories of the sampled custom fields
+    // sample streams and YT histories of the sampled module fields
     FieldStreams fieldStreams;
 
     Module();
@@ -216,7 +216,7 @@ struct Module {
     void resetAfterFlowError();
 
     void queueFields();
-    void queueCustomFields();
+    void queueModuleFields();
     // *RST, sent to the module
     void resetConfiguration();
     void resetModule();
@@ -239,7 +239,7 @@ struct Module {
     uint32_t getProfileVariableValue(int profileVariableIndex);
     void setProfileVariableValue(int profileVariableIndex, uint32_t value);
 
-    // profile: the persistent custom fields (D7) and the persistent global
+    // profile: the persistent module fields (D7) and the persistent global
     // variables (the labels and colors are in labels-and-colors.h)
     void resetProfileToDefaults(uint8_t *buffer);
     void getProfileParameters(uint8_t *buffer);
@@ -247,7 +247,7 @@ struct Module {
     bool writeProfileProperties(profile::WriteContext &ctx, const uint8_t *buffer);
     bool readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer);
 
-    // index of the custom field with the name, -1 if not found (or the assets
+    // index of the module field with the name, -1 if not found (or the assets
     // are not received yet)
     int findModuleField(const char *name);
 
@@ -257,8 +257,8 @@ struct Module {
     Value getModuleField(int fieldIndex);
     void setModuleField(int fieldIndex, const Value &sourceValue);
     // the value of the field from its raw bytes (of the field type)
-    Value getModuleFieldValue(ModuleFieldMetadata *customField, const uint8_t *raw);
-    void onCustomFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
+    Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
+    void onModuleFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
 
     // debug log
     void logBoot(const char *bridgeName, bool moduleAvailable);
@@ -272,7 +272,7 @@ Module *getModule(int slotIndex);
 
 Value getModuleField(uint32_t moduleFieldId);
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
-// YT history of the module field, see flow::getDibFieldYtHistoryHook
+// YT history of the module field, see flow::getModuleFieldYtHistoryHook
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 
 // the slot of the module the assets (its flows) belong to, -1 if none

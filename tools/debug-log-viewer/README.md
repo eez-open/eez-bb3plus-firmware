@@ -42,8 +42,8 @@ next boot) and read with `DEBUg:LOG:LEVel?`:
 | 3 | + module communication: fields sent and received (a received field when it changes), forwarded SCPI commands, assets metadata |
 | 4 | + module frames |
 
-To get the module metadata (custom field names and types, SCPI commands) the
-level must be at least 3 at the module boot. Without it, the custom field names
+To get the module metadata (module field names and types, SCPI commands) the
+level must be at least 3 at the module boot. Without it, the module field names
 are taken from the field records.
 
 ## Log view
@@ -80,7 +80,7 @@ are taken from the field records.
 Of all the records, or of the time range selected in the overview. From the
 frames (level 4), from the field records where the level was 3.
 
-- Modules: the module metadata (channels, custom fields, SCPI commands and
+- Modules: the module metadata (channels, module fields, SCPI commands and
   enums).
 - Frames: per slot and direction the number of the frames, frames per second,
   bytes, the time between the frames (percentiles and histogram) and the fields
@@ -100,7 +100,7 @@ frames (level 4), from the field records where the level was 3.
 
 - `server.mjs`: the server (Node.js, no packages)
 - `public/js/protocol.js`: module protocol (fields, values, module metadata),
-  follows `eez-bb3plus-module-interface/bb3-module.h`; the custom field values
+  follows `eez-bb3plus-module-interface/bb3-module.h`; the module field values
   are decoded by the type in the metadata (boolean, int8 .. uint64, float,
   double, see `bb3-module.h`), without the metadata by their length
 - `public/js/model.js`: loading, indexing and filtering of the records

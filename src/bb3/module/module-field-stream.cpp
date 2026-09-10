@@ -90,8 +90,8 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
     module = module_;
 
     numStreams = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        if (metadata->customFields[fieldIndex]->flags & MODULE_FIELD_FLAG_SAMPLED) {
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+        if (metadata->moduleFields[fieldIndex]->flags & MODULE_FIELD_FLAG_SAMPLED) {
             numStreams++;
         }
     }
@@ -110,16 +110,16 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
     }
 
     unsigned i = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        const ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-        if (customField->flags & MODULE_FIELD_FLAG_SAMPLED) {
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+        const ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+        if (moduleField->flags & MODULE_FIELD_FLAG_SAMPLED) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
-            stream.measurement = customField->measurement;
-            stream.measurementChannel = customField->measurementChannel;
-            stream.unit = customField->unit;
-            stream.maxSampleRate = customField->maxSampleRate;
-            stream.bits = customField->valueType == VALUE_TYPE_INT32;
+            stream.measurement = moduleField->measurement;
+            stream.measurementChannel = moduleField->measurementChannel;
+            stream.unit = moduleField->unit;
+            stream.maxSampleRate = moduleField->maxSampleRate;
+            stream.bits = moduleField->valueType == VALUE_TYPE_INT32;
             stream.generation = 0;
             stream.requestedPeriod = 0;
             stream.receiving = false;
@@ -128,7 +128,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
             stream.dlogSink = nullptr;
             stream.dlogGeneration = 0;
             stream.clearYtHistory();
-            printf("Sampled field %s, max sample rate %g S/s%s\n", (const char *)customField->name, customField->maxSampleRate, stream.bits ? ", bits" : "");
+            printf("Sampled field %s, max sample rate %g S/s%s\n", (const char *)moduleField->name, moduleField->maxSampleRate, stream.bits ? ", bits" : "");
         }
     }
 

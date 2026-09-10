@@ -3,7 +3,7 @@
 // debug log ("metadata" records).
 
 export const FIELD_HEADER_SIZE = 6; // u16 tag, u32 length
-export const CUSTOM_FIELD_TAG_START = 50000;
+export const MODULE_FIELD_TAG_START = 50000;
 
 export const TAG = {
     NONE: 0,
@@ -41,7 +41,7 @@ for (const [name, tag] of Object.entries(TAG)) {
 }
 
 export function getTagName(tag) {
-    return TAG_NAMES[tag] ?? (tag >= CUSTOM_FIELD_TAG_START ? "CUSTOM" : "UNKNOWN");
+    return TAG_NAMES[tag] ?? (tag >= MODULE_FIELD_TAG_START ? "MODULE_FIELD" : "UNKNOWN");
 }
 
 // fields with the channel index (u8) before the value
@@ -198,7 +198,7 @@ export class ModuleMetadata {
         this.firmwareVersion = bootRecord?.firmwareVersion ?? "";
         this.lines = [];
         this.channels = [];
-        this.customFields = []; // index is tag - CUSTOM_FIELD_TAG_START
+        this.moduleFields = []; // index is tag - MODULE_FIELD_TAG_START
         this.scpiMaxMessageSize = 0;
         this.scpiCommands = []; // index is the command id
         this.scpiEnums = [];
@@ -227,8 +227,8 @@ export class ModuleMetadata {
             } else if ((m = /^Channel @n(\d+)$/.exec(line))) {
                 this.section = "channel";
                 this.channels.push({ index: parseInt(m[1]) - 1, type: "", properties: [] });
-            } else if (line.startsWith("Custom fields:")) {
-                this.section = "customFields";
+            } else if ((line.startsWith("Module fields:") || line.startsWith("Custom fields:"))) {
+                this.section = "moduleFields";
             } else if ((m = /^SCPI max message size: (\d+)/.exec(line))) {
                 this.scpiMaxMessageSize = parseInt(m[1]);
             } else if (line.startsWith("SCPI commands:")) {
@@ -257,12 +257,12 @@ export class ModuleMetadata {
             } else if ((m = /^([^:]+): (.*)$/.exec(text))) {
                 channel.properties.push([m[1], m[2]]);
             }
-        } else if (this.section === "customFields") {
+        } else if (this.section === "moduleFields") {
             m = /^(.*?): tag=(\d+), value_type=(\d+), direction=(\w+), flags=0x([0-9a-f]+), offset=(\d+), size=(\d+), unit=(\d+), max_sample_rate=([^,]*)$/.exec(text);
             if (m) {
                 const tag = parseInt(m[2]);
-                this.customFields[tag - CUSTOM_FIELD_TAG_START] = {
-                    index: tag - CUSTOM_FIELD_TAG_START,
+                this.moduleFields[tag - MODULE_FIELD_TAG_START] = {
+                    index: tag - MODULE_FIELD_TAG_START,
                     name: m[1],
                     tag,
                     valueType: parseInt(m[3]),
@@ -316,8 +316,8 @@ export class ModuleMetadata {
         }
     }
 
-    getCustomField(tag) {
-        return this.customFields[tag - CUSTOM_FIELD_TAG_START];
+    getModuleField(tag) {
+        return this.moduleFields[tag - MODULE_FIELD_TAG_START];
     }
 
     getEnumName(enumIndex, value) {
@@ -327,8 +327,8 @@ export class ModuleMetadata {
 }
 
 export function getFieldName(tag, meta) {
-    if (tag >= CUSTOM_FIELD_TAG_START) {
-        return meta?.getCustomField(tag)?.name ?? `CUSTOM_${tag - CUSTOM_FIELD_TAG_START}`;
+    if (tag >= MODULE_FIELD_TAG_START) {
+        return meta?.getModuleField(tag)?.name ?? `MODULE_FIELD_${tag - MODULE_FIELD_TAG_START}`;
     }
     return getTagName(tag);
 }
@@ -410,7 +410,7 @@ function decodeValueUnchecked(tag, bytes, meta) {
             const generation = r.u8();
             const flags = r.u8();
             const period = r.f32();
-            const name = getFieldName(CUSTOM_FIELD_TAG_START + fieldIndex, meta);
+            const name = getFieldName(MODULE_FIELD_TAG_START + fieldIndex, meta);
             return {
                 text: period > 0
                     ? `${name} gen ${generation} period ${formatPeriod(period)}${flags & 1 ? " START_ON_SYNC" : ""}`
@@ -463,7 +463,7 @@ function decodeValueUnchecked(tag, bytes, meta) {
                 entries.push({ fieldIndex, generation, flags, seq: sampleSeq, fraction });
             }
             return {
-                text: `seq ${seq}: ` + entries.map(e => `${getFieldName(CUSTOM_FIELD_TAG_START + e.fieldIndex, meta)} gen ${e.generation} seq ${e.seq}+${formatNumber(e.fraction, 3)}${e.flags & 1 ? " STARTED" : ""}`).join(", "),
+                text: `seq ${seq}: ` + entries.map(e => `${getFieldName(MODULE_FIELD_TAG_START + e.fieldIndex, meta)} gen ${e.generation} seq ${e.seq}+${formatNumber(e.fraction, 3)}${e.flags & 1 ? " STARTED" : ""}`).join(", "),
                 values: { seq }
             };
         }
@@ -561,14 +561,14 @@ function decodeValueUnchecked(tag, bytes, meta) {
         }
     }
 
-    if (tag >= CUSTOM_FIELD_TAG_START) {
-        return decodeCustomField(meta?.getCustomField(tag), bytes, r);
+    if (tag >= MODULE_FIELD_TAG_START) {
+        return decodeModuleField(meta?.getModuleField(tag), bytes, r);
     }
 
     return { text: bytesToHex(bytes, " ", 64) };
 }
 
-const CUSTOM_FIELD_READERS = {
+const MODULE_FIELD_READERS = {
     [VALUE_TYPE.FLOAT]: [4, r => r.f32()],
     [VALUE_TYPE.DOUBLE]: [8, r => r.f64()],
     [VALUE_TYPE.INT32]: [4, r => r.i32()],
@@ -582,8 +582,8 @@ const CUSTOM_FIELD_READERS = {
     [VALUE_TYPE.BOOLEAN]: [1, r => r.u8()]
 };
 
-function decodeCustomField(field, bytes, r) {
-    const reader = field ? CUSTOM_FIELD_READERS[field.valueType] : undefined;
+function decodeModuleField(field, bytes, r) {
+    const reader = field ? MODULE_FIELD_READERS[field.valueType] : undefined;
     if (reader && bytes.length === reader[0]) {
         const value = reader[1](r);
         const unit = getUnitName(field.unit);
@@ -682,7 +682,7 @@ export function decodeSamples(bytes, meta) {
 
     return {
         fieldIndex,
-        fieldName: getFieldName(CUSTOM_FIELD_TAG_START + fieldIndex, meta),
+        fieldName: getFieldName(MODULE_FIELD_TAG_START + fieldIndex, meta),
         generation,
         format,
         count,

@@ -127,14 +127,14 @@ struct Metadata {
     uint16_t firmwareVersion;
     AssetsPtr<const char> moduleName;
     AssetsPtr<const char> moduleBrand;
-    ListOfAssetsPtr<ModuleFieldMetadata> customFields;
+    ListOfAssetsPtr<ModuleFieldMetadata> moduleFields;
     uint32_t scpiMaxMessageSize;
     ListOfAssetsPtr<ScpiCommandMetadata> scpiCommands; // index is command id on the wire
     ListOfAssetsPtr<ScpiEnumMetadata> scpiEnums;
     // names of the pages, index is page id - 1 (empty for a page without
     // name)
     ListOfAssetsPtr<const char> pageNames;
-    // name of the custom field with the seconds per value of the YT history
+    // name of the module field with the seconds per value of the YT history
     // (e.g. ch_yt_view_rate), empty if none
     AssetsPtr<const char> ytRateField;
 };

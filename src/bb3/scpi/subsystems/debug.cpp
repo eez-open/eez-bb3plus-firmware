@@ -268,7 +268,7 @@ scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
 // in scpi.cpp.
 
 // <slot>, <field name> parameters: the module in the slot and the index of
-// its custom field
+// its module field
 static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldIndex) {
     int32_t slot;
     if (!SCPI_ParamInt32(context, &slot, true)) {
@@ -308,7 +308,7 @@ static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldInd
 }
 
 // DEBUg:MODule:FIELd <slot>, <field name>, <value>
-// Sets the custom field of the module in the slot, as the module flows do.
+// Sets the module field of the module in the slot, as the module flows do.
 scpi_result_t scpi_cmd_debugModuleField(scpi_t *context) {
     Module *module;
     int fieldIndex;
@@ -340,7 +340,7 @@ scpi_result_t scpi_cmd_debugModuleFieldQ(scpi_t *context) {
 }
 
 // DEBUg:MODule:SAMPles? <slot>, <field name>[, <count>]
-// YT history of a sampled custom field of the module in the slot (see
+// YT history of a sampled module field of the module in the slot (see
 // module/module-field-stream.h): the YT period in seconds, the YT position
 // (number of values since the history was cleared) and the last count values
 // (default 10, at most 1024), the oldest first, NAN where there is no value.

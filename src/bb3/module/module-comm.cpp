@@ -558,8 +558,8 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
         } else if (tag == BB3_FIELD_TAG_SYNC_REQUEST) {
             module->syncRequestSeq++;
-        } else if (tag >= BB3_CUSTOM_FIELD_TAG_START) {
-            module->onCustomFieldReceived(tag, rxFrame + pos, length);
+        } else if (tag >= BB3_MODULE_FIELD_TAG_START) {
+            module->onModuleFieldReceived(tag, rxFrame + pos, length);
         }
 
         pos += length;
@@ -752,7 +752,7 @@ static const char *getFieldTagName(uint16_t tag) {
     case BB3_FIELD_TAG_DIAG_ADC_SPS_RATE: return "DIAG_ADC_SPS_RATE";
     case BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE: return "DIAG_SPI_TRANSFER_RATE";
     }
-    return tag >= BB3_CUSTOM_FIELD_TAG_START ? "CUSTOM" : "UNKNOWN";
+    return tag >= BB3_MODULE_FIELD_TAG_START ? "MODULE_FIELD" : "UNKNOWN";
 }
 
 // Length of the fields in the frame (up to BB3_FIELD_TAG_NONE), the whole
@@ -807,13 +807,13 @@ void ModuleComm::logComm(int level, const char *severity, const char *format, ..
 // LEVEL_MODULE: field sent or received, value is without the channel index.
 void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength) {
     const char *name = getFieldTagName(tag);
-    ModuleFieldMetadata *customField = nullptr;
-    if (tag >= BB3_CUSTOM_FIELD_TAG_START && module->assets) {
+    ModuleFieldMetadata *moduleField = nullptr;
+    if (tag >= BB3_MODULE_FIELD_TAG_START && module->assets) {
         Metadata *metadata = (Metadata *)(void *)module->assets->metadata;
-        uint32_t fieldIndex = tag - BB3_CUSTOM_FIELD_TAG_START;
-        if (fieldIndex < metadata->customFields.count) {
-            customField = metadata->customFields[fieldIndex];
-            name = (const char *)customField->name;
+        uint32_t fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
+        if (fieldIndex < metadata->moduleFields.count) {
+            moduleField = metadata->moduleFields[fieldIndex];
+            name = (const char *)moduleField->name;
         }
     }
 
@@ -828,22 +828,22 @@ void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t
     }
     record.num("len", valueLength);
 
-    if (customField && valueLength == customField->size && valueLength <= sizeof(uint64_t)) {
+    if (moduleField && valueLength == moduleField->size && valueLength <= sizeof(uint64_t)) {
         uint8_t raw[sizeof(uint64_t)];
         memcpy(raw, value, valueLength);
-        Value fieldValue = module->getModuleFieldValue(customField, raw);
+        Value fieldValue = module->getModuleFieldValue(moduleField, raw);
         if (fieldValue.isFloat() || fieldValue.isDouble()) {
             record.real("value", fieldValue.toDouble());
         } else {
             record.num("value", fieldValue.toInt64());
         }
-    } else if (!customField && valueLength == sizeof(uint8_t)) {
+    } else if (!moduleField && valueLength == sizeof(uint8_t)) {
         record.num("value", value[0]);
-    } else if (!customField && valueLength == sizeof(uint16_t)) {
+    } else if (!moduleField && valueLength == sizeof(uint16_t)) {
         uint16_t uint16Value;
         memcpy(&uint16Value, value, sizeof(uint16_t));
         record.num("value", uint16Value);
-    } else if (!customField && valueLength == sizeof(uint32_t)) {
+    } else if (!moduleField && valueLength == sizeof(uint32_t)) {
         uint32_t uint32Value;
         memcpy(&uint32Value, value, sizeof(uint32_t));
         record.num("value", uint32Value);
@@ -855,7 +855,7 @@ void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t
 }
 
 // LEVEL_MODULE: received field, only if its value changed (the module sends
-// some fields in every frame, e.g. round robin custom fields).
+// some fields in every frame, e.g. round robin module fields).
 void ModuleComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     // streamed data (in every frame), they are only in the frames
     // (LEVEL_MODULE_FRAMES)

@@ -179,28 +179,28 @@ export class LogModel {
             }
         } else if (r.type === "field" && r.name) {
             this.fieldNames.add(r.name);
-            if (r.tag >= P.CUSTOM_FIELD_TAG_START) {
-                this.learnCustomField(r);
+            if (r.tag >= P.MODULE_FIELD_TAG_START) {
+                this.learnModuleField(r);
             }
         }
         r._meta = this._metaBySlot.get(slot);
     }
 
     // Without the metadata (the level was set after the module boot) the
-    // custom field names, and the type (from the length and the value), are
+    // module field names, and the type (from the length and the value), are
     // from the field records.
-    learnCustomField(r) {
+    learnModuleField(r) {
         let meta = this._metaBySlot.get(r.slot);
         if (!meta) {
             meta = new P.ModuleMetadata(r.slot);
             this._metaBySlot.set(r.slot, meta);
             this.modules.push(meta);
         }
-        const index = r.tag - P.CUSTOM_FIELD_TAG_START;
-        let field = meta.customFields[index];
+        const index = r.tag - P.MODULE_FIELD_TAG_START;
+        let field = meta.moduleFields[index];
         if (!field) {
             field = { index, name: r.name, tag: r.tag, valueType: undefined, size: r.len, unit: 255, learned: true };
-            meta.customFields[index] = field;
+            meta.moduleFields[index] = field;
         }
         if (field.learned && typeof r.value === "number") {
             const real = !Number.isInteger(r.value);
@@ -281,7 +281,7 @@ export function getFieldRecordValue(r) {
             r._value = { ...r._value, text: `${r._value.text} (first ${bytes.length} of ${r.len} B)`, truncated: true };
         }
     } else if (r.value !== undefined) {
-        const field = r.tag >= P.CUSTOM_FIELD_TAG_START ? r._meta?.getCustomField(r.tag) : undefined;
+        const field = r.tag >= P.MODULE_FIELD_TAG_START ? r._meta?.getModuleField(r.tag) : undefined;
         const unit = field ? P.getUnitName(field.unit) : "";
         const text = typeof r.value === "number" ? P.formatNumber(r.value) : String(r.value);
         r._value = { text: unit ? `${text} ${unit}` : text, values: typeof r.value === "number" ? { value: r.value } : {} };

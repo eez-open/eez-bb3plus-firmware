@@ -410,7 +410,7 @@ export function renderModules(container, model, selected, ctx) {
             el("button", { class: "link", onclick: () => ctx.selectRecord(boot._i) }, "boot record")));
     }
     if (!meta.lines.length) {
-        content.append(el("div", { class: "note" }, "No metadata in the log (debug level 3 logs it at the module boot), the custom field names are from the field records."));
+        content.append(el("div", { class: "note" }, "No metadata in the log (debug level 3 logs it at the module boot), the module field names are from the field records."));
     }
 
     if (meta.channels.length) {
@@ -422,9 +422,9 @@ export function renderModules(container, model, selected, ctx) {
         ], meta.channels));
     }
 
-    const customFields = meta.customFields.filter(f => f);
-    if (customFields.length) {
-        content.append(el("h4", {}, `Custom fields (${customFields.length})`));
+    const moduleFields = meta.moduleFields.filter(f => f);
+    if (moduleFields.length) {
+        content.append(el("h4", {}, `Module fields (${moduleFields.length})`));
         content.append(table([
             { title: "index", num: true, value: f => f.index },
             { title: "tag", num: true, value: f => f.tag },
@@ -436,7 +436,7 @@ export function renderModules(container, model, selected, ctx) {
             { title: "size", num: true, value: f => f.size },
             { title: "unit", value: f => P.getUnitName(f.unit) },
             { title: "max SPS", num: true, value: f => (f.maxSampleRate ? f.maxSampleRate : "") }
-        ], customFields));
+        ], moduleFields));
     }
 
     const commands = meta.scpiCommands.filter(c => c);

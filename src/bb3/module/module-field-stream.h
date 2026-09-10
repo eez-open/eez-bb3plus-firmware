@@ -45,7 +45,7 @@ struct FieldStreamSink {
     virtual void onFieldStreamLost() = 0;
 };
 
-// Sample stream of one sampled custom field (MODULE_FIELD_FLAG_SAMPLED, see
+// Sample stream of one sampled module field (MODULE_FIELD_FLAG_SAMPLED, see
 // "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
 struct FieldStream {
@@ -113,7 +113,7 @@ struct FieldStreams {
     FieldStream *streams = nullptr;
     unsigned numStreams = 0;
 
-    // custom field with the YT period, -1 if none (YT_PERIOD_MIN is used)
+    // module field with the YT period, -1 if none (YT_PERIOD_MIN is used)
     int ytRateFieldIndex = -1;
     // period of the YT histories, 0 - not known yet
     float ytPeriod = 0;
@@ -149,7 +149,7 @@ struct FieldStreams {
     // No more samples go to the sink, the stream goes on at the YT period.
     void stopDlog(int fieldIndex);
 
-    // stream of the custom field, nullptr if the field is not sampled
+    // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
     // stream of the measurement (BB3_MEASUREMENT_...) of the channel, nullptr
     // if none
@@ -168,7 +168,7 @@ public:
     // Copies the count YT values of the field that end before endPosition
     // (0xFFFFFFFF - up to the newest value), the oldest first, NAN where
     // there is no value. Returns the YT position and period (see
-    // flow::getDibFieldYtHistoryHook), false if the field is not sampled.
+    // flow::getModuleFieldYtHistoryHook), false if the field is not sampled.
     bool getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 };
 

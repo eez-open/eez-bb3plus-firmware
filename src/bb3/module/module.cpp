@@ -98,9 +98,9 @@ Module::Module() {
     channels = nullptr;
     numChannels = 0;
 
-    customFieldsSize = 0;
-    customFields = nullptr;
-    customFieldsDirty = nullptr;
+    moduleFieldsSize = 0;
+    moduleFields = nullptr;
+    moduleFieldsDirty = nullptr;
 }
 
 void Module::setEnabled(bool value) {
@@ -183,15 +183,15 @@ void Module::start() {
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
         firmwareVersionAcquired = true;
 
-        customFieldsSize = 0;
-        for (uint32_t i = 0; i < metadata->customFields.count; i++) {
-            customFieldsSize += metadata->customFields[i]->size;
+        moduleFieldsSize = 0;
+        for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
+            moduleFieldsSize += metadata->moduleFields[i]->size;
         }
 
-        customFields = (uint8_t *)alloc(customFieldsSize, 0x2ab157c8);
-        customFieldsDirty = (bool *)alloc(metadata->customFields.count * sizeof(bool), 0x5d3e81a4);
-        if (customFieldsDirty) {
-            memset(customFieldsDirty, 0, metadata->customFields.count * sizeof(bool));
+        moduleFields = (uint8_t *)alloc(moduleFieldsSize, 0x2ab157c8);
+        moduleFieldsDirty = (bool *)alloc(metadata->moduleFields.count * sizeof(bool), 0x5d3e81a4);
+        if (moduleFieldsDirty) {
+            memset(moduleFieldsDirty, 0, metadata->moduleFields.count * sizeof(bool));
         }
 
         moduleName = (const char *)metadata->moduleName;
@@ -560,7 +560,7 @@ void Module::stopFlowAfterError() {
 }
 
 // The module thread: *RST, so nothing the stopped flow set stays active, e.g.
-// an output it turned on. The custom fields queued before go out before it.
+// an output it turned on. The module fields queued before go out before it.
 // Then sync, the DCP405+ applies the output enable at the sync pulse, and
 // tick() puts the slot in error.
 void Module::resetAfterFlowError() {
@@ -637,7 +637,7 @@ static void sendRequestedSync() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Profile (D7): the persistent custom fields and the persistent global
+// Profile (D7): the persistent module fields and the persistent global
 // variables of the module flows (the labels and colors are kept by
 // labels-and-colors.h)
 
@@ -646,7 +646,7 @@ struct ModuleProfileParameters {
     uint8_t numVariables;
     // slots taken by the fields
     uint16_t numFieldSlots;
-    // numFields persistent custom fields (a field takes 1 or 2 slots, see
+    // numFields persistent module fields (a field takes 1 or 2 slots, see
     // profileFieldSlots), then numVariables persistent global variables
     // (Module::profileVariables), one slot each
     uint32_t fieldValues[(MAX_SLOT_PARAMETERS_SIZE - 8) / 4];
@@ -661,13 +661,13 @@ enum {
 
 static const size_t PROFILE_PROPERTY_NAME_MAX_LENGTH = 100;
 
-static bool isProfileField(ModuleFieldMetadata *customField) {
-    return (customField->flags & MODULE_FIELD_FLAG_PERSISTENT) && customField->size >= 1 && customField->size <= 2 * sizeof(uint32_t);
+static bool isProfileField(ModuleFieldMetadata *moduleField) {
+    return (moduleField->flags & MODULE_FIELD_FLAG_PERSISTENT) && moduleField->size >= 1 && moduleField->size <= 2 * sizeof(uint32_t);
 }
 
 // slots (uint32_t) of ModuleProfileParameters::fieldValues a field takes
-static int profileFieldSlots(ModuleFieldMetadata *customField) {
-    return (customField->size + sizeof(uint32_t) - 1) / sizeof(uint32_t);
+static int profileFieldSlots(ModuleFieldMetadata *moduleField) {
+    return (moduleField->size + sizeof(uint32_t) - 1) / sizeof(uint32_t);
 }
 
 // Value of a field from its raw bytes (little endian, of the field type)
@@ -872,20 +872,20 @@ void Module::getProfileParameters(uint8_t *buffer) {
     parameters->numVariables = 0;
     parameters->numFieldSlots = 0;
 
-    if (!assets || !customFields) {
+    if (!assets || !moduleFields) {
         return;
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     {
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
-        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-            ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-            if (isProfileField(customField) && parameters->numFieldSlots + profileFieldSlots(customField) <= MAX_PROFILE_FIELDS) {
+        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+            ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+            if (isProfileField(moduleField) && parameters->numFieldSlots + profileFieldSlots(moduleField) <= MAX_PROFILE_FIELDS) {
                 uint32_t *slots = &parameters->fieldValues[parameters->numFieldSlots];
-                memset(slots, 0, profileFieldSlots(customField) * sizeof(uint32_t));
-                memcpy(slots, customFields + customField->offset, customField->size);
-                parameters->numFieldSlots += profileFieldSlots(customField);
+                memset(slots, 0, profileFieldSlots(moduleField) * sizeof(uint32_t));
+                memcpy(slots, moduleFields + moduleField->offset, moduleField->size);
+                parameters->numFieldSlots += profileFieldSlots(moduleField);
                 parameters->numFields++;
             }
         }
@@ -899,7 +899,7 @@ void Module::getProfileParameters(uint8_t *buffer) {
 void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOptions) {
     auto parameters = (ModuleProfileParameters *)buffer;
 
-    if (mismatch || !assets || !customFields || !customFieldsDirty) {
+    if (mismatch || !assets || !moduleFields || !moduleFieldsDirty) {
         return;
     }
 
@@ -908,15 +908,15 @@ void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOpti
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    std::lock_guard<std::mutex> lock(customFieldsMutex);
+    std::lock_guard<std::mutex> lock(moduleFieldsMutex);
     int profileFieldIndex = 0;
     int slot = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-        if (isProfileField(customField)) {
-            memcpy(customFields + customField->offset, &parameters->fieldValues[slot], customField->size);
-            customFieldsDirty[fieldIndex] = true;
-            slot += profileFieldSlots(customField);
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+        if (isProfileField(moduleField)) {
+            memcpy(moduleFields + moduleField->offset, &parameters->fieldValues[slot], moduleField->size);
+            moduleFieldsDirty[fieldIndex] = true;
+            slot += profileFieldSlots(moduleField);
             profileFieldIndex++;
         }
     }
@@ -932,13 +932,13 @@ bool Module::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *b
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     int profileFieldIndex = 0;
     int slot = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-        if (isProfileField(customField)) {
-            if (!writeFieldProperty(ctx, (const char *)customField->name, customField->valueType, (const uint8_t *)&parameters->fieldValues[slot])) {
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+        if (isProfileField(moduleField)) {
+            if (!writeFieldProperty(ctx, (const char *)moduleField->name, moduleField->valueType, (const uint8_t *)&parameters->fieldValues[slot])) {
                 return false;
             }
-            slot += profileFieldSlots(customField);
+            slot += profileFieldSlots(moduleField);
             profileFieldIndex++;
         }
     }
@@ -972,25 +972,25 @@ bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
     // the fields are added first, the variables are stored after them.
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     {
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
+        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
         int profileFieldIndex = 0;
         int slot = 0;
-        for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-            ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-            if (!isProfileField(customField)) {
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+            ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+            if (!isProfileField(moduleField)) {
                 continue;
             }
-            if (slot + profileFieldSlots(customField) > MAX_PROFILE_FIELDS) {
+            if (slot + profileFieldSlots(moduleField) > MAX_PROFILE_FIELDS) {
                 break;
             }
             if (profileFieldIndex >= parameters->numFields) {
                 uint32_t *slots = &parameters->fieldValues[slot];
-                memset(slots, 0, profileFieldSlots(customField) * sizeof(uint32_t));
-                memcpy(slots, customFields + customField->offset, customField->size);
+                memset(slots, 0, profileFieldSlots(moduleField) * sizeof(uint32_t));
+                memcpy(slots, moduleFields + moduleField->offset, moduleField->size);
                 parameters->numFields = profileFieldIndex + 1;
-                parameters->numFieldSlots = slot + profileFieldSlots(customField);
+                parameters->numFieldSlots = slot + profileFieldSlots(moduleField);
             }
-            slot += profileFieldSlots(customField);
+            slot += profileFieldSlots(moduleField);
             profileFieldIndex++;
         }
     }
@@ -1002,17 +1002,17 @@ bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
 
     int profileFieldIndex = 0;
     int slot = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
-        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
-        if (!isProfileField(customField)) {
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+        if (!isProfileField(moduleField)) {
             continue;
         }
 
-        if (readFieldProperty(ctx, (const char *)customField->name, customField->valueType, (uint8_t *)&parameters->fieldValues[slot])) {
+        if (readFieldProperty(ctx, (const char *)moduleField->name, moduleField->valueType, (uint8_t *)&parameters->fieldValues[slot])) {
             return true;
         }
 
-        slot += profileFieldSlots(customField);
+        slot += profileFieldSlots(moduleField);
         profileFieldIndex++;
     }
 
@@ -1053,36 +1053,36 @@ void Module::queueFields() {
         fieldStreams.queueFields();
     }
 
-    // the custom fields before the SCPI request: the module applies the
+    // the module fields before the SCPI request: the module applies the
     // fields set before a command (e.g. a profile recall, then OUTP OFF)
     // before the command
-    queueCustomFields();
+    queueModuleFields();
 
     scpiTransport.queueChunk(comm);
 }
 
-void Module::queueCustomFields() {
-    if (!assets || !customFields || !customFieldsDirty) {
+void Module::queueModuleFields() {
+    if (!assets || !moduleFields || !moduleFieldsDirty) {
         return;
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
         // copy the value under the lock and queue it outside of it, because
         // queueField can call ModuleComm::tick which calls queueFields again
         uint8_t value[sizeof(uint64_t)];
         {
-            std::lock_guard<std::mutex> lock(customFieldsMutex);
-            if (!customFieldsDirty[fieldIndex] || customField->size > sizeof(value) || customField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
+            std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+            if (!moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
                 continue;
             }
-            customFieldsDirty[fieldIndex] = false;
-            memcpy(value, customFields + customField->offset, customField->size);
+            moduleFieldsDirty[fieldIndex] = false;
+            memcpy(value, moduleFields + moduleField->offset, moduleField->size);
         }
 
-        comm.queueField(BB3_CUSTOM_FIELD_TAG_START + fieldIndex, nullptr, value, customField->size);
+        comm.queueField(BB3_MODULE_FIELD_TAG_START + fieldIndex, nullptr, value, moduleField->size);
     }
 }
 
@@ -1092,8 +1092,8 @@ int Module::findModuleField(const char *name) {
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->customFields.count; fieldIndex++) {
-        const char *fieldName = (const char *)metadata->customFields[fieldIndex]->name;
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+        const char *fieldName = (const char *)metadata->moduleFields[fieldIndex]->name;
         if (fieldName && strcmp(fieldName, name) == 0) {
             return (int)fieldIndex;
         }
@@ -1109,30 +1109,30 @@ Value Module::getModuleField(int fieldIndex) {
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("Module::getModuleField: slot %d, invalid field index %d (num custom fields: %d)\n",
-            (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
+        printf("Module::getModuleField: slot %d, invalid field index %d (num module fields: %d)\n",
+            (int)slotIndex, fieldIndex, (int)metadata->moduleFields.count);
         return Value();
     }
 
-    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-    if (isSupportedFieldType(customField->valueType) && customField->size <= sizeof(uint64_t)) {
+    if (isSupportedFieldType(moduleField->valueType) && moduleField->size <= sizeof(uint64_t)) {
         uint8_t raw[sizeof(uint64_t)];
         {
-            std::lock_guard<std::mutex> lock(customFieldsMutex);
-            memcpy(raw, customFields + customField->offset, customField->size);
+            std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+            memcpy(raw, moduleFields + moduleField->offset, moduleField->size);
         }
-        return rawToValue(customField->valueType, customField->unit, raw);
+        return rawToValue(moduleField->valueType, moduleField->unit, raw);
     }
 
     printf("Module::getModuleField: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
+        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
     return Value();
 }
 
-Value Module::getModuleFieldValue(ModuleFieldMetadata *customField, const uint8_t *raw) {
-    return rawToValue(customField->valueType, customField->unit, raw);
+Value Module::getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw) {
+    return rawToValue(moduleField->valueType, moduleField->unit, raw);
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
@@ -1142,65 +1142,65 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("Module::setModuleField: slot %d, invalid field index %d (num custom fields: %d)\n",
-            (int)slotIndex, fieldIndex, (int)metadata->customFields.count);
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
+        printf("Module::setModuleField: slot %d, invalid field index %d (num module fields: %d)\n",
+            (int)slotIndex, fieldIndex, (int)metadata->moduleFields.count);
         return;
     }
 
-    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-    if (customField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
+    if (moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
         printf("Module::setModuleField: slot %d, field %d (%s) is an output field (set by the module only)\n",
-            (int)slotIndex, fieldIndex, (const char *)customField->name);
+            (int)slotIndex, fieldIndex, (const char *)moduleField->name);
         return;
     }
 
     uint8_t raw[sizeof(uint64_t)];
-    if (customField->size <= sizeof(raw) && valueToRaw(customField->valueType, sourceValue, raw)) {
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
-        memcpy(customFields + customField->offset, raw, customField->size);
-        customFieldsDirty[fieldIndex] = true;
+    if (moduleField->size <= sizeof(raw) && valueToRaw(moduleField->valueType, sourceValue, raw)) {
+        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+        memcpy(moduleFields + moduleField->offset, raw, moduleField->size);
+        moduleFieldsDirty[fieldIndex] = true;
         return;
     }
 
     printf("Module::setModuleField: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
+        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
-void Module::onCustomFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
+void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
     if (!assets) {
-        printf("Module::onCustomFieldReceived: slot %d has no assets\n", (int)slotIndex);
+        printf("Module::onModuleFieldReceived: slot %d has no assets\n", (int)slotIndex);
         return;
     }
 
-    int fieldIndex = tag - BB3_CUSTOM_FIELD_TAG_START;
+    int fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
-    if (fieldIndex < 0 || fieldIndex >= (int)metadata->customFields.count) {
-        printf("Module::onCustomFieldReceived: slot %d, invalid tag %d, field index %d (num custom fields: %d)\n",
-            (int)slotIndex, (int)tag, fieldIndex, (int)metadata->customFields.count);
+    if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
+        printf("Module::onModuleFieldReceived: slot %d, invalid tag %d, field index %d (num module fields: %d)\n",
+            (int)slotIndex, (int)tag, fieldIndex, (int)metadata->moduleFields.count);
         return;
     }
 
-    ModuleFieldMetadata *customField = metadata->customFields[fieldIndex];
+    ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-    if (customField->size != value_length) {
-        printf("Module::onCustomFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
-            (int)slotIndex, fieldIndex, (const char *)customField->name, (unsigned)value_length, (unsigned)customField->size);
+    if (moduleField->size != value_length) {
+        printf("Module::onModuleFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
+            (int)slotIndex, fieldIndex, (const char *)moduleField->name, (unsigned)value_length, (unsigned)moduleField->size);
         return;
     }
 
-    if (isSupportedFieldType(customField->valueType)) {
-        std::lock_guard<std::mutex> lock(customFieldsMutex);
+    if (isSupportedFieldType(moduleField->valueType)) {
+        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
         // value set by setModuleField and not yet sent wins over the received one
-        if (!customFieldsDirty[fieldIndex]) {
-            memcpy(customFields + customField->offset, value, value_length);
+        if (!moduleFieldsDirty[fieldIndex]) {
+            memcpy(moduleFields + moduleField->offset, value, value_length);
         }
         return;
     }
 
-    printf("Module::onCustomFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)customField->name, (int)customField->valueType);
+    printf("Module::onModuleFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
+        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1260,24 +1260,24 @@ void Module::logAssetsMetadata() {
     logMetadataLine("Module name: %s", getString(metadata->moduleName));
     logMetadataLine("Module brand: %s", getString(metadata->moduleBrand));
 
-    logMetadataLine("Custom fields: %d", (int)metadata->customFields.count);
-    for (uint32_t i = 0; i < metadata->customFields.count; i++) {
-        ModuleFieldMetadata *customField = metadata->customFields[i];
+    logMetadataLine("Module fields: %d", (int)metadata->moduleFields.count);
+    for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[i];
         const char *direction =
-            customField->direction == MODULE_FIELD_DIRECTION_INPUT ? "INPUT" :
-            customField->direction == MODULE_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
-            customField->direction == MODULE_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
+            moduleField->direction == MODULE_FIELD_DIRECTION_INPUT ? "INPUT" :
+            moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
+            moduleField->direction == MODULE_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
             "UNKNOWN";
         logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
-            getString(customField->name),
-            (unsigned)(BB3_CUSTOM_FIELD_TAG_START + i),
-            (int)customField->valueType,
+            getString(moduleField->name),
+            (unsigned)(BB3_MODULE_FIELD_TAG_START + i),
+            (int)moduleField->valueType,
             direction,
-            (unsigned)customField->flags,
-            (unsigned)customField->offset,
-            (unsigned)customField->size,
-            (int)customField->unit,
-            (double)customField->maxSampleRate);
+            (unsigned)moduleField->flags,
+            (unsigned)moduleField->offset,
+            (unsigned)moduleField->size,
+            (int)moduleField->unit,
+            (double)moduleField->maxSampleRate);
     }
 
     logMetadataLine("SCPI max message size: %u", (unsigned)metadata->scpiMaxMessageSize);

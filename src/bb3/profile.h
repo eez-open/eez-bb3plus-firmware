@@ -29,7 +29,7 @@ namespace eez {
 /// Configuration profiles (save, recall, ...).
 namespace profile {
 
-// module settings saved in the profile, e.g. the persistent custom fields and
+// module settings saved in the profile, e.g. the persistent module fields and
 // the channel labels of a module (Module)
 #define MAX_SLOT_PARAMETERS_SIZE 1024
 

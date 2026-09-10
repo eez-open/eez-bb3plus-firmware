@@ -233,7 +233,7 @@ static void FLOAT_value_to_text(const Value &value, char *text, int count) {
                 stringAppendFloat(text, count, floatValue);
             }
 
-            int n = strlen(text);
+            int n = (int)strlen(text);
 
             int decimalPointIndex;
             for (decimalPointIndex = 0; decimalPointIndex < n; ++decimalPointIndex) {
@@ -330,7 +330,7 @@ static void DOUBLE_value_to_text(const Value &value, char *text, int count) {
                 stringAppendDouble(text, count, doubleValue);
             }
 
-            int n = strlen(text);
+            int n = (int)strlen(text);
 
             int decimalPointIndex;
             for (decimalPointIndex = 0; decimalPointIndex < n; ++decimalPointIndex) {
@@ -678,7 +678,7 @@ static const char *FLOW_OUTPUT_value_type_name(const Value &value) {
 using namespace gui;
 
 // getValue() reads the native variable (from the BB3+ assets) or the DIB field
-// (with getDibFieldHook and the slot index in the upper 16 bits of the id)
+// (with getModuleFieldHook and the slot index in the upper 16 bits of the id)
 
 static bool compare_NATIVE_VARIABLE_value(const Value &a, const Value &b) {
     return a.getValue() == b.getValue();
@@ -693,15 +693,15 @@ static const char *NATIVE_VARIABLE_value_type_name(const Value &value) {
     return g_valueTypeNames[aValue.type](aValue);
 }
 
-static bool compare_DIB_FIELD_value(const Value &a, const Value &b) {
+static bool compare_MODULE_FIELD_value(const Value &a, const Value &b) {
     return a.getValue() == b.getValue();
 }
 
-static void DIB_FIELD_value_to_text(const Value &value, char *text, int count) {
+static void MODULE_FIELD_value_to_text(const Value &value, char *text, int count) {
     value.getValue().toText(text, count);
 }
 
-static const char *DIB_FIELD_value_type_name(const Value &value) {
+static const char *MODULE_FIELD_value_type_name(const Value &value) {
     auto aValue = value.getValue();
     return g_valueTypeNames[aValue.type](aValue);
 }
@@ -724,19 +724,19 @@ static const char *NATIVE_VARIABLE_value_type_name(const Value &value) {
     return "";
 }
 
-static bool compare_DIB_FIELD_value(const Value &a, const Value &b) {
+static bool compare_MODULE_FIELD_value(const Value &a, const Value &b) {
     EEZ_UNUSED(a);
     EEZ_UNUSED(b);
     return false;
 }
 
-static void DIB_FIELD_value_to_text(const Value &value, char *text, int count) {
+static void MODULE_FIELD_value_to_text(const Value &value, char *text, int count) {
     EEZ_UNUSED(value);
     EEZ_UNUSED(count);
     *text = 0;
 }
 
-static const char *DIB_FIELD_value_type_name(const Value &value) {
+static const char *MODULE_FIELD_value_type_name(const Value &value) {
     EEZ_UNUSED(value);
     return "";
 }
@@ -1008,9 +1008,9 @@ Value Value::getValue() const {
         return getVar(int32Value);
 #endif
     }
-    if (type == VALUE_TYPE_DIB_FIELD) {
+    if (type == VALUE_TYPE_MODULE_FIELD) {
         using namespace flow;
-        return getDibFieldHook(uint32Value);
+        return getModuleFieldHook(uint32Value);
     }
     if (type == VALUE_TYPE_ARRAY_ELEMENT_VALUE) {
         auto arrayElementValue = (ArrayElementValue *)refValue;
@@ -1488,7 +1488,7 @@ Value Value::toString(uint32_t id) const {
 #pragma warning(pop)
 #endif
 
-	return makeStringRef(tempStr, strlen(tempStr), id);
+	return makeStringRef(tempStr, (int)strlen(tempStr), id);
 }
 
 Value Value::makeStringRef(const char *str, int len, uint32_t id) {
@@ -1498,7 +1498,7 @@ Value Value::makeStringRef(const char *str, int len, uint32_t id) {
 	}
 
 	if (len == -1) {
-		len = strlen(str);
+		len = (int)strlen(str);
 	}
 
     stringRef->str = (char *)alloc(len + 1, id + 1);
