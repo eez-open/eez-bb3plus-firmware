@@ -279,6 +279,33 @@ Data logging asks for the Y range of a value with these commands:
 | Power of a power channel | `POWer:LIMit?` with `MAX` |
 | Analog input | `SENSe:VOLTage:RANGe:UPPer?`, `SENSe:CURRent:RANGe:UPPer?` |
 
+### Calibration
+
+The BB3+ calibration pages (opened by a module page with the BB3+ action
+`show_ch_settings_cal`, for the channel the module put in the BB3+ variable
+`calibration_channel`) drive the calibration of a channel with these commands. The
+module keeps the points, sets its output, measures and stores the calibration; BB3+
+only shows the points and the chart. The commands work on the selected channel.
+
+| Command | Meaning |
+|---|---|
+| `CALibration:VALue:CATalog?` | Names of the calibrated values of the channel, e.g. `"Voltage","Current [0 - 5 A]","Current [0 - 50 mA]"`. The index in this list is the value in the commands below. |
+| `CALibration:VALue <n>`, `CALibration:VALue?` | The value of the `CALibration:POINt` commands, while calibrating. The module sets what the value needs (e.g. the current range) and the level to the first point. |
+| `CALibration:VALue:INFO? [<n>]` | Unit (`"V"` or `"A"`), level `min` and `max`, resolution, the most points, source (0 - the measured value is entered with `CALibration:POINt:DATA <value>`, 1 - the module measures it) and the channel mode needed (0 - any, 1 - CV, 2 - CC). |
+| `CALibration:POINt:LEVel <level>`, `CALibration:POINt:LEVel?` | The level of the value: the output is set to it, not calibrated, or it is the value applied to an input. |
+| `CALibration:POINt:DATA [<value>]` | Adds the point at the level, or replaces the point at that level. With the measured value, or without it when the module measures it. |
+| `CALibration:POINt:DELete` | Deletes the point at the level. |
+| `CALibration:POINt:CATalog? [<n>]` | The points: level and measured value of each. The edited points while calibrating, the saved calibration otherwise (none if the value is not calibrated). |
+| `CALibration:POINt:MEASure?` | The value measured by the module now (not calibrated while calibrating). |
+| `CALibration:DATE?` | Date of the saved calibration, seconds since 1970, 0 if unknown. |
+| `CALibration[:MODE]`, `CALibration:REMark`, `CALibration:SAVE`, `CALibration:STATe`, `CALibration:CLEar` | As in BB3: start and stop, the remark, save, enable, clear. The page sends `CALibration OFF` when it is closed. |
+
+While calibrating, the points start from the saved calibration of the value (or
+the default points of the module), and `CALibration:SAVE` saves only the values
+whose points were changed. `CALibration:POINt:DATA` returns `-221` when the channel
+is not in the mode the value needs (e.g. CV for the voltage). DCP405+ and MIO168+
+implement these commands, their `cal.c` is the reference.
+
 ## Wire format
 
 The rest of this document describes what the runtime implements. All the values
