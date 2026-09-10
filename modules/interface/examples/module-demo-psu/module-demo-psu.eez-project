@@ -1554,6 +1554,41 @@
           "options": "[\"Fixed\", \"List\", \"Step\", \"Func. gen.\"]"
         },
         {
+          "objID": "e1ed6c65-ccc9-4a17-c578-8a0242a6227a",
+          "type": "Text",
+          "left": 602,
+          "top": 146,
+          "width": 182,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"\\u00a1 Edit lists\"",
+          "visible": "trigger_mode == 1",
+          "style": {
+            "objID": "909dd792-9a6a-42d6-b9f9-130ed367bef7",
+            "useStyle": "edit_value_active_M_center",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "a0af7b51-0093-450e-c190-8073580a1b77",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "edit_lists",
+              "userData": 0
+            }
+          ],
+          "focusStyle": {
+            "objID": "9f115a66-82fb-4265-da52-7131a038f113",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "fitToContent": "none"
+        },
+        {
           "objID": "826715a7-c660-5763-be35-950cd2e14425",
           "type": "TextWidget",
           "left": 410,
@@ -1819,11 +1854,11 @@
               "type": "TextWidget",
               "left": 68,
               "top": 0,
-              "width": 200,
+              "width": 732,
               "height": 57,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slot_title_settings",
+              "data": "`${slot_title}: Settings`",
               "style": {
                 "objID": "8bb17d64-26e8-59aa-94ee-9079d8a9fb65",
                 "useStyle": "status_title",
@@ -1839,70 +1874,9 @@
                 "childStyles": []
               },
               "fitToContent": "none"
-            },
-            {
-              "objID": "0cc77ed7-4df3-5fb0-abee-bb71189ee06c",
-              "type": "TextWidget",
-              "left": 268,
-              "top": 0,
-              "width": 532,
-              "height": 57,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Settings\"",
-              "style": {
-                "objID": "49fd3226-0f2f-5b86-b616-96826da66647",
-                "useStyle": "status_title",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "focusStyle": {
-                "objID": "f26d3297-d223-53ed-90e5-8f486a8161a4",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
             }
           ],
           "layout": "static"
-        },
-        {
-          "objID": "e1ed6c65-ccc9-4a17-c578-8a0242a6227a",
-          "type": "Text",
-          "left": 602,
-          "top": 146,
-          "width": 182,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\\u00a1 Edit lists\"",
-          "visible": "trigger_mode == 1",
-          "style": {
-            "objID": "909dd792-9a6a-42d6-b9f9-130ed367bef7",
-            "useStyle": "edit_value_active_M_center",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "a0af7b51-0093-450e-c190-8073580a1b77",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "edit_lists",
-              "userData": 0
-            }
-          ],
-          "focusStyle": {
-            "objID": "9f115a66-82fb-4265-da52-7131a038f113",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "fitToContent": "none"
         }
       ],
       "connectionLines": [],
@@ -1917,7 +1891,7 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "{\n    \"slot_title_settings\": \"Demo PSU #1:\"\n}",
+      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     }

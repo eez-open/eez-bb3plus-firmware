@@ -374,11 +374,11 @@
               "type": "Text",
               "left": 68,
               "top": 0,
-              "width": 200,
+              "width": 732,
               "height": 57,
               "customInputs": [],
               "customOutputs": [],
-              "data": "slot_title_settings",
+              "data": "`${slot_title}: Settings`",
               "style": {
                 "objID": "c39b08eb-c9a4-4f7f-f5eb-dd619b6929e7",
                 "useStyle": "status_title",
@@ -390,32 +390,6 @@
               "text": "",
               "focusStyle": {
                 "objID": "0e8b3a8a-3ae6-4bf6-c5ec-20c988017cd1",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "237cfc77-b685-4bb4-b790-2512764c4009",
-              "type": "Text",
-              "left": 268,
-              "top": 0,
-              "width": 532,
-              "height": 57,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Settings\"",
-              "style": {
-                "objID": "45833fcc-fb5b-4e6c-c4aa-437ee501e19b",
-                "useStyle": "status_title",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "focusStyle": {
-                "objID": "5a50ca29-5550-46af-a9db-9aef269c9236",
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
