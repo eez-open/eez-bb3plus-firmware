@@ -196,7 +196,7 @@ enum ModuleFieldIndex {
 };
 
 #define MODULE_NUM_FIELDS 175
-#define MODULE_FIELD_TAG(index) ((uint16_t)(BB3_CUSTOM_FIELD_TAG_START + (index)))
+#define MODULE_FIELD_TAG(index) ((uint16_t)(BB3_MODULE_FIELD_TAG_START + (index)))
 
 typedef struct {
     int32_t din;

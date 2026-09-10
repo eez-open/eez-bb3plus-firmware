@@ -9,7 +9,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-// Comm protocol with BB3+: the frames and the custom fields are handled by the
+// Comm protocol with BB3+: the frames and the module fields are handled by the
 // shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // as the SCPI commands do (on_field_set) and the module state is copied to

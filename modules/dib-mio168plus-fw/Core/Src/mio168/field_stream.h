@@ -2,7 +2,7 @@
 #define FIELD_STREAM_H
 
 ////////////////////////////////////////////////////////////////////////////////
-// Sample streams of the sampled custom fields: AIN1 .. AIN4 (ain1 .. ain4) and
+// Sample streams of the sampled module fields: AIN1 .. AIN4 (ain1 .. ain4) and
 // the DIN pins (din, a bit field), the shared module implementation in
 // eez-bb3plus-module-interface/bb3-module.c, see bb3-module.h.
 //
