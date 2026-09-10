@@ -1082,7 +1082,7 @@ void Module::queueModuleFields() {
             memcpy(value, moduleFields + moduleField->offset, moduleField->size);
         }
 
-        comm.queueField(BB3_MODULE_FIELD_TAG_START + fieldIndex, nullptr, value, moduleField->size);
+        comm.queueField(BB3_MODULE_FIELD_TAG(fieldIndex), nullptr, value, moduleField->size);
     }
 }
 
@@ -1270,7 +1270,7 @@ void Module::logAssetsMetadata() {
             "UNKNOWN";
         logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
             getString(moduleField->name),
-            (unsigned)(BB3_MODULE_FIELD_TAG_START + i),
+            (unsigned)BB3_MODULE_FIELD_TAG(i),
             (int)moduleField->valueType,
             direction,
             (unsigned)moduleField->flags,
