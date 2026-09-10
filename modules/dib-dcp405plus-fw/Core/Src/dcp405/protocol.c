@@ -13,10 +13,9 @@
 // Comm protocol with BB3+: the frames and the module fields are handled by the
 // shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
-// to the channel as the SCPI commands do (on_field_set), the channel state is
-// copied to the fields (update_fields) and the sync request is put in the
-// frames (put_fields). The rest (state, events, trigger, lists) is SCPI, see
-// scpi.c and the status registers in the runtime.
+// to the channel as the SCPI commands do (on_field_set) and the channel state
+// is copied to the fields (update_fields). The rest (state, events, trigger,
+// lists) is SCPI, see scpi.c and the status registers in the runtime.
 
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
@@ -297,19 +296,6 @@ static void update_fields(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The sync request (the output enable changed on its own), in every frame
-
-static void put_fields(bb3_writer_t *writer, bb3_link_t *link) {
-    (void)link;
-
-    if (ch.sync_request && bb3_put_field(writer, BB3_FIELD_TAG_SYNC_REQUEST, NULL, 0)) {
-        ch.sync_request = false;
-    }
-
-    bb3_put_field(writer, BB3_FIELD_TAG_DIAG_ADC_SPS_RATE, &global_vars.adc_sps_rate, sizeof(global_vars.adc_sps_rate));
-}
-
-////////////////////////////////////////////////////////////////////////////////
 
 static void on_sync_field(uint32_t seq) {
     (void)seq;
@@ -321,7 +307,6 @@ static const bb3_link_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
-    .put_fields = put_fields,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_sync_field = on_sync_field,

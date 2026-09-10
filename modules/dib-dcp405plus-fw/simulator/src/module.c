@@ -502,6 +502,7 @@ static void update_model(void) {
     update_output();
 
     global_vars.adc_sps_rate = adc_nominal_rate;
+    bb3_set_adc_sps_rate(global_vars.adc_sps_rate);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

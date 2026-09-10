@@ -287,10 +287,6 @@ typedef struct {
     // off, output_enabled is not changed (enabled again when released)
     bool inhibited;
 
-    // the output enable changed, BB3+ is asked for sync
-    // (BB3_FIELD_TAG_SYNC_REQUEST)
-    bool sync_request;
-
     // internal
     uint32_t last_mon_ms;
     uint32_t auto_range_check_ms;

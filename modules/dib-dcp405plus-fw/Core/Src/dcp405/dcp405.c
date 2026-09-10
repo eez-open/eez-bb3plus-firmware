@@ -103,6 +103,7 @@ static void update_measurements(void) {
 		uint32_t usb_count = usb_get_transfer_count();
 
 		global_vars.adc_sps_rate = (adc_seq - rate_last_adc_seq) * 1000U / elapsed;
+		bb3_set_adc_sps_rate(global_vars.adc_sps_rate);
 		global_vars.spi_link.transfer_rate = (spi_count - rate_last_spi_count) * 1000U / elapsed;
 		global_vars.usb_link.transfer_rate = (usb_count - rate_last_usb_count) * 1000U / elapsed;
 

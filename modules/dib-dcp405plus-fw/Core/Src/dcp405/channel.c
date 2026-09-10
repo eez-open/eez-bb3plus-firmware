@@ -443,7 +443,7 @@ static void do_output_enable(bool enable) {
     set_oper_bits(BB3_OPER_OE_OFF, !enable);
 
     // the output enable is latched by the sync pulse
-    ch.sync_request = true;
+    bb3_request_sync();
 
     if (!enable) {
         cal_on_output_disabled();
@@ -473,7 +473,7 @@ void ch_set_inhibited(bool inhibited) {
             ch.output_enabled = false;
             if (ch_output_enable(true) != 0) {
                 // e.g. tripped protection
-                ch.sync_request = true;
+                bb3_request_sync();
             }
         }
     }
@@ -482,7 +482,7 @@ void ch_set_inhibited(bool inhibited) {
 void ch_all_outputs_off(void) {
     if (ch.inhibited) {
         ch.output_enabled = false;
-        ch.sync_request = true;
+        bb3_request_sync();
         return;
     }
     if (ch.output_enabled) {

@@ -148,7 +148,8 @@ typedef struct {
     bb3_link_t spi_link;
     bb3_link_t usb_link;
 
-    // measured ADC sample rate reported to the master
+    // measured ADC sample rate, reported to the master with
+    // bb3_set_adc_sps_rate
     uint32_t adc_sps_rate;
 
     // CPU load in the last second (permille of the CPU cycles) and the ADC
