@@ -202,7 +202,9 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_CORE_RST = 121, // *RST
     MODULE_SCPI_CMD_SYSTEM_DATE = 122, // SYSTem:DATE
     MODULE_SCPI_CMD_SYSTEM_TIME = 123, // SYSTem:TIME
-    MODULE_SCPI_NUM_COMMANDS = 124
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 124, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 125, // SIMUlator:LOAD?
+    MODULE_SCPI_NUM_COMMANDS = 126
 };
 
 // Runtime. module_scpi_on_field and module_scpi_put_response are called while
@@ -819,5 +821,15 @@ int scpi_cmd_systemDate(module_scpi_req_t *req, uint8_t channel, int32_t year, i
 //   minute: INT32
 //   second: INT32
 int scpi_cmd_systemTime(module_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second);
+
+// SIMUlator:LOAD
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   resistance: NUMBER
+int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t resistance);
+
+// SIMUlator:LOAD?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   value: NUMBER, optional (NULL if not given)
+int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value);
 
 #endif // MODULE_SCPI_H

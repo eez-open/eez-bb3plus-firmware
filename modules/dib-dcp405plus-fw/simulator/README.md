@@ -22,8 +22,12 @@ drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips
 `main.h` when `DCP405_SIMULATOR` is defined.
 
 Power stage model (see `update_model` in `src/module.c`): 40 V / 5 A,
-10 ohm resistive load, so CV/CC is decided by the load and the current limit,
-I_MON is on the scale of the current range in use. The ADC is simulated at
+resistive load, so CV/CC is decided by the load and the current limit,
+I_MON is on the scale of the current range in use. The load is 10 ohm at
+the start, `SIMUlator:LOAD <ohm>` changes it (0 to 10 Mohm, `INF` for an open
+circuit, also `MIN`, `MAX` and `DEF`) and `SIMUlator:LOAD?` returns it. Both
+are for the selected channel (`INST:SEL`). The module firmware returns
+"Undefined header" for them. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
 DAC tick (200 us) and the last second of them is kept for the field sample
 streams above 1 kSPS. The EEPROM (calibration) is kept in

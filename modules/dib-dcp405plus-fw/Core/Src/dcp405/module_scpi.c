@@ -2448,6 +2448,42 @@ static int module_scpi_dispatch_123(module_scpi_req_t *req, const int32_t *suffi
     return scpi_cmd_systemTime(req, req->local_channel, v0.value.int32, v1.value.int32, v2.value.int32);
 }
 
+static int module_scpi_dispatch_124(module_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, module_scpi_reader_t *reader) {
+    // SIMUlator:LOAD
+    if (num_suffixes != 0) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+    (void)suffixes;
+
+    module_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+    if (num_params > 0 && !module_scpi_read_param(reader, &v0, false)) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+    if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+
+    return scpi_cmd_simulatorLoad(req, req->local_channel, v0.value.number);
+}
+
+static int module_scpi_dispatch_125(module_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, module_scpi_reader_t *reader) {
+    // SIMUlator:LOAD?
+    if (num_suffixes != 0) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+    (void)suffixes;
+
+    module_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+    if (num_params > 0 && !module_scpi_read_param(reader, &v0, false)) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+    if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+        return MODULE_SCPI_DECODE_ERROR;
+    }
+
+    return scpi_cmd_simulatorLoadQ(req, req->local_channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
+}
+
 static int module_scpi_dispatch(module_scpi_req_t *req, const int32_t *suffixes, uint8_t num_suffixes, uint8_t num_params, module_scpi_reader_t *reader) {
     switch (req->command_id) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE:
@@ -2698,6 +2734,10 @@ static int module_scpi_dispatch(module_scpi_req_t *req, const int32_t *suffixes,
         return module_scpi_dispatch_122(req, suffixes, num_suffixes, num_params, reader);
     case MODULE_SCPI_CMD_SYSTEM_TIME:
         return module_scpi_dispatch_123(req, suffixes, num_suffixes, num_params, reader);
+    case MODULE_SCPI_CMD_SIMULATOR_LOAD:
+        return module_scpi_dispatch_124(req, suffixes, num_suffixes, num_params, reader);
+    case MODULE_SCPI_CMD_SIMULATOR_LOAD_Q:
+        return module_scpi_dispatch_125(req, suffixes, num_suffixes, num_params, reader);
     }
     (void)suffixes;
     (void)num_suffixes;

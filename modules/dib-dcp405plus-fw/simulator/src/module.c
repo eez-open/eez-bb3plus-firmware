@@ -36,8 +36,11 @@ response to the assets request frame.
 // different type.
 #define MODULE_TYPE 10405
 
-// Resistive load connected to the output, set to 0 for no load (open circuit).
-#define LOAD_OHM 10.0f
+// Resistive load connected to the output (SIMUlator:LOAD), 0 is a short
+// circuit, INFINITY an open circuit.
+#define LOAD_OHM_MIN 0.0f
+#define LOAD_OHM_MAX 10000000.0f
+#define LOAD_OHM_DEF 10.0f
 
 // Raw ADC readings kept for the field sample streams above 1 kSPS, 1 s at
 // 128 kSPS
@@ -144,6 +147,8 @@ static struct {
     bool ovp_enabled;
     bool remote_sense;
     bool remote_programming;
+
+    float load_ohm;
 
     // power stage output
     float u_out;
@@ -406,17 +411,70 @@ static void update_output(void) {
     hw.cv = false;
 
     if (hw.output_enabled) {
-        if (LOAD_OHM > 0 && u_set / LOAD_OHM > i_set) {
+        // i_set * INFINITY is INFINITY (NAN if i_set is 0), so an open circuit
+        // is always CV
+        if (u_set > i_set * hw.load_ohm) {
             // load wants more current than the limit
             hw.i_out = i_set;
-            hw.u_out = i_set * LOAD_OHM;
+            hw.u_out = i_set * hw.load_ohm;
             hw.cc = true;
         } else {
             hw.u_out = u_set;
-            hw.i_out = LOAD_OHM > 0 ? u_set / LOAD_OHM : 0;
+            hw.i_out = hw.load_ohm > 0 ? u_set / hw.load_ohm : 0;
             hw.cv = true;
         }
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SIMUlator commands, on the module they are an undefined header (scpi.c)
+
+int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t resistance) {
+    (void)channel;
+    switch (resistance.special) {
+    case BB3_SCPI_NUMBER_VALUE:
+        if (resistance.value < LOAD_OHM_MIN || resistance.value > LOAD_OHM_MAX) {
+            module_scpi_error_push(req, MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE);
+            return MODULE_SCPI_ERR;
+        }
+        hw.load_ohm = (float)resistance.value;
+        break;
+    case BB3_SCPI_NUMBER_MIN:
+        hw.load_ohm = LOAD_OHM_MIN;
+        break;
+    case BB3_SCPI_NUMBER_MAX:
+        hw.load_ohm = LOAD_OHM_MAX;
+        break;
+    case BB3_SCPI_NUMBER_DEF:
+        hw.load_ohm = LOAD_OHM_DEF;
+        break;
+    case BB3_SCPI_NUMBER_INF:
+        hw.load_ohm = INFINITY;
+        break;
+    default:
+        module_scpi_error_push(req, MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return MODULE_SCPI_ERR;
+    }
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+    (void)channel;
+    float load = hw.load_ohm;
+    if (value) {
+        if (value->special == BB3_SCPI_NUMBER_MIN) {
+            load = LOAD_OHM_MIN;
+        } else if (value->special == BB3_SCPI_NUMBER_MAX) {
+            load = LOAD_OHM_MAX;
+        } else if (value->special == BB3_SCPI_NUMBER_DEF) {
+            load = LOAD_OHM_DEF;
+        } else {
+            module_scpi_error_push(req, MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            return MODULE_SCPI_ERR;
+        }
+    }
+    module_scpi_result_number(req, load);
+    return MODULE_SCPI_OK;
 }
 
 // Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
@@ -486,6 +544,7 @@ static void *create_module_context(void) {
         mon_read_seq = 0;
         memset(&global_vars, 0, sizeof(global_vars));
         memset(&hw, 0, sizeof(hw));
+        hw.load_ohm = LOAD_OHM_DEF;
         protocol_init();
         ch_init();
     }

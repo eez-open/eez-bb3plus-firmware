@@ -1589,3 +1589,22 @@ int scpi_cmd_systemTime(module_scpi_req_t *req, uint8_t channel, int32_t hour, i
     datetime_set_time(hour, minute, second);
     return MODULE_SCPI_OK;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// Simulator, the commands are implemented in simulator/src/module.c
+
+#ifndef DCP405_SIMULATOR
+
+int scpi_cmd_simulatorLoad(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t resistance) {
+    (void)channel;
+    (void)resistance;
+    return error(req, MODULE_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+int scpi_cmd_simulatorLoadQ(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+    (void)channel;
+    (void)value;
+    return error(req, MODULE_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+#endif

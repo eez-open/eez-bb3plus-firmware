@@ -24018,6 +24018,77 @@
             "applyOnSync": false
           }
         ]
+      },
+      {
+        "objID": "59cc2f5a-72f1-404a-981f-730ecd5e37ba",
+        "name": "Simulator",
+        "commands": [
+          {
+            "objID": "ff14ad4f-eb49-408a-a20e-5ffac0ec7bef",
+            "name": "SIMUlator:LOAD",
+            "description": "Sets the resistive load on the output, in the simulator only. 0 is a short circuit, INF an open circuit.",
+            "parameters": [
+              {
+                "objID": "e2b770c1-1d83-426d-afb1-9f2775798ac4",
+                "name": "resistance",
+                "type": [
+                  {
+                    "objID": "7ec8cd59-ecb4-49d7-9bd5-43297fdb2c33",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "unit": "ohm",
+                "specialValues": "MIN,MAX,DEF,INF"
+              }
+            ],
+            "response": {
+              "objID": "20d8d219-329c-4cef-8b9c-1d000f3b062c",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "66328763-3b3d-41b0-94a5-c0a10a374230",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "e9920527-cf32-4d54-854e-1f6551aec900",
+            "name": "SIMUlator:LOAD?",
+            "description": "The resistive load on the output, or its MIN, MAX or DEF value, in the simulator only.",
+            "parameters": [
+              {
+                "objID": "4815679c-fce0-4ea8-b935-49357a286f37",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "f041dd80-0027-49ac-aa3f-5cf9db3043c3",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": true,
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "b4639a26-52f8-48fe-a9a5-09f366cebb1e",
+              "type": [
+                {
+                  "objID": "513b3234-5343-4945-a489-3e27400b1811",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "ohm",
+              "items": []
+            },
+            "addressing": {
+              "objID": "a8431059-d8eb-4f03-b319-c1fb43038063",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          }
+        ]
       }
     ],
     "enums": [
