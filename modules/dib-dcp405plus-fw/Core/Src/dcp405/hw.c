@@ -214,7 +214,23 @@ void hw_diag_lines(cal_line_t line, void *ctx) {
 #define EEPROM_ADDRESS 0b10100000 // 0xA0
 #define EEPROM_PAGE_SIZE 32
 #define EEPROM_NRETRIES 10
-#define EEPROM_WRITE_TIMEOUT_MS 10
+#define EEPROM_WRITE_TIMEOUT_MS 20 // the write cycle takes up to 5 ms
+
+// The device doesn't acknowledge its address during the write cycle. The
+// trials of HAL_I2C_IsDeviceReady follow each other without a delay (a trial
+// takes about 0.1 ms at 100 kHz), so the trials are made here, by time.
+static bool eeprom_wait_write_cycle(void) {
+    uint32_t start = HAL_GetTick();
+    for (;;) {
+        if (HAL_I2C_IsDeviceReady(&hi2c1, EEPROM_ADDRESS, 1, EEPROM_WRITE_TIMEOUT_MS) == HAL_OK) {
+            return true;
+        }
+        if (HAL_GetTick() - start >= EEPROM_WRITE_TIMEOUT_MS) {
+            return false;
+        }
+        HAL_Delay(1);
+    }
+}
 
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
     for (int i = 0; i < EEPROM_NRETRIES; i++) {
@@ -240,8 +256,7 @@ static bool eeprom_write_page(uint16_t address, const uint8_t *data, uint16_t si
         return false;
     }
 
-    // the device doesn't acknowledge its address during the write cycle
-    return HAL_I2C_IsDeviceReady(&hi2c1, EEPROM_ADDRESS, EEPROM_WRITE_TIMEOUT_MS, EEPROM_WRITE_TIMEOUT_MS) == HAL_OK;
+    return eeprom_wait_write_cycle();
 }
 
 bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
