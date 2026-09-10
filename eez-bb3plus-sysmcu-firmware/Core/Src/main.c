@@ -498,6 +498,10 @@ void flex_cmd_toggle(void) {
 #endif
 }
 
+// The encoder makes a full A/B cycle per detent and TIM3 (encoder mode TI1)
+// counts both edges of A.
+#define ENCODER_COUNTS_PER_DETENT 2
+
 int32_t encoder_value_delta;
 bool encoder_sw;
 
@@ -529,15 +533,16 @@ void encoder_tick(void) {
 		  }
 	  }
 
-	  // Encoder test: read TIM3 counter and detect direction
+	  // Encoder: the delta is sent in detents. A detent counts when the knob
+	  // reaches the next detent, a knob stopped between two detents sends nothing.
 	  {
-		  static int16_t last_enc = 0;
+		  static int16_t detent_enc = 0; // TIM3 counter at the last detent
 		  int16_t enc = (int16_t)__HAL_TIM_GET_COUNTER(&htim3);
-		  int16_t delta = enc - last_enc;
-		  if (delta != 0) {
-			  last_enc = enc;
+		  int16_t detents = (int16_t)(enc - detent_enc) / ENCODER_COUNTS_PER_DETENT;
+		  if (detents != 0) {
+			  detent_enc += detents * ENCODER_COUNTS_PER_DETENT;
+			  encoder_value_delta += detents;
 		  }
-          encoder_value_delta += delta;
 	  }
 }
 
