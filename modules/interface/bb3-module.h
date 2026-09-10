@@ -42,11 +42,11 @@
 #define BB3_FIELD_TAG_DIAG_ADC_SPS_RATE      10000 // u32, measured ADC samples per second
 #define BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE 10001 // u32, measured SPI transfers per second
 
-// the tag of a custom field is this + its index
-#define BB3_CUSTOM_FIELD_TAG_START 50000
+// the tag of a module field is this + its index
+#define BB3_MODULE_FIELD_TAG_START 50000
 
 ////////////////////////////////////////////////////////////////////////////////
-// Protocol: custom fields
+// Protocol: module fields
 
 // the same values as the valueType in the module metadata
 #define BB3_FIELD_TYPE_BOOL   2
@@ -70,7 +70,7 @@
 #define BB3_FIELD_FLAG_HAS_MIN    (1U << 2)
 #define BB3_FIELD_FLAG_HAS_MAX    (1U << 3)
 
-// what a sampled custom field measures
+// what a sampled module field measures
 #define BB3_MEASUREMENT_NONE    0
 #define BB3_MEASUREMENT_VOLTAGE 1 // MEASure:VOLTage
 #define BB3_MEASUREMENT_CURRENT 2 // MEASure:CURRent
@@ -364,7 +364,7 @@ int64_t bb3_field_to_int64(const bb3_field_def_t *def, const bb3_field_value_t *
 #define BB3_FS_BITS 2    // bit field, at the end of the period (bb3_fs_push_bits)
 
 typedef struct {
-    uint16_t field_index; // custom field index
+    uint16_t field_index; // module field index
     uint8_t kind;         // BB3_FS_...
     uint8_t channel;      // BB3_FS_RAW: the channel of the raw readings
 } bb3_fs_stream_def_t;
@@ -561,7 +561,7 @@ struct bb3_link {
     bool sync_ack_pending;
     uint32_t sync_seq;
 
-    // versions of the custom fields sent over the link and the next field sent
+    // versions of the module fields sent over the link and the next field sent
     // round robin
     uint8_t field_versions[MODULE_NUM_FIELDS > 0 ? MODULE_NUM_FIELDS : 1];
     uint16_t field_round_robin;

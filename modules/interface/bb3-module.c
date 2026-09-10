@@ -188,7 +188,7 @@ static const uint8_t *bb3_assets;
 static uint32_t bb3_assets_size;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Custom fields
+// Module fields
 
 // Values of the fields as last compared (and sent), their versions
 // (incremented when the value changes, never 0 after the first comparison):
@@ -290,9 +290,9 @@ static bool bb3_clamp_field(const bb3_field_def_t *def, bb3_field_value_t *value
     return true;
 }
 
-// A custom field received from BB3+
-static void bb3_on_custom_field(uint16_t tag, const uint8_t *received, uint32_t length) {
-    uint16_t index = (uint16_t)(tag - BB3_CUSTOM_FIELD_TAG_START);
+// A module field received from BB3+
+static void bb3_on_module_field(uint16_t tag, const uint8_t *received, uint32_t length) {
+    uint16_t index = (uint16_t)(tag - BB3_MODULE_FIELD_TAG_START);
     if (index >= MODULE_NUM_FIELDS) {
         return;
     }
@@ -357,14 +357,14 @@ static void bb3_update_fields(void) {
     }
 }
 
-// Puts the changed custom fields and BB3_FIELDS_ROUND_ROBIN others, as many
+// Puts the changed module fields and BB3_FIELDS_ROUND_ROBIN others, as many
 // as fit in the frame.
-static void bb3_put_custom_fields(bb3_writer_t *writer, bb3_link_t *link) {
+static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
     bb3_update_fields();
 
     for (uint16_t i = 0; i < MODULE_NUM_FIELDS; i++) {
         if (link->field_versions[i] != bb3_field_versions[i]) {
-            if (!bb3_put_field(writer, (uint16_t)(BB3_CUSTOM_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
+            if (!bb3_put_field(writer, (uint16_t)(BB3_MODULE_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
                 return;
             }
             link->field_versions[i] = bb3_field_versions[i];
@@ -374,7 +374,7 @@ static void bb3_put_custom_fields(bb3_writer_t *writer, bb3_link_t *link) {
 #if MODULE_NUM_FIELDS > 0
     for (int n = 0; n < BB3_FIELDS_ROUND_ROBIN; n++) {
         uint16_t i = (uint16_t)(link->field_round_robin % MODULE_NUM_FIELDS);
-        if (!bb3_put_field(writer, (uint16_t)(BB3_CUSTOM_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
+        if (!bb3_put_field(writer, (uint16_t)(BB3_MODULE_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
             return;
         }
         link->field_versions[i] = bb3_field_versions[i];
@@ -1275,8 +1275,8 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
 
         const uint8_t *value = frame + pos;
 
-        if (tag >= BB3_CUSTOM_FIELD_TAG_START && tag < BB3_CUSTOM_FIELD_TAG_START + MODULE_NUM_FIELDS) {
-            bb3_on_custom_field(tag, value, length);
+        if (tag >= BB3_MODULE_FIELD_TAG_START && tag < BB3_MODULE_FIELD_TAG_START + MODULE_NUM_FIELDS) {
+            bb3_on_module_field(tag, value, length);
 #ifndef BB3_LINK_WITHOUT_SCPI
         } else if (module_scpi_on_field(tag, value, length)) {
             // SCPI request chunk, executed in module_scpi_poll()
@@ -1425,7 +1425,7 @@ uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size) 
     // transfer rate of the link this frame is sent over
     bb3_put_field(&writer, BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
 
-    bb3_put_custom_fields(&writer, link);
+    bb3_put_module_fields(&writer, link);
 
 #if BB3_FS_MAX_STREAMS > 0
     // the samples fill the rest of the frame, the others are sent in the

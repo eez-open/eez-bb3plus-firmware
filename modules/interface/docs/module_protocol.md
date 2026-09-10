@@ -266,7 +266,7 @@ the output is what the page shows:
 ### Measurements
 
 YT graphs and data logging don't use SCPI for the live values (U, I, AIN, DIN). They
-read sampled custom fields, streamed by the module. The metadata of these fields
+read sampled module fields, streamed by the module. The metadata of these fields
 holds the measurement (`BB3_MEASUREMENT_...`), so BB3+ finds the stream of a channel
 measurement without knowing the field name. See
 [Sample streams](module_firmware.md#sample-streams).
@@ -398,13 +398,13 @@ The frame ends at the tag `BB3_FIELD_TAG_NONE` (0) or at the frame size. So the
 unused end of a fixed size frame is filled with zeros.
 
 As an example, this frame has `SYNC_ACK` with the sequence number 7, followed by
-the custom field with the index 1 and the float value 2.5:
+the module field with the index 1 and the float value 2.5:
 
 ```
 03 00             tag 3, SYNC_ACK
 04 00 00 00       length 4
 07 00 00 00       sequence number 7
-51 C3             tag 50001, the custom field 1
+51 C3             tag 50001, the module field 1
 04 00 00 00       length 4
 00 00 20 40       2.5
 00 00 ...         tag 0, the end of the frame
@@ -417,7 +417,7 @@ The runtime puts the fields in a frame in this order:
 3. The SCPI response
 4. The fields from the `put_fields` callback
 5. `DIAG_SPI_TRANSFER_RATE`, from `bb3_link_t.transfer_rate`
-6. The custom fields
+6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
 
 ## Fields
@@ -439,7 +439,7 @@ Tags are `BB3_FIELD_TAG_...`.
 | 18 | `FIELD_SYNC` | Module | See [Field sample streams](#field-sample-streams) |
 | 10000 | `DIAG_ADC_SPS_RATE` | Module | u32, measured ADC samples per second, shown on the BB3+ debug page |
 | 10001 | `DIAG_SPI_TRANSFER_RATE` | Module | u32, measured SPI transfers per second. BB3+ currently ignores it. |
-| 50000 + index | Custom field | Both | See [Custom fields](#custom-fields) |
+| 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
 ### Fields with a special meaning
 
@@ -448,7 +448,7 @@ this at boot, and when a slot that has never answered is tried again. A running
 module that recovers from a link error is not asked again. The module answers from
 the next frame on. The `ASSETS` field header has the total length, and the data
 continues over as many frames as needed. BB3+ waits 1 second for the start of the
-response. After a request, the runtime sends all the custom fields again.
+response. After a request, the runtime sends all the module fields again.
 
 **Sync.** BB3+ uses sync to make the modules do something at the same moment:
 
@@ -482,13 +482,13 @@ released, they are enabled again if they were enabled before.
 **All outputs off.** BB3+ sends `ALL_OUTPUTS_OFF` e.g. at a system over-temperature
 and at power down. The module disables all its outputs.
 
-## Custom fields
+## Module fields
 
-The custom fields of a module are the global variables of its EEZ Studio project
+The module fields of a module are the global variables of its EEZ Studio project
 with **BB3 module field** set, in their order. The module metadata describes them:
 type, direction, flags, size, name, unit and max sample rate.
 
-The tag is `BB3_CUSTOM_FIELD_TAG_START` + index. The value has the type of the field
+The tag is `BB3_MODULE_FIELD_TAG_START` + index. The value has the type of the field
 (bool, int8 to uint64, float or double), and the length is the size of that type.
 
 BB3+ keeps a copy of all the fields. It sends the input fields it changes, and the
@@ -590,7 +590,7 @@ A calibration password parameter is checked by BB3+ and sent as `NONE`.
 
 ## Field sample streams
 
-A sampled custom field has a flag and a max sample rate in the module metadata. The
+A sampled module field has a flag and a max sample rate in the module metadata. The
 module streams it at the period BB3+ asks for. The YT graphs and data logging read
 the same stream. BB3+ requests every sampled field after it connects, so the streams
 run continuously.
@@ -612,7 +612,7 @@ BB3+ sends this after it connects, after a reconnect, and when the period it nee
 changes.
 
 ```
-u16 field index    custom field index (tag - BB3_CUSTOM_FIELD_TAG_START)
+u16 field index    module field index (tag - BB3_MODULE_FIELD_TAG_START)
 u8  generation     incremented by BB3+ for every FIELD_STREAM of the field
 u8  flags          BB3_FIELD_STREAM_FLAG_...
 f32 period         seconds between the samples

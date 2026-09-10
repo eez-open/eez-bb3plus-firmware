@@ -1,7 +1,7 @@
 /*
     Minimal module for the BB3+ simulator, as a dynamic library
     (bb3-module.h, BB3_ModuleLibrary). The comm protocol with BB3+
-    (the frames, the assets, the custom fields) is handled by the shared
+    (the frames, the assets, the module fields) is handled by the shared
     runtime bb3-module.c, this file provides the module logic:
 
       - var1 (input field, 0 .. 100): set by BB3+, e.g. from the module GUI
