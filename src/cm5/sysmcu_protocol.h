@@ -92,7 +92,7 @@ typedef struct {
 	uint32_t tag; // SYSMCU_TAG
 
 	// output
-	int32_t encoder_value_delta;
+	int32_t encoder_value_delta; // detents turned since the previous frame
 	uint32_t encoder_sw;
 
 	uint32_t action;

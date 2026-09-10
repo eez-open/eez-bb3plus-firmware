@@ -11606,10 +11606,10 @@
         {
           "objID": "9544bd06-870b-4274-9859-5de3451c65a6",
           "type": "UserWidgetWidget",
-          "left": 70,
-          "top": 160,
-          "width": 660,
-          "height": 270,
+          "left": 0,
+          "top": 110,
+          "width": 800,
+          "height": 370,
           "customInputs": [],
           "customOutputs": [],
           "visible": "!(slot_view_configuration_layout == SlotViewConfigurationLayout.ThreeRows || \nslot_view_configuration_layout == SlotViewConfigurationLayout.TwoRows)",
@@ -11632,10 +11632,10 @@
         {
           "objID": "cd6ff2f2-1559-4465-f7bf-a3bc0551ba87",
           "type": "UserWidgetWidget",
-          "left": 125,
-          "top": 105,
-          "width": 660,
-          "height": 270,
+          "left": 110,
+          "top": 0,
+          "width": 690,
+          "height": 480,
           "customInputs": [],
           "customOutputs": [],
           "visible": "(slot_view_configuration_layout == SlotViewConfigurationLayout.ThreeRows || \nslot_view_configuration_layout == SlotViewConfigurationLayout.TwoRows)",
@@ -54764,11 +54764,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_info_sdcard_status",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "71979ad1-ec28-49f9-da9f-87ffe6af494e",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -54806,7 +54811,8 @@
                     "objID": "03890218-c105-4aa8-bf94-bfefda45a3f5",
                     "useStyle": "default",
                     "conditionalStyles": [],
-                    "childStyles": []
+                    "childStyles": [],
+                    "backgroundColor": "transparent"
                   },
                   "timeline": [],
                   "eventHandlers": [],
@@ -55040,11 +55046,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_info_sdcard_status",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "54382cff-3bb9-4ddb-fa24-6661c9425b60",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -55082,7 +55093,8 @@
                     "objID": "d4767243-e1e4-4e52-b86f-579a9e4fc0d0",
                     "useStyle": "default",
                     "conditionalStyles": [],
-                    "childStyles": []
+                    "childStyles": [],
+                    "backgroundColor": "transparent"
                   },
                   "timeline": [],
                   "eventHandlers": [],
@@ -55223,11 +55235,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_info_sdcard_status",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "6d3b7007-d832-4516-e7de-70bb92e96635",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -55265,7 +55282,8 @@
                     "objID": "5efce779-3900-424e-d5e6-f07dfa17748b",
                     "useStyle": "default",
                     "conditionalStyles": [],
-                    "childStyles": []
+                    "childStyles": [],
+                    "backgroundColor": "transparent"
                   },
                   "timeline": [],
                   "eventHandlers": [
@@ -55415,11 +55433,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_info_sdcard_status",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "037594eb-07d8-41f0-990f-b63fecab2961",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -55566,6 +55589,10 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "\"<font name='MainMenuImages'>\\u0025</font>\\n\\nFunc. Gen.\"",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "8fec7c61-417e-4ab2-8a77-beea8c093f7b",
                 "useStyle": "main_menu_text",
@@ -55593,11 +55620,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "event_queue_last_event_type",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "c614a5b0-3785-4382-c162-b923a6296d1f",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [
@@ -55728,11 +55760,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "is_toggle_channels_view_mode_enabled",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "2c2489b2-be4f-4361-aad9-f749fcd21bb7",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -55797,11 +55834,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_rl_state",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "a02139b2-1d9b-41e0-d86a-2fbca52eff6d",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [],
@@ -55895,11 +55937,16 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "sys_settings_has_error",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "415be082-d4b2-485c-8149-51e78323abcd",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "transparent"
               },
               "timeline": [],
               "eventHandlers": [
@@ -55963,6 +56010,10 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "\"<font name='MainMenuImages'>\\u002B</font>\\n\\nShutdown\"",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 3
+              },
               "style": {
                 "objID": "4e527fea-c655-4f6b-e341-caa230c7d53d",
                 "useStyle": "main_menu_text",
@@ -57326,7 +57377,7 @@
       "childStyles": [],
       "font": "Oswald12",
       "color": "action_color",
-      "backgroundColor": "text_enable_background",
+      "backgroundColor": "transparent",
       "activeColor": "text_enable_background",
       "activeBackgroundColor": "action_color",
       "focusColor": "text_enable_background",
@@ -57339,7 +57390,7 @@
       "conditionalStyles": [],
       "childStyles": [],
       "color": "text_disabled",
-      "backgroundColor": "text_disabled_background"
+      "backgroundColor": "transparent"
     },
     {
       "objID": "246bacda-e048-4a4f-8450-4b22877f220a",

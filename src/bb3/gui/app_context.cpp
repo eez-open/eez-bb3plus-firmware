@@ -1142,7 +1142,10 @@ uint32_t g_focusEditValueChangedTime;
 
 static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
-    return (g_deviceAppContext.isWidgetActionEnabled(widgetCursor) && (action == ACTION_ID_EDIT || action == ACTION_ID_SCROLL)) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
+    return (
+        g_deviceAppContext.isWidgetActionEnabled(widgetCursor) && 
+        (action == ACTION_ID_EDIT || action == ACTION_ID_EDIT_VALUE || action == ACTION_ID_SCROLL)
+    ) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
 }
 
 static bool g_focusCursorIsEnabled;
