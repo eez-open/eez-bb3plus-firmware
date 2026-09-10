@@ -55,6 +55,7 @@
 #include <bb3/gui/page_event_queue.h>
 #include <bb3/gui/page_sys_settings.h>
 #include <bb3/gui/page_user_profiles.h>
+#include <bb3/calibration/channel_calibration.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
 #include <eez/gui/touch_calibration.h>
@@ -1626,6 +1627,7 @@ Page *getPageFromIdHook(int pageId) {
 		page = function_generator::g_pFunctionGeneratorSelectChannelsPage;
 		break;
 	default:
+        page = getChannelCalibrationPage(pageId);
         break;
     }
 

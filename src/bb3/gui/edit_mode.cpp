@@ -295,6 +295,12 @@ void editValue(int16_t dataId) {
             options.enableDefButton();
         }
 
+        // the keypad offers the units (e.g. uA) the precision of the value needs
+        auto precision = getPrecision(g_editValueWidgetCursor, g_editValueDataId);
+        if (precision.getType() != VALUE_TYPE_UNDEFINED) {
+            options.encoderPrecision = precision.getFloat();
+        }
+
         options.flags.signButtonEnabled = options.min < 0;
         options.flags.dotButtonEnabled = true;
 
