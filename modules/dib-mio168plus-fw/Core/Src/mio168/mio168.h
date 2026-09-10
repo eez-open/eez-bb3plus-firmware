@@ -746,6 +746,51 @@ const char *cal_get_editor_remark(void);
 bool cal_get_editor_point(uint8_t point, float *level, float *value);
 bool cal_is_editor_voltage(void);
 
+// Calibrated value of the channel (its mode and range in use) and its points
+// by the level (the BB3+ calibration pages): CALibration:VALue and
+// CALibration:POINt commands. The channel functions return false / -1 if the
+// channel is not an analog input or output.
+
+// "Voltage [<range>]" or "Current [<range>]"
+bool cal_get_value_name(uint8_t channel, char *name, size_t size);
+
+// who measures the value: the user enters it, or the module measures it
+#define CAL_SOURCE_USER 0
+#define CAL_SOURCE_MODULE 1
+// the channel mode needed to calibrate the value
+#define CAL_MODE_ANY 0
+
+typedef struct {
+    const char *unit; // "V" or "A"
+    float min; // of the level
+    float max;
+    float resolution;
+    uint8_t max_points;
+    uint8_t source; // CAL_SOURCE_...
+    uint8_t mode; // CAL_MODE_...
+} cal_value_info_t;
+
+bool cal_get_value_info(uint8_t channel, cal_value_info_t *info);
+
+// while calibrating, return 0 or the SCPI error
+int cal_select_value(int32_t value);
+int cal_set_point_level(double level);
+float cal_get_point_level(void);
+// the point at the level is added or replaced: AOUT with the value, AIN with
+// the measured input (no value)
+int cal_set_point_data(bool has_value, double value);
+int cal_delete_point(void);
+
+// points of the channel: the edited ones while it is calibrated (the value
+// NAN if not set yet), else the saved ones (none if not calibrated); returns
+// the number of points
+int cal_get_points(uint8_t channel, float levels[2], float values[2]);
+// the value measured by the module (not calibrated while calibrating), NAN
+// for an analog output
+float cal_measure_value(uint8_t channel);
+// of the saved calibration, seconds since 1970 (0 if none or unknown)
+uint32_t cal_get_date(uint8_t channel);
+
 // Calibration of the channel's current mode and range (CALibration:STATe,
 // CLEar, REMark?). NULL if the channel is not an analog input or output.
 const cal_conf_t *cal_get_channel_conf(uint8_t channel, bool *is_voltage);

@@ -1038,6 +1038,129 @@ int scpi_cmd_calibrationClear(module_scpi_req_t *req, uint8_t channel) {
     return funcgen_result(req, cal_clear_channel(channel));
 }
 
+// The channel must be an analog input or output, pushes the error if not.
+static bool check_cal_channel(module_scpi_req_t *req, uint8_t channel) {
+    if (!is_analog_channel(channel)) {
+        error(req, MODULE_SCPI_ERROR_HARDWARE_MISSING);
+        return false;
+    }
+    return true;
+}
+
+// One calibrated value per channel (its mode and range in use), value 0.
+static bool check_cal_value(module_scpi_req_t *req, const int32_t *value) {
+    if (value && *value != 0) {
+        error(req, -224); // illegal parameter value
+        return false;
+    }
+    return true;
+}
+
+int scpi_cmd_calibrationValueCatalogQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    char name[48];
+    cal_get_value_name(channel, name, sizeof(name));
+    module_scpi_result_text(req, name, (uint16_t)strlen(name));
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationValue(module_scpi_req_t *req, uint8_t channel, int32_t value) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return funcgen_result(req, cal_select_value(value));
+}
+
+int scpi_cmd_calibrationValueQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_int32(req, 0);
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationValueInfoQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value) {
+    if (!check_cal_channel(req, channel) || !check_cal_value(req, value)) {
+        return MODULE_SCPI_ERR;
+    }
+    cal_value_info_t info;
+    cal_get_value_info(channel, &info);
+    module_scpi_result_text(req, info.unit, (uint16_t)strlen(info.unit));
+    module_scpi_result_number(req, info.min);
+    module_scpi_result_number(req, info.max);
+    module_scpi_result_number(req, info.resolution);
+    module_scpi_result_int32(req, info.max_points);
+    module_scpi_result_int32(req, info.source);
+    module_scpi_result_int32(req, info.mode);
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationPointLevel(module_scpi_req_t *req, uint8_t channel, module_scpi_number_t level) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    if (level.special != BB3_SCPI_NUMBER_VALUE) {
+        return error(req, -224); // illegal parameter value
+    }
+    return funcgen_result(req, cal_set_point_level(level.value));
+}
+
+int scpi_cmd_calibrationPointLevelQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_number(req, cal_get_point_level());
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationPointData(module_scpi_req_t *req, uint8_t channel, const module_scpi_number_t *value) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    if (value && value->special != BB3_SCPI_NUMBER_VALUE) {
+        return error(req, -224); // illegal parameter value
+    }
+    return funcgen_result(req, cal_set_point_data(value != NULL, value ? value->value : 0));
+}
+
+int scpi_cmd_calibrationPointDelete(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    return funcgen_result(req, cal_delete_point());
+}
+
+int scpi_cmd_calibrationPointCatalogQ(module_scpi_req_t *req, uint8_t channel, const int32_t *value) {
+    if (!check_cal_channel(req, channel) || !check_cal_value(req, value)) {
+        return MODULE_SCPI_ERR;
+    }
+    float levels[2], values[2];
+    int count = cal_get_points(channel, levels, values);
+    for (int i = 0; i < count; i++) {
+        module_scpi_result_number(req, levels[i]);
+        module_scpi_result_number(req, values[i]);
+    }
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationPointMeasureQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_number(req, cal_measure_value(channel));
+    return MODULE_SCPI_OK;
+}
+
+int scpi_cmd_calibrationDateQ(module_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return MODULE_SCPI_ERR;
+    }
+    module_scpi_result_number(req, cal_get_date(channel));
+    return MODULE_SCPI_OK;
+}
+
 // DIAGnostic:CALibration? lines, as in BB3
 
 // "%f" (6 decimals) without the printf float support

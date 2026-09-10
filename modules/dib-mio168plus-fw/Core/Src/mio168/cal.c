@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "mio168.h"
@@ -257,13 +258,27 @@ static bool get_channel_info(uint8_t channel, channel_info_t *info) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration procedure
+// Calibration procedure (BB3 CalibrationEditor and ChSettingsCalibrationEditPage
+// for a module channel, two points)
+//
+// The points start from the saved calibration of the channel's mode and
+// range, or from the default points (AOUT, as in BB3) if there is none. They
+// are edited in two ways:
+// - by the point number (BB3 SCPI): CALibration:VOLTage|CURRent:LEVel
+//   <point>,<level>, then CALibration:VOLTage|CURRent[:DATA] <measured> (AOUT)
+//   or CALibration:VOLTage|CURRent:MEASure? (AIN). The first of these commands
+//   starts from no points, as in BB3.
+// - by the level (the BB3+ calibration pages): CALibration:POINt:LEVel sets
+//   the level (the output for AOUT, the input value applied for AIN),
+//   CALibration:POINt:DATA adds the point at the level or replaces it (AOUT:
+//   with the measured value, AIN: the module measures it),
+//   CALibration:POINt:DELete deletes it. The points are kept sorted by the
+//   level.
 
 typedef struct {
-    bool level_set;
-    bool value_set;
     float level;
     float value;
+    bool value_set;
 } point_t;
 
 static struct {
@@ -272,7 +287,13 @@ static struct {
     channel_info_t info;
 
     point_t points[2];
-    int current_point; // -1 - no LEVel yet
+    uint8_t num_points;
+    // the point of the last CALibration:VOLTage|CURRent:LEVel, -1 if none
+    int current_point;
+    // the points were changed (CALibration:SAVE needs it)
+    bool changed;
+    // CALibration:POINt:LEVel
+    float level;
 
     bool remark_set;
     char remark[CAL_REMARK_MAX_LENGTH + 1];
@@ -281,6 +302,180 @@ static struct {
     bool ain_auto_range;
     float ain_nplc;
 } editor;
+
+// nominal ranges of the analog inputs, for the value names (the full scale
+// of the range, ain_get_full_scale, is the level limit)
+static const float ain_nominal_ranges[AIN_NUM_CHANNELS][3] = {
+    { 50.0f, 450.0f, 0 },
+    { 1.0f, 5.0f, 0 },
+    { 2.4f, 48.0f, 240.0f },
+    { 0.024f, 1.0f, 5.0f },
+};
+
+// default points of the analog outputs, as in BB3 (dib-mio168.cpp
+// getDefaultCalibrationPoints): DAC7760 by the voltage range, then by the
+// current range; DAC7563
+static const float aout_dac7760_default_points[AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES][2] = {
+    { 0.1f, 4.9f },
+    { 0.1f, 9.9f },
+    { -4.9f, 4.9f },
+    { -9.9f, 9.9f },
+    { 5E-3f, 19E-3f },
+    { 1E-3f, 19E-3f },
+    { 1E-3f, 23E-3f },
+};
+static const float aout_dac7563_default_points[2] = { -9.9f, 9.9f };
+
+// level limits of the channel
+static void get_level_limits(const channel_info_t *info, float *min, float *max) {
+    if (info->is_ain) {
+        *max = ain_get_full_scale(info->index, ain_get_range(info->index));
+        *min = -*max;
+    } else if (info->is_voltage) {
+        aout_get_voltage_limits(info->index, min, max);
+    } else {
+        aout_get_current_limits(info->index, min, max);
+    }
+}
+
+// Writes the number with up to 2 decimals (trailing zeros dropped), without
+// the printf float support.
+static void format_number(char *buffer, size_t size, float value) {
+    bool negative = value < 0;
+    uint32_t n = (uint32_t)((negative ? -value : value) * 100.0f + 0.5f);
+    uint32_t whole = n / 100;
+    uint32_t frac = n % 100;
+    const char *sign = negative ? "-" : "";
+    if (frac == 0) {
+        snprintf(buffer, size, "%s%lu", sign, (unsigned long)whole);
+    } else if (frac % 10 == 0) {
+        snprintf(buffer, size, "%s%lu.%lu", sign, (unsigned long)whole, (unsigned long)(frac / 10));
+    } else {
+        snprintf(buffer, size, "%s%lu.%02lu", sign, (unsigned long)whole, (unsigned long)frac);
+    }
+}
+
+// "Voltage [<range>]" or "Current [<range>]", the range as in the module
+// pages ("\xbd" is the +- sign in the BB3+ fonts)
+bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
+    channel_info_t info;
+    if (!get_channel_info(channel, &info)) {
+        return false;
+    }
+
+    const char *kind = info.is_voltage ? "Voltage" : "Current";
+    char a[16], b[16];
+    if (info.is_ain) {
+        float nominal = ain_nominal_ranges[info.index][ain_get_range(info.index)];
+        if (nominal < 1) {
+            format_number(a, sizeof(a), nominal * 1000);
+            snprintf(name, size, "%s [\xbd%s m%s]", kind, a, info.is_voltage ? "V" : "A");
+        } else {
+            format_number(a, sizeof(a), nominal);
+            snprintf(name, size, "%s [\xbd%s %s]", kind, a, info.is_voltage ? "V" : "A");
+        }
+        return true;
+    }
+
+    float min, max;
+    get_level_limits(&info, &min, &max);
+    if (info.is_voltage) {
+        format_number(b, sizeof(b), max);
+        if (min == -max) {
+            snprintf(name, size, "%s [\xbd%s V]", kind, b);
+        } else {
+            format_number(a, sizeof(a), min);
+            snprintf(name, size, "%s [%s - %s V]", kind, a, b);
+        }
+    } else {
+        format_number(a, sizeof(a), min * 1000);
+        format_number(b, sizeof(b), max * 1000);
+        snprintf(name, size, "%s [%s - %s mA]", kind, a, b);
+    }
+    return true;
+}
+
+// resolution of the levels and values: a decade below a millionth of the
+// range
+static float get_resolution(const channel_info_t *info, float min, float max) {
+    float resolution = (max - min) * 1E-6f;
+    float decade = info->is_voltage ? 1E-5f : 1E-7f;
+    while (decade * 10 <= resolution) {
+        decade *= 10;
+    }
+    return decade;
+}
+
+bool cal_get_value_info(uint8_t channel, cal_value_info_t *info) {
+    channel_info_t ch;
+    if (!get_channel_info(channel, &ch)) {
+        return false;
+    }
+    info->unit = ch.is_voltage ? "V" : "A";
+    get_level_limits(&ch, &info->min, &info->max);
+    info->resolution = get_resolution(&ch, info->min, info->max);
+    info->max_points = 2;
+    // the analog inputs measure the value themselves
+    info->source = ch.is_ain ? CAL_SOURCE_MODULE : CAL_SOURCE_USER;
+    info->mode = CAL_MODE_ANY;
+    return true;
+}
+
+// Sets the output of the channel being calibrated to the level, not
+// calibrated (nothing for an analog input: the level is applied to the
+// input).
+static int set_level_output(float level) {
+    const channel_info_t *info = &editor.info;
+    float min, max;
+    get_level_limits(info, &min, &max);
+    if (level < min - 1E-6f || level > max + 1E-6f) {
+        return -222; // data out of range
+    }
+    if (!info->is_ain) {
+        bool ok = info->is_voltage ? aout_set_voltage(info->index, level) : aout_set_current(info->index, level);
+        if (!ok) {
+            return -240; // hardware error
+        }
+    }
+    editor.level = level;
+    return 0;
+}
+
+// the saved calibration, or the default points
+static void init_points(void) {
+    editor.num_points = 0;
+    editor.current_point = -1;
+    editor.changed = false;
+
+    const cal_conf_t *conf = &confs[editor.info.conf_index];
+    if (conf->valid) {
+        for (int i = 0; i < 2; i++) {
+            editor.points[i].level = conf->points[i].uncal;
+            editor.points[i].value = conf->points[i].cal;
+            editor.points[i].value_set = true;
+        }
+        editor.num_points = 2;
+        return;
+    }
+
+    if (!editor.info.is_ain) {
+        const float *defaults;
+        if (aout_is_dac7760(editor.info.index)) {
+            uint8_t range = editor.info.is_voltage ?
+                aout_get_voltage_range(editor.info.index) :
+                AOUT_NUM_VOLTAGE_RANGES + aout_get_current_range(editor.info.index);
+            defaults = aout_dac7760_default_points[range];
+        } else {
+            defaults = aout_dac7563_default_points;
+        }
+        for (int i = 0; i < 2; i++) {
+            editor.points[i].level = defaults[i];
+            editor.points[i].value = defaults[i];
+            editor.points[i].value_set = true;
+        }
+        editor.num_points = 2;
+    }
+}
 
 int cal_start(uint8_t channel) {
     if (funcgen_get_trigger_state() != BB3_TRIGGER_STATE_IDLE) {
@@ -299,7 +494,6 @@ int cal_start(uint8_t channel) {
     memset(&editor, 0, sizeof(editor));
     editor.channel = channel;
     editor.info = info;
-    editor.current_point = -1;
     editor.active = true;
 
     if (info.is_ain) {
@@ -309,20 +503,18 @@ int cal_start(uint8_t channel) {
         editor.ain_nplc = ain_get_nplc(info.index);
         ain_set_range(info.index, ain_get_range(info.index));
         ain_set_nplc(info.index, AIN_NPLC_MAX);
-    } else {
-        // output on at the range minimum, as in BB3
-        float min, max;
-        if (info.is_voltage) {
-            aout_get_voltage_limits(info.index, &min, &max);
-            aout_set_voltage(info.index, min);
-        } else {
-            aout_get_current_limits(info.index, &min, &max);
-            aout_set_current(info.index, min);
-        }
-        if (aout_is_dac7760(info.index)) {
-            aout_set_output_enabled(info.index, true);
-        }
+    } else if (aout_is_dac7760(info.index)) {
+        aout_set_output_enabled(info.index, true);
     }
+
+    init_points();
+
+    // the level of the first point, else 0 (AIN) or the range minimum (the
+    // output on at the range minimum, as in BB3)
+    float min, max;
+    get_level_limits(&info, &min, &max);
+    float level = editor.num_points > 0 ? editor.points[0].level : info.is_ain ? 0 : min;
+    set_level_output(level);
 
     return 0;
 }
@@ -343,11 +535,10 @@ void cal_stop(void) {
         // output off at the range minimum, as in BB3 (the calibration, if
         // any, is applied again)
         float min, max;
+        get_level_limits(info, &min, &max);
         if (info->is_voltage) {
-            aout_get_voltage_limits(info->index, &min, &max);
             aout_set_voltage(info->index, min);
         } else {
-            aout_get_current_limits(info->index, &min, &max);
             aout_set_current(info->index, min);
         }
         if (aout_is_dac7760(info->index)) {
@@ -389,27 +580,23 @@ int cal_set_level(bool voltage, int32_t point, double level) {
         return -224; // illegal parameter value
     }
 
-    const channel_info_t *info = &editor.info;
-    if (!info->is_ain) {
-        // the output is set to the level, not calibrated
-        float min, max;
-        if (voltage) {
-            aout_get_voltage_limits(info->index, &min, &max);
-        } else {
-            aout_get_current_limits(info->index, &min, &max);
-        }
-        if (level < min - 1E-6 || level > max + 1E-6) {
-            return -222; // data out of range
-        }
-        bool ok = voltage ? aout_set_voltage(info->index, (float)level) : aout_set_current(info->index, (float)level);
-        if (!ok) {
-            return -240; // hardware error
-        }
+    err = set_level_output((float)level);
+    if (err) {
+        return err;
+    }
+
+    // the BB3 procedure starts from no points
+    if (!editor.changed) {
+        editor.num_points = 0;
+        editor.changed = true;
+    }
+    while (editor.num_points < point) {
+        editor.points[editor.num_points].value_set = false;
+        editor.num_points++;
     }
 
     point_t *p = &editor.points[point - 1];
     p->level = (float)level;
-    p->level_set = true;
     p->value_set = false;
     editor.current_point = point - 1;
     return 0;
@@ -427,6 +614,7 @@ int cal_set_data(bool voltage, double value) {
     point_t *p = &editor.points[editor.current_point];
     p->value = (float)value;
     p->value_set = true;
+    editor.changed = true;
     return 0;
 }
 
@@ -449,8 +637,143 @@ int cal_measure(bool voltage, bool *measured) {
     point_t *p = &editor.points[editor.current_point];
     p->value = value;
     p->value_set = true;
+    editor.changed = true;
     *measured = true;
     return 0;
+}
+
+// One calibrated value per channel (its mode and range), value 0.
+int cal_select_value(int32_t value) {
+    if (!editor.active) {
+        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+    }
+    if (value != 0) {
+        return -224; // illegal parameter value
+    }
+    float min, max;
+    get_level_limits(&editor.info, &min, &max);
+    return set_level_output(editor.num_points > 0 ? editor.points[0].level : editor.info.is_ain ? 0 : min);
+}
+
+int cal_set_point_level(double level) {
+    if (!editor.active) {
+        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+    }
+    return set_level_output((float)level);
+}
+
+float cal_get_point_level(void) {
+    return editor.level;
+}
+
+// index of the point at the level, -1 if there is none
+static int find_point(float level) {
+    float min, max;
+    get_level_limits(&editor.info, &min, &max);
+    float tolerance = (max - min) * 1E-6f;
+    for (int i = 0; i < editor.num_points; i++) {
+        if (fabsf(editor.points[i].level - level) <= tolerance) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int cal_set_point_data(bool has_value, double value) {
+    if (!editor.active) {
+        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+    }
+
+    float measured;
+    if (editor.info.is_ain) {
+        // the module measures the value, not calibrated while calibrating
+        if (has_value) {
+            return -108; // parameter not allowed
+        }
+        measured = ain_get_value(editor.info.index);
+        if (isnan(measured)) {
+            return -230; // data corrupt or stale
+        }
+    } else {
+        if (!has_value) {
+            return -109; // missing parameter
+        }
+        measured = (float)value;
+    }
+
+    int i = find_point(editor.level);
+    if (i == -1) {
+        if (editor.num_points == 2) {
+            return -223; // too much data
+        }
+        // sorted by the level
+        i = editor.num_points;
+        if (i > 0 && editor.points[0].level > editor.level) {
+            editor.points[1] = editor.points[0];
+            i = 0;
+        }
+        editor.num_points++;
+        editor.points[i].level = editor.level;
+    }
+
+    editor.points[i].value = measured;
+    editor.points[i].value_set = true;
+    editor.current_point = -1;
+    editor.changed = true;
+    return 0;
+}
+
+int cal_delete_point(void) {
+    if (!editor.active) {
+        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+    }
+    int i = find_point(editor.level);
+    if (i == -1) {
+        return CAL_ERROR_BAD_SEQUENCE;
+    }
+    if (i == 0 && editor.num_points == 2) {
+        editor.points[0] = editor.points[1];
+    }
+    editor.num_points--;
+    editor.current_point = -1;
+    editor.changed = true;
+    return 0;
+}
+
+int cal_get_points(uint8_t channel, float levels[2], float values[2]) {
+    if (editor.active && editor.channel == channel) {
+        for (int i = 0; i < editor.num_points; i++) {
+            levels[i] = editor.points[i].level;
+            values[i] = editor.points[i].value_set ? editor.points[i].value : NAN;
+        }
+        return editor.num_points;
+    }
+
+    const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
+    if (!conf) {
+        return -1;
+    }
+    if (!conf->valid) {
+        return 0;
+    }
+    for (int i = 0; i < 2; i++) {
+        levels[i] = conf->points[i].uncal;
+        values[i] = conf->points[i].cal;
+    }
+    return 2;
+}
+
+float cal_measure_value(uint8_t channel) {
+    channel_info_t info;
+    if (!get_channel_info(channel, &info) || !info.is_ain) {
+        return NAN;
+    }
+    return ain_get_value(info.index);
+}
+
+uint32_t cal_get_date(uint8_t channel) {
+    const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
+    return conf && conf->valid ? conf->date : 0;
 }
 
 int cal_set_remark(const char *remark, uint16_t length) {
@@ -471,11 +794,9 @@ int cal_save(void) {
         return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
-    // both points and the remark, as in BB3
-    for (int i = 0; i < 2; i++) {
-        if (!editor.points[i].level_set || !editor.points[i].value_set) {
-            return CAL_ERROR_BAD_SEQUENCE;
-        }
+    // both points changed and the remark, as in BB3
+    if (!editor.changed || editor.num_points != 2 || !editor.points[0].value_set || !editor.points[1].value_set) {
+        return CAL_ERROR_BAD_SEQUENCE;
     }
     if (!editor.remark_set) {
         return CAL_ERROR_BAD_SEQUENCE;
@@ -504,7 +825,7 @@ const char *cal_get_editor_remark(void) {
 }
 
 bool cal_get_editor_point(uint8_t point, float *level, float *value) {
-    if (!editor.active || point >= 2 || !editor.points[point].level_set || !editor.points[point].value_set) {
+    if (!editor.active || point >= editor.num_points || !editor.points[point].value_set) {
         return false;
     }
     *level = editor.points[point].level;
