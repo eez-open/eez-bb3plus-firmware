@@ -29,7 +29,7 @@
 #define LOAD_MAX 1000.0f
 #define LOAD_DEF 10.0f
 
-// Errors BB3+ knows by their number, besides the MODULE_SCPI_ERROR_... ones
+// Errors BB3+ knows by their number, besides the BB3_SCPI_ERROR_... ones
 #define ERROR_POWER_LIMIT_EXCEEDED 150
 #define ERROR_CLEAR_PROTECTION_FIRST 201
 #define ERROR_TRIGGER_ACTIVE 308

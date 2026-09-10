@@ -364,7 +364,7 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
 
     for (uint16_t i = 0; i < MODULE_NUM_FIELDS; i++) {
         if (link->field_versions[i] != bb3_field_versions[i]) {
-            if (!bb3_put_field(writer, (uint16_t)(BB3_MODULE_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
+            if (!bb3_put_field(writer, BB3_MODULE_FIELD_TAG(i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
                 return;
             }
             link->field_versions[i] = bb3_field_versions[i];
@@ -374,7 +374,7 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
 #if MODULE_NUM_FIELDS > 0
     for (int n = 0; n < BB3_FIELDS_ROUND_ROBIN; n++) {
         uint16_t i = (uint16_t)(link->field_round_robin % MODULE_NUM_FIELDS);
-        if (!bb3_put_field(writer, (uint16_t)(BB3_MODULE_FIELD_TAG_START + i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
+        if (!bb3_put_field(writer, BB3_MODULE_FIELD_TAG(i), bb3_last_field_ptr(i), module_field_defs[i].size)) {
             return;
         }
         link->field_versions[i] = bb3_field_versions[i];
@@ -1244,12 +1244,396 @@ void bb3_status_reset(void) {
 #endif // BB3_STATUS_NUM_CHANNELS > 0
 
 ////////////////////////////////////////////////////////////////////////////////
+// SCPI commands
+
+#ifndef BB3_LINK_WITHOUT_SCPI
+
+// MODULE_SCPI_MAX_MESSAGE_SIZE, in module_scpi.h: the longest request and
+// response
+
+#define BB3_SCPI_MAX_ERRORS 8
+
+// space before the items in the response buffer for num_errors, errors and
+// num_items
+#define BB3_SCPI_RESPONSE_HEAD_MAX (1 + 2 * BB3_SCPI_MAX_ERRORS + 2)
+
+enum {
+    BB3_SCPI_STATE_IDLE,
+    BB3_SCPI_STATE_RECEIVING,
+    BB3_SCPI_STATE_READY,
+    BB3_SCPI_STATE_RESPONDING
+};
+
+struct bb3_scpi_req {
+    uint8_t num_errors;
+    int16_t errors[BB3_SCPI_MAX_ERRORS];
+    uint16_t num_items;
+    uint32_t items_length;
+    bool overflow;
+};
+
+static volatile uint8_t bb3_scpi_state;
+static uint16_t bb3_scpi_request_id;
+static uint32_t bb3_scpi_request_length;
+static uint32_t bb3_scpi_request_received;
+static uint8_t bb3_scpi_request[MODULE_SCPI_MAX_MESSAGE_SIZE];
+
+static uint8_t bb3_scpi_response[BB3_SCPI_RESPONSE_HEAD_MAX + MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint32_t bb3_scpi_response_start;
+static uint32_t bb3_scpi_response_length;
+static uint32_t bb3_scpi_response_sent;
+
+static bb3_scpi_req_t bb3_scpi_req;
+
+static bool bb3_scpi_read(bb3_scpi_reader_t *reader, void *dst, uint32_t length) {
+    if ((uint32_t)(reader->end - reader->p) < length) {
+        return false;
+    }
+    memcpy(dst, reader->p, length);
+    reader->p += length;
+    return true;
+}
+
+static bool bb3_scpi_skip(bb3_scpi_reader_t *reader, uint32_t length) {
+    if ((uint32_t)(reader->end - reader->p) < length) {
+        return false;
+    }
+    reader->p += length;
+    return true;
+}
+
+static bool bb3_scpi_read_u8(bb3_scpi_reader_t *reader, uint8_t *value) {
+    return bb3_scpi_read(reader, value, sizeof(uint8_t));
+}
+
+bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list) {
+    if (!bb3_scpi_read_u8(reader, &value->type)) {
+        return false;
+    }
+
+    switch (value->type) {
+    case BB3_SCPI_WIRE_TYPE_NONE:
+        return true;
+
+    case BB3_SCPI_WIRE_TYPE_INT32:
+        return bb3_scpi_read(reader, &value->value.int32, sizeof(int32_t));
+
+    case BB3_SCPI_WIRE_TYPE_CHOICE:
+        return bb3_scpi_read(reader, &value->value.choice, sizeof(int32_t));
+
+    case BB3_SCPI_WIRE_TYPE_NUMBER:
+        return bb3_scpi_read_u8(reader, &value->value.number.special) &&
+            bb3_scpi_read(reader, &value->value.number.value, sizeof(double));
+
+    case BB3_SCPI_WIRE_TYPE_BOOL: {
+        uint8_t b;
+        if (!bb3_scpi_read_u8(reader, &b)) {
+            return false;
+        }
+        value->value.boolean = b != 0;
+        return true;
+    }
+
+    case BB3_SCPI_WIRE_TYPE_STRING:
+    case BB3_SCPI_WIRE_TYPE_RAW:
+        if (!bb3_scpi_read(reader, &value->value.string.length, sizeof(uint16_t))) {
+            return false;
+        }
+        value->value.string.data = (const char *)reader->p;
+        return bb3_scpi_skip(reader, value->value.string.length);
+
+    case BB3_SCPI_WIRE_TYPE_BLOCK:
+        if (!bb3_scpi_read(reader, &value->value.block.length, sizeof(uint32_t))) {
+            return false;
+        }
+        value->value.block.data = reader->p;
+        return bb3_scpi_skip(reader, value->value.block.length);
+
+    case BB3_SCPI_WIRE_TYPE_CHANNEL_LIST:
+        if (!bb3_scpi_read_u8(reader, &value->value.channel_list.count)) {
+            return false;
+        }
+        value->value.channel_list.channels = reader->p;
+        return bb3_scpi_skip(reader, value->value.channel_list.count);
+
+    case BB3_SCPI_WIRE_TYPE_LIST: {
+        if (!allow_list) {
+            return false;
+        }
+        if (!bb3_scpi_read(reader, &value->value.list.count, sizeof(uint16_t))) {
+            return false;
+        }
+        const uint8_t *data = reader->p;
+        for (uint16_t i = 0; i < value->value.list.count; i++) {
+            bb3_scpi_value_t element;
+            if (!bb3_scpi_read_param(reader, &element, false)) {
+                return false;
+            }
+        }
+        value->value.list.data = data;
+        value->value.list.length = (uint32_t)(reader->p - data);
+        return true;
+    }
+    }
+
+    return false;
+}
+
+bool bb3_scpi_list_get(const bb3_scpi_list_t *list, uint16_t index, bb3_scpi_value_t *value) {
+    if (index >= list->count) {
+        return false;
+    }
+    bb3_scpi_reader_t reader = { list->data, list->data + list->length };
+    for (uint16_t i = 0; i <= index; i++) {
+        if (!bb3_scpi_read_param(&reader, value, false)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error) {
+    if (req->num_errors < BB3_SCPI_MAX_ERRORS) {
+        req->errors[req->num_errors++] = error;
+    }
+}
+
+static bool bb3_scpi_result(bb3_scpi_req_t *req, uint8_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
+    uint32_t length = 1 + length1 + length2;
+    if (req->overflow || req->items_length + length > MODULE_SCPI_MAX_MESSAGE_SIZE - BB3_SCPI_RESPONSE_HEAD_MAX) {
+        req->overflow = true;
+        return false;
+    }
+    uint8_t *p = bb3_scpi_response + BB3_SCPI_RESPONSE_HEAD_MAX + req->items_length;
+    *p++ = type;
+    if (length1) {
+        memcpy(p, value1, length1);
+        p += length1;
+    }
+    if (length2) {
+        memcpy(p, value2, length2);
+    }
+    req->items_length += length;
+    req->num_items++;
+    return true;
+}
+
+bool bb3_scpi_result_int32(bb3_scpi_req_t *req, int32_t value) {
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_INT32, &value, sizeof(value), 0, 0);
+}
+
+bool bb3_scpi_result_number(bb3_scpi_req_t *req, double value) {
+    uint8_t special = BB3_SCPI_NUMBER_VALUE;
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_NUMBER, &special, sizeof(special), &value, sizeof(value));
+}
+
+bool bb3_scpi_result_bool(bb3_scpi_req_t *req, bool value) {
+    uint8_t b = value ? 1 : 0;
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BOOL, &b, sizeof(b), 0, 0);
+}
+
+bool bb3_scpi_result_choice(bb3_scpi_req_t *req, int32_t value) {
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_CHOICE, &value, sizeof(value), 0, 0);
+}
+
+bool bb3_scpi_result_text(bb3_scpi_req_t *req, const char *text, uint16_t length) {
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_STRING, &length, sizeof(length), text, length);
+}
+
+bool bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length) {
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_RAW, &length, sizeof(length), text, length);
+}
+
+bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length) {
+    return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BLOCK, &length, sizeof(length), data, length);
+}
+
+// A BB3_FIELD_TAG_SCPI_REQUEST chunk received from BB3+, false if the field is
+// something else. The request is executed by bb3_scpi_poll once complete.
+static bool bb3_scpi_on_field(uint16_t tag, const uint8_t *value, uint32_t length) {
+    if (tag != BB3_FIELD_TAG_SCPI_REQUEST) {
+        return false;
+    }
+
+    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
+        return true;
+    }
+
+    uint16_t request_id;
+    uint8_t chunk_flags;
+    uint32_t total_length;
+    uint32_t offset;
+    memcpy(&request_id, value, sizeof(request_id));
+    chunk_flags = value[2];
+    memcpy(&total_length, value + 4, sizeof(total_length));
+    memcpy(&offset, value + 8, sizeof(offset));
+
+    const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
+    uint32_t data_length = length - BB3_SCPI_CHUNK_HEADER_SIZE;
+
+    if (chunk_flags & BB3_SCPI_CHUNK_FIRST) {
+        if (bb3_scpi_state == BB3_SCPI_STATE_READY || bb3_scpi_state == BB3_SCPI_STATE_RESPONDING) {
+            // BB3+ sends a new request only after the response, this one
+            // is dropped and BB3+ will report a timeout
+            return true;
+        }
+        if (total_length > MODULE_SCPI_MAX_MESSAGE_SIZE) {
+            bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+            return true;
+        }
+        bb3_scpi_request_id = request_id;
+        bb3_scpi_request_length = total_length;
+        bb3_scpi_request_received = 0;
+        bb3_scpi_state = BB3_SCPI_STATE_RECEIVING;
+    } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || request_id != bb3_scpi_request_id) {
+        return true;
+    }
+
+    if (offset != bb3_scpi_request_received || offset + data_length > bb3_scpi_request_length) {
+        bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+        return true;
+    }
+
+    memcpy(bb3_scpi_request + offset, data, data_length);
+    bb3_scpi_request_received += data_length;
+
+    if (chunk_flags & BB3_SCPI_CHUNK_LAST) {
+        bb3_scpi_state = bb3_scpi_request_received == bb3_scpi_request_length
+            ? BB3_SCPI_STATE_READY
+            : BB3_SCPI_STATE_IDLE;
+    }
+
+    return true;
+}
+
+static int bb3_scpi_execute(bb3_scpi_req_t *req) {
+    bb3_scpi_command_t command;
+    bb3_scpi_reader_t *reader = &command.params;
+    reader->p = bb3_scpi_request;
+    reader->end = bb3_scpi_request + bb3_scpi_request_length;
+
+    if (!bb3_scpi_read(reader, &command.id, sizeof(uint16_t)) ||
+        !bb3_scpi_read_u8(reader, &command.channel) ||
+        !bb3_scpi_read_u8(reader, &command.num_suffixes)) {
+        return BB3_SCPI_DECODE_ERROR;
+    }
+
+    if (command.num_suffixes > BB3_SCPI_MAX_SUFFIXES) {
+        return BB3_SCPI_DECODE_ERROR;
+    }
+    for (uint8_t i = 0; i < command.num_suffixes; i++) {
+        if (!bb3_scpi_read(reader, &command.suffixes[i], sizeof(int32_t))) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+    }
+
+    if (!bb3_scpi_read_u8(reader, &command.num_params)) {
+        return BB3_SCPI_DECODE_ERROR;
+    }
+
+    return module_scpi_dispatch(req, &command);
+}
+
+void bb3_scpi_poll(void) {
+    if (bb3_scpi_state != BB3_SCPI_STATE_READY) {
+        return;
+    }
+
+    bb3_scpi_req_t *req = &bb3_scpi_req;
+    memset(req, 0, sizeof(*req));
+
+    int result = bb3_scpi_execute(req);
+
+    if (req->overflow) {
+        req->num_items = 0;
+        req->items_length = 0;
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_TOO_MUCH_DATA);
+    } else if (result == BB3_SCPI_UNKNOWN_COMMAND) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
+    } else if (result == BB3_SCPI_DECODE_ERROR) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_TYPE_ERROR);
+    } else if (result != BB3_SCPI_OK && req->num_errors == 0) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
+    }
+
+    // num_errors, errors and num_items are put just before the items
+    uint32_t head_length = 1 + 2 * req->num_errors + 2;
+    uint8_t *p = bb3_scpi_response + BB3_SCPI_RESPONSE_HEAD_MAX - head_length;
+    bb3_scpi_response_start = (uint32_t)(p - bb3_scpi_response);
+    *p++ = req->num_errors;
+    memcpy(p, req->errors, 2 * req->num_errors);
+    p += 2 * req->num_errors;
+    memcpy(p, &req->num_items, sizeof(uint16_t));
+
+    bb3_scpi_response_length = head_length + req->items_length;
+    bb3_scpi_response_sent = 0;
+    bb3_scpi_state = BB3_SCPI_STATE_RESPONDING;
+}
+
+// Puts the next BB3_FIELD_TAG_SCPI_RESPONSE field (field header included) in
+// dst if there is a response to send, returns the number of bytes written.
+static uint32_t bb3_scpi_put_response(uint8_t *dst, uint32_t max_length) {
+    if (bb3_scpi_state != BB3_SCPI_STATE_RESPONDING) {
+        return 0;
+    }
+
+    uint32_t header_length = BB3_FIELD_HEADER_SIZE + BB3_SCPI_CHUNK_HEADER_SIZE;
+    if (max_length <= header_length) {
+        return 0;
+    }
+
+    uint32_t offset = bb3_scpi_response_sent;
+    uint32_t chunk_length = bb3_scpi_response_length - offset;
+    if (chunk_length > max_length - header_length) {
+        chunk_length = max_length - header_length;
+    }
+
+    uint8_t chunk_flags = 0;
+    if (offset == 0) {
+        chunk_flags |= BB3_SCPI_CHUNK_FIRST;
+    }
+    if (offset + chunk_length == bb3_scpi_response_length) {
+        chunk_flags |= BB3_SCPI_CHUNK_LAST;
+    }
+
+    uint16_t tag = BB3_FIELD_TAG_SCPI_RESPONSE;
+    uint32_t field_length = BB3_SCPI_CHUNK_HEADER_SIZE + chunk_length;
+
+    uint8_t *p = dst;
+    memcpy(p, &tag, sizeof(tag));
+    p += sizeof(tag);
+    memcpy(p, &field_length, sizeof(field_length));
+    p += sizeof(field_length);
+
+    memcpy(p, &bb3_scpi_request_id, sizeof(uint16_t));
+    p[2] = chunk_flags;
+    p[3] = 0;
+    memcpy(p + 4, &bb3_scpi_response_length, sizeof(uint32_t));
+    memcpy(p + 8, &offset, sizeof(uint32_t));
+    p += BB3_SCPI_CHUNK_HEADER_SIZE;
+
+    memcpy(p, bb3_scpi_response + bb3_scpi_response_start + offset, chunk_length);
+
+    bb3_scpi_response_sent += chunk_length;
+    if (chunk_flags & BB3_SCPI_CHUNK_LAST) {
+        bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+    }
+
+    return header_length + chunk_length;
+}
+
+#endif // BB3_LINK_WITHOUT_SCPI
+
+////////////////////////////////////////////////////////////////////////////////
 // Frames
 
 void bb3_link_init(const bb3_link_callbacks_t *callbacks, const uint8_t *assets, uint32_t assets_size) {
     bb3_callbacks = callbacks;
     bb3_assets = assets;
     bb3_assets_size = assets_size;
+#ifndef BB3_LINK_WITHOUT_SCPI
+    bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+#endif
 }
 
 void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t frame_size) {
@@ -1278,8 +1662,8 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
         if (tag >= BB3_MODULE_FIELD_TAG_START && tag < BB3_MODULE_FIELD_TAG_START + MODULE_NUM_FIELDS) {
             bb3_on_module_field(tag, value, length);
 #ifndef BB3_LINK_WITHOUT_SCPI
-        } else if (module_scpi_on_field(tag, value, length)) {
-            // SCPI request chunk, executed in module_scpi_poll()
+        } else if (bb3_scpi_on_field(tag, value, length)) {
+            // SCPI request chunk, executed in bb3_scpi_poll()
 #endif
         } else if (tag == BB3_FIELD_TAG_ASSETS) {
             // BB3+ (re)started: the assets go over this link from the next frame
@@ -1415,7 +1799,7 @@ uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size) 
 #ifndef BB3_LINK_WITHOUT_SCPI
     // SCPI response before the state fields, which are sent in every frame
     // anyway
-    writer.pos += module_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
+    writer.pos += bb3_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
 #endif
 
     if (bb3_callbacks->put_fields) {

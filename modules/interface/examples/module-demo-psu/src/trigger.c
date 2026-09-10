@@ -86,7 +86,7 @@ bool trigger_is_locked(void) {
 
 int trigger_set_funcgen(const bb3_waveform_params_t *params) {
     if (!bb3_waveform_is_in_range(params, 0, U_MAX)) {
-        return MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE;
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     trg.funcgen = *params;
     // A running waveform goes on with the new parameters. On a real board the
@@ -186,7 +186,7 @@ int list_define(uint32_t steps, float first_u, float first_i, float last_u, floa
         return ERROR_TRIGGER_ACTIVE;
     }
     if (cyclic_length > LIST_BUFFER_STEPS) {
-        return MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
     list_reset();
@@ -203,10 +203,10 @@ int list_define(uint32_t steps, float first_u, float first_i, float last_u, floa
 // BB3+ can send a step again, so only the step that is needed next is taken
 int list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
     if (!tr.list_defined) {
-        return MODULE_SCPI_ERROR_EXECUTION_ERROR;
+        return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
     if (length % LIST_POINT_SIZE != 0) {
-        return MODULE_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
     uint32_t count = length / LIST_POINT_SIZE;
@@ -226,7 +226,7 @@ int list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
         list_point_t point;
         memcpy(&point, data, LIST_POINT_SIZE);
         if (!(point.dwell >= LIST_DWELL_MIN && point.dwell <= LIST_DWELL_MAX)) {
-            return MODULE_SCPI_ERROR_DATA_OUT_OF_RANGE;
+            return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
         }
         *list_point(step) = point;
 

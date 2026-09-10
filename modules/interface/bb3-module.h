@@ -44,6 +44,7 @@
 
 // the tag of a module field is this + its index
 #define BB3_MODULE_FIELD_TAG_START 50000
+#define BB3_MODULE_FIELD_TAG(index) ((uint16_t)(BB3_MODULE_FIELD_TAG_START + (index)))
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protocol: module fields
@@ -353,6 +354,113 @@ void bb3_field_resend(uint16_t index);
 // The value of the field as a double / int64.
 double bb3_field_to_double(const bb3_field_def_t *def, const bb3_field_value_t *value);
 int64_t bb3_field_to_int64(const bb3_field_def_t *def, const bb3_field_value_t *value);
+
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: SCPI commands, for the module with module_scpi.h (generated
+// by EEZ Studio, without it define BB3_LINK_WITHOUT_SCPI). BB3+ parses the SCPI
+// text, module_scpi.c checks the parameters and calls the handler of the
+// command (scpi_cmd_...), implemented by the module.
+
+// handler result
+#define BB3_SCPI_OK 0
+#define BB3_SCPI_ERR -1
+
+// standard SCPI error codes for bb3_scpi_error_push
+#define BB3_SCPI_ERROR_DATA_TYPE_ERROR -104
+#define BB3_SCPI_ERROR_PARAMETER_NOT_ALLOWED -108
+#define BB3_SCPI_ERROR_MISSING_PARAMETER -109
+#define BB3_SCPI_ERROR_UNDEFINED_HEADER -113
+#define BB3_SCPI_ERROR_INVALID_SUFFIX -131
+#define BB3_SCPI_ERROR_EXECUTION_ERROR -200
+#define BB3_SCPI_ERROR_SETTINGS_CONFLICT -221
+#define BB3_SCPI_ERROR_DATA_OUT_OF_RANGE -222
+#define BB3_SCPI_ERROR_TOO_MUCH_DATA -223
+#define BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE -224
+#define BB3_SCPI_ERROR_HARDWARE_ERROR -240
+#define BB3_SCPI_ERROR_HARDWARE_MISSING -241
+
+typedef struct {
+    uint8_t special; // BB3_SCPI_NUMBER_..., BB3_SCPI_NUMBER_VALUE if value is set
+    double value;    // in base unit (V, A, s, ...)
+} bb3_scpi_number_t;
+
+// not NUL terminated
+typedef struct {
+    const char *data;
+    uint16_t length;
+} bb3_scpi_string_t;
+
+typedef struct {
+    const uint8_t *data;
+    uint32_t length;
+} bb3_scpi_block_t;
+
+typedef struct {
+    const uint8_t *channels; // module channel indexes
+    uint8_t count;
+} bb3_scpi_channel_list_t;
+
+// list parameter, use bb3_scpi_list_get to get the values
+typedef struct {
+    const uint8_t *data;
+    uint32_t length;
+    uint16_t count;
+} bb3_scpi_list_t;
+
+typedef struct {
+    uint8_t type; // BB3_SCPI_WIRE_TYPE_...
+    union {
+        int32_t int32;
+        bb3_scpi_number_t number;
+        bool boolean;
+        int32_t choice;
+        bb3_scpi_string_t string; // STRING and RAW
+        bb3_scpi_block_t block;
+        bb3_scpi_channel_list_t channel_list;
+        bb3_scpi_list_t list;
+    } value;
+} bb3_scpi_value_t;
+
+typedef struct bb3_scpi_req bb3_scpi_req_t;
+
+// Executes the received command (calls its handler), from the main loop. The
+// response goes in the next frame.
+void bb3_scpi_poll(void);
+
+// For use in the handlers
+bool bb3_scpi_list_get(const bb3_scpi_list_t *list, uint16_t index, bb3_scpi_value_t *value);
+void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error);
+bool bb3_scpi_result_int32(bb3_scpi_req_t *req, int32_t value);
+bool bb3_scpi_result_number(bb3_scpi_req_t *req, double value);
+bool bb3_scpi_result_bool(bb3_scpi_req_t *req, bool value);
+bool bb3_scpi_result_choice(bb3_scpi_req_t *req, int32_t value);
+bool bb3_scpi_result_text(bb3_scpi_req_t *req, const char *text, uint16_t length);
+bool bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length);
+bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length);
+
+// For module_scpi.c: module_scpi_dispatch reads the parameters of the received
+// command and returns the result of its handler, or one of these.
+#define BB3_SCPI_DECODE_ERROR -2
+#define BB3_SCPI_UNKNOWN_COMMAND -3
+
+#define BB3_SCPI_MAX_SUFFIXES 8
+
+typedef struct {
+    const uint8_t *p;
+    const uint8_t *end;
+} bb3_scpi_reader_t;
+
+typedef struct {
+    uint16_t id;     // MODULE_SCPI_CMD_...
+    uint8_t channel; // module channel index, BB3_SCPI_NO_CHANNEL if none
+    uint8_t num_suffixes;
+    int32_t suffixes[BB3_SCPI_MAX_SUFFIXES];
+    uint8_t num_params;
+    bb3_scpi_reader_t params; // at the first parameter
+} bb3_scpi_command_t;
+
+// false if the parameter is not valid, a list only if allow_list
+bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: field sample streams, for the module with BB3_FS_MAX_STREAMS

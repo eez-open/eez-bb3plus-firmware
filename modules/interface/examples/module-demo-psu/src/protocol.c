@@ -120,7 +120,6 @@ static const bb3_link_callbacks_t callbacks = {
 // What main() does on a real board
 
 void module_init(void) {
-    module_scpi_init();
     bb3_link_init(&callbacks, assets, sizeof(assets));
     streams_init();
     ch_init();
@@ -130,7 +129,7 @@ void module_tick(void) {
     streams_tick();
     ch_tick();
     trigger_tick();
-    module_scpi_poll();
+    bb3_scpi_poll();
 }
 
 // The runtime, compiled with this file
