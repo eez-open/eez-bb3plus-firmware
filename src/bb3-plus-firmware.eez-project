@@ -53059,7 +53059,8 @@
                 "objID": "587a575d-1e6c-4080-85e5-558b58c72280",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "text_regular"
               },
               "timeline": [],
               "eventHandlers": []
@@ -53185,7 +53186,8 @@
                 "objID": "0832b77d-e2fb-495d-b8b2-9c16183a051a",
                 "useStyle": "default",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "backgroundColor": "text_regular"
               },
               "timeline": [],
               "eventHandlers": []
