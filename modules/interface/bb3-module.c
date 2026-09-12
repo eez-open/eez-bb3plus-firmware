@@ -431,7 +431,7 @@ typedef struct {
     bb3_stream_def_t def;
 
     // from the last FIELD_STREAM: the period BB3+ asked for, 0 - stopped (the
-    // module chooses its reading rate by it, bb3_streams_get_min_raw_period)
+    // module chooses its reading rate by it, on_streams_changed)
     uint8_t generation;
     uint8_t state;
     bool sync_seen;
@@ -451,9 +451,9 @@ typedef struct {
 static bb3_stream_t bb3_streams[BB3_MAX_STREAMS];
 static uint8_t bb3_num_streams;
 
-static const bb3_streams_raw_t *bb3_streams_raw;
+static const bb3_streams_callbacks_t *bb3_streams_callbacks;
 static double bb3_streams_readings_per_second;
-static uint8_t bb3_streams_one_reading_format;
+static uint8_t bb3_streams_raw_format;
 
 // The link the last SYNC field was received over (NULL after its pulse)
 // and its sequence number.
@@ -465,7 +465,7 @@ static volatile bool bb3_streams_pulse_pending;
 static volatile uint32_t bb3_streams_pulse_seq;
 static volatile float bb3_streams_pulse_fraction;
 
-void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_raw_t *raw, double readings_per_second) {
+void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_callbacks_t *callbacks, double readings_per_second, uint8_t raw_format) {
     memset(bb3_streams, 0, sizeof(bb3_streams));
     if (num_streams > BB3_MAX_STREAMS) {
         num_streams = BB3_MAX_STREAMS;
@@ -475,9 +475,9 @@ void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const b
     }
     bb3_num_streams = num_streams;
 
-    bb3_streams_raw = raw;
+    bb3_streams_callbacks = callbacks;
     bb3_streams_readings_per_second = readings_per_second;
-    bb3_streams_one_reading_format = raw ? raw->one_reading_format : BB3_SAMPLE_FORMAT_INT24;
+    bb3_streams_raw_format = raw_format;
 
     bb3_streams_sync_link = NULL;
     bb3_streams_pulse_pending = false;
@@ -487,11 +487,12 @@ void bb3_streams_set_readings_per_second(double readings_per_second) {
     bb3_streams_readings_per_second = readings_per_second;
 }
 
-void bb3_streams_set_one_reading_format(uint8_t format) {
-    bb3_streams_one_reading_format = format;
+void bb3_streams_set_raw_format(uint8_t raw_format) {
+    bb3_streams_raw_format = raw_format;
 }
 
-float bb3_streams_get_min_raw_period(void) {
+// for on_streams_changed
+static float get_min_raw_period(void) {
     float min_period = 0;
     for (uint8_t i = 0; i < bb3_num_streams; i++) {
         const bb3_stream_t *stream = &bb3_streams[i];
@@ -590,7 +591,7 @@ static void bb3_streams_on_stream_field(const uint8_t *value, uint32_t length) {
         stream->generation = value[2];
         stream->state = BB3_STREAMS_STOPPED;
 
-        if (!(period > 0) || !(bb3_streams_readings_per_second > 0) || !bb3_streams_raw) {
+        if (!(period > 0) || !(bb3_streams_readings_per_second > 0)) {
             stream->requested_period = 0;
             return;
         }
@@ -601,7 +602,7 @@ static void bb3_streams_on_stream_field(const uint8_t *value, uint32_t length) {
             stream->state = BB3_STREAMS_ARMED;
             stream->sync_seen = false;
         } else {
-            bb3_streams_start(stream, bb3_streams_raw->write_seq());
+            bb3_streams_start(stream, bb3_streams_callbacks->get_write_seq());
         }
         return;
     }
@@ -682,8 +683,8 @@ static bool bb3_streams_skip_lost(bb3_streams_link_t *link, uint8_t i) {
         return true;
     }
 
-    uint32_t write_seq = bb3_streams_raw->write_seq();
-    uint32_t oldest_seq = bb3_streams_raw->oldest_seq();
+    uint32_t write_seq = bb3_streams_callbacks->get_write_seq();
+    uint32_t oldest_seq = bb3_streams_callbacks->get_oldest_seq();
     if ((int32_t)(link->read_seq[i] + stream->offset - oldest_seq) >= 0) {
         return false;
     }
@@ -707,7 +708,7 @@ static uint32_t bb3_streams_get_available(bb3_streams_link_t *link, uint8_t i) {
 
     bb3_streams_skip_lost(link, i);
 
-    uint32_t available = bb3_streams_raw->write_seq() - stream->offset - link->read_seq[i];
+    uint32_t available = bb3_streams_callbacks->get_write_seq() - stream->offset - link->read_seq[i];
     return (int32_t)available > 0 ? available : 0;
 }
 
@@ -739,7 +740,7 @@ static uint32_t bb3_streams_put_chunk(bb3_streams_link_t *link, uint8_t i, uint3
     } else {
         uint32_t end_seq;
         bool has_end;
-        if (!bb3_streams_raw->get_transform(channel, reading, &offset, &scale, &end_seq, &has_end)) {
+        if (!bb3_streams_callbacks->get_transform(channel, reading, &offset, &scale, &end_seq, &has_end)) {
             link->read_seq[i] = seq + 1;
             return pos;
         }
@@ -747,7 +748,7 @@ static uint32_t bb3_streams_put_chunk(bb3_streams_link_t *link, uint8_t i, uint3
             // the readings with this transform
             available = end_seq - reading;
         }
-        format = bb3_streams_one_reading_format;
+        format = bb3_streams_raw_format;
         sample_size = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
         header_size += BB3_STREAMS_RAW_TRANSFORM_SIZE;
     }
@@ -767,7 +768,7 @@ static uint32_t bb3_streams_put_chunk(bb3_streams_link_t *link, uint8_t i, uint3
     uint32_t n;
     for (n = 0; n < count; n++) {
         int32_t raw;
-        if (!bb3_streams_raw->get_raw(channel, reading + n, &raw)) {
+        if (!bb3_streams_callbacks->get_raw(channel, reading + n, &raw)) {
             break;
         }
         if (format == BB3_SAMPLE_FORMAT_UINT8) {
@@ -1406,7 +1407,9 @@ void bb3_link_init(const bb3_link_callbacks_t *callbacks, const uint8_t *assets,
 
 void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t frame_size) {
     const bb3_link_callbacks_t *cb = bb3_callbacks;
+#if BB3_MAX_STREAMS > 0
     bool streams_changed = false;
+#endif
 
     uint32_t pos = 0;
     while (pos + BB3_FIELD_HEADER_SIZE <= frame_size) {
@@ -1472,9 +1475,11 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
         pos += length;
     }
 
-    if (streams_changed && cb->on_streams_changed) {
-        cb->on_streams_changed();
+#if BB3_MAX_STREAMS > 0
+    if (streams_changed && bb3_streams_callbacks->on_streams_changed) {
+        bb3_streams_callbacks->on_streams_changed(get_min_raw_period());
     }
+#endif
 }
 
 void bb3_request_sync(void) {

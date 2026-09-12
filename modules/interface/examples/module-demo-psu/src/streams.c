@@ -22,8 +22,9 @@ static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// The readings. The runtime sends the raw values with the transform, and BB3+
-// converts them to volts and amperes.
+// The readings, the callbacks of the runtime (bb3_streams_callbacks_t). The
+// runtime sends the raw values with the transform, and BB3+ converts them to
+// volts and amperes.
 
 static float full_scale(uint8_t channel) {
     return channel == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
@@ -36,18 +37,6 @@ static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *s
     *scale = full_scale(channel) / RAW_MAX;
     *has_end = false; // the conversion never changes, there is no range switching
     return true;
-}
-
-static const bb3_streams_raw_t raw_readings = {
-    .write_seq = hw_readings_taken,
-    .oldest_seq = hw_oldest_reading,
-    .get_raw = hw_get_reading,
-    .get_transform = get_transform,
-    .one_reading_format = BB3_SAMPLE_FORMAT_INT24,
-};
-
-void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, READINGS_PER_SECOND);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -88,4 +77,17 @@ void streams_tick(void) {
     module_fields.din = hw_read_din();
 
     measure_start = taken;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static const bb3_streams_callbacks_t callbacks = {
+    .get_write_seq = hw_readings_taken,
+    .get_oldest_seq = hw_oldest_reading,
+    .get_raw = hw_get_reading,
+    .get_transform = get_transform,
+};
+
+void streams_init(void) {
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }

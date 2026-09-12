@@ -472,7 +472,6 @@ required.
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#fields-with-a-special-meaning) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_sync_field` | A sync pulse will follow | Prepare what has to start at the pulse |
-| `on_streams_changed` | BB3+ changed the sample streams | Change your ADC rate, see [Sample streams](#sample-streams) |
 
 If your hardware applies an output change only at a sync pulse, the module has to
 ask for a pulse when it changes its outputs on its own, for example after a
@@ -803,16 +802,16 @@ Choose a kind of stream for each field:
 
 ### Give the runtime your readings
 
-Keep the recent readings in a buffer, and describe the buffer to the runtime with a
-`bb3_streams_raw_t`. A reading has a value for each channel: the ADC channels, and
-for the digital input pins their state at that reading.
+Keep the recent readings in a buffer, and give the runtime the functions that read
+it in a `bb3_streams_callbacks_t`. A reading has a value for each channel: the ADC
+channels, and for the digital input pins their state at that reading.
 
-| Member | Returns |
+| Member | What it does |
 |---|---|
-| `write_seq`, `oldest_seq` | The number of the readings taken so far, and the oldest reading still in the buffer |
+| `get_write_seq`, `get_oldest_seq` | The number of the readings taken so far, and the oldest reading still in the buffer |
 | `get_raw` | One reading of a channel: the ADC value, or the pin states (the low 8 bits) for a `BB3_STREAMS_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
 | `get_transform` | `offset` and `scale`, so that value = offset + scale × raw, for the range and the calibration the reading was taken with, and up to which reading they apply. Returns `false` if the reading can't be converted, e.g. before a range is set. The reading is then not valid. |
-| `one_reading_format` | The sample format for one reading: `BB3_SAMPLE_FORMAT_INT24`, or `BB3_SAMPLE_FORMAT_INT16` for the top 16 bits of the reading. `get_raw` always returns the 24-bit scale. |
+| `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAMS_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
 
 The runtime sends the readings from the buffer each time it builds a frame, and
 keeps nothing else. So the buffer has to hold a few milliseconds more than the
@@ -854,21 +853,28 @@ static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *s
     return true;
 }
 
-static const bb3_streams_raw_t raw_readings = {
-    .write_seq = adc_readings_taken,
-    .oldest_seq = adc_oldest_reading,
+static const bb3_streams_callbacks_t callbacks = {
+    .get_write_seq = adc_readings_taken,
+    .get_oldest_seq = adc_oldest_reading,
     .get_raw = adc_get_reading,
     .get_transform = get_transform,
-    .one_reading_format = BB3_SAMPLE_FORMAT_INT24,
 };
 
+// called right after bb3_link_init, in protocol_init
 void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, READINGS_PER_SECOND);
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }
 ```
 
+Call `bb3_streams_init` together with `bb3_link_init`, before the main loop handles
+the first frame, and always with your `bb3_streams_callbacks_t`. The runtime doesn't
+check for a missing one. The last parameter is the format of the raw samples:
+`BB3_SAMPLE_FORMAT_INT24`, or `BB3_SAMPLE_FORMAT_INT16` for the top 16 bits of the
+reading if your readings have only 16 bits. `get_raw` always returns the 24-bit
+scale.
+
 The third member of `bb3_stream_def_t` is the channel passed to the functions of
-`bb3_streams_raw_t`. `get_transform` is not called for the channel of a bits
+`bb3_streams_callbacks_t`. `get_transform` is not called for the channel of a bits
 stream. If your hardware reads the pins less often than the ADC, return the state
 read last before the reading, as the MIO168+ does with its once per millisecond
 reads.
@@ -883,7 +889,7 @@ If you can measure your real reading rate, pass it to
 their true period.
 
 `streams.c` in `module-demo-psu` is a small example, with a linear conversion and no
-range switching. The reference modules show range switching in `field_stream.c`:
+range switching. The reference modules show range switching in `streams.c`:
 the current range of DCP405+ and the input ranges of MIO168+.
 
 ### Handle the sync pulse
@@ -908,18 +914,17 @@ A lower ADC rate usually has more effective bits and fewer samples to send, and 
 higher one allows shorter periods. You can choose the rate for the periods BB3+
 asks for:
 
-1. In your `on_streams_changed` callback, call
-   `bb3_streams_get_min_raw_period()`. It returns the shortest period BB3+ asked
-   for of the `BB3_STREAMS_RAW` streams.
+1. Set the `on_streams_changed` callback. Its argument `min_raw_period` is the
+   shortest period BB3+ asked for of the `BB3_STREAMS_RAW` streams, 0 if none.
 2. Choose the rate and switch the ADC. Then call `bb3_streams_change_rate()` with
    the new rate and the first reading at the new rate. If the readings at the new
-   rate have only 16 bits, also call `bb3_streams_set_one_reading_format()` with
+   rate have only 16 bits, also call `bb3_streams_set_raw_format()` with
    `BB3_SAMPLE_FORMAT_INT16`.
 
 The streams continue from the first reading at the new rate, with its period. The
 samples of the readings before it that are not sent yet are lost.
 
-The reference modules choose the rate in `get_needed_rate` in `field_stream.c`.
+The reference modules choose the rate in `get_needed_rate` in `streams.c`.
 DCP405+ takes the slowest rate whose period error is at most 1 % above the smallest
 error of all its rates. MIO168+ stays at its default rate unless a period is shorter
 than one reading.
@@ -1028,7 +1033,7 @@ To build without the Studio window, for example on a build server, run
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [Power channels](module_protocol.md#power-channels). |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
-| No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_raw_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
+| No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
 | Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **measurement channel**? |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio, build the firmware, then restart BB3+. |
