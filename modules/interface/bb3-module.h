@@ -116,7 +116,6 @@ typedef struct {
 
 #define BB3_FIELD_SAMPLES_HEADER_SIZE 16
 
-#define BB3_SAMPLE_FORMAT_FLOAT 0 // f32
 #define BB3_SAMPLE_FORMAT_INT16 1 // i16 raw value, with the transform
 #define BB3_SAMPLE_FORMAT_INT24 2 // i24 raw value, with the transform
 #define BB3_SAMPLE_FORMAT_UINT8 3 // u8 bit pattern of a bit field
@@ -451,38 +450,40 @@ bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, boo
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: field sample streams, for the module with BB3_MAX_STREAMS
 
-// kinds of the streams, the module measures in windows of window_readings
-// readings
-#define BB3_STREAMS_WINDOWS 0 // float, average of the windows (bb3_streams_push_window)
-#define BB3_STREAMS_RAW 1     // BB3_STREAMS_WINDOWS, shorter periods from the raw readings
-#define BB3_STREAMS_BITS 2    // bit field, at the end of the period (bb3_streams_push_bits)
+// Kinds of the streams. Each reading (bb3_streams_raw_t) is one sample, BB3+
+// averages them over the periods it needs.
+#define BB3_STREAMS_RAW 0  // the ADC value of the reading, with its transform
+#define BB3_STREAMS_BITS 1 // bit field, the pin states of the reading
 
 typedef struct {
     uint16_t field_index; // module field index
     uint8_t kind;         // BB3_STREAMS_...
-    uint8_t channel;      // BB3_STREAMS_RAW: the channel of the raw readings
+    uint8_t channel;      // the channel of the readings
 } bb3_stream_def_t;
 
-// Raw readings of the module, for the BB3_STREAMS_RAW streams
+// The readings of the module. The runtime sends them when it builds a frame,
+// so the module keeps the readings of more than the time between two frames.
 typedef struct {
     // the number of the readings taken so far, the oldest reading still kept
     uint32_t (*write_seq)(void);
     uint32_t (*oldest_seq)(void);
-    // false if the reading is invalid (e.g. lost or while the range settles)
+    // the reading of the channel: the ADC value, or the pin states of a
+    // channel of a BB3_STREAMS_BITS stream (the low 8 bits), false if the
+    // reading is invalid (e.g. lost or while the range settles)
     bool (*get_raw)(uint8_t channel, uint32_t seq, int32_t *raw);
-    // value = offset + scale * raw for the reading seq, the same up to
-    // *end_seq (if *has_end), false if not linear (raw_to_value is used)
+    // value = offset + scale * raw for the reading seq (by the range and the
+    // calibration it was taken with), the same up to *end_seq (if *has_end),
+    // false if the reading can't be converted (e.g. no range set yet), then
+    // it is not valid
     bool (*get_transform)(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
-    float (*raw_to_value)(uint8_t channel, uint32_t seq, int32_t raw);
     // format of the samples of one reading: BB3_SAMPLE_FORMAT_INT16 (the top
     // 16 bits of the signed 24-bit reading) or BB3_SAMPLE_FORMAT_INT24, the
     // averages of more readings are BB3_SAMPLE_FORMAT_INT24
     uint8_t one_reading_format;
 } bb3_streams_raw_t;
 
-// All the streams stopped until BB3+ asks for them, raw can be NULL if there
-// are no BB3_STREAMS_RAW streams.
-void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_raw_t *raw, double readings_per_second, uint32_t window_readings);
+// All the streams stopped until BB3+ asks for them.
+void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_raw_t *raw, double readings_per_second);
 
 // The measured rate of the readings, the streams started from now on report
 // their period by it.
@@ -490,15 +491,13 @@ void bb3_streams_set_readings_per_second(double readings_per_second);
 
 // The shortest period (seconds) BB3+ asked for of the BB3_STREAMS_RAW streams
 // that are armed or running, 0 if none: the module can choose its reading rate
-// by it.
+// by it (BB3+ gets every reading anyway).
 float bb3_streams_get_min_raw_period(void);
 
-// The readings from the reading seq on are at readings_per_second, with
-// window_readings readings in a window (the windows before seq are pushed
-// before this). The streams keep their periods in seconds and continue: the
-// window and bits samples without a step, the raw samples from seq (the one in
-// progress is dropped, the ones not sent yet are lost).
-void bb3_streams_change_rate(double readings_per_second, uint32_t window_readings, uint32_t seq);
+// The readings from the reading seq on are at readings_per_second. The streams
+// continue from seq with the new period, the samples before it not sent yet
+// are lost.
+void bb3_streams_change_rate(double readings_per_second, uint32_t seq);
 
 // Format of the raw samples of one reading, instead of
 // bb3_streams_raw_t.one_reading_format (e.g. BB3_SAMPLE_FORMAT_INT16 while the
@@ -509,11 +508,6 @@ void bb3_streams_set_one_reading_format(uint8_t format);
 // of the readings taken before the pulse, fraction (0 .. 1) the part of the
 // reading in progress before the pulse, 0 if not known.
 void bb3_streams_on_sync_pulse(uint32_t seq, float fraction);
-
-// The value of the stream (index in defs) in the window of the num_readings
-// readings before the reading end_seq. All the windows are pushed, in order.
-void bb3_streams_push_window(uint8_t stream, float value, uint32_t num_readings, uint32_t end_seq);
-void bb3_streams_push_bits(uint8_t stream, uint8_t bits, uint32_t num_readings, uint32_t end_seq);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: status of the channels, for the module with

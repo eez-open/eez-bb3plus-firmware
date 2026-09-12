@@ -624,8 +624,10 @@ the stream in the runtime, but BB3+ doesn't use this at present.
 
 The module then restarts the stream:
 
-- It rounds the period to a whole number of readings, and to at least one window (one
-  reading for raw streams).
+- It sends every reading of the field as a sample, whatever the period. The period
+  in `FIELD_SAMPLES` is the time of one reading. The module only chooses its
+  reading rate by the period, and BB3+ averages the samples over the periods it
+  needs.
 - It starts the sequence numbers from 0.
 - It drops the samples not sent yet.
 
@@ -655,23 +657,22 @@ BB3+ ignores the samples of other generations.
 
 | Format | Sample | Value |
 |---|---|---|
-| `BB3_SAMPLE_FORMAT_FLOAT` | f32 | The sample. NaN if it has no valid reading. |
 | `BB3_SAMPLE_FORMAT_INT16` | i16, raw | offset + scale × sample |
 | `BB3_SAMPLE_FORMAT_INT24` | i24, raw | offset + scale × sample |
 | `BB3_SAMPLE_FORMAT_UINT8` | u8 | The bit pattern of a bit field |
 
 What a sample means:
 
-- A sample is the average of the field value over its period. For a bit field, it is
-  the state at the end of the period.
-- A jump in the sequence number means the samples in between were lost, because the
-  module buffer overflowed.
+- A sample is one reading: the raw value of the field, or for a bit field the
+  state of the pins.
+- A jump in the sequence number means the samples in between were lost: the module
+  buffer overflowed, or the readings were not valid (e.g. while a range settles).
+  BB3+ treats them as NaN.
 - A chunk never spans a change of the raw transform, e.g. of the current range. The
   module starts a new chunk.
 
 An `integer` sampled field is a bit field, e.g. the digital input pins, where bit 0 is
-the first pin. Its samples are `BB3_SAMPLE_FORMAT_UINT8`, the state at the end of the
-period. BB3+ always asks for it at its max sample rate.
+the first pin. Its samples are `BB3_SAMPLE_FORMAT_UINT8`.
 
 ### FIELD_SYNC
 

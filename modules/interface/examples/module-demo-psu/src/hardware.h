@@ -13,9 +13,11 @@
 // interrupt.
 #define READINGS_PER_SECOND 10000
 
-// The channels of the ADC
+// The channels of a reading: the ADC channels and the digital input pins,
+// read with each reading
 #define READING_U 0
 #define READING_I 1
+#define READING_DIN 2
 
 // The ADC is 24 bit: a reading of RAW_MAX is the full scale of the channel.
 #define RAW_MAX 8388607
@@ -39,8 +41,8 @@ float hw_read_temperature(void);
 // The digital input pins, bit 0 is the first pin
 uint8_t hw_read_din(void);
 
-// The readings of the ADC are numbered 0, 1, 2 and so on. The hardware keeps the
-// recent ones in a buffer.
+// The readings are numbered 0, 1, 2 and so on. The hardware keeps the recent
+// ones in a buffer.
 uint32_t hw_readings_taken(void);
 uint32_t hw_oldest_reading(void);
 bool hw_get_reading(uint8_t channel, uint32_t seq, int32_t *raw);

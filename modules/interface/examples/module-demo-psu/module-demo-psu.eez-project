@@ -259,9 +259,6 @@
         "native": false,
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "watt",
-        "bb3ModuleFieldMaxSampleRate": 1000,
-        "bb3ModuleFieldMeasurement": "power",
-        "bb3ModuleFieldMeasurementChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
       {
@@ -982,6 +979,7 @@
               "traces": [
                 {
                   "objID": "a405eef1-5f50-54ad-8cd9-5a763077e7a6",
+                  "type": "field",
                   "field": "u_mon",
                   "color": "bar_graph_voltage",
                   "min": "0",
@@ -990,6 +988,7 @@
                 },
                 {
                   "objID": "b30bc049-6a36-5701-be56-fd5c38482e91",
+                  "type": "field",
                   "field": "i_mon",
                   "color": "bar_graph_current",
                   "min": "0",

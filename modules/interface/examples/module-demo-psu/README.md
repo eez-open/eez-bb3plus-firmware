@@ -152,7 +152,7 @@ The three `SIMulation` commands show the kinds of addressing:
 | Ramps | `step_output` in `trigger.c` |
 | Lists | `list_output`, `list_define` and `list_data` in `trigger.c` |
 | The function generator | `funcgen_output` in `trigger.c` |
-| All three kinds of sample stream | `streams.c` |
+| Both kinds of sample stream | `streams.c` |
 | The sync pulse | `sync_pulse` in `hardware_sim.c` |
 | The YT rate field | The `yt_rate` field and the BB3 Module Metadata of the project |
 | One page with three layouts | The page `slot_view_` of the project |
@@ -183,7 +183,7 @@ The three `SIMulation` commands show the kinds of addressing:
 - **`SYNC_REQUEST`.** You need it only if your hardware latches the output at the
   sync pulse. See [Callbacks](../../docs/module_firmware.md#callbacks).
 - **Changing the reading rate at run time.** See
-  [Faster streams](../../docs/module_firmware.md#faster-streams).
+  [Change the ADC rate](../../docs/module_firmware.md#change-the-adc-rate).
 - **The function generator on the current, or on digital pins.** It works the same
   way as on the voltage. Report another resource in
   `SYSTem:CHANnel:FUNCtion[:CATalog]?` and add its commands.

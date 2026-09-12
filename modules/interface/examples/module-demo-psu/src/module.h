@@ -4,7 +4,7 @@
 // The main header of the Demo PSU. The order of the includes matters, see
 // "Step 5" in docs/module_firmware.md.
 
-#define BB3_MAX_STREAMS 4         // the sampled fields, see streams.c
+#define BB3_MAX_STREAMS 3         // the sampled fields, see streams.c
 #define BB3_STATUS_NUM_CHANNELS 2 // the module channels, see below
 
 #include "module_fields.h"

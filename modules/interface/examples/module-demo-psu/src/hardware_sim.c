@@ -55,7 +55,7 @@ static struct {
 
     // the ADC
     uint32_t readings;
-    int32_t raw[READINGS_KEPT][2];
+    int32_t raw[READINGS_KEPT][3];
 
     // the frame for the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
@@ -151,6 +151,7 @@ static void take_reading(void) {
     int32_t *raw = sim.raw[sim.readings % READINGS_KEPT];
     raw[READING_U] = (int32_t)(sim.u_out / U_FULL_SCALE * RAW_MAX);
     raw[READING_I] = (int32_t)(sim.i_out / I_FULL_SCALE * RAW_MAX);
+    raw[READING_DIN] = hw_read_din();
     sim.readings++;
 }
 

@@ -32,7 +32,7 @@ enum ModuleFieldIndex {
     MODULE_FIELD_STATE = 11, // output, integer
     MODULE_FIELD_U_MON = 12, // output, float [volt], every 20 ms, sampled up to 10000 S/s
     MODULE_FIELD_I_MON = 13, // output, float [amper], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_P_MON = 14, // output, float [watt], every 20 ms, sampled up to 1000 S/s
+    MODULE_FIELD_P_MON = 14, // output, float [watt], every 20 ms
     MODULE_FIELD_TEMPERATURE = 15, // output, float [celsius], every 500 ms
     MODULE_FIELD_DIN = 16, // output, integer, sampled up to 1000 S/s
 };

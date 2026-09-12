@@ -44,7 +44,7 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* state */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(int32_t), offsetof(module_fields_t, state), 0, { 0 }, { 0 } },
     /* u_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, u_mon), 20, { 0 }, { 0 } },
     /* i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, i_mon), 20, { 0 }, { 0 } },
-    /* p_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, p_mon), 20, { 0 }, { 0 } },
+    /* p_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, p_mon), 20, { 0 }, { 0 } },
     /* temperature */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, temperature), 500, { 0 }, { 0 } },
     /* din */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(int32_t), offsetof(module_fields_t, din), 0, { 0 }, { 0 } },
 };
