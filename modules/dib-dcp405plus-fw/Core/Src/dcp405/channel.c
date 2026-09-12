@@ -306,13 +306,10 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
     }
 
     if (cal) {
-        if (cal->num_points > 2) {
-            // cal_remap_adc is piecewise linear
-            return false;
-        }
-        // cal_remap_adc with two points
+        // cal_remap_adc with two points, the line through the first and the
+        // last one if there are more (cal_remap_adc is piecewise linear then)
         const ch_cal_point_t *p1 = &cal->points[0];
-        const ch_cal_point_t *p2 = &cal->points[1];
+        const ch_cal_point_t *p2 = &cal->points[cal->num_points - 1];
         if (p1->adc != p2->adc) {
             float s = (p2->value - p1->value) / (p2->adc - p1->adc);
             *offset = p1->value + (*offset - p1->adc) * s;
@@ -321,25 +318,6 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
     }
 
     return true;
-}
-
-float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw) {
-    if (resource == CH_RESOURCE_U) {
-        float u = raw * CH_U_MON_FULL_SCALE / CH_MON_RAW_MAX - voltage_gnd_offset();
-        if (is_voltage_calibration_enabled()) {
-            u = cal_remap_adc(u, &ch.cal_conf.values[CH_CAL_VALUE_U]);
-        }
-        return u;
-    }
-
-    uint32_t end_seq;
-    bool has_end;
-    uint8_t range = range_at(seq, &end_seq, &has_end);
-    float i = raw * range_mon_full_scale(range) / CH_MON_RAW_MAX - range_gnd_offset(range);
-    if (is_current_calibration_enabled(range)) {
-        i = cal_remap_adc(i, current_cal_value(range));
-    }
-    return i;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -923,17 +901,14 @@ static void add_mon_value(ch_mon_t *mon, float value, float prec) {
     }
 }
 
-// force: the window ends now, not after MON_INTERVAL_MS
-static void measure(bool force) {
+static void measure(void) {
     uint32_t now = hw_tick_ms();
-    if (!force && now - ch.last_mon_ms < MON_INTERVAL_MS) {
+    if (now - ch.last_mon_ms < MON_INTERVAL_MS) {
         return;
     }
 
     float u_frac, i_frac;
-    uint32_t num_samples;
-    uint32_t end_seq;
-    if (!hw_read_mon(&u_frac, &i_frac, &num_samples, &end_seq)) {
+    if (!hw_read_mon(&u_frac, &i_frac)) {
         return;
     }
     ch.last_mon_ms = now;
@@ -953,9 +928,6 @@ static void measure(bool force) {
         i = cal_remap_adc(i, current_cal_value(range));
     }
     add_mon_value(&ch.i_mon, i, ch_get_current_resolution_of_range());
-
-    // not rounded to the resolution
-    streams_on_measurement(u, i, num_samples, end_seq);
 
     protections_check();
 }
@@ -1009,7 +981,7 @@ void ch_tick(void) {
     float temperature;
     ch.temperature = hw_read_temperature(&temperature) ? temperature : NAN;
 
-    measure(false);
+    measure();
 
     bool rpol = hw_is_rsense_error();
     if (rpol != ch.rpol) {
@@ -1031,12 +1003,6 @@ void ch_tick(void) {
     auto_select_current_range();
 
     tr_tick();
-}
-
-void ch_measure_now(void) {
-    if (ch_is_ok()) {
-        measure(true);
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

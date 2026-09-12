@@ -115,9 +115,9 @@ bool hw_is_ovp_fault(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // ADC, see adc_read_mon() in adc.c
 
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq) {
+bool hw_read_mon(float *u_mon, float *i_mon) {
     float u, i;
-    if (!adc_read_mon(&u, &i, num_samples, end_seq)) {
+    if (!adc_read_mon(&u, &i)) {
         return false;
     }
     *u_mon = u / CH_MON_RAW_MAX;

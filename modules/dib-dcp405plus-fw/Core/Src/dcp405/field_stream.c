@@ -5,14 +5,9 @@
 
 #include <math.h>
 
-#define STREAM_U 0
-#define STREAM_I 1
-#define STREAM_P 2
-
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
     { MODULE_FIELD_CH_U_MON, BB3_STREAMS_RAW, CH_RESOURCE_U },
     { MODULE_FIELD_CH_I_MON, BB3_STREAMS_RAW, CH_RESOURCE_I },
-    { MODULE_FIELD_CH_P_MON, BB3_STREAMS_WINDOWS, 0 },
 };
 
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
@@ -24,27 +19,22 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
     return true;
 }
 
-static float raw_to_value(uint8_t channel, uint32_t seq, int32_t raw) {
-    return ch_mon_raw_to_value(channel, seq, (float)raw);
-}
-
 static const bb3_streams_raw_t raw_readings = {
     hw_mon_write_seq,
     hw_mon_oldest_seq,
     get_raw,
     ch_get_mon_transform,
-    raw_to_value,
     BB3_SAMPLE_FORMAT_INT24 // see set_one_reading_format
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// ADC rate for the raw streams
+// ADC rate for the streams
 
 // The ADC rates, CH_MON_F_MOD / OSR, from CH_MON_SAMPLE_RATE_DEFAULT up. The
 // lower the rate, the better the resolution (ADS131A04 datasheet SBAS590E,
 // table 1, gain 1: 21.4 effective bits at 1 kSPS, 19.4 at 16 kSPS, 18.8 at
-// 32 kSPS, 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of a sample averaged from
-// more readings (e.g. 16 kSPS is better than 2 readings at 32 kSPS).
+// 32 kSPS, 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of the average of more
+// readings BB3+ makes (e.g. 16 kSPS is better than 2 readings at 32 kSPS).
 static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
 _Static_assert(CH_MON_SAMPLE_RATE_DEFAULT == CH_MON_F_MOD / 4096, "osr_values start at CH_MON_SAMPLE_RATE_DEFAULT");
 
@@ -69,10 +59,6 @@ static double get_readings_per_second(uint32_t rate) {
     return rate;
 }
 
-static uint32_t get_window_readings(double readings_per_second) {
-    return (uint32_t)(readings_per_second * STREAMS_MIN_PERIOD_MS / 1000);
-}
-
 // relative error of the period in the whole readings at the rate
 static double get_period_error(double period, double readings_per_second) {
     double readings = floor(period * readings_per_second + 0.5);
@@ -82,8 +68,8 @@ static double get_period_error(double period, double readings_per_second) {
     return fabs(readings / readings_per_second - period) / period;
 }
 
-// CH_MON_SAMPLE_RATE_DEFAULT unless a raw stream asks for a period it
-// can't make well. Then of the rates with at least one reading in the period
+// CH_MON_SAMPLE_RATE_DEFAULT unless a stream asks for a period it can't make
+// well. Then of the rates with at least one reading in the period
 // the slowest one with the period error at most PERIOD_ERROR_TOLERANCE above
 // the smallest one, e.g. 10240 SPS for 10 kSPS (1 reading, 2.3 % error,
 // 128 kSPS has 1.6 %).
@@ -127,10 +113,7 @@ void streams_update_rate(void) {
 
     uint32_t seq;
     if (hw_mon_rate_switch_begin(rate, &seq)) {
-        // the window of the readings at the old rate first
-        ch_measure_now();
-        double readings_per_second = get_readings_per_second(rate);
-        bb3_streams_change_rate(readings_per_second, get_window_readings(readings_per_second), seq);
+        bb3_streams_change_rate(get_readings_per_second(rate), seq);
         set_one_reading_format(rate);
     }
     hw_mon_rate_switch_end();
@@ -140,13 +123,6 @@ void streams_update_rate(void) {
 
 void streams_init(void) {
     uint32_t rate = hw_mon_sample_rate();
-    double readings_per_second = get_readings_per_second(rate);
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, readings_per_second, get_window_readings(readings_per_second));
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, get_readings_per_second(rate));
     set_one_reading_format(rate);
-}
-
-void streams_on_measurement(float u, float i, uint32_t num_readings, uint32_t end_seq) {
-    bb3_streams_push_window(STREAM_U, u, num_readings, end_seq);
-    bb3_streams_push_window(STREAM_I, i, num_readings, end_seq);
-    bb3_streams_push_window(STREAM_P, u * i, num_readings, end_seq);
 }

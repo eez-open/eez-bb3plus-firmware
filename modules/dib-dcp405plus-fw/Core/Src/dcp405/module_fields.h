@@ -72,7 +72,7 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CH_STATUS = 51, // output, integer
     MODULE_FIELD_CH_U_MON = 52, // output, float [volt], every 20 ms, sampled up to 128000 S/s
     MODULE_FIELD_CH_I_MON = 53, // output, float [amper], every 20 ms, sampled up to 128000 S/s
-    MODULE_FIELD_CH_P_MON = 54, // output, float [watt], every 20 ms, sampled up to 1000 S/s
+    MODULE_FIELD_CH_P_MON = 54, // output, float [watt], every 20 ms
     MODULE_FIELD_CH_TEMPERATURE = 55, // output, float [celsius], every 20 ms
     MODULE_FIELD_CH_I_MAX_LIMIT = 56, // output, float [amper]
     MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 57, // output, float [hertz]

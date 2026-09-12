@@ -314,10 +314,6 @@ void ch_reset(void);
 // the automatic current range.
 void ch_tick(void);
 
-// The measurement window ends now (the readings taken so far), e.g. before
-// the ADC rate changes (field_stream.c).
-void ch_measure_now(void);
-
 bool ch_is_ok(void);
 
 float ch_get_voltage_resolution(void);
@@ -397,10 +393,9 @@ void ch_set_calibration_enabled(bool enable);
 // (CH_RESOURCE_I) to the calibrated value, as measured by the channel:
 // value = offset + scale * raw for the reading seq (the current range in
 // effect at it). The transform is the same up to *end_seq (the next current
-// range change), if *has_end. Returns false if the calibration is not linear
-// (more than two points), then use ch_mon_raw_to_value.
+// range change), if *has_end. A calibration of more than two points (not used
+// in practice) gives the line through its first and last point.
 bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
-float ch_mon_raw_to_value(uint8_t resource, uint32_t seq, float raw);
 
 // "CV", "CC" or "UR"
 const char *ch_get_mode_str(void);
@@ -582,10 +577,8 @@ bool hw_is_rsense_error(void);
 bool hw_is_ovp_fault(void);
 
 // Average of the ADC samples taken since the last call, as a fraction of the
-// full scale (-1 .. 1), the number of samples and the number of samples taken
-// so far (hw_mon_write_seq() of the last of them + 1, the field sample streams
-// time base), returns false if there are no new samples.
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq);
+// full scale (-1 .. 1), returns false if there are no new samples.
+bool hw_read_mon(float *u_mon, float *i_mon);
 
 // ADC samples per second of hw_read_mon: CH_MON_SAMPLE_RATE_DEFAULT from the
 // start, the field sample streams switch to faster ones when they need them

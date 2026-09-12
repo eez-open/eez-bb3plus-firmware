@@ -213,9 +213,9 @@ void adc_init(uint32_t sps);
 uint32_t adc_get_write_seq(void);
 uint32_t adc_get_oldest_seq(void);
 bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
-// average of the valid ADC values (signed 24-bit full scale), the number of
-// the values since the last call and the number of the values captured so far
-bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq);
+// average of the valid ADC values (signed 24-bit full scale) since the last
+// call
+bool adc_read_mon(float *u_mon, float *i_mon);
 #ifndef DCP405_SIMULATOR
 uint32_t adc_get_rate(void);
 bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq);

@@ -654,9 +654,6 @@
         "native": false,
         "bb3ModuleField": "output",
         "bb3ModuleFieldUnit": "watt",
-        "bb3ModuleFieldMaxSampleRate": 1000,
-        "bb3ModuleFieldMeasurement": "power",
-        "bb3ModuleFieldMeasurementChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
       {
@@ -3967,6 +3964,7 @@
                           "traces": [
                             {
                               "objID": "4604cd4e-16d1-4748-f8ed-a46943f468ef",
+                              "type": "field",
                               "field": "ch_u_mon",
                               "color": "bar_graph_voltage",
                               "min": "0",
@@ -3975,6 +3973,7 @@
                             },
                             {
                               "objID": "e9002975-afd6-43de-a2ab-920c416bdc6b",
+                              "type": "field",
                               "field": "ch_i_mon",
                               "color": "bar_graph_current",
                               "min": "0",
@@ -3983,7 +3982,9 @@
                             },
                             {
                               "objID": "80243da3-4df5-42fc-f481-77e018093ef1",
-                              "field": "ch_p_mon",
+                              "type": "product",
+                              "field": "ch_u_mon",
+                              "field2": "ch_i_mon",
                               "color": "bar_graph_power",
                               "min": "0",
                               "max": "ch_dv1_type == 2 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit)",

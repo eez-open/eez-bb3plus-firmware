@@ -274,7 +274,7 @@ static void take_adc_samples(uint64_t time_us) {
 }
 
 // Average of the raw readings taken since the last call.
-bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *end_seq) {
+bool hw_read_mon(float *u_mon, float *i_mon) {
     uint32_t seq = raw_write_seq;
     if (seq == mon_read_seq) {
         return false;
@@ -294,8 +294,6 @@ bool hw_read_mon(float *u_mon, float *i_mon, uint32_t *num_samples, uint32_t *en
 
     *u_mon = (float)(u_sum / n / CH_MON_RAW_MAX);
     *i_mon = (float)(i_sum / n / CH_MON_RAW_MAX);
-    *num_samples = n;
-    *end_seq = seq;
     return true;
 }
 

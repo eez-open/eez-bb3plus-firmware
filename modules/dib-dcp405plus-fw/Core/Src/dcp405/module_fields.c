@@ -126,7 +126,7 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* ch_status */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(int32_t), offsetof(module_fields_t, ch_status), 0, { 0 }, { 0 } },
     /* ch_u_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, ch_u_mon), 20, { 0 }, { 0 } },
     /* ch_i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, ch_i_mon), 20, { 0 }, { 0 } },
-    /* ch_p_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(float), offsetof(module_fields_t, ch_p_mon), 20, { 0 }, { 0 } },
+    /* ch_p_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, ch_p_mon), 20, { 0 }, { 0 } },
     /* ch_temperature */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, ch_temperature), 20, { 0 }, { 0 } },
     /* ch_i_max_limit */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, ch_i_max_limit), 0, { 0 }, { 0 } },
     /* ch_u_func_freq_max */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, ch_u_func_freq_max), 0, { 0 }, { 0 } },

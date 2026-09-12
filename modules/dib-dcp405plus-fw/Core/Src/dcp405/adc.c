@@ -107,11 +107,9 @@ static uint32_t adc_resync_cycles;
 _Static_assert(ADS131_SETTLE_FRAMES > 0, "adc_resync is done in the settling frames");
 
 // Sums of the valid U_mon and I_mon values captured since the last
-// adc_read_mon(), for the measurement of the power channel core (channel.c),
-// and the frame number it returned last.
+// adc_read_mon(), for the measurement of the power channel core (channel.c).
 static int64_t adc_mon_sum[2];
 static uint32_t adc_mon_count;
-static uint32_t adc_mon_end_seq;
 
 // see adc_get_diag() and adc_get_rate_diag()
 static volatile uint32_t adc_busy_count;
@@ -123,7 +121,6 @@ static uint32_t adc_rate_error_count;
 
 static void adc_capture_reset(void) {
     adc_write_seq = 0;
-    adc_mon_end_seq = 0;
     adc_settle_left = ADS131_SETTLE_FRAMES;
     adc_resync_pending = false;
 }
@@ -409,17 +406,14 @@ bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
 }
 
 // Average of the valid U_mon and I_mon values captured since the last call,
-// the number of the frames since the last call (the invalid ones too, the
-// time base) and the number of the frames captured so far, returns false if
-// there are no valid values (the frames go with the next call).
-bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq) {
+// returns false if there are no valid values.
+bool adc_read_mon(float *u_mon, float *i_mon) {
     // the sums are updated by both capture interrupts (adc_capture_finish)
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
     int64_t u_sum = adc_mon_sum[0];
     int64_t i_sum = adc_mon_sum[1];
     uint32_t n = adc_mon_count;
-    uint32_t write_seq = adc_write_seq;
     adc_mon_sum[0] = 0;
     adc_mon_sum[1] = 0;
     adc_mon_count = 0;
@@ -431,9 +425,6 @@ bool adc_read_mon(float *u_mon, float *i_mon, uint32_t *count, uint32_t *end_seq
 
     *u_mon = (float)u_sum / n;
     *i_mon = (float)i_sum / n;
-    *count = write_seq - adc_mon_end_seq;
-    *end_seq = write_seq;
-    adc_mon_end_seq = write_seq;
     return true;
 }
 
