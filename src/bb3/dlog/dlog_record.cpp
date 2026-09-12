@@ -379,7 +379,8 @@ static const uint32_t STREAM_MAX_LAG = STREAM_RING_SIZE / 2;
 
 static const uint32_t STREAM_SYNC_INTERVAL_MS = 1000;
 static const uint32_t STREAM_START_TIMEOUT_MS = 3000;
-// no row written for this long, the recording is finished
+// no new samples of a stream for this long, the recording is finished (a row
+// can be longer, up to dlog_view::PERIOD_MAX)
 static const uint32_t STREAM_STALL_TIMEOUT_MS = 3000;
 
 // rows written in one tick at most
@@ -398,14 +399,29 @@ struct DlogStream : public modules::FieldStreamSink {
     // bit field: a row gets the sample at its middle, never an average
     bool bits;
 
-    // samples received so far (the sequence number of the next one), the
-    // last STREAM_RING_SIZE of them in the ring at seq % STREAM_RING_SIZE,
-    // NAN for the lost ones
+    // samples received so far (the sequence number of the next one, 64 bits:
+    // the u32 sequence numbers of the module wrap around, e.g. after 9 hours
+    // at 128 kSPS), the last STREAM_RING_SIZE of them in the ring at
+    // seq % STREAM_RING_SIZE, NAN for the lost ones
     float *values = nullptr;
-    uint32_t count;
+    uint64_t count;
     uint32_t lostSamples;
     // stream period as produced by the module, 0 until the first samples
     float period;
+
+    // count when the tick started (prepareStreams), the rows use only these
+    // samples: the period changes before them are applied, and when it last
+    // changed
+    uint64_t readyCount;
+    uint32_t readyCountTime;
+
+    // the period of the samples from periodChangeSeq on changed (the module
+    // changed its reading rate), set by onFieldSamples (module thread) and
+    // applied by the dlog thread when periodChangeApplied differs
+    uint32_t periodChangeCount;
+    uint32_t periodChangeApplied;
+    uint64_t periodChangeSeq;
+    float periodChangePeriod;
 
     // the stream started at the sync pulse startSyncSeq
     bool started;
@@ -433,6 +449,20 @@ struct DlogStream : public modules::FieldStreamSink {
     double ratio;
     uint32_t anchorSyncSeq;
 
+    // the average of the row being made (row + 1, 0 if none): the samples are
+    // added as they come, so a row can be longer than the ring (e.g. 120 s of
+    // 1 ms samples), the next sample to add, the sums of the values and of
+    // the weights
+    uint32_t pendingRow;
+    int64_t pendingNext;
+    double pendingSum;
+    double pendingWeight;
+
+    // the value of the last row that has one (row + 1, 0 if none), the row is
+    // written when all the streams have their values
+    uint32_t doneRow;
+    float doneValue;
+
     void reset(uint8_t slotIndex_, int fieldIndex_) {
         slotIndex = slotIndex_;
         fieldIndex = fieldIndex_;
@@ -440,6 +470,12 @@ struct DlogStream : public modules::FieldStreamSink {
         count = 0;
         lostSamples = 0;
         period = 0;
+        readyCount = 0;
+        readyCountTime = 0;
+        periodChangeCount = 0;
+        periodChangeApplied = 0;
+        periodChangeSeq = 0;
+        periodChangePeriod = 0;
         started = false;
         startSyncSeq = 0;
         lost = false;
@@ -450,10 +486,32 @@ struct DlogStream : public modules::FieldStreamSink {
         anchorPosition = 0;
         ratio = 1.0;
         anchorSyncSeq = 0;
+        pendingRow = 0;
+        doneRow = 0;
     }
 
     double position(double row) {
         return anchorPosition + (row - anchorRow) * ratio;
+    }
+
+    double rowAt(double pos) {
+        return anchorRow + (pos - anchorPosition) / ratio;
+    }
+
+    // The samples from seq on have the period newPeriod: the rows map to
+    // them by the new ratio from the row at seq, and the measured ratio
+    // (updateAlignment) starts again from there.
+    void changePeriod(uint64_t seq, float newPeriod, double rowPeriod) {
+        double row = rowAt(seq);
+        ratio = rowPeriod / newPeriod;
+        anchorRow = startRow = row;
+        anchorPosition = startPosition = (double)seq;
+    }
+
+    // The sample number of the u32 sequence number of the module, near the
+    // samples received so far.
+    uint64_t extend(uint32_t seq) {
+        return count + (int64_t)(int32_t)(seq - (uint32_t)count);
     }
 
     bool findSyncPoint(uint32_t syncSeq, double &syncPosition) {
@@ -468,39 +526,49 @@ struct DlogStream : public modules::FieldStreamSink {
         return false;
     }
 
-    void onFieldSamples(uint32_t seq, const float *samples, uint32_t n, float period_) override {
+    void onFieldSamples(uint32_t seq32, const float *samples, uint32_t n, float period_) override {
+        uint64_t seq = extend(seq32);
+        if (period != 0 && period_ != period) {
+            periodChangeSeq = seq;
+            periodChangePeriod = period_;
+            std::atomic_thread_fence(std::memory_order_release);
+            periodChangeCount++;
+        }
         period = period_;
 
         if (seq != count) {
-            if ((int32_t)(seq - count) > 0) {
-                uint32_t gap = seq - count;
-                lostSamples += gap;
+            if (seq > count) {
+                uint64_t gap = seq - count;
+                lostSamples += (uint32_t)gap;
                 if (gap > STREAM_RING_SIZE) {
                     count = seq - STREAM_RING_SIZE;
                     gap = STREAM_RING_SIZE;
                 }
-                for (uint32_t i = 0; i < gap; i++) {
+                for (uint64_t i = 0; i < gap; i++) {
                     values[(count + i) % STREAM_RING_SIZE] = NAN;
                 }
                 count = seq;
             } else {
                 // already received
-                uint32_t skip = count - seq;
+                uint64_t skip = count - seq;
                 if (skip >= n) {
                     return;
                 }
                 samples += skip;
-                n -= skip;
+                n -= (uint32_t)skip;
             }
         }
 
         for (uint32_t i = 0; i < n; i++) {
             values[(count + i) % STREAM_RING_SIZE] = samples[i];
         }
+        // the samples (and a period change) before the count
+        std::atomic_thread_fence(std::memory_order_release);
         count += n;
     }
 
-    void onFieldSync(uint32_t syncSeq, uint32_t seq, float fraction, bool started_) override {
+    void onFieldSync(uint32_t syncSeq, uint32_t seq32, float fraction, bool started_) override {
+        uint64_t seq = extend(seq32);
         if (started_) {
             started = true;
             startSyncSeq = syncSeq;
@@ -508,7 +576,7 @@ struct DlogStream : public modules::FieldStreamSink {
         }
         SyncPoint &point = syncPoints[numSyncPoints % NUM_SYNC_POINTS];
         point.syncSeq = syncSeq;
-        point.position = seq + (double)fraction;
+        point.position = (double)seq + fraction;
         numSyncPoints++;
     }
 
@@ -516,11 +584,43 @@ struct DlogStream : public modules::FieldStreamSink {
         lost = true;
     }
 
-    // The value of the stream for the row: the average of the samples in the
-    // row if there are more of them, else the sample at the middle of the row
-    // (dropped or repeated as the clocks drift), NAN if lost. Returns false
+    // Adds the samples from pendingNext up to the sample end (not included)
+    // to the row p0 .. p1, each weighted by the part of it in the row. The
+    // lost samples (NAN, or no longer in the ring) are left out.
+    void addPendingSamples(int64_t end, double p0, double p1) {
+        for (int64_t i = pendingNext; i < end; i++) {
+            double w = MIN(p1, (double)(i + 1)) - MAX(p0, (double)i);
+            if (w > 0 && (int64_t)count - i <= (int64_t)STREAM_RING_SIZE) {
+                float sample = values[i % STREAM_RING_SIZE];
+                if (!isNaN(sample)) {
+                    pendingSum += sample * w;
+                    pendingWeight += w;
+                }
+            }
+        }
+        if (end > pendingNext) {
+            pendingNext = end;
+        }
+    }
+
+    // The value of the stream for the row: the average of the valid samples in
+    // the row if there are more of them, else the sample at the middle of the
+    // row (dropped or repeated as the clocks drift), NAN if lost. Returns false
     // if the samples for it are not received yet, unless force (then NAN).
     bool getValue(uint32_t row, bool force, float &value) {
+        if (doneRow == row + 1) {
+            value = doneValue;
+            return true;
+        }
+        if (!getNewValue(row, force, value)) {
+            return false;
+        }
+        doneRow = row + 1;
+        doneValue = value;
+        return true;
+    }
+
+    bool getNewValue(uint32_t row, bool force, float &value) {
         value = NAN;
         if (lost) {
             return true;
@@ -535,29 +635,40 @@ struct DlogStream : public modules::FieldStreamSink {
         }
 
         if (ratio > 1.5 && !bits) {
-            int64_t i0 = (int64_t)floor(p0);
-            int64_t i1 = (int64_t)ceil(p1);
-            if (i1 > (int64_t)count) {
-                return force;
-            }
-            if (i0 < 0 || (int64_t)count - i0 > (int64_t)STREAM_RING_SIZE) {
-                return true;
-            }
-            double sum = 0;
-            double weight = 0;
-            for (int64_t i = i0; i < i1; i++) {
-                double w = MIN(p1, (double)(i + 1)) - MAX(p0, (double)i);
-                if (w > 0) {
-                    sum += values[i % STREAM_RING_SIZE] * w;
-                    weight += w;
+            if (pendingRow != row + 1) {
+                pendingRow = row + 1;
+                pendingNext = (int64_t)floor(p0);
+                pendingSum = 0;
+                pendingWeight = 0;
+                if (pendingNext < 0) {
+                    // before the stream start
+                    pendingRow = 0;
+                    return true;
                 }
             }
-            value = weight > 0 ? (float)(sum / weight) : NAN;
+
+            // the samples received so far, but the last two only with the
+            // final p1 (it can still move a little with the alignment)
+            int64_t i1 = (int64_t)ceil(p1);
+            int64_t received = (int64_t)readyCount < i1 - 2 ? (int64_t)readyCount : i1 - 2;
+            addPendingSamples(received, p0, p1);
+
+            if (i1 > (int64_t)readyCount) {
+                if (!force) {
+                    return false;
+                }
+                pendingRow = 0;
+                return true;
+            }
+
+            addPendingSamples(i1, p0, p1);
+            value = pendingWeight > 0 ? (float)(pendingSum / pendingWeight) : NAN;
+            pendingRow = 0;
             return true;
         }
 
         int64_t i = (int64_t)floor((p0 + p1) / 2);
-        if (i >= (int64_t)count) {
+        if (i >= (int64_t)readyCount) {
             return force;
         }
         if (i >= 0 && (int64_t)count - i <= (int64_t)STREAM_RING_SIZE) {
@@ -599,7 +710,6 @@ static uint32_t g_maxRows;
 
 static uint32_t g_streamStateTime;
 static uint32_t g_lastSyncTime;
-static uint32_t g_lastRowTime;
 static bool g_samplesLostReported;
 
 static modules::FieldStreams &getFieldStreams(const DlogStream &stream) {
@@ -772,10 +882,12 @@ static bool initRows() {
         }
     }
 
-    // the dlog period as produced by the module, unless the stream is faster
-    // for the YT history
+    // the dlog period as produced by the module (rounded to its readings),
+    // unless the rows average the samples: the stream is faster for the YT
+    // history, or the module split the period into shorter samples
     float dlogPeriod = g_activeRecording.parameters.period;
-    g_rowPeriod = g_referenceStreamPeriod < dlogPeriod * (1 - 1e-4f) ? dlogPeriod : reference.period;
+    bool averaged = g_referenceStreamPeriod < dlogPeriod * (1 - 1e-4f) || reference.period * 1.5 < dlogPeriod;
+    g_rowPeriod = averaged ? dlogPeriod : reference.period;
     if (!(g_rowPeriod > 0)) {
         return false;
     }
@@ -787,6 +899,8 @@ static bool initRows() {
         }
 
         stream.ratio = stream.period == reference.period && g_rowPeriod == reference.period ? 1.0 : g_rowPeriod / stream.period;
+        // the period changes before are in the period already
+        stream.periodChangeApplied = stream.periodChangeCount;
 
         // the row of the pulse the stream started at (the position of the
         // reference at it) and the position of the stream at it (the part of
@@ -800,7 +914,7 @@ static bool initRows() {
             }
             referencePosition = 0;
         }
-        stream.startRow = referencePosition / reference.ratio;
+        stream.startRow = reference.rowAt(referencePosition);
         if (!stream.findSyncPoint(stream.startSyncSeq, stream.startPosition)) {
             stream.startPosition = 0;
         }
@@ -825,6 +939,32 @@ static bool initRows() {
     return true;
 }
 
+// The samples the rows of this tick use, after the period changes before
+// them. Returns false if a stream has no new samples for
+// STREAM_STALL_TIMEOUT_MS.
+static bool prepareStreams() {
+    uint32_t now = millis();
+    bool ok = true;
+    for (int i = 0; i < g_numStreams; i++) {
+        DlogStream &stream = g_streams[i];
+        uint64_t count = stream.count;
+        std::atomic_thread_fence(std::memory_order_acquire);
+        if (stream.periodChangeApplied != stream.periodChangeCount) {
+            stream.periodChangeApplied = stream.periodChangeCount;
+            if (!stream.lost) {
+                stream.changePeriod(stream.periodChangeSeq, stream.periodChangePeriod, g_rowPeriod);
+            }
+        }
+        if (count != stream.readyCount) {
+            stream.readyCount = count;
+            stream.readyCountTime = now;
+        } else if (!stream.lost && now - stream.readyCountTime >= STREAM_STALL_TIMEOUT_MS) {
+            ok = false;
+        }
+    }
+    return ok;
+}
+
 // The positions of the streams at the newest sync pulse correct their
 // mapping to the rows.
 static void updateAlignment() {
@@ -846,7 +986,7 @@ static void updateAlignment() {
             continue;
         }
 
-        double row = referencePosition / reference.ratio;
+        double row = reference.rowAt(referencePosition);
         if ((row - stream.startRow) * g_rowPeriod >= STREAM_MIN_RATIO_TIME) {
             stream.ratio = (point.position - stream.startPosition) / (row - stream.startRow);
         }
@@ -864,18 +1004,16 @@ static void writeRows() {
         uint32_t row = g_activeRecording.size;
 
         float values[MAX_STREAMS];
-        if (!reference.getValue(row, false, values[0])) {
-            break;
-        }
+        bool ready = reference.getValue(row, false, values[0]);
 
         // the reference is too far ahead, the late streams lose the row
-        bool force = reference.lost || (double)reference.count - reference.position(row) > STREAM_MAX_LAG * reference.ratio;
+        bool force = ready && (reference.lost || (double)reference.readyCount - reference.position(row) > STREAM_MAX_LAG * reference.ratio);
 
-        bool ready = true;
+        // all the streams, also while the reference waits: a stream adds the
+        // samples of a long row as they come
         for (int i = 1; i < g_numStreams; i++) {
             if (!g_streams[i].getValue(row, force, values[i])) {
                 ready = false;
-                break;
             }
         }
         if (!ready) {
@@ -909,7 +1047,6 @@ static void writeRows() {
     }
 
     if (numRows > 0) {
-        g_lastRowTime = millis();
         g_currentTime = g_activeRecording.size * g_rowPeriod;
     }
 }
@@ -941,7 +1078,9 @@ static void streamTick() {
         if (initRows()) {
             g_streamState = STREAM_RUNNING;
             g_lastSyncTime = now;
-            g_lastRowTime = now;
+            for (int i = 0; i < g_numStreams; i++) {
+                g_streams[i].readyCountTime = now;
+            }
         } else {
             if (now - g_streamStateTime >= STREAM_START_TIMEOUT_MS) {
                 printf("DLOG: the field streams didn't start\n");
@@ -964,12 +1103,13 @@ static void streamTick() {
         }
     }
 
+    bool receiving = prepareStreams();
     updateAlignment();
     writeRows();
 
     if (g_activeRecording.size >= g_maxRows) {
         stateTransition(EVENT_FINISH);
-    } else if (millis() - g_lastRowTime >= STREAM_STALL_TIMEOUT_MS) {
+    } else if (!receiving) {
         printf("DLOG: no samples from the field streams\n");
         samplesLost();
         stateTransition(EVENT_FINISH);

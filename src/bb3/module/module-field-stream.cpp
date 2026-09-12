@@ -46,33 +46,38 @@ void FieldStream::resetYtValue() {
     ytSum = 0;
     ytAnd = 0xFF;
     ytOr = 0;
+    ytValidTime = 0;
     ytTime = 0;
 }
 
-// Adds a sample that covers the stream period to the YT history: averaged
-// with the next samples if the YT period is longer (bits: AND and OR),
-// repeated if it is shorter. A NAN sample makes the YT values it is part of
-// NAN.
-void FieldStream::addSample(float value, float ytPeriod) {
+// Adds count samples of the value, each covering the stream period, to the
+// YT history: averaged with the next samples if the YT period is longer
+// (bits: AND and OR), repeated if it is shorter. A NAN sample (lost) is left
+// out, a YT value without a valid sample is NAN.
+void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
+    bool valid = !isnan(value);
     uint8_t bitsValue = bits && value >= 0 && value <= 255 ? (uint8_t)value : 0;
-    double remaining = period;
+    double remaining = (double)period * count;
     uint32_t numValues = 0;
     while (remaining > 0) {
         double time = ytPeriod - ytTime;
         if (time > remaining) {
             time = remaining;
         }
-        if (bits) {
-            ytAnd &= bitsValue;
-            ytOr |= bitsValue;
-        } else {
-            ytSum += value * time;
+        if (valid) {
+            if (bits) {
+                ytAnd &= bitsValue;
+                ytOr |= bitsValue;
+            } else {
+                ytSum += value * time;
+            }
+            ytValidTime += time;
         }
         ytTime += time;
         remaining -= time;
 
         if (ytTime >= ytPeriod * (1 - PERIOD_TOLERANCE)) {
-            ytHistory[ytPosition % YT_HISTORY_SIZE] = bits ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytTime);
+            ytHistory[ytPosition % YT_HISTORY_SIZE] = !(ytValidTime > 0) ? NAN : bits ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytValidTime);
             ytPosition++;
             resetYtValue();
 
@@ -132,8 +137,19 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
         }
     }
 
+    // from the metadata, Module::findModuleField needs the module assets, they
+    // are set after this
     const char *ytRateField = (const char *)metadata->ytRateField;
-    ytRateFieldIndex = ytRateField && *ytRateField ? module->findModuleField(ytRateField) : -1;
+    ytRateFieldIndex = -1;
+    if (ytRateField && *ytRateField) {
+        for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+            const char *fieldName = (const char *)metadata->moduleFields[fieldIndex]->name;
+            if (fieldName && strcmp(fieldName, ytRateField) == 0) {
+                ytRateFieldIndex = (int)fieldIndex;
+                break;
+            }
+        }
+    }
     if (ytRateField && *ytRateField && ytRateFieldIndex == -1) {
         printf("YT rate field %s not found\n", ytRateField);
     }
@@ -297,9 +313,7 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     float offset = 0;
     float scale = 1.0f;
     uint32_t sampleSize;
-    if (format == BB3_SAMPLE_FORMAT_FLOAT) {
-        sampleSize = sizeof(float);
-    } else if (format == BB3_SAMPLE_FORMAT_UINT8) {
+    if (format == BB3_SAMPLE_FORMAT_UINT8) {
         sampleSize = 1;
     } else if (format == BB3_SAMPLE_FORMAT_INT16 || format == BB3_SAMPLE_FORMAT_INT24) {
         if (samplesLength < 2 * sizeof(float)) {
@@ -338,29 +352,21 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         uint32_t numLost = seq - stream->nextSeq;
         if ((int32_t)numLost > 0) {
             lostSamples += numLost;
-            // gap in the YT history, at most the whole history
-            double ytValues = (double)numLost * period / ytPeriod;
-            if (ytValues > FieldStream::YT_HISTORY_SIZE) {
-                ytValues = FieldStream::YT_HISTORY_SIZE;
-            }
-            stream->resetYtValue();
-            for (uint32_t i = 0; i < (uint32_t)ytValues; i++) {
-                stream->ytHistory[stream->ytPosition % FieldStream::YT_HISTORY_SIZE] = NAN;
-                stream->ytPosition++;
-            }
+            // the time of the lost (or invalid) samples, the YT values
+            // without a valid sample are NAN
+            stream->addSample(NAN, ytPeriod, numLost);
         }
         stream->nextSeq = seq;
     }
 
-    // samples for the data logging, a chunk fits in the frame (4 KB)
-    static float g_dlogValues[4096 / 2];
+    // samples for the data logging, a chunk fits in the frame (4 KB, 1 byte
+    // per sample of a bits chunk)
+    static float g_dlogValues[4096];
     bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= sizeof(g_dlogValues) / sizeof(float);
 
     for (uint32_t i = 0; i < count; i++) {
         float sample;
-        if (format == BB3_SAMPLE_FORMAT_FLOAT) {
-            memcpy(&sample, samples, sizeof(float));
-        } else if (format == BB3_SAMPLE_FORMAT_UINT8) {
+        if (format == BB3_SAMPLE_FORMAT_UINT8) {
             sample = samples[0];
         } else if (format == BB3_SAMPLE_FORMAT_INT16) {
             int16_t raw;

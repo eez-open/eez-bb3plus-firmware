@@ -73,7 +73,8 @@ struct FieldStream {
     uint32_t nextSeq;
 
     // YT history: the samples averaged over the YT period of the module
-    // (FieldStreams::ytPeriod), NAN where the samples were lost. ytPosition
+    // (FieldStreams::ytPeriod), the lost (NAN) ones left out, NAN where there
+    // is no valid sample. ytPosition
     // is the number of values written since the history was cleared, the
     // newest value is at (ytPosition - 1) % YT_HISTORY_SIZE. For the bit
     // fields a value has the AND of the samples in bits 0..7 and the OR in
@@ -83,10 +84,11 @@ struct FieldStream {
     uint32_t ytPosition;
 
     // the YT value being made: sum of value * seconds (bits: the AND and the
-    // OR) and the seconds
+    // OR) of the valid samples, the seconds of the valid samples and of all
     double ytSum;
     uint8_t ytAnd;
     uint8_t ytOr;
+    double ytValidTime;
     double ytTime;
 
     // data logging (FieldStreams::startDlog): the samples of the generation
@@ -96,7 +98,7 @@ struct FieldStream {
 
     void clearYtHistory();
     void resetYtValue();
-    void addSample(float value, float ytPeriod);
+    void addSample(float value, float ytPeriod, uint32_t count = 1);
 };
 
 // Field sample streams of a module: requests the samples of all the sampled
