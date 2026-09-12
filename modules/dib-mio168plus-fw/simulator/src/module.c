@@ -4,7 +4,7 @@ MIO168+ firmware as a dynamic library for the BB3+ simulator.
 The scope is to test and debug the comm protocol and the SCPI commands between
 BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
 reused as is (protocol.c, module_assets.c, scpi.c, module_scpi.c, aout.c, pwm.c,
-afe3/ain.c, readings.c, field_stream.c from Core/Src/mio168), while the
+afe3/ain.c, readings.c, streams.c from Core/Src/mio168), while the
 hardware (ADC, DIN, SPI, USB, ...) is not emulated: this file only provides the
 hardware driver functions, with made up values, and glues protocol.c to the
 Module library interface (bb3-module.h).
@@ -109,7 +109,7 @@ static double get_env_number(const char *suffix) {
 // Simulated hardware: replaces the STM32 drivers (afe3/adc.c, afe3/ioexp.c,
 // afe3/relay.c, din.c, dout.c, dac.c, pwm_tim4.c, funcgen_tim7.c, the IO
 // lock in cs.c), the logic (afe3/ain.c, aout.c, pwm.c, funcgen.c, scpi.c,
-// readings.c, field_stream.c) is the same as in the firmware.
+// readings.c, streams.c) is the same as in the firmware.
 //
 // State is shared by all the module instances, i.e. only one simulated MIO168+
 // is supported.
@@ -531,7 +531,6 @@ static void *create_module_context(void) {
 
     // same as in mio168_init()
     readings_init();
-    streams_init();
     cal_init();
     pwm_init();
     aout_init();

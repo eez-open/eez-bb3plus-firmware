@@ -1,5 +1,5 @@
 #include "mio168.h"
-#include "field_stream.h"
+#include "streams.h"
 
 #include <math.h>
 #include <string.h>
@@ -7,7 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The ADC readings (put by the ADC interrupt) and the DIN state of each window
 // (1 ms of readings), the field sample streams make their samples from them
-// (field_stream.c). The main loop averages each window into one AIN sample
+// (streams.c). The main loop averages each window into one AIN sample
 // (ain_on_samples: AIN values, auto range, AC analysis).
 //
 // The ADC rate can change (readings_on_rate_change): the windows at a rate
@@ -299,15 +299,13 @@ void readings_tick(void) {
     __DMB();
 
     if (old_pending) {
-        // the windows before the rate change, the last one can be shorter,
-        // then the streams take the new rate
+        // the windows before the rate change, the last one can be shorter
         process_windows(&old_windows, old_end);
         if (processed_seq != old_end) {
             process_window(processed_seq, old_end - processed_seq, false);
             processed_seq = old_end;
         }
         old_pending = false;
-        streams_on_rate_change(rate, old_end);
     }
 
     process_windows(&windows, seq);

@@ -1,5 +1,5 @@
-#ifndef FIELD_STREAM_H
-#define FIELD_STREAM_H
+#ifndef STREAMS_H
+#define STREAMS_H
 
 ////////////////////////////////////////////////////////////////////////////////
 // Sample streams of the sampled module fields: AIN1 .. AIN4 (ain1 .. ain4) and
@@ -16,18 +16,12 @@
 #define BB3_MAX_STREAMS 5
 #include <bb3-module.h>
 
-// All streams stopped (until BB3+ asks for them).
+// All streams stopped (until BB3+ asks for them). Called by protocol_init,
+// with bb3_link_init.
 void streams_init(void);
 
 // The measured reading rate (readings.c).
 void streams_set_readings_per_second(double readings_per_second);
 
-// After the FIELD_STREAM fields of a frame: switches the ADC rate to the one
-// the analog input streams need (16, 32 or 64 kSPS).
-void streams_update_rate(void);
 
-// readings.c: the readings before seq were at the old rate, the readings from
-// seq on are at the rate.
-void streams_on_rate_change(uint32_t rate, uint32_t seq);
-
-#endif // FIELD_STREAM_H
+#endif // STREAMS_H

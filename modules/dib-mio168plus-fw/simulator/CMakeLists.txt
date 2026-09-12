@@ -26,7 +26,7 @@ add_library(${PROJECT_NAME} SHARED
     ${FW_DIR}/acan.c
     ${FW_DIR}/afe3/ain.c
     ${FW_DIR}/readings.c
-    ${FW_DIR}/field_stream.c
+    ${FW_DIR}/streams.c
 )
 
 # The readings are kept for 1 s (64 ms in the firmware), the frame exchanges

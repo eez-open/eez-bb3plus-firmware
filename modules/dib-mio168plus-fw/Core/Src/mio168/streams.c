@@ -1,5 +1,5 @@
 #include "mio168.h"
-#include "field_stream.h"
+#include "streams.h"
 
 #include "module_fields.h"
 
@@ -16,6 +16,10 @@ static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
     { MODULE_FIELD_DIN, BB3_STREAMS_BITS, READING_DIN },
 };
 
+////////////////////////////////////////////////////////////////////////////////
+// The readings: the ADC readings and the DIN pins, the callbacks of the
+// runtime (bb3_streams_callbacks_t)
+
 // the readings taken while the range switches and settles are not valid
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
     if (channel == READING_DIN) {
@@ -27,22 +31,6 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
         return true;
     }
     return readings_get(channel, seq, raw) && ain_is_reading_valid(channel, seq);
-}
-
-static const bb3_streams_raw_t raw_readings = {
-    readings_get_write_seq,
-    readings_get_oldest_seq,
-    get_raw,
-    ain_get_transform,
-    BB3_SAMPLE_FORMAT_INT24
-};
-
-void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, AIN_READINGS_PER_SECOND);
-}
-
-void streams_set_readings_per_second(double readings_per_second) {
-    bb3_streams_set_readings_per_second(readings_per_second);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -66,22 +54,23 @@ static float period_error(float period, uint32_t rate) {
 // AIN_READINGS_PER_SECOND (the best resolution) unless a stream asks for a
 // period shorter than one reading at it, then 32 kSPS or
 // AIN_MAX_READINGS_PER_SECOND, the one with the closer whole number of
-// readings in the period (32 kSPS if the same). At most 32 kSPS while the
-// function generator runs: its SPI4 writes don't fit between the readings at
-// AIN_MAX_READINGS_PER_SECOND.
-static uint32_t get_needed_rate(void) {
-    float period = bb3_streams_get_min_raw_period();
+// readings in the period (32 kSPS if the same).
+static uint32_t get_needed_rate(float period) {
     if (!(period > 0) || period * AIN_READINGS_PER_SECOND >= MIN_READINGS) {
         return AIN_READINGS_PER_SECOND;
-    }
-    if (funcgen_is_active()) {
-        return RATE_32K;
     }
     return period_error(period, RATE_32K) <= period_error(period, AIN_MAX_READINGS_PER_SECOND) ? RATE_32K : AIN_MAX_READINGS_PER_SECOND;
 }
 
-void streams_update_rate(void) {
-    uint32_t rate = get_needed_rate();
+// above AIN_READINGS_PER_SECOND the ADC readings have 16 bits
+static uint8_t get_raw_format(uint32_t rate) {
+    return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
+}
+
+// After the FIELD_STREAM fields of a frame: switches the ADC rate to the one
+// the analog input streams need (16, 32 or 64 kSPS).
+static void streams_update_rate(float min_raw_period) {
+    uint32_t rate = get_needed_rate(min_raw_period);
     if (rate == readings_get_rate()) {
         return;
     }
@@ -91,14 +80,29 @@ void streams_update_rate(void) {
         return;
     }
     readings_on_rate_change(rate, seq);
+    bb3_streams_change_rate(readings_get_readings_per_second(), seq);
+    bb3_streams_set_raw_format(get_raw_format(rate));
     adc_rate_switch_end();
 
-    // the windows before the change, then the streams (streams_on_rate_change)
+    // the windows before the change, at the old rate, before another change
+    // can come (e.g. from the other link in the same main loop pass)
     readings_tick();
 }
 
-void streams_on_rate_change(uint32_t rate, uint32_t seq) {
-    bb3_streams_change_rate(readings_get_readings_per_second(), seq);
-    // above AIN_READINGS_PER_SECOND the ADC readings have 16 bits
-    bb3_streams_set_one_reading_format(rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
+////////////////////////////////////////////////////////////////////////////////
+
+static const bb3_streams_callbacks_t callbacks = {
+    .get_write_seq = readings_get_write_seq,
+    .get_oldest_seq = readings_get_oldest_seq,
+    .get_raw = get_raw,
+    .get_transform = ain_get_transform,
+    .on_streams_changed = streams_update_rate,
+};
+
+void streams_init(void) {
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+}
+
+void streams_set_readings_per_second(double readings_per_second) {
+    bb3_streams_set_readings_per_second(readings_per_second);
 }

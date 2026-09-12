@@ -1,7 +1,7 @@
 #include "mio168.h"
 
 #include "module_scpi.h"
-#include "field_stream.h"
+#include "streams.h"
 
 extern TIM_HandleTypeDef htim4;
 
@@ -55,7 +55,6 @@ void mio168_init(void) {
 
     // the time base of the field sample streams, before the ranges are set
     readings_init();
-    streams_init();
 
     // calibration first, the outputs are set calibrated
     cal_init();
