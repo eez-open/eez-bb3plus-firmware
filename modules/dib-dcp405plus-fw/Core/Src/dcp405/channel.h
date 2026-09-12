@@ -582,7 +582,7 @@ bool hw_read_mon(float *u_mon, float *i_mon);
 
 // ADC samples per second of hw_read_mon: CH_MON_SAMPLE_RATE_DEFAULT from the
 // start, the field sample streams switch to faster ones when they need them
-// (field_stream.c). The ADS131A04 data rates are CH_MON_F_MOD / OSR (OSR 32 ..
+// (streams.c). The ADS131A04 data rates are CH_MON_F_MOD / OSR (OSR 32 ..
 // 4096), rounded down (e.g. 85333).
 #define CH_MON_F_MOD 4096000U
 #define CH_MON_SAMPLE_RATE_DEFAULT 1000U
@@ -598,7 +598,7 @@ void hw_mon_rate_switch_end(void);
 
 // Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
 // scale, numbered from 0 (wraps around), for the field sample streams above
-// 1 kSPS (field_stream.c): the number of readings taken so far, the oldest
+// 1 kSPS (streams.c): the number of readings taken so far, the oldest
 // reading still kept and the reading seq, false if it is not taken yet or
 // not kept any more.
 #define CH_MON_RAW_MAX ((1 << 23) - 1)

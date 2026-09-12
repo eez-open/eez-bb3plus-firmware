@@ -38,7 +38,7 @@
 // ADS131_SetSps), with the capture interrupts disabled.
 
 // All captured U_mon/I_mon values for adc_get_sample() (the raw field samples
-// above 1 kSPS, field_stream.c): signed 24-bit little endian U_mon, followed
+// above 1 kSPS, streams.c): signed 24-bit little endian U_mon, followed
 // by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 1 s at 1 kSPS,
 // 8 ms at 128 kSPS.
 #define ADC_SAMPLE_RING_SIZE 1024 // power of two

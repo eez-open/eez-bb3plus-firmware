@@ -15,7 +15,7 @@ unchanged, the hardware is replaced by a simple model:
 | `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
 | `scpi.c`, `module_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `module_assets.c` - module assets | |
-| `field_stream.c` - field sample streams (YT graphs, data logging) | sync pulse (`sync_pulse` of the library) |
+| `streams.c` - field sample streams (YT graphs, data logging) | sync pulse (`sync_pulse` of the library) |
 
 `dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`, `usb.c` and the
 drivers depend on the STM32 HAL, so they are not compiled. `dcp405.h` skips

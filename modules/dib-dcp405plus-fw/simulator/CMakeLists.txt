@@ -24,7 +24,7 @@ add_library(${PROJECT_NAME} SHARED
     ${FW_DIR}/module_scpi.c
     ${FW_DIR}/module_fields.c
     ${FW_DIR}/dac_output.c
-    ${FW_DIR}/field_stream.c
+    ${FW_DIR}/streams.c
     ${FW_DIR}/module_assets.c
 )
 

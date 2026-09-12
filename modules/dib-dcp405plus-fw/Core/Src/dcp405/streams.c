@@ -1,4 +1,4 @@
-#include "field_stream.h"
+#include "streams.h"
 
 #include "channel.h"
 #include "module_fields.h"
@@ -10,6 +10,10 @@ static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
     { MODULE_FIELD_CH_I_MON, BB3_STREAMS_RAW, CH_RESOURCE_I },
 };
 
+////////////////////////////////////////////////////////////////////////////////
+// The readings: the ADC samples, the callbacks of the runtime
+// (bb3_streams_callbacks_t)
+
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
     int32_t u_raw, i_raw;
     if (!hw_get_mon_reading(seq, &u_raw, &i_raw)) {
@@ -18,14 +22,6 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
     *raw = channel == CH_RESOURCE_U ? u_raw : i_raw;
     return true;
 }
-
-static const bb3_streams_raw_t raw_readings = {
-    hw_mon_write_seq,
-    hw_mon_oldest_seq,
-    get_raw,
-    ch_get_mon_transform,
-    BB3_SAMPLE_FORMAT_INT24 // see set_one_reading_format
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 // ADC rate for the streams
@@ -73,8 +69,7 @@ static double get_period_error(double period, double readings_per_second) {
 // the slowest one with the period error at most PERIOD_ERROR_TOLERANCE above
 // the smallest one, e.g. 10240 SPS for 10 kSPS (1 reading, 2.3 % error,
 // 128 kSPS has 1.6 %).
-static uint32_t get_needed_rate(void) {
-    double period = bb3_streams_get_min_raw_period();
+static uint32_t get_needed_rate(double period) {
     if (!(period > 0)) {
         return CH_MON_SAMPLE_RATE_DEFAULT;
     }
@@ -101,12 +96,14 @@ static uint32_t get_needed_rate(void) {
     return CH_MON_F_MOD / osr_values[i];
 }
 
-static void set_one_reading_format(uint32_t rate) {
-    bb3_streams_set_one_reading_format(rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
+static uint8_t get_raw_format(uint32_t rate) {
+    return rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 
-void streams_update_rate(void) {
-    uint32_t rate = get_needed_rate();
+// After the FIELD_STREAM fields of a frame: switches the ADC to the rate the
+// streams need.
+static void streams_update_rate(float min_raw_period) {
+    uint32_t rate = get_needed_rate(min_raw_period);
     if (rate == hw_mon_sample_rate()) {
         return;
     }
@@ -114,15 +111,22 @@ void streams_update_rate(void) {
     uint32_t seq;
     if (hw_mon_rate_switch_begin(rate, &seq)) {
         bb3_streams_change_rate(get_readings_per_second(rate), seq);
-        set_one_reading_format(rate);
+        bb3_streams_set_raw_format(get_raw_format(rate));
     }
     hw_mon_rate_switch_end();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static const bb3_streams_callbacks_t callbacks = {
+    .get_write_seq = hw_mon_write_seq,
+    .get_oldest_seq = hw_mon_oldest_seq,
+    .get_raw = get_raw,
+    .get_transform = ch_get_mon_transform,
+    .on_streams_changed = streams_update_rate,
+};
+
 void streams_init(void) {
     uint32_t rate = hw_mon_sample_rate();
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, get_readings_per_second(rate));
-    set_one_reading_format(rate);
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, get_readings_per_second(rate), get_raw_format(rate));
 }

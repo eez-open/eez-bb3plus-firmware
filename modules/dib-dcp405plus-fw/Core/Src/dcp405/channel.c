@@ -1,7 +1,7 @@
 #include "channel.h"
 #include "module_fields.h"
 
-#include "field_stream.h"
+#include "streams.h"
 
 #include <math.h>
 #include <string.h>
@@ -1079,8 +1079,6 @@ void ch_init(void) {
     module_fields.ch_yt_view_rate = 0.1f;
 
     tr_init();
-
-    streams_init();
 
     ch_reset();
 

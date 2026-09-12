@@ -1,5 +1,5 @@
-#ifndef FIELD_STREAM_H
-#define FIELD_STREAM_H
+#ifndef STREAMS_H
+#define STREAMS_H
 
 ////////////////////////////////////////////////////////////////////////////////
 // Sample streams of the sampled module fields: U and I of the power channel
@@ -15,11 +15,7 @@
 #include <bb3-module.h>
 
 // All streams stopped (until BB3+ asks for them), at the current ADC rate
-// (hw_mon_sample_rate).
+// (hw_mon_sample_rate). Called by protocol_init, with bb3_link_init.
 void streams_init(void);
 
-// After the FIELD_STREAM fields of a frame: switches the ADC to the rate the
-// streams need.
-void streams_update_rate(void);
-
-#endif // FIELD_STREAM_H
+#endif // STREAMS_H
