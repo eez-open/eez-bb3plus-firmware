@@ -21,7 +21,9 @@
 // mode), otherwise it is lost (an invalid reading). At 64 kSPS SPI4 takes
 // longer than the time between the readings, so DIN is not read
 // (adc_is_din_paused) and each SPI4 transfer (e.g. a range change) costs a
-// reading or two.
+// reading or two. A reading that ends after the ADC updated its output
+// register for the next conversion is invalid too (is_read_late): the
+// interrupt came too late, e.g. the function generator interrupt ran.
 
 extern SPI_HandleTypeDef hspi3;
 
@@ -273,10 +275,11 @@ static bool write_reg_verified(uint8_t reg, uint8_t value) {
 }
 
 // Reads the last conversion with the IO already locked (or in the interrupt),
-// returns false if the data is invalid. Not in RDATAC mode: the conversion can
-// be read only right after its DRDY then (before the output register
-// updates), this is later.
-static bool read_data_unlocked(int32_t raw[NUM_CHANNELS]) {
+// returns false if the data is invalid, *end_cycles is the cycle counter (DWT)
+// at the end of the transfer. Not in RDATAC mode: the conversion can be read
+// only right after its DRDY then (before the output register updates), this
+// is later.
+static bool read_data_unlocked(int32_t raw[NUM_CHANNELS], uint32_t *end_cycles) {
     if (rdatac) {
         return false;
     }
@@ -288,6 +291,7 @@ static bool read_data_unlocked(int32_t raw[NUM_CHANNELS]) {
     spi_transfer_byte(CMD_RDATA);
     delay_us(T_DECODE_US);
     HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi3, (uint8_t *)tx, rx, (uint16_t)data_size(), SPI_TIMEOUT);
+    *end_cycles = DWT->CYCCNT;
     delay_us(T_DECODE_US);
     cs_set_code(CS_CODE_NONE);
 
@@ -304,8 +308,8 @@ static bool read_data_unlocked(int32_t raw[NUM_CHANNELS]) {
 static volatile uint32_t read_data_time;
 
 // conversions so far (DRDY falling edges), the reading numbers, and the
-// cycle counter (DWT) at the last one, not known before the first one after
-// the ADC start
+// cycle counter (DWT) at the DRDY edge of the last one (count_conversion),
+// not known before the first one after the ADC start
 static volatile uint32_t conversion_count;
 static volatile uint32_t conversion_cycles;
 static volatile bool conversion_cycles_known;
@@ -314,10 +318,60 @@ static volatile bool conversion_cycles_known;
 // this many in a row are counted as the lost conversions
 #define MAX_MISSED_CONVERSIONS 64
 
+// The DRDY edges are periodic (the ADC clock), the interrupt can only come
+// later, e.g. while the function generator interrupt (the same priority)
+// runs. The edge of a conversion is the time of its interrupt if it came
+// before the edge predicted from the last one, otherwise the predicted one:
+// the DRDY grid. An interrupt at most DRDY_ON_TIME_NS after the predicted
+// edge is on time. Not known after a register write (e.g. CONFIG1 at a rate
+// switch restarts the conversions), it starts again at the next DRDY then.
+#define DRDY_ON_TIME_NS 500
+static volatile bool drdy_grid_known;
+
+// The period of the DRDY edges (cycles * 256). The ADC clock is its internal
+// oscillator (+-0.5 % at 25 C, +-2.5 % over the temperature range): nominal
+// at the ADC start, then it follows the interrupts on time in a row
+// (1 / DRDY_PERIOD_ADAPT of the difference each time) and the late ones
+// (MAX_LATE_DRDY), within 1 / 32 of nominal. A rate switch keeps the clock
+// error.
+#define DRDY_PERIOD_ADAPT 64
+static volatile uint32_t drdy_period_q8;
+static uint32_t drdy_min_period_q8;
+static uint32_t drdy_max_period_q8;
+
+// The last conversion was counted on time: its interrupt came at most
+// DRDY_ON_TIME_NS after the predicted edge, or before it. An interrupt before
+// the next edge is its own DRDY then: the one counted was a late interrupt of
+// the conversion before, it came after the ADC loaded this conversion
+// (tUPDATE before DRDY).
+static bool drdy_on_time;
+
+// Late DRDY interrupts in a row, the edges they were for and the least late
+// of them: after MAX_LATE_DRDY the grid fell behind (e.g. the ADC clock is
+// slower than the period), it moves to the least late one and the period
+// gets a quarter of the difference per edge.
+#define MAX_LATE_DRDY 16
+static uint32_t late_drdy_count;
+static uint32_t late_drdy_edges;
+static uint32_t late_drdy_min;
+
+// The ADC updates its output register tUPDATE (4 tCLK, 1.96 us) before the
+// next DRDY: a reading still running then gets bits of the next conversion
+// (is_read_late). With 1 us for the latency of the interrupts the times are
+// taken in.
+#define T_UPDATE_US 3
+
+// DRDY_ON_TIME_NS, T_UPDATE_US and T_SCCS_US in cycles, set by adc_init (the
+// interrupts don't compute them)
+static uint32_t drdy_on_time_cycles;
+static uint32_t t_update_cycles;
+static uint32_t t_sccs_cycles;
+
 // Diagnostics, read with the debugger (SWD) while the module runs: the
 // conversions that were not read and why.
 volatile struct {
     uint32_t missed;  // DRDY edge missed, the interrupt came too late
+    uint32_t late;    // the reading ended after the output register update
     uint32_t busy;    // the transfer of the previous one was not done
     uint32_t locked;  // the IO was locked (read later if no newer one)
     uint32_t invalid; // invalid data (status word) or the transfer failed
@@ -329,10 +383,11 @@ volatile struct {
 // about 15 us
 #define TRANSFER_TIMEOUT_MS 10
 
-// the transfer in progress and the reading it is for
+// the transfer in progress, the reading it is for and its DRDY edge
 static volatile bool transfer_busy;
 static volatile uint32_t transfer_time;
 static uint32_t transfer_seq;
+static uint32_t transfer_edge_cycles;
 static uint8_t transfer_tx[MAX_DATA_SIZE];
 static uint8_t transfer_rx[MAX_DATA_SIZE];
 
@@ -404,15 +459,45 @@ static void read_window_din(uint32_t seq) {
     }
 }
 
+// The reading of the conversion with the DRDY edge at edge_cycles ended at
+// end_cycles, after the ADC updated its output register for the next
+// conversion: it can have bits of the next one.
+static bool is_read_late(uint32_t edge_cycles, uint32_t end_cycles) {
+    return end_cycles - edge_cycles > (drdy_period_q8 >> 8) - t_update_cycles;
+}
+
+// The limits of the DRDY period at the rate (within 1 / 32 of nominal),
+// returns the nominal period (cycles * 256).
+static uint32_t set_drdy_rate(uint32_t rate) {
+    uint32_t nominal_q8 = (uint32_t)(((uint64_t)SystemCoreClock << 8) / rate);
+    drdy_min_period_q8 = nominal_q8 - nominal_q8 / 32;
+    drdy_max_period_q8 = nominal_q8 + nominal_q8 / 32;
+    return nominal_q8;
+}
+
+// the DRDY period changed by the difference (cycles * 256)
+static void adapt_drdy_period(int32_t difference_q8) {
+    int32_t period_q8 = (int32_t)drdy_period_q8 + difference_q8;
+    if (period_q8 > (int32_t)drdy_max_period_q8) {
+        period_q8 = (int32_t)drdy_max_period_q8;
+    } else if (period_q8 < (int32_t)drdy_min_period_q8) {
+        period_q8 = (int32_t)drdy_min_period_q8;
+    }
+    drdy_period_q8 = (uint32_t)period_q8;
+}
+
 static void transfer_end(bool ok) {
     transfer_end_cycles = DWT->CYCCNT;
 
     int32_t raw[NUM_CHANNELS] = { 0 };
     ok = ok && parse_data(transfer_rx, rate_def->sample_size, raw);
-    readings_set(transfer_seq, raw, ok);
     if (!ok) {
         adc_diag.invalid++;
+    } else if (is_read_late(transfer_edge_cycles, transfer_end_cycles)) {
+        ok = false;
+        adc_diag.late++;
     }
+    readings_set(transfer_seq, raw, ok);
 
     // tSCCS before another device is selected, in RDATAC mode (no time to
     // wait here) by cs_set_code (adc_wait_cs_hold)
@@ -432,29 +517,103 @@ static void transfer_end(bool ok) {
     }
 }
 
+// Counts the conversion whose DRDY interrupt came at cycles, conversion_cycles
+// is its edge (see drdy_grid_known). The DRDY edges missed since the last one
+// (the interrupt was blocked for longer than a conversion): the conversions
+// are lost, but counted, the reading numbers are the time base of the field
+// sample streams. Returns false if the interrupt is for the conversion counted
+// last (drdy_on_time).
+static bool count_conversion(uint32_t cycles) {
+    uint32_t last_cycles = conversion_cycles;
+    uint32_t period_q8 = drdy_period_q8;
+    uint32_t elapsed = cycles - last_cycles;
+    if (!conversion_cycles_known || elapsed >= MAX_MISSED_CONVERSIONS * (period_q8 >> 8)) {
+        conversion_cycles_known = true;
+        drdy_grid_known = true;
+        drdy_on_time = false;
+        late_drdy_count = 0;
+        late_drdy_edges = 0;
+        conversion_cycles = cycles;
+        return true;
+    }
+
+    // The edges since the last one. On the grid the interrupt comes after
+    // its edge: from 2 * on_time before the predicted one on (the grid can be
+    // a bit late, e.g. the period a bit long), otherwise (e.g. the first one
+    // at a new rate) the time since the last edge is the nearest number of
+    // readings.
+    uint32_t on_time = drdy_on_time_cycles;
+    bool grid_known = drdy_grid_known;
+    uint32_t edges;
+    if (grid_known) {
+        uint32_t window_q8 = (elapsed + 2 * on_time) << 8;
+        edges = window_q8 < period_q8 ? 0 : window_q8 < 2 * period_q8 ? 1 : window_q8 / period_q8;
+    } else {
+        edges = ((elapsed << 8) + period_q8 / 2) / period_q8;
+    }
+    if (edges == 0) {
+        if (grid_known && drdy_on_time) {
+            // the DRDY interrupt of the conversion counted last: the grid
+            // continues from it
+            drdy_on_time = false;
+            conversion_cycles = cycles;
+            late_drdy_count = 0;
+            late_drdy_edges = 0;
+            return false;
+        }
+        // earlier than predicted, e.g. the grid started at a late interrupt
+        edges = 1;
+    }
+
+    int32_t raw[NUM_CHANNELS] = { 0 };
+    for (uint32_t i = 1; i < edges; i++) {
+        readings_set(conversion_count++, raw, false);
+    }
+    adc_diag.missed += edges - 1;
+
+    uint32_t edge = last_cycles + ((edges * period_q8) >> 8);
+    int32_t late = (int32_t)(cycles - edge);
+    if (grid_known && late > (int32_t)on_time) {
+        // late: the predicted edge
+        if (late_drdy_count == 0 || (uint32_t)late < late_drdy_min) {
+            late_drdy_min = (uint32_t)late;
+        }
+        late_drdy_edges += edges;
+        if (++late_drdy_count >= MAX_LATE_DRDY) {
+            edge += late_drdy_min;
+            adapt_drdy_period((int32_t)((late_drdy_min << 8) / (4 * late_drdy_edges)));
+            late_drdy_count = 0;
+            late_drdy_edges = 0;
+        }
+        drdy_on_time = false;
+        conversion_cycles = edge;
+        return true;
+    }
+
+    if (grid_known && drdy_on_time && edges == 1 && late >= -(int32_t)on_time && late != 0) {
+        // on time in a row: the period follows
+        adapt_drdy_period(late * (256 / DRDY_PERIOD_ADAPT));
+    }
+    // the grid moves only to an interrupt before the predicted edge, a later
+    // one can be a bit late (e.g. a little more each time)
+    conversion_cycles = !grid_known || late < 0 ? cycles : edge;
+    drdy_on_time = grid_known;
+    drdy_grid_known = true;
+    late_drdy_count = 0;
+    late_drdy_edges = 0;
+    return true;
+}
+
 void adc_on_drdy(void) {
     if (!adc_started) {
         return;
     }
-    read_data_time = HAL_GetTick();
+    uint32_t tick = HAL_GetTick();
+    read_data_time = tick;
 
-    // The DRDY edges missed since the last one (the interrupt was blocked
-    // for longer than a conversion): the conversions are lost, but counted,
-    // the reading numbers are the time base of the field sample streams.
-    uint32_t cycles = DWT->CYCCNT;
-    uint32_t period = SystemCoreClock / adc_rate;
-    uint32_t elapsed = cycles - conversion_cycles;
-    conversion_cycles = cycles;
-    if (conversion_cycles_known && elapsed > period + period / 2 && elapsed < MAX_MISSED_CONVERSIONS * period) {
-        uint32_t missed = (elapsed + period / 2) / period - 1;
-        int32_t raw[NUM_CHANNELS] = { 0 };
-        for (uint32_t i = 0; i < missed; i++) {
-            readings_set(conversion_count++, raw, false);
-        }
-        adc_diag.missed += missed;
+    if (!count_conversion(DWT->CYCCNT)) {
+        return;
     }
-    conversion_cycles_known = true;
-
     uint32_t seq = conversion_count++;
 
     if (transfer_busy) {
@@ -483,8 +642,9 @@ void adc_on_drdy(void) {
     readings_publish(seq);
 
     transfer_busy = true;
-    transfer_time = HAL_GetTick();
+    transfer_time = tick;
     transfer_seq = seq;
+    transfer_edge_cycles = conversion_cycles;
 
     // the function generator interrupt changes the chip select code
     NVIC_DisableIRQ(TIM7_IRQn);
@@ -533,8 +693,13 @@ void adc_on_io_unlock(void) {
         // still the last conversion, no DRDY since
         if (conversion_count == pending_seq + 1) {
             int32_t raw[NUM_CHANNELS];
-            if (read_data_unlocked(raw)) {
-                readings_set(pending_seq, raw, true);
+            uint32_t end_cycles;
+            if (read_data_unlocked(raw, &end_cycles)) {
+                if (is_read_late(conversion_cycles, end_cycles)) {
+                    adc_diag.late++;
+                } else {
+                    readings_set(pending_seq, raw, true);
+                }
             }
         }
         readings_publish(conversion_count);
@@ -595,6 +760,7 @@ static bool write_reg(uint8_t reg, uint8_t value) {
         stop_continuous();
     }
     bool ok = write_reg_verified(reg, value);
+    drdy_grid_known = false;
     if (continuous) {
         start_continuous(true);
     }
@@ -637,6 +803,7 @@ static bool adc_start(void) {
     // start continuous conversion
     send_command(CMD_START);
     readings_on_adc_start();
+    drdy_period_q8 = set_drdy_rate(adc_rate);
     conversion_cycles_known = false;
 
     read_data_time = HAL_GetTick();
@@ -675,6 +842,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
     if (rdatac) {
         stop_continuous();
     }
+    drdy_grid_known = false;
 
     // A new CONFIG1 value resets the digital filter: the next DRDY is at the
     // new rate, after the settling time (74 us at 64 kSPS, 285 us at 16 kSPS).
@@ -692,6 +860,9 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
 
     rate_def = def;
     adc_rate = def->rate;
+    // the same clock error at the new rate
+    drdy_period_q8 = (uint32_t)((uint64_t)drdy_period_q8 * old_def->rate / def->rate);
+    set_drdy_rate(def->rate);
     if (def->rdatac) {
         // no DRDY while the filter settles
         start_continuous(false);
@@ -718,13 +889,17 @@ bool adc_is_din_paused(void) {
 }
 
 void adc_wait_cs_hold(void) {
-    uint32_t cycles = T_SCCS_US * (SystemCoreClock / 1000000U);
-    while (DWT->CYCCNT - transfer_end_cycles < cycles) {
+    while (DWT->CYCCNT - transfer_end_cycles < t_sccs_cycles) {
     }
 }
 
 bool adc_init(void) {
     adc_started = false;
+
+    uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+    drdy_on_time_cycles = DRDY_ON_TIME_NS * cycles_per_us / 1000U;
+    t_update_cycles = T_UPDATE_US * cycles_per_us;
+    t_sccs_cycles = T_SCCS_US * cycles_per_us;
 
     dma_init();
 
