@@ -47,6 +47,14 @@ static int32_t ring[RING_SIZE][AIN_NUM_CHANNELS];
 // the readings below it are final
 static volatile uint32_t write_seq;
 
+// Range switches (readings_invalidate_begin): a bit for each channel whose new
+// readings are stored as not valid, until invalid_end[channel] if its bit is
+// set in invalid_ended (the range settles), else until the switch ends. The
+// main loop changes them, the ADC interrupt (readings_set) only reads them.
+static volatile uint8_t invalid_channels;
+static volatile uint8_t invalid_ended;
+static volatile uint32_t invalid_end[AIN_NUM_CHANNELS];
+
 static struct {
     uint32_t window;
     uint8_t din;
@@ -94,6 +102,8 @@ void readings_init(void) {
         din_ring[i].window = UINT32_MAX;
     }
     write_seq = 0;
+    invalid_channels = 0;
+    invalid_ended = 0;
     processed_seq = 0;
     rate_restart = true;
     rate = AIN_READINGS_PER_SECOND;
@@ -108,9 +118,27 @@ void readings_on_adc_start(void) {
     rate_restart = true;
 }
 
+// the new reading seq of the channel with the invalid_channels bit is taken
+// while its range switches or settles
+static bool is_switching(uint8_t channel, uint32_t seq) {
+    return !(invalid_ended & (1U << channel)) || (int32_t)(seq - invalid_end[channel]) < 0;
+}
+
 void readings_set(uint32_t seq, const int32_t raw[AIN_NUM_CHANNELS], bool valid) {
+    int32_t *reading = ring[seq % RING_SIZE];
+    if (!valid) {
+        for (uint8_t ch = 0; ch < AIN_NUM_CHANNELS; ch++) {
+            reading[ch] = INVALID_READING;
+        }
+        return;
+    }
+    uint8_t invalid = invalid_channels;
+    if (!invalid) {
+        memcpy(reading, raw, sizeof(ring[0]));
+        return;
+    }
     for (uint8_t ch = 0; ch < AIN_NUM_CHANNELS; ch++) {
-        ring[seq % RING_SIZE][ch] = valid ? raw[ch] : INVALID_READING;
+        reading[ch] = (invalid & (1U << ch)) && is_switching(ch, seq) ? INVALID_READING : raw[ch];
     }
 }
 
@@ -172,6 +200,43 @@ bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw) {
     }
     *raw = value;
     return true;
+}
+
+// The bits are set before write_seq is read: a reading the ADC interrupt
+// stored before is below it (the interrupt publishes it), so it is overwritten
+// here, the interrupt stores the later ones as not valid.
+void readings_invalidate_begin(uint8_t channel, uint32_t seq) {
+    uint8_t bit = 1U << channel;
+    invalid_ended &= ~bit;
+    __DMB();
+    invalid_channels |= bit;
+    __DMB();
+
+    uint32_t end = write_seq;
+    uint32_t oldest = end - (RING_SIZE - READ_MARGIN);
+    if ((int32_t)(seq - oldest) < 0) {
+        seq = oldest;
+    }
+    for (; (int32_t)(end - seq) > 0; seq++) {
+        ring[seq % RING_SIZE][channel] = INVALID_READING;
+    }
+}
+
+void readings_invalidate_end(uint8_t channel, uint32_t count) {
+    invalid_end[channel] = write_seq + count;
+    __DMB();
+    invalid_ended |= 1U << channel;
+}
+
+// The channels whose readings are all taken after the range settled: their
+// bits are cleared long before the reading numbers wrap (is_switching).
+static void end_invalid(uint32_t seq) {
+    uint8_t ended = invalid_channels & invalid_ended;
+    for (uint8_t ch = 0; ch < AIN_NUM_CHANNELS; ch++) {
+        if ((ended & (1U << ch)) && (int32_t)(seq - invalid_end[ch]) >= 0) {
+            invalid_channels &= ~(1U << ch);
+        }
+    }
 }
 
 uint8_t readings_get_din(void) {
@@ -261,7 +326,7 @@ static void process_window(uint32_t first, uint32_t count, bool lost) {
         uint32_t n = 0;
         for (uint32_t i = 0; i < count && !lost; i++) {
             int32_t value = ring[(first + i) % RING_SIZE][ch];
-            if (value != INVALID_READING && ain_is_reading_valid(ch, first + i)) {
+            if (value != INVALID_READING) {
                 sum += value;
                 n++;
             }
@@ -310,6 +375,7 @@ void readings_tick(void) {
 
     process_windows(&windows, seq);
 
+    end_invalid(seq);
     measure_rate(seq);
 }
 

@@ -21,6 +21,7 @@ static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
 // runtime (bb3_streams_callbacks_t)
 
 // the readings taken while the range switches and settles are not valid
+// (readings_invalidate_begin)
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
     if (channel == READING_DIN) {
         uint8_t din;
@@ -30,7 +31,7 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
         *raw = din;
         return true;
     }
-    return readings_get(channel, seq, raw) && ain_is_reading_valid(channel, seq);
+    return readings_get(channel, seq, raw);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

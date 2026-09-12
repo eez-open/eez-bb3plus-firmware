@@ -373,9 +373,6 @@ bool ain_restore(void);
 // valid.
 void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS], float instant[AIN_NUM_CHANNELS]);
 
-// ADC readings (readings.c) of the channel taken while its range switches and
-// settles are not valid.
-bool ain_is_reading_valid(uint8_t channel, uint32_t seq);
 // Raw ADC reading of the channel to the calibrated value, for the field sample
 // streams: value = offset + scale * raw for the reading seq (the range in
 // effect at it), the same up to *end_seq (the next range change) if *has_end.
@@ -444,7 +441,14 @@ uint32_t readings_get_write_seq(void);
 uint32_t readings_get_oldest_seq(void);
 // first reading not processed yet by readings_tick()
 uint32_t readings_get_processed_seq(void);
+// false if the reading is not kept anymore or not valid
 bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw);
+// A range switch of the AIN channel begins (ain.c): its readings from seq on
+// are not valid, the ones taken already and the new ones.
+void readings_invalidate_begin(uint8_t channel, uint32_t seq);
+// The range switch ends: the next count readings of the channel are not valid
+// either (the range settles).
+void readings_invalidate_end(uint8_t channel, uint32_t count);
 // the last DIN state read
 uint8_t readings_get_din(void);
 // The DIN state at the reading seq: read at the end of its window if seq is

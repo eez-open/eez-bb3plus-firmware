@@ -124,15 +124,14 @@ static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
 #define RANGE_SETTLE_SAMPLES 5
 
 // The ranges of each channel with the ADC readings (readings.c) they apply to,
-// the newest last: the readings are converted later than they are taken (the
-// AIN samples of the windows, the field sample streams). The readings taken
-// while the range switches and settles are not valid.
+// the newest last: the field sample streams convert the readings later than
+// they are taken. The readings taken while the range switches and settles are
+// stored as not valid (readings_invalidate_begin, readings_invalidate_end).
 #define RANGE_HISTORY_SIZE 4
 
 typedef struct {
-    // first reading of the switch to the range and the first valid one
+    // first reading of the switch to the range
     uint32_t begin;
-    uint32_t valid_from;
     uint8_t range;
 } range_history_t;
 
@@ -209,16 +208,14 @@ static float raw_to_value(uint8_t channel, int32_t raw) {
     return raw * get_full_scale(channel, ain[channel].range) / (float)ADC_FULL_SCALE;
 }
 
-// The readings from begin are in the range, those up to valid_from are not
-// valid (the range switches and settles).
-static void range_history_push(uint8_t channel, uint32_t begin, uint32_t valid_from, uint8_t range) {
+// The readings from begin are in the range.
+static void range_history_push(uint8_t channel, uint32_t begin, uint8_t range) {
     range_history_t *history = range_history[channel];
     if (range_history_count[channel] == RANGE_HISTORY_SIZE) {
         memmove(history, history + 1, (RANGE_HISTORY_SIZE - 1) * sizeof(range_history_t));
         range_history_count[channel]--;
     }
     history[range_history_count[channel]].begin = begin;
-    history[range_history_count[channel]].valid_from = valid_from;
     history[range_history_count[channel]].range = range;
     range_history_count[channel]++;
 }
@@ -237,27 +234,13 @@ static const range_history_t *range_history_find(uint8_t channel, uint32_t seq, 
 // The readings from the first one not processed yet (readings_tick) are not
 // valid from now, until the range settles after the switch.
 static void range_switch_begin(uint8_t channel, uint8_t range) {
-    range_history_push(channel, readings_get_processed_seq(), UINT32_MAX, range);
+    uint32_t begin = readings_get_processed_seq();
+    range_history_push(channel, begin, range);
+    readings_invalidate_begin(channel, begin);
 }
 
 static void range_switch_end(uint8_t channel) {
-    range_history_t *entry = &range_history[channel][range_history_count[channel] - 1];
-    entry->valid_from = readings_get_write_seq() + RANGE_SETTLE_SAMPLES * readings_get_window_readings();
-}
-
-bool ain_is_reading_valid(uint8_t channel, uint32_t seq) {
-    if (channel >= AIN_NUM_CHANNELS) {
-        return false;
-    }
-    const range_history_t *next;
-    const range_history_t *entry = range_history_find(channel, seq, &next);
-    if (!entry) {
-        return true;
-    }
-    if (entry->valid_from == UINT32_MAX) {
-        return false;
-    }
-    return (int32_t)(seq - entry->valid_from) >= 0;
+    readings_invalidate_end(channel, RANGE_SETTLE_SAMPLES * readings_get_window_readings());
 }
 
 bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end) {
