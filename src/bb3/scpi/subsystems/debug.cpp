@@ -380,6 +380,32 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// DEBUg:MODule:RESYnc <slot>
+// The same as the Resync button of the slot in error: the communication with
+// the module starts again, e.g. after its firmware was flashed over SWD.
+// Not for a slot without the module firmware (its resync starts the module in
+// the GUI thread).
+scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
+    int32_t slot;
+    if (!SCPI_ParamInt32(context, &slot, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (slot < 1 || slot > NUM_SLOTS) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    Module *module = modules::getModule(slot - 1);
+    if (!module || !module->firmwareInstalled) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+
+    module->resync();
+
+    return SCPI_RES_OK;
+}
+
 // DEBUg:LOG:LEVel <level>
 // Debug log level (0 - 4, see bb3/debug_log.h), saved in the device
 // configuration.

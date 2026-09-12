@@ -55,6 +55,7 @@ namespace scpi {
     SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
     SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
     SCPI_COMMAND("DEBUg:MODule:SAMPles?", scpi_cmd_debugModuleSamplesQ) \
+    SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
     SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
     SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
 
