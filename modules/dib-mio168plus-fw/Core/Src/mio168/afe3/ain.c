@@ -282,16 +282,6 @@ bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scal
     return true;
 }
 
-float ain_raw_to_value(uint8_t channel, uint32_t seq, int32_t raw) {
-    float offset, scale;
-    uint32_t end_seq;
-    bool has_end;
-    if (!ain_get_transform(channel, seq, &offset, &scale, &end_seq, &has_end)) {
-        return NAN;
-    }
-    return offset + scale * raw;
-}
-
 static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
     bool ok = true;
     if (ioexp_outputs != afe3_ioexp_get_outputs()) {

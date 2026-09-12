@@ -377,11 +377,10 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
 // settles are not valid.
 bool ain_is_reading_valid(uint8_t channel, uint32_t seq);
 // Raw ADC reading of the channel to the calibrated value, for the field sample
-// streams above 1 kSPS: value = offset + scale * raw for the reading seq (the
-// range in effect at it), the same up to *end_seq (the next range change) if
-// *has_end. Returns false if the range is not set.
+// streams: value = offset + scale * raw for the reading seq (the range in
+// effect at it), the same up to *end_seq (the next range change) if *has_end.
+// Returns false if the range is not set.
 bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
-float ain_raw_to_value(uint8_t channel, uint32_t seq, int32_t raw);
 
 // Measured value of the channel (V or A), NAN if the range is not set.
 float ain_get_value(uint8_t channel);
@@ -448,6 +447,10 @@ uint32_t readings_get_processed_seq(void);
 bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw);
 // the last DIN state read
 uint8_t readings_get_din(void);
+// The DIN state at the reading seq: read at the end of its window if seq is
+// the last reading of it, else of the window before, or the newest older one
+// if the DIN was not read then. false if there is none.
+bool readings_get_din_at(uint32_t seq, uint8_t *din);
 // Main loop: the complete windows to the AIN samples (ain_on_samples) and the
 // field sample streams, the measurement of the real reading rate.
 void readings_tick(void);

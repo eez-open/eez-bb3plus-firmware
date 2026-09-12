@@ -5,19 +5,27 @@
 
 #include <math.h>
 
-#define STREAM_AIN1 0 // AIN1 .. AIN4
-#define STREAM_DIN 4
+// the channel of the readings with the DIN pins, after the analog inputs
+#define READING_DIN AIN_NUM_CHANNELS
 
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
     { MODULE_FIELD_AIN1, BB3_STREAMS_RAW, 0 },
     { MODULE_FIELD_AIN2, BB3_STREAMS_RAW, 1 },
     { MODULE_FIELD_AIN3, BB3_STREAMS_RAW, 2 },
     { MODULE_FIELD_AIN4, BB3_STREAMS_RAW, 3 },
-    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, 0 },
+    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, READING_DIN },
 };
 
 // the readings taken while the range switches and settles are not valid
 static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
+    if (channel == READING_DIN) {
+        uint8_t din;
+        if (!readings_get_din_at(seq, &din)) {
+            return false;
+        }
+        *raw = din;
+        return true;
+    }
     return readings_get(channel, seq, raw) && ain_is_reading_valid(channel, seq);
 }
 
@@ -26,27 +34,19 @@ static const bb3_streams_raw_t raw_readings = {
     readings_get_oldest_seq,
     get_raw,
     ain_get_transform,
-    ain_raw_to_value,
     BB3_SAMPLE_FORMAT_INT24
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, AIN_READINGS_PER_SECOND, AIN_READINGS_PER_SECOND / AIN_SAMPLE_RATE);
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &raw_readings, AIN_READINGS_PER_SECOND);
 }
 
 void streams_set_readings_per_second(double readings_per_second) {
     bb3_streams_set_readings_per_second(readings_per_second);
 }
 
-void streams_on_window(const float *ain, uint8_t din, uint32_t num_readings, uint32_t end_seq) {
-    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
-        bb3_streams_push_window(STREAM_AIN1 + i, ain[i], num_readings, end_seq);
-    }
-    bb3_streams_push_bits(STREAM_DIN, din, num_readings, end_seq);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
-// ADC rate for the raw streams
+// ADC rate for the analog input streams
 
 #define RATE_32K 32000
 
@@ -63,8 +63,8 @@ static float period_error(float period, uint32_t rate) {
     return fabsf(readings / rate - period) / period;
 }
 
-// AIN_READINGS_PER_SECOND (the best resolution) unless a raw stream asks for
-// a period shorter than one reading at it, then 32 kSPS or
+// AIN_READINGS_PER_SECOND (the best resolution) unless a stream asks for a
+// period shorter than one reading at it, then 32 kSPS or
 // AIN_MAX_READINGS_PER_SECOND, the one with the closer whole number of
 // readings in the period (32 kSPS if the same). At most 32 kSPS while the
 // function generator runs: its SPI4 writes don't fit between the readings at
@@ -98,7 +98,7 @@ void streams_update_rate(void) {
 }
 
 void streams_on_rate_change(uint32_t rate, uint32_t seq) {
-    bb3_streams_change_rate(readings_get_readings_per_second(), readings_get_window_readings(), seq);
+    bb3_streams_change_rate(readings_get_readings_per_second(), seq);
     // above AIN_READINGS_PER_SECOND the ADC readings have 16 bits
     bb3_streams_set_one_reading_format(rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24);
 }

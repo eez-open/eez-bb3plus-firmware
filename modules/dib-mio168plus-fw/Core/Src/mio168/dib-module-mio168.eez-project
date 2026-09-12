@@ -11801,6 +11801,7 @@
                             "traces": [
                               {
                                 "objID": "f47c9dd8-b731-42e7-b2e9-feadcf829bb7",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 0,
                                 "color": "yt_graph_y5",
@@ -11810,6 +11811,7 @@
                               },
                               {
                                 "objID": "e315ccd6-e80e-410a-b365-e8ffdbdc6395",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 1,
                                 "color": "yt_graph_y5",
@@ -11819,6 +11821,7 @@
                               },
                               {
                                 "objID": "9a612a1c-7409-45de-a29d-3ede95d5efb2",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 2,
                                 "color": "yt_graph_y5",
@@ -11828,6 +11831,7 @@
                               },
                               {
                                 "objID": "eb80bfb4-07a5-4c15-b270-32a0b97d4b81",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 3,
                                 "color": "yt_graph_y5",
@@ -11837,6 +11841,7 @@
                               },
                               {
                                 "objID": "c4749cfd-14de-45f1-9295-9c69212ed48e",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 4,
                                 "color": "yt_graph_y5",
@@ -11846,6 +11851,7 @@
                               },
                               {
                                 "objID": "6d2f7022-2e69-4027-a9aa-918cbfeceba9",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 5,
                                 "color": "yt_graph_y5",
@@ -11855,6 +11861,7 @@
                               },
                               {
                                 "objID": "6eea04bc-fd93-4328-8d6e-f9f161bfade3",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 6,
                                 "color": "yt_graph_y5",
@@ -11864,6 +11871,7 @@
                               },
                               {
                                 "objID": "5e335d09-fb39-4082-b5df-e1a83593dd4b",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 7,
                                 "color": "yt_graph_y5",
@@ -12837,6 +12845,7 @@
                             "traces": [
                               {
                                 "objID": "fe5f0156-cbbd-4430-f5b0-52a9d8a97923",
+                                "type": "field",
                                 "field": "ain1",
                                 "color": "yt_graph_y1",
                                 "min": "-[50, 450][Math.min(1, ain1_active_range)]",
@@ -12845,6 +12854,7 @@
                               },
                               {
                                 "objID": "1d12d7e7-d2e2-4d2f-c9ca-e342bda4e0f8",
+                                "type": "field",
                                 "field": "ain2",
                                 "color": "yt_graph_y2",
                                 "min": "-[1, 5][Math.min(1, ain2_active_range)]",
@@ -12853,6 +12863,7 @@
                               },
                               {
                                 "objID": "fd055c6c-09b2-430b-beb8-644d65057fb6",
+                                "type": "field",
                                 "field": "ain3",
                                 "color": "yt_graph_y3",
                                 "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
@@ -12861,6 +12872,7 @@
                               },
                               {
                                 "objID": "e1544f8d-08e6-463a-b8e3-835d520c852b",
+                                "type": "field",
                                 "field": "ain4",
                                 "color": "yt_graph_y4",
                                 "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
@@ -17019,6 +17031,7 @@
                             "traces": [
                               {
                                 "objID": "9a1a6e2f-cc8f-4348-ba88-64acf73a8b14",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 0,
                                 "color": "yt_graph_y5",
@@ -17028,6 +17041,7 @@
                               },
                               {
                                 "objID": "88be8b58-ed6d-48e1-bcef-cdb57d7f88c8",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 1,
                                 "color": "yt_graph_y5",
@@ -17037,6 +17051,7 @@
                               },
                               {
                                 "objID": "3c0c28d6-2cf6-41cd-8226-c6c59a731c50",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 2,
                                 "color": "yt_graph_y5",
@@ -17046,6 +17061,7 @@
                               },
                               {
                                 "objID": "7867bf07-0dce-4b6c-868a-6bceebc2963f",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 3,
                                 "color": "yt_graph_y5",
@@ -17055,6 +17071,7 @@
                               },
                               {
                                 "objID": "637587fb-3b3e-492b-bcf1-5aa8406efc63",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 4,
                                 "color": "yt_graph_y5",
@@ -17064,6 +17081,7 @@
                               },
                               {
                                 "objID": "56698ce1-0bc0-4bb8-8352-7418da57899a",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 5,
                                 "color": "yt_graph_y5",
@@ -17073,6 +17091,7 @@
                               },
                               {
                                 "objID": "36c92649-b6d3-46e9-8f3a-19a021f3aba3",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 6,
                                 "color": "yt_graph_y5",
@@ -17082,6 +17101,7 @@
                               },
                               {
                                 "objID": "740f2448-4374-4a7d-ad37-adf915bb034c",
+                                "type": "field",
                                 "field": "din",
                                 "bit": 7,
                                 "color": "yt_graph_y5",
@@ -18771,6 +18791,7 @@
                             "traces": [
                               {
                                 "objID": "d6fb7187-9a82-4955-b025-f1ae98c847f4",
+                                "type": "field",
                                 "field": "ain1",
                                 "color": "yt_graph_y1",
                                 "min": "-[50, 450][Math.min(1, ain1_active_range)]",
@@ -18779,6 +18800,7 @@
                               },
                               {
                                 "objID": "b69384a1-5e0f-405d-9f72-fd308604da0c",
+                                "type": "field",
                                 "field": "ain2",
                                 "color": "yt_graph_y2",
                                 "min": "-[1, 5][Math.min(1, ain2_active_range)]",
@@ -18787,6 +18809,7 @@
                               },
                               {
                                 "objID": "6aad8a23-b129-441b-b3f3-29c45b726cd4",
+                                "type": "field",
                                 "field": "ain3",
                                 "color": "yt_graph_y3",
                                 "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
@@ -18795,6 +18818,7 @@
                               },
                               {
                                 "objID": "ac282a3c-3c91-4a1f-bddb-dffdb20a9238",
+                                "type": "field",
                                 "field": "ain4",
                                 "color": "yt_graph_y4",
                                 "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
