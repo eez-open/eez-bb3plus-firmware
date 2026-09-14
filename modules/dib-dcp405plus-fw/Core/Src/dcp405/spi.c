@@ -3,10 +3,11 @@
 #include <memory.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// SPI1 comm with the master, see "SPI comm protocol with the master" in
-// dcp405.h. Frame content is built and handled in protocol.c.
+// SPI1 link with BB3+ (BB3+ is the SPI master, the module the slave), see
+// "Links with BB3+" in dcp405.h. The frames are built and handled by the
+// runtime (bb3-module.c, included in protocol.c).
 
-// Bumped once per completed SPI1 transfer with the master, used by
+// Bumped once per completed SPI1 transfer with BB3+, used by
 // update_measurements() to report the real measured transfer rate.
 static volatile uint32_t spi1_transfer_count;
 

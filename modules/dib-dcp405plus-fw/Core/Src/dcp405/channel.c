@@ -7,7 +7,7 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// Parameters, from the Power channel in the module metadata
+// Parameters: the DCP405+ ratings and defaults, see channel.h
 
 const ch_params_t ch_params = {
     .U_MIN = 0.0f, .U_DEF = 0.0f, .U_MAX = 40.0f,
@@ -486,7 +486,7 @@ int ch_test_output_enable(bool enable) {
         }
 
         if (ch_is_tripped()) {
-            return CH_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
+            return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
 
         if (ch.u_mon.avg > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF) {
@@ -500,7 +500,7 @@ int ch_test_output_enable(bool enable) {
             ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING &&
             !tr_is_running()
         ) {
-            return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+            return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
         }
     }
 

@@ -2,13 +2,10 @@
 DCP405+ firmware as a dynamic library for the BB3+ simulator.
 
 The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
-as is (Core/Src/dcp405: protocol.c - frames, channel.c - the power channel
-core, cal.c - calibration, scpi.c and module_scpi.c - SCPI commands,
-dac_output.c - FIXED/RAMP/WAVEFORM output execution, module_assets.c), while
-the hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by this file: the
-hw_... functions of channel.h with a simple model of the power stage
-(resistive load), glued to the module library interface
-(bb3-module.h).
+as is (see simulator/CMakeLists.txt), while the hardware (IOEXP, DAC, ADC,
+EEPROM, SPI, USB, ...) is replaced by this file: the hw_... functions of
+channel.h with a simple model of the power stage (resistive load), glued to
+the module library interface (bb3-module.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -32,8 +29,9 @@ response to the assets request frame.
 #include "../../Core/Src/dcp405/channel.h"
 #include "../../Core/Src/dcp405/module_scpi.h"
 
-// BB3+ has its own DCP405 module with type 405, so the simulated one gets a
-// different type.
+// The simulated DCP405+ has a type of its own in the simulator
+// (BB3_ModuleLibrary.module_type, not the module type of the metadata, see
+// "Running in the simulator" in docs/module_firmware.md).
 #define MODULE_TYPE 10405
 
 // Resistive load connected to the output (SIMUlator:LOAD), 0 is a short
@@ -42,8 +40,7 @@ response to the assets request frame.
 #define LOAD_OHM_MAX 10000000.0f
 #define LOAD_OHM_DEF 10.0f
 
-// Raw ADC readings kept for the field sample streams above 1 kSPS, 1 s at
-// 128 kSPS
+// Raw ADC readings kept for the field sample streams, 1 s at 128 kSPS
 #define RAW_RING_SIZE (1U << 17)
 
 // DAC tick period, see DAC_TICK_PERIOD_SEC
@@ -513,7 +510,7 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // state of the link with the master (protocol.c, bb3-module.h)
+    // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
 
     // transfer rate measurement

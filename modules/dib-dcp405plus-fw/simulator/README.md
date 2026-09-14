@@ -30,7 +30,7 @@ are for the selected channel (`INST:SEL`). The module firmware returns
 "Undefined header" for them. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
 DAC tick (200 us) and the last second of them is kept for the field sample
-streams above 1 kSPS. The EEPROM (calibration) is kept in
+streams. The EEPROM (calibration) is kept in
 `dcp405plus-eeprom.bin` in the BB3+ simulator directory.
 
 The simulated state is global, one library is one DCP405+. For a second one,
@@ -46,7 +46,7 @@ variables with the upper case library name as the prefix set, for the tests:
 
 (`DCP405PLUS2_ADC_PPM` etc. for `module-dcp405plus2.dll`.)
 
-Module type is `10405` (the built-in DCP405 is `405`). It replaces the former
+Module type is `10405`, a type of its own in the simulator. It replaces the former
 `module-dcp405-sim` example.
 
 ## Build

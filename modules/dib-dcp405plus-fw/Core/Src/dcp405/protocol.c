@@ -7,6 +7,7 @@
 #include "channel.h"
 #include "module_fields.h"
 #include "module_scpi.h"
+#include "streams.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -191,7 +192,8 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->b = false;
         return true;
     // transient settings, the trigger modes can be changed only while the
-    // trigger is idle (BB3 error 308 in the SCPI commands)
+    // trigger is idle (error 308 in the SCPI commands, see "Trigger" in
+    // docs/module_protocol.md)
     case MODULE_FIELD_CH_U_TRIGGER_MODE:
         tr_set_trigger_mode(CH_RESOURCE_U, (uint8_t)value->i32);
         value->i32 = ch.trigger_mode[CH_RESOURCE_U];

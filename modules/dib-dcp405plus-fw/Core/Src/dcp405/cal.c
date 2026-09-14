@@ -6,8 +6,8 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration, as in BB3 (psu/calibration.cpp, CalibrationEditor) but done and
-// stored on the module (EEPROM).
+// Calibration, as in BB3 (psu/calibration.cpp in modular-psu-firmware,
+// CalibrationEditor) but done and stored on the module (EEPROM).
 //
 // Procedure (SCPI, on the selected channel): CALibration ON (the output must
 // be enabled), then for the voltage and both current ranges the points (see
@@ -375,16 +375,16 @@ void cal_on_output_disabled(void) {
 
 int cal_mode(bool enable) {
     if (!tr_is_idle()) {
-        return CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 
     if (enable == editor.enabled) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     if (enable) {
         if (!ch.output_enabled) {
-            return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+            return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
         }
         editor_start();
     } else {
@@ -396,11 +396,11 @@ int cal_mode(bool enable) {
 
 int cal_level(bool voltage, int32_t point, float level) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     if (point < 1 || point > CH_CAL_EDIT_MAX_POINTS) {
-        return -224; // SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
     cal_value_t *value = voltage ? &editor.values[CH_CAL_VALUE_U] : editor_current_value();
@@ -416,12 +416,12 @@ int cal_level(bool voltage, int32_t point, float level) {
 
 int cal_data(bool voltage, float data) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     cal_value_t *value = voltage ? &editor.values[CH_CAL_VALUE_U] : editor_current_value();
     if (value->current_point_index == -1) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     float adc = voltage ? ch.u_mon.last : ch.i_mon.last;
@@ -441,7 +441,7 @@ int cal_data(bool voltage, float data) {
 
 int cal_current_range(uint8_t range) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     select_current_range(range);
     return 0;
@@ -451,10 +451,10 @@ int cal_current_range(uint8_t range) {
 // first point.
 int cal_select_value(int32_t type) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     if (type < 0 || type >= CH_NUM_CAL_VALUES) {
-        return -224; // SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
     editor.selected_value = (uint8_t)type;
@@ -500,14 +500,14 @@ bool cal_get_value_info(int type, cal_value_info_t *info) {
 
 int cal_set_point_level(float level) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     uint8_t type = editor.selected_value;
     float min, max;
     value_get_range(type, &min, &max);
     if (level < min || level > max) {
-        return -222; // SCPI_ERROR_DATA_OUT_OF_RANGE
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
 
     editor.level = level;
@@ -533,7 +533,7 @@ static int find_point(const cal_value_t *value, float level) {
 
 int cal_set_point_data(float data) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     cal_value_t *value = &editor.values[editor.selected_value];
@@ -541,7 +541,7 @@ int cal_set_point_data(float data) {
 
     // the voltage is calibrated in the CV mode, the current in the CC mode
     if (voltage ? !ch.cv_mode : !ch.cc_mode) {
-        return -221; // SCPI_ERROR_SETTINGS_CONFLICT
+        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
     }
 
     float level = editor.level;
@@ -553,7 +553,7 @@ int cal_set_point_data(float data) {
     int i = find_point(value, level);
     if (i == -1) {
         if (value->conf.num_points >= CH_CAL_EDIT_MAX_POINTS) {
-            return -223; // SCPI_ERROR_TOO_MUCH_DATA
+            return BB3_SCPI_ERROR_TOO_MUCH_DATA;
         }
 
         // sorted by the level
@@ -576,13 +576,13 @@ int cal_set_point_data(float data) {
 
 int cal_delete_point(void) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     cal_value_t *value = &editor.values[editor.selected_value];
     int i = find_point(value, editor.level);
     if (i == -1) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     value->conf.num_points--;
@@ -619,10 +619,10 @@ uint32_t cal_get_date(void) {
 
 int cal_set_remark(const char *remark, uint16_t length) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     if (length > CH_CALIBRATION_REMARK_MAX_LENGTH) {
-        return -223; // SCPI_ERROR_TOO_MUCH_DATA
+        return BB3_SCPI_ERROR_TOO_MUCH_DATA;
     }
     editor.remark_set = true;
     memset(editor.remark, 0, sizeof(editor.remark));
@@ -636,7 +636,7 @@ const char *cal_get_remark(void) {
 
 int cal_save(void) {
     if (!editor.enabled) {
-        return CH_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     // at least one value is changed, all its points are set
@@ -645,7 +645,7 @@ int cal_save(void) {
         const cal_value_t *value = &editor.values[i];
         if (value->changed) {
             if (!value_is_calibrated(value)) {
-                return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+                return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
             }
             if (value->conf.num_points < 2) {
                 return CH_ERROR_TOO_FEW_CAL_POINTS;
@@ -655,7 +655,7 @@ int cal_save(void) {
     }
 
     if (!value_changed || !editor.remark_set) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     ch.cal_conf.date = bb3_datetime_now();
@@ -669,7 +669,7 @@ int cal_save(void) {
     }
 
     if (!save_conf()) {
-        return -200; // SCPI_ERROR_EXECUTION_ERROR
+        return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
 
     return 0;
@@ -677,15 +677,15 @@ int cal_save(void) {
 
 int cal_set_state(bool enable) {
     if (editor.enabled) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     if (!ch_is_calibration_exists()) {
-        return CH_ERROR_CAL_PARAMS_MISSING;
+        return BB3_SCPI_ERROR_CAL_PARAMS_MISSING;
     }
 
     if (enable == ch.cal_enabled) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     ch_set_calibration_enabled(enable);
@@ -696,14 +696,14 @@ int cal_set_state(bool enable) {
 
 int cal_clear(void) {
     if (editor.enabled) {
-        return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     ch_set_calibration_enabled(false);
     clear_conf();
 
     if (!save_conf()) {
-        return -200; // SCPI_ERROR_EXECUTION_ERROR
+        return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
 
     return 0;

@@ -9,7 +9,7 @@
 // The ADS131A04 free-runs once WAKEUP is sent (end of ADS131_Init): DRDY
 // (ADC_IRQ, PB2/EXTI2) pulses low every time a fresh frame is ready (every
 // 1 ms at the default 1 kSPS, 7.8 us at 128 kSPS), independently of anything
-// the main loop or the comm with the master (spi.c, usb.c) is doing.
+// the main loop or the links with BB3+ (spi.c, usb.c) are doing.
 //
 // The data rate follows the field sample streams (adc_rate_switch_begin, the
 // lower the rate the better the resolution): the time from the last frame at
@@ -37,10 +37,10 @@
 // The HAL SPI2 functions are used only by the driver (ADS131_Init,
 // ADS131_SetSps), with the capture interrupts disabled.
 
-// All captured U_mon/I_mon values for adc_get_sample() (the raw field samples
-// above 1 kSPS, streams.c): signed 24-bit little endian U_mon, followed
-// by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 1 s at 1 kSPS,
-// 8 ms at 128 kSPS.
+// All captured U_mon/I_mon values for adc_get_sample() (the raw readings of
+// the field sample streams, streams.c): signed 24-bit little endian U_mon,
+// followed by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 1 s
+// at 1 kSPS, 8 ms at 128 kSPS.
 #define ADC_SAMPLE_RING_SIZE 1024 // power of two
 _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SAMPLE_RING_SIZE must be a power of 2");
 

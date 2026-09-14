@@ -3,25 +3,22 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Power channel core: set values, limits, current ranges, measurement,
-// protections, calibration and the output enable sequence, as in BB3+
-// PowerChannel / GenericPowerChannel (eez-bb3plus-cm5-firmware, psu/channel.cpp
-// and module/module-channel.cpp) and BB3 DCP405 (modular-psu-firmware,
-// dib-dcp405/dib-dcp405.cpp).
+// protections, calibration and the output enable sequence, as in BB3 DCP405
+// (psu/channel.cpp and dib-dcp405/dib-dcp405.cpp in modular-psu-firmware).
 //
-// The core doesn't use the STM32 HAL: the hardware is reached only through the
-// hw_... functions declared at the end, implemented in hw.c (STM32) and in
+// The core doesn't call the STM32 HAL: the hardware is reached only through
+// the hw_... functions declared at the end, implemented in hw.c (STM32) and in
 // simulator/src/module.c. DCP405+ has one power channel.
 
 #include <stdbool.h>
 #include <stdint.h>
 
-// the status registers and the event queue for BB3+, DCP405+ has one channel
-#define BB3_STATUS_NUM_CHANNELS 1
-#include <bb3-module.h>
+// the module runtime (bb3-module.h) and its options
+#include "dcp405.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Parameters, same values as the Power channel in the module metadata
-// (dib-module-dcp405.eez-project)
+// Parameters: the DCP405+ ratings and defaults (ch_params in channel.c), the
+// source of truth
 
 #define CH_MAX_CALIBRATION_POINTS 20
 // Points the calibration editor takes. The values are converted with the
@@ -125,20 +122,17 @@ extern const ch_params_t ch_params;
 #define CH_STATUS_INHIBITED         (1U << 14)
 #define CH_STATUS_TEMPERATURE_VALID (1U << 15)
 
-// BB3 SCPI errors used by the core and the commands (bb3/scpi/scpi_user_config.h)
+// SCPI errors of the core and the commands: the codes of bb3-module.h are used
+// as BB3_SCPI_ERROR_..., these are the other BB3 codes the DCP405+ returns
+// (src/bb3/scpi/scpi_user_config.h in eez-bb3plus-cm5-firmware)
 #define CH_ERROR_CHANNEL_NOT_FOUND 100
-#define CH_ERROR_CALIBRATION_STATE_IS_OFF 101
-#define CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS 104
 #define CH_ERROR_CAL_VALUE_OUT_OF_RANGE 107
 #define CH_ERROR_CAL_OUTPUT_DISABLED 108
-#define CH_ERROR_INVALID_CAL_DATA 109
-#define CH_ERROR_CAL_PARAMS_MISSING 110
 #define CH_ERROR_TOO_FEW_CAL_POINTS 111
-#define CH_ERROR_POWER_LIMIT_EXCEEDED 150
 #define CH_ERROR_VOLTAGE_LIMIT_EXCEEDED 151
 #define CH_ERROR_CURRENT_LIMIT_EXCEEDED 152
-#define CH_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION 201
-#define CH_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
+#define CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED 202
+#define CH_ERROR_INCOMPATIBLE_TRANSIENT_MODES 304
 // the errors of CH1, BB3+ changes them to the CHn of the channel
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
@@ -147,7 +141,7 @@ extern const ch_params_t ch_params;
 #define CH_RESOURCE_U 0
 #define CH_RESOURCE_I 1
 
-// BB3 psu/channel.h
+// BB3 psu/channel.h in modular-psu-firmware
 #define CH_RAMP_DURATION_DEF_VALUE_U 0.01f
 #define CH_RAMP_DURATION_DEF_VALUE_I 0.0f
 #define CH_U_RAMP_DURATION_MIN_VALUE 0.002f
@@ -156,9 +150,6 @@ extern const ch_params_t ch_params;
 #define CH_OUTPUT_DELAY_DURATION_MIN_VALUE 0.001f
 #define CH_OUTPUT_DELAY_DURATION_MAX_VALUE 10.0f
 #define CH_OUTPUT_DELAY_DURATION_DEF_VALUE 0.01f
-
-#define CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED 202
-#define CH_ERROR_INCOMPATIBLE_TRANSIENT_MODES 304
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration data of one value (voltage, current high range, current low
@@ -482,7 +473,8 @@ void cal_diag_lines(cal_line_t line, void *ctx);
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes (transient.c): STEP (trigger levels, ramps, output delay),
 // LIST (steps streamed from BB3+) and the function generator, run by the BB3+
-// trigger (the internal SCPI commands INITiate, *TRG, ABORt, TRIGger:STATe?).
+// trigger (the internal SCPI commands INITiate, *TRG, ABORt, TRIGger:STATe?,
+// see "Trigger" in docs/module_protocol.md).
 
 void tr_init(void);
 void tr_reset(void);
@@ -597,10 +589,10 @@ bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq);
 void hw_mon_rate_switch_end(void);
 
 // Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
-// scale, numbered from 0 (wraps around), for the field sample streams above
-// 1 kSPS (streams.c): the number of readings taken so far, the oldest
-// reading still kept and the reading seq, false if it is not taken yet or
-// not kept any more.
+// scale, numbered from 0 (wraps around), for the field sample streams
+// (streams.c): the number of readings taken so far, the oldest reading still
+// kept and the reading seq, false if it is not taken yet or not kept any
+// more.
 #define CH_MON_RAW_MAX ((1 << 23) - 1)
 uint32_t hw_mon_write_seq(void);
 uint32_t hw_mon_oldest_seq(void);

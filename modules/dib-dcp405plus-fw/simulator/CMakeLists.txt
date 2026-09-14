@@ -9,11 +9,10 @@ set(CMAKE_C_STANDARD 11)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
 
-# Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
-# protocol with the master, the power channel core, the calibration, the SCPI
-# commands, the DAC output execution (FIXED, RAMP, WAVEFORM) and the assets.
-# The hardware (IOEXP, DAC, ADC, EEPROM, SPI, USB, ...) is replaced by
-# src/module.c.
+# The firmware files compiled for the simulator: everything in Core/Src/dcp405
+# that doesn't use the STM32 HAL. The files that do (dcp405.c, hw.c, dac.c,
+# adc.c, ioexp.c, spi.c, usb.c: the hardware and the links with BB3+) are
+# replaced by src/module.c. dcp405.h and src/module.c refer to this list.
 add_library(${PROJECT_NAME} SHARED
     src/module.c
     ${FW_DIR}/protocol.c

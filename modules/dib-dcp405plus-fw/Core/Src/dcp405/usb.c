@@ -6,8 +6,10 @@
 #include "usbd_cdc_if.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// USB CDC comm with the master, see "USB CDC comm protocol with the master"
-// in dcp405.h. Frame content is built and handled in dcp405.c.
+// USB CDC link with BB3+, see "Links with BB3+" in dcp405.h. The frames are
+// built and handled by the runtime (bb3-module.c, included in protocol.c),
+// this file wraps and unwraps them (SOF, LENGTH, CRC, see "USB CDC" in
+// docs/module_protocol.md).
 //
 // on_usb_reset(), on_usb_data_received() and on_usb_transmit_complete() are
 // called from the USB interrupt (see usbd_cdc_if.c). Main loop code that
@@ -23,7 +25,7 @@
 // TX: the main loop builds a new frame when one of the two frame buffers is
 // free and the frame is due (usb_frame_due): USB_FRAME_INTERVAL_US after the
 // previous one, or right away while there is a backlog or shortly after a
-// frame was received from the master. While one frame is being sent, the next
+// frame was received from BB3+. While one frame is being sent, the next
 // one is built in the other buffer and its transfer is started from
 // on_usb_transmit_complete().
 
@@ -35,11 +37,10 @@ USBD_HandleTypeDef hUsbDeviceFS;
 #define USB_FRAME_HEADER_SIZE (2 + sizeof(uint32_t)) // SOF + LENGTH
 #define USB_FRAME_CRC_SIZE sizeof(uint16_t)
 
-// Capacity of the TX frame buffers, enough for all the assets in one frame.
-// With the power channel state (~70 bytes) the rest is for the ADC values (up
-// to ~320 U/I pairs per frame, see put_adc_values() in dcp405.c). Frames are
-// not padded, each is sent with the exact length of the fields put in it by
-// build_frame().
+// The largest payload of a sent frame, the capacity of the TX frame buffers.
+// The field samples and the asset chunks fill a frame up to it. Frames are not
+// padded, each is sent with the exact length of the fields bb3_build_frame()
+// put in it.
 #define USB_TX_PAYLOAD_SIZE 2048
 
 #define USB_RX_RING_SIZE 1024 // must be a power of 2
@@ -51,7 +52,7 @@ _Static_assert((USB_RX_RING_SIZE & (USB_RX_RING_SIZE - 1)) == 0, "USB_RX_RING_SI
 // - while there is a backlog: the previous frame was at least half full
 //   (field samples or assets that didn't fit), then the next one is built as
 //   soon as a buffer is free
-// - for USB_RESPONSE_WINDOW_US after a frame was received from the master:
+// - for USB_RESPONSE_WINDOW_US after a frame was received from BB3+:
 //   the response to it (SCPI response, SYNC_ACK, the changed settings and
 //   streams) goes out right away. BB3+ sends a frame only when it has
 //   something to send.
@@ -183,7 +184,7 @@ static uint16_t usb_rx_crc;    // CRC calculated over LENGTH and PAYLOAD
 static uint16_t usb_rx_frame_crc; // CRC received
 static uint8_t usb_rx_frame[USB_FRAME_SIZE];
 
-// DWT cycle counter when the last frame was received from the master, while
+// DWT cycle counter when the last frame was received from BB3+, while
 // it is within USB_RESPONSE_WINDOW_US (see usb_frame_due)
 static uint32_t usb_rx_frame_cycles;
 static bool usb_rx_frame_recent;
@@ -287,7 +288,7 @@ static volatile uint32_t usb_tx_queued; // frames queued, free running, written 
 static volatile uint32_t usb_tx_sent;   // frames sent (or dropped), free running, written by USB IRQ
 static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in progress
 
-// Bumped once per frame sent to the master, used by update_measurements() to
+// Bumped once per frame sent to BB3+, used by update_measurements() to
 // report the real measured transfer rate.
 static volatile uint32_t usb_tx_frame_count;
 
