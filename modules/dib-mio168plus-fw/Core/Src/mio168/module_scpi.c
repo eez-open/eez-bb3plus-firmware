@@ -135,9 +135,7 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_ABORT = 125, // ABORt
     MODULE_SCPI_CMD_TRIGGER_STATE_Q = 126, // TRIGger:STATe?
     MODULE_SCPI_CMD_CORE_RST = 127, // *RST
-    MODULE_SCPI_CMD_SYSTEM_DATE = 128, // SYSTem:DATE
-    MODULE_SCPI_CMD_SYSTEM_TIME = 129, // SYSTem:TIME
-    MODULE_SCPI_NUM_COMMANDS = 130
+    MODULE_SCPI_NUM_COMMANDS = 128
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -2214,72 +2212,6 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_coreRst(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_DATE: {
-        // SYSTem:DATE
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v0.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v1.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v2 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 2 && !bb3_scpi_read_param(&command->params, &v2, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v2.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemDate(req, command->channel, v0.value.int32, v1.value.int32, v2.value.int32);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_TIME: {
-        // SYSTem:TIME
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v0.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v1.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        bb3_scpi_value_t v2 = { BB3_SCPI_WIRE_TYPE_NONE };
-        if (command->num_params > 2 && !bb3_scpi_read_param(&command->params, &v2, false)) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-        if (v2.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemTime(req, command->channel, v0.value.int32, v1.value.int32, v2.value.int32);
     }
     }
     (void)req;

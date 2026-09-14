@@ -702,8 +702,8 @@ bool acan_get_results(acan_results_t *results);
 
 ////////////////////////////////////////////////////////////////////////////////
 // cal.c - calibration of the analog inputs and outputs, as in BB3 MIO168:
-// two points per range, stored in the EEPROM. Also keeps the date and time
-// received from BB3+ (BB3_FIELD_TAG_DATETIME).
+// two points per range, stored in the EEPROM. The calibration date is
+// bb3_datetime_now() at CALibration:SAVE.
 //
 // Each calibration maps the value with a line through the two points: for an
 // analog output, from the wanted output value to the value written to the
@@ -727,12 +727,6 @@ typedef struct {
 // Reads the calibration from the EEPROM (invalid or missing records are
 // cleared).
 void cal_init(void);
-
-// Date and time from BB3+ (SYSTem:DATE and SYSTem:TIME), seconds since
-// 1970, 0 if not received yet.
-void datetime_set_date(int year, int month, int day);
-void datetime_set_time(int hour, int minute, int second);
-uint32_t datetime_now(void);
 
 // Calibration of the AIN channel (0 .. 3) range, of the AOUT channel (0 .. 3)
 // source mode (AOUT_MODE_...) and range (AOUT3, AOUT4: mode and range are

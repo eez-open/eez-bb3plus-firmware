@@ -1518,21 +1518,3 @@ int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
     bb3_status_reset();
     return BB3_SCPI_OK;
 }
-
-int scpi_cmd_systemDate(bb3_scpi_req_t *req, uint8_t channel, int32_t year, int32_t month, int32_t day) {
-    (void)channel;
-    if (month < 1 || month > 12 || day < 1 || day > 31) {
-        return error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-    }
-    datetime_set_date(year, month, day);
-    return BB3_SCPI_OK;
-}
-
-int scpi_cmd_systemTime(bb3_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second) {
-    (void)channel;
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59) {
-        return error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-    }
-    datetime_set_time(hour, minute, second);
-    return BB3_SCPI_OK;
-}
