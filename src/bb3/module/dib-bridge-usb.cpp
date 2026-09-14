@@ -37,6 +37,7 @@
 #include <array>
 
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 // USB comm port (CDC ACM) is a byte stream, so each frame is wrapped as:
 //
@@ -154,7 +155,7 @@ static bool openDevice(DibBridgeUsbContext *context) {
         return false;
     }
 
-    fprintf(stderr, "DIB%d: using %s\n", context->slotIndex + 1, device);
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "DIB%d: using %s", context->slotIndex + 1, device);
 
     context->rxBufferLength = 0;
     context->consecutiveErrors = 0;
@@ -164,7 +165,7 @@ static bool openDevice(DibBridgeUsbContext *context) {
 static void reportError(DibBridgeUsbContext *context, const char *operation, bool closeTransport) {
     ++context->consecutiveErrors;
     if (context->consecutiveErrors == 1 || context->consecutiveErrors % 100 == 0) {
-        fprintf(stderr, "DIB%d: USB %s failed (%u consecutive): %s\n",
+        eez::debug_log::report("error", "module", context->slotIndex, "DIB%d: USB %s failed (%u consecutive): %s",
             context->slotIndex + 1, operation, context->consecutiveErrors, strerror(errno));
     }
     if (closeTransport) {

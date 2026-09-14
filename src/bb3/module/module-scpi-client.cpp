@@ -578,7 +578,7 @@ int ScpiClient::queryInt(const char *header, std::initializer_list<ScpiArg> args
 int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const {
     if (isControlThread()) {
         // the control thread exchanges the frames, it can't wait for the response
-        printf("ScpiClient: %s called from the control thread\n", header);
+        modules::reportModuleError(slotIndex, "ScpiClient: %s called from the control thread", header);
         return SCPI_ERROR_EXECUTION_ERROR;
     }
 
@@ -627,7 +627,7 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
     } else if (transactResult == ModuleScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
     } else if (transactResult == ModuleScpiTransport::RESULT_TIMEOUT) {
-        printf("ScpiClient: no response from slot %d for %s\n", slotIndex + 1, header);
+        modules::reportModuleError(slotIndex, "ScpiClient: no response for %s", header);
         err = SCPI_ERROR_HARDWARE_ERROR;
     } else {
         err = SCPI_ERROR_HARDWARE_MISSING;

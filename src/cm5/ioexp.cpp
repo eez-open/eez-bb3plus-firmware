@@ -29,6 +29,7 @@
 
 #include <bb3/platform/button.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 #include "i2c.h"
 #include "ioexp.h"
@@ -55,11 +56,11 @@ static bool init() {
 	}
 
 	if (!writeRegister(TCA9554A_CONFIG_REG, 0x3f) || !writeRegister(TCA9554A_OUTPUT_REG, 0xff)) {
-		fprintf(stderr, "TCA9554A: initialization failed: %s\n", strerror(errno));
+		eez::debug_log::report("error", "platform", -1, "TCA9554A: initialization failed: %s", strerror(errno));
 		return false;
 	}
 
-	fprintf(stderr, "TCA9554A: initialized at 0x%02x\n", TCA9554A_ADDRESS);
+	DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "TCA9554A: initialized at 0x%02x", TCA9554A_ADDRESS);
 	return true;
 }
 
@@ -89,7 +90,7 @@ void ioexp_tick() {
 
 	uint8_t inputs;
 	if (!i2c_read_register(TCA9554A_ADDRESS, TCA9554A_INPUT_REG, &inputs, 1)) {
-		fprintf(stderr, "TCA9554A: input read failed: %s\n", strerror(errno));
+		eez::debug_log::report("error", "platform", -1, "TCA9554A: input read failed: %s", strerror(errno));
 		g_initialized = false;
 		g_nextInitAttemptMs = now + RETRY_INTERVAL_MS;
 		return;

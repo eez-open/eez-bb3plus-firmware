@@ -93,6 +93,16 @@ bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serial
 namespace eez {
 namespace modules {
 
+// An error of the module in the slot (fields, field streams, SCPI, sync): on
+// stderr, also while the debug log is off (its default), and in the debug log
+// (LEVEL_BASIC, category "module"). The link errors go through
+// ModuleComm::reportError.
+void reportModuleError(int slotIndex, const char *format, ...)
+#if defined(__GNUC__)
+    __attribute__((format(printf, 2, 3)))
+#endif
+    ;
+
 Module *createModule(uint16_t moduleType);
 
 extern int syncCnt;

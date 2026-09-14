@@ -35,10 +35,13 @@
 //
 // The BB3+ code uses only this interface, not DebugTrace, InfoTrace and
 // ErrorTrace of eez-framework (eez/core/debug.h). The eez-framework traces
-// are not in the debug log. Before debug_log::init (the configuration file
-// and platform::init at the boot) and in the CM5 drivers (src/cm5), which
-// also run before it, the messages go to stderr. Nothing is logged to stdout:
-// it is the serial SCPI console (console.h).
+// are not in the debug log. The records logged before debug_log::init (the
+// configuration file and platform::init at the boot) are written when the
+// debug log starts, or dropped if its level is off. The errors and warnings
+// of debug_log::report (the platform, the module links) and of the modules
+// (modules::reportModuleError, ModuleComm::reportError) are also written to
+// stderr. Nothing is logged to stdout: it is the serial SCPI console
+// (console.h).
 //
 // File format (JSON Lines): one JSON object per line, the first keys are
 // always the same:
@@ -66,6 +69,8 @@
 //             and "part" (1, 2, ... for the files of the same session)
 //     system, ethernet, mqtt, datetime, profile, uart, usb, gui, flow, ...
 //             messages (DebugLog macros) of the firmware parts
+//     platform  messages of the CM5 drivers (SYSMCU, I2C, IO expander,
+//             touch)
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
@@ -181,6 +186,12 @@ private:
 // Writes a record with msg, severity is nullptr for debug and slotIndex -1
 // if the record is not for a slot.
 void message(int level, const char *category, const char *severity, int slotIndex, const char *format, ...) DEBUG_LOG_PRINTF_FORMAT(5, 6);
+
+// An error or a warning ("error" or "warning") of the platform, a module link
+// or the configuration: a record at LEVEL_BASIC and the message on stderr, so
+// it is seen also while the debug log is off (its default). slotIndex is -1
+// if it is not for a slot.
+void report(const char *severity, const char *category, int slotIndex, const char *format, ...) DEBUG_LOG_PRINTF_FORMAT(4, 5);
 
 } // namespace debug_log
 } // namespace eez

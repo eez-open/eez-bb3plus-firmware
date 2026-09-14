@@ -21,6 +21,8 @@
 #include <string.h>
 
 #include <eez/conf-internal.h>
+
+#include <stdarg.h>
 #include <eez/flow/flow.h>
 #include <eez/flow/flow_defs_v3.h>
 
@@ -77,6 +79,20 @@ namespace gui {
 }
 
 namespace modules {
+
+void reportModuleError(int slotIndex, const char *format, ...) {
+    char message[256];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(message, sizeof(message), format, args);
+    va_end(args);
+
+    fprintf(stderr, "module in slot %d: %s\n", slotIndex + 1, message);
+
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        debug_log::message(debug_log::LEVEL_BASIC, "module", "error", slotIndex, "%s", message);
+    }
+}
 
 int syncCnt;
 
@@ -781,7 +797,9 @@ void Module::initProfileVariables() {
         profileVariables[numProfileVariables].type = type;
 
         char name[PROFILE_PROPERTY_NAME_MAX_LENGTH];
-        printf("Persistent variable: %s\n", getProfileVariableName(numProfileVariables, name, sizeof(name)));
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+            debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, slotIndex, "persistent variable %s", getProfileVariableName(numProfileVariables, name, sizeof(name)));
+        }
 
         numProfileVariables++;
     }
@@ -1133,14 +1151,14 @@ int Module::findModuleField(const char *name) {
 
 Value Module::getModuleField(int fieldIndex) {
     if (!assets) {
-        printf("Module::getModuleField: slot %d has no assets\n", (int)slotIndex);
+        modules::reportModuleError(slotIndex, "getModuleField: no assets");
         return Value();
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
-        printf("Module::getModuleField: slot %d, invalid field index %d (num module fields: %d)\n",
-            (int)slotIndex, fieldIndex, (int)metadata->moduleFields.count);
+        modules::reportModuleError(slotIndex, "getModuleField: invalid field index %d (num module fields: %d)",
+            fieldIndex, (int)metadata->moduleFields.count);
         return Value();
     }
 
@@ -1155,8 +1173,8 @@ Value Module::getModuleField(int fieldIndex) {
         return rawToValue(moduleField->valueType, moduleField->unit, raw);
     }
 
-    printf("Module::getModuleField: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
+    modules::reportModuleError(slotIndex, "getModuleField: field %d (%s), unsupported value type %d",
+        fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
     return Value();
 }
 
@@ -1166,22 +1184,22 @@ Value Module::getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
     if (!assets) {
-        printf("Module::setModuleField: slot %d has no assets\n", (int)slotIndex);
+        modules::reportModuleError(slotIndex, "setModuleField: no assets");
         return;
     }
 
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
-        printf("Module::setModuleField: slot %d, invalid field index %d (num module fields: %d)\n",
-            (int)slotIndex, fieldIndex, (int)metadata->moduleFields.count);
+        modules::reportModuleError(slotIndex, "setModuleField: invalid field index %d (num module fields: %d)",
+            fieldIndex, (int)metadata->moduleFields.count);
         return;
     }
 
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
     if (moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
-        printf("Module::setModuleField: slot %d, field %d (%s) is an output field (set by the module only)\n",
-            (int)slotIndex, fieldIndex, (const char *)moduleField->name);
+        modules::reportModuleError(slotIndex, "setModuleField: field %d (%s) is an output field (set by the module only)",
+            fieldIndex, (const char *)moduleField->name);
         return;
     }
 
@@ -1193,29 +1211,29 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
         return;
     }
 
-    printf("Module::setModuleField: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
+    modules::reportModuleError(slotIndex, "setModuleField: field %d (%s), unsupported value type %d",
+        fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
 void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
     if (!assets) {
-        printf("Module::onModuleFieldReceived: slot %d has no assets\n", (int)slotIndex);
+        modules::reportModuleError(slotIndex, "onModuleFieldReceived: no assets");
         return;
     }
 
     int fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
     Metadata *metadata = (Metadata *)(void *)assets->metadata;
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
-        printf("Module::onModuleFieldReceived: slot %d, invalid tag %d, field index %d (num module fields: %d)\n",
-            (int)slotIndex, (int)tag, fieldIndex, (int)metadata->moduleFields.count);
+        modules::reportModuleError(slotIndex, "onModuleFieldReceived: invalid tag %d, field index %d (num module fields: %d)",
+            (int)tag, fieldIndex, (int)metadata->moduleFields.count);
         return;
     }
 
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
     if (moduleField->size != value_length) {
-        printf("Module::onModuleFieldReceived: slot %d, field %d (%s), invalid value length %u (expected %u)\n",
-            (int)slotIndex, fieldIndex, (const char *)moduleField->name, (unsigned)value_length, (unsigned)moduleField->size);
+        modules::reportModuleError(slotIndex, "onModuleFieldReceived: field %d (%s), invalid value length %u (expected %u)",
+            fieldIndex, (const char *)moduleField->name, (unsigned)value_length, (unsigned)moduleField->size);
         return;
     }
 
@@ -1228,8 +1246,8 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_
         return;
     }
 
-    printf("Module::onModuleFieldReceived: slot %d, field %d (%s), unsupported value type %d\n",
-        (int)slotIndex, fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
+    modules::reportModuleError(slotIndex, "onModuleFieldReceived: field %d (%s), unsupported value type %d",
+        fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1405,7 +1423,7 @@ Module *createModule(uint16_t moduleType) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The DIB SYNC line is shared by all the DIB hardware modules. The modules
+// The DIB sync line is shared by all the DIB hardware modules. The modules
 // apply the commands marked "apply on sync" (e.g. OUTP) on the sync pulse, see
 // bb3/scpi/dispatch.cpp.
 
@@ -1420,7 +1438,7 @@ static bool g_dibSyncErrorReported = false;
 static void reportDibSyncError(const char *operation) {
     // report only the first of consecutive errors
     if (!g_dibSyncErrorReported) {
-        fprintf(stderr, "DIB SYNC: %s %s:%u failed: %s\n", operation, DIB_SYNC_GPIO_CHIP, DIB_SYNC_GPIO_OFFSET, strerror(errno));
+        debug_log::report("error", "module", -1, "sync line: %s %s:%u failed: %s", operation, DIB_SYNC_GPIO_CHIP, DIB_SYNC_GPIO_OFFSET, strerror(errno));
         g_dibSyncErrorReported = true;
     }
 }
@@ -1463,7 +1481,6 @@ static void writeDibSync(bool value) {
         return;
     }
 
-    printf("%d: sync %d\n", syncCnt, (int)value);    
 
     struct gpio_v2_line_values values = {};
     values.mask = 1;
@@ -1506,9 +1523,6 @@ static uint32_t g_syncStateTime;
 static void setSyncPulse(bool value) {
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(value);
-    if (!value) {
-        printf("%d: -------------\n", syncCnt);
-    }
 #endif
 
     // the modules without the sync line (simulator), the line is shared
@@ -1574,7 +1588,7 @@ void tick() {
             for (int i = 0; i < NUM_SLOTS; i++) {
                 Module *module = getModule(i);
                 if (module && g_syncSlots[i] && !module->comm.slotInError && !module->comm.isSyncAckReceived()) {
-                    printf("Slot %d: SYNC_ACK %u timeout\n", i + 1, (unsigned)syncCnt);
+                    modules::reportModuleError(i, "SYNC_ACK %u timeout", (unsigned)syncCnt);
                 }
             }
         }

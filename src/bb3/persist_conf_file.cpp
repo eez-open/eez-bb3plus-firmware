@@ -67,7 +67,7 @@ bool loadPersistConfFile() {
     const char *header = PERSIST_CONF_FILE_HEADER;
     for (size_t index = 0; header[index]; ++index) {
         if (file.read() != header[index]) {
-            fprintf(stderr, "Persistent configuration: invalid header in %s\n", PERSIST_CONF_FILE_PATH);
+            eez::debug_log::report("error", "system", -1, "Persistent configuration: invalid header in %s", PERSIST_CONF_FILE_PATH);
             return false;
         }
     }
@@ -77,7 +77,7 @@ bool loadPersistConfFile() {
         int high = readHexDigit(file);
         int low = readHexDigit(file);
         if (high < 0 || low < 0) {
-            fprintf(stderr, "Persistent configuration: invalid data in %s\n", PERSIST_CONF_FILE_PATH);
+            eez::debug_log::report("error", "system", -1, "Persistent configuration: invalid data in %s", PERSIST_CONF_FILE_PATH);
             return false;
         }
         persistConf[index] = (uint8_t)((high << 4) | low);

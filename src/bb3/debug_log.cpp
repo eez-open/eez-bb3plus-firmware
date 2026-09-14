@@ -86,13 +86,21 @@ static void threadMain();
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-    std::thread(threadMain).detach();
-
     int level = persist_conf::devConf.debugLogLevel;
     if (level < LEVEL_OFF || level > LEVEL_MAX) {
         level = LEVEL_OFF;
     }
+
+    // the records logged before init (at LEVEL_BASIC, the level until now)
+    if (level == LEVEL_OFF) {
+        std::lock_guard<std::mutex> lock(g_state->mutex);
+        g_state->pending.clear();
+        g_state->numDropped = 0;
+    }
+
     g_level.store(level);
+
+    std::thread(threadMain).detach();
 }
 
 int getLevel() {
@@ -393,6 +401,20 @@ void message(int level, const char *category, const char *severity, int slotInde
     record.vmsg(format, args);
     va_end(args);
     record.write();
+}
+
+void report(const char *severity, const char *category, int slotIndex, const char *format, ...) {
+    char text[512];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+
+    fprintf(stderr, "%s\n", text);
+
+    if (DebugLogEnabled(LEVEL_BASIC)) {
+        message(LEVEL_BASIC, category, severity, slotIndex, "%s", text);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

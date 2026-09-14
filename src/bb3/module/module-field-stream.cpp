@@ -27,6 +27,8 @@
 #include "module.h"
 #include "module-field-stream.h"
 
+#include <bb3/debug_log.h>
+
 namespace eez {
 namespace modules {
 
@@ -109,7 +111,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
     // module buffers
     streams = (FieldStream *)alloc(numStreams * sizeof(FieldStream), 0x6f1d42b9);
     if (!streams) {
-        printf("Memory allocation failed in module for field streams\n");
+        modules::reportModuleError(module->slotIndex, "memory allocation failed for the field streams");
         numStreams = 0;
         return;
     }
@@ -133,7 +135,9 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
             stream.dlogSink = nullptr;
             stream.dlogGeneration = 0;
             stream.clearYtHistory();
-            printf("Sampled field %s, max sample rate %g S/s%s\n", (const char *)moduleField->name, moduleField->maxSampleRate, stream.bits ? ", bits" : "");
+            if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+                debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, module->slotIndex, "sampled field %s, max sample rate %g S/s%s", (const char *)moduleField->name, moduleField->maxSampleRate, stream.bits ? ", bits" : "");
+            }
         }
     }
 
@@ -151,7 +155,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
         }
     }
     if (ytRateField && *ytRateField && ytRateFieldIndex == -1) {
-        printf("YT rate field %s not found\n", ytRateField);
+        modules::reportModuleError(module->slotIndex, "YT rate field %s not found", ytRateField);
     }
 }
 
@@ -291,7 +295,7 @@ void FieldStreams::stopDlog(int fieldIndex) {
 
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
     if (valueLength < BB3_FIELD_SAMPLES_HEADER_SIZE) {
-        printf("Invalid module field samples length: %u\n", (unsigned)valueLength);
+        modules::reportModuleError(module->slotIndex, "invalid field samples length %u", (unsigned)valueLength);
         return 0;
     }
 
@@ -325,12 +329,12 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         samplesLength -= 2 * sizeof(float);
         sampleSize = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
     } else {
-        printf("Unknown module field samples format: %d\n", (int)format);
+        modules::reportModuleError(module->slotIndex, "unknown field samples format %d", (int)format);
         return 0;
     }
 
     if ((uint32_t)count * sampleSize > samplesLength) {
-        printf("Invalid module field samples length: %u, count %u\n", (unsigned)valueLength, (unsigned)count);
+        modules::reportModuleError(module->slotIndex, "invalid field samples length %u, count %u", (unsigned)valueLength, (unsigned)count);
         return 0;
     }
 
@@ -399,7 +403,7 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
     // u32 seq, u8 count, u8 reserved[3], count x (u16 field index, u8
     // generation, u8 flags, u32 seq, f32 fraction)
     if (valueLength < BB3_FIELD_SYNC_HEADER_SIZE || valueLength != BB3_FIELD_SYNC_HEADER_SIZE + value[4] * BB3_FIELD_SYNC_ENTRY_SIZE) {
-        printf("Invalid module field sync length: %u\n", (unsigned)valueLength);
+        modules::reportModuleError(module->slotIndex, "invalid field sync length %u", (unsigned)valueLength);
         return;
     }
 

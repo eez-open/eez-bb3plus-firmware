@@ -29,6 +29,7 @@
 #include <eez/gui/scrolling.h>
 
 #include <bb3/platform/touch.h>
+#include <bb3/debug_log.h>
 
 #include "touch-gslX680_311_5_F.h"
 
@@ -168,15 +169,15 @@ static uint8_t gsl1680_touch_init(void) {
 
     eez::sleepMs(20);
 
-    fprintf(stderr, "initializing GSL1680 at 0x%02x\n", GSL1680_ADDRESS);
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "GSL1680: initializing at 0x%02x", GSL1680_ADDRESS);
     uint32_t start = eez::millis();
     if (gsl_init() < 0) {
-        fprintf(stderr, "GSL1680 init failed\n");
+        eez::debug_log::report("error", "platform", -1, "GSL1680: initialization failed");
         return 1;
     }
 
     g_touch_initialized = true;
-    fprintf(stderr, "GSL1680 touch initialized successfully in %u ms\n", (unsigned)(eez::millis() - start));
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "GSL1680: initialized in %u ms", (unsigned)(eez::millis() - start));
     return 0;
 }
 

@@ -36,6 +36,7 @@
 #include <bb3/firmware.h>
 #include <bb3/sysmcu.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 #include "sysmcu_protocol.h"
 #include "sysmcu_spi.h"
@@ -144,18 +145,18 @@ static void closeDevices() {
 static bool openDevices() {
 	g_spiFd = openSpi(SPI_DEVICE);
 	if (g_spiFd < 0) {
-		fprintf(stderr, "SYSMCU: cannot open %s: %s\n", SPI_DEVICE, strerror(errno));
+		eez::debug_log::report("error", "platform", -1, "SYSMCU: cannot open %s: %s", SPI_DEVICE, strerror(errno));
 		return false;
 	}
 
 	g_irqFd = openIrq(GPIO_CHIP, IRQ_OFFSET);
 	if (g_irqFd < 0) {
-		fprintf(stderr, "SYSMCU: cannot request %s GPIO %u: %s\n", GPIO_CHIP, IRQ_OFFSET, strerror(errno));
+		eez::debug_log::report("error", "platform", -1, "SYSMCU: cannot request %s GPIO %u: %s", GPIO_CHIP, IRQ_OFFSET, strerror(errno));
 		closeDevices();
 		return false;
 	}
 
-	fprintf(stderr, "SYSMCU: using %s at %.4f MHz, IRQ %s:%u\n",
+	DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "SYSMCU: using %s at %.4f MHz, IRQ %s:%u",
 			SPI_DEVICE, SPI_SPEED_HZ / 1000000.0, GPIO_CHIP, IRQ_OFFSET);
 	g_consecutiveErrors = 0;
 	return true;
@@ -203,7 +204,7 @@ static void reportError(const char *operation) {
 	++g_debugSysmcuSpiError;
 	++g_consecutiveErrors;
 	if (g_consecutiveErrors == 1 || g_consecutiveErrors % 100 == 0) {
-		fprintf(stderr, "SYSMCU: %s failed (%u consecutive): %s\n",
+		eez::debug_log::report("error", "platform", -1, "SYSMCU: %s failed (%u consecutive): %s",
 				operation, g_consecutiveErrors, strerror(errno));
 	}
 }
@@ -267,7 +268,7 @@ static void waitForFirstFrame() {
 	uint64_t endMs = eez::monotonicMilliseconds() + FIRST_FRAME_TIMEOUT_MS;
 	while (g_rxData.tag != SYSMCU_TAG) {
 		if (eez::monotonicMilliseconds() >= endMs) {
-			fprintf(stderr, "SYSMCU: no frame received, empty slots are not known\n");
+			eez::debug_log::report("warning", "platform", -1, "SYSMCU: no frame received, empty slots are not known");
 			return;
 		}
 		sysmcu_tick();

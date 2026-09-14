@@ -98,6 +98,7 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 
 #include <bb3/tasks.h>
 #include <bb3/system.h>
+#include <bb3/debug_log.h>
 
 // Each slot has its own worker thread which does the blocking part of the
 // exchange (waiting for the module IRQ and SPI transfer), so slots are not
@@ -239,13 +240,13 @@ static bool openDevices(DibBridgeSpiContext *context) {
 
     context->spiFd = openSpi(spiDevice);
     if (context->spiFd < 0) {
-        fprintf(stderr, "DIB%d: cannot open %s: %s\n", context->slotIndex + 1, spiDevice, strerror(errno));
+        eez::debug_log::report("error", "module", context->slotIndex, "DIB%d: cannot open %s: %s", context->slotIndex + 1, spiDevice, strerror(errno));
         return false;
     }
 
     context->irqFd = openIrqLine(gpioChip, irqOffset, "bb3-plus-dib-irq");
     if (context->irqFd < 0) {
-        fprintf(stderr, "DIB%d: cannot request IRQ %s:%u: %s\n", context->slotIndex + 1, gpioChip, irqOffset, strerror(errno));
+        eez::debug_log::report("error", "module", context->slotIndex, "DIB%d: cannot request IRQ %s:%u: %s", context->slotIndex + 1, gpioChip, irqOffset, strerror(errno));
         closeDevices(context);
         return false;
     }
@@ -355,7 +356,7 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
     ++g_debugDIBSpiError[context->slotIndex];
     ++context->consecutiveErrors;
     if (context->consecutiveErrors == 1 || context->consecutiveErrors % 100 == 0) {
-        fprintf(stderr, "DIB%d: %s failed (%u consecutive): %s\n",
+        eez::debug_log::report("error", "module", context->slotIndex, "DIB%d: %s failed (%u consecutive): %s",
             context->slotIndex + 1, operation, context->consecutiveErrors, strerror(errno));
     }
     if (closeTransport) {
@@ -490,7 +491,7 @@ static bool dib_bridge_spi_is_firmware_installed(uint8_t slotIndex, uint16_t mod
     }
 
     if (!installed) {
-        fprintf(stderr, "DIB%d: no firmware\n", slotIndex + 1);
+        eez::debug_log::report("warning", "module", slotIndex, "DIB%d: no firmware", slotIndex + 1);
     }
 
     delete context;
@@ -517,7 +518,7 @@ static void *dib_bridge_spi_init(uint8_t slotIndex, uint16_t moduleType) {
         return nullptr;
     }
 
-    fprintf(stderr, "DIB%d: using %s at %.4f MHz, IRQ %s:%u\n",
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "DIB%d: using %s at %.4f MHz, IRQ %s:%u",
         slotIndex + 1, DIB_RESOURCES[slotIndex].SPI_DEVICE, SPI_SPEED_HZ / 1000000.0,
         DIB_RESOURCES[slotIndex].GPIO_CHIP, DIB_RESOURCES[slotIndex].IRQ_OFFSET);
 

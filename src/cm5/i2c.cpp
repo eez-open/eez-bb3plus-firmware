@@ -34,6 +34,8 @@
 
 #include "i2c.h"
 
+#include <bb3/debug_log.h>
+
 // hardware I2C (RP1 I2C6, overlays/bb3-touch-i2c.dts), fallback to bit-banged i2c-gpio bus
 static const char *I2C_DEVICES[] = { "/dev/i2c-10", "/dev/i2c-8" };
 #define I2C_MAX_WRITE_LENGTH 128U
@@ -51,10 +53,10 @@ bool i2c_open() {
 	for (const char *device : I2C_DEVICES) {
 		fd = open(device, O_RDWR | O_CLOEXEC);
 		if (fd >= 0) {
-			fprintf(stderr, "I2C: using %s\n", device);
+			DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "I2C: using %s", device);
 			break;
 		}
-		fprintf(stderr, "I2C: cannot open %s: %s\n", device, strerror(errno));
+		eez::debug_log::report("error", "platform", -1, "I2C: cannot open %s: %s", device, strerror(errno));
 	}
 	if (fd < 0) {
 		return false;

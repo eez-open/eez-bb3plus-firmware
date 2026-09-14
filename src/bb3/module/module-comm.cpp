@@ -79,7 +79,7 @@ void ModuleComm::init(Module *module_, ModuleBridge *bridge_, void *bridgeContex
     }
 
     if (!allocated) {
-        printf("Memory allocation failed in module for frame buffers\n");
+        modules::reportModuleError(module->slotIndex, "memory allocation failed for the frame buffers");
         ::free(txFrame);
         ::free(rxFrame);
         txFrame = nullptr;
@@ -444,11 +444,6 @@ void ModuleComm::startTransmit(bool sendTxFrame) {
         }
     }
 
-    static int max_txFrameSize = 0;
-    if (txFramePos > max_txFrameSize) {
-        max_txFrameSize = txFramePos;
-        printf("Max tx frame pos = %d\n", (int)max_txFrameSize);
-    }
 
     // queueFields could move txFrame to txQueue
     uint8_t *frame = txQueueCount > 0 ? txQueue[txQueueHead] : txFrame;
@@ -565,11 +560,6 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
         pos += length;
     }
 
-    static uint32_t max_rxFrameSize = 0;
-    if (pos > max_rxFrameSize) {
-        max_rxFrameSize = pos;
-        printf("Max rx frame pos = %d\n", (int)max_rxFrameSize);
-    }        
 }
 
 // BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
@@ -776,8 +766,8 @@ static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
     return pos;
 }
 
-// Error (or warning) of the communication with the module, printed and in
-// the debug log (LEVEL_BASIC).
+// Error (or warning) of the communication with the module, on stderr and in
+// the debug log (LEVEL_BASIC), like modules::reportModuleError.
 void ModuleComm::reportError(const char *severity, const char *format, ...) {
     char message[256];
     va_list args;
@@ -785,7 +775,7 @@ void ModuleComm::reportError(const char *severity, const char *format, ...) {
     vsnprintf(message, sizeof(message), format, args);
     va_end(args);
 
-    printf("module in slot %d: %s\n", module->slotIndex + 1, message);
+    fprintf(stderr, "module in slot %d: %s\n", module->slotIndex + 1, message);
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logComm(debug_log::LEVEL_BASIC, severity, "%s", message);

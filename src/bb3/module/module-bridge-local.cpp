@@ -17,6 +17,7 @@
  */
 
 #include <eez/conf-internal.h>
+#include <bb3/debug_log.h>
 #include <bb3/assets.h>
 
 #include "module-bridge-local.h"
@@ -82,7 +83,7 @@ char* getExecutableDir() {
 
 void addDynamicModule(const char *fullpath) {
     if (g_numModuleLibraries == sizeof(g_moduleLibraries) / sizeof(g_moduleLibraries[0])) {
-        printf("Too many dynamic modules\n");
+        eez::debug_log::report("error", "module", -1, "Too many dynamic modules");
         return;
     }
 
@@ -94,7 +95,7 @@ void addDynamicModule(const char *fullpath) {
     handle = dlopen(fullpath, RTLD_LAZY);
 #endif
     if (!handle) {
-        printf("Error loading module library: %s\n", fullpath);
+        eez::debug_log::report("error", "module", -1, "Error loading module library: %s", fullpath);
         return;
     }
 
@@ -106,13 +107,13 @@ void addDynamicModule(const char *fullpath) {
     get_module_library_func = (GetModuleLibraryFuncType)dlsym(handle, GET_MODULE_LIBRARY_FUNC_NAME);
 #endif
     if (!get_module_library_func) {
-        printf("Error getting \"get_module_library\" function from module library: % s\n", fullpath);
+        eez::debug_log::report("error", "module", -1, "Error getting \"get_module_library\" function from module library: %s", fullpath);
         return;
     }
 
     BB3_ModuleLibrary *module_library = get_module_library_func();
     if (!module_library) {
-        printf("Error in get_module_library call from module library: % s\n", fullpath);
+        eez::debug_log::report("error", "module", -1, "Error in get_module_library call from module library: %s", fullpath);
         return;
     }
 
@@ -125,7 +126,7 @@ void addDynamicModule(const char *fullpath) {
 void enumDynamicModules() {
     char *dir = getExecutableDir();
     if (!dir) {
-        fprintf(stderr, "Failed to get executable directory\n");
+        eez::debug_log::report("error", "module", -1, "Failed to get executable directory");
         return;
     }
 
@@ -179,14 +180,6 @@ void enumDynamicModules() {
     }
 #endif
 
-    char cwd[1024];
-#ifdef _WIN32
-    if (GetCurrentDirectoryA(sizeof(cwd), cwd)) {
-#else
-    if (getcwd(cwd, sizeof(cwd))) {
-#endif
-        printf("Current working directory: %s\n", cwd);
-    }
 
 }
 
@@ -296,7 +289,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
     }
 #endif
     if (!copied) {
-        printf("Can't copy module library %s to %s, slot %d shares the module instance\n", path, copyPath, slotIndex + 1);
+        eez::debug_log::report("warning", "module", slotIndex, "Can't copy module library %s to %s, slot %d shares the module instance", path, copyPath, slotIndex + 1);
         return -1;
     }
 
@@ -306,7 +299,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
         return -1;
     }
 
-    printf("module library copy %s loaded for slot %d\n", copyPath, slotIndex + 1);
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module library copy %s loaded for slot %d", copyPath, slotIndex + 1);
     return copyIndex;
 }
 
