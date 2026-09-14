@@ -24,6 +24,12 @@
 // (dib-module-dcp405.eez-project)
 
 #define CH_MAX_CALIBRATION_POINTS 20
+// Points the calibration editor takes. The values are converted with the
+// line through the first and the last point (cal_remap_value, cal_remap_adc
+// and the transform of the field sample streams, ch_get_mon_transform), so
+// more points would not be used. The record keeps room for
+// CH_MAX_CALIBRATION_POINTS (the EEPROM layout).
+#define CH_CAL_EDIT_MAX_POINTS 2
 #define CH_CALIBRATION_REMARK_MAX_LENGTH 32
 
 typedef struct {
@@ -393,8 +399,8 @@ void ch_set_calibration_enabled(bool enable);
 // (CH_RESOURCE_I) to the calibrated value, as measured by the channel:
 // value = offset + scale * raw for the reading seq (the current range in
 // effect at it). The transform is the same up to *end_seq (the next current
-// range change), if *has_end. A calibration of more than two points (not used
-// in practice) gives the line through its first and last point.
+// range change), if *has_end. The calibration is the line through its first
+// and last point, as in measure() (cal_remap_adc).
 bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
 
 // "CV", "CC" or "UR"

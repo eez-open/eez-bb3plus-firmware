@@ -306,8 +306,7 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
     }
 
     if (cal) {
-        // cal_remap_adc with two points, the line through the first and the
-        // last one if there are more (cal_remap_adc is piecewise linear then)
+        // cal_remap_adc: the line through the first and the last point
         const ch_cal_point_t *p1 = &cal->points[0];
         const ch_cal_point_t *p2 = &cal->points[cal->num_points - 1];
         if (p1->adc != p2->adc) {

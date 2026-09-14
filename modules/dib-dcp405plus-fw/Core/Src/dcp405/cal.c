@@ -57,46 +57,31 @@ uint32_t datetime_now(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Remapping (BB3 calibration::remapValue and remapAdcValue)
+// Remapping (BB3 calibration::remapValue and remapAdcValue): the line through
+// the first and the last point. The field sample streams convert the readings
+// with one line (ch_get_mon_transform), so a saved calibration with more
+// points (CH_CAL_EDIT_MAX_POINTS) gives the same values everywhere.
 
 static float remap(float x, float x1, float y1, float x2, float y2) {
     return y1 + (x - x1) * (y2 - y1) / (x2 - x1);
 }
 
 float cal_remap_value(float value, const ch_cal_value_t *cal) {
-    unsigned i, j;
-    if (cal->num_points == 2) {
-        i = 0;
-        j = 1;
-    } else {
-        for (j = 1; j < (unsigned)cal->num_points - 1 && value > cal->points[j].value; j++) {
-        }
-        i = j - 1;
-    }
-
-    if (cal->points[i].value == cal->points[j].value) {
+    const ch_cal_point_t *p1 = &cal->points[0];
+    const ch_cal_point_t *p2 = &cal->points[cal->num_points - 1];
+    if (p1->value == p2->value) {
         return value;
     }
-
-    return remap(value, cal->points[i].value, cal->points[i].dac, cal->points[j].value, cal->points[j].dac);
+    return remap(value, p1->value, p1->dac, p2->value, p2->dac);
 }
 
 float cal_remap_adc(float value, const ch_cal_value_t *cal) {
-    unsigned i, j;
-    if (cal->num_points == 2) {
-        i = 0;
-        j = 1;
-    } else {
-        for (j = 1; j < (unsigned)cal->num_points - 1 && value > cal->points[j].adc; j++) {
-        }
-        i = j - 1;
-    }
-
-    if (cal->points[i].adc == cal->points[j].adc) {
+    const ch_cal_point_t *p1 = &cal->points[0];
+    const ch_cal_point_t *p2 = &cal->points[cal->num_points - 1];
+    if (p1->adc == p2->adc) {
         return value;
     }
-
-    return remap(value, cal->points[i].adc, cal->points[i].value, cal->points[j].adc, cal->points[j].value);
+    return remap(value, p1->adc, p1->value, p2->adc, p2->value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -453,7 +438,7 @@ int cal_level(bool voltage, int32_t point, float level) {
         return CH_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
-    if (point < 1 || point > CH_MAX_CALIBRATION_POINTS) {
+    if (point < 1 || point > CH_CAL_EDIT_MAX_POINTS) {
         return -224; // SCPI_ERROR_ILLEGAL_PARAMETER_VALUE
     }
 
@@ -544,7 +529,7 @@ bool cal_get_value_info(int type, cal_value_info_t *info) {
     info->unit = type == CH_CAL_VALUE_U ? "V" : "A";
     value_get_range((uint8_t)type, &info->min, &info->max);
     info->resolution = value_get_resolution((uint8_t)type);
-    info->max_points = CH_MAX_CALIBRATION_POINTS;
+    info->max_points = CH_CAL_EDIT_MAX_POINTS;
     // the measured value is entered, the voltage in the CV mode and the
     // current in the CC mode
     info->source = CAL_SOURCE_USER;
@@ -606,7 +591,7 @@ int cal_set_point_data(float data) {
 
     int i = find_point(value, level);
     if (i == -1) {
-        if (value->conf.num_points == CH_MAX_CALIBRATION_POINTS) {
+        if (value->conf.num_points >= CH_CAL_EDIT_MAX_POINTS) {
             return -223; // SCPI_ERROR_TOO_MUCH_DATA
         }
 

@@ -4407,7 +4407,7 @@
                               "eventHandlers": [],
                               "inputType": "number",
                               "min": "0",
-                              "max": "ch_u_limit",
+                              "max": "Math.min(ch_u_limit, ch_p_limit / ch_i_set)",
                               "precision": "0.005",
                               "unit": "\"V\"",
                               "info": "\"Voltage\""
@@ -4654,7 +4654,7 @@
                           "eventHandlers": [],
                           "inputType": "number",
                           "min": "0",
-                          "max": "ch_u_limit",
+                          "max": "Math.min(ch_u_limit, ch_p_limit / ch_i_set)",
                           "precision": "0.005",
                           "unit": "\"V\"",
                           "info": "\"Voltage\""
@@ -5464,7 +5464,7 @@
                               "eventHandlers": [],
                               "inputType": "number",
                               "min": "0",
-                              "max": "ch_i_limit",
+                              "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
                               "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
                               "unit": "\"A\"",
                               "info": "\"Current\""
@@ -5714,7 +5714,7 @@
                           "eventHandlers": [],
                           "inputType": "number",
                           "min": "0",
-                          "max": "ch_i_limit",
+                          "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
                           "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
                           "unit": "\"A\"",
                           "info": "\"Current\""
