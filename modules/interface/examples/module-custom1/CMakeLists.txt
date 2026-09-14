@@ -38,6 +38,10 @@ else()
     endif()
 endif()
 
+if(MSVC)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+
 # Copy the library next to the BB3+ simulator executable, where the simulator
 # loads module-* libraries from.
 if(WIN32)

@@ -5,10 +5,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The trigger, ramps, lists and the function generator. BB3+ runs the trigger
 // (sources, delay, INITiate) and drives the module with four internal commands,
-// see "Trigger" in docs/module_protocol.md:
+// see "Trigger" in docs/module_protocol.md. The runtime keeps the state:
 //
 //          INITiate             *TRG + sync pulse           the run ended
 //     IDLE ----------> INITIATED -----------------> EXECUTING ----------> FINISHED
+//
+// and calls initiate(), start() and abort_run() of this file (bb3_trigger_init).
 //
 // output_tick() makes the output during a run. On a real board it is a timer
 // interrupt, so it changes no runtime state (e.g. the status bits): it sets a
@@ -28,15 +30,6 @@ typedef struct {
 trigger_settings_t trg;
 
 static struct {
-    uint8_t state; // BB3_TRIGGER_STATE_...
-
-    // *TRG received, the SYNC field comes next
-    bool trg_pending;
-    // the SYNC field received, the sync pulse comes next
-    volatile bool trg_armed;
-    // the pulse came, trigger_tick() starts the run
-    volatile bool start_requested;
-
     // a run is in progress, output_tick() makes the output
     volatile bool running;
     // the output turns on after the first tick of the run
@@ -66,19 +59,6 @@ static struct {
     float list_u, list_i;
     bool list_underrun;
 } tr;
-
-static void set_state(uint8_t state) {
-    tr.state = state;
-    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_TRIG, state == BB3_TRIGGER_STATE_INITIATED);
-}
-
-uint8_t trigger_get_state(void) {
-    return tr.state;
-}
-
-bool trigger_is_locked(void) {
-    return tr.state == BB3_TRIGGER_STATE_INITIATED || tr.state == BB3_TRIGGER_STATE_EXECUTING;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 // The function generator: output_tick() takes the value of tr.waveform at the
@@ -182,7 +162,7 @@ static void list_reset(void) {
 }
 
 int list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
-    if (tr.state == BB3_TRIGGER_STATE_EXECUTING) {
+    if (bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     if (cyclic_length > LIST_BUFFER_STEPS) {
@@ -295,9 +275,11 @@ void output_tick(void) {
     hw_set_levels(clamp(u, U_MAX), clamp(i, I_MAX));
 }
 
+
 ////////////////////////////////////////////////////////////////////////////////
 // The run
 
+// The trigger started the run, the state is EXECUTING
 static void start(void) {
     // the output turned off here must not stop the run, so this comes first
     if (!trg.output_state) {
@@ -312,7 +294,6 @@ static void start(void) {
     tr.list_dwell_ticks = 0;
     tr.list_u = 0;
     tr.list_i = 0;
-    set_state(BB3_TRIGGER_STATE_EXECUTING);
     tr.running = true;
 
     // after running is set: until then a tick would send these levels straight
@@ -331,16 +312,12 @@ static void finish(void) {
     tr.running = false;
     tr.output_on_pending = false;
     tr.done = false;
-    set_state(BB3_TRIGGER_STATE_FINISHED);
+    bb3_trigger_finish();
 }
 
 void trigger_tick(void) {
-    if (tr.start_requested) {
-        tr.start_requested = false;
-        if (tr.state == BB3_TRIGGER_STATE_INITIATED) {
-            start();
-        }
-    }
+    // start() after the sync pulse that followed *TRG
+    bb3_trigger_tick();
 
     if (tr.output_on_pending && tr.ticks > 0) {
         tr.output_on_pending = false;
@@ -373,7 +350,7 @@ void trigger_on_output_disabled(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The commands of BB3+
+// INITiate and ABORt
 
 // BB3+ checks the lists before INITiate, the rest is up to the module
 static bool is_over_power_limit(void) {
@@ -388,11 +365,8 @@ static bool is_over_power_limit(void) {
     return false;
 }
 
-int trigger_initiate(void) {
-    if (tr.state == BB3_TRIGGER_STATE_EXECUTING) {
-        return BB3_SCPI_ERROR_INIT_IGNORED;
-    }
-
+// INITiate, not while EXECUTING (the runtime checks that)
+static int initiate(uint32_t *channels) {
     // a channel in the fixed mode doesn't take part in the run
     if (trg.mode != BB3_TRIGGER_MODE_FIXED) {
         if (ch_is_tripped()) {
@@ -403,45 +377,17 @@ int trigger_initiate(void) {
         }
     }
 
-    tr.trg_pending = false;
-    tr.trg_armed = false;
-    tr.start_requested = false;
-
     // BB3+ sends the list after this
     list_reset();
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    set_state(trg.mode != BB3_TRIGGER_MODE_FIXED ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
+    *channels = trg.mode != BB3_TRIGGER_MODE_FIXED ? 1U << CHANNEL_POWER : 0;
     return 0;
 }
 
-void trigger_start_on_sync(void) {
-    if (tr.state == BB3_TRIGGER_STATE_INITIATED) {
-        tr.trg_pending = true;
-    }
-}
-
-void trigger_on_sync_field(void) {
-    if (tr.trg_pending) {
-        tr.trg_pending = false;
-        tr.trg_armed = true;
-    }
-}
-
-// This runs like an interrupt, so it only records the pulse
-void trigger_on_sync_pulse(void) {
-    if (tr.trg_armed) {
-        tr.trg_armed = false;
-        tr.start_requested = true;
-    }
-}
-
-void trigger_abort(void) {
-    tr.trg_pending = false;
-    tr.trg_armed = false;
-    tr.start_requested = false;
-
+// ABORt, the state is IDLE already
+static void abort_run(void) {
     // in this order, so the output doesn't go back to the set values first
     if (tr.running) {
         ch_output_enable(false);
@@ -449,11 +395,20 @@ void trigger_abort(void) {
     }
 
     list_reset();
-    set_state(BB3_TRIGGER_STATE_IDLE);
+}
+
+static const bb3_trigger_callbacks_t callbacks = {
+    .initiate = initiate,
+    .start = start,
+    .abort = abort_run,
+};
+
+void trigger_init(void) {
+    bb3_trigger_init(&callbacks);
 }
 
 void trigger_reset(void) {
-    trigger_abort();
+    bb3_trigger_abort();
 
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);

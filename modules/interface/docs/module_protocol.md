@@ -8,8 +8,10 @@ It has two parts:
 - [SCPI used by BB3+](#scpi-used-by-bb3) lists the commands a module implements.
   It applies to every module.
 - [Wire format](#wire-format) describes the links, frames and fields. The runtime
-  `bb3-module.c` implements all of it. This part is needed only to debug the
-  communication or to write another runtime.
+  `bb3-module.c` implements the frames, the fields and the USB CDC wrapping. The
+  hardware part of the links (the SPI transfers and the IRQ line, the USB stack)
+  is in the module. This part is needed only to debug the communication, to write
+  the link code of a module or to write another runtime.
 
 The constants are in `bb3-module.h`.
 
@@ -132,8 +134,15 @@ and ramps. The function generator runs until `ABORt`.
 The BB3+ `INITiate` (immediate trigger, no delay) and `*TRG` return after the sync
 pulse, when the module outputs have started.
 
+While the state is INITIATED, the channels that wait for the trigger have the
+OPERation bit `BB3_OPER_TRIG` set.
+
 While the state is INITIATED or EXECUTING, the trigger modes can't be changed. The
 module returns the SCPI error 308.
+
+The runtime implements the state, `*TRG` at the sync pulse, `BB3_OPER_TRIG` and the
+four commands. The module checks its channels at `INITiate` and runs its outputs,
+see [Trigger](module_firmware.md#trigger).
 
 ### Reset
 
@@ -306,8 +315,8 @@ implement these commands, their `cal.c` is the reference.
 
 ## Wire format
 
-The rest of this document describes what the runtime implements. All the values
-are little endian.
+The rest of this document describes the data on the wire. The runtime implements
+it, except the hardware part of the links. All the values are little endian.
 
 ## Links
 
@@ -369,6 +378,11 @@ CRC       u16        CRC-16/CCITT-FALSE of LENGTH and PAYLOAD
 
 Both sides send a frame only when they have something to send. After an invalid
 frame, the receiver searches for the next SOF.
+
+The CRC has the polynomial 0x1021, the initial value 0xFFFF, no reflection and no
+final XOR. The constants are `BB3_USB_...`. The runtime wraps a frame with
+`bb3_usb_wrap` and unwraps the received bytes with `bb3_usb_receive`, the CRC is
+`bb3_crc16`. The module moves the bytes over USB and chooses when to send a frame.
 
 ### Simulator
 
@@ -473,7 +487,8 @@ doesn't need this field.
 
 **Apply on sync.** A command marked "apply on sync" (e.g. `OUTPut`) is followed by
 one sync to all the target modules. The sync requests received while such a command
-is running join that sync.
+is running join that sync. The module acts at the first pulse after the next
+`SYNC` field, see [Apply on sync](module_firmware.md#apply-on-sync).
 
 **Inhibit.** BB3+ sends `INHIBIT` when the inhibit input changes and after a
 reconnect. While inhibited, the module outputs are disabled. When the inhibit is

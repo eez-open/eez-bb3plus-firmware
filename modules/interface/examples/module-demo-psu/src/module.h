@@ -70,8 +70,6 @@ bool ch_output_enable(bool enable);
 // OUTPut[:STATe] has "Apply on sync": the output changes at the sync pulse
 void ch_output_enable_on_sync(bool enable);
 bool ch_is_output_enabled(void);
-void ch_on_sync_field(void);
-void ch_on_sync_pulse(void);
 
 void ch_set_inhibited(bool inhibited);
 void ch_all_outputs_off(void);
@@ -114,24 +112,16 @@ typedef struct {
 
 extern trigger_settings_t trg;
 
+// The runtime keeps the trigger state (bb3_trigger_...), trigger.c runs the
+// outputs. The set values and the trigger mode can't change while
+// bb3_trigger_is_locked().
+void trigger_init(void);
 void trigger_reset(void);
 void trigger_tick(void);
 
 // The hardware calls this READINGS_PER_SECOND times per second
 void output_tick(void);
 
-uint8_t trigger_get_state(void);
-
-// The set values and the trigger mode can't change while a run is pending
-bool trigger_is_locked(void);
-
-// INITiate, *TRG and ABORt. trigger_initiate() returns 0 or a SCPI error.
-int trigger_initiate(void);
-void trigger_start_on_sync(void);
-void trigger_abort(void);
-
-void trigger_on_sync_field(void);
-void trigger_on_sync_pulse(void);
 void trigger_on_output_disabled(void);
 
 // New function generator parameters, returns 0 or a SCPI error

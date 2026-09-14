@@ -51,14 +51,14 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         return true;
 
     case MODULE_FIELD_TRIGGER_MODE:
-        if (trigger_is_locked()) {
+        if (bb3_trigger_is_locked()) {
             return false; // refused: the field keeps its old value
         }
         trg.mode = (uint8_t)value->i32;
         return true;
 
     case MODULE_FIELD_LIST_STOP:
-        if (trigger_is_locked()) {
+        if (bb3_trigger_is_locked()) {
             return false;
         }
         trg.list_stop = (uint8_t)value->i32;
@@ -99,21 +99,12 @@ static void update_fields(void) {
     // u_mon, i_mon, p_mon and din are set in streams.c
 }
 
-// The sync field comes before the pulse. A command with "Apply on sync" waits for
-// the pulse that follows this field.
-static void on_sync_field(uint32_t seq) {
-    (void)seq;
-    ch_on_sync_field();
-    trigger_on_sync_field();
-}
-
 static const bb3_link_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
-    .on_sync_field = on_sync_field,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -122,6 +113,7 @@ static const bb3_link_callbacks_t callbacks = {
 void module_init(void) {
     bb3_link_init(&callbacks, assets, sizeof(assets));
     streams_init();
+    trigger_init();
     ch_init();
 }
 

@@ -11,15 +11,8 @@
 
 channel_t ch;
 
-// The states of a change that waits for the sync pulse
-enum {
-    SYNC_NONE,
-    SYNC_PENDING, // the command was received, the SYNC field comes next
-    SYNC_ARMED,   // the SYNC field was received, the sync pulse comes next
-    SYNC_APPLY    // the pulse came, ch_tick() applies the change
-};
-
-static volatile uint8_t output_sync;
+// OUTPut[:STATe] waits for the sync pulse, ch_tick() applies the change
+static bb3_sync_action_t output_sync;
 static bool output_sync_value;
 
 static uint32_t cc_start_ms;
@@ -53,31 +46,17 @@ bool ch_output_enable(bool enable) {
     return true;
 }
 
+// The runtime takes care of the sync: the change is due at the pulse that
+// follows the next SYNC field. A module that switches the output in hardware
+// at the pulse would do it in its sync interrupt instead.
 void ch_output_enable_on_sync(bool enable) {
     output_sync_value = enable;
-    output_sync = SYNC_PENDING;
+    bb3_sync_action_request(&output_sync);
 }
 
 // OUTPut? right after OUTPut has to see the new state
 bool ch_is_output_enabled(void) {
-    return output_sync == SYNC_NONE ? ch.output_enabled : output_sync_value;
-}
-
-// BB3+ sends the SYNC field after the command, all the modules acknowledge it,
-// and then it makes the pulse. So only the pulse after this field counts. An
-// earlier pulse could belong to another command.
-void ch_on_sync_field(void) {
-    if (output_sync == SYNC_PENDING) {
-        output_sync = SYNC_ARMED;
-    }
-}
-
-// This runs like an interrupt, so it only records the pulse. A module that
-// switches the output in hardware would do it here.
-void ch_on_sync_pulse(void) {
-    if (output_sync == SYNC_ARMED) {
-        output_sync = SYNC_APPLY;
-    }
+    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : ch.output_enabled;
 }
 
 void ch_set_inhibited(bool inhibited) {
@@ -86,7 +65,7 @@ void ch_set_inhibited(bool inhibited) {
 }
 
 void ch_all_outputs_off(void) {
-    output_sync = SYNC_NONE;
+    bb3_sync_action_cancel(&output_sync);
     ch_output_enable(false);
 }
 
@@ -167,8 +146,7 @@ static void check_protections(bool cc) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ch_tick(void) {
-    if (output_sync == SYNC_APPLY) {
-        output_sync = SYNC_NONE;
+    if (bb3_sync_action_take(&output_sync)) {
         ch_output_enable(output_sync_value);
     }
 
@@ -182,7 +160,7 @@ void ch_tick(void) {
 
 // *RST and the start of the module
 void ch_reset(void) {
-    output_sync = SYNC_NONE;
+    bb3_sync_action_cancel(&output_sync);
     ch_output_enable(false);
     ch_clear_protection();
 

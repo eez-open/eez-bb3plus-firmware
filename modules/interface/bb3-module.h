@@ -10,6 +10,7 @@
 //
 // A module includes this file after module_fields.h (see bb3_link_t at the end)
 // and compiles bb3-module.c by including it in one of its source files.
+// bb3-module-sim.h has the helpers for a module built for the BB3+ simulator.
 //
 // docs/module_firmware.md: how to write a module.
 // docs/module_protocol.md: the frames, the fields, the SCPI commands BB3+ uses.
@@ -169,6 +170,16 @@ typedef struct {
 #define BB3_SCPI_ADDRESSING_INTERNAL             7 // called only by BB3+, not in its command tree
 
 ////////////////////////////////////////////////////////////////////////////////
+// Protocol: USB CDC link, each frame is wrapped: SOF, u32 LENGTH, PAYLOAD (the
+// frame), u16 CRC-16/CCITT-FALSE of LENGTH and PAYLOAD
+
+#define BB3_USB_SOF_0 0xEE
+#define BB3_USB_SOF_1 0xB3
+#define BB3_USB_HEADER_SIZE 6 // SOF and LENGTH
+#define BB3_USB_CRC_SIZE 2
+#define BB3_USB_MAX_PAYLOAD_SIZE 4096
+
+////////////////////////////////////////////////////////////////////////////////
 // Protocol: values of the SCPI commands BB3+ uses
 
 // SYSTem:CHANnel:CATalog?
@@ -304,8 +315,8 @@ typedef struct {
     void (*on_inhibit)(bool inhibited);
     void (*on_all_outputs_off)(void);
 
-    // BB3_FIELD_TAG_SYNC received, the sync pulse follows (e.g. *TRG starts
-    // the execution at it).
+    // BB3_FIELD_TAG_SYNC received, the sync pulse follows. A sync action
+    // (bb3_sync_action_t) is simpler for something done at the pulse.
     void (*on_sync_field)(uint32_t seq);
 } bb3_link_callbacks_t;
 
@@ -325,6 +336,35 @@ uint32_t bb3_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size);
 // e.g. the module changed an output on its own and the hardware applies the
 // change at the pulse.
 void bb3_request_sync(void);
+
+// The sync pulse (rising edge of the sync line), can be called from an
+// interrupt: the sync actions waiting for it are due. A module with streams
+// also calls bb3_streams_on_sync_pulse.
+void bb3_on_sync_pulse(void);
+
+// Sync action: something the module does at a sync pulse, e.g. for a command
+// with "Apply on sync" or *TRG (see "Apply on sync" in docs/module_firmware.md).
+// BB3+ sends the SYNC field after the command and makes the pulse when all the
+// modules acknowledged it, so the action belongs to the first pulse after the
+// next SYNC field. An earlier pulse can belong to another command. Zero
+// initialized: not requested. The fields are private.
+typedef struct {
+    bool requested;
+    uint32_t sync_fields; // the SYNC fields received before the request
+} bb3_sync_action_t;
+
+// From the handler of the command: the action is due at the pulse that
+// follows the next SYNC field. A new request replaces the one before.
+void bb3_sync_action_request(bb3_sync_action_t *action);
+
+void bb3_sync_action_cancel(bb3_sync_action_t *action);
+
+// Requested and not taken yet, e.g. a query returns the requested state.
+bool bb3_sync_action_is_requested(const bb3_sync_action_t *action);
+
+// From the main loop: true once, after the pulse, then the module does the
+// action.
+bool bb3_sync_action_take(bb3_sync_action_t *action);
 
 // The measured ADC samples per second, sent in every frame from the first call
 // on (BB3_FIELD_TAG_DIAG_ADC_SPS_RATE, shown on the BB3+ debug page).
@@ -353,7 +393,7 @@ int64_t bb3_field_to_int64(const bb3_field_def_t *def, const bb3_field_value_t *
 #define BB3_SCPI_OK 0
 #define BB3_SCPI_ERR -1
 
-// standard SCPI error codes for bb3_scpi_error_push
+// standard SCPI error codes for bb3_scpi_error
 #define BB3_SCPI_ERROR_DATA_TYPE_ERROR -104
 #define BB3_SCPI_ERROR_PARAMETER_NOT_ALLOWED -108
 #define BB3_SCPI_ERROR_MISSING_PARAMETER -109
@@ -429,15 +469,54 @@ typedef struct bb3_scpi_req bb3_scpi_req_t;
 void bb3_scpi_poll(void);
 
 // For use in the handlers
+
 bool bb3_scpi_list_get(const bb3_scpi_list_t *list, uint16_t index, bb3_scpi_value_t *value);
+
+// Errors. A handler that fails pushes its error and returns BB3_SCPI_ERR:
+//   return bb3_scpi_error(req, BB3_SCPI_ERROR_...);
 void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error);
+int bb3_scpi_error(bb3_scpi_req_t *req, int16_t error);
+// For a module function that returns 0 or a SCPI error: BB3_SCPI_OK for 0,
+// otherwise the error is pushed and BB3_SCPI_ERR returned.
+int bb3_scpi_check_error(bb3_scpi_req_t *req, int16_t error);
+
+// Number parameters, in the unit of min and max. bb3_scpi_get_number takes
+// the value, which has to be within min .. max (BB3_SCPI_ERROR_DATA_OUT_OF_RANGE),
+// or MIN, MAX or DEF. UP and DOWN change *value by step, within min .. max, if
+// step > 0. Anything else is BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE. *value is
+// the present value (for UP and DOWN) and gets the new one. On an error, the
+// error is pushed, the result is false and *value doesn't change.
+bool bb3_scpi_get_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float step, float *value);
+// The response of a query with an optional MIN, MAX or DEF parameter: value if
+// the parameter is not given (NULL). Another parameter is
+// BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE. Returns the result of the handler.
+int bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, float value, float min, float max, float def);
+
+// Channel list parameters, the module channel indexes. false and
+// BB3_SCPI_ERROR_HARDWARE_MISSING pushed if the list doesn't have exactly this
+// channel, or if it is empty or has a channel outside first .. first + count - 1.
+bool bb3_scpi_check_channel(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t channel);
+bool bb3_scpi_check_channels(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t first, uint8_t count);
+
+// The response items, one call per item, in order. false if the response is
+// full (the error is reported at the end).
 bool bb3_scpi_result_int32(bb3_scpi_req_t *req, int32_t value);
 bool bb3_scpi_result_number(bb3_scpi_req_t *req, double value);
 bool bb3_scpi_result_bool(bb3_scpi_req_t *req, bool value);
 bool bb3_scpi_result_choice(bb3_scpi_req_t *req, int32_t value);
-bool bb3_scpi_result_text(bb3_scpi_req_t *req, const char *text, uint16_t length);
+// STRING (BB3+ quotes it): the NUL terminated text, or length bytes of text
+bool bb3_scpi_result_string(bb3_scpi_req_t *req, const char *text);
+bool bb3_scpi_result_string_length(bb3_scpi_req_t *req, const char *text, uint16_t length);
+// RAW (BB3+ sends it as it is)
 bool bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length);
 bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length);
+
+// The text of a number, as printf "%f" (6 decimals) and "%g" (6 significant
+// digits) write it, for a printf without float support (newlib-nano). NaN is
+// "nan", infinity "inf" or "-inf", and "%f" of a value of 2^32 or more is
+// written as "%g".
+void bb3_format_f(char *buffer, size_t size, float value);
+void bb3_format_g(char *buffer, size_t size, float value);
 
 // For module_scpi.c: module_scpi_dispatch reads the parameters of the received
 // command and returns the result of its handler, or one of these.
@@ -544,18 +623,110 @@ uint16_t bb3_status_get_oper(uint8_t channel);
 // the module), the text is without the channel, BB3+ adds it.
 void bb3_status_push_event(uint8_t type, uint8_t channel, const char *text);
 
-// For the SCPI handlers: *STB?
-uint8_t bb3_status_get_stb(void);
-
-// For the SCPI handlers: STATus:INSTrument:ISUMmary?, for every channel, the
-// event registers are cleared.
-void bb3_status_read_channel(uint8_t channel, uint16_t *ques_condition, uint16_t *ques_event, uint16_t *oper_condition, uint16_t *oper_event);
-
-// For the SCPI handlers: SYSTem:EVENt?, false if there is no event.
-bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t text_size);
-
 // *RST: the event queue is cleared, the conditions follow the channel state.
 void bb3_status_reset(void);
+
+// The handlers of the internal commands BB3+ polls the status with, each
+// handler is one call:
+//   int scpi_cmd_coreStbQ(bb3_scpi_req_t *req, uint8_t channel) {
+//       return bb3_status_scpi_stb(req);
+//   }
+int bb3_status_scpi_stb(bb3_scpi_req_t *req);        // *STB?
+int bb3_status_scpi_isummary(bb3_scpi_req_t *req);   // STATus:INSTrument:ISUMmary?
+int bb3_status_scpi_event_next(bb3_scpi_req_t *req); // SYSTem:EVENt[:NEXT]?
+
+// The parts of these handlers. *STB? bits:
+uint8_t bb3_status_get_stb(void);
+
+// The oldest event, removed from the queue, false if there is none.
+bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t text_size);
+
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: the trigger, for the module with BB3_STATUS_NUM_CHANNELS and
+// SCPI commands (module_protocol.md "Trigger"). BB3+ runs the trigger and
+// drives the module with INITiate, *TRG, ABORt and TRIGger:STATe?. The runtime
+// keeps the state (BB3_TRIGGER_STATE_...), starts the run at the sync pulse
+// after *TRG and sets BB3_OPER_TRIG while INITIATED. The module checks its
+// channels and runs its outputs, in these callbacks:
+
+typedef struct {
+    // INITiate (not while EXECUTING, BB3_SCPI_ERROR_INIT_IGNORED): checks the
+    // channels in a non-fixed trigger mode and prepares the run (e.g. drops
+    // the old list). Returns 0, or a SCPI error and the state doesn't change.
+    // *channels gets the bits (1 << module channel index, channels 0 .. 31) of
+    // the channels that take part in the run. With none the state is IDLE,
+    // otherwise INITIATED.
+    int (*initiate)(uint32_t *channels);
+    // The run starts, the state is EXECUTING already. Called from
+    // bb3_trigger_tick, after the sync pulse that followed *TRG.
+    void (*start)(void);
+    // ABORt or bb3_trigger_abort: stops the run if it is in progress, the
+    // state is IDLE already.
+    void (*abort)(void);
+} bb3_trigger_callbacks_t;
+
+// Call once before the first frame is handled, e.g. after bb3_link_init.
+void bb3_trigger_init(const bb3_trigger_callbacks_t *callbacks);
+
+// From the main loop: starts the run (the start callback) after the pulse.
+void bb3_trigger_tick(void);
+
+// The run ended by itself (e.g. the end of a list or of a ramp, or the output
+// was turned off): EXECUTING goes to FINISHED, nothing in the other states.
+void bb3_trigger_finish(void);
+
+// ABORt, or the module stops the run itself (e.g. at *RST): the state goes to
+// IDLE, then the abort callback stops the run.
+void bb3_trigger_abort(void);
+
+// BB3_TRIGGER_STATE_...
+uint8_t bb3_trigger_get_state(void);
+
+// INITIATED or EXECUTING: the trigger modes and what the run uses can't be
+// changed (BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER).
+bool bb3_trigger_is_locked(void);
+
+// The handlers of the internal trigger commands, each handler is one call
+int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req); // INITiate[:IMMediate]
+int bb3_trigger_scpi_trg(bb3_scpi_req_t *req);      // *TRG
+int bb3_trigger_scpi_abort(bb3_scpi_req_t *req);    // ABORt
+int bb3_trigger_scpi_state(bb3_scpi_req_t *req);    // TRIGger:STATe?
+
+////////////////////////////////////////////////////////////////////////////////
+// Module runtime: CRC-16 and the USB CDC frames. The runtime doesn't access the
+// hardware: the module receives and sends the bytes over USB.
+
+// CRC-16/CCITT-FALSE: polynomial 0x1021, not reflected, no final XOR. crc is
+// BB3_CRC16_INIT for the first part of the data, and the result of the part
+// before it for the next one ("123456789" gives 0x29B1).
+#define BB3_CRC16_INIT 0xFFFF
+uint16_t bb3_crc16(uint16_t crc, const void *data, uint32_t length);
+
+// Wraps the payload of length bytes at frame + BB3_USB_HEADER_SIZE (e.g. put
+// there by bb3_build_frame): SOF and LENGTH before it, the CRC after it.
+// Returns the number of bytes to send from frame.
+uint32_t bb3_usb_wrap(uint8_t *frame, uint32_t length);
+
+// Unwraps the received frames. The fields are private.
+typedef struct {
+    uint8_t *payload;
+    uint32_t payload_size;
+    uint8_t state;
+    uint32_t count;
+    uint32_t length;
+    uint16_t crc;
+    uint16_t received_crc;
+} bb3_usb_receiver_t;
+
+// buffer: for the payload, frames longer than size are dropped (size
+// BB3_USB_MAX_PAYLOAD_SIZE takes all the frames of BB3+)
+void bb3_usb_receiver_init(bb3_usb_receiver_t *receiver, uint8_t *buffer, uint32_t size);
+
+// The received bytes, in order, any number at a time. Each valid frame goes to
+// bb3_on_frame_received(link, ...). A frame that is too long or has a wrong
+// CRC is dropped, and the next SOF is searched. Returns the number of the
+// frames received.
+uint32_t bb3_usb_receive(bb3_usb_receiver_t *receiver, bb3_link_t *link, const uint8_t *data, uint32_t length);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: function generator waveforms. BB3+ compiles the same code

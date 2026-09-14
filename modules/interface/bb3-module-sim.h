@@ -1,0 +1,188 @@
+#ifndef BB3_MODULE_SIM_H
+#define BB3_MODULE_SIM_H
+
+// Helpers for a module built as a library for the BB3+ simulator, see
+// "Running in the simulator" in docs/module_firmware.md. Only for the
+// simulator build: include this file in the source file that implements
+// BB3_get_module_library, after the main header of the module (module_fields.h
+// and bb3-module.h, which define bb3_link_t).
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
+#ifndef BB3_LINK_DEFINED
+#error "include module_fields.h and then bb3-module.h before bb3-module-sim.h"
+#endif
+
+// The size of the frames of the simulator, the largest BB3_ModuleLibrary.transmit
+// gets
+#define BB3_SIM_FRAME_SIZE 4096
+
+////////////////////////////////////////////////////////////////////////////////
+// Time
+
+// Microseconds of a monotonic clock, from any start
+static inline uint64_t bb3_sim_time_us(void) {
+#ifdef _WIN32
+    LARGE_INTEGER frequency, counter;
+    QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&counter);
+    return (uint64_t)(counter.QuadPart * 1000000LL / frequency.QuadPart);
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000U + (uint64_t)ts.tv_nsec / 1000U;
+#endif
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The library name and the test settings
+
+// The name of this library: its file name without "module-" and the extension,
+// e.g. "dcp405plus" for module-dcp405plus.dll. For the same module in another
+// slot the simulator loads a copy of the library with another file name, so
+// the name tells the copies apart, e.g. for their EEPROM files. name keeps its
+// value where the file name is not known (only on Windows it is).
+static inline void bb3_sim_get_library_name(char *name, size_t size) {
+#ifdef _WIN32
+    HMODULE module = NULL;
+    char path[MAX_PATH] = "";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&bb3_sim_get_library_name, &module)) {
+        GetModuleFileNameA(module, path, sizeof(path));
+    }
+    const char *base = strrchr(path, '\\');
+    base = base ? base + 1 : path;
+    if (strncmp(base, "module-", 7) == 0) {
+        base += 7;
+    }
+    size_t n = strcspn(base, ".");
+    if (n > 0 && n < size) {
+        memcpy(name, base, n);
+        name[n] = 0;
+    }
+#else
+    (void)name;
+    (void)size;
+#endif
+}
+
+// The number in the environment variable <NAME><suffix>, 0 if it is not set.
+// NAME is the library name in upper case, with '_' for the characters other
+// than letters and digits, e.g. DCP405PLUS2_ADC_PPM for the library name
+// "dcp405plus2" and the suffix "_ADC_PPM". For the test settings of a module.
+static inline double bb3_sim_get_env_number(const char *library_name, const char *suffix) {
+    char name[96];
+    size_t i;
+    for (i = 0; library_name[i] && i < sizeof(name) - 1; i++) {
+        name[i] = isalnum((unsigned char)library_name[i]) ? (char)toupper((unsigned char)library_name[i]) : '_';
+    }
+    snprintf(name + i, sizeof(name) - i, "%s", suffix);
+    const char *value = getenv(name);
+    return value ? atof(value) : 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The frame exchange of BB3_ModuleLibrary.transmit. As on the SPI link, the
+// frame that goes out was built before the frame that comes in was seen, so a
+// reply comes one exchange after the request:
+//
+//   static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+//       if (!bb3_sim_receive(&exchange, &link, in_data, out_data, data_length)) {
+//           return -1;
+//       }
+//       ... the main loop of the module ...
+//       bb3_sim_build(&exchange, &link, data_length);
+//       return 0;
+//   }
+
+typedef struct {
+    // the frame of the next exchange
+    uint8_t tx_frame[BB3_SIM_FRAME_SIZE];
+    // At most this many bytes (64 or more) of each frame are used, e.g. to
+    // test a link slower than the real one, 0: all. The frames with the
+    // assets use all.
+    uint32_t frame_limit;
+} bb3_sim_exchange_t;
+
+// The first part of transmit: out_data gets the frame built in the previous
+// exchange, and the runtime the received frame. false if data_length is not
+// valid, then transmit returns -1.
+static inline bool bb3_sim_receive(bb3_sim_exchange_t *exchange, bb3_link_t *link, const uint8_t *in_data, uint8_t *out_data, int data_length) {
+    if (data_length <= 0 || data_length > BB3_SIM_FRAME_SIZE) {
+        return false;
+    }
+    memcpy(out_data, exchange->tx_frame, (size_t)data_length);
+    bb3_on_frame_received(link, in_data, (uint32_t)data_length);
+    return true;
+}
+
+// The last part of transmit, after the main loop: builds the frame of the next
+// exchange, the rest of the frame is zero (BB3_FIELD_TAG_NONE).
+static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link, int data_length) {
+    memset(exchange->tx_frame, 0, (size_t)data_length);
+    uint32_t frame_size = (uint32_t)data_length;
+    // the assets continue from the start of each frame up to its end
+    if (exchange->frame_limit >= 64 && exchange->frame_limit < frame_size && !link->assets_sending) {
+        frame_size = exchange->frame_limit;
+    }
+    bb3_build_frame(link, exchange->tx_frame, frame_size);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// An EEPROM kept in the file <library name>-eeprom.bin in the current
+// directory (the directory of the simulator), so its data stay after a
+// restart. An erased EEPROM is all 0xFF.
+
+typedef struct {
+    uint8_t *data;
+    uint32_t size;
+    char file_name[96];
+} bb3_sim_eeprom_t;
+
+// data: the EEPROM, size bytes, loaded from the file
+static inline void bb3_sim_eeprom_init(bb3_sim_eeprom_t *eeprom, uint8_t *data, uint32_t size, const char *library_name) {
+    eeprom->data = data;
+    eeprom->size = size;
+    snprintf(eeprom->file_name, sizeof(eeprom->file_name), "%s-eeprom.bin", library_name);
+
+    memset(data, 0xFF, size);
+    FILE *fp = fopen(eeprom->file_name, "rb");
+    if (fp) {
+        size_t n = fread(data, 1, size, fp);
+        (void)n;
+        fclose(fp);
+    }
+}
+
+static inline bool bb3_sim_eeprom_read(bb3_sim_eeprom_t *eeprom, uint32_t address, void *data, uint32_t size) {
+    if (address > eeprom->size || size > eeprom->size - address) {
+        return false;
+    }
+    memcpy(data, eeprom->data + address, size);
+    return true;
+}
+
+// Writes the whole EEPROM to the file
+static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t address, const void *data, uint32_t size) {
+    if (address > eeprom->size || size > eeprom->size - address) {
+        return false;
+    }
+    memcpy(eeprom->data + address, data, size);
+    FILE *fp = fopen(eeprom->file_name, "wb");
+    if (!fp) {
+        return false;
+    }
+    bool ok = fwrite(eeprom->data, 1, eeprom->size, fp) == eeprom->size;
+    fclose(fp);
+    return ok;
+}
+
+#endif // BB3_MODULE_SIM_H

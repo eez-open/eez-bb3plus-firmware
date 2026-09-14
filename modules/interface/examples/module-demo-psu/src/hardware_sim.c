@@ -10,19 +10,14 @@
 
 #include <string.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <time.h>
-#endif
-
 #include "module.h"
+
+// the helpers for the simulator libraries: the time, the frame exchange
+#include <bb3-module-sim.h>
 
 // The type of the module in the simulator, see "Running in the simulator" in
 // docs/module_firmware.md
 #define MODULE_TYPE 9998
-
-#define MAX_FRAME_SIZE 4096
 
 // The readings kept for the raw streams: 1.6 seconds. It is a power of 2, so
 // the readings stay in order when their number wraps around.
@@ -58,27 +53,14 @@ static struct {
     int32_t raw[READINGS_KEPT][3];
 
     // the frame for the next exchange, built in the previous one
-    uint8_t tx_frame[MAX_FRAME_SIZE];
+    bb3_sim_exchange_t exchange;
 } sim;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Time
 
-static uint64_t get_time_us(void) {
-#ifdef _WIN32
-    LARGE_INTEGER frequency, counter;
-    QueryPerformanceFrequency(&frequency);
-    QueryPerformanceCounter(&counter);
-    return (uint64_t)(counter.QuadPart * 1000000LL / frequency.QuadPart);
-#else
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000U + (uint64_t)ts.tv_nsec / 1000U;
-#endif
-}
-
 uint32_t hw_tick_ms(void) {
-    return (uint32_t)((get_time_us() - sim.start_us) / 1000U);
+    return (uint32_t)((bb3_sim_time_us() - sim.start_us) / 1000U);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -158,7 +140,7 @@ static void take_reading(void) {
 // On a real board the timer and the ADC run on their own. Here the time since
 // the last call is made up: one output tick and one reading for each period.
 static void update_hardware(void) {
-    uint64_t elapsed_us = get_time_us() - sim.start_us;
+    uint64_t elapsed_us = bb3_sim_time_us() - sim.start_us;
     uint32_t readings = (uint32_t)((double)elapsed_us / READING_PERIOD_US);
 
     while (sim.readings != readings) {
@@ -173,7 +155,7 @@ static void update_hardware(void) {
 
 static void *create_module_context(void) {
     memset(&sim, 0, sizeof(sim));
-    sim.start_us = get_time_us();
+    sim.start_us = bb3_sim_time_us();
     sim.temperature = sim_ambient_temperature;
 
     module_init();
@@ -190,21 +172,15 @@ static void destroy_module_context(void *context) {
 static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
     (void)context;
 
-    if (data_length <= 0 || data_length > MAX_FRAME_SIZE) {
+    if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
         return -1;
     }
-
-    memcpy(out_data, sim.tx_frame, (size_t)data_length);
-
-    bb3_on_frame_received(&module_link, in_data, (uint32_t)data_length);
 
     // the main loop of the firmware
     update_hardware();
     module_tick();
 
-    memset(sim.tx_frame, 0, (size_t)data_length); // the unused part has to be zero
-    bb3_build_frame(&module_link, sim.tx_frame, (uint32_t)data_length);
-
+    bb3_sim_build(&sim.exchange, &module_link, data_length);
     return 0;
 }
 
@@ -213,12 +189,12 @@ static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data
 static void sync_pulse(void *context) {
     (void)context;
 
-    double position = (double)(get_time_us() - sim.start_us) / READING_PERIOD_US;
+    double position = (double)(bb3_sim_time_us() - sim.start_us) / READING_PERIOD_US;
     uint32_t reading = (uint32_t)position;
     bb3_streams_on_sync_pulse(reading, (float)(position - reading));
 
-    ch_on_sync_pulse();
-    trigger_on_sync_pulse();
+    // the sync actions: OUTPut and *TRG
+    bb3_on_sync_pulse();
 }
 
 static BB3_ModuleLibrary module_library = {

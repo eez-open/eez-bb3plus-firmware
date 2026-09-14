@@ -8,7 +8,7 @@
       - var2 (output field): var1 / 2, computed by the module
 
     The fields are the global variables of module-custom1.eez-project
-    with "module field" set, EEZ Studio generates module_fields.h / module_fields.c
+    with "BB3 module field" set, EEZ Studio generates module_fields.h / module_fields.c
     from them (and module_assets.h / module_assets.c with the module metadata
     and GUI).
 
@@ -21,12 +21,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <time.h>
-#endif
-
 #include "module_assets.h"
 #include "module_fields.h"
 
@@ -34,13 +28,13 @@
 #define BB3_LINK_WITHOUT_SCPI
 #include <bb3-module.h>
 
-// largest frame supported
-#define MAX_FRAME_SIZE 4096
+// the helpers for the simulator libraries: the time, the frame exchange
+#include <bb3-module-sim.h>
 
 // one library is one module, so the state can be global
 static struct {
-    // frame to be sent in the next exchange, built in the previous one
-    uint8_t tx_frame[MAX_FRAME_SIZE];
+    // the frame to be sent in the next exchange, built in the previous one
+    bb3_sim_exchange_t exchange;
 
     // the link with BB3+
     bb3_link_t link;
@@ -50,13 +44,7 @@ static struct {
 // Module logic
 
 static uint32_t tick_ms(void) {
-#ifdef _WIN32
-    return GetTickCount();
-#else
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint32_t)(ts.tv_sec * 1000U + ts.tv_nsec / 1000000U);
-#endif
+    return (uint32_t)(bb3_sim_time_us() / 1000U);
 }
 
 // An input field received from BB3+, already clamped to its declared range:
@@ -92,20 +80,16 @@ static void destroy_module_context(void *module_context) {
 static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, int data_length) {
     (void)module_context;
 
-    if (data_length <= 0 || data_length > MAX_FRAME_SIZE) {
+    // out_data gets the frame built in the previous exchange (empty in the
+    // first one), the runtime gets in_data
+    if (!bb3_sim_receive(&module.exchange, &module.link, in_data, out_data, data_length)) {
         return -1;
     }
 
-    // frame built in the previous exchange (empty in the first one)
-    memcpy(out_data, module.tx_frame, (size_t)data_length);
+    // a module with a main loop would run it here
 
-    bb3_on_frame_received(&module.link, in_data, (uint32_t)data_length);
-
-    // the frame for the next exchange, the rest of the frame after the fields
-    // is zero filled (BB3_FIELD_TAG_NONE)
-    memset(module.tx_frame, 0, (size_t)data_length);
-    bb3_build_frame(&module.link, module.tx_frame, (uint32_t)data_length);
-
+    // the frame for the next exchange
+    bb3_sim_build(&module.exchange, &module.link, data_length);
     return 0;
 }
 
