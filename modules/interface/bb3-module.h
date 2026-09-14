@@ -37,6 +37,7 @@
 #define BB3_FIELD_TAG_FIELD_STREAM    16
 #define BB3_FIELD_TAG_FIELD_SAMPLES   17
 #define BB3_FIELD_TAG_FIELD_SYNC      18
+#define BB3_FIELD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
 
 // sent by the module
 #define BB3_FIELD_TAG_DIAG_ADC_SPS_RATE      10000 // u32, measured ADC samples per second
@@ -328,6 +329,12 @@ void bb3_request_sync(void);
 // The measured ADC samples per second, sent in every frame from the first call
 // on (BB3_FIELD_TAG_DIAG_ADC_SPS_RATE, shown on the BB3+ debug page).
 void bb3_set_adc_sps_rate(uint32_t rate);
+
+// BB3+ local time, seconds since 1970-01-01, e.g. for the calibration date.
+// BB3+ sends it (BB3_FIELD_TAG_DATETIME) after a connect, when its clock
+// changes and every hour, the runtime counts on with tick_ms. 0 until BB3+
+// sent it.
+uint32_t bb3_datetime_now(void);
 
 // Sends the field to BB3+ in the next frames even if its value did not change.
 void bb3_field_resend(uint16_t index);

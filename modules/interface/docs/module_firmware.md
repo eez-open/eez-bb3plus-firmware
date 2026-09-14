@@ -483,6 +483,10 @@ If the module measures its ADC rate, it can report it with
 `bb3_set_adc_sps_rate`. The runtime sends it in every frame, and BB3+ shows it on
 its debug page.
 
+`bb3_datetime_now()` returns the BB3+ local time in seconds since 1970-01-01, e.g.
+for the date of a calibration. It is 0 until BB3+ has sent the time after the
+connect, see [Date and time](module_protocol.md#fields-with-a-special-meaning).
+
 ## GUI pages
 
 BB3+ finds your pages by name:
@@ -629,14 +633,14 @@ things, as the DCP405+ does.
 | Channels | `SYSTem:CHANnel:CATalog?` | [Channels](module_protocol.md#channels) |
 | Status and events | `*STB?`, `STATus:INSTrument:ISUMmary?`, `SYSTem:EVENt[:NEXT]?` | [Status and events](#status-and-events), [reference](module_protocol.md#status-and-events) |
 | Trigger | `INITiate`, `*TRG`, `ABORt`, `TRIGger:STATe?` | [Trigger](module_protocol.md#trigger) |
-| Reset and time | `*RST`, `SYSTem:DATE`, `SYSTem:TIME` | [Reset and time](module_protocol.md#reset-and-time) |
+| Reset | `*RST` | [Reset](module_protocol.md#reset) |
 | A power channel | `OUTPut`, `VOLTage`, `CURRent`, their limits, `MEASure:...`, the lists | [Power channels](module_protocol.md#power-channels) |
 | A function generator | Trigger modes, waveform parameters, `SYSTem:CHANnel:FUNCtion[:CATalog]?` | [Function generator](module_protocol.md#function-generator) |
 
 **Implement `*STB?` in every module with channels.** BB3+ checks for this command
 to find out if the module takes part in status polling. Without it, BB3+ doesn't
-poll the status, doesn't send the date and time, and leaves the module out of the
-trigger and the function generator.
+poll the status, and it leaves the module out of the trigger and the function
+generator.
 
 BB3+ has no channel commands of its own for these features. A command like
 `MEASure?` or `OUTPut[:STATe]` exists for a channel only if its module defines it.

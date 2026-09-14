@@ -572,13 +572,3 @@ int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
     bb3_status_reset();
     return BB3_SCPI_OK;
 }
-
-// BB3+ sends its local time after it connects and then every minute. This module
-// has no use for it. A module with calibration would store the date with it.
-int scpi_cmd_systemDate(bb3_scpi_req_t *req, uint8_t channel, int32_t year, int32_t month, int32_t day) {
-    return BB3_SCPI_OK;
-}
-
-int scpi_cmd_systemTime(bb3_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second) {
-    return BB3_SCPI_OK;
-}

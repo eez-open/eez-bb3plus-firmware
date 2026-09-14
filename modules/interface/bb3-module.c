@@ -188,6 +188,11 @@ static bool bb3_sync_requested;
 static bool bb3_adc_sps_rate_set;
 static uint32_t bb3_adc_sps_rate;
 
+// the last BB3_FIELD_TAG_DATETIME and the tick_ms when it came
+static bool bb3_datetime_received;
+static uint32_t bb3_datetime_value;
+static uint32_t bb3_datetime_tick;
+
 // Frame being built
 typedef struct {
     uint8_t *buffer;
@@ -1470,6 +1475,12 @@ void bb3_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t fram
             if (cb->on_all_outputs_off) {
                 cb->on_all_outputs_off();
             }
+        } else if (tag == BB3_FIELD_TAG_DATETIME) {
+            if (length == sizeof(uint32_t)) {
+                memcpy(&bb3_datetime_value, value, sizeof(uint32_t));
+                bb3_datetime_tick = cb->tick_ms();
+                bb3_datetime_received = true;
+            }
         }
 
         pos += length;
@@ -1489,6 +1500,15 @@ void bb3_request_sync(void) {
 void bb3_set_adc_sps_rate(uint32_t rate) {
     bb3_adc_sps_rate = rate;
     bb3_adc_sps_rate_set = true;
+}
+
+// BB3+ sends the time at least every hour, far within the 49 days tick_ms
+// takes to wrap
+uint32_t bb3_datetime_now(void) {
+    if (!bb3_datetime_received) {
+        return 0;
+    }
+    return bb3_datetime_value + (bb3_callbacks->tick_ms() - bb3_datetime_tick) / 1000U;
 }
 
 // Puts the next part of the assets field (tag, length, data) in the frame.

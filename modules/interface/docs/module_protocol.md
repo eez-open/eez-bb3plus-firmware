@@ -135,13 +135,11 @@ pulse, when the module outputs have started.
 While the state is INITIATED or EXECUTING, the trigger modes can't be changed. The
 module returns the SCPI error 308.
 
-### Reset and time
+### Reset
 
 | Command | Details |
 |---|---|
 | `*RST` (internal) | The module resets its channels to their default settings. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
-| `SYSTem:DATE <year>,<month>,<day>` (internal) | BB3+ local time, e.g. for the calibration date. BB3+ sends this after connect and then every minute. |
-| `SYSTem:TIME <hour>,<minute>,<second>` (internal) | As above. |
 
 ### Power channels
 
@@ -438,6 +436,7 @@ Tags are `BB3_FIELD_TAG_...`.
 | 16 | `FIELD_STREAM` | BB3+ | See [Field sample streams](#field-sample-streams) |
 | 17 | `FIELD_SAMPLES` | Module | See [Field sample streams](#field-sample-streams) |
 | 18 | `FIELD_SYNC` | Module | See [Field sample streams](#field-sample-streams) |
+| 19 | `DATETIME` | BB3+ | u32, BB3+ local time in seconds since 1970-01-01 |
 | 10000 | `DIAG_ADC_SPS_RATE` | Module | u32, measured ADC samples per second, shown on the BB3+ debug page |
 | 10001 | `DIAG_SPI_TRANSFER_RATE` | Module | u32, measured SPI transfers per second. BB3+ currently ignores it. |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
@@ -482,6 +481,11 @@ released, they are enabled again if they were enabled before.
 
 **All outputs off.** BB3+ sends `ALL_OUTPUTS_OFF` e.g. at a system over-temperature
 and at power down. The module disables all its outputs.
+
+**Date and time.** BB3+ sends `DATETIME` after a connect or a resync, when its clock
+changes, and every hour. The runtime counts on from the value with `tick_ms`, and
+the module reads the time with `bb3_datetime_now()`, e.g. for the date of a
+calibration. It is the local time, the same as BB3+ shows.
 
 ## Module fields
 
