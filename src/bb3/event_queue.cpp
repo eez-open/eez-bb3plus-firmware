@@ -18,9 +18,10 @@
 
 #include <eez/conf-internal.h>
 
+#include <mutex>
+
 #include <limits.h>
 
-#include <eez/core/eeprom.h>
 #include <eez/core/os.h>
 #include <eez/core/sound.h>
 
@@ -35,17 +36,13 @@
 #include <bb3/event_queue.h>
 #include <bb3/sd_card.h>
 
-#if OPTION_ETHERNET
-#include <bb3/mcu/ethernet.h>
-#endif
+#include <bb3/platform/ethernet.h>
 
-#if OPTION_DISPLAY
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
-#endif
 
 #include <eez/fs/fs.h>
 
@@ -93,7 +90,7 @@ static uint8_t g_writeQueueHead = 0;
 static uint8_t g_writeQueueTail = 0;
 static bool g_writeQueueFull;
 
-EEZ_MUTEX_DECLARE(eventQueue);
+static std::mutex g_writeQueueMutex;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -145,7 +142,6 @@ static Event *getEvent(uint32_t eventIndex);
 
 void init() {
     g_refreshEvents = true;
-	EEZ_MUTEX_CREATE(eventQueue);
 }
 
 void tick() {
@@ -163,7 +159,6 @@ void tick() {
         }
     }
 
-#if OPTION_DISPLAY
     if (gui::getActivePageId() == PAGE_ID_EVENT_QUEUE) {
         if (g_refreshEvents) {
             refreshEvents();
@@ -175,7 +170,6 @@ void tick() {
             g_previousDisplayFromPosition = fromPosition;
         }
     } 
-#endif
 }
 
 void shutdownSave() {
@@ -277,7 +271,6 @@ static void writeEventToDebugLog(int16_t eventId) {
     record.write();
 }
 
-#if OPTION_DISPLAY
 static bool isErrorMessageAllowed() {
     int activePageId = getActivePageId();
     return
@@ -290,7 +283,6 @@ static bool isErrorMessageAllowed() {
         activePageId != PAGE_ID_SHUTDOWN &&
         activePageId != PAGE_ID_DISPLAY_OFF;
 }
-#endif
 
 void pushEvent(int16_t eventId) {
     addEventToWriteQueue(eventId);
@@ -299,20 +291,16 @@ void pushEvent(int16_t eventId) {
         writeEventToDebugLog(eventId);
     }
 
-#if OPTION_ETHERNET
-    eez::mcu::ethernet::pushEvent(eventId, getEventMessage(eventId));
-#endif
+    eez::platform::ethernet::pushEvent(eventId, getEventMessage(eventId));
 
     if (getEventType(eventId) == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
 
         sound::playBeep();
 
-#if OPTION_DISPLAY
         if (isErrorMessageAllowed()) {
             showErrorMessage(0, MakeLogEventMessageValue(eventId));
         }
-#endif
     }
 }
 
@@ -332,20 +320,16 @@ void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerCh
         record.write();
     }
 
-#if OPTION_ETHERNET
-    eez::mcu::ethernet::pushEvent(eventId, text);
-#endif
+    eez::platform::ethernet::pushEvent(eventId, text);
 
     if (eventType == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
 
         sound::playBeep();
 
-#if OPTION_DISPLAY
         if (isErrorMessageAllowed()) {
             gui::moduleErrorMessage(text, slotIndex, powerChannelIndex);
         }
-#endif
     }
 }
 
@@ -373,7 +357,9 @@ void onEncoder(int counter) {
 static bool getEventFromWriteQueue(QueueEvent *queueEvent) {
     bool result = false;
 
-    if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
+    {
+        std::lock_guard<std::mutex> lock(g_writeQueueMutex);
+
 		if (g_writeQueueFull || g_writeQueueTail != g_writeQueueHead) {
 			memcpy(queueEvent, &g_writeQueue[g_writeQueueTail], sizeof(QueueEvent));
 			g_writeQueueTail = (g_writeQueueTail + 1) % WRITE_QUEUE_MAX_SIZE;
@@ -381,7 +367,6 @@ static bool getEventFromWriteQueue(QueueEvent *queueEvent) {
 			result = true;
 		}
 
-		EEZ_MUTEX_RELEASE(eventQueue);
     }
 
     return result;
@@ -398,7 +383,9 @@ static const char *getQueueEventMessage(const QueueEvent *event, char *buffer, s
 }
 
 static void addEventToWriteQueue(int16_t eventId, const char *text) {
-    if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
+    {
+        std::lock_guard<std::mutex> lock(g_writeQueueMutex);
+
         g_writeQueue[g_writeQueueHead].dateTime = datetime::now();
         g_writeQueue[g_writeQueueHead].eventId = eventId;
         stringCopy(g_writeQueue[g_writeQueueHead].text, sizeof(g_writeQueue[g_writeQueueHead].text), text ? text : "");
@@ -417,10 +404,9 @@ static void addEventToWriteQueue(int16_t eventId, const char *text) {
             g_refreshEvents = true;
         }
 
-		EEZ_MUTEX_RELEASE(eventQueue);
     }
 
-    if (isLowPriorityThread()) {
+    if (isBackgroundThread()) {
         tick();
     }
 }
@@ -526,7 +512,9 @@ static void refreshEvents() {
         g_refreshEvents = false;
     } else {
         g_numEvents = 0;
-        if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
+        {
+            std::lock_guard<std::mutex> lock(g_writeQueueMutex);
+
             if (g_writeQueueFull || g_writeQueueTail != g_writeQueueHead) {
                 int i = g_writeQueueFull ? (g_writeQueueHead + 1) % WRITE_QUEUE_MAX_SIZE : g_writeQueueHead;
                 do {
@@ -544,7 +532,6 @@ static void refreshEvents() {
             }
 
             g_refreshEvents = false;
-			EEZ_MUTEX_RELEASE(eventQueue);
         }        
     }
 }
@@ -768,7 +755,9 @@ static void readEvents(uint32_t fromPosition) {
             indexFile.close();
         }
     } else {
-        if (EEZ_MUTEX_WAIT(eventQueue, 5)) {
+        {
+            std::lock_guard<std::mutex> lock(g_writeQueueMutex);
+
             uint32_t j = 0;
             uint32_t k = 0;
             if (g_writeQueueFull || g_writeQueueTail != g_writeQueueHead) {
@@ -799,7 +788,6 @@ static void readEvents(uint32_t fromPosition) {
                 } while (i != g_writeQueueTail);
             }
 
-			EEZ_MUTEX_RELEASE(eventQueue);
         }                
     }
 }

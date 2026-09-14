@@ -51,8 +51,6 @@ static const size_t WRITE_THRESHOLD = 256 * 1024;
 // the next part of the session is started in a new file after this size
 static const size_t MAX_FILE_SIZE = 64 * 1024 * 1024;
 
-// longer MicroPython output lines are split
-
 std::atomic<int> g_level(LEVEL_BASIC);
 
 static const auto g_startTime = std::chrono::steady_clock::now();
@@ -405,7 +403,7 @@ void message(int level, const char *category, const char *severity, int slotInde
 static Record makeHeader(int level, int part) {
     Record header(LEVEL_BASIC, "log");
     header.str("msg", part == 1 ? "Debug log started" : "Debug log continued");
-    header.str("firmware", MCU_FIRMWARE);
+    header.str("firmware", FIRMWARE_VERSION_STRING);
     header.num("debugLevel", level);
     header.num("part", part);
     return header;

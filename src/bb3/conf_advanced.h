@@ -25,19 +25,22 @@
 #define Q(x) #x
 #define QUOTE(x) Q(x)
 
-/// MCU firmware version.
-#define MCU_FIRMWARE (QUOTE(FIRMWARE_VERSION_MAJOR) "." QUOTE(FIRMWARE_VERSION_MINOR))
-
-#define MCU_FIRMWARE_BUILD_DATE __DATE__
-#define MCU_FIRMWARE_BUILD_TIME __TIME__
+/// BB3+ firmware version.
+#define FIRMWARE_VERSION_STRING (QUOTE(FIRMWARE_VERSION_MAJOR) "." QUOTE(FIRMWARE_VERSION_MINOR))
 
 /// Manufacturer description text used for *IDN?
 #define IDN_MANUFACTURER "Envox"
 
-/// Model description text used for *IDN?
-#define IDN_MODEL "EEZ BB3 (Simulator)"
+/// Model description text used for *IDN?, and the name of the CPU
+#if defined(EEZ_PLATFORM_SIMULATOR)
+#define IDN_MODEL "EEZ BB3+ (Simulator)"
+#define CPU_NAME "Simulator"
+#else
+#define IDN_MODEL "EEZ BB3+"
+#define CPU_NAME "CM5"
+#endif
 
-#define MCU_NAME "CM5"
+#define CPU_NAME "CM5"
 
 /// SCPI TCP server port.
 #define TCP_PORT 5025
@@ -75,11 +78,6 @@
 /// Size of SCPI parser error queue.
 #define SCPI_PARSER_ERROR_QUEUE_SIZE 20
 
-/// Since we are not using timer, but ADC interrupt for the OVP and
-/// OCP delay measuring there will be some error (size of which
-/// depends on ADC_SPS value). You can use the following value, which
-/// will be subtracted from the OVP and OCP delay, to correct this error.
-/// Value is given in seconds.
 /// Text returned by the SYStem:CAPability command
 #define STR_SYST_CAP "DCPSUPPLY WITH (MEASURE|MULTIPLE|TRIGGER)"
 
@@ -87,45 +85,20 @@
 #define TEMP_SENSOR_MIN_VALID_TEMPERATURE 1
 #define TEMP_SENSOR_MAX_VALID_TEMPERATURE 125
 
-/// Interval at which fan speed should be adjusted
-#define FAN_SPEED_ADJUSTMENT_INTERVAL 500
-
-/// Interval at which fan speed should be measured
-#define FAN_SPEED_MEASURMENT_INTERVAL_MS 1500
-
-/// Fan switch-on temperature (in oC)
-#define FAN_MIN_TEMP 50
-
-/// Max. allowed temperature (in oC), if it stays more then FAN_MAX_TEMP_DELAY seconds then main
-/// power will be turned off.
-#define FAN_MAX_TEMP 75
-
-/// PWM value for min. fan speed
-#define FAN_MIN_PWM 30
+/// Max. allowed temperature (in oC) of a power channel: if it stays above for
+/// more than CH_OTP_POWER_DOWN_DELAY seconds, the power is turned off
+/// (power_channels.cpp).
+#define CH_OTP_POWER_DOWN_TEMP 75
 
 /// PWM value for max. fan speed
 #define FAN_MAX_PWM 255
 
-/// FAN PID controller parameters
-#define FAN_PID_KP 0.1f
-#define FAN_PID_KI_MIN 0.05f
-#define FAN_PID_KI_MAX 0.8f
-#define FAN_PID_KD 0
-#define FAN_PID_POn                                                                                \
-    1 // PoM: 0, PoE: 1, see
-      // http://brettbeauregard.com/blog/2017/06/introducing-proportional-on-measurement/
+/// See CH_OTP_POWER_DOWN_TEMP.
+#define CH_OTP_POWER_DOWN_DELAY 30
 
-/// Min. PWM after which fan failed will be asserted if RPM is not measured
-#define FAN_FAILED_THRESHOLD 15
-
-/// Nominal fan RPM (for PWM=255).
-#define FAN_NOMINAL_RPM 4500
-
-/// Number of seconds after which main power will be turned off.
-#define FAN_MAX_TEMP_DELAY 30
-
-/// Interval (in minutes) at which "on time" will be written to EEPROM
-#define WRITE_ONTIME_INTERVAL 1
+/// Interval (in minutes) at which the on-time counters are saved (persist_conf,
+/// /config.txt). They are also saved at shutdown.
+#define WRITE_ONTIME_INTERVAL 10
 
 /// Enable transition to the Main page after period of inactivity.
 #define GUI_BACK_TO_MAIN_ENABLED 0

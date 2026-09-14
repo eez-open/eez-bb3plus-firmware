@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 
@@ -135,5 +133,3 @@ void editCalibrationPassword() {
 
 } // namespace gui
 } // namespace eez
-
-#endif

@@ -36,9 +36,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -526,7 +524,7 @@ static void adjustXAxisOffset(Recording &recording) {
     if (recording.xAxisOffset < 0) {
         recording.xAxisOffset = 0;
     }
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_DLOG_LOAD_SAMPLES);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_LOAD_SAMPLES);
 }
 
 static Unit getXAxisUnit(Recording& recording) {
@@ -1092,8 +1090,8 @@ bool openFile(const char *filePath, int *err) {
 		stringCopy(g_filePath, sizeof(g_filePath), filePath);
 	}
 
-    if (!isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_DLOG_SHOW_FILE);
+    if (!isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_SHOW_FILE);
         return true;
     }
 
@@ -1264,18 +1262,16 @@ float roundValueOnYAxis(Recording &recording, int yAxisIndex, float value) {
 }
 
 void uploadFile() {
-    if (!isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_DLOG_UPLOAD_FILE);
+    if (!isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_UPLOAD_FILE);
         return;
     }
 
     scpi_t *context = nullptr;
 
-#if OPTION_ETHERNET
     if (!context && ethernet::isConnected()) {
         context = &ethernet::g_scpiContext;
     }
-#endif
 
     if (!context) {
         return;

@@ -38,7 +38,7 @@ static const char *ICON = "eez.png";
 static const uint32_t DISPLAY_WIDTH = 800;
 static const uint32_t DISPLAY_HEIGHT = 480;
 
-// RGB888
+// RGBA8888
 #define DISPLAY_BPP 32
 
 #define CONF_MEMORY_SIZE 128 * 1024 * 1024
@@ -52,7 +52,6 @@ static const char *ICON = "eez.png";
 #define MAX_NUM_OF_Y_VALUES MAX_NUM_OF_Y_AXES
 
 #define OPTION_KEYBOARD 1
-#define OPTION_MOUSE 1
 
 #define CUSTOM_VALUE_TYPES \
     VALUE_TYPE(PERCENTAGE) \
@@ -138,15 +137,9 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define SCPI_USER_CONFIG 1
 #endif
 
-#define OPTION_DISPLAY 1
 #define OPTION_FAN 1
 #define OPTION_AUX_TEMP_SENSOR 0
 #define OPTION_ENCODER 1
-#define OPTION_EXT_EEPROM 1
-#define OPTION_ETHERNET 1
-#define EEZ_BP3C_REVISION_R3B1 1
-
-#define OPTION_SD_CARD 1
 
 // #define GUI_CALC_FPS
 // #define NUM_FPS_VALUES 100

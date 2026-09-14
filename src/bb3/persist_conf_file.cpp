@@ -25,10 +25,11 @@
 #include <bb3/persist_conf_file.h>
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
-#include <bb3/sysmcu.h>
+#include <bb3/debug_log.h>
 #include <eez/fs/fs.h>
 
-#define PERSIST_CONF_SIZE (512U - 16U)
+static_assert(sizeof(eez::persist_conf::DeviceConfiguration) + 4 <= PERSIST_CONF_SIZE, "DeviceConfiguration doesn't fit in /config.txt");
+
 #define PERSIST_CONF_FILE_PATH "/config.txt"
 #define PERSIST_CONF_FILE_HEADER "EEZ-BB3-PERSIST-CONF 1\n"
 #define RETRY_INTERVAL_MS 1000U
@@ -119,24 +120,38 @@ static bool savePersistConfFile(const uint8_t *persistConf) {
     return file.sync() && file.close();
 }
 
-void tickPersistConfFile(uint64_t now) {
-    static uint64_t nextSaveAttemptMs;
-    if (!g_persistConfReady || now < nextSaveAttemptMs) {
-        return;
-    }
-
+// false if the file can't be written
+static bool saveIfChanged() {
     uint8_t persistConf[PERSIST_CONF_SIZE] = {};
-    eez::persist_conf::getPersistConf(persistConf, sizeof(persistConf));
+    if (!eez::persist_conf::getPersistConf(persistConf, sizeof(persistConf))) {
+        // persist_conf::init not called yet
+        return true;
+    }
     if (g_lastPersistConfValid && memcmp(g_lastPersistConf, persistConf, sizeof(persistConf)) == 0) {
-        return;
+        return true;
     }
 
     if (!savePersistConfFile(persistConf)) {
-        fprintf(stderr, "Persistent configuration: cannot write %s: %s\n", PERSIST_CONF_FILE_PATH, strerror(errno));
-        nextSaveAttemptMs = now + RETRY_INTERVAL_MS;
-        return;
+        DebugLogError(eez::debug_log::LEVEL_BASIC, "system", "Persistent configuration: cannot write %s: %s", PERSIST_CONF_FILE_PATH, strerror(errno));
+        return false;
     }
 
     memcpy(g_lastPersistConf, persistConf, sizeof(g_lastPersistConf));
     g_lastPersistConfValid = true;
+    return true;
+}
+
+void tickPersistConfFile(uint64_t nowMs) {
+    static uint64_t nextSaveAttemptMs;
+    if (nowMs < nextSaveAttemptMs) {
+        return;
+    }
+
+    if (!saveIfChanged()) {
+        nextSaveAttemptMs = nowMs + RETRY_INTERVAL_MS;
+    }
+}
+
+void savePersistConfFileNow() {
+    saveIfChanged();
 }

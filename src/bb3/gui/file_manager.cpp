@@ -32,9 +32,7 @@
 #include <eez/gui/widgets/containers/container.h>
 
 #include <bb3/serial_scpi.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 #include <bb3/sd_card.h>
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
@@ -149,7 +147,7 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
     size_t descriptionLenWithPadding = 0;
 
     if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-        if (type != FILE_TYPE_MICROPYTHON && type != FILE_TYPE_APP) {
+        if (type != FILE_TYPE_APP) {
             return;
         }
 
@@ -344,9 +342,9 @@ void loadDirectory() {
 
     g_currentDiskDriveTitleVersion++;
 
-    if (!isLowPriorityThread()) {
+    if (!isBackgroundThread()) {
         using namespace scpi;
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_LOAD_DIRECTORY);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_LOAD_DIRECTORY);
     } else {
         doLoadDirectory();
     }
@@ -670,11 +668,7 @@ void selectFile(uint32_t fileIndex) {
                         if (strlen(fileItem->name) + 3 <= MAX_PATH_LENGTH) {
                             char fileName[MAX_PATH_LENGTH + 1];
                             stringCopy(fileName, sizeof(fileName), fileItem->name);
-							if (fileItem->type == FILE_TYPE_MICROPYTHON) {
-								stringAppendString(fileName, MAX_PATH_LENGTH, ".py");
-							} else {
-								stringAppendString(fileName, MAX_PATH_LENGTH, ".app");
-							}
+							stringAppendString(fileName, MAX_PATH_LENGTH, ".app");
                             char filePath[MAX_PATH_LENGTH + 1];
                             if (makeAbsolutePath(fileName, filePath)) {
                                 scripting::startScript(filePath);
@@ -709,10 +703,6 @@ bool isOpenFileEnabled() {
         return true;
     }
 
-    if (fileItem->type == FILE_TYPE_MICROPYTHON) {
-        return scripting::isIdle();
-    }
-
     if (fileItem->type == FILE_TYPE_OTHER) {
         if (endsWithNoCase(fileItem->name, ".bit")) {
             return true;
@@ -744,8 +734,6 @@ void openFile() {
         char filePath[MAX_PATH_LENGTH + 1];
 		makeAbsolutePath(fileItem->name, filePath);
         openImageFile(filePath, gui::PAGE_ID_IMAGE_VIEW);
-    } else if (fileItem->type == FILE_TYPE_MICROPYTHON) {
-        scripting::startScript(filePath);
     }
 }
 
@@ -757,7 +745,7 @@ void openImageFile(const char *filePath, int pageId) {
     g_imageLoadResult = IMAGE_DECODE_OK;
     g_openedImage.pixels = nullptr;
     pushPage(pageId);
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE);
 }
 
 void openImageFile() {
@@ -771,20 +759,18 @@ bool isUploadFileEnabled() {
     }
 #endif
 
-#if OPTION_ETHERNET
     if (ethernet::isConnected()) {
         return true;
     }
-#endif
 
     return false;
 }
 
 void uploadFile() {
-    if (!isLowPriorityThread()) {
+    if (!isBackgroundThread()) {
         popPage();
         using namespace scpi;
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_UPLOAD_FILE);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_UPLOAD_FILE);
         return;
     }
 
@@ -795,11 +781,9 @@ void uploadFile() {
 
     scpi_t *context = nullptr;
 
-#if OPTION_ETHERNET
     if (!context && ethernet::isConnected()) {
         context = &ethernet::g_scpiContext;
     }
-#endif
 
     if (!context) {
         return;
@@ -826,10 +810,10 @@ static char g_fileNameWithoutExtension[MAX_PATH_LENGTH + 1];
 void onRenameFileOk(char *fileNameWithoutExtension) {
     stringCopy(g_fileNameWithoutExtension, sizeof(g_fileNameWithoutExtension), fileNameWithoutExtension);
 
-    if (!isLowPriorityThread()) {
+    if (!isBackgroundThread()) {
         popPage();
         using namespace scpi;
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_RENAME_FILE);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_RENAME_FILE);
     } else {
         doRenameFile();
     }
@@ -902,10 +886,10 @@ bool isDeleteFileEnabled() {
 }
 
 void deleteFile() {
-    if (!isLowPriorityThread()) {
+    if (!isBackgroundThread()) {
         popPage();
         using namespace scpi;
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_FILE_MANAGER_DELETE_FILE);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_DELETE_FILE);
         return;
     }
 

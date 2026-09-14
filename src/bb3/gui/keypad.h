@@ -32,10 +32,8 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 class DeviceNumericKeypad : public NumericKeypad {
 public:
-#if OPTION_ENCODER
 	void onEncoderClicked() override;
 	void onEncoder(int counter) override;
-#endif
 
 	float getPrecision() override;
 

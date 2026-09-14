@@ -18,6 +18,9 @@
 
 #pragma once
 
+#include <stddef.h>
+#include <stdint.h>
+
 namespace eez {
 /// System date and time: the system clock (UTC, kept by the OS) shown in the
 /// local time of the time zone and DST rule settings. BB3+ doesn't set the
@@ -39,7 +42,9 @@ void convertTime12to24(uint8_t &hour, bool am);
 /// Returns date time as string in system date time format.
 /// \param buffer Pointer to the buffer of at least 20 characters.
 /// \returns true if successful.
-bool getDateTimeAsString(char *buffer);
+bool getDateTimeAsString(char *buffer, size_t size);
+// for a file name: no ':' and no spaces
+bool getDateTimeAsFileName(char *buffer, size_t size);
 
 /// local time, seconds since 1970
 uint32_t now();

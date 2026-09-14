@@ -19,6 +19,10 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/firmware.h>
+#include <bb3/platform/platform.h>
+#if defined(EEZ_PLATFORM_SIMULATOR)
+#include <bb3/platform/simulator/simulator.h>
+#endif
 
 #include <bb3/scpi/scpi.h>
 
@@ -138,13 +142,13 @@ scpi_result_t scpi_cmd_simulatorPin1(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    io_pins::ioPinWrite(EXT_TRIG1, value ? 1 : 0);
+    platform::writePin(DIN1, value ? 1 : 0);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorPin1Q(scpi_t *context) {
-    SCPI_ResultBool(context, io_pins::ioPinRead(EXT_TRIG1) ? 1 : 0);
+    SCPI_ResultBool(context, platform::readPin(DIN1) ? 1 : 0);
     return SCPI_RES_OK;
 }
 
@@ -154,13 +158,13 @@ scpi_result_t scpi_cmd_simulatorPin2(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    io_pins::ioPinWrite(EXT_TRIG2, value ? 1 : 0);
+    platform::writePin(DIN2, value ? 1 : 0);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorPin2Q(scpi_t *context) {
-    SCPI_ResultBool(context, io_pins::ioPinRead(EXT_TRIG2) ? 1 : 0);
+    SCPI_ResultBool(context, platform::readPin(DIN2) ? 1 : 0);
     return SCPI_RES_OK;
 }
 

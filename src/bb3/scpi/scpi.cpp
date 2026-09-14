@@ -40,9 +40,7 @@
 #include <bb3/event_queue.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 
 namespace eez {
 namespace scpi {
@@ -82,7 +80,7 @@ void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_int
           char *input_buffer, size_t input_buffer_length, scpi_error_t *error_queue_data,
           int16_t error_queue_size, const char *debugLogSource) {
     SCPI_Init(&scpi_context, scpi_commands, interface, scpi_units_def, IDN_MANUFACTURER, IDN_MODEL,
-              getSerialNumber(), MCU_FIRMWARE, input_buffer, input_buffer_length,
+              getSerialNumber(), FIRMWARE_VERSION_STRING, input_buffer, input_buffer_length,
               error_queue_data, error_queue_size);
 
     if (CH_NUM > 0) {
@@ -323,7 +321,7 @@ int printError(scpi_t *context, int_fast16_t err, OutputBufferWriter &outputBuff
         outputBufferWriter.write("**ERROR", strlen("**ERROR"));
 
         char datetime_buffer[32] = { 0 };
-        if (datetime::getDateTimeAsString(datetime_buffer)) {
+        if (datetime::getDateTimeAsString(datetime_buffer, sizeof(datetime_buffer))) {
             snprintf(errorOutputBuffer, sizeof(errorOutputBuffer),  " [%s]", datetime_buffer);
             outputBufferWriter.write(errorOutputBuffer, strlen(errorOutputBuffer));
         }
@@ -467,16 +465,14 @@ void resetContext() {
         scpi::resetContext(&serial::g_scpiContext);
     }
 
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         scpi::resetContext(&ethernet::g_scpiContext);
     }
-#endif
 }
 
 void generateError(int error) {
-    if (g_isBooted && !isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_GENERATE_ERROR, error);
+    if (g_isBooted && !isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_GENERATE_ERROR, error);
     } else {
         // the contexts can be executing a command in another thread, the
         // error is pushed at their next input
@@ -484,11 +480,9 @@ void generateError(int error) {
             eez::scpi::queueError(&serial::g_scpiContext, (int16_t)error);
         }
 
-#if OPTION_ETHERNET
         if (ethernet::g_testResult == TEST_OK && ethernet::isConnected()) {
             eez::scpi::queueError(&ethernet::g_scpiContext, (int16_t)error);
         }
-#endif
 
         event_queue::pushEvent(error);
     }

@@ -18,9 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-
-#if OPTION_DISPLAY
-
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -32,10 +29,8 @@
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>
 #include <bb3/temperature.h>
-#if OPTION_ETHERNET
 #include <bb3/ntp.h>
-#include <bb3/mcu/ethernet.h>
-#endif
+#include <bb3/platform/ethernet.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/keypad.h>
@@ -55,16 +50,10 @@ namespace gui {
 ////////////////////////////////////////////////////////////////////////////////
 
 void SysSettingsDateTimePage::pageAlloc() {
-#if OPTION_ETHERNET
     ntpEnabled = origNtpEnabled = persist_conf::isEthernetEnabled() && persist_conf::isNtpEnabled();
     stringCopy(ntpServer, sizeof(ntpServer), persist_conf::devConf.ntpServer);
     stringCopy(origNtpServer, sizeof(origNtpServer), persist_conf::devConf.ntpServer);
     ntpRefreshFrequency = origNtpRefreshFrequency = persist_conf::devConf.ntpRefreshFrequency;
-#else
-    ntpEnabled = origNtpEnabled = false;
-    stringCopy(ntpServer, sizeof(ntpServer), "");
-    stringCopy(origNtpServer, sizeof(origNtpServer), "");
-#endif
     timeZone = origTimeZone = persist_conf::devConf.timeZone;
     dstRule = origDstRule = (datetime::DstRule)persist_conf::devConf.dstRule;
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
@@ -72,25 +61,19 @@ void SysSettingsDateTimePage::pageAlloc() {
 }
 
 void SysSettingsDateTimePage::toggleNtp() {
-#if OPTION_ETHERNET
     ntpEnabled = !ntpEnabled;
-#endif
 }
 
 void SysSettingsDateTimePage::editNtpServer() {
-#if OPTION_ETHERNET
     startTextKeypad(0, ntpServer, 0, 32, false, onSetNtpServer, popPage);
-#endif
 }
 
-#if OPTION_ETHERNET
 void SysSettingsDateTimePage::onSetNtpServer(char *value) {
     SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
     stringCopy(page->ntpServer, sizeof(page->ntpServer), value);
 
     popPage();
 }
-#endif
 
 void SysSettingsDateTimePage::edit() {
     const Widget *widget = getFoundWidgetAtDown().widget;
@@ -170,8 +153,6 @@ int SysSettingsDateTimePage::getDirty() {
     ) ? 1 : 0;
 }
 
-#if OPTION_ETHERNET
-
 void SysSettingsDateTimePage::checkTestNtpServerStatus() {
     bool testResult;
     if (ntp::isTestNtpServerDone(testResult)) {
@@ -190,26 +171,21 @@ void SysSettingsDateTimePage::testNtpServer() {
     ntp::testNtpServer(ntpServer);
     showAsyncOperationInProgress("Testing NTP server...", checkTestNtpServerStatus);
 }
-#endif
 
 void SysSettingsDateTimePage::set() {
     if (getDirty()) {
-#if OPTION_ETHERNET
         if (ntpEnabled && strcmp(ntpServer, origNtpServer)) {
             testNtpServer();
             return;
         }
-#endif
         doSet();
     }
 }
 
 void SysSettingsDateTimePage::doSet() {
-#if OPTION_ETHERNET
     if (ntpEnabled != origNtpEnabled || strcmp(ntpServer, origNtpServer) || ntpRefreshFrequency != origNtpRefreshFrequency) {
         persist_conf::setNtpSettings(ntpEnabled, ntpServer, ntpRefreshFrequency);
     }
-#endif
 
     if (dstRule != origDstRule) {
         persist_conf::setDstRule(dstRule);
@@ -223,9 +199,7 @@ void SysSettingsDateTimePage::doSet() {
         persist_conf::setTimeZone(timeZone);
     }
 
-#if OPTION_ETHERNET
     ntp::reset();
-#endif
 
     event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
 
@@ -239,8 +213,6 @@ void SysSettingsDateTimePage::doSet() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if OPTION_ETHERNET
 
 void SysSettingsEthernetPage::pageAlloc() {
     m_scpiPortOrig = m_scpiPort = persist_conf::devConf.ethernetScpiPort;
@@ -322,8 +294,6 @@ void SysSettingsMqttPage::set() {
         }
     }
 }
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -528,8 +498,6 @@ void SysSettingsSoundPage::toggleClickSound() {
     }
 }
 
-#if OPTION_ENCODER
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void SysSettingsEncoderPage::pageAlloc() {
@@ -553,8 +521,6 @@ void SysSettingsEncoderPage::set() {
 		g_deviceAppContext.infoMessage("Encoder settings changed!");
     }
 }
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1084,5 +1050,3 @@ void SysSettingsRampAndDelayPage::drawRamp(const WidgetCursor &widgetCursor, int
 
 } // namespace gui
 } // namespace eez
-
-#endif

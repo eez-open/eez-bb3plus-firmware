@@ -19,6 +19,9 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/firmware.h>
+#if defined(EEZ_PLATFORM_SIMULATOR)
+#include <bb3/platform/simulator/simulator.h>
+#endif
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/module/module.h>
@@ -81,12 +84,12 @@ float TempSensor::doRead() {
 void TempSensor::testTemperatureValidity(float& value) {
     bool isTemperatureValueInvalid = isNaN(value) || value < TEMP_SENSOR_MIN_VALID_TEMPERATURE || value > TEMP_SENSOR_MAX_VALID_TEMPERATURE;
     if (isTemperatureValueInvalid) {
-        if (g_testResult == TEST_OK) {
-            g_testResult = TEST_FAILED;
+        if (testResult == TEST_OK) {
+            testResult = TEST_FAILED;
             scpi::generateError(scpi_error);
         }
     } else {
-        g_testResult = TEST_OK;
+        testResult = TEST_OK;
     }
 }
 
@@ -96,21 +99,21 @@ bool TempSensor::test() {
     	do {
 			float temperature = doRead();
 			testTemperatureValidity(temperature);
-			if (g_testResult == TEST_OK) {
+			if (testResult == TEST_OK) {
 				break;
 			}
-			osDelay(1);
+			sleepMs(1);
     	} while (millis() - start < 1000);
         
-        if (g_testResult != TEST_OK) {
-            g_testResult = TEST_FAILED;
+        if (testResult != TEST_OK) {
+            testResult = TEST_FAILED;
             scpi::generateError(scpi_error);
         }
     } else {
-        g_testResult = TEST_SKIPPED;
+        testResult = TEST_SKIPPED;
     }
 
-    return g_testResult != TEST_FAILED;
+    return testResult != TEST_FAILED;
 }
 
 float TempSensor::read() {

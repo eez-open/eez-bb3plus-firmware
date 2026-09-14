@@ -32,9 +32,7 @@
 
 #include <bb3/sd_card.h>
 
-#if OPTION_DISPLAY
 #include <bb3/gui/app_context.h>
-#endif
 
 #include <bb3/system.h>
 
@@ -228,9 +226,7 @@ void abortDownloading();
 void startDownloading() {
     g_downloading = true;
     g_downloaded = 0;
-#if OPTION_DISPLAY
     gui::showProgressPage("Downloading...", abortDownloading);
-#endif
 }
 
 void finishDownloading(int16_t eventId) {
@@ -240,16 +236,14 @@ void finishDownloading(int16_t eventId) {
         sd_card::deleteFile(g_downloadFilePath, 0);
     }
     event_queue::pushEvent(eventId);
-#if OPTION_DISPLAY
     gui::hideProgressPage();
-#endif
     g_downloading = false;
     g_downloadFilePath[0] = 0;
 }
 
 void abortDownloading() {
-    if (!isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_ABORT_DOWNLOADING);
+    if (!isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_ABORT_DOWNLOADING);
     } else {
         finishDownloading(event_queue::EVENT_WARNING_FILE_DOWNLOAD_ABORTED);
         g_aborted = true;
@@ -324,10 +318,8 @@ scpi_result_t scpi_cmd_mmemoryDownloadData(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_DISPLAY
     g_downloaded += (uint32_t)size;
     gui::updateProgressPage(g_downloaded, g_downloadSize);
-#endif
 
     return SCPI_RES_OK;
 }
@@ -382,16 +374,12 @@ scpi_result_t scpi_cmd_mmemoryCopy(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_DISPLAY
     gui::showProgressPage("Copying...");
-#endif
 
     int err = 0;
     bool result = sd_card::copyFile(sourcePath, destinationPath, true, &err);
 
-#if OPTION_DISPLAY
     gui::hideProgressPage();
-#endif
 
     if (!result) {
         if (err != 0) {

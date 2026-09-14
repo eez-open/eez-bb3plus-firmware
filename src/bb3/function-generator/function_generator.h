@@ -112,7 +112,7 @@ bool getSelectedResource(int index, Resource &resource);
 uint32_t getStateVersion();
 
 // Changes in the module, the resource is read again after them. They wait for
-// the module, so not from the high priority thread. They return 0 or the SCPI error.
+// the module, so not from the control thread. They return 0 or the SCPI error.
 
 // to (or out of) the function generator: trigger mode FUNCgen or FIXed
 int setSelected(const Resource &resource, bool selected);

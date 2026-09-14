@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY && OPTION_ENCODER
-
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,16 +27,16 @@
 #include <bb3/system.h>
 #include <eez/core/util.h>
 
-#include <bb3/mcu/encoder.h>
+#include <bb3/platform/encoder.h>
 
-#include <bb3/mcu/button.h>
+#include <bb3/platform/button.h>
 
 #include <eez/platform/simulator/events.h>
 
 #include <bb3/firmware.h>
 
 namespace eez {
-namespace mcu {
+namespace platform {
 namespace encoder {
 
 // written by the thread that reads SYSMCU frames, read by the GUI thread
@@ -152,7 +150,5 @@ static void addCounter(int counter) {
 }
 
 } // namespace encoder
-} // namespace mcu
+} // namespace platform
 } // namespace eez
-
-#endif

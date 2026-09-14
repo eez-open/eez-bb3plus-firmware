@@ -18,12 +18,19 @@
 
 #pragma once
 
-#include <stdint.h>
+#include <stddef.h>
 
 namespace eez {
-namespace usb {
+namespace console {
 
-void init();
+// The console is stdin and stdout of the process, the serial SCPI interface
+// (serial_scpi.h).
 
-} // usb
-} // eez
+// A character from stdin: it goes to the SCPI thread.
+void put(int ch);
+
+// Writes to stdout.
+void write(const char *buffer, size_t size);
+
+} // namespace console
+} // namespace eez

@@ -18,13 +18,22 @@
 
 #pragma once
 
+#include <stdint.h>
+
+#include <eez/core/os.h>
+
 namespace eez {
-namespace scripting {
+namespace platform {
+namespace battery {
 
-bool loadMpScript(int *err);
-void startMpScript();
-void freeMpMemory();
+extern TestResult g_testResult;
 
-} // scripting
-} // eez
+void init();
+bool test();
+void tick();
 
+extern float g_battery;
+
+} // namespace battery
+} // namespace platform
+} // namespace eez

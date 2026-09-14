@@ -124,7 +124,6 @@ extern "C" {
     X(SCPI_ERROR_CH4_DAC_TEST_FAILED,                        234, "CH4 DAC test failed")                          \
     X(SCPI_ERROR_CH5_DAC_TEST_FAILED,                        235, "CH5 DAC test failed")                          \
     X(SCPI_ERROR_CH6_DAC_TEST_FAILED,                        236, "CH6 DAC test failed")                          \
-    X(SCPI_ERROR_MCU_EEPROM_TEST_FAILED,                     240, "MCU EEPROM test failed")                       \
 	X(SCPI_ERROR_ETHERNET_TEST_FAILED,                       260, "Ethernet test failed")                         \
     X(SCPI_ERROR_BACKPLANE_IOEXP_TEST_FAILED,                261, "Backplane IOEXP test failed")                  \
     X(SCPI_ERROR_BATTERY_TEST_FAILED,                        264, "Battery test failed")                          \
@@ -154,7 +153,6 @@ extern "C" {
     X(SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH4_DETECTED,           513, "External voltage on CH4 detected")             \
     X(SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH5_DETECTED,           514, "External voltage on CH5 detected")             \
     X(SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED,           515, "External voltage on CH6 detected")             \
-    X(SCPI_ERROR_EXTERNAL_EEPROM_SAVE_FAILED,                615, "External EEPROM save failed")                  \
 	X(SCPI_ERROR_FAN_TEST_FAILED,                            630, "Fan test failed")                              \
 	X(SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED,                720, "AUX temperature sensor test failed")           \
     X(SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED,                722, "CH1 temperature sensor test failed")           \
@@ -175,7 +173,9 @@ extern "C" {
     X(SCPI_ERROR_CH4_MODULE_FAULT_DETECTED,                  763, "CH4 module fault detected!")                   \
     X(SCPI_ERROR_CH5_MODULE_FAULT_DETECTED,                  764, "CH5 module fault detected!")                   \
     X(SCPI_ERROR_CH6_MODULE_FAULT_DETECTED,                  765, "CH6 module fault detected!")                   \
-    X(SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING,              770, "Script engine is already running")
+    X(SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING,              770, "Script engine is already running")             \
+    X(SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED,                  771, "MicroPython scripts are not supported")             \
+    X(SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED,             772, "Network settings are set by the OS")
 
 // clang-format on
 

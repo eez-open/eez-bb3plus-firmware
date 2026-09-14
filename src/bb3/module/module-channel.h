@@ -50,7 +50,7 @@ struct ModuleChannel {
     uint8_t typeCount = 1;
 
     // QUEStionable and OPERation condition (BB3_QUES_..., BB3_OPER_...),
-    // from STATus:INSTrument:ISUMmary?, set by the high priority thread
+    // from STATus:INSTrument:ISUMmary?, set by the control thread
     uint16_t quesCondition = 0;
     uint16_t operCondition = BB3_OPER_OE_OFF;
     bool statusReceived = false;

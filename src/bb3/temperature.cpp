@@ -23,9 +23,7 @@
 
 #include <bb3/serial_scpi.h>
 
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 
 #include <bb3/module/module.h>
 #include <bb3/event_queue.h>
@@ -80,13 +78,13 @@ bool TempSensorTemperature::isInstalled() {
 }
 
 bool TempSensorTemperature::isTestOK() {
-    return temp_sensor::sensors[sensorIndex].g_testResult == TEST_OK;
+    return temp_sensor::sensors[sensorIndex].testResult == TEST_OK;
 }
 
 void TempSensorTemperature::tick(uint32_t tickMs) {
     if (isInstalled() && isTestOK()) {
         measure();
-        if (temp_sensor::sensors[sensorIndex].g_testResult == TEST_OK) {
+        if (temp_sensor::sensors[sensorIndex].testResult == TEST_OK) {
             protection_check(tickMs);
         }
     }
@@ -95,11 +93,7 @@ void TempSensorTemperature::tick(uint32_t tickMs) {
 float TempSensorTemperature::measure() {
     float newTemperature = temp_sensor::sensors[sensorIndex].read();
     if (!isNaN(newTemperature)) {
-		if (isNaN(temperature)) {
-			temperature = newTemperature;
-		} else {
-			temperature = temperature + 1.0f * (newTemperature - temperature);
-		}
+        temperature = newTemperature;
     }
     return temperature;
 }

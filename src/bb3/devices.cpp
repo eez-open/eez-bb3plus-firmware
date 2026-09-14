@@ -21,15 +21,12 @@
 #include <string.h>
 #include <stdio.h>
 
-#include <eez/core/eeprom.h>
 
 #include <bb3/module/module.h>
 #include <bb3/firmware.h>
 #include <bb3/devices.h>
 #include <bb3/sd_card.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 #include <bb3/temp_sensor.h>
 #if OPTION_FAN
 #include <bb3/fan.h>
@@ -39,8 +36,10 @@
 namespace eez {
 namespace devices {
 
+static_assert(DEVICE_ID_SLOT1 + NUM_SLOTS - 1 == DEVICE_ID_SLOT5, "a DEVICE_ID_SLOTn for each slot");
+static_assert(DEVICE_ID_CH1 + CH_MAX - 1 == DEVICE_ID_CH6, "a DEVICE_ID_CHn for each channel");
+
 scpi_choice_def_t g_deviceChoice[] = {
-    { "EEProm", DEVICE_ID_EEPROM },
     { "SDCard", DEVICE_ID_SD_CARD },
     { "ETHernet", DEVICE_ID_ETHERNET },
     { "FAN", DEVICE_ID_FAN },
@@ -60,25 +59,14 @@ scpi_choice_def_t g_deviceChoice[] = {
     { "SLOT1", DEVICE_ID_SLOT1 },
     { "SLOT2", DEVICE_ID_SLOT2 },
     { "SLOT3", DEVICE_ID_SLOT3 },
+    { "SLOT4", DEVICE_ID_SLOT4 },
+    { "SLOT5", DEVICE_ID_SLOT5 },
     SCPI_CHOICE_LIST_END    
 };
 
 bool getDevice(int deviceIndex, Device &device) {
     int i = 0;
 
-    if (deviceIndex == i++) {
-        device.id = DEVICE_ID_EEPROM;
-        stringCopy(device.name, sizeof(device.name), "EEPROM");
-#if OPTION_EXT_EEPROM        
-        device.installed = true;
-        device.testResult = eeprom::g_testResult;
-#else
-        device.installed = false;
-        device.testResult = TEST_SKIPPED;
-#endif
-        return true;
-    } 
-    
     if (deviceIndex == i++) {
         device.id = DEVICE_ID_SD_CARD;
         stringCopy(device.name, sizeof(device.name), "SD card");
@@ -90,38 +78,29 @@ bool getDevice(int deviceIndex, Device &device) {
     if (deviceIndex == i++) {
         device.id = DEVICE_ID_ETHERNET;
         stringCopy(device.name, sizeof(device.name), "Ethernet");
-#if OPTION_ETHERNET
         device.installed = true;
         device.testResult = ethernet::g_testResult;
-#else
-        device.installed = false;
-        device.testResult = TEST_SKIPPED;
-#endif
         return true;
     } 
     
     if (deviceIndex == i++) {
         device.id = DEVICE_ID_FAN;
         stringCopy(device.name, sizeof(device.name), "Fan");
-#if OPTION_FAN
-        device.installed = true;
-        device.testResult = aux_ps::fan::g_testResult;
-#else
+        // no fan control yet (fan.cpp is a stub)
         device.installed = false;
-        device.testResult = TEST_SKIPPED;
-#endif
+        device.testResult = aux_ps::fan::g_testResult;
         return true;
     }
 
     if (deviceIndex == i++) {
         device.id = DEVICE_ID_AUX_TEMP;
         stringCopy(device.name, sizeof(device.name), "AUX temp");
-        device.installed = true;
-        device.testResult = temp_sensor::sensors[temp_sensor::AUX].g_testResult;
+        device.installed = temp_sensor::sensors[temp_sensor::AUX].isInstalled();
+        device.testResult = temp_sensor::sensors[temp_sensor::AUX].testResult;
         return true;
     }
 
-    for (int powerChannelIndex = 0; powerChannelIndex < 6; powerChannelIndex++) {
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_MAX; powerChannelIndex++) {
         if (deviceIndex == i++) {
             device.id = (DeviceId)(DEVICE_ID_CH1_TEMP + powerChannelIndex);
             snprintf(device.name, sizeof(device.name), "CH%d temp", powerChannelIndex + 1);
@@ -139,7 +118,7 @@ bool getDevice(int deviceIndex, Device &device) {
         }
     }
 
-    for (int powerChannelIndex = 0; powerChannelIndex < 6; powerChannelIndex++) {
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_MAX; powerChannelIndex++) {
         if (deviceIndex == i++) {
             device.id = (DeviceId)(DEVICE_ID_CH1 + powerChannelIndex);
             snprintf(device.name, sizeof(device.name), "CH%d", powerChannelIndex + 1);
@@ -154,17 +133,12 @@ bool getDevice(int deviceIndex, Device &device) {
         }
     }
 
-    for (int slotIndex = 0; slotIndex < 3; slotIndex++) {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (deviceIndex == i++) {
             device.id = (DeviceId)(DEVICE_ID_SLOT1 + slotIndex);
             snprintf(device.name, sizeof(device.name), "SLOT%d", slotIndex + 1);
-            if (slotIndex < NUM_SLOTS) {
-                device.installed = g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE;
-                device.testResult = g_slots[slotIndex]->getTestResult();
-            } else {
-                device.installed = false;
-                device.testResult = TEST_NONE;
-            }
+            device.installed = g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE;
+            device.testResult = g_slots[slotIndex]->getTestResult();
             return true;
         }
     }
@@ -172,38 +146,22 @@ bool getDevice(int deviceIndex, Device &device) {
     return false;
 }
 
-#define APPEND_CHAR(C)                                                                             \
-    nextIndex = index + 1;                                                                         \
-    if (nextIndex > MAX_LENGTH)                                                                    \
-        break;                                                                                     \
-    *(result + index) = C;                                                                         \
-    index = nextIndex;
-
-#define APPEND_STRING(S)                                                                           \
-    str = S;                                                                                       \
-    strLength = strlen(str);                                                                       \
-    nextIndex = index + strLength;                                                                 \
-    if (nextIndex > MAX_LENGTH)                                                                    \
-        break;                                                                                     \
-    memcpy(result + index, str, strLength);                                                        \
-    index = nextIndex
-
 const char *getInstalledString(bool installed) {
     if (installed)
         return "installed";
     return "not installed";
 }
 
-const char *getTestResultString(TestResult g_testResult) {
-    if (g_testResult == TEST_FAILED)
+const char *getTestResultString(TestResult testResult) {
+    if (testResult == TEST_FAILED)
         return "failed";
-    if (g_testResult == TEST_OK)
+    if (testResult == TEST_OK)
         return "passed";
-    if (g_testResult == TEST_CONNECTING)
+    if (testResult == TEST_CONNECTING)
         return "testing";
-    if (g_testResult == TEST_SKIPPED)
+    if (testResult == TEST_SKIPPED)
         return "skipped";
-    if (g_testResult == TEST_WARNING)
+    if (testResult == TEST_WARNING)
         return "warning";
     return "";
 }

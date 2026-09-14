@@ -20,14 +20,11 @@
 
 #include <eez/core/os.h>
 
-#define WATCHDOG_LONG_OPERATION 1
-#define WATCHDOG_HIGH_PRIORITY_THREAD 2
-#define WATCHDOG_GUI_THREAD 3
-#define WATCHDOG_RESET(...) (void)0
-
 namespace eez {
 
-void delay(uint32_t millis);
+// Milliseconds of the monotonic clock, the 64-bit variant of millis() (the same
+// clock), for timeouts that must not wrap.
+uint64_t monotonicMilliseconds();
 
 const char *getSerialNumber();
 

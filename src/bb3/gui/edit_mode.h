@@ -72,9 +72,7 @@ static const int NUM_STEPS = 4;
 
 int getStepIndex();
 
-#if OPTION_ENCODER
 void onEncoder(int counter);
-#endif
 
 extern EncoderMode g_frequencyEncoderMode;
 extern EncoderMode g_smallFrequencyEncoderMode;
@@ -103,10 +101,8 @@ extern EncoderMode g_functionGeneratorOffsetEncoderMode;
 extern EncoderMode g_functionGeneratorDutyCycleEncoderMode;
 extern EncoderMode g_functionGeneratorPreviewPeriodEncoderMode;
 
-#if OPTION_ENCODER
 // the value after counter detents in the encoder mode of the focused value
 float getEncoderValue(float value, int counter, float min, float max);
-#endif
 void switchToNextEncoderMode();
 
 void getProfileParameters(profile::Parameters &profileParams);

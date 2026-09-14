@@ -1,11 +1,7 @@
 build
-mx.scratch
-!.settings
 .eez-project-build
 *.eez-project-ui-state
 *.eez-project-runtime-settings
-cm5-raspi/build
-simulator/build
 .cache
 *.pdb
 .DS_Store

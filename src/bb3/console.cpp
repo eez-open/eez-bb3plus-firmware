@@ -18,17 +18,21 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/usb.h>
-#include <bb3/serial_scpi.h>
+#include <stdio.h>
+
+#include <bb3/console.h>
+#include <bb3/tasks.h>
 
 namespace eez {
-namespace usb {
+namespace console {
 
-void init() {
-    serial::initScpi();
-    serial::g_testResult = TEST_OK;
+void put(int ch) {
+    sendMessageToScpiThread(SCPI_MESSAGE_SERIAL_INPUT, (uint8_t)ch);
 }
 
+void write(const char *buffer, size_t size) {
+    fwrite(buffer, 1, size, stdout);
+}
 
-} // usb
-} // eez
+} // namespace console
+} // namespace eez

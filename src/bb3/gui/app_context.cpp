@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <assert.h>
 
 #include <eez/core/sound.h>
@@ -31,12 +29,9 @@
 #include <bb3/system.h>
 #include <bb3/hmi.h>
 #include <bb3/keyboard.h>
-#include <bb3/mouse.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
+#include <bb3/platform/encoder.h>
 
 #include <bb3/scpi/regs.h>
 
@@ -66,10 +61,7 @@
 
 #include <bb3/function-generator/function_generator.h>
 
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
-#include <bb3/mcu/button.h>
+#include <bb3/platform/button.h>
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/front_panel.h>
@@ -105,10 +97,10 @@ namespace gui {
 
 DeviceAppContext g_deviceAppContext;
 
-static mcu::Button g_userSwitch1;
-static mcu::Button g_userSwitch2;
-static mcu::Button g_userSwitch3;
-static mcu::Button g_userSwitch4;
+static platform::Button g_userSwitch1;
+static platform::Button g_userSwitch2;
+static platform::Button g_userSwitch3;
+static platform::Button g_userSwitch4;
 
 Value g_progress;
 
@@ -200,26 +192,26 @@ void DeviceAppContext::stateManagment() {
     }
 
     // handle User Switch 1 from LCD board
-    g_userSwitch1.tick(g_user_sw1);
+    g_userSwitch1.tick(platform::g_userSwitchPressed[0]);
     if (g_userSwitch1.isClicked()) {
         action_user_switch1_clicked();
     }
 
     // handle User Switch 2 from LCD board
-    g_userSwitch2.tick(g_user_sw2);
+    g_userSwitch2.tick(platform::g_userSwitchPressed[1]);
     if (g_userSwitch2.isClicked()) {
         action_user_switch2_clicked();
     }
 
     // handle User Switch 3 from LCD board
-    g_userSwitch3.tick(g_user_sw3);
+    g_userSwitch3.tick(platform::g_userSwitchPressed[2]);
     if (g_userSwitch3.isClicked()) {
         action_user_switch3_clicked();
     }
 
     // handle User Switch 4 from LCD board
-    g_userSwitch4.tick(g_user_sw4);
-    if (g_userSwitch4.isPressed() && mcu::encoder::isButtonPressed()) {
+    g_userSwitch4.tick(platform::g_userSwitchPressed[3]);
+    if (g_userSwitch4.isPressed() && platform::encoder::isButtonPressed()) {
         scripting::stopScript();
     }
     if (g_userSwitch4.isLongPressed()) {
@@ -254,7 +246,7 @@ void DeviceAppContext::stateManagment() {
     if (activePageId == PAGE_ID_WELCOME || activePageId == PAGE_ID_STANDBY || activePageId == PAGE_ID_ENTERING_STANDBY) {
         if (activePageId == PAGE_ID_WELCOME) {
             if (!g_autoRecallExecuted) {
-                sendMessageToLowPriorityThread(THREAD_MESSAGE_AUTO_RECALL);
+                sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_RECALL);
                 g_autoRecallExecuted = true;
             } else {
                 if (!scripting::isAutoStartEnabled()) {
@@ -266,11 +258,9 @@ void DeviceAppContext::stateManagment() {
     }
 
     // TODO move this to some other place
-#if OPTION_ENCODER
     int counter;
     bool clicked;
-    mcu::encoder::read(counter, clicked);
-#endif
+    platform::encoder::read(counter, clicked);
 
     // handling of display off page
     if (activePageId == PAGE_ID_DISPLAY_OFF) {
@@ -284,12 +274,10 @@ void DeviceAppContext::stateManagment() {
     }
 
     // TODO move this to some other place
-#if OPTION_ENCODER
     if (counter != 0 || clicked) {
         eez::hmi::noteActivity();
     }
     onEncoder(counter, clicked);
-#endif
 
 #if GUI_BACK_TO_MAIN_ENABLED
     uint32_t inactivityPeriod = eez::idle::getInactivityPeriodMs();
@@ -320,12 +308,6 @@ void DeviceAppContext::stateManagment() {
     }
 
     dlog_view::stateManagment();
-
-    if (m_showUncaughtScriptExceptionMessage) {
-        m_showUncaughtScriptExceptionMessage = false;
-        // the exception is in the debug log (LEVEL_BASIC)
-        errorMessage("Uncaught script exception!");
-    }
 
     if (!sd_card::isMounted(nullptr, nullptr)) {
         if (
@@ -719,10 +701,6 @@ uint8_t DeviceAppContext::getTextMessageVersion() {
     return m_textMessageVersion;
 }
 
-void DeviceAppContext::showUncaughtScriptExceptionMessage() {
-    m_showUncaughtScriptExceptionMessage = true;
-}
-
 void TextInputParams::onSet(char *value) {
     g_deviceAppContext.m_textInputParams.m_input = value;
     g_deviceAppContext.m_inputReady = true;
@@ -748,7 +726,7 @@ const char *DeviceAppContext::textInput(const char *label, size_t minChars, size
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_TEXT_INPUT);
 
     while (!m_inputReady) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     return m_textInputParams.m_input;
@@ -791,7 +769,7 @@ float DeviceAppContext::numberInput(const char *label, Unit unit, float min, flo
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_NUMBER_INPUT);
 
     while (!m_inputReady) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     return m_numberInputParams.m_input;
@@ -835,7 +813,7 @@ bool DeviceAppContext::integerInput(const char *label, int32_t min, int32_t max,
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_INTEGER_INPUT);
 
     while (!m_inputReady) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     if (!m_integerInputParams.canceled) {
@@ -864,7 +842,7 @@ bool DeviceAppContext::dialogOpen(int *err) {
                 if (isExternalPageOnStack()) {
                     return true;
                 }
-                osDelay(1);
+                sleepMs(1);
             }
             *err = SCPI_ERROR_TIME_OUT;
             return false;
@@ -886,7 +864,7 @@ DialogActionResult DeviceAppContext::dialogAction(uint32_t timeoutMs, const char
         g_externalActionId == ACTION_ID_NONE &&
         isExternalPageOnStack()
     ) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     if (g_externalActionId != ACTION_ID_NONE) {
@@ -1017,7 +995,7 @@ int DeviceAppContext::menuInput(const char *label, MenuType menuType, const char
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_MENU_INPUT);
 
     while (!m_inputReady) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     return m_menuInputParams.m_input;
@@ -1034,11 +1012,11 @@ int DeviceAppContext::select(const char **options, int defaultSelection) {
     m_inputReady = false;
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_SELECT);
     do {
-        osDelay(1);
+        sleepMs(1);
     } while (!isPageOnStack(INTERNAL_PAGE_ID_SELECT_FROM_ENUM));
 
     while (!m_inputReady && isPageOnStack(INTERNAL_PAGE_ID_SELECT_FROM_ENUM)) {
-        osDelay(5);
+        sleepMs(5);
     }
 
     if (m_inputReady) {
@@ -1135,8 +1113,6 @@ bool isFocusChanged() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if OPTION_ENCODER
 
 static bool g_isEncoderEnabledInActivePage;
 uint32_t g_focusEditValueChangedTime;
@@ -1312,14 +1288,6 @@ void goBack() {
     }    
 }
 
-void takeScreenshot() {
-    using namespace scpi;
-    if (!g_screenshotGenerating) {
-        g_screenshotGenerating = true;
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_SCREENSHOT);
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static int g_findNextFocusCursorState = 0; 
@@ -1474,8 +1442,6 @@ void onEncoder(int counter, bool clicked) {
     }
 }
 
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void initiateTrigger() {
@@ -1518,7 +1484,6 @@ void stateManagmentHook() {
 
 	scripting::flowTick();
 
-	WATCHDOG_RESET(WATCHDOG_GUI_THREAD);
 }
 
 static bool styleGetSmallerFontHook(font::Font &font) {
@@ -1546,18 +1511,14 @@ static bool styleGetSmallerFontHook(font::Font &font) {
 
 static EventQueuePage g_EventQueuePage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
-#if OPTION_ETHERNET
 static SysSettingsEthernetPage g_SysSettingsEthernetPage;
 static SysSettingsMqttPage g_SysSettingsMqttPage;
-#endif
 static SysSettingsProtectionsPage g_SysSettingsProtectionsPage;
 static SysSettingsTriggerPage g_SysSettingsTriggerPage;
 static SysSettingsIOPinsPage g_SysSettingsIOPinsPage;
 static SysSettingsTemperaturePage g_SysSettingsTemperaturePage;
 static SysSettingsSoundPage g_SysSettingsSoundPage;
-#if OPTION_ENCODER
 static SysSettingsEncoderPage g_SysSettingsEncoderPage;
-#endif
 static UserProfilesPage g_UserProfilesPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
 static SysSettingsRampAndDelayPage g_sysSettingsRampAndDelayPage;
@@ -1575,14 +1536,12 @@ Page *getPageFromIdHook(int pageId) {
     case PAGE_ID_SYS_SETTINGS_DATE_TIME:
         page = &g_SysSettingsDateTimePage;
         break;
-#if OPTION_ETHERNET
     case PAGE_ID_SYS_SETTINGS_ETHERNET:
         page = &g_SysSettingsEthernetPage;
         break;
     case PAGE_ID_SYS_SETTINGS_MQTT:
         page = &g_SysSettingsMqttPage;
         break;
-#endif
     case PAGE_ID_SYS_SETTINGS_PROTECTIONS:
         page = &g_SysSettingsProtectionsPage;
         break;
@@ -1598,11 +1557,9 @@ Page *getPageFromIdHook(int pageId) {
     case PAGE_ID_SYS_SETTINGS_SOUND:
         page = &g_SysSettingsSoundPage;
         break;
-#if OPTION_ENCODER
     case PAGE_ID_SYS_SETTINGS_ENCODER:
         page = &g_SysSettingsEncoderPage;
         break;
-#endif
     case PAGE_ID_USER_PROFILES:
     case PAGE_ID_USER_PROFILE_0_SETTINGS:
     case PAGE_ID_USER_PROFILE_SETTINGS:
@@ -1733,9 +1690,7 @@ AppContext *getAppContextFromId(int16_t id) {
 }
 
 void onGuiQueueMessageHook(uint8_t type, int16_t param) {
-	if (type == GUI_QUEUE_MESSAGE_MOUSE_DISCONNECTED) {
-		mouse::onMouseDisconnected();
-	} else if (type == GUI_QUEUE_MESSAGE_FLOW_START) {
+	if (type == GUI_QUEUE_MESSAGE_FLOW_START) {
 		scripting::startFlowScript();
 	} else if (type == GUI_QUEUE_MESSAGE_FLOW_STOP) {
 		scripting::stopFlowScript();
@@ -1819,19 +1774,6 @@ bool isEventHandlingDisabledHook() {
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace eez {
-namespace scripting {
-
-void onUncaughtScriptExceptionHook() {
-    g_deviceAppContext.dialogClose();
-    g_deviceAppContext.showUncaughtScriptExceptionMessage();
-}
-
-} // scripting
-} // eez
-
-////////////////////////////////////////////////////////////////////////////////
-
-namespace eez {
 namespace gui {
 
 int getExtraLongTouchActionHook() {
@@ -1889,5 +1831,3 @@ void initHooks() {
 } // eez
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#endif

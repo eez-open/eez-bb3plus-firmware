@@ -33,8 +33,6 @@ int g_selectedSubchannelIndex;
 
 void selectSlot(int slotIndex) {
     g_selectedSlotIndex = slotIndex;
-    if (!power_channels::isPowerChannel(ChannelAddress{(uint8_t)slotIndex})) {
-    }
 }
 
 } // namespace hmi

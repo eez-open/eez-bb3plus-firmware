@@ -94,7 +94,7 @@ bool onChannelCreated(modules::ModuleChannel *channel);
 void onChannelStatus(modules::ModuleChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent);
 
 /// The lists of the power channels of the module in the trigger
-/// (module-trigger.cpp, the module SCPI commands, so not from the high priority
+/// (module-trigger.cpp, the module SCPI commands, so not from the control
 /// thread): startLists after INITiate (the lists of the channels in the
 /// trigger mode LIST are defined in the module and their first steps sent, 0
 /// or the SCPI error), runLists after *TRG (the steps are fed while the
@@ -107,7 +107,7 @@ void stopLists(int slotIndex);
 /// (read by startLists): BB3+ powers down at the end of the run (trigger.cpp).
 bool isListExitStandby();
 
-/// High priority thread, every tick: the unit powers down when a power channel
+/// Control thread, every tick: the unit powers down when a power channel
 /// stays too hot (the module protects only its channel).
 void tick();
 
@@ -135,14 +135,14 @@ bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
 
 /// OUTPut of the channel (applied on the next sync), returns 0 or the
-/// SCPI error (always 0 from the high priority thread, the command is sent later).
+/// SCPI error (always 0 from the control thread, the command is sent later).
 int outputEnable(int powerChannelIndex, bool enable);
 
 /// Trigger modes of the voltage and the current, from the module
 /// ({VOLTage|CURRent}:MODE?), TRIGGER_MODE_FIXED if it can't be read. Not from
-/// the high priority thread.
+/// the control thread.
 void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode);
-/// Sets both trigger modes, returns 0 or the SCPI error. Not from the high priority
+/// Sets both trigger modes, returns 0 or the SCPI error. Not from the control
 /// thread.
 int setTriggerModes(int powerChannelIndex, TriggerMode mode);
 

@@ -21,8 +21,6 @@
 
 #include <stdint.h>
 
-#if OPTION_ETHERNET
-
 #include <assert.h>
 #include <stdlib.h>
 #include <memory.h>
@@ -50,7 +48,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #endif
-#endif // EEZ_PLATFORM_SIMULATOR && !__EMSCRIPTEN__
+#endif // !__EMSCRIPTEN__
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -62,7 +60,7 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/system.h>
-#include <bb3/mcu/ethernet.h>
+#include <bb3/platform/ethernet.h>
 #include <bb3/event_queue.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/persist_conf.h>
@@ -76,29 +74,25 @@ using namespace eez::scpi;
 using namespace eez::gui;
 
 namespace eez {
-namespace mcu {
+namespace platform {
 namespace ethernet {
 
-static void mainLoop(void *);
+static void threadMain();
 
-EEZ_THREAD_DECLARE(ethernet, Normal, 2048);
+static Thread g_thread;
 
-#define ETHERNET_MESSAGE_QUEUE_SIZE 100
-
-EEZ_MESSAGE_QUEUE_DECLARE(ethernet, {
+struct Message {
 	uint8_t type;
 	struct {
 		int16_t eventId;
 		char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
 	} pushEvent;
-});
+};
 
-void initMessageQueue() {
-	EEZ_MESSAGE_QUEUE_CREATE(ethernet, ETHERNET_MESSAGE_QUEUE_SIZE);
-}
+static MessageQueue<Message> g_messageQueue;
 
 void startThread() {
-	EEZ_THREAD_CREATE(ethernet, mainLoop);
+	g_thread.start("ethernet", threadMain);
 }
 
 enum {
@@ -154,11 +148,11 @@ bool enable_non_blocking(int fd) {
 
 bool bind(int port, SocketType &listenSocket);
 bool client_available(SocketType &listenSocket, SocketType &clientSocket);
-bool connected(SocketType &listenSocket);
-int available(SocketType &listenSocket);
-int read(SocketType &listenSocket, char *buffer, int buffer_size);
-int write(SocketType &listenSocket, const char *buffer, int buffer_size);
-void stop(SocketType &listenSocket);
+bool connected(SocketType &clientSocket);
+int available(SocketType &clientSocket, char *inputBuffer);
+int read(SocketType &clientSocket, char *buffer, int buffer_size);
+int write(SocketType &clientSocket, const char *buffer, int buffer_size);
+void stop(SocketType &clientSocket);
 
 bool bind(int port, SocketType &listenSocket) {
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
@@ -298,7 +292,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
         return true;
 
     if (listenSocket == -1) {
-        return 0;
+        return false;
     }
 
     sockaddr_in cli_addr;
@@ -318,7 +312,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
     if (!enable_non_blocking(clientSocket)) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on client socket failed with error %d", errno);
         close(clientSocket);
-        listenSocket = -1;
+        clientSocket = -1;
         return false;
     }
 
@@ -406,7 +400,6 @@ int write(SocketType &clientSocket, const char *buffer, int buffer_size) {
     int iSendResult;
 
     if (clientSocket != INVALID_SOCKET) {
-        // Echo the buffer back to the sender
         iSendResult = ::send(clientSocket, buffer, buffer_size, 0);
         if (iSendResult == SOCKET_ERROR) {
             DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "send failed with error %d", WSAGetLastError());
@@ -456,7 +449,7 @@ void stop(SocketType &clientSocket) {
 void onEvent(uint8_t eventType) {
     switch (eventType) {
     case QUEUE_MESSAGE_CONNECT:
-        sendMessageToLowPriorityThread(ETHERNET_CONNECTED, 1);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_ETHERNET_CONNECTED, 1);
         break;
 
     case QUEUE_MESSAGE_CREATE_TCP_SERVER:
@@ -493,16 +486,16 @@ void onIdle() {
         if (connected(g_scpiClientSocket)) {
             if (!g_scpiInputBufferLength && available(g_scpiClientSocket, g_scpiInputBuffer)) {
                 g_scpiInputBufferLength = read(g_scpiClientSocket, g_scpiInputBuffer, INPUT_BUFFER_SIZE);
-                sendMessageToLowPriorityThread(ETHERNET_INPUT_AVAILABLE);
+                sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE);
             }
         } else {
-            sendMessageToLowPriorityThread(ETHERNET_CLIENT_DISCONNECTED);
+            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_DISCONNECTED);
             wasScpiConnected = false;
         }
     } else {
         if (client_available(g_scpiListenSocket, g_scpiClientSocket)) {
             wasScpiConnected = true;
-            sendMessageToLowPriorityThread(ETHERNET_CLIENT_CONNECTED);
+            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED);
         }
     }
 
@@ -525,7 +518,7 @@ void onIdle() {
         }
     }
 }
-#endif // EEZ_PLATFORM_SIMULATOR && !__EMSCRIPTEN__
+#endif // !__EMSCRIPTEN__
 
 #if defined(__EMSCRIPTEN__)
 
@@ -539,11 +532,11 @@ static uint32_t g_debuggerInputBufferLength;
 void onEvent(uint8_t eventType) {
     switch (eventType) {
     case QUEUE_MESSAGE_CONNECT:
-        sendMessageToLowPriorityThread(ETHERNET_CONNECTED, 1);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_ETHERNET_CONNECTED, 1);
         break;
 
     case QUEUE_MESSAGE_CREATE_TCP_SERVER:
-        sendMessageToLowPriorityThread(ETHERNET_CLIENT_CONNECTED);
+        sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED);
         break;
 
     case QUEUE_MESSAGE_DESTROY_TCP_SERVER:
@@ -569,7 +562,7 @@ void onIdle() {
             auto x = (uint8_t *)scpiInputBuffer;
             g_scpiInputBufferLength = (x[0] << 24) | (x[1] << 16) | (x[2] << 8) | x[3];
             
-            sendMessageToLowPriorityThread(ETHERNET_INPUT_AVAILABLE);
+            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE);
         }
     }
 
@@ -595,7 +588,7 @@ void onIdle() {
     }    
 }
 
-void doRelaseInputBuffer(char *inputBuffer) {
+void doReleaseInputBuffer(char *inputBuffer) {
     if (inputBuffer == g_scpiInputBuffer) {
         ::free(g_scpiInputBuffer - 4);
         g_scpiInputBuffer = nullptr;
@@ -626,8 +619,8 @@ void oneIter() {
     // wait long for a message (it would delay every SCPI command)
     static const uint32_t QUEUE_TIMEOUT_MS = 1;
 
-    ethernetMessageQueueObject obj;
-    if (EEZ_MESSAGE_QUEUE_GET(ethernet, obj, QUEUE_TIMEOUT_MS)) {
+    Message obj;
+    if (g_messageQueue.get(obj, QUEUE_TIMEOUT_MS)) {
         if (obj.type == QUEUE_MESSAGE_PUSH_EVENT) {
             mqtt::pushEvent(obj.pushEvent.eventId, obj.pushEvent.text);
         } else {
@@ -639,7 +632,7 @@ void oneIter() {
     }
 }
 
-void mainLoop(void *) {
+static void threadMain() {
 #ifdef __EMSCRIPTEN__
 	oneIter();
 #else
@@ -653,9 +646,9 @@ void mainLoop(void *) {
 
 void begin() {
 
-    ethernetMessageQueueObject obj;
+    Message obj;
     obj.type = QUEUE_MESSAGE_CONNECT;
-	EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
+	g_messageQueue.put(obj);
 }
 
 // The network is configured by the OS, so the interface is queried directly.
@@ -690,11 +683,6 @@ IPAddress localIP() {
     return IPAddress();
 }
 
-IPAddress subnetMask() {
-
-    return IPAddress();
-}
-
 void getMacAddress(uint8_t *macAddress) {
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
     ifreq ifr;
@@ -721,15 +709,15 @@ const char *getHostName() {
 void beginServer(uint16_t port) {
     g_scpiPort = port;
 
-    ethernetMessageQueueObject obj;
+    Message obj;
     obj.type = QUEUE_MESSAGE_CREATE_TCP_SERVER;
-	EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
+	g_messageQueue.put(obj);
 }
 
 void endServer() {
-    ethernetMessageQueueObject obj;
+    Message obj;
     obj.type = QUEUE_MESSAGE_DESTROY_TCP_SERVER;
-	EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, osWaitForever);
+	g_messageQueue.put(obj);
 }
 
 void getInputBuffer(
@@ -750,7 +738,7 @@ void releaseInputBuffer(
 #endif
 
 #if defined(__EMSCRIPTEN__)
-    doRelaseInputBuffer(inputBuffer);
+    doReleaseInputBuffer(inputBuffer);
 #endif
 }
 
@@ -759,6 +747,10 @@ void getScpiInputBuffer(char **buffer, uint32_t *length) {
 		g_scpiInputBuffer, g_scpiInputBufferLength,
         buffer, length);
 }
+
+// a pause after every write of the SCPI and the debugger output (kept from
+// the earlier firmware)
+static const uint32_t AFTER_WRITE_PAUSE_MS = 1;
 
 void releaseScpiInputBuffer() {
     releaseInputBuffer(
@@ -770,7 +762,7 @@ int writeScpiBuffer(const char *buffer, uint32_t length) {
 
 #if !defined(__EMSCRIPTEN__)
     int numWritten = write(g_scpiClientSocket, buffer, length);
-    osDelay(1);
+    sleepMs(AFTER_WRITE_PAUSE_MS);
     return numWritten;
 #endif
 
@@ -796,7 +788,7 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length) {
 
 #if !defined(__EMSCRIPTEN__)
     int numWritten = write(g_debuggerClientSocket, buffer, length);
-    osDelay(1);
+    sleepMs(AFTER_WRITE_PAUSE_MS);
     return numWritten;
 #endif
 
@@ -816,38 +808,14 @@ void disconnectClients() {
 
 void pushEvent(int16_t eventId, const char *text) {
     if (!g_shutdownInProgress) {
-        ethernetMessageQueueObject obj;
+        Message obj;
         obj.type = QUEUE_MESSAGE_PUSH_EVENT;
         obj.pushEvent.eventId = eventId;
         stringCopy(obj.pushEvent.text, sizeof(obj.pushEvent.text), text ? text : "");
-		EEZ_MESSAGE_QUEUE_PUT(ethernet, obj, 0);
+		g_messageQueue.put(obj);
     }
 }
 
 } // namespace ethernet
-} // namespace mcu
+} // namespace platform
 } // namespace eez
-
-#else
-
-namespace eez {
-namespace mcu {
-namespace ethernet {
-
-void getDebuggerInputBuffer(char **buffer, uint32_t *length) {
-    *buffer = nullptr;
-    *length = 0;
-}
-
-void releaseDebuggerInputBuffer() {
-}
-
-int writeDebuggerBuffer(const char *buffer, uint32_t length) {
-    return 0;
-}
-
-} // namespace ethernet
-} // namespace mcu
-} // namespace eez
-
-#endif // OPTION_ETHERNET

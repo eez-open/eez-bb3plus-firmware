@@ -41,7 +41,8 @@ namespace fan {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-TestResult g_testResult = TEST_FAILED;
+// no fan control yet, the fan is reported as not installed
+TestResult g_testResult = TEST_SKIPPED;
 
 int g_rpm = 0;
 
@@ -51,15 +52,11 @@ void init() {
 }
 
 bool test() {
-	g_testResult = TEST_OK;
+	g_testResult = TEST_SKIPPED;
     return true;
 }
 
 void tick() {
-}
-
-float readTemperature() {
-	return NAN;
 }
 
 } // namespace fan

@@ -27,13 +27,11 @@
 
 #include <bb3/scripting/auto_start.h>
 #include <bb3/scripting/flow.h>
-#include <bb3/scripting/mp.h>
 #include <bb3/scripting/scripting.h>
-#include <bb3/scripting/scpi_context.h>
-#include <bb3/scripting/thread.h>
 #include <bb3/scripting/profile_parameters.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/scpi/scpi.h>
 
 namespace eez {
 namespace scripting {
@@ -53,20 +51,21 @@ void setStateIdle() {
 		g_scriptPath = nullptr;
 	}
 
-	freeMpMemory();
 
 	sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS);
 }
 
-bool loadScript(int *err = nullptr) {
-	if (endsWithNoCase(g_scriptPath, ".py")) {
-		return loadMpScript(err);
-	} {
-		return loadFlowScript(err);
-	}
-}
-
 bool startScript(const char *filePath, int *err) {
+	// MicroPython is not ported to BB3+, only apps (.app) run
+	if (endsWithNoCase(filePath, ".py")) {
+		if (err) {
+			*err = SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED;
+		} else {
+			scpi::generateError(SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED);
+		}
+		return false;
+	}
+
 	if (g_state == STATE_IDLE) {
 		g_state = STATE_EXECUTING;
 
@@ -82,10 +81,10 @@ bool startScript(const char *filePath, int *err) {
 
 			*err = SCPI_RES_OK;
 
-			if (isLowPriorityThread()) {
-				loadScript(err);
+			if (isBackgroundThread()) {
+				loadFlowScript(err);
 			} else {
-				sendMessageToLowPriorityThread(SCRIPTING_LOAD_SCRIPT);
+				sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCRIPT_LOAD);
 				*err = SCPI_RES_OK;
 			}
 
@@ -111,9 +110,6 @@ void doStopScript() {
 
 	if (isFlowRunning()) {
 		stopFlowScript();
-	} else {
-		terminateThread();
-		startThread();
 	}
 
 	gui::hideAsyncOperationInProgress();
@@ -130,8 +126,8 @@ void doStopScript() {
 
 bool stopScript(int *err) {
 	if (g_state == STATE_EXECUTING) {
-		if (!isLowPriorityThread()) {
-			sendMessageToLowPriorityThread(SCRIPTING_STOP_SCRIPT);
+		if (!isBackgroundThread()) {
+			sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCRIPT_STOP);
 			return true;
 		}
 
@@ -144,16 +140,6 @@ bool stopScript(int *err) {
 		*err = SCPI_ERROR_EXECUTION_ERROR;
 	}
 	return false;
-}
-
-void onLowPriorityQueueMessage(uint32_t type, uint32_t param) {
-    if (type == SCRIPTING_LOAD_SCRIPT) {
-        loadScript();
-    } else if (type == SCRIPTING_STOP_SCRIPT) {
-        stopScript();
-    } else if (type == SCRIPTING_EXECUTE_SCPI) {
-		doExecuteScpi();
-	}
 }
 
 } // scripting
@@ -199,12 +185,12 @@ void action_sys_settings_scripting_select_auto_start_script() {
 	browseForFile(
 		"Select auto start script",
 		"/Scripts", 
-		FILE_TYPE_MICROPYTHON,
+		FILE_TYPE_APP,
 		file_manager::DIALOG_TYPE_OPEN,
 		onAutoStartScriptFileSelected,
 		nullptr,
-		[] (FileType type) { 
-			return type == FILE_TYPE_MICROPYTHON || type == FILE_TYPE_APP; 
+		[] (FileType type) {
+			return type == FILE_TYPE_APP;
 		}
 	);
 }

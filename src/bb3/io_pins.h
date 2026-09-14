@@ -18,8 +18,7 @@
  
 #pragma once
 
-static const uint8_t EXT_TRIG1 = 0;
-static const uint8_t EXT_TRIG2 = 1;
+// the pins of the IO port; the inputs are also the external trigger inputs
 static const uint8_t DIN1 = 0;
 static const uint8_t DIN2 = 1;
 static const uint8_t DOUT1 = 2;
@@ -94,8 +93,6 @@ static const float PWM_DEFAULT_DUTY = 50.0f;
 void setPwmDuty(int pin, float duty);
 float getPwmDuty(int pin);
 
-int ioPinRead(int pin);
-void ioPinWrite(int pin, int state);
 
 bool getIsInhibitedByUser();
 void setIsInhibitedByUser(bool isInhibitedByUser);

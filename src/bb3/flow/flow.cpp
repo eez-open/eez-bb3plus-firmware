@@ -28,31 +28,42 @@
 #include <bb3/debug_log.h>
 #include <bb3/hmi.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/keypad.h>
+#include <bb3/gui/document.h>
+#include <bb3/scripting/scripting.h>
+#include <bb3/flow/flow.h>
 
 namespace eez {
 
-namespace modules {
-extern Value getModuleField(uint32_t moduleFieldId);
-extern void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
-extern bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
-extern int findModuleSlot(Assets *assets);
-extern bool onFlowError(Assets *assets, const char *errorMessage);
-}
-
 namespace flow {
 
-void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay);
-void showKeyboard(Value label, Value initialText, Value minChars, Value maxChars, bool isPassword, void(*onOk)(char *), void(*onCancel)());
-void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit, float precision, void(*onOk)(float), void(*onCancel)());
-void stopScript();
+// the hooks of the flow (eez/flow/hooks.h), registered in init()
 
-void scpiComponentInit();
-void executeScpiComponent(FlowState *flowState, unsigned componentIndex);
+void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay) {
+	eez::gui::replacePage(pageId);
+}
 
-void startToDebuggerMessage();
-void writeDebuggerBuffer(const char *buffer, uint32_t length);
-void finishToDebuggerMessage();
-void onDebuggerInputAvailable();
+void showKeyboard(Value label, Value initialText, Value minChars, Value maxChars, bool isPassword, void(*onOk)(char *), void(*onCancel)()) {
+	eez::gui::startTextKeypad(label.getString(), initialText.getString(), minChars.toInt32(), maxChars.toInt32(), isPassword, onOk, onCancel);
+}
+
+void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit, float precision, void(*onOk)(float), void(*onCancel)()) {
+	NumericKeypadOptions options;
+	options.pageId = PAGE_ID_NUMERIC_KEYPAD;
+	options.min = min.toFloat();
+	options.max = max.toFloat();
+	options.editValueUnit = unit;
+	options.encoderPrecision = precision;
+	options.flags.signButtonEnabled = options.min < 0;
+	options.flags.dotButtonEnabled = true;
+
+	eez::gui::startNumericKeypad(&eez::gui::g_deviceAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
+}
+
+void stopScript() {
+	scripting::stopScript();
+}
+
 
 // ShowPage in the flow of a module (external assets): the page id is the
 // index of the page in the module assets, it is converted to the external page

@@ -36,6 +36,8 @@
 
 #include <array>
 
+#include <bb3/system.h>
+
 // USB comm port (CDC ACM) is a byte stream, so each frame is wrapped as:
 //
 //   SOF     2 bytes    0xEE 0xB3
@@ -106,12 +108,6 @@ struct DibBridgeUsbContext {
     size_t rxBufferLength;
 };
 
-static uint64_t monotonicMilliseconds() {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
-}
-
 static int openSerial(const char *device) {
     int fd = open(device, O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0) {
@@ -173,7 +169,7 @@ static void reportError(DibBridgeUsbContext *context, const char *operation, boo
     }
     if (closeTransport) {
         closeDevice(context);
-        context->nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
+        context->nextOpenAttemptMs = eez::monotonicMilliseconds() + RETRY_INTERVAL_MS;
     }
 }
 
@@ -183,7 +179,7 @@ static bool ensureDeviceOpen(DibBridgeUsbContext *context) {
     if (context->fd >= 0) {
         return true;
     }
-    uint64_t now = monotonicMilliseconds();
+    uint64_t now = eez::monotonicMilliseconds();
     if (now < context->nextOpenAttemptMs) {
         return false;
     }
@@ -315,7 +311,7 @@ static int dib_bridge_usb_send(void *context_, const uint8_t *data, int data_len
 
     size_t frameSize = p - context->txBuffer;
     size_t written = 0;
-    uint64_t deadline = monotonicMilliseconds() + SEND_TIMEOUT_MS;
+    uint64_t deadline = eez::monotonicMilliseconds() + SEND_TIMEOUT_MS;
 
     while (written < frameSize) {
         ssize_t result = write(context->fd, context->txBuffer + written, frameSize - written);
@@ -329,7 +325,7 @@ static int dib_bridge_usb_send(void *context_, const uint8_t *data, int data_len
         }
 
         if (result < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            uint64_t now = monotonicMilliseconds();
+            uint64_t now = eez::monotonicMilliseconds();
             if (now >= deadline) {
                 // Module is not reading. If frame is partially sent the
                 // module will resync on the next SOF.
@@ -367,7 +363,7 @@ static int dib_bridge_usb_receive(void *context_, uint8_t *data, int max_length,
         return -1;
     }
 
-    uint64_t deadline = monotonicMilliseconds() + timeout_ms;
+    uint64_t deadline = eez::monotonicMilliseconds() + timeout_ms;
 
     for (;;) {
         int length = parseFrame(context, data, max_length);
@@ -388,7 +384,7 @@ static int dib_bridge_usb_receive(void *context_, uint8_t *data, int max_length,
         }
 
         if (result < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            uint64_t now = monotonicMilliseconds();
+            uint64_t now = eez::monotonicMilliseconds();
             if (now >= deadline) {
                 return 0;
             }

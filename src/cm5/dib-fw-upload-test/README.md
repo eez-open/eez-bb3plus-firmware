@@ -98,7 +98,7 @@ field. Each DIB slot uses 4 bits, and DIB1 starts at bit 1:
 | `1 + 4*i + 2`               | BOOT0 high  |
 | `1 + 4*i + 3`               | BOOT0 low   |
 
-This matches `SYMCU_ACTION_DIBx_*` in `../sysmcu.cpp` and `sysmcu_protocol.h`.
+This matches `SYSMCU_ACTION_DIBx_*` in `../sysmcu.cpp` and `sysmcu_protocol.h`.
 
 Sequences:
 

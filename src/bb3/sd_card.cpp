@@ -33,10 +33,8 @@
 #include <bb3/sd_card.h>
 #include <bb3/scpi/scpi.h>
 
-#if OPTION_DISPLAY
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
-#endif
 
 #include <eez/fs/fs.h>
 
@@ -244,9 +242,7 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
     size_t totalSize = file.size();
     size_t uploaded = 0;
 
-#if OPTION_DISPLAY
     gui::showProgressPage("Uploading...");
-#endif
 
     *err = SCPI_RES_OK;
 
@@ -262,7 +258,6 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
 
         uploaded += size;
 
-#if OPTION_DISPLAY
         if (!gui::updateProgressPage(uploaded, totalSize)) {
             gui::hideProgressPage();
             event_queue::pushEvent(event_queue::EVENT_WARNING_FILE_UPLOAD_ABORTED);
@@ -272,7 +267,6 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
             result = false;
             break;
         }
-#endif
 
         if (size < CHUNK_SIZE) {
         	if (uploaded < totalSize) {
@@ -289,9 +283,7 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
 
     callback(param, NULL, -1);
 
-#if OPTION_DISPLAY
     gui::hideProgressPage();
-#endif
 
     return result;
 }
@@ -417,7 +409,6 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
 
         totalWritten += written;
 
-#if OPTION_DISPLAY
         if (showProgress) {
             if (!gui::updateProgressPage(totalWritten, totalSize)) {
                 sourceFile.close();
@@ -432,7 +423,6 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
                 return false;
             }
         }
-#endif
 
         if (size < CHUNK_SIZE) {
             break;

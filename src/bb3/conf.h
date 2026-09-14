@@ -19,19 +19,11 @@
 /** @page conf_h Configuration
 @brief Compile time configuration.
 This file is used to define compile time configuration options.
-Use `conf_user.h` file to override anything from here.
-option.
 */
 
 // clang-format off
 
 #pragma once
-
-/// Wait until serial port is ready before starting firmware.
-#define CONF_WAIT_SERIAL 0
-
-// Data rate in bits per second (baud) for serial data transmission.
-#define SERIAL_SPEED 115200
 
 /// Maximum number of channels existing.
 #define CH_MAX 6

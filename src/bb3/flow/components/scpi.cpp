@@ -99,6 +99,8 @@ scpi_t g_scpiContext;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The output of the last command of the SCPI component: without the line end
+// and, for a quoted string, without the quotes doubling ("" -> ").
 bool getLatestScpiResult(const char **resultText, size_t *resultTextLen, int *err) {
 	if (g_lastError != 0) {
 		if (err) {
@@ -126,10 +128,6 @@ bool getLatestScpiResult(const char **resultText, size_t *resultTextLen, int *er
 		g_scpiData[j + 1] = '"';
 		g_scpiDataLen -= i - j;
 	}
-
-	// if (g_scpiDataLen > 0) {
-	//     DebugLog(debug_log::LEVEL_BASIC, "flow", "< %s", g_scpiData);
-	// }
 
 	*resultText = g_scpiData;
 	*resultTextLen = g_scpiDataLen;
@@ -213,7 +211,7 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 					if (millis() - time > TIMEOUT) {
 						break;
 					}
-					osDelay(0);
+					sleepMs(0);
 				};
 			}
 			return SCPI_RESULT_STATUS_NOT_READY;
@@ -222,11 +220,11 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 		g_waitingForScpiResult = this;
 		g_scpiResultIsReady = false;
 
-		sendMessageToLowPriorityThread(FLOW_EXECUTE_SCPI);
+		sendMessageToScpiThread(SCPI_MESSAGE_FLOW_EXECUTE);
 
 		uint32_t time = millis();
 		while (true) {
-			osDelay(0);
+			sleepMs(0);
 			if (g_scpiResultIsReady) {
 				g_waitingForScpiResult = nullptr;
 				return SCPI_RESULT_STATUS_READY;

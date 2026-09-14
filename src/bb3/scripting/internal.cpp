@@ -22,19 +22,16 @@
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/internal.h>
+#include <bb3/scripting/auto_start.h>
 
 namespace eez {
 namespace scripting {
 
-static bool g_autoStartScriptIsRunning;
-
 void afterScriptCleanup(bool wasException) {
 	gui::hideAsyncOperationInProgress();
 	gui::clearTextMessage();
-	if (g_autoStartScriptIsRunning) {
-		if (wasException) {
-			gui::showMainPage();
-		}
+	if (isAutoScriptRunning() && wasException) {
+		gui::showMainPage();
 	}
 
 	gui::refreshScreen();

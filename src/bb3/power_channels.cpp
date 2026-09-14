@@ -56,10 +56,10 @@ using namespace modules;
 // the registry (CHn)
 static ModuleChannel *g_powerChannels[CH_MAX];
 
-// Temperature: a power channel above FAN_MAX_TEMP for more than
-// FAN_MAX_TEMP_DELAY while the power is up (checkTemperature, the module
+// Temperature: a power channel above CH_OTP_POWER_DOWN_TEMP for more than
+// CH_OTP_POWER_DOWN_DELAY while the power is up (checkTemperature, the module
 // thread every TEMPERATURE_POLL_PERIOD_MS) trips a bit in
-// g_highTemperatureTripped, the high priority thread powers down (tick).
+// g_highTemperatureTripped, the control thread powers down (tick).
 static const uint32_t TEMPERATURE_POLL_PERIOD_MS = 1000;
 struct HighTemperature {
     bool high = false;
@@ -188,12 +188,12 @@ static void checkTemperature(int slotIndex) {
             }
         }
 
-        if (isNaN(temperature) || temperature <= FAN_MAX_TEMP) {
+        if (isNaN(temperature) || temperature <= CH_OTP_POWER_DOWN_TEMP) {
             state.high = false;
         } else if (!state.high) {
             state.high = true;
             state.since = now;
-        } else if (now - state.since > FAN_MAX_TEMP_DELAY * 1000u) {
+        } else if (now - state.since > CH_OTP_POWER_DOWN_DELAY * 1000u) {
             g_highTemperatureTripped |= 1u << i;
             state.high = false;
         }
@@ -391,7 +391,7 @@ int outputEnable(int powerChannelIndex, bool enable) {
     }
 
     ChannelAddress channelAddress = powerChannel->channelAddress;
-    if (isHighPriorityThread()) {
+    if (isControlThread()) {
         Module *module = getModule(channelAddress.slotIndex);
         if (module) {
             module->client.post([channelAddress, enable] {

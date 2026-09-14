@@ -20,8 +20,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <bb3/event_queue.h>
 #include <bb3/gui/page_event_queue.h>
 
@@ -39,5 +37,3 @@ void EventQueuePage::onEncoder(int counter) {
 
 }
 } // namespace gui
-
-#endif

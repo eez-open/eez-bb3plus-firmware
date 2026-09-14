@@ -19,7 +19,6 @@
 #include <eez/conf-internal.h>
 
 
-#if OPTION_DISPLAY
 
 #include <string.h>
 
@@ -112,7 +111,7 @@ void UserProfilesPage::onSaveFinish(char *remark, void (*callback)()) {
 
     showProgressPageWithoutAbort("Saving profile...");
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_SAVE);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_SAVE);
 }
 
 void UserProfilesPage::doSaveProfile() {
@@ -128,7 +127,7 @@ void UserProfilesPage::recallProfile() {
     if (g_selectedProfileLocation > 0 && profile::isValid(g_selectedProfileLocation)) {
         showProgressPageWithoutAbort("Recalling profile...");
 
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_RECALL);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_RECALL);
     }
 }
 
@@ -153,7 +152,7 @@ void UserProfilesPage::onImportProfileFileSelected(const char *profileFilePath) 
     
     showProgressPageWithoutAbort("Importing profile...");
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_IMPORT);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_IMPORT);
 }
 
 void UserProfilesPage::doImportProfile() {
@@ -179,7 +178,7 @@ void UserProfilesPage::onExportProfileFileSelected(const char *profileFilePath) 
     
     showProgressPageWithoutAbort("Exporting profile...");
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_EXPORT);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EXPORT);
 }
 
 void UserProfilesPage::doExportProfile() {
@@ -202,7 +201,7 @@ void UserProfilesPage::deleteProfile() {
 void UserProfilesPage::onDeleteProfileYes() {
     showProgressPageWithoutAbort("Deleting profile...");
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_DELETE);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_DELETE);
 }
 
 void UserProfilesPage::doDeleteProfile() {
@@ -229,7 +228,7 @@ void UserProfilesPage::onEditRemarkOk(char *newRemark) {
 
     showProgressPageWithoutAbort("Saving profile remark...");
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK);
 }
 
 void UserProfilesPage::doEditRemark() {
@@ -252,5 +251,3 @@ void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
 
 } // namespace gui
 } // namespace eez
-
-#endif

@@ -25,11 +25,9 @@
 
 #include <bb3/assets.h>
 
-#if OPTION_DISPLAY
 #include <eez/gui/gui.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/system.h>
-#endif
 
 #include <bb3/sd_card.h>
 #include <bb3/dlog/dlog_record.h>
@@ -43,7 +41,6 @@ namespace eez {
 namespace scpi {
 
 scpi_result_t scpi_cmd_displayBrightness(scpi_t *context) {
-#if OPTION_DISPLAY
     int32_t param;
     if (!SCPI_ParamInt(context, &param, true)) {
         return SCPI_RES_ERR;
@@ -57,24 +54,14 @@ scpi_result_t scpi_cmd_displayBrightness(scpi_t *context) {
     persist_conf::setDisplayBrightness(param);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayBrightnessQ(scpi_t *context) {
-#if OPTION_DISPLAY
     SCPI_ResultInt(context, persist_conf::devConf.displayBrightness);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayView(scpi_t *context) {
-#if OPTION_DISPLAY
     int32_t param;
     if (!SCPI_ParamInt(context, &param, true)) {
         return SCPI_RES_ERR;
@@ -88,24 +75,14 @@ scpi_result_t scpi_cmd_displayView(scpi_t *context) {
     persist_conf::setSlotViewConfigurationDisplayMode(param - 1);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayViewQ(scpi_t *context) {
-#if OPTION_DISPLAY
     SCPI_ResultInt(context, persist_conf::getSlotViewConfigurationDisplayMode() + 1);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowState(scpi_t *context) {
-#if OPTION_DISPLAY
     bool onOff;
     if (!SCPI_ParamBool(context, &onOff, TRUE)) {
         return SCPI_RES_ERR;
@@ -114,24 +91,14 @@ scpi_result_t scpi_cmd_displayWindowState(scpi_t *context) {
     persist_conf::setDisplayState(onOff ? 1 : 0);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowStateQ(scpi_t *context) {
-#if OPTION_DISPLAY
     SCPI_ResultBool(context, persist_conf::devConf.displayState);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowText(scpi_t *context) {
-#if OPTION_DISPLAY
     const char *text;
     size_t len;
     if (!SCPI_ParamCharacters(context, &text, &len, true)) {
@@ -146,34 +113,19 @@ scpi_result_t scpi_cmd_displayWindowText(scpi_t *context) {
     gui::setTextMessage(text, (unsigned int)len);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowTextQ(scpi_t *context) {
-#if OPTION_DISPLAY
     SCPI_ResultText(context, gui::getTextMessage());
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowTextClear(scpi_t *context) {
-#if OPTION_DISPLAY
     gui::clearTextMessage();
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
-#if OPTION_DISPLAY
     if (dlog_record::isExecuting() && dlog_record::g_recordingParameters.period < 1.0f) {
     	SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -195,8 +147,6 @@ scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
     static const size_t CHUNK_SIZE = 16 * 1024;
 
     while (imageDataSize > 0) {
-        WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-
         size_t n = MIN(imageDataSize, CHUNK_SIZE);
         SCPI_ResultArbitraryBlockData(context, imageData, n);
         imageData += n;
@@ -206,24 +156,14 @@ scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
     display::releaseScreenshot();
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowHome(scpi_t *context) {
-#if OPTION_DISPLAY
     gui::showMainPage();
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
-#if OPTION_DISPLAY
     char filePath[MAX_PATH_LENGTH + 1];
     bool isFilePathSpecified;
     if (!getFilePath(context, filePath, false, &isFilePathSpecified)) {
@@ -249,10 +189,6 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
 
     gui::pushPage(PAGE_ID_DLOG_VIEW);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 enum {
@@ -276,7 +212,6 @@ static scpi_choice_def_t menuTypeChoice[] = {
 };
 
 scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
-#if OPTION_DISPLAY
     const char *labelText;
     size_t labelTextLen;
     if (!SCPI_ParamCharacters(context, &labelText, &labelTextLen, true)) {
@@ -490,14 +425,9 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowSelectQ(scpi_t *context) {
-#if OPTION_DISPLAY
     int32_t defaultSelection;
     if (!SCPI_ParamInt(context, &defaultSelection, true)) {
         return SCPI_RES_ERR;
@@ -547,14 +477,9 @@ scpi_result_t scpi_cmd_displayWindowSelectQ(scpi_t *context) {
     SCPI_ResultInt(context, result);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowDialogOpen(scpi_t *context) {
-#if OPTION_DISPLAY
     char filePath[MAX_PATH_LENGTH + 1];
     if (!getFilePath(context, filePath, true)) {
         return SCPI_RES_ERR;
@@ -567,14 +492,9 @@ scpi_result_t scpi_cmd_displayWindowDialogOpen(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowDialogActionQ(scpi_t *context) {
-#if OPTION_DISPLAY
     // timeout
     uint32_t timeoutMs = 0;
     scpi_number_t param;
@@ -599,10 +519,6 @@ scpi_result_t scpi_cmd_displayWindowDialogActionQ(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_choice_def_t dataTypeChoice[] = {
@@ -613,7 +529,6 @@ scpi_choice_def_t dataTypeChoice[] = {
 };
 
 scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
-#if OPTION_DISPLAY
     const char *valueText;
     size_t valueTextLen;
     if (!SCPI_ParamCharacters(context, &valueText, &valueTextLen, true)) {
@@ -697,25 +612,15 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowDialogClose(scpi_t *context) {
-#if OPTION_DISPLAY
     gui::g_deviceAppContext.dialogClose();
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
-#if OPTION_DISPLAY
     const char *valueText;
     size_t valueTextLen;
     if (!SCPI_ParamCharacters(context, &valueText, &valueTextLen, true)) {
@@ -732,10 +637,6 @@ scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
     gui::g_deviceAppContext.errorMessage(message);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 } // namespace scpi

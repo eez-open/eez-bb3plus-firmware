@@ -30,24 +30,20 @@
 
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #include <bb3/ntp.h>
 #include <bb3/mqtt.h>
-#include <bb3/mcu/ethernet.h>
-#endif
+#include <bb3/platform/ethernet.h>
 #include <bb3/datetime.h>
 #include <bb3/profile.h>
 #include <eez/core/sound.h>
-#if OPTION_DISPLAY
 #include <bb3/gui/app_context.h>
-#endif
 #include <bb3/io_pins.h>
 #include <bb3/ontime.h>
 #include <bb3/temperature.h>
 
 #include <bb3/fan.h>
-#include <bb3/mcu/battery.h>
+#include <bb3/platform/battery.h>
 
 namespace eez {
 namespace scpi {
@@ -164,9 +160,7 @@ scpi_result_t scpi_cmd_systemTimeDst(scpi_t *context) {
 
     persist_conf::setDstRule((uint8_t)dstRule);
 
-#if OPTION_ETHERNET
     ntp::reset();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -192,9 +186,7 @@ scpi_result_t scpi_cmd_systemTimeZone(scpi_t *context) {
 
     persist_conf::setTimeZone(timeZone);
 
-#if OPTION_ETHERNET
     ntp::reset();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -429,7 +421,7 @@ scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED, (slotIndex << 8) | (enabled ? 1 : 0));
+    sendMessageToControlThread(CONTROL_MESSAGE_SLOT_SET_ENABLED, (slotIndex << 8) | (enabled ? 1 : 0));
 
     return SCPI_RES_OK;
 }
@@ -609,12 +601,12 @@ scpi_result_t scpi_cmd_systemChannelSlotQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCpuInformationOntimeTotalQ(scpi_t *context) {
-    outputOnTime(context, ontime::g_mcuCounter.getTotalTime());
+    outputOnTime(context, ontime::g_systemCounter.getTotalTime());
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCpuInformationOntimeLastQ(scpi_t *context) {
-    outputOnTime(context, ontime::g_mcuCounter.getLastTime());
+    outputOnTime(context, ontime::g_systemCounter.getLastTime());
     return SCPI_RES_OK;
 }
 
@@ -635,7 +627,7 @@ scpi_result_t scpi_cmd_systemCpuVersionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCpuFirmwareQ(scpi_t *context) {
-    SCPI_ResultText(context, MCU_FIRMWARE);
+    SCPI_ResultText(context, FIRMWARE_VERSION_STRING);
     return SCPI_RES_OK;
 }
 
@@ -649,31 +641,20 @@ scpi_result_t scpi_cmd_systemCpuOptionQ(scpi_t *context) {
     stringAppendString(strFeatures, sizeof(strFeatures), "BPost");
 #endif
 
-#if OPTION_EXT_EEPROM
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "EEPROM");
-#endif
-
     if (strFeatures[0]) {
         stringAppendString(strFeatures, sizeof(strFeatures), ", ");
     }
     stringAppendString(strFeatures, sizeof(strFeatures), "SDcard");
 
-#if OPTION_ETHERNET
     if (strFeatures[0]) {
         stringAppendString(strFeatures, sizeof(strFeatures), ", ");
     }
     stringAppendString(strFeatures, sizeof(strFeatures), "Ethernet");
-#endif
 
-#if OPTION_DISPLAY
     if (strFeatures[0]) {
         stringAppendString(strFeatures, sizeof(strFeatures), ", ");
     }
     stringAppendString(strFeatures, sizeof(strFeatures), "Display");
-#endif
 
     SCPI_ResultText(context, strFeatures);
 
@@ -755,9 +736,7 @@ scpi_result_t scpi_cmd_systemPasswordCalibrationReset(scpi_t *context) {
 scpi_result_t scpi_cmd_systemKlock(scpi_t *context) {
     persist_conf::lockFrontPanel(true);
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -777,9 +756,7 @@ scpi_result_t scpi_cmd_systemCommunicateRlstate(scpi_t *context) {
 
     g_rlState = (RLState)rlState;
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -792,9 +769,7 @@ scpi_result_t scpi_cmd_systemCommunicateRlstateQ(scpi_t *context) {
 scpi_result_t scpi_cmd_systemLocal(scpi_t *context) {
     g_rlState = RL_STATE_LOCAL;
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -802,9 +777,7 @@ scpi_result_t scpi_cmd_systemLocal(scpi_t *context) {
 scpi_result_t scpi_cmd_systemRemote(scpi_t *context) {
     g_rlState = RL_STATE_REMOTE;
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -812,9 +785,7 @@ scpi_result_t scpi_cmd_systemRemote(scpi_t *context) {
 scpi_result_t scpi_cmd_systemRwlock(scpi_t *context) {
     g_rlState = RL_STATE_RW_LOCK;
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -841,12 +812,7 @@ scpi_result_t scpi_cmd_systemCommunicateEnable(scpi_t *context) {
     if (commInterface == 1) {
         // do nothing
     } else if (commInterface == 2) {
-#if OPTION_ETHERNET
         persist_conf::enableEthernet(enable);
-#else
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-#endif
     } else if (commInterface == 3) {
         persist_conf::enableNtp(enable);
     } else if (commInterface == 4) {
@@ -865,12 +831,7 @@ scpi_result_t scpi_cmd_systemCommunicateEnableQ(scpi_t *context) {
     if (commInterface == 1) {
         SCPI_ResultBool(context, true);
     } else if (commInterface == 2) {
-#if OPTION_ETHERNET
         SCPI_ResultBool(context, persist_conf::isEthernetEnabled());
-#else
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-#endif
     } else if (commInterface == 3) {
         SCPI_ResultBool(context, persist_conf::isNtpEnabled());
     }
@@ -879,28 +840,12 @@ scpi_result_t scpi_cmd_systemCommunicateEnableQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetDhcp(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::enableEthernetDhcp(enable);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetDhcpQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -908,43 +853,15 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDhcpQ(scpi_t *context) {
 
     SCPI_ResultBool(context, persist_conf::isEthernetDhcpEnabled());
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetAddress(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled() || persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *ipAddressStr;
-    size_t ipAddressStrLength;
-
-    if (!SCPI_ParamCharacters(context, &ipAddressStr, &ipAddressStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint32_t ipAddress;
-    if (!parseIpAddress(ipAddressStr, ipAddressStrLength, ipAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setEthernetIpAddress(ipAddress);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetAddressQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -958,43 +875,15 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetAddressQ(scpi_t *context) {
     }
     SCPI_ResultText(context, ipAddressStr);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetDns(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled() || persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *ipAddressStr;
-    size_t ipAddressStrLength;
-
-    if (!SCPI_ParamCharacters(context, &ipAddressStr, &ipAddressStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint32_t ipAddress;
-    if (!parseIpAddress(ipAddressStr, ipAddressStrLength, ipAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setEthernetDns(ipAddress);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetDnsQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1008,43 +897,15 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDnsQ(scpi_t *context) {
         SCPI_ResultText(context, ipAddressStr);
     }
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetGateway(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled() || persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *ipAddressStr;
-    size_t ipAddressStrLength;
-
-    if (!SCPI_ParamCharacters(context, &ipAddressStr, &ipAddressStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint32_t ipAddress;
-    if (!parseIpAddress(ipAddressStr, ipAddressStrLength, ipAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setEthernetGateway(ipAddress);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetGatewayQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1058,14 +919,9 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetGatewayQ(scpi_t *context) {
         SCPI_ResultText(context, ipAddressStr);
     }
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetHostname(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1096,57 +952,24 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetHostname(scpi_t *context) {
     persist_conf::setEthernetHostName(hostName);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetHostnameQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
     SCPI_ResultText(context, persist_conf::devConf.ethernetHostName);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetSmask(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled() || persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *ipAddressStr;
-    size_t ipAddressStrLength;
-
-    if (!SCPI_ParamCharacters(context, &ipAddressStr, &ipAddressStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint32_t ipAddress;
-    if (!parseIpAddress(ipAddressStr, ipAddressStrLength, ipAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setEthernetSubnetMask(ipAddress);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetSmaskQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1160,14 +983,9 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetSmaskQ(scpi_t *context) {
         SCPI_ResultText(context, ipAddressStr);
     }
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetPort(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1186,14 +1004,9 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetPort(scpi_t *context) {
     persist_conf::setEthernetScpiPort((uint16_t)port);
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetPortQ(scpi_t *context) {
-#if OPTION_ETHERNET
     if (!persist_conf::isEthernetEnabled()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -1201,55 +1014,22 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetPortQ(scpi_t *context) {
 
     SCPI_ResultInt(context, persist_conf::devConf.ethernetScpiPort);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetMac(scpi_t *context) {
-#if OPTION_ETHERNET
-    if (!persist_conf::isEthernetEnabled()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *macAddressStr;
-    size_t macAddressStrLength;
-
-    if (!SCPI_ParamCharacters(context, &macAddressStr, &macAddressStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    uint8_t macAddress[6];
-    if (!parseMacAddress(macAddressStr, macAddressStrLength, macAddress)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setEthernetMacAddress(macAddress);
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
     return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetMacQ(scpi_t *context) {
-#if OPTION_ETHERNET
     char macAddressStr[18];
     macAddressToString(persist_conf::devConf.ethernetMacAddress, macAddressStr);
     SCPI_ResultText(context, macAddressStr);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateNtp(scpi_t *context) {
-#if OPTION_ETHERNET
     const char *ntpServer;
     size_t ntpServerLength;
 
@@ -1266,24 +1046,14 @@ scpi_result_t scpi_cmd_systemCommunicateNtp(scpi_t *context) {
     ntp::reset();
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateNtpQ(scpi_t *context) {
-#if OPTION_ETHERNET
     SCPI_ResultText(context, persist_conf::devConf.ntpServer);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateNtpFrequency(scpi_t *context) {
-#if OPTION_ETHERNET
     uint32_t freq;
     if (!SCPI_ParamUInt32(context, &freq, false)) {
         return SCPI_RES_ERR;
@@ -1298,20 +1068,11 @@ scpi_result_t scpi_cmd_systemCommunicateNtpFrequency(scpi_t *context) {
     ntp::reset();
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateNtpFrequencyQ(scpi_t *context) {
-#if OPTION_ETHERNET
 	SCPI_ResultUInt32(context, persist_conf::devConf.ntpRefreshFrequency);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemInhibitQ(scpi_t *context) {
@@ -1688,7 +1449,6 @@ scpi_result_t scpi_cmd_systemRestart(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateMqttSettings(scpi_t *context) {
-#if OPTION_ETHERNET
     const char *addr;
     size_t addrLen;
     if (!SCPI_ParamCharacters(context, &addr, &addrLen, true)) {
@@ -1780,20 +1540,11 @@ scpi_result_t scpi_cmd_systemCommunicateMqttSettings(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_result_t scpi_cmd_systemCommunicateMqttStateQ(scpi_t *context) {
-#if OPTION_ETHERNET
     SCPI_ResultInt(context, mqtt::g_connectionState);
     return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif
 }
 
 scpi_choice_def_t dateFormatChoice[] = {
@@ -1901,7 +1652,7 @@ scpi_result_t scpi_cmd_systemDelay(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    osDelay(delayMs);
+    sleepMs(delayMs);
 
     return SCPI_RES_OK;
 }
@@ -1933,9 +1684,7 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
 
     labels_and_colors::setSlotLabel(slotIndex, label, (int)labelLength);
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -1977,9 +1726,7 @@ scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
 
     labels_and_colors::setSlotColor(slotIndex, color);
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -2013,9 +1760,7 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -2055,9 +1800,7 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }
@@ -2107,9 +1850,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_DISPLAY
     refreshScreen();
-#endif
 
     return SCPI_RES_OK;
 }

@@ -29,7 +29,7 @@ struct Module;
 struct Metadata;
 
 // Gets the samples of a field stream for the data logging
-// (dlog_record.cpp), called in the high priority thread.
+// (dlog_record.cpp), called in the control thread.
 struct FieldStreamSink {
     // count samples from the sequence number seq (from 0 at the stream
     // start), period is the stream period as produced by the module
@@ -120,7 +120,7 @@ struct FieldStreams {
     // period of the YT histories, 0 - not known yet
     float ytPeriod = 0;
 
-    // protects the YT histories, written in the high priority thread and read by the
+    // protects the YT histories, written in the control thread and read by the
     // GUI and SCPI threads
     std::mutex mutex;
 
@@ -129,18 +129,18 @@ struct FieldStreams {
     // Sends the FIELD_STREAMs again (with a new generation), after resync.
     void resetSentState();
 
-    // High priority thread, every frame: clears the YT histories when the YT period
+    // Control thread, every frame: clears the YT histories when the YT period
     // changes and queues FIELD_STREAM for each stream whose period changed.
     void queueFields();
 
-    // FIELD_SAMPLES received from the module (high priority thread). Returns the number
+    // FIELD_SAMPLES received from the module (control thread). Returns the number
     // of samples, adds the number of lost samples to lostSamples.
     uint32_t onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples);
 
-    // FIELD_SYNC received from the module (high priority thread).
+    // FIELD_SYNC received from the module (control thread).
     void onSyncReceived(const uint8_t *value, uint32_t valueLength);
 
-    // Data logging (high priority thread): (re)starts the stream of the field at the
+    // Data logging (control thread): (re)starts the stream of the field at the
     // Sync pulse after the next SYNC field
     // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC), with the period, or shorter
     // if the YT history needs it, and the samples go to the sink too. Returns

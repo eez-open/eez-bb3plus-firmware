@@ -23,8 +23,22 @@ namespace eez {
 struct Assets;
 
 namespace flow {
+struct FlowState;
+}
+
+namespace flow {
 
 void init();
+
+// the SCPI component (components/scpi.cpp)
+void scpiComponentInit();
+void executeScpiComponent(FlowState *flowState, unsigned componentIndex);
+
+// the debugger link (debugger.cpp)
+void startToDebuggerMessage();
+void writeDebuggerBuffer(const char *buffer, uint32_t length);
+void finishToDebuggerMessage();
+void onDebuggerInputAvailable();
 
 // The flow states of the external assets (e.g. of a module) execute no more
 // components, also those already queued in this flow tick. Safe while

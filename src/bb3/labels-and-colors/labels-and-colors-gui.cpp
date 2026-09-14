@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <string.h>
 
 #include <bb3/module/module.h>
@@ -302,5 +300,3 @@ void action_pick_default_color() {
 
 } // namespace gui
 } // namespace eez
-
-#endif

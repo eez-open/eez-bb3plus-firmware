@@ -24,9 +24,7 @@
 
 #include <stdio.h>
 
-#if OPTION_DISPLAY
 #include <eez/gui/gui.h>
-#endif
 
 #include <bb3/scpi/scpi.h>
 

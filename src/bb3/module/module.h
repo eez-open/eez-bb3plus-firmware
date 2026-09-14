@@ -99,7 +99,7 @@ extern int syncCnt;
 // Starts sync for the modules in sendSyncToSlots, it is finished in
 // tick() without waiting for the modules.
 void sendSync(bool *sendSyncToSlots);
-// Called every tick of the high priority thread, after all the modules ticks.
+// Called every tick of the control thread, after all the modules ticks.
 void tick();
 
 /// Module: the general mechanism for extending BB3+, like a plugin. A module
@@ -121,7 +121,7 @@ struct Module {
     uint8_t slotIndex = 0;
     bool enabled = false;
     uint16_t moduleRevision = 0;
-    bool firmareBasedModule = true;
+    bool firmwareBasedModule = true;
     bool firmwareInstalled = false;
     bool firmwareVersionAcquired = false;
     uint8_t firmwareMajorVersion = 0;
@@ -152,7 +152,7 @@ struct Module {
 
     // setModuleField can be called from the GUI thread, so it only stores the
     // value and marks the field dirty. Dirty fields are queued for sending
-    // in queueFields(), from the high priority thread. moduleFieldsMutex protects
+    // in queueFields(), from the control thread. moduleFieldsMutex protects
     // moduleFields and moduleFieldsDirty.
     bool *moduleFieldsDirty;
     std::mutex moduleFieldsMutex;
@@ -170,6 +170,13 @@ struct Module {
     uint8_t inhibitSent = 0xFF;
     // BB3_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
     std::atomic<bool> allOutputsOffPending{false};
+
+    // BB3_FIELD_TAG_DATETIME is to be sent (after a connect or resync), the
+    // value last sent and the millis() when, the last check of the clock
+    std::atomic<bool> dateTimeRequested{true};
+    uint32_t dateTimeSent = 0;
+    uint32_t dateTimeSentMs = 0;
+    uint32_t dateTimeCheckMs = 0;
 
     // set when the module responded, see start()
     std::atomic<bool> started{false};
@@ -216,6 +223,7 @@ struct Module {
     void resetAfterFlowError();
 
     void queueFields();
+    void queueDateTime();
     void queueModuleFields();
     // *RST, sent to the module
     void resetConfiguration();
@@ -290,7 +298,7 @@ bool isSyncIdle();
 // Sync to the modules in the slots, joined with the other requests
 void requestSync(const bool *slots);
 // Waits until the sync requested so far to the modules in the slots is done
-// (its pulse), false on timeout. Not from the high priority thread.
+// (its pulse), false on timeout. Not from the control thread.
 bool waitSync(const bool *slots, uint32_t timeoutMs);
 
 // Transport for the SCPI commands forwarded to the module in the slot,

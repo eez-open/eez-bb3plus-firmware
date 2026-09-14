@@ -43,7 +43,6 @@ void init();
 bool test();
 void tick();
 
-float readTemperature();
 
 FanStatus getStatus();
 

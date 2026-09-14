@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -29,9 +27,7 @@
 
 #include <eez/gui/keypad.h>
 
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
+#include <bb3/platform/encoder.h>
 
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
@@ -78,14 +74,12 @@ static void clearEditValue() {
 }
 
 void enter(bool setFocus) {
-#if OPTION_ENCODER
     if (setFocus && !isActive(&g_deviceAppContext)) {
         if (!g_deviceAppContext.isFocusWidget(getFoundWidgetAtDown()) || g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
             g_hooks.setFocusCursor(getFoundWidgetAtDown(), getFoundWidgetAtDown().widget->data);
             return;
         }
     }
-#endif
 
     // showPage closes the editValue keypad without calling its callbacks
     clearEditValue();
@@ -453,13 +447,9 @@ void increment(int counter, bool playClick) {
     }
 }
 
-#if OPTION_ENCODER
-
 void onEncoder(int counter) {
     increment(counter, false);
 }
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -508,8 +498,6 @@ static Value getCurrentEncoderStepValue() {
 	return Value(stepValues.values[stepValueIndex], stepValues.unit);
 }
 
-#if OPTION_ENCODER
-
 // Auto mode. The step is encoderSettings.step (the precision) up to
 // FINE_SPEED detents/s, above it the step grows tenfold for every
 // DECADE_SPEED detents/s, rounded down to 1, 2 or 5 times a power of ten of
@@ -550,7 +538,7 @@ static float getAutoModeValue(const StepValues &stepValues, float value, int cou
     // the step in precision units
     double step = 1.0;
 
-    float speed = mcu::encoder::getSpeed();
+    float speed = platform::encoder::getSpeed();
     if (stepValues.encoderSettings.accelerationEnabled && speed > FINE_SPEED) {
         step = pow(10.0, (speed - FINE_SPEED) / getDecadeSpeed(counter));
 
@@ -578,8 +566,6 @@ float getEncoderValue(float value, int counter, float min, float max) {
     float step = getCurrentEncoderStepValue().getFloat();
     return roundPrec(value + counter * step, step);
 }
-
-#endif
 
 void switchToNextEncoderMode() {
     if (gui::isEncoderEnabledInActivePage() || getActivePageId() == PAGE_ID_CH_SETTINGS_LISTS) {
@@ -678,14 +664,6 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
     if (parameters.encoderModes.listCurrent) WRITE_PROPERTY("listCurrent", parameters.encoderModes.listCurrent);
     if (parameters.encoderModes.listDwell) WRITE_PROPERTY("listDwell", parameters.encoderModes.listDwell);
 
-    if (parameters.encoderModes.dcpVoltage) WRITE_PROPERTY("dcpVoltage", parameters.encoderModes.dcpVoltage);
-    if (parameters.encoderModes.dcpCurrent) WRITE_PROPERTY("dcpCurrent", parameters.encoderModes.dcpCurrent);
-    if (parameters.encoderModes.dcpPower) WRITE_PROPERTY("dcpPower", parameters.encoderModes.dcpPower);
-
-    if (parameters.encoderModes.dcmVoltage) WRITE_PROPERTY("dcmVoltage", parameters.encoderModes.dcmVoltage);
-    if (parameters.encoderModes.dcmCurrent) WRITE_PROPERTY("dcmCurrent", parameters.encoderModes.dcmCurrent);
-    if (parameters.encoderModes.dcmPower) WRITE_PROPERTY("dcmPower", parameters.encoderModes.dcmPower);
-
     if (parameters.encoderModes.recording) WRITE_PROPERTY("recording", parameters.encoderModes.recording);
     if (parameters.encoderModes.visibleValueDiv) WRITE_PROPERTY("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
     if (parameters.encoderModes.visibleValueOffset) WRITE_PROPERTY("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
@@ -721,14 +699,6 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
     READ_FLAG("listCurrent", parameters.encoderModes.listCurrent);
     READ_FLAG("listDwell", parameters.encoderModes.listDwell);
 
-    READ_FLAG("dcpVoltage", parameters.encoderModes.dcpVoltage);
-    READ_FLAG("dcpCurrent", parameters.encoderModes.dcpCurrent);
-    READ_FLAG("dcpPower", parameters.encoderModes.dcpPower);
-
-    READ_FLAG("dcmVoltage", parameters.encoderModes.dcmVoltage);
-    READ_FLAG("dcmCurrent", parameters.encoderModes.dcmCurrent);
-    READ_FLAG("dcmPower", parameters.encoderModes.dcmPower);
-
     READ_FLAG("recording", parameters.encoderModes.recording);
     READ_FLAG("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
     READ_FLAG("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
@@ -751,5 +721,3 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
 
 } // namespace gui
 } // namespace eez
-
-#endif

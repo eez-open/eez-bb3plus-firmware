@@ -18,14 +18,33 @@
 
 #pragma once
 
-#include <stdint.h>
+namespace eez {
+namespace platform {
 
-namespace eez::cm5 {
+// The user switches 1-4, true while pressed. Set by the IO expander on CM5
+// (cm5/ioexp.cpp), always false in the simulator.
+extern bool g_userSwitchPressed[4];
 
-bool initLayerShellDisplay(int width, int height);
-void presentLayerShellDisplay(const uint32_t *pixels, int width, int height);
-// transfers only the rectangle (x, y, w, h) of pixels, rest of the screen keeps the previous frame
-void presentLayerShellDisplay(const uint32_t *pixels, int width, int height, int x, int y, int w, int h);
-void pollLayerShellDisplay();
+class Button {
+public:
+    Button();
 
-} // namespace eez::cm5
+    void tick(bool buttonPressed);
+
+    bool isPressed();
+    bool isClicked();
+    bool isLongPressed();
+
+private:
+    bool m_previousButtonState;
+    uint32_t m_buttonPressedAtTick;
+
+    bool m_longPressDetected;
+
+    bool m_pressedEvent;
+    bool m_clickedEvent;
+    bool m_longPressedEvent;
+};
+
+} // namespace platform
+} // namespace eez

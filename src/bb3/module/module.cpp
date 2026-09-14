@@ -326,7 +326,7 @@ void Module::resync() {
         return;
     }
 
-    // the reset is done in tick() (high priority thread)
+    // the reset is done in tick() (control thread)
     if (comm.bridgeContext) {
         comm.resyncRequested = true;
     }
@@ -368,6 +368,7 @@ void Module::tick() {
         // if communication fails again the slot is declared in error again
         comm.resync();
         inhibitSent = 0xFF;
+        dateTimeRequested = true;
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
         flowError = false;
@@ -822,7 +823,7 @@ uint32_t Module::getProfileVariableValue(int profileVariableIndex) {
     return raw;
 }
 
-// Called from the high priority thread while the module flows run in the GUI thread: the
+// Called from the control thread while the module flows run in the GUI thread: the
 // values are plain integers and floats, the scrollbar position is changed in
 // place (as DATA_OPERATION_YT_DATA_SET_POSITION does).
 void Module::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
@@ -1038,6 +1039,32 @@ bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
     return false;
 }
 
+// BB3+ local time for the module runtime (bb3_datetime_now, e.g. for the
+// calibration date). The module counts on from the value, so it is sent only
+// after a connect or resync, when the BB3+ clock changed (the time the module
+// counts differs) and every hour.
+void Module::queueDateTime() {
+    static const uint32_t CHECK_PERIOD_MS = 1000;
+    static const uint32_t RESEND_PERIOD_MS = 60 * 60 * 1000;
+    static const int32_t MAX_DIFFERENCE = 2;
+
+    uint32_t ms = millis();
+    bool requested = dateTimeRequested.exchange(false);
+    if (!requested && ms - dateTimeCheckMs < CHECK_PERIOD_MS) {
+        return;
+    }
+    dateTimeCheckMs = ms;
+
+    uint32_t now = datetime::now();
+    uint32_t elapsedMs = ms - dateTimeSentMs;
+    int32_t difference = (int32_t)(now - (dateTimeSent + elapsedMs / 1000));
+    if (requested || elapsedMs >= RESEND_PERIOD_MS || difference > MAX_DIFFERENCE || difference < -MAX_DIFFERENCE) {
+        dateTimeSent = now;
+        dateTimeSentMs = ms;
+        comm.queueField(BB3_FIELD_TAG_DATETIME, nullptr, &now, sizeof(now));
+    }
+}
+
 void Module::queueFields() {
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
@@ -1048,6 +1075,8 @@ void Module::queueFields() {
     if (allOutputsOffPending.exchange(false)) {
         comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, nullptr, 0);
     }
+
+    queueDateTime();
 
     if (assets) {
         fieldStreams.queueFields();
@@ -1460,7 +1489,7 @@ Module *getModule(int slotIndex) {
     return module && module->moduleType != MODULE_TYPE_NONE ? module : nullptr;
 }
 
-// Sync is done in steps from tick(), so the high priority thread doesn't wait for
+// Sync is done in steps from tick(), so the control thread doesn't wait for
 // the modules: SYNC field is queued to the modules and, after all of them
 // acknowledged it (or after SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
 // cleared after SYNC_PULSE_MS.

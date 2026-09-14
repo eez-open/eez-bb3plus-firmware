@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Shared I2C bus (/dev/i2c-8) used by the touch controller (GSL1680) and the IO expander (TCA9554A).
+// Shared I2C bus (/dev/i2c-10, or /dev/i2c-8, see I2C_DEVICES in i2c.cpp) used by the touch controller (GSL1680) and the IO expander (TCA9554A).
 // Safe to call from multiple threads: every transfer is a single I2C_RDWR ioctl and the kernel
 // serializes transfers on the bus.
 

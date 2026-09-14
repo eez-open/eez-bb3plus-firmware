@@ -38,9 +38,6 @@ void disable();
 bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err);
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err);
 
-void initScpi();
-void onQueueMessage(uint32_t type, uint32_t param);
-
 enum UartMode {
 	UART_MODE_BUFFER,
 	UART_MODE_SCPI,

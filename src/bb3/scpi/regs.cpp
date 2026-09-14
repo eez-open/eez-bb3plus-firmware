@@ -21,9 +21,7 @@
 #include <bb3/firmware.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
-#endif
 
 using namespace eez::scpi;
 
@@ -34,11 +32,9 @@ void scpi_reg_set(scpi_reg_name_t name, scpi_reg_val_t val) {
     if (serial::g_testResult == TEST_OK) {
         SCPI_RegSet(&serial::g_scpiContext, name, val);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         SCPI_RegSet(&ethernet::g_scpiContext, name, val);
     }
-#endif
 }
 
 
@@ -200,22 +196,18 @@ void reg_set(scpi_user_reg_name_t name, scpi_reg_val_t val) {
     if (serial::g_testResult == TEST_OK) {
         reg_set(&serial::g_scpiContext, name, val);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         reg_set(&ethernet::g_scpiContext, name, val);
     }
-#endif
 }
 
 void reg_set_esr_bits(int bit_mask) {
     if (serial::g_testResult == TEST_OK) {
         SCPI_RegSetBits(&serial::g_scpiContext, SCPI_REG_ESR, bit_mask);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         SCPI_RegSetBits(&ethernet::g_scpiContext, SCPI_REG_ESR, bit_mask);
     }
-#endif
 }
 
 void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
@@ -239,11 +231,9 @@ void reg_set_ques_bit(int bit_mask, bool on) {
     if (serial::g_testResult == TEST_OK) {
         reg_set_ques_bit(&serial::g_scpiContext, bit_mask, on);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         reg_set_ques_bit(&ethernet::g_scpiContext, bit_mask, on);
     }
-#endif
 }
 
 void reg_set_ques_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on) {
@@ -273,11 +263,9 @@ void reg_set_ques_isum_bit(int iChannel, int bit_mask, bool on) {
     if (serial::g_testResult == TEST_OK) {
         reg_set_ques_isum_bit(&serial::g_scpiContext, iChannel, bit_mask, on);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         reg_set_ques_isum_bit(&ethernet::g_scpiContext, iChannel, bit_mask, on);
     }
-#endif
 }
 
 void reg_set_oper_bit(scpi_t *context, int bit_mask, bool on) {
@@ -301,11 +289,9 @@ void reg_set_oper_bit(int bit_mask, bool on) {
     if (serial::g_testResult == TEST_OK) {
         reg_set_oper_bit(&serial::g_scpiContext, bit_mask, on);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         reg_set_oper_bit(&ethernet::g_scpiContext, bit_mask, on);
     }
-#endif
 }
 
 
@@ -336,11 +322,9 @@ void reg_set_oper_isum_bit(int iChannel, int bit_mask, bool on) {
     if (serial::g_testResult == TEST_OK) {
         reg_set_oper_isum_bit(&serial::g_scpiContext, iChannel, bit_mask, on);
     }
-#if OPTION_ETHERNET
     if (ethernet::g_testResult == TEST_OK) {
         reg_set_oper_isum_bit(&ethernet::g_scpiContext, iChannel, bit_mask, on);
     }
-#endif
 }
 
 } // namespace scpi

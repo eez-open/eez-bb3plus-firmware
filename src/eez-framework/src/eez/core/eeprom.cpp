@@ -129,7 +129,7 @@ bool writeToEEPROM(const uint8_t *buffer, uint16_t bufferSize, uint16_t address)
         }
 
 #if EEZ_OPTION_THREADS
-        osDelay(5);
+        sleepMs(5);
 #else
         HAL_Delay(5);
 #endif

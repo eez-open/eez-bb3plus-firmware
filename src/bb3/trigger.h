@@ -48,9 +48,9 @@ void setSource(Source source);
 enum State { STATE_IDLE, STATE_INITIATED, STATE_TRIGGERED, STATE_EXECUTING };
 State getState();
 bool isInitiated(Source source);
-int generateTrigger(Source source, bool checkImmediatelly = true);
+int generateTrigger(Source source, bool checkImmediately = true);
 int startImmediately();
-void startImmediatelyInHighPriorityThread();
+void startImmediatelyInControlThread();
 int initiate();
 int enableInitiateContinuous(bool enable);
 void enableInitiateAll(bool enable);
@@ -59,7 +59,7 @@ bool isInitiated();
 bool isTriggered();
 bool isActive();
 void abort();
-void abortInHighPriorityThread();
+void abortInControlThread();
 
 void tick();
 

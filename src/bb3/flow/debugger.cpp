@@ -18,6 +18,8 @@
 
 #include <eez/conf-internal.h>
 
+#include <mutex>
+
 #include <eez/core/os.h>
 
 #include <eez/gui/thread.h>
@@ -26,13 +28,12 @@
 #include <eez/flow/debugger.h>
 
 #include <bb3/tasks.h>
-#include <bb3/mcu/ethernet.h>
+#include <bb3/platform/ethernet.h>
 
 namespace eez {
 namespace flow {
 
-EEZ_MUTEX_DECLARE(flowDebugger);
-static bool g_mutexInitialized = false;
+static std::mutex g_toDebuggerMessageMutex;
 
 char *g_toDebuggerMessage;
 uint32_t g_toDebuggerMessagePosition = 0;
@@ -41,11 +42,6 @@ void startToDebuggerMessage() {
 	if (!g_toDebuggerMessage) {
 		g_toDebuggerMessage = (char *)FLOW_TO_DEBUGGER_MESSAGE_BUFFER;
 	}
-
-	if (!g_mutexInitialized) {
-		EEZ_MUTEX_CREATE(flowDebugger);
-		g_mutexInitialized = true;
-	}
 }
 
 void flushToDebuggerMessage() {
@@ -53,23 +49,21 @@ void flushToDebuggerMessage() {
     if (!toDebuggerMessagePosition) {
         return;
     }
-	eez::mcu::ethernet::writeDebuggerBuffer(g_toDebuggerMessage, toDebuggerMessagePosition);
+	eez::platform::ethernet::writeDebuggerBuffer(g_toDebuggerMessage, toDebuggerMessagePosition);
 
-	if (EEZ_MUTEX_WAIT(flowDebugger, 0)) {
-		auto n = g_toDebuggerMessagePosition - toDebuggerMessagePosition;
-		if (n > 0) {
-			memmove(g_toDebuggerMessage, g_toDebuggerMessage + toDebuggerMessagePosition, n);
-		}
-		g_toDebuggerMessagePosition = n;
-		EEZ_MUTEX_RELEASE(flowDebugger);
+	std::lock_guard<std::mutex> lock(g_toDebuggerMessageMutex);
+	auto n = g_toDebuggerMessagePosition - toDebuggerMessagePosition;
+	if (n > 0) {
+		memmove(g_toDebuggerMessage, g_toDebuggerMessage + toDebuggerMessagePosition, n);
 	}
+	g_toDebuggerMessagePosition = n;
 }
 
 void dealWithCongestedBufferSituation(const char *buffer, uint32_t length) {
-	sendMessageToLowPriorityThread(FLOW_FLUSH_TO_DEBUGGER_MESSAGE);
+	sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER);
 	
 	do {
-		osDelay(1);
+		sleepMs(1);
 		eez::gui::processGuiQueue(0);
 
 		if (!g_debuggerIsConnected) {
@@ -77,13 +71,9 @@ void dealWithCongestedBufferSituation(const char *buffer, uint32_t length) {
 		}
 	} while (g_toDebuggerMessagePosition + length > FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE);
 
-	if (EEZ_MUTEX_WAIT(flowDebugger, 0)) {
-		memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
-		g_toDebuggerMessagePosition += length;
-		EEZ_MUTEX_RELEASE(flowDebugger);
-	}
-
-	return;
+	std::lock_guard<std::mutex> lock(g_toDebuggerMessageMutex);
+	memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
+	g_toDebuggerMessagePosition += length;
 }
 
 void writeDebuggerBuffer(const char *buffer, uint32_t length) {
@@ -91,32 +81,31 @@ void writeDebuggerBuffer(const char *buffer, uint32_t length) {
 		return;
 	}
 
-	if (EEZ_MUTEX_WAIT(flowDebugger, 0)) {
-		if (g_toDebuggerMessagePosition + length > FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE) {
-			EEZ_MUTEX_RELEASE(flowDebugger);
-			dealWithCongestedBufferSituation(buffer, length);
+	{
+		std::lock_guard<std::mutex> lock(g_toDebuggerMessageMutex);
+		if (g_toDebuggerMessagePosition + length <= FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE) {
+			memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
+			g_toDebuggerMessagePosition += length;
 			return;
 		}
-
-		memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
-		g_toDebuggerMessagePosition += length;
-		EEZ_MUTEX_RELEASE(flowDebugger);
 	}
+
+	dealWithCongestedBufferSituation(buffer, length);
 }
 
 void finishToDebuggerMessage() {
 	if (g_debuggerIsConnected && g_toDebuggerMessagePosition > 0) {
-		sendMessageToLowPriorityThread(FLOW_FLUSH_TO_DEBUGGER_MESSAGE);
+		sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER);
 	}
 }
 
 void onDebuggerInputAvailable() {
 	char *buffer;
 	uint32_t length;
-	eez::mcu::ethernet::getDebuggerInputBuffer(&buffer, &length);
+	eez::platform::ethernet::getDebuggerInputBuffer(&buffer, &length);
 	if (buffer && length) {
 		processDebuggerInput(buffer, length);
-		eez::mcu::ethernet::releaseDebuggerInputBuffer();
+		eez::platform::ethernet::releaseDebuggerInputBuffer();
 	}
 }
 

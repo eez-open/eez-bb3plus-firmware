@@ -29,6 +29,7 @@
 #endif
 
 #include <bb3/io_pins.h>
+#include <bb3/platform/platform.h>
 #include <bb3/module/module.h>
 #include <bb3/persist_conf.h>
 #include <bb3/trigger.h>
@@ -38,7 +39,7 @@
 namespace eez {
 namespace io_pins {
 
-IOPin g_ioPins[4];
+IOPin g_ioPins[NUM_IO_PINS];
 
 static struct {
     unsigned outputFault : 2;
@@ -57,16 +58,6 @@ uint32_t g_uartBaudRate = 115200;
 uint32_t g_uartDataBits = 8;
 uint32_t g_uartStopBits = 1;
 uint32_t g_uartParity = 1;
-
-static int g_pins[NUM_IO_PINS];
-
-int ioPinRead(int pin) {
-    return g_pins[pin];
-}
-
-void ioPinWrite(int pin, int state) {
-	g_pins[pin] = state;
-}
 
 uint8_t isOutputFault() {
 #if OPTION_FAN
@@ -97,7 +88,7 @@ uint8_t isOutputEnabled() {
 
 void initOutputPin(int pin) {
     if (pin == DOUT2 && g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
-        ioPinWrite(pin, 0);
+        platform::writePin(pin, 0);
     }
 }
 
@@ -105,7 +96,7 @@ void reset() {
     for (int i = 0; i < NUM_IO_PINS; i++) {
         g_ioPins[i].polarity = 0;
         g_ioPins[i].function = 0;
-        if (i > DOUT1) {
+        if (i >= DOUT1) {
             g_pwmFrequency[i - DOUT1] = PWM_DEFAULT_FREQUENCY;
             g_pwmDuty[i - DOUT1] = PWM_DEFAULT_DUTY;
         }
@@ -114,12 +105,12 @@ void reset() {
 
 void tick() {
     // execute input pins function
-    const IOPin &inputPin1 = g_ioPins[0];
-    int inputPin1Value = ioPinRead(EXT_TRIG1);
+    const IOPin &inputPin1 = g_ioPins[DIN1];
+    int inputPin1Value = platform::readPin(DIN1);
     bool inputPin1State = (inputPin1Value && inputPin1.polarity == io_pins::POLARITY_POSITIVE) || (!inputPin1Value && inputPin1.polarity == io_pins::POLARITY_NEGATIVE);
 
-    const IOPin &inputPin2 = g_ioPins[1];
-    int inputPin2Value = ioPinRead(EXT_TRIG2);
+    const IOPin &inputPin2 = g_ioPins[DIN2];
+    int inputPin2Value = platform::readPin(DIN2);
     bool inputPin2State = (inputPin2Value && inputPin2.polarity == io_pins::POLARITY_POSITIVE) || (!inputPin2Value && inputPin2.polarity == io_pins::POLARITY_NEGATIVE);
 
     unsigned inhibited = persist_conf::devConf.isInhibitedByUser;
@@ -140,22 +131,22 @@ void tick() {
         modules::setInhibited(inhibited);
     }
 
-    if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[0].state) {
+    if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[DIN1].state) {
         trigger::generateTrigger(trigger::SOURCE_PIN1);
     }
 
-    if ((inputPin2.function == io_pins::FUNCTION_SYSTRIG || inputPin2.function == io_pins::FUNCTION_DLOGTRIG) && inputPin2State && !g_ioPins[1].state) {
+    if ((inputPin2.function == io_pins::FUNCTION_SYSTRIG || inputPin2.function == io_pins::FUNCTION_DLOGTRIG) && inputPin2State && !g_ioPins[DIN2].state) {
         trigger::generateTrigger(trigger::SOURCE_PIN2);
     }
 
-    g_ioPins[0].state = inputPin1State;
-    g_ioPins[1].state = inputPin2State;
+    g_ioPins[DIN1].state = inputPin1State;
+    g_ioPins[DIN2].state = inputPin2State;
 
     // end trigger output pulse
     if (g_lastState.toutputPulse) {
         int32_t diff = millis() - g_toutputPulseStartTickCountMs;
         if (diff > CONF_TOUTPUT_PULSE_WIDTH_MS) {
-            for (int pin = 2; pin < NUM_IO_PINS; ++pin) {
+            for (int pin = DOUT1; pin < NUM_IO_PINS; ++pin) {
                 const IOPin &outputPin = g_ioPins[pin];
                 if (outputPin.function == io_pins::FUNCTION_TOUTPUT) {
                     setPinState(pin, false);
@@ -169,7 +160,7 @@ void tick() {
     enum { UNKNOWN, UNCHANGED, CHANGED } trippedState = UNKNOWN, outputEnabledState = UNKNOWN;
 
     // execute output pins function
-    for (int pin = 2; pin < NUM_IO_PINS; ++pin) {
+    for (int pin = DOUT1; pin < NUM_IO_PINS; ++pin) {
         const IOPin &outputPin = g_ioPins[pin];
 
         if (outputPin.function == io_pins::FUNCTION_FAULT) {
@@ -206,7 +197,7 @@ void tick() {
 
 void onTrigger() {
     // start trigger output pulse
-    for (int pin = 2; pin < NUM_IO_PINS; ++pin) {
+    for (int pin = DOUT1; pin < NUM_IO_PINS; ++pin) {
         const IOPin &outputPin = g_ioPins[pin];
         if (outputPin.function == io_pins::FUNCTION_TOUTPUT) {
             setPinState(pin, true);
@@ -217,7 +208,7 @@ void onTrigger() {
 }
 
 void refresh() {
-    if (g_ioPins[0].function != FUNCTION_UART) {
+    if (g_ioPins[DIN1].function != FUNCTION_UART) {
         uart::refresh();
     }
 
@@ -240,7 +231,7 @@ void refresh() {
         }
     }
 
-    if (g_ioPins[0].function == FUNCTION_UART) {
+    if (g_ioPins[DIN1].function == FUNCTION_UART) {
         uart::refresh();
     }
 }
@@ -342,7 +333,7 @@ void setPinState(int pin, bool state) {
             state = !state;
         }
 
-        ioPinWrite(pin == 2 ? DOUT1 : DOUT2, state);
+        platform::writePin(pin, state);
     }
 }
 
@@ -350,13 +341,13 @@ bool getPinState(int pin) {
     if (pin < 2) {
         bool state;
         if (pin == 0) {
-            state = ioPinRead(EXT_TRIG1) ? true : false;
-            if (g_ioPins[0].polarity == io_pins::POLARITY_NEGATIVE) {
+            state = platform::readPin(DIN1) ? true : false;
+            if (g_ioPins[DIN1].polarity == io_pins::POLARITY_NEGATIVE) {
                 state = !state;
             }
         } else {
-            state = ioPinRead(EXT_TRIG2) ? true : false;
-            if (g_ioPins[1].polarity == io_pins::POLARITY_NEGATIVE) {
+            state = platform::readPin(DIN2) ? true : false;
+            if (g_ioPins[DIN2].polarity == io_pins::POLARITY_NEGATIVE) {
                 state = !state;
             }
         }

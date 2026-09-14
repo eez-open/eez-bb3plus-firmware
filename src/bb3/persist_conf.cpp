@@ -22,30 +22,23 @@
 #include <assert.h>
 #include <ctype.h> 
 
-#include <eez/core/eeprom.h>
 
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/firmware.h>
-#include <bb3/mcu/encoder.h>
+#include <bb3/platform/encoder.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/event_queue.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ntp.h>
-#if OPTION_ENCODER
-#endif
-#if OPTION_DISPLAY
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <bb3/gui/document.h>
 using namespace eez::gui;
 using namespace eez::gui::display;
-#endif
 
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #include <bb3/mqtt.h>
-#endif
 
 #include <bb3/datetime.h>
 #include <bb3/ontime.h>
@@ -57,7 +50,6 @@ using namespace eez::gui::display;
 namespace eez {
 namespace persist_conf {
 
-#define CONF_MAX_NUMBER_OF_SAVE_ERRORS_ALLOWED 2
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -69,19 +61,6 @@ const DeviceConfiguration &devConf = g_devConf;
 DeviceConfiguration g_defaultDevConf;
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void getSystemDerivedMacAddress(uint8_t *macAddress) {
-
-    macAddress[0] = 0;
-    macAddress[1] = 0;
-    macAddress[2] = 0;
-    macAddress[3] = 0;
-    macAddress[4] = 0;
-    macAddress[5] = 0;
-
-    macAddress[0] |= 0x02; // Locally administered
-    macAddress[0] &= 0xFE; // Unicast
-}
 
 void initDefaultDevConf() {
     memset(&g_defaultDevConf, 0, sizeof(g_defaultDevConf));
@@ -121,17 +100,13 @@ void initDefaultDevConf() {
     g_defaultDevConf.ethernetScpiPort = TCP_PORT;
     stringCopy(g_defaultDevConf.ntpServer, sizeof(g_defaultDevConf.ntpServer), CONF_DEFAULT_NTP_SERVER);
     
-    uint8_t macAddress[6];
-    getSystemDerivedMacAddress(macAddress);
-    memcpy(g_defaultDevConf.ethernetMacAddress, macAddress, 6);
-
     g_defaultDevConf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
     g_defaultDevConf.displayBackgroundLuminosityStep = DISPLAY_BACKGROUND_LUMINOSITY_STEP_DEFAULT;
     g_defaultDevConf.selectedThemeIndex = THEME_ID_DARK;
     g_defaultDevConf.animationsDuration = CONF_DEFAULT_ANIMATIONS_DURATION;
 
-    g_defaultDevConf.encoderMovingSpeedDown = mcu::encoder::DEFAULT_MOVING_DOWN_SPEED;
-    g_defaultDevConf.encoderMovingSpeedUp = mcu::encoder::DEFAULT_MOVING_UP_SPEED;
+    g_defaultDevConf.encoderMovingSpeedDown = platform::encoder::DEFAULT_MOVING_DOWN_SPEED;
+    g_defaultDevConf.encoderMovingSpeedUp = platform::encoder::DEFAULT_MOVING_UP_SPEED;
 
     // block 5
 
@@ -179,19 +154,21 @@ static bool g_persistConfValid;
 static bool g_persistConfInitialized;
 
 void setPersistConf(const uint8_t *buffer, size_t buffer_size) {
-    assert(buffer_size >= sizeof(DeviceConfiguration));
+    assert(buffer_size >= sizeof(DeviceConfiguration) + 4);
     g_persistConfValid = *((uint32_t *)buffer) == PERSIST_CONF_MAGIC;
     if (g_persistConfValid) {
         memcpy(&g_devConf, buffer + 4, sizeof(DeviceConfiguration));
     }
 }
 
-void getPersistConf(uint8_t *buffer, size_t buffer_size) {
-    assert(buffer_size >= sizeof(DeviceConfiguration));
-    if (g_persistConfInitialized) {
-        *((uint32_t *)buffer) = PERSIST_CONF_MAGIC;
-        memcpy(buffer + 4, &g_devConf, sizeof(DeviceConfiguration));
+bool getPersistConf(uint8_t *buffer, size_t buffer_size) {
+    assert(buffer_size >= sizeof(DeviceConfiguration) + 4);
+    if (!g_persistConfInitialized) {
+        return false;
     }
+    *((uint32_t *)buffer) = PERSIST_CONF_MAGIC;
+    memcpy(buffer + 4, &g_devConf, sizeof(DeviceConfiguration));
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -200,9 +177,6 @@ void init() {
     initDefaultDevConf();
     if (!g_persistConfValid) {
         memcpy(&g_devConf, &g_defaultDevConf, sizeof(DeviceConfiguration));
-    } else {
-        // fix illegal layout/display mode combination from stored configuration
-        setSlotViewConfigurationLayout(getSlotViewConfigurationLayout());
     }
     g_persistConfInitialized = true;
 }
@@ -274,7 +248,7 @@ bool isProfileAutoRecallEnabled() {
 
 void setProfileAutoRecallLocation(int location) {
     g_devConf.profileAutoRecallLocation = (int8_t)location;
-    event_queue::pushEvent(event_queue::EVENT_INFO_DEFAULE_PROFILE_CHANGED_TO_0 + location);
+    event_queue::pushEvent(event_queue::EVENT_INFO_DEFAULT_PROFILE_CHANGED_TO_0 + location);
 }
 
 int getProfileAutoRecallLocation() {
@@ -285,40 +259,9 @@ unsigned int getSlotViewConfigurationLayout() {
     return g_devConf.slotViewConfiguration & 0x1F;
 }
 
-static bool isSlotViewDisplayModeAllowed(unsigned int layoutIndex, unsigned int displayModeIndex) {
-#if 0
-    if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS) {
-        return displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC ||
-            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
-    }
-
-    if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS) {
-        return displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ||
-            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL ||
-            displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN;
-    }
-
-    // SLOT_VIEW_CONFIGURATION_LAYOUT_MAX
-    return displayModeIndex != SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR;
-#else
-    return true;
-#endif
-}
-
+// every display mode is allowed with every layout
 void setSlotViewConfigurationLayout(unsigned int layoutIndex) {
     unsigned int displayModeIndex = getSlotViewConfigurationDisplayMode();
-
-    if (!isSlotViewDisplayModeAllowed(layoutIndex, displayModeIndex)) {
-        if (layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS) {
-            // horizontal bar -> vertical bar, YT -> numeric
-            displayModeIndex = displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR ?
-                SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR : SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
-        } else {
-            // numeric or vertical bar in rows, vertical bar in max -> horizontal bar
-            displayModeIndex = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR;
-        }
-    }
-
     g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
@@ -328,19 +271,6 @@ unsigned int getSlotViewConfigurationDisplayMode() {
 
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
     unsigned int layoutIndex = getSlotViewConfigurationLayout();
-
-    if (!isSlotViewDisplayModeAllowed(layoutIndex, displayModeIndex)) {
-        if (displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC || displayModeIndex == SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR) {
-            // rows -> cols with the same number of slots, max -> 3 cols
-            layoutIndex = layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS ?
-                SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS : SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS;
-        } else {
-            // cols -> rows with the same number of slots
-            layoutIndex = layoutIndex == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS ?
-                SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS : SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS;
-        }
-    }
-
     g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
 }
 
@@ -374,13 +304,20 @@ void setSlotViewHideNotificationsBar(bool hideNotificationsBar) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static const int NUM_ON_TIME_COUNTERS = sizeof(DeviceConfiguration::totalOnTime) / sizeof(DeviceConfiguration::totalOnTime[0]);
+static_assert(NUM_ON_TIME_COUNTERS == ontime::OTHER_COUNTER, "DeviceConfiguration::totalOnTime size");
+
 uint32_t readTotalOnTime(int type) {
-    // no valid time stored
-    return 0;
+    return type >= 0 && type < NUM_ON_TIME_COUNTERS ? g_devConf.totalOnTime[type] : 0;
 }
 
+// saved to /config.txt in the next control thread tick
 bool writeTotalOnTime(int type, uint32_t time) {
-    return false;
+    if (type < 0 || type >= NUM_ON_TIME_COUNTERS) {
+        return false;
+    }
+    g_devConf.totalOnTime[type] = time;
+    return true;
 }
 
 void enableOutputProtectionCouple(bool enable) {
@@ -490,22 +427,17 @@ void setDisplayState(unsigned newState) {
 void setDisplayBrightness(uint8_t displayBrightness) {
     g_devConf.displayBrightness = displayBrightness;
 
-#if OPTION_DISPLAY
     updateBrightness();
-#endif
 }
 
 void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep) {
     g_devConf.displayBackgroundLuminosityStep = displayBackgroundLuminosityStep;
 
-#if OPTION_DISPLAY
     onLuminocityChanged();
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_REFRESH_SCREEN);
-#endif
 }
 
 bool enableEthernet(bool enable) {
-#if OPTION_ETHERNET
     unsigned ethernetEnabled = enable ? 1 : 0;
     if (!g_devConf.skipEthernetSetup || g_devConf.ethernetEnabled != ethernetEnabled) {
         g_devConf.ethernetEnabled = ethernetEnabled;
@@ -515,85 +447,14 @@ bool enableEthernet(bool enable) {
         ethernet::update();
     }
     return true;
-#else
-    return false;
-#endif
 }
 
 bool isEthernetEnabled() {
     return g_devConf.ethernetEnabled ? true : false;
 }
 
-bool enableEthernetDhcp(bool enable) {
-#if OPTION_ETHERNET
-    unsigned ethernetDhcpEnabled = enable ? 1 : 0;
-    if (!g_devConf.skipEthernetSetup ||
-        g_devConf.ethernetDhcpEnabled != ethernetDhcpEnabled) {
-        g_devConf.ethernetDhcpEnabled = ethernetDhcpEnabled;
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
-}
-
 bool isEthernetDhcpEnabled() {
     return g_devConf.ethernetDhcpEnabled ? true : false;
-}
-
-bool setEthernetMacAddress(uint8_t macAddress[]) {
-#if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup ||
-        memcmp(g_devConf.ethernetMacAddress, macAddress, 6) != 0) {
-        memcpy(g_devConf.ethernetMacAddress, macAddress, 6);
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool setEthernetIpAddress(uint32_t ipAddress) {
-#if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetIpAddress != ipAddress) {
-        g_devConf.ethernetIpAddress = ipAddress;
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool setEthernetDns(uint32_t dns) {
-#if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetDns != dns) {
-        g_devConf.ethernetDns = dns;
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool setEthernetGateway(uint32_t gateway) {
-#if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetGateway != gateway) {
-        g_devConf.ethernetGateway = gateway;
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
 }
 
 const char *validateEthernetHostName(const char *hostName) {
@@ -613,42 +474,21 @@ const char *validateEthernetHostName(const char *hostName) {
 }
 
 bool setEthernetHostName(const char *hostName) {
-#if OPTION_ETHERNET
     if (!g_devConf.skipEthernetSetup || strcmp(g_devConf.ethernetHostName, hostName) != 0) {
         stringCopy(g_devConf.ethernetHostName, sizeof(g_devConf.ethernetHostName), hostName);
         g_devConf.skipEthernetSetup = 1;
         ethernet::update();
     }
     return true;
-#else
-    return false;
-#endif
-}
-
-bool setEthernetSubnetMask(uint32_t subnetMask) {
-#if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetSubnetMask != subnetMask) {
-        g_devConf.ethernetSubnetMask = subnetMask;
-        g_devConf.skipEthernetSetup = 1;
-        ethernet::update();
-    }
-    return true;
-#else
-    return false;
-#endif
 }
 
 bool setEthernetScpiPort(uint16_t scpiPort) {
-#if OPTION_ETHERNET
     if (!g_devConf.skipEthernetSetup || g_devConf.ethernetScpiPort != scpiPort) {
         g_devConf.ethernetScpiPort = scpiPort;
         g_devConf.skipEthernetSetup = 1;
         ethernet::update();
     }
     return true;
-#else
-    return false;
-#endif
 }
 
 void enableNtp(bool enable) {
@@ -675,7 +515,6 @@ void setNtpSettings(bool enable, const char *ntpServer, uint32_t ntpRefreshFrequ
 }
 
 bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *username, const char *password, float period) {
-#if OPTION_ETHERNET
     bool reconnectRequired = g_devConf.mqttEnabled != enable ||
         strcmp(g_devConf.mqttHost, host) != 0 ||
         g_devConf.mqttPort != port ||
@@ -694,9 +533,6 @@ bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *u
     }
 
     return true;
-#else
-    return false;
-#endif
 }
 
 void enableMqtt(bool enable) {
@@ -807,7 +643,3 @@ void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffset
 
 } // namespace persist_conf
 } // namespace eez
-
-extern "C" void getMacAddress(uint8_t macAddress[]) {
-    memcpy(macAddress, eez::persist_conf::g_devConf.ethernetMacAddress, 6);
-}

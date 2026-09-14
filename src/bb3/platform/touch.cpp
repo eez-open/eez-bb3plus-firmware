@@ -16,28 +16,24 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#pragma once
+#include <eez/conf-internal.h>
+#include <eez/core/os.h>
 
-#include <eez/core/mouse.h>
+#include <bb3/platform/touch.h>
 
-namespace eez {
-namespace mouse {
+int g_last_touch_x;
+int g_last_touch_y;
+int g_last_touch_pressed;
+uint32_t g_touch_cnt_rate;
 
-void onPageChanged();
-
-void onMouseDisconnected();
-
-struct MouseInfo {
-    uint8_t dx;
-    uint8_t dy;
-    int x;
-    int y;
-    uint8_t button1: 1;
-    uint8_t button2: 1;
-    uint8_t button3: 1;
-};
-
-extern MouseInfo g_mouseInfo;
-
-} // mouse
-} // eez
+void add_touch_point() {
+    static uint32_t cnt;
+    cnt++;
+    static uint32_t last_tick;
+    uint32_t tick = eez::millis();
+    if (tick - last_tick >= 1000) {
+        last_tick = tick;
+        g_touch_cnt_rate = cnt;
+        cnt = 0;
+    }
+}

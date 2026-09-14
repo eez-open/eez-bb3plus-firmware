@@ -35,7 +35,10 @@
 //
 // The BB3+ code uses only this interface, not DebugTrace, InfoTrace and
 // ErrorTrace of eez-framework (eez/core/debug.h). The eez-framework traces
-// are not in the debug log.
+// are not in the debug log. Before debug_log::init (the configuration file
+// and platform::init at the boot) and in the CM5 drivers (src/cm5), which
+// also run before it, the messages go to stderr. Nothing is logged to stdout:
+// it is the serial SCPI console (console.h).
 //
 // File format (JSON Lines): one JSON object per line, the first keys are
 // always the same:
@@ -63,12 +66,11 @@
 //             and "part" (1, 2, ... for the files of the same session)
 //     system, ethernet, mqtt, datetime, profile, uart, usb, gui, flow, ...
 //             messages (DebugLog macros) of the firmware parts
-//     script  messages of the scripting and MicroPython output, a record
-//             per line
+//     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
-//             "ethernet", "uart", "script" or "flow", "slot" if it is the
-//             flow of a module), "cmd", "out" (output
+//             "ethernet", "uart" or "flow", "slot" if it is the flow of a
+//             module), "cmd", "out" (output
 //             of the queries), "errors" (array of the SCPI error numbers),
 //             "durationUs"; "cmdLength" and "outLength" are added if "cmd"
 //             or "out" is truncated
@@ -113,8 +115,8 @@ namespace debug_log {
 // Each level logs also everything of the lower levels.
 enum Level {
     LEVEL_OFF = 0,
-    // basic debugging: firmware messages, MicroPython output, event queue
-    // events, module boot and errors
+    // basic debugging: firmware messages, event queue events, module boot
+    // and errors
     LEVEL_BASIC = 1,
     // every SCPI command and its result
     LEVEL_SCPI = 2,

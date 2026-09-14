@@ -17,7 +17,7 @@
  */
 
 /*
- * SPI protocol between the master (CM5 / H7) and SYSMCU (SPI slave).
+ * SPI protocol between the master (CM5) and SYSMCU (SPI slave).
  *
  * Every transfer is exactly SYSMCU_FRAME_SIZE bytes followed by one CRC8 byte
  * (poly 0x07, init 0x00, checked by the SPI1 hardware CRC unit). The master
@@ -65,29 +65,29 @@
 #define SYSMCU_FW_TAG       0xA2EF1781
 #define SYSMCU_FW_REPLY_TAG 0xA2EF1782
 
-#define SYMCU_ACTION_DIB1_RESET_HIGH  (1 << 1)
-#define SYMCU_ACTION_DIB1_RESET_LOW   (1 << 2)
-#define SYMCU_ACTION_DIB1_BOOT0_HIGH  (1 << 3)
-#define SYMCU_ACTION_DIB1_BOOT0_LOW   (1 << 4)
-#define SYMCU_ACTION_DIB2_RESET_HIGH  (1 << 5)
-#define SYMCU_ACTION_DIB2_RESET_LOW   (1 << 6)
-#define SYMCU_ACTION_DIB2_BOOT0_HIGH  (1 << 7)
-#define SYMCU_ACTION_DIB2_BOOT0_LOW   (1 << 8)
-#define SYMCU_ACTION_DIB3_RESET_HIGH  (1 << 9)
-#define SYMCU_ACTION_DIB3_RESET_LOW   (1 << 10)
-#define SYMCU_ACTION_DIB3_BOOT0_HIGH  (1 << 11)
-#define SYMCU_ACTION_DIB3_BOOT0_LOW   (1 << 12)
-#define SYMCU_ACTION_DIB4_RESET_HIGH  (1 << 13)
-#define SYMCU_ACTION_DIB4_RESET_LOW   (1 << 14)
-#define SYMCU_ACTION_DIB4_BOOT0_HIGH  (1 << 15)
-#define SYMCU_ACTION_DIB4_BOOT0_LOW   (1 << 16)
-#define SYMCU_ACTION_DIB5_RESET_HIGH  (1 << 17)
-#define SYMCU_ACTION_DIB5_RESET_LOW   (1 << 18)
-#define SYMCU_ACTION_DIB5_BOOT0_HIGH  (1 << 19)
-#define SYMCU_ACTION_DIB5_BOOT0_LOW   (1 << 20)
+#define SYSMCU_ACTION_DIB1_RESET_HIGH  (1 << 1)
+#define SYSMCU_ACTION_DIB1_RESET_LOW   (1 << 2)
+#define SYSMCU_ACTION_DIB1_BOOT0_HIGH  (1 << 3)
+#define SYSMCU_ACTION_DIB1_BOOT0_LOW   (1 << 4)
+#define SYSMCU_ACTION_DIB2_RESET_HIGH  (1 << 5)
+#define SYSMCU_ACTION_DIB2_RESET_LOW   (1 << 6)
+#define SYSMCU_ACTION_DIB2_BOOT0_HIGH  (1 << 7)
+#define SYSMCU_ACTION_DIB2_BOOT0_LOW   (1 << 8)
+#define SYSMCU_ACTION_DIB3_RESET_HIGH  (1 << 9)
+#define SYSMCU_ACTION_DIB3_RESET_LOW   (1 << 10)
+#define SYSMCU_ACTION_DIB3_BOOT0_HIGH  (1 << 11)
+#define SYSMCU_ACTION_DIB3_BOOT0_LOW   (1 << 12)
+#define SYSMCU_ACTION_DIB4_RESET_HIGH  (1 << 13)
+#define SYSMCU_ACTION_DIB4_RESET_LOW   (1 << 14)
+#define SYSMCU_ACTION_DIB4_BOOT0_HIGH  (1 << 15)
+#define SYSMCU_ACTION_DIB4_BOOT0_LOW   (1 << 16)
+#define SYSMCU_ACTION_DIB5_RESET_HIGH  (1 << 17)
+#define SYSMCU_ACTION_DIB5_RESET_LOW   (1 << 18)
+#define SYSMCU_ACTION_DIB5_BOOT0_HIGH  (1 << 19)
+#define SYSMCU_ACTION_DIB5_BOOT0_LOW   (1 << 20)
 
-#define SYSMCU_PERSIST_CONF_SIZE (512 - 16)
-
+// The data frame. SYSMCU_FRAME_SIZE bytes are transferred: the bytes after
+// SYSMCU_Data are zeros.
 typedef struct {
 	uint32_t tag; // SYSMCU_TAG
 
@@ -97,14 +97,9 @@ typedef struct {
 
 	uint32_t action;
 
-	// input & output
-	uint8_t persist_conf[SYSMCU_PERSIST_CONF_SIZE];
-
 	// output: bit per slot (bit 0 is DIB1), set if the slot has no module.
 	// Detected once, when SYSMCU starts.
 	uint32_t dib_empty_slots;
-
-	uint8_t reserved[SYSMCU_FRAME_SIZE - 16 - SYSMCU_PERSIST_CONF_SIZE - 4];
 } SYSMCU_Data;
 
 #define SYSMCU_FW_CMD_STATUS 0
@@ -144,8 +139,8 @@ typedef union {
 	uint8_t raw[SYSMCU_FRAME_SIZE];
 } SYSMCU_Frame;
 
-static_assert(sizeof(SYSMCU_Data) == SYSMCU_FRAME_SIZE, "SYSMCU packet layout changed");
-static_assert(offsetof(SYSMCU_Data, persist_conf) == 16, "Unexpected SYSMCU packet layout");
+static_assert(sizeof(SYSMCU_Data) <= SYSMCU_FRAME_SIZE, "SYSMCU data frame too large");
+static_assert(offsetof(SYSMCU_Data, dib_empty_slots) == 16, "Unexpected SYSMCU packet layout");
 static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
 static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
 

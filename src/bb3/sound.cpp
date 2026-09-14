@@ -35,6 +35,7 @@
 #include <eez/core/sound.h>
 #include <eez/core/os.h>
 
+#include <bb3/debug_log.h>
 #include <bb3/memory.h>
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
@@ -851,7 +852,7 @@ void init() {
 
 	g_audioDevice = SDL_OpenAudioDevice(NULL, 0, &desiredSpec, &obtainedSpec, 0);
 	if (g_audioDevice == 0) {
-		printf("Failed to open audio: %s\n", SDL_GetError());
+		DebugLogError(debug_log::LEVEL_BASIC, "sound", "Failed to open audio: %s", SDL_GetError());
 	}
 #endif
 }
@@ -895,20 +896,19 @@ static void playTune(int iTune) {
 	if (iTune > g_playNextTuneIndex && iTune > g_currentTuneIndex) {
 		g_playNextTuneIndex = iTune;
     	if (
-			isLowPriorityThread() ||
-			isHighPriorityThread() ||
+			isBackgroundThread() ||
+			isControlThread() ||
 			g_playNextTuneIndex == POWER_UP_TUNE ||
 			(g_playNextTuneIndex == BEEP_TUNE && !g_isBooted)
 		) {
 			tick();
 		} else {
-			sendMessageToLowPriorityThread(THREAD_MESSAGE_SOUND_TICK);
+			sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SOUND_TICK);
 		}
 	}
 }
 
 void playPowerUp(PlayPowerUpCondition condition) {
-#if OPTION_DISPLAY
 	static PlayPowerUpCondition g_playPowerUpCondition;
 	if (
 		(condition == PLAY_POWER_UP_CONDITION_WELCOME_PAGE_IS_ACTIVE && g_playPowerUpCondition == PLAY_POWER_UP_CONDITION_TEST_SUCCESSFUL) ||
@@ -921,13 +921,6 @@ void playPowerUp(PlayPowerUpCondition condition) {
 	} else {
 		g_playPowerUpCondition = condition;
 	}
-#else
-	if (condition == PLAY_POWER_UP_CONDITION_TEST_SUCCESSFUL) {
-    	if (persist_conf::isSoundEnabled()) {
-			playTune(POWER_UP_TUNE);
-    	}
-	}
-#endif
 }
 
 void playPowerDown() {

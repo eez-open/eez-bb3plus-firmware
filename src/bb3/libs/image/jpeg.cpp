@@ -34,15 +34,25 @@
 #include <bb3/libs/image/jpeg.h>
 
 static size_t g_imageDataSize;
+static bool g_imageDataOverflow;
 
 void WRITE_ONE_BYTE(unsigned char byte) {
-	eez::VRAM_SCREENSHOOT_JPEG_OUT_BUFFER[g_imageDataSize++] = byte;
+	if (g_imageDataSize < eez::SCREENSHOT_JPEG_BUFFER_SIZE) {
+		eez::SCREENSHOT_JPEG_BUFFER[g_imageDataSize++] = byte;
+	} else {
+		g_imageDataOverflow = true;
+	}
 }
 
+// returns 0 on success, 1 if the image doesn't fit in SCREENSHOT_JPEG_BUFFER
 int jpegEncode(const uint8_t *screenshotPixels, unsigned char **imageData, size_t *imageDataSize) {
 	g_imageDataSize = 0;
+	g_imageDataOverflow = false;
 	TooJpeg::writeJpeg(WRITE_ONE_BYTE, screenshotPixels, DISPLAY_WIDTH, DISPLAY_HEIGHT);
-    *imageData = eez::VRAM_SCREENSHOOT_JPEG_OUT_BUFFER;
+	if (g_imageDataOverflow) {
+		return 1;
+	}
+    *imageData = eez::SCREENSHOT_JPEG_BUFFER;
     *imageDataSize = g_imageDataSize;
     return 0;
 }

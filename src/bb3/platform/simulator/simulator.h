@@ -18,13 +18,16 @@
 
 #pragma once
 
+// Simulator only (SIMulator SCPI subsystem).
+
 namespace eez {
-namespace scripting {
+namespace simulator {
 
-void initScpiContext();
-void executeScpi(const char *commandOrQueryText, bool executeInLowPriorityThread);
-void doExecuteScpi();
+void setTemperature(int sensor, float value);
+float getTemperature(int sensor);
 
-} // scripting
-} // eez
+// SIMulator:EXIT, the same as closing the window
+void exit();
 
+} // namespace simulator
+} // namespace eez

@@ -334,7 +334,7 @@ int ModuleComm::receiveAssetsFrame(uint32_t timeoutMs) {
     return transmitBlocking(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
 }
 
-// No more frames are exchanged until resync. Called from the high priority
+// No more frames are exchanged until resync. Called from the control
 // thread.
 void ModuleComm::setSlotInError() {
     slotInError = true;
@@ -389,7 +389,7 @@ bool ModuleComm::isSyncAckReceived() {
     return syncAckReceived;
 }
 
-// Called every tick of the high priority thread, never waits for the module.
+// Called every tick of the control thread, never waits for the module.
 //
 // Fixed frame size bridge: if the exchange in progress is finished the
 // received frame is handled. Then, if there is no exchange in progress, the

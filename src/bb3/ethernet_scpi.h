@@ -31,7 +31,12 @@ void initScpi();
 
 bool test();
 
-void onQueueMessage(uint32_t type, uint32_t param);
+// background thread message
+void onConnected(bool connected);
+// SCPI thread messages
+void onClientConnected();
+void onClientDisconnected();
+void onInputAvailable();
 
 uint32_t getIpAddress();
 

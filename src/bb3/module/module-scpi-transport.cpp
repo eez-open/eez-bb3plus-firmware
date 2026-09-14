@@ -56,7 +56,7 @@ ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint
     active = true;
 
     lock.unlock();
-    wakeUpHighPriorityThread();
+    wakeUpControlThread();
     lock.lock();
 
     bool received = responseReceived.wait_for(lock, std::chrono::milliseconds(timeoutMs), [this] { return done; });

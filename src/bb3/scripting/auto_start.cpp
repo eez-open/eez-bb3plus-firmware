@@ -23,13 +23,11 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/debug_log.h>
 
-#include <bb3/mcu/encoder.h>
+#include <bb3/platform/encoder.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
 #include <bb3/scripting/internal.h>
-#include <bb3/scripting/scpi_context.h>
-#include <bb3/scripting/thread.h>
 #include <bb3/scripting/profile_parameters.h>
 
 #include <eez/flow/flow.h>
@@ -54,7 +52,7 @@ void autoStartCleanup() {
 
 bool isAutoStartEnabled() {
 	if (!g_autoStartConditionIsChecked) {
-	    sendMessageToLowPriorityThread(THREAD_MESSAGE_AUTO_START_SCRIPT, 0, 1);
+	    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_START_SCRIPT);
 		return true;
 	}
 
@@ -90,10 +88,10 @@ void autoStart() {
     if (!g_autoStartConditionIsChecked) {
 		if (g_scriptingParameters.autoStartScript[0]) {
             while(!g_autoRecallFinished) {
-                osDelay(1);
+                sleepMs(1);
             }
         
-            if (mcu::encoder::isButtonPressed()) {
+            if (platform::encoder::isButtonPressed()) {
                 gui::g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START_SKIPPED, Value(), clearAutoStartScript, nullptr, nullptr);
 			} else {
 				if (sd_card::exists(g_scriptingParameters.autoStartScript, nullptr)) {

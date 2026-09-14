@@ -84,10 +84,6 @@ extern "C" DMA2D_HandleTypeDef hdma2d_eval;
 #endif
 #endif
 
-#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
-#include <layer_shell_display.h>
-#endif
-
 #if DISPLAY_BPP == 16
 #define COLOR_BLACK 0x0000
 #define COLOR_WHITE 0xFFFF
@@ -624,7 +620,7 @@ void update() {
 
 #if !EEZ_USE_SDL
 		#if EEZ_OPTION_THREADS
-        	osDelay(16);
+        	sleepMs(16);
         	sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_DISPLAY_VSYNC, 0, 0);
 		#endif
 
@@ -677,7 +673,7 @@ const uint8_t *takeScreenshot() {
 	g_takeScreenshot = true;
 
 	do {
-		osDelay(0);
+		sleepMs(0);
 	} while (g_takeScreenshot);
 
 #endif
@@ -2279,9 +2275,7 @@ static bool g_waitDMA;
 static void initDriver() {
 #if EEZ_USE_SDL
 
-#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
-    eez::cm5::initLayerShellDisplay(DISPLAY_WIDTH, DISPLAY_HEIGHT);
-#elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         printf("SDL video could not initialize! SDL Error: %s\n", SDL_GetError());
         return;
@@ -2371,33 +2365,7 @@ static void initDriver() {
 static void syncBuffer() {
 #if EEZ_USE_SDL
 
-#if defined(EEZ_PLATFORM_CM5_RASPI) && defined(EEZ_USE_WAYLAND)
-    static bool g_presented;
-    static uint32_t g_lastPresentTime;
-    if (!g_presented) {
-        g_presentDamage.setFull();
-    }
-    if (!g_presentDamage.isEmpty()) {
-        // blocks until the compositor releases the previous frame, which paces the GUI thread
-        eez::cm5::presentLayerShellDisplay(
-            (const uint32_t *)g_syncedBuffer, DISPLAY_WIDTH, DISPLAY_HEIGHT,
-            g_presentDamage.x1, g_presentDamage.y1,
-            g_presentDamage.x2 - g_presentDamage.x1 + 1, g_presentDamage.y2 - g_presentDamage.y1 + 1
-        );
-        g_presentDamage.clear();
-        g_presented = true;
-        g_lastPresentTime = millis();
-    } else {
-        // nothing changed: compositor keeps showing the last frame,
-        // skip the full frame copy and commit, but keep the ~60 Hz pacing
-        const uint32_t FRAME_TIME_MS = 16;
-        uint32_t elapsed = millis() - g_lastPresentTime;
-        if (elapsed < FRAME_TIME_MS) {
-            osDelay(FRAME_TIME_MS - elapsed);
-        }
-        g_lastPresentTime = millis();
-    }
-#elif EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
+#if EEZ_USE_SDL && !defined(__EMSCRIPTEN__)
     if (!g_mainWindow || !g_texture) {
 		return;
     }

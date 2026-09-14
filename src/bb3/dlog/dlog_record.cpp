@@ -108,7 +108,7 @@ const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
 }
 
 // The Y axis range of a column: the limits of the power channel, the range the
-// analog input uses now (not from the high priority thread).
+// analog input uses now (not from the control thread).
 static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range &range) {
     using modules::ScpiArg;
 
@@ -680,15 +680,15 @@ struct DlogStream : public modules::FieldStreamSink {
 
 enum StreamState {
     STREAM_IDLE,
-    // the high priority thread starts the streams
+    // the control thread starts the streams
     STREAM_STARTING,
     // waits for the streams to start (FIELD_SYNC) and the first samples
     STREAM_WAITING,
     STREAM_RUNNING
 };
 
-// set by doStartImmediately (low priority thread) when it is STREAM_IDLE,
-// the high priority thread does the rest
+// set by doStartImmediately (background thread) when it is STREAM_IDLE,
+// the control thread does the rest
 static std::atomic<int> g_streamState{STREAM_IDLE};
 
 static DlogStream g_streams[MAX_STREAMS];
@@ -793,7 +793,7 @@ static void chooseReferenceStream(const dlog_view::Parameters &parameters) {
     }
 }
 
-// Finds the streams of the columns (low priority thread, STREAM_IDLE), false
+// Finds the streams of the columns (background thread, STREAM_IDLE), false
 // if a column has no stream: the channel doesn't sample its measurement (e.g.
 // the module is gone) or there is no memory for the samples.
 static bool initStreams(dlog_view::Parameters &parameters) {
@@ -1143,9 +1143,9 @@ static int doStartImmediately() {
         dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
     }
 
-    // the high priority thread stops the streams of the previous recording
+    // the control thread stops the streams of the previous recording
     while (g_streamState != STREAM_IDLE) {
-        osDelay(1);
+        sleepMs(1);
     }
 
     if (!g_traceInitiated && !initStreams(g_recordingParameters)) {
@@ -1409,8 +1409,8 @@ int checkDlogParameters(dlog_view::Parameters &parameters, bool doNotCheckFilePa
 void stateTransition(int event, int* perr) {
     g_inStateTransition = true;
 
-    if (!isLowPriorityThread()) {
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_DLOG_STATE_TRANSITION, event);
+    if (!isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION, event);
         if (perr) {
             *perr = SCPI_RES_OK;
         }
@@ -1496,7 +1496,7 @@ int initiate() {
 int initiateTrace() {
     stateTransition(EVENT_INITIATE_TRACE, nullptr);
     while (g_inStateTransition) {
-        osDelay(1);
+        sleepMs(1);
     }
     return g_stateTransitionError;
 }

@@ -135,25 +135,39 @@ void convertTime12to24(uint8_t &hour, bool am) {
     hour = h;
 }
 
-bool getDateTimeAsString(char *buffer) {
+// The current date and time in the date/time format of the settings, e.g.
+// "05-11-26 17:30:00 PM" (separators '-', ' ', ':' and ' ') or for a file
+// name "05_11_26-17_30_00_PM" (separators '_', '-', '_' and '_').
+static bool formatDateTime(char *buffer, size_t size, bool forFileName) {
     uint8_t year, month, day, hour, minute, second;
-    if (datetime::getDateTime(year, month, day, hour, minute, second)) {
-        if (persist_conf::devConf.dateTimeFormat == FORMAT_DMY_24) {
-            sprintf(buffer, "%02d-%02d-%02d %02d:%02d:%02d", (int)day, (int)month, (int)year, (int)hour, (int)minute, (int)second);
-        } else if (persist_conf::devConf.dateTimeFormat == FORMAT_MDY_24) {
-            sprintf(buffer, "%02d-%02d-%02d %02d:%02d:%02d", (int)month, (int)day, (int)year, (int)hour, (int)minute, (int)second);
-        } else if (persist_conf::devConf.dateTimeFormat == FORMAT_DMY_12) {
-            bool am;
-            convertTime24to12(hour, am);
-            sprintf(buffer, "%02d-%02d-%02d %02d:%02d:%02d %s", (int)day, (int)month, (int)year, (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-        } else if (persist_conf::devConf.dateTimeFormat == FORMAT_MDY_12) {
-            bool am;
-            convertTime24to12(hour, am);
-            sprintf(buffer, "%02d-%02d-%02d %02d:%02d:%02d %s", (int)month, (int)day, (int)year, (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-        }
-        return true;
+    if (!datetime::getDateTime(year, month, day, hour, minute, second)) {
+        return false;
     }
-    return false;
+
+    auto format = persist_conf::devConf.dateTimeFormat;
+    bool dayFirst = format == FORMAT_DMY_24 || format == FORMAT_DMY_12;
+    bool is12h = format == FORMAT_DMY_12 || format == FORMAT_MDY_12;
+
+    bool am = false;
+    if (is12h) {
+        convertTime24to12(hour, am);
+    }
+
+    snprintf(buffer, size,
+        forFileName ? "%02d_%02d_%02d-%02d_%02d_%02d%s%s" : "%02d-%02d-%02d %02d:%02d:%02d%s%s",
+        (int)(dayFirst ? day : month), (int)(dayFirst ? month : day), (int)year,
+        (int)hour, (int)minute, (int)second,
+        is12h ? (forFileName ? "_" : " ") : "", is12h ? (am ? "AM" : "PM") : "");
+
+    return true;
+}
+
+bool getDateTimeAsString(char *buffer, size_t size) {
+    return formatDateTime(buffer, size, false);
+}
+
+bool getDateTimeAsFileName(char *buffer, size_t size) {
+    return formatDateTime(buffer, size, true);
 }
 
 uint32_t makeTime(int year, int month, int day, int hour, int minute, int second) {
@@ -313,16 +327,7 @@ DateTime::DateTime(const DateTime &rhs) {
 
 DateTime DateTime::now() {
     uint8_t year, month, day, hour, minute, second;
-
-    if (!getDateTime(year, month, day, hour, minute, second)) {
-        year = 16;
-        month = 10;
-        day = 1;
-        hour = 0;
-        minute = 0;
-        second = 0;
-    }
-
+    getDateTime(year, month, day, hour, minute, second);
     return DateTime(2000 + year, month, day, hour, minute, second);
 }
 

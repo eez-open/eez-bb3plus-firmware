@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_ETHERNET
-
 #include <stdlib.h>
 
 #include <bb3/firmware.h>
@@ -37,7 +35,7 @@
 #include <bb3/ontime.h>
 #include <bb3/gui/app_context.h>
 
-#include <bb3/mcu/battery.h>
+#include <bb3/platform/battery.h>
 
 #if OPTION_FAN
 #include <bb3/fan.h>
@@ -181,7 +179,7 @@ bool match(const char **pTopic, const char *pattern) {
 }
 
 // VOLTage or CURRent of the power channel, sent by the module thread (this
-// can be the high priority thread)
+// can be the control thread)
 static void setChannelValue(int powerChannelIndex, const char *header, float value) {
     ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
     auto module = modules::getModule(channelAddress.slotIndex);
@@ -224,7 +222,7 @@ void onIncomingPublish(const char *topic, const char *payload) {
             int location = strtol(payload, &endptr, 10);
             if (endptr > payload) {
                 using namespace eez::scpi;
-                sendMessageToLowPriorityThread(THREAD_MESSAGE_RECALL_PROFILE, location, 0);
+                sendMessageToBackgroundThread(BACKGROUND_MESSAGE_RECALL_PROFILE, location);
             }
         } else if (strcmp(p, "initiate") == 0) {
             trigger::initiate();
@@ -523,9 +521,9 @@ void tick() {
         }
 
         // publish battery
-        if (mcu::battery::g_battery != g_battery) {
-            if (publish(PUB_TOPIC_SYSTEM_BATTERY, mcu::battery::g_battery, true)) {
-                g_battery = mcu::battery::g_battery;
+        if (platform::battery::g_battery != g_battery) {
+            if (publish(PUB_TOPIC_SYSTEM_BATTERY, platform::battery::g_battery, true)) {
+                g_battery = platform::battery::g_battery;
                 if (g_publishing) {
                     return;
                 }
@@ -572,7 +570,7 @@ void tick() {
 #endif
 
         // publish total on-time counter
-        uint32_t totalOnTime = ontime::g_mcuCounter.getTotalTime();
+        uint32_t totalOnTime = ontime::g_systemCounter.getTotalTime();
         if (totalOnTime != g_totalOnTime) {
             if (publishOnTimeCounter(PUB_TOPIC_SYSTEM_TOTAL_ONTIME, totalOnTime, true)) {
                 g_totalOnTime = totalOnTime;
@@ -583,7 +581,7 @@ void tick() {
         }
 
         // publish last on-time counter
-        uint32_t lastOnTime = ontime::g_mcuCounter.getLastTime();
+        uint32_t lastOnTime = ontime::g_systemCounter.getLastTime();
         if (lastOnTime != g_lastOnTime) {
             if (publishOnTimeCounter(PUB_TOPIC_SYSTEM_LAST_ONTIME, lastOnTime, true)) {
                 g_lastOnTime = lastOnTime;
@@ -793,5 +791,3 @@ void removeEvent() {
 
 } // mqtt
 } // eez
-
-#endif // OPTION_ETHERNET

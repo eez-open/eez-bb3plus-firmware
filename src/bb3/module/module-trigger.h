@@ -23,7 +23,7 @@ namespace modules {
 
 // The modules in the BB3+ trigger (trigger.cpp), see "Trigger" in
 // docs/module_protocol.md. The functions send the module SCPI commands, so they
-// can't be called from the high priority thread (see runJob).
+// can't be called from the control thread (see runJob).
 
 /// INITiate of all the modules, then the lists of their power channels
 /// (power_channels::startLists). Returns 0 or the SCPI error (the modules are

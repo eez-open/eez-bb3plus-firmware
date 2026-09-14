@@ -37,7 +37,7 @@ next boot) and read with `DEBUg:LOG:LEVel?`:
 | level | logged |
 |---|---|
 | 0 | nothing |
-| 1 | firmware messages, MicroPython output, event queue events, module boot and errors |
+| 1 | firmware messages, event queue events, module boot and errors |
 | 2 | + every SCPI command and its result |
 | 3 | + module communication: fields sent and received (a received field when it changes), forwarded SCPI commands, assets metadata |
 | 4 | + module frames |

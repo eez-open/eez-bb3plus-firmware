@@ -36,15 +36,12 @@ static const uint32_t DLOG_RECORD_SAVE_BUFFER_SIZE = 64 * 1024;
 extern uint8_t *FILE_VIEW_BUFFER;
 static const uint32_t FILE_VIEW_BUFFER_SIZE = 3 * 512 * 1024;
 
-extern uint8_t *SOUND_TUNES_MEMORY;
-static const uint32_t SOUND_TUNES_MEMORY_SIZE = 32 * 1024;
-
 extern uint8_t *FILE_MANAGER_MEMORY;
 static const uint32_t FILE_MANAGER_MEMORY_SIZE = 256 * 1024;
 
 extern uint8_t *UART_BUFFER_MEMORY;
 static const uint32_t UART_BUFFER_MEMORY_SIZE = 256 * 1024;
 
-extern uint8_t *VRAM_SCREENSHOOT_JPEG_OUT_BUFFER;
-static const uint32_t VRAM_SCREENSHOOT_JPEG_OUT_BUFFER_SIZE = 256 * 1024;
+extern uint8_t *SCREENSHOT_JPEG_BUFFER;
+static const uint32_t SCREENSHOT_JPEG_BUFFER_SIZE = 256 * 1024;
 } // eez

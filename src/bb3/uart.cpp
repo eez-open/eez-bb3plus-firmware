@@ -38,6 +38,8 @@ using namespace eez::scpi;
 namespace eez {
 namespace uart {
 
+static void initScpi();
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool g_initialized = false;
@@ -58,21 +60,27 @@ public:
 		m_bufferSize = bufferSize;
 	}
 
+	// the methods lock: put runs in the SCPI thread (SIMU:UART), the rest in
+	// the background thread
+
 	void reset() {
+		std::lock_guard<std::mutex> lock(m_mutex);
 		m_head = m_tail;
 		m_full = false;
-
 	}
 
 	bool isEmpty() const {
+		std::lock_guard<std::mutex> lock(m_mutex);
 		return !m_full && m_head == m_tail;
 	}
 
 	bool isFull() const {
+		std::lock_guard<std::mutex> lock(m_mutex);
 		return m_full;
 	}
 
 	size_t getSize() const {
+		std::lock_guard<std::mutex> lock(m_mutex);
 		if (m_full) {
 			return m_bufferSize;
 		}
@@ -83,6 +91,7 @@ public:
 	}
 
 	void put(uint8_t item) {
+		std::lock_guard<std::mutex> lock(m_mutex);
 		m_buffer[m_head] = item;
 
 		if (m_full) {
@@ -95,8 +104,8 @@ public:
 	}
 
 	uint8_t get() {
-
-		if (isEmpty()) {
+		std::lock_guard<std::mutex> lock(m_mutex);
+		if (!m_full && m_head == m_tail) {
 			return 0;
 		}
 
@@ -108,6 +117,7 @@ public:
 	}
 
 private:
+	mutable std::mutex m_mutex;
 	uint8_t *m_buffer;
 	size_t m_bufferSize;
 	size_t m_head = 0;
@@ -221,7 +231,7 @@ void tick() {
 					}
 				}
 				if (!g_scpiInputPending.exchange(true)) {
-					sendMessageToLowPriorityThread(UART_SCPI_INPUT_AVAILABLE);
+					sendMessageToScpiThread(SCPI_MESSAGE_UART_INPUT_AVAILABLE);
 				}
 			}
 		} else if (io_pins::g_uartMode == UART_MODE_BOOKMARK) {
@@ -274,20 +284,25 @@ void disable() {
     }
 }
 
+// BB3+ has no UART driver yet
 bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
-	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
-		if (*err) {
-			*err = SCPI_ERROR_EXECUTION_ERROR;
-		}
-		return false;
+	if (err) {
+		*err = !g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER ? SCPI_ERROR_EXECUTION_ERROR : SCPI_ERROR_HARDWARE_MISSING;
 	}
-
-    return true;
+	return false;
 }
 
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
+#if !defined(EEZ_PLATFORM_SIMULATOR)
+	// no UART driver on CM5 yet, only the simulator fills the input (SIMU:UART)
+	if (err) {
+		*err = SCPI_ERROR_HARDWARE_MISSING;
+	}
+	return false;
+#endif
+
 	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
-		if (*err) {
+		if (err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
 		}
 		return false;
@@ -300,7 +315,7 @@ bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
 	return true;
 }
 
-void initScpi() {
+static void initScpi() {
     if (!g_scpiInitialized) {
         init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "uart");
         g_scpiInitialized = true;

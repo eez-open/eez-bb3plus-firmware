@@ -40,7 +40,7 @@ bool isMultiThreaded() {
 #ifdef __EMSCRIPTEN__
     return false;
 #else
-    return g_isBooted && isLowPriorityThreadAlive();
+    return g_isBooted && isBackgroundThreadAlive();
 #endif
 }
 
@@ -73,8 +73,8 @@ void lockContext(scpi_t *context) {
 
     uint32_t ticket = lock.nextTicket++;
 
-    if (isMultiThreaded() && isLowPriorityThread()) {
-        // The owner can be waiting for the low priority thread to run a
+    if (isMultiThreaded() && isBackgroundThread()) {
+        // The owner can be waiting for the background thread to run a
         // built-in handler, so run them while waiting.
         while (lock.servingTicket != ticket) {
             guard.unlock();
@@ -106,7 +106,7 @@ void unlockContext(scpi_t *context) {
 }
 
 bool execute(scpi_t *context, const char *text, size_t length) {
-    if (isMultiThreaded() && isHighPriorityThread()) {
+    if (isMultiThreaded() && isControlThread()) {
         return false;
     }
 
@@ -140,7 +140,7 @@ void pushQueuedErrors(scpi_t *context) {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t runBuiltin(scpi_t *context, scpi_command_callback_t callback) {
-    if (!isMultiThreaded() || isLowPriorityThread()) {
+    if (!isMultiThreaded() || isBackgroundThread()) {
         return callback(context);
     }
 
@@ -150,7 +150,7 @@ scpi_result_t runBuiltin(scpi_t *context, scpi_command_callback_t callback) {
         g_jobs.push_back(&job);
     }
 
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_SCPI_RUN_BUILTIN);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCPI_RUN_BUILTIN);
 
     std::unique_lock<std::mutex> guard(g_jobsMutex);
     g_jobDone.wait(guard, [&] { return job.done; });

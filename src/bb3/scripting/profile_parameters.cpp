@@ -23,8 +23,6 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
 #include <bb3/scripting/internal.h>
-#include <bb3/scripting/scpi_context.h>
-#include <bb3/scripting/thread.h>
 
 #include <eez/flow/flow.h>
 

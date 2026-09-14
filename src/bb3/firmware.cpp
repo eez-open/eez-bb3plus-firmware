@@ -23,7 +23,6 @@
 #include <stdlib.h>
 
 #include <eez/core/alloc.h>
-#include <eez/core/eeprom.h>
 #include <eez/core/sound.h>
 #include <eez/core/util.h>
 
@@ -37,9 +36,7 @@
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/scripting/scripting.h>
-#include <bb3/mouse.h>
 #include <bb3/uart.h>
-#include <bb3/usb.h>
 #include <bb3/fan.h>
 #include <bb3/sd_card.h>
 #include <bb3/serial_scpi.h>
@@ -54,45 +51,28 @@
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_view.h>
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/scpi/scpi.h>
-#if OPTION_ETHERNET
 #include <bb3/ethernet_scpi.h>
 #include <bb3/ntp.h>
-#endif
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
-#if OPTION_FAN
-#endif
-#include <bb3/mcu/battery.h>
-#include <bb3/mcu/ethernet.h>
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
+#include <bb3/platform/battery.h>
+#include <bb3/platform/ethernet.h>
+#include <bb3/platform/encoder.h>
 #include <bb3/slot_types.h>
 
 #include <bb3/flow/flow.h>
 
 #include <bb3/sysmcu.h>
 #include <bb3/persist_conf_file.h>
+#include <bb3/platform/platform.h>
 
 #include <atomic>
 #include <cstdlib>
 
-// for home directory (see getConfFilePath)
-#ifdef _WIN32
-#undef INPUT
-#undef OUTPUT
-#include <Shlobj.h>
-#include <Windows.h>
-#include <direct.h>
-#else
 #include <string.h>
-#include <pwd.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -100,60 +80,33 @@ namespace eez {
 
 bool g_isBooted;
 bool g_bootTestSuccess;
-bool g_shutdownInProgress;
+std::atomic<bool> g_shutdownInProgress;
 std::atomic_bool g_shutdown;
 
 void boot() {
     eez::bb3::initMemory();
+    uart::init();
+    dlog_view::init();
+    dlog_record::init();
 
-#if !defined(EEZ_PLATFORM_SIMULATOR)
-    firmware_init();
-
-    while (true) {
-        firmware_tick();
-        if (g_persistConfReady) {
-            break;
-        }
-    }
-#else
     loadPersistConfFile();
-    g_persistConfReady = true;
-#endif
 
     eez::flow::init();
 
     serial::initScpi();
 
-    #if OPTION_ETHERNET
     ethernet::initScpi();
-#endif
 
     event_queue::init();
 
     initAllocHeap(ALLOC_BUFFER, ALLOC_BUFFER_SIZE);
 
-#ifdef EEZ_PLATFORM_SIMULATOR
-    eez::simulator::init();
-#endif
-
-#if OPTION_ETHERNET
-    mcu::ethernet::initMessageQueue();
-#endif
-    initHighPriorityMessageQueue();
-    initLowPriorityMessageQueue();
-    initScpiMessageQueue();
-
-    // INIT
-    init();
-
-
-    eeprom::init();
-    eeprom::test();
-
-
-    ontime::g_mcuCounter.init();
+    platform::init();
 
     persist_conf::init();
+
+    // after persist_conf::init: the total time is stored in the configuration
+    ontime::g_systemCounter.init();
 
     debug_log::init();
 
@@ -168,7 +121,6 @@ void boot() {
     int numInstalledModules = 0;
     for (uint8_t slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         uint16_t moduleType;
-        uint16_t moduleRevision = 0;
 #ifdef EEZ_PLATFORM_SIMULATOR
         // module type selected for the slot is stored in slot_types.txt
         if (!readSlotModuleType(slotIndex, moduleType)) {
@@ -181,7 +133,6 @@ void boot() {
         g_slots[slotIndex] = modules::createModule(moduleType);
         g_slots[slotIndex]->slotIndex = slotIndex;
         g_slots[slotIndex]->enabled = true;
-        g_slots[slotIndex]->moduleRevision = moduleRevision;
 
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             g_slots[slotIndex]->enabled = persist_conf::isSlotEnabled(slotIndex);
@@ -192,12 +143,9 @@ void boot() {
         g_slots[slotIndex]->boot();
     }
 
-
     gui::showWelcomePage();
 
     sound::init();
-
-    usb::init();
 
     serial::init();
 
@@ -205,9 +153,7 @@ void boot() {
 
     list::init();
 
-#if OPTION_ETHERNET
     ethernet::init();
-#endif
 
 #if OPTION_FAN
     aux_ps::fan::init();
@@ -215,7 +161,7 @@ void boot() {
 
     temperature::init();
 
-    mcu::battery::init();
+    platform::battery::init();
 
     trigger::init();
 
@@ -235,19 +181,14 @@ void boot() {
 
     g_isBooted = true;
 
-#if OPTION_ETHERNET
-    mcu::ethernet::startThread();
-#endif
+    platform::ethernet::startThread();
 
-    startHighPriorityThread();
-    startLowPriorityThread();
+    startControlThread();
+    startBackgroundThread();
     startScpiThread();
 
-    scripting::initMessageQueue();
-    scripting::startThread();
-
     if (g_numMasterErrors > 0) {
-		DebugLogError(debug_log::LEVEL_BASIC, "system", "MCU errors: %s", g_masterErrorMessage);
+		DebugLogError(debug_log::LEVEL_BASIC, "system", "Self-test errors: %s", g_masterErrorMessage);
     }
 }
 
@@ -262,29 +203,22 @@ bool testMaster() {
     }
 #endif
 
-    if (!eeprom::test()) {
-        g_numMasterErrors++;
-        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", EEPROM" : "EEPROM");
-    }
-
     if (!sd_card::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", SD card" : "SD card");
     }
 
-#if OPTION_ETHERNET
     if (!ethernet::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", ETH" : "ETH");
     }
-#endif
 
     if (!temperature::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", TEMP" : "TEMP");
     }
 
-    if (!mcu::battery::test()) {
+    if (!platform::battery::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", BATT" : "BATT");
     }
@@ -301,7 +235,7 @@ bool testMaster() {
 bool doTest() {
     bool testResult = true;
 
-    profile::saveToLocation(10);
+    profile::saveToLocation(profile::MEMORY_LOCATION);
     resetState();
     io_pins::refresh();
 
@@ -309,7 +243,7 @@ bool doTest() {
 
     initChannels();
 
-    profile::recallFromLocation(10);
+    profile::recallFromLocation(profile::MEMORY_LOCATION);
 
     if (!testResult) {
         sound::playBeep();
@@ -323,13 +257,13 @@ bool test() {
     static bool g_testResult;
     static bool g_testFinished;
 
-    if (!isHighPriorityThread()) {
+    if (!isControlThread()) {
         g_testFinished = false;
         
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TEST);
+        sendMessageToControlThread(CONTROL_MESSAGE_TEST);
         
         while (!g_testFinished) {
-            osDelay(10);
+            sleepMs(10);
         }
 
         return g_testResult;
@@ -342,9 +276,9 @@ bool test() {
 
 bool reset() {
 
-    if (!isHighPriorityThread()) {
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_RESET);
-        // the modules got *RST too (the high priority thread posted it)
+    if (!isControlThread()) {
+        sendMessageToControlThread(CONTROL_MESSAGE_RESET);
+        // the modules got *RST too (the control thread posted it)
         modules::waitForModuleJobs();
         return true;
     }
@@ -357,7 +291,7 @@ bool reset() {
 }
 
 void standBy() {
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_PROFILE_SAVE);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_PROFILE_SAVE);
 
     changePowerState(false);
 }
@@ -371,31 +305,28 @@ void restart() {
 
 void shutdown() {
 
-    if (!isHighPriorityThread()) {
+    if (!isControlThread()) {
         gui::showSavingPage();
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_SHUTDOWN);
+        sendMessageToControlThread(CONTROL_MESSAGE_SHUTDOWN);
         return;
     }
 
     event_queue::pushEvent(g_restart ? event_queue::EVENT_INFO_SYSTEM_RESTART : event_queue::EVENT_INFO_SYSTEM_SHUTDOWN);
 
-    osDelay(50);
+    sleepMs(50);
 
     g_shutdownInProgress = true;
 
-#if OPTION_ETHERNET
     ethernet::update();
-#endif
 
     uart::disable();
 
 #if !defined(__EMSCRIPTEN__)
-    // shutdown SCPI thread
-    using namespace eez::scpi;
-    sendMessageToLowPriorityThread(THREAD_MESSAGE_SHUTDOWN);
+    // stop the background thread (it saves files, plays sounds, ...)
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SHUTDOWN);
     do {
-        osDelay(10);
-    } while (isLowPriorityThreadAlive());
+        sleepMs(10);
+    } while (isBackgroundThreadAlive());
 #endif
 
     profile::saveIfDirty();
@@ -407,43 +338,35 @@ void shutdown() {
     	changePowerState(false);
     }
 
-    osDelay(50);
+    sleepMs(50);
 
     event_queue::shutdownSave();
 
     // save on-time counters
-    persist_conf::writeTotalOnTime(ontime::g_mcuCounter.getType(), ontime::g_mcuCounter.getTotalTime());
+    persist_conf::writeTotalOnTime(ontime::g_systemCounter.getType(), ontime::g_systemCounter.getTotalTime());
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             persist_conf::writeTotalOnTime(ontime::g_moduleCounters[slotIndex].getType(), ontime::g_moduleCounters[slotIndex].getTotalTime());
         }
-        WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     }
+
+    savePersistConfFileNow();
 
     debug_log::flush();
 
     if (g_restart) {
-        delay(800);
-
+        sleepMs(800);
         gui::showShutdownPage();
-
-        g_shutdown = true;
-
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-    std::_Exit(EXIT_SUCCESS);
-#endif
     } else {
         gui::showShutdownPage();
+        sleepMs(100);
+    }
 
-        osDelay(100);
-
-        g_shutdown = true;
+    g_shutdown = true;
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     std::_Exit(EXIT_SUCCESS);
 #endif
-
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -457,60 +380,11 @@ TestResult g_masterTestResult;
 uint8_t g_numMasterErrors;
 char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-char *getConfFilePath(const char *file_name) {
-    static char file_path[1024];
-
-    *file_path = 0;
-
-#ifdef _WIN32
-    if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_PROFILE, NULL, 0, file_path))) {
-        stringAppendString(file_path, sizeof(file_path), sizeof(void*) == 4 ? "\\.bb3_plus_sim" : "\\.bb3_plus_sim_64bit");
-        _mkdir(file_path);
-        stringAppendString(file_path, sizeof(file_path), "\\");
-    }
-#elif defined(__EMSCRIPTEN__)
-    stringAppendString(file_path, sizeof(file_path), "/eez_modular_firmware/");
-#else
-    const char *home_dir = 0;
-    if ((home_dir = getenv("HOME")) == NULL) {
-        home_dir = getpwuid(getuid())->pw_dir;
-    }
-    if (home_dir) {
-        stringAppendString(file_path, sizeof(file_path), home_dir);
-#if defined(EEZ_PLATFORM_CM5_RASPI)        
-        stringAppendString(file_path, sizeof(file_path), "/.bb3_plus");
-#else
-        stringAppendString(file_path, sizeof(file_path), sizeof(void*) == 4 ? "/.bb3_plus_sim" : "/.bb3_plus_sim_64bit");
-#endif
-        mkdir(file_path, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-        stringAppendString(file_path, sizeof(file_path), "/");
-    }
-#endif
-
-    char *q = file_path + strlen(file_path);
-    const char *p = file_name;
-    while (*p) {
-        char ch = *p++;
-#ifdef _WIN32
-        if (ch == '/')
-            *q++ = '\\';
-#else
-        if (ch == '\\')
-            *q++ = '/';
-#endif
-        else
-            *q++ = ch;
-    }
-    *q = 0;
-
-    return file_path;
-}
-
+// error is the error of CH1, the errors of CH2 ... CH6 follow it
 void generateChannelError(int16_t error, int powerChannelIndex) {
-    if (powerChannelIndex < 6) {
+    if (powerChannelIndex < CH_MAX) {
         eez::scpi::generateError(error > 0 ? error + powerChannelIndex : error - powerChannelIndex);
     } else {
-        // TODO !!??
         eez::scpi::generateError(error);
     }
 }
@@ -523,41 +397,36 @@ static uint32_t g_powerDownTime;
 
 RLState g_rlState = RL_STATE_LOCAL;
 
-void (*g_diagCallback)();
-
 ////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void tick0();
-static void tick1();
-static void tick3();
-static void tick4();
-
-////////////////////////////////////////////////////////////////////////////////
-
-void init() {
-}
-
-void onThreadMessage(uint8_t type, uint32_t param) {
-    if (type == HIGH_PRIORITY_MESSAGE_CHANGE_POWER_STATE) {
+void onControlThreadMessage(ControlThreadMessage type, uint32_t param) {
+    switch (type) {
+    case CONTROL_MESSAGE_CHANGE_POWER_STATE:
         changePowerState(param ? true : false);
-    } else if (type == HIGH_PRIORITY_MESSAGE_RESET) {
+        break;
+    case CONTROL_MESSAGE_RESET:
         reset();
-    } else if (type == HIGH_PRIORITY_MESSAGE_TEST) {
+        break;
+    case CONTROL_MESSAGE_TEST:
         test();
-    }  else if (type == HIGH_PRIORITY_MESSAGE_TRIGGER_START_IMMEDIATELY) {
-        trigger::startImmediatelyInHighPriorityThread();
-    } else if (type == HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT) {
-        trigger::abortInHighPriorityThread();
-    } else if (type == HIGH_PRIORITY_MESSAGE_HARD_RESET) {
-        restart();
-    } else if (type == HIGH_PRIORITY_MESSAGE_SHUTDOWN) {
+        break;
+    case CONTROL_MESSAGE_TRIGGER_START_IMMEDIATELY:
+        trigger::startImmediatelyInControlThread();
+        break;
+    case CONTROL_MESSAGE_TRIGGER_ABORT:
+        trigger::abortInControlThread();
+        break;
+    case CONTROL_MESSAGE_SHUTDOWN:
         shutdown();
-    } else if (type == HIGH_PRIORITY_MESSAGE_RECALL_STATE) {
-        profile::recallStateFromHighPriorityThread();
-    } else if (type == HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED) {
+        break;
+    case CONTROL_MESSAGE_RECALL_STATE:
+        profile::recallStateFromControlThread();
+        break;
+    case CONTROL_MESSAGE_SLOT_SET_ENABLED:
         g_slots[(param >> 8) & 0xFF]->setEnabled(param & 0xFF ? true : false);
+        break;
     }
 }
 
@@ -565,7 +434,6 @@ void onThreadMessage(uint8_t type, uint32_t param) {
 
 void initChannels() {
     for (int i = 0; i < NUM_SLOTS; ++i) {
-        WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
     	g_slots[i]->initChannels();
     }    
 }
@@ -645,9 +513,7 @@ bool resetState() {
 
     eez::scpi::resetContext();
 
-#if OPTION_ETHERNET
     ntp::reset();
-#endif
 
     labels_and_colors::resetConfiguration();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
@@ -723,22 +589,15 @@ bool powerUp() {
 
     g_rlState = persist_conf::devConf.isFrontPanelLocked ? RL_STATE_REMOTE : RL_STATE_LOCAL;
 
-#if OPTION_DISPLAY
     gui::showWelcomePage();
-#endif
-
-    WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
 
     g_powerIsUp = true;
 
-    WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
-
     resetState();
 
-    ontime::g_mcuCounter.start();
+    ontime::g_systemCounter.start();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
-            WATCHDOG_RESET(WATCHDOG_LONG_OPERATION);
             ontime::g_moduleCounters[slotIndex].start();
         }
     }
@@ -755,7 +614,7 @@ bool powerUp() {
     // turn on Power On (PON) bit of ESE register
     reg_set_esr_bits(ESR_PON);
 
-    DebugLogInfo(debug_log::LEVEL_BASIC, "system", "Power up (v%s)", MCU_FIRMWARE);
+    DebugLogInfo(debug_log::LEVEL_BASIC, "system", "Power up (v%s)", FIRMWARE_VERSION_STRING);
 
     // play power up tune on success
     if (testSuccess) {
@@ -781,7 +640,6 @@ void powerDownOnlyPowerChannels() {
 }
 
 void powerDown() {
-#if OPTION_DISPLAY
     if (!g_shutdownInProgress) {
         if (g_isBooted) {
             gui::showEnteringStandbyPage();
@@ -789,7 +647,6 @@ void powerDown() {
             gui::showStandbyPage();
         }
     }
-#endif
 
     if (!g_powerIsUp)
         return;
@@ -801,7 +658,7 @@ void powerDown() {
 
     g_powerIsUp = false;
 
-    ontime::g_mcuCounter.stop();
+    ontime::g_systemCounter.stop();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             ontime::g_moduleCounters[slotIndex].stop();
@@ -831,8 +688,8 @@ void changePowerState(bool up) {
         g_testPowerUpDelay = false;
     }
 
-    if (!isHighPriorityThread()) {
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_CHANGE_POWER_STATE, up ? 1 : 0);
+    if (!isControlThread()) {
+        sendMessageToControlThread(CONTROL_MESSAGE_CHANGE_POWER_STATE, up ? 1 : 0);
         return;
     }
 
@@ -878,49 +735,25 @@ void onProtectionTripped() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void tick0() {
-    WATCHDOG_RESET(WATCHDOG_HIGH_PRIORITY_THREAD);
+// the control thread tick, every 0.5 ms
+void tick() {
+    platform::tick();
+    tickPersistConfFile(monotonicMilliseconds());
 
+    // modules
     for (int i = 0; i < NUM_SLOTS; i++) {
         g_slots[i]->tick();
     }
-
     modules::tick();
     power_channels::tick();
+    function_generator::tick();
 
-	function_generator::tick();
-}
-
-void tick1() {
     trigger::tick();
-}
 
-void tick3() {
     dlog_record::tick();
     io_pins::tick();
     temperature::tick();
     aux_ps::fan::tick();
-}
-
-void tick4() {
-
-    if (g_diagCallback) {
-        g_diagCallback();
-        g_diagCallback = NULL;
-    }
-}
-
-void tick() {
-#if !defined(EEZ_PLATFORM_SIMULATOR)
-    firmware_tick();
-#else
-    tickPersistConfFile(millis());
-#endif
-
-    tick0();
-    tick1();
-    tick3();
-    tick4();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -934,40 +767,5 @@ void setOperBits(int bit_mask, bool on) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-
-namespace simulator {
-
-static float g_temperature[temp_sensor::NUM_TEMP_SENSORS];
-
-void init() {
-    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-        g_temperature[i] = 25.0f;
-    }
-
-    loadDynamicModuleLibraries();
-}
-
-void tick() {
-    eez::tick();
-}
-
-void setTemperature(int sensor, float value) {
-    g_temperature[sensor] = value;
-}
-
-float getTemperature(int sensor) {
-    return g_temperature[sensor];
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void exit() {
-}
-
-} // namespace simulator
-
-#endif
 
 } // namespace eez

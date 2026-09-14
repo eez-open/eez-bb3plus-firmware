@@ -21,10 +21,9 @@
 #define DEBUGGER_TCP_PORT 3333
 
 namespace eez {
-namespace mcu {
+namespace platform {
 namespace ethernet {
 
-void initMessageQueue();
 void startThread();
 
 struct IPAddress {
@@ -49,7 +48,6 @@ struct IPAddress {
 void begin();
 
 IPAddress localIP();
-IPAddress subnetMask();
 void getMacAddress(uint8_t *macAddress);
 const char *getHostName();
 
@@ -73,4 +71,4 @@ void pushEvent(int16_t eventId, const char *text);
 
 }
 }
-} // namespace eez::mcu::ethernet
+} // namespace eez::platform::ethernet

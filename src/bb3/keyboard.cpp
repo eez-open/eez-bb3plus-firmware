@@ -25,9 +25,9 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/keyboard.h>
-#include <bb3/mouse.h>
 #include <bb3/firmware.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/screenshot.h>
 
 #include <bb3/gui/document.h>
 

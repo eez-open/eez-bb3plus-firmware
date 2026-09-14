@@ -20,14 +20,15 @@
 
 #include <stdio.h>
 
-#include <bb3/mcu/button.h>
+#include <bb3/platform/button.h>
 #include <bb3/system.h>
 
-#define CONF_DEBOUNCE_THRESHOLD_TIME 10 // 10 ms
 #define CONF_GUI_LONG_TOUCH_TIMEOUT 1000 // 1 sec
 
 namespace eez {
-namespace mcu {
+namespace platform {
+
+bool g_userSwitchPressed[4];
 
 Button::Button() 
     : m_previousButtonState(false)
@@ -88,5 +89,5 @@ bool Button::isLongPressed() {
     return event;
 }
 
-} // namespace mcu
+} // namespace platform
 } // namespace eez

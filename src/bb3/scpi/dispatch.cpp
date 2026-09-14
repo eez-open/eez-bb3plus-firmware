@@ -839,9 +839,9 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // High priority thread exchanges the frames with the modules, it can't wait for
+    // Control thread exchanges the frames with the modules, it can't wait for
     // the response
-    if (isHighPriorityThread()) {
+    if (isControlThread()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }

@@ -576,9 +576,9 @@ int ScpiClient::queryInt(const char *header, std::initializer_list<ScpiArg> args
 }
 
 int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const {
-    if (isHighPriorityThread()) {
-        // the high priority thread exchanges the frames, it can't wait for the response
-        printf("ScpiClient: %s called from the high priority thread\n", header);
+    if (isControlThread()) {
+        // the control thread exchanges the frames, it can't wait for the response
+        printf("ScpiClient: %s called from the control thread\n", header);
         return SCPI_ERROR_EXECUTION_ERROR;
     }
 

@@ -36,7 +36,6 @@
 #include <bb3/event_queue.h>
 #include <bb3/gui/app_context.h>
 
-#include <eez/core/eeprom.h>
 
 
 #include <bb3/memory.h>
@@ -170,7 +169,7 @@ scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
         } else if (cmd == 105) {
             int32_t delay;
             SCPI_ParamInt32(context, &delay, false);
-            osDelay(delay);
+            sleepMs(delay);
         	char message[128];
         	snprintf(message, sizeof(message), "delayed %d ms", (int)delay);
             SCPI_ResultText(context, message);
@@ -203,13 +202,13 @@ scpi_result_t scpi_cmd_debugOntimeQ(scpi_t *context) {
 #ifdef DEBUG
     char buffer[512] = { 0 };
 
-    snprintf(buffer, sizeof(buffer), "power active: %d\n", int(ontime::g_mcuCounter.isActive() ? 1 : 0));
+    snprintf(buffer, sizeof(buffer), "power active: %d\n", int(ontime::g_systemCounter.isActive() ? 1 : 0));
 
     for (int i = 0; i < CH_NUM; ++i) {
         Channel &channel = Channel::get(i);
 
         auto n = strlen(buffer);
-        snprintf(buffer + n, sizeof(buffer) - n, "CH%d active: %d\n", channel.powerChannelIndex + 1, int(ontime::g_mcuCounter.isActive() ? 1 : 0));
+        snprintf(buffer + n, sizeof(buffer) - n, "CH%d active: %d\n", channel.powerChannelIndex + 1, int(ontime::g_systemCounter.isActive() ? 1 : 0));
     }
 
     SCPI_ResultCharacters(context, buffer, strlen(buffer));

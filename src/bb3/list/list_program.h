@@ -60,7 +60,7 @@ bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
 bool areListLengthsEquivalent(int iChannel);
 
 // the steps against the limits of the channel, from the module (not from the
-// high priority thread)
+// control thread)
 int checkLimits(int iChannel);
 
 bool loadList(
@@ -98,6 +98,8 @@ bool saveList(
     int *err
 );
 bool saveList(int iChannel, const char *filePath, int *err);
+// BACKGROUND_MESSAGE_SAVE_LIST
+void onSaveListMessage(int iChannel);
 
 }
 } // namespace list

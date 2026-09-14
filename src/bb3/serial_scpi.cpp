@@ -19,9 +19,9 @@
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
+#include <string.h>
 
 #include <bb3/firmware.h>
-#include <bb3/usb.h>
 
 #include <bb3/serial_scpi.h>
 
@@ -38,7 +38,7 @@ static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 size_t serialWrite(const char *data, size_t len) {
     g_messageAvailable = true;
-    Serial.write(data, (int)len);
+    console::write(data, len);
     return len;
 }
 
@@ -104,27 +104,26 @@ static bool g_isConnected;
 
 void init() {
     initScpi();
-    
+    g_testResult = TEST_OK;
+
 #ifdef EEZ_PLATFORM_SIMULATOR
-    Serial.print("EEZ BB3 software simulator ver. ");
-    Serial.println(MCU_FIRMWARE);
+    char banner[64];
+    snprintf(banner, sizeof(banner), "EEZ BB3+ simulator v%s\n", FIRMWARE_VERSION_STRING);
+    console::write(banner, strlen(banner));
 #endif
 }
 
-void onQueueMessage(uint32_t type, uint32_t param) {
-    if (type == SERIAL_LINE_STATE_CHANGED) {
-        bool wasConnected = isConnected();
-        g_isConnected = param ? true : false;
-        if (isConnected() && !wasConnected) {
-            initScpi();
-        }
-    } else if (type == SERIAL_INPUT_AVAILABLE) {
-        uint8_t *buffer;
-        uint32_t length;
-        Serial.getInputBuffer(param, &buffer, &length);
-        if (g_testResult == TEST_OK) {
-            input(g_scpiContext, (const char *)buffer, length);
-        }
+void onLineStateChanged(bool connected) {
+    bool wasConnected = isConnected();
+    g_isConnected = connected;
+    if (isConnected() && !wasConnected) {
+        initScpi();
+    }
+}
+
+void onInput(char ch) {
+    if (g_testResult == TEST_OK) {
+        input(g_scpiContext, &ch, 1);
     }
 }
 

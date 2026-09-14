@@ -33,13 +33,13 @@
 // - Each context executes one input at a time. Callers wait for their turn in
 //   the order they arrived (FIFO ticket lock). The lock is re-entrant, so the
 //   owner can feed more input while it holds it (execute does).
-// - Built-in command handlers run in the low priority thread, as they always
+// - Built-in command handlers run in the background thread, as they always
 //   did: if the command is executed in another thread, the handler is handed
-//   to the low priority thread and the caller waits for it. Commands
+//   to the background thread and the caller waits for it. Commands
 //   forwarded to the modules run in the caller's thread.
 // - Errors generated outside of the command execution (generateError) are
 //   queued and pushed to the context when it is next used.
-// - The high priority thread must never execute SCPI: it exchanges the frames with the
+// - The control thread must never execute SCPI: it exchanges the frames with the
 //   modules, so it can't wait for their response.
 
 namespace eez {
@@ -76,7 +76,7 @@ private:
 
 // Executes one complete program message (a command line without the
 // terminator) and waits until it is finished. Can be called from any thread
-// except the high priority thread. Returns false if it can't be executed.
+// except the control thread. Returns false if it can't be executed.
 bool execute(scpi_t *context, const char *text, size_t length);
 
 // Queues the error, it is pushed to the context at its next input. Can be
@@ -86,11 +86,11 @@ void queueError(scpi_t *context, int16_t error);
 // Pushes the queued errors, called with the context locked.
 void pushQueuedErrors(scpi_t *context);
 
-// Calls the built-in command handler in the low priority thread.
+// Calls the built-in command handler in the background thread.
 scpi_result_t runBuiltin(scpi_t *context, scpi_command_callback_t callback);
 
-// Runs the built-in handlers handed to the low priority thread (called from
-// the low priority thread).
+// Runs the built-in handlers handed to the background thread (called from
+// the background thread).
 void runPendingBuiltins();
 
 } // namespace scpi

@@ -18,22 +18,15 @@
 
 #pragma once
 
-#include <stdint.h>
+namespace eez {
+namespace gui {
 
-class UARTClass {
-public:
-    void put(int ch);
+// Saves a screenshot of the display to /Screenshots as JPEG, in the background
+// thread. Does nothing while the previous one is being saved.
+void takeScreenshot();
 
-    void getInputBuffer(int bufferPosition, uint8_t **buffer, uint32_t *length);
+// BACKGROUND_MESSAGE_SCREENSHOT
+void saveScreenshot();
 
-    int write(const char *buffer, int size);
-    int print(const char *data);
-    int println(const char *data);
-    int print(int value);
-    int println(int value);
-    int print(float value, int numDigits);
-    int println(float value, int numDigits);
-};
-
-
-extern UARTClass Serial;
+} // namespace gui
+} // namespace eez

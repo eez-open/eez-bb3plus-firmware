@@ -50,7 +50,7 @@ float g_triggerDelay;
 bool g_triggerContinuousInitializationEnabled;
 bool g_triggerInitiateAll;
 
-// set by the high priority thread and the threads that execute the SCPI commands
+// set by the control thread and the threads that execute the SCPI commands
 static std::atomic<State> g_state{STATE_IDLE};
 static uint32_t g_triggeredTime;
 
@@ -111,7 +111,7 @@ void setSource(Source triggerSource) {
 // After the trigger delay the execution starts once, in the thread that
 // takes the state from TRIGGERED: the thread that generated the trigger
 // (without delay, e.g. INITiate or *TRG, which return after the modules
-// started) or the high priority thread (tick).
+// started) or the control thread (tick).
 void check(uint32_t currentTime) {
     if (currentTime - g_triggeredTime >= g_triggerDelay * 1000L) {
         State triggered = STATE_TRIGGERED;
@@ -135,7 +135,7 @@ bool isInitiated(Source source) {
     return isSeqInitiated(source) || isDlogInitiated(source);
 }
 
-int generateTrigger(Source source, bool checkImmediatelly) {
+int generateTrigger(Source source, bool checkImmediately) {
     bool seqInitiated = isSeqInitiated(source);
     bool dlogInitiated = isDlogInitiated(source);
 
@@ -148,12 +148,12 @@ int generateTrigger(Source source, bool checkImmediatelly) {
     }
 
     if (seqInitiated) {
-        // the time before the state, the high priority thread checks the delay
+        // the time before the state, the control thread checks the delay
         g_triggeredTime = millis();
 
         setState(STATE_TRIGGERED);
 
-        if (checkImmediatelly) {
+        if (checkImmediately) {
             check(g_triggeredTime);
         }
     }
@@ -217,21 +217,21 @@ int startImmediately() {
         g_modulesStarting = false;
     });
 
-    if (!isHighPriorityThread()) {
-    	sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TRIGGER_START_IMMEDIATELY, 0, 0);
+    if (!isControlThread()) {
+    	sendMessageToControlThread(CONTROL_MESSAGE_TRIGGER_START_IMMEDIATELY);
     } else {
-        startImmediatelyInHighPriorityThread();
+        startImmediatelyInControlThread();
     }
 
     return SCPI_RES_OK;
 }
 
-void startImmediatelyInHighPriorityThread() {
+void startImmediatelyInControlThread() {
 	function_generator::executionStart();
 }
 
 int initiate() {
-    if (isHighPriorityThread()) {
+    if (isControlThread()) {
         // e.g. the continuous initiation, the modules are initiated by the
         // job
         modules::postJob([] {
@@ -303,14 +303,14 @@ bool isActive() {
 void abort() {
     modules::runJob(modules::abortModules);
 
-    if (!isHighPriorityThread()) {
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT, 0, 0);
+    if (!isControlThread()) {
+        sendMessageToControlThread(CONTROL_MESSAGE_TRIGGER_ABORT);
     } else {
-        abortInHighPriorityThread();
+        abortInControlThread();
     }
 }
 
-void abortInHighPriorityThread() {
+void abortInControlThread() {
     function_generator::abort();
     g_modulesActive = false;
 

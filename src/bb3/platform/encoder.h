@@ -18,29 +18,34 @@
 
 #pragma once
 
+#include <stdint.h>
+
+#include <eez/core/encoder.h>
+
 namespace eez {
-namespace mcu {
+namespace platform {
+namespace encoder {
 
-class Button {
-public:
-    Button();
+static const uint8_t MAX_MOVING_SPEED = 10;
+static const uint8_t MIN_MOVING_SPEED = 1;
+static const uint8_t DEFAULT_MOVING_DOWN_SPEED = 8;
+static const uint8_t DEFAULT_MOVING_UP_SPEED = 6;
 
-    void tick(bool buttonPressed);
+void read(int &counter, bool &clicked);
 
-    bool isPressed();
-    bool isClicked();
-    bool isLongPressed();
+// Turning speed in detents per second when the last counts came, slow (below
+// 6) for the first counts after a pause or a change of direction.
+float getSpeed();
 
-private:
-    bool m_previousButtonState;
-    uint32_t m_buttonPressedAtTick;
+void write(int counter, bool clicked);
+void setButtonState(bool pressed);
 
-    bool m_longPressDetected;
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+void write(int counter);
+#endif
 
-    bool m_pressedEvent;
-    bool m_clickedEvent;
-    bool m_longPressedEvent;
-};
+bool isButtonPressed();
 
-} // namespace mcu
+} // namespace encoder
+} // namespace platform
 } // namespace eez

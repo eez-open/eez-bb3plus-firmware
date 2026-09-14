@@ -18,16 +18,11 @@
 
 #pragma once
 
-namespace eez {
-namespace scripting {
+// The SPI link to SYSMCU (sysmcu.cpp).
 
-void startMpScriptInScriptingThread();
+// Opens the SPI device and waits for the first frame, which says which slots
+// are empty.
+void sysmcu_init();
 
-void scpiResultIsReady();
-
-bool waitScpiResult();
-void terminateThread();
-
-} // scripting
-} // eez
-
+// Exchanges a frame, at most 60 per second.
+void sysmcu_tick();

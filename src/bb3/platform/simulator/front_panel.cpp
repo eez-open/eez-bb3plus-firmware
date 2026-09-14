@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#if defined(EEZ_PLATFORM_SIMULATOR) && OPTION_DISPLAY
+#if defined(EEZ_PLATFORM_SIMULATOR)
 
 #include <bb3/platform/simulator/front_panel.h>
 

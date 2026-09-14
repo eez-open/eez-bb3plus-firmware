@@ -31,7 +31,7 @@
 namespace eez {
 namespace ontime {
 
-ontime::Counter g_mcuCounter(ontime::ON_TIME_COUNTER_MCU);
+ontime::Counter g_systemCounter(ontime::ON_TIME_COUNTER_SYSTEM);
 
 ontime::Counter g_moduleCounters[] = {
     ontime::Counter(ontime::ON_TIME_COUNTER_SLOT1),

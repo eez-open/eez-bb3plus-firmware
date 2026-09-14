@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_ETHERNET
-
 #include <stdio.h>
 
 #include <bb3/firmware.h>
@@ -29,7 +27,7 @@
 #include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
 
-#include <bb3/mcu/ethernet.h>
+#include <bb3/platform/ethernet.h>
 
 #define CONF_CHECK_DHCP_LEASE_SEC 60
 
@@ -50,7 +48,7 @@ static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 size_t ethernetClientWrite(const char *data, size_t len) {
     g_messageAvailable = true;
-    return eez::mcu::ethernet::writeScpiBuffer(data, (uint32_t)len);
+    return eez::platform::ethernet::writeScpiBuffer(data, (uint32_t)len);
 }
 
 static OutputBufferWriter g_outputBufferWriter(&g_outputBuffer[0], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite);
@@ -115,7 +113,7 @@ void init() {
         return;
     }
 
-    eez::mcu::ethernet::begin();
+    eez::platform::ethernet::begin();
 
     g_testResult = TEST_CONNECTING;
 }
@@ -132,41 +130,43 @@ bool test() {
     return g_testResult != TEST_FAILED;
 }
 
-void onQueueMessage(uint32_t type, uint32_t param) {
-    if (type == ETHERNET_CONNECTED) {
-        bool isConnected = param ? true : false;
-        if (!isConnected) {
-            g_testResult = TEST_WARNING;
-            event_queue::pushEvent(event_queue::EVENT_WARNING_ETHERNET_NOT_CONNECTED);
-            return;
-        } else {
-            if (g_testResult == TEST_WARNING) {
-                event_queue::pushEvent(event_queue::EVENT_INFO_ETHERNET_CONNECTED);
-            }
-        }
+void onConnected(bool connected) {
+    if (!connected) {
+        g_testResult = TEST_WARNING;
+        event_queue::pushEvent(event_queue::EVENT_WARNING_ETHERNET_NOT_CONNECTED);
+        return;
+    }
 
-        g_testResult = TEST_OK;
+    if (g_testResult == TEST_WARNING) {
+        event_queue::pushEvent(event_queue::EVENT_INFO_ETHERNET_CONNECTED);
+    }
 
-        eez::mcu::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
-        //DebugLog(debug_log::LEVEL_BASIC, "ethernet", "Listening on port %d", (int)persist_conf::devConf.ethernetScpiPort);
-    } else if (type == ETHERNET_CLIENT_CONNECTED) {
-        g_isConnected = true;
-        initScpi();
-    } else if (type == ETHERNET_CLIENT_DISCONNECTED) {
-        g_isConnected = false;
-    } else if (type == ETHERNET_INPUT_AVAILABLE) {
-        char *buffer;
-        uint32_t length;
-        eez::mcu::ethernet::getScpiInputBuffer(&buffer, &length);
-        if (buffer && length) {
-            input(g_scpiContext, (const char *)buffer, length);
-            eez::mcu::ethernet::releaseScpiInputBuffer();
-        }
+    g_testResult = TEST_OK;
+
+    eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+}
+
+void onClientConnected() {
+    g_isConnected = true;
+    initScpi();
+}
+
+void onClientDisconnected() {
+    g_isConnected = false;
+}
+
+void onInputAvailable() {
+    char *buffer;
+    uint32_t length;
+    eez::platform::ethernet::getScpiInputBuffer(&buffer, &length);
+    if (buffer && length) {
+        input(g_scpiContext, (const char *)buffer, length);
+        eez::platform::ethernet::releaseScpiInputBuffer();
     }
 }
 
 uint32_t getIpAddress() {
-    return eez::mcu::ethernet::localIP();
+    return eez::platform::ethernet::localIP();
 }
 
 bool isConnected() {
@@ -182,15 +182,15 @@ void update() {
         g_testResult = g_testResultAtBoot;
 
         if (callBeginServer) {
-            eez::mcu::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+            eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
         }
     } else {
         if (g_isConnected) {
-            eez::mcu::ethernet::disconnectClients();
+            eez::platform::ethernet::disconnectClients();
             g_isConnected = false;
         }
 
-        eez::mcu::ethernet::endServer();
+        eez::platform::ethernet::endServer();
 
         if (g_testResult != TEST_SKIPPED) {
             g_testResultAtBoot = g_testResult;
@@ -201,5 +201,3 @@ void update() {
 
 } // namespace ethernet
 } // namespace eez
-
-#endif

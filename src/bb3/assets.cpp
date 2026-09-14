@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <eez/flow/private.h>
 #include <eez/conf-internal.h>
 
 #include <assert.h>
@@ -61,10 +62,10 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
  #endif
 
 	size_t assetsSize = decompressedDataOffset + decompressedSize;
+	// the second argument of alloc is the id of the allocation in the
+	// allocation dump (eez/core/alloc.h)
 	Assets *assets = (Assets *)alloc(assetsSize, 301);
 	if (!assets) {
-		free(assets);
-
 		if (err) {
 			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
 		}
@@ -166,6 +167,21 @@ void unloadScriptExternalAssets() {
 		eez::gui::g_deviceAppContext.removeExternalPagesFromTheStack();
 
 		eez::gui::g_focusCursor = eez::gui::WidgetCursor();
+
+		// flow::stop deletes the flow states of the assets in the next flow
+		// tick: while one is left, the assets are freed by the next
+		// loadScriptExternalAssets
+		bool isUsed = false;
+		for (auto flowState = flow::g_firstFlowState; flowState; flowState = flowState->nextSibling) {
+			if (flowState->assets == g_scriptExternalAssets) {
+				isUsed = true;
+				break;
+			}
+		}
+		if (!isUsed) {
+			free(g_scriptExternalAssets);
+			g_scriptExternalAssets = nullptr;
+		}
 	}
 }
 

@@ -24,7 +24,6 @@ namespace eez {
 namespace devices {
 
 enum DeviceId {
-    DEVICE_ID_EEPROM,
     DEVICE_ID_SD_CARD,
     DEVICE_ID_ETHERNET,
     DEVICE_ID_FAN,
@@ -44,6 +43,8 @@ enum DeviceId {
     DEVICE_ID_SLOT1,
     DEVICE_ID_SLOT2,
     DEVICE_ID_SLOT3,
+    DEVICE_ID_SLOT4,
+    DEVICE_ID_SLOT5,
 };
 
 extern scpi_choice_def_t g_deviceChoice[];
@@ -58,7 +59,7 @@ struct Device {
 bool getDevice(int deviceIndex, Device &device);
 
 const char *getInstalledString(bool installed);
-const char *getTestResultString(TestResult g_testResult);
+const char *getTestResultString(TestResult testResult);
 
 } // namespace devices
 } // namespace eez

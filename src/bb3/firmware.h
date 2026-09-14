@@ -18,13 +18,13 @@
 
 #pragma once
 
+#include <atomic>
 #include <stdint.h>
 
 #include <bb3/tasks.h>
 
 #include <bb3/conf.h>
 #include <bb3/conf_advanced.h>
-#include <bb3/conf_user.h>
 
 #include <bb3/module/module.h>
 #include <eez/core/util.h>
@@ -32,17 +32,13 @@
 #include <bb3/persist_conf.h>
 #include <bb3/temp_sensor.h>
 #include <bb3/power_channels.h>
-#include <bb3/serial.h>
-
-// the platform part of the boot and of the main loop (cm5/sysmcu.cpp)
-extern "C" void firmware_init(void);
-extern "C" void firmware_tick(void);
+#include <bb3/console.h>
 
 namespace eez {
 
 extern bool g_isBooted;
 extern bool g_bootTestSuccess;
-extern bool g_shutdownInProgress;
+extern std::atomic<bool> g_shutdownInProgress;
     
 void boot();
 bool test();
@@ -59,15 +55,11 @@ extern uint8_t g_numMasterErrors;
 static const size_t MASTER_ERROR_MESSAGE_SIZE = 100;
 extern char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-char *getConfFilePath(const char *file_name);
-
 void generateChannelError(int16_t error, int powerChannelIndex);
 
 void onSdCardFileChangeHook(const char *filePath1, const char *filePath2 = nullptr);
 
-void init();
-
-void onThreadMessage(uint8_t type, uint32_t param);
+void onControlThreadMessage(ControlThreadMessage type, uint32_t param);
 
 void initChannels();
 
@@ -90,26 +82,8 @@ void tick();
 void setQuesBits(int bit_mask, bool on);
 void setOperBits(int bit_mask, bool on);
 
-extern volatile bool g_insideInterruptHandler;
-
 enum RLState { RL_STATE_LOCAL = 0, RL_STATE_REMOTE = 1, RL_STATE_RW_LOCK = 2 };
 
 extern RLState g_rlState;
-
-extern void (*g_diagCallback)();
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-namespace simulator {
-
-void init();
-void tick();
-
-void setTemperature(int sensor, float value);
-float getTemperature(int sensor);
-
-void exit();
-
-} // namespace simulator
-#endif
 
 } // namespace eez

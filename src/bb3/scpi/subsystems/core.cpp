@@ -18,7 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#include <eez/core/eeprom.h>
 #include <bb3/firmware.h>
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>

@@ -32,10 +32,8 @@
 
 #include <bb3/file_type.h>
 
-#define MCU_REVISION_TAG  0xABCD
-
 namespace eez {
-/// Store/restore of persistent configuration data (device configuration, calibration parameters, ...) using external EEPROM.
+/// The device configuration, stored in /config.txt (persist_conf_file.h).
 namespace persist_conf {
 
 enum UserSwitchAction {
@@ -95,6 +93,9 @@ struct DeviceConfiguration {
     // block 4
     uint8_t startOfBlock4; // was serialBaud
     
+    // the static IP, DNS, gateway, subnet mask, MAC and DHCP settings are not
+    // used: the OS configures the network, the SCPI commands that set them
+    // report SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED
     uint32_t ethernetIpAddress;
     uint32_t ethernetDns;
     uint32_t ethernetGateway;
@@ -172,12 +173,17 @@ struct DeviceConfiguration {
 
     // block 11
     uint8_t debugLogLevel; // debug_log::LEVEL_...
+
+    // block 12
+    // total on-time in minutes of ontime::Counter: the BB3+ and the slots 1-5
+    uint32_t totalOnTime[6];
 };
 
 extern const DeviceConfiguration &devConf;
 
 void setPersistConf(const uint8_t *buffer, size_t buffer_size);
-void getPersistConf(uint8_t *buffer, size_t buffer_size);
+// false before init()
+bool getPersistConf(uint8_t *buffer, size_t buffer_size);
 
 void init();
 
@@ -216,7 +222,7 @@ bool getSlotViewHideErrorSlots();
 void setSlotViewHideErrorSlots(bool hideErrorSlots);
 
 bool getSlotViewHideNotificationsBar();
-void setSlotViewHideNotificationsBar(bool hideErrorSlots);
+void setSlotViewHideNotificationsBar(bool hideNotificationsBar);
 
 uint32_t readTotalOnTime(int type);
 bool writeTotalOnTime(int type, uint32_t time);
@@ -241,15 +247,9 @@ void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
 void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep);
 
-bool enableEthernetDhcp(bool enable);
 bool isEthernetDhcpEnabled();
-bool setEthernetMacAddress(uint8_t macAddress[]);
-bool setEthernetIpAddress(uint32_t ipAddress);
-bool setEthernetDns(uint32_t dns);
-bool setEthernetGateway(uint32_t gateway);
 const char *validateEthernetHostName(const char *hostName);
 bool setEthernetHostName(const char *hostName);
-bool setEthernetSubnetMask(uint32_t subnetMask);
 bool setEthernetScpiPort(uint16_t scpiPort);
 
 void enableNtp(bool enable);
@@ -270,7 +270,7 @@ void setFanSettings(uint8_t fanMode, uint8_t fanSpeedPercentage, uint8_t fanSpee
 
 void setTimeZone(int16_t time_zone);
 void setDstRule(uint8_t dstRule);
-void setDateTimeFormat(unsigned dstRule);
+void setDateTimeFormat(unsigned dateTimeFormat);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
 
@@ -304,4 +304,3 @@ void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffset
 } // namespace persist_conf
 } // namespace eez
 
-extern "C" void getMacAddress(uint8_t macAddress[]);

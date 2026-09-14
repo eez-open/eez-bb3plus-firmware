@@ -20,7 +20,6 @@
 #include <eez/flow/private.h>
 
 
-#if OPTION_DISPLAY
 
 #include <assert.h>
 #include <math.h>
@@ -36,7 +35,6 @@
 #include <bb3/memory.h>
 #include <bb3/hmi.h>
 #include <bb3/uart.h>
-#include <bb3/usb.h>
 #include <bb3/function-generator/function_generator.h>
 
 #include <eez/gui/gui.h>
@@ -51,15 +49,11 @@
 #include <bb3/firmware.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/dlog_view.h>
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
-#include <bb3/mcu/battery.h>
-#if OPTION_ETHERNET
+#include <bb3/platform/encoder.h>
+#include <bb3/platform/battery.h>
 #include <bb3/ethernet_scpi.h>
-#include <bb3/mcu/ethernet.h>
+#include <bb3/platform/ethernet.h>
 #include <bb3/mqtt.h>
-#endif
 #include <bb3/event_queue.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/temperature.h>
@@ -80,8 +74,9 @@
 
 
 #include <bb3/sysmcu.h>
+#include <bb3/platform/button.h>
 
-#include <bb3/mcu/touch.h>
+#include <bb3/platform/touch.h>
 #include <string.h>
 #include <bb3/module/dib-bridge-spi.h>
 
@@ -968,7 +963,7 @@ void SLOT_INFO_WITH_FW_VER_value_to_text(const Value &value, char *text, int cou
         auto firmwareMinorVersion = g_slots[slotIndex]->firmwareMinorVersion;
         if (g_slots[slotIndex]->firmwareVersionAcquired && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
             snprintf(text, count, "%s R%dB%d v%d.%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF), firmwareMajorVersion, firmwareMinorVersion);
-        } else if (g_slots[slotIndex]->firmareBasedModule && g_slots[slotIndex]->firmwareVersionAcquired) {
+        } else if (g_slots[slotIndex]->firmwareBasedModule && g_slots[slotIndex]->firmwareVersionAcquired) {
             snprintf(text, count, "%s R%dB%d ---", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         } else {
             snprintf(text, count, "%s R%dB%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
@@ -1013,7 +1008,7 @@ bool compare_MASTER_INFO_value(const Value &a, const Value &b) {
 }
 
 void MASTER_INFO_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "%s R%dB%d", MCU_NAME, 1, 1);
+    snprintf(text, count, "%s R%dB%d", CPU_NAME, 1, 1);
 }
 
 const char *MASTER_INFO_value_type_name(const Value &value) {
@@ -1025,7 +1020,7 @@ bool compare_MASTER_INFO_WITH_FW_VER_value(const Value &a, const Value &b) {
 }
 
 void MASTER_INFO_WITH_FW_VER_value_to_text(const Value &value, char *text, int count) {
-    snprintf(text, count, "%s R%dB%d v%s", MCU_NAME, 1, 1, MCU_FIRMWARE);
+    snprintf(text, count, "%s R%dB%d v%s", CPU_NAME, 1, 1, FIRMWARE_VERSION_STRING);
 }
 
 const char *MASTER_INFO_WITH_FW_VER_value_type_name(const Value &value) {
@@ -1339,14 +1334,14 @@ void data_channel_firmware_version(DataOperationEnum operation, const WidgetCurs
 void data_sys_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value =
-            Value((uint32_t)ontime::g_mcuCounter.getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
+            Value((uint32_t)ontime::g_systemCounter.getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
     }
 }
 
 void data_sys_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value =
-            Value((uint32_t)ontime::g_mcuCounter.getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
+            Value((uint32_t)ontime::g_systemCounter.getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
     }
 }
 
@@ -1418,7 +1413,7 @@ bool getSysInfoHasError() {
         // FAN
         (aux_ps::fan::g_testResult == TEST_FAILED || aux_ps::fan::g_testResult == TEST_WARNING) ||
         // Battery
-        mcu::battery::g_testResult == TEST_FAILED ||
+        platform::battery::g_testResult == TEST_FAILED ||
         // SD card
         !eez::sd_card::isMounted(nullptr, &err);
 }
@@ -1436,19 +1431,17 @@ void data_sys_settings_has_error(DataOperationEnum operation, const WidgetCursor
         value = (getSysInfoHasError()
             // System temp & fan
             || tempSensor.isTripped()
-#if OPTION_ETHERNET
             // Ethernet
             || ethernet::g_testResult == TEST_FAILED
             // Mqtt
             || (persist_conf::devConf.mqttEnabled && mqtt::g_connectionState == mqtt::CONNECTION_STATE_ERROR)
-#endif
         ) ? 1 : 0;
     }
 }
 
 void data_sys_info_firmware_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(MCU_FIRMWARE);
+        value = Value(FIRMWARE_VERSION_STRING);
     }
 }
 
@@ -1466,9 +1459,9 @@ void data_sys_info_cpu(DataOperationEnum operation, const WidgetCursor &widgetCu
 
 void data_sys_info_battery_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        if (mcu::battery::g_testResult == TEST_FAILED) {
+        if (platform::battery::g_testResult == TEST_FAILED) {
             value = 0;
-        } else if (mcu::battery::g_testResult == TEST_OK) {
+        } else if (platform::battery::g_testResult == TEST_OK) {
             value = 1;
         } else {
             value = 2;
@@ -1478,7 +1471,7 @@ void data_sys_info_battery_status(DataOperationEnum operation, const WidgetCurso
 
 void data_battery(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(mcu::battery::g_battery, UNIT_VOLT);
+        value = MakeValue(platform::battery::g_battery, UNIT_VOLT);
     }
 }
 
@@ -1755,20 +1748,17 @@ void data_profile_is_auto_recall_location(DataOperationEnum operation, const Wid
 
 void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(OPTION_ETHERNET);
+        value = true;
     }
 }
 
 void data_ethernet_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isEthernetEnabled();
     }
-#endif
 }
 
 void data_ethernet_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         if (ethernet::g_testResult == TEST_CONNECTING) {
             value = Value(TEST_CONNECTING);
@@ -1778,11 +1768,9 @@ void data_ethernet_status(DataOperationEnum operation, const WidgetCursor &widge
             value = Value(ethernet::g_testResult);
         }
     }
-#endif
 }
 
 void data_ethernet_and_mqtt_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         if (
             ethernet::g_testResult == TEST_CONNECTING ||
@@ -1803,35 +1791,27 @@ void data_ethernet_and_mqtt_status(DataOperationEnum operation, const WidgetCurs
             value = Value(ethernet::g_testResult);
         }
     }
-#endif
 }
 
 void data_mqtt_in_error(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::devConf.mqttEnabled && mqtt::g_connectionState == mqtt::CONNECTION_STATE_ERROR;
     }
-#endif
 }
 
 void data_ethernet_ip_address(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         value = Value(ethernet::getIpAddress(), VALUE_TYPE_IP_ADDRESS);
     }
-#endif
 }
 
 void data_ethernet_host_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
-        value = mcu::ethernet::getHostName();
+        value = platform::ethernet::getHostName();
     }
-#endif
 }
 
 void data_ethernet_scpi_port(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsEthernetPage *page =
             (SysSettingsEthernetPage *)getPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
@@ -1839,26 +1819,21 @@ void data_ethernet_scpi_port(DataOperationEnum operation, const WidgetCursor &wi
             value = Value((uint16_t)page->m_scpiPort, VALUE_TYPE_PORT);
         }
     }
-#endif
 }
 
 void data_ethernet_is_connected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         value = Value(ethernet::isConnected());
     }
-#endif
 }
 
 void data_ethernet_mac(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     static uint8_t g_macAddressData[6];
 
     if (operation == DATA_OPERATION_GET) {
-        mcu::ethernet::getMacAddress(g_macAddressData);
+        platform::ethernet::getMacAddress(g_macAddressData);
         value = MakeMacAddressValue(g_macAddressData);
     }
-#endif
 }
 
 void data_sys_output_protection_coupled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1904,7 +1879,6 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
 }
 
 void data_sys_encoder_confirmation_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ENCODER
     if (operation == DATA_OPERATION_GET) {
         SysSettingsEncoderPage *page =
             (SysSettingsEncoderPage *)getPage(PAGE_ID_SYS_SETTINGS_ENCODER);
@@ -1912,11 +1886,9 @@ void data_sys_encoder_confirmation_mode(DataOperationEnum operation, const Widge
             value = Value((int)page->confirmationMode);
         }
     }
-#endif
 }
 
 void data_sys_encoder_moving_up_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ENCODER
     if (operation == DATA_OPERATION_GET) {
         SysSettingsEncoderPage *page =
             (SysSettingsEncoderPage *)getPage(PAGE_ID_SYS_SETTINGS_ENCODER);
@@ -1924,9 +1896,9 @@ void data_sys_encoder_moving_up_speed(DataOperationEnum operation, const WidgetC
             value = Value((int)page->movingSpeedUp);
         }
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = mcu::encoder::MIN_MOVING_SPEED;
+        value = platform::encoder::MIN_MOVING_SPEED;
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = mcu::encoder::MAX_MOVING_SPEED;
+        value = platform::encoder::MAX_MOVING_SPEED;
     } else if (operation == DATA_OPERATION_SET) {
         SysSettingsEncoderPage *page =
             (SysSettingsEncoderPage *)getPage(PAGE_ID_SYS_SETTINGS_ENCODER);
@@ -1934,11 +1906,9 @@ void data_sys_encoder_moving_up_speed(DataOperationEnum operation, const WidgetC
             page->movingSpeedUp = (uint8_t)value.getInt();
         }
     }
-#endif
 }
 
 void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ENCODER
     if (operation == DATA_OPERATION_GET) {
         SysSettingsEncoderPage *page =
             (SysSettingsEncoderPage *)getPage(PAGE_ID_SYS_SETTINGS_ENCODER);
@@ -1946,9 +1916,9 @@ void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const Widge
             value = Value((int)page->movingSpeedDown);
         }
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = mcu::encoder::MIN_MOVING_SPEED;
+        value = platform::encoder::MIN_MOVING_SPEED;
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = mcu::encoder::MAX_MOVING_SPEED;
+        value = platform::encoder::MAX_MOVING_SPEED;
     } else if (operation == DATA_OPERATION_SET) {
         SysSettingsEncoderPage *page =
             (SysSettingsEncoderPage *)getPage(PAGE_ID_SYS_SETTINGS_ENCODER);
@@ -1956,7 +1926,6 @@ void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const Widge
             page->movingSpeedDown = (uint8_t)value.getInt();
         }
     }
-#endif
 }
 
 void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2673,7 +2642,6 @@ void data_script_info(DataOperationEnum operation, const WidgetCursor &widgetCur
 }
 
 void data_mqtt_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
@@ -2682,19 +2650,15 @@ void data_mqtt_enabled(DataOperationEnum operation, const WidgetCursor &widgetCu
             value = persist_conf::devConf.mqttEnabled ? 1 : 0;
         }
     }
-#endif
 }
 
 void data_mqtt_connection_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         value = mqtt::g_connectionState + 1;
     }
-#endif
 }
 
 void data_mqtt_host(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
@@ -2708,11 +2672,9 @@ void data_mqtt_host(DataOperationEnum operation, const WidgetCursor &widgetCurso
             stringCopy(page->m_host, sizeof(page->m_host), value.getString());
         }
     }
-#endif
 }
 
 void data_mqtt_port(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
@@ -2727,11 +2689,9 @@ void data_mqtt_port(DataOperationEnum operation, const WidgetCursor &widgetCurso
         }
     }
 
-#endif
 }
 
 void data_mqtt_username(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
@@ -2745,11 +2705,9 @@ void data_mqtt_username(DataOperationEnum operation, const WidgetCursor &widgetC
             stringCopy(page->m_username, sizeof(page->m_username), value.getString());
         }
     }
-#endif
 }
 
 void data_mqtt_password(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         value = page->m_password;
@@ -2757,11 +2715,9 @@ void data_mqtt_password(DataOperationEnum operation, const WidgetCursor &widgetC
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         stringCopy(page->m_password, sizeof(page->m_password), value.getString());
     }
-#endif
 }
 
 void data_mqtt_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_ETHERNET
     if (operation == DATA_OPERATION_GET) {
         SysSettingsMqttPage *page = (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
         if (page) {
@@ -2775,7 +2731,6 @@ void data_mqtt_period(DataOperationEnum operation, const WidgetCursor &widgetCur
             page->m_period = value.getFloat();
         }
     }
-#endif
 }
 
 void data_progress(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -3476,10 +3431,10 @@ static const DynamicArrayValue g_touchDebugInfo = {
 
 static Value getUserSwDebugInfoElement(uint32_t field) {
     switch (field) {
-    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW1: return Value(g_user_sw1, VALUE_TYPE_BOOLEAN);
-    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW2: return Value(g_user_sw2, VALUE_TYPE_BOOLEAN);
-    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW3: return Value(g_user_sw3, VALUE_TYPE_BOOLEAN);
-    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW4: return Value(g_user_sw4, VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW1: return Value(platform::g_userSwitchPressed[0], VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW2: return Value(platform::g_userSwitchPressed[1], VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW3: return Value(platform::g_userSwitchPressed[2], VALUE_TYPE_BOOLEAN);
+    case FLOW_STRUCTURE_USER_SW_DEBUG_INFO_FIELD_SW4: return Value(platform::g_userSwitchPressed[3], VALUE_TYPE_BOOLEAN);
     }
     return Value();
 }
@@ -3734,5 +3689,3 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
 
 } // namespace gui
 } // namespace eez
-
-#endif

@@ -20,6 +20,8 @@
 
 #include <stdio.h>
 
+#include <chrono>
+
 #include <eez/core/os.h>
 
 #include <bb3/system.h>
@@ -28,24 +30,36 @@
 
 namespace eez {
 
-void delay(uint32_t millis) {
-
-	osDelay(millis);
+uint64_t monotonicMilliseconds() {
+    using namespace std::chrono;
+    return (uint64_t)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
+// CM5: the serial number of the Raspberry Pi (device tree), the simulator:
+// a fixed number.
 const char *getSerialNumber() {
-	static char g_serialNumber[24 + 1] = { 0 };
+	static char g_serialNumber[32 + 1] = { 0 };
 	if (!g_serialNumber[0]) {
-
-		uint32_t idw0 = 0x00000000;
-		uint32_t idw1 = 0x00000000;
-		uint32_t idw2 = 0x00000001;
-
-		snprintf(g_serialNumber, 9, "%08X", (unsigned int)idw0);
-		snprintf(g_serialNumber + 8, 9, "%08X", (unsigned int)idw1);
-		snprintf(g_serialNumber + 16, 9, "%08X", (unsigned int)idw2);
-
-		g_serialNumber[24] = 0;
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+		FILE *file = fopen("/proc/device-tree/serial-number", "r");
+		if (file) {
+			size_t n = fread(g_serialNumber, 1, sizeof(g_serialNumber) - 1, file);
+			fclose(file);
+			g_serialNumber[n] = 0;
+			// it ends with a NUL (device tree string), maybe a newline
+			for (size_t i = 0; i < n; i++) {
+				if (g_serialNumber[i] < '0' || g_serialNumber[i] > 'z') {
+					g_serialNumber[i] = 0;
+					break;
+				}
+			}
+		}
+		if (!g_serialNumber[0]) {
+			stringCopy(g_serialNumber, sizeof(g_serialNumber), "unknown");
+		}
+#else
+		stringCopy(g_serialNumber, sizeof(g_serialNumber), "000000000000000000000001");
+#endif
 	}
 
 	return g_serialNumber;

@@ -14,7 +14,7 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/")
 
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
     set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wunused-const-variable -Wno-nested-anon-types -Wno-dollar-in-identifier-extension -O2 -sUSE_SDL=2")
-    set(CMAKE_EXE_LINKER_FLAGS  "${CMAKE_CXX_FLAGS} -s DEMANGLE_SUPPORT=1 -s FORCE_FILESYSTEM=1 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=83886080 -s LLD_REPORT_UNDEFINED -sUSE_SDL=2 --bind -lidbfs.js --pre-js ${PROJECT_SOURCE_DIR}/src/platform/simulator/emscripten/pre.js")
+    set(CMAKE_EXE_LINKER_FLAGS  "${CMAKE_CXX_FLAGS} -s DEMANGLE_SUPPORT=1 -s FORCE_FILESYSTEM=1 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=83886080 -s LLD_REPORT_UNDEFINED -sUSE_SDL=2 --bind -lidbfs.js --pre-js ${PROJECT_SOURCE_DIR}/../bb3/platform/simulator/emscripten/pre.js")
     #set(CMAKE_EXE_LINKER_FLAGS  "${CMAKE_EXE_LINKER_FLAGS} --preload-file ../../images/eez.png")
     add_definitions(-DEMCC_DEBUG)
 endif()
@@ -59,7 +59,6 @@ include_directories(
     ../eez-framework/src
     ../eez-framework/src/eez/libs/agg
     ../eez-framework/src/eez/libs/libscpi/inc
-    ../eez-framework/src/eez/platform/simulator
     ../bb3/libs/mqtt
     ../../eez-bb3plus-module-interface
 )
@@ -72,7 +71,7 @@ set(src_files)
 set(header_files)
 
 ################################################################################
-# EEZ Framework files
+# Sources: BB3+ (src/bb3) and the EEZ Framework
 file(GLOB_RECURSE src_eez
     ../bb3/*.cpp
     ../bb3/*.c
@@ -96,16 +95,17 @@ if(WIN32)
     ) 
     list (APPEND src_files ${src_win32_specific})
     source_group("win32" FILES ${src_win32_specific})
-
-    set(SOURCES ./icon.rc ${src_files})
 endif()
 
 add_executable(${PROJECT_NAME} ${src_files} ${header_files})
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     TVG_STATIC
-    NOMINMAX
 )
+
+if(WIN32)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
+endif()
 
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE "/MP")
@@ -178,6 +178,6 @@ endif()
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${PROJECT_SOURCE_DIR}/src/platform/simulator/emscripten"
+        "${PROJECT_SOURCE_DIR}/../bb3/platform/simulator/emscripten"
         $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endif()

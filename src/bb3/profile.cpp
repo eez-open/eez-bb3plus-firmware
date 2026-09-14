@@ -43,7 +43,6 @@
 
 #include <eez/fs/fs.h>
 
-#define CONF_AUTO_SAVE_TIMEOUT_MS 60 * 1000
 #define CONF_AUTO_NAME_PREFIX "Saved at "
 
 #define CONF_PROFILE_SAVE_TIMEOUT_MS 2000
@@ -68,7 +67,9 @@ struct List {
 static bool g_freeze;
 static Parameters g_profilesCache[NUM_PROFILE_LOCATIONS];
 static List g_listsProfile0[CH_MAX];
-static List g_listsProfile10[CH_MAX];
+// the lists of MEMORY_LOCATION, also the lists buffer when a profile file is
+// saved with a new name
+static List g_memoryLocationLists[CH_MAX];
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -102,17 +103,6 @@ void init() {
 	onAfterSdCardMounted();
 }
 
-void tick() {
-    static uint32_t g_lastAutoSaveTime;
-    static uint32_t g_timeOfLastHmiActivity;
-    auto tick = millis();
-    auto timeOfLastHmiActivity = hmi::getTimeOfLastActivity();
-    if (tick - g_lastAutoSaveTime > CONF_AUTO_SAVE_TIMEOUT_MS || timeOfLastHmiActivity != g_timeOfLastHmiActivity) {
-        g_lastAutoSaveTime = tick;
-        g_timeOfLastHmiActivity = timeOfLastHmiActivity;
-    }
-}
-
 void onAfterSdCardMounted() {
     for (int profileIndex = 1; profileIndex < NUM_PROFILE_LOCATIONS; profileIndex++) {
 		loadProfileName(profileIndex);
@@ -132,7 +122,7 @@ Parameters *getProfileParameters(int location) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool recallFromLocation(int location) {
-    if (location == NUM_PROFILE_LOCATIONS - 1) {
+    if (location == MEMORY_LOCATION) {
         int err;
         if (!doRecallFromLastLocation(&err)) {
             scpi::generateError(err);
@@ -145,7 +135,7 @@ bool recallFromLocation(int location) {
 }
 
 bool recallFromLocation(int location, int recallOptions, bool showProgress, int *err) {
-    if (location == NUM_PROFILE_LOCATIONS - 1) {
+    if (location == MEMORY_LOCATION) {
         return doRecallFromLastLocation(err);
     }
 
@@ -237,7 +227,7 @@ bool recallFromFile(const char *filePath, int recallOptions, bool showProgress, 
 ////////////////////////////////////////////////////////////////////////////////
 
 bool saveToLocation(int location) {
-    if (location == NUM_PROFILE_LOCATIONS - 1) {
+    if (location == MEMORY_LOCATION) {
         int err;
         if (!doSaveToLastLocation(&err)) {
             scpi::generateError(err);
@@ -250,7 +240,7 @@ bool saveToLocation(int location) {
 }
 
 bool saveToLocation(int location, const char *name, bool showProgress, int *err) {
-    if (location == NUM_PROFILE_LOCATIONS - 1) {
+    if (location == MEMORY_LOCATION) {
         return doSaveToLastLocation(err);
     }
 
@@ -365,7 +355,7 @@ void getSaveName(int location, char *name, size_t nameLength) {
 
     if (!profile || !profile->flags.isValid || strncmp(profile->name, CONF_AUTO_NAME_PREFIX, strlen(CONF_AUTO_NAME_PREFIX)) == 0) {
         stringCopy(name, nameLength, CONF_AUTO_NAME_PREFIX);
-        datetime::getDateTimeAsString(name + strlen(CONF_AUTO_NAME_PREFIX));
+        datetime::getDateTimeAsString(name + strlen(CONF_AUTO_NAME_PREFIX), nameLength - strlen(CONF_AUTO_NAME_PREFIX));
     } else {
         stringCopy(name, nameLength, profile->name);
     }
@@ -384,7 +374,7 @@ bool setName(int location, const char *name, bool showProgress, int *err) {
 
             Parameters profile;
             resetProfileToDefaults(profile);
-            if (!loadProfileFromFile(filePath, profile, g_listsProfile10, 0, false, err)) {
+            if (!loadProfileFromFile(filePath, profile, g_memoryLocationLists, 0, false, err)) {
                 return false;
             }
 
@@ -393,7 +383,7 @@ bool setName(int location, const char *name, bool showProgress, int *err) {
                 stringCopy(profile.name, sizeof(profile.name), name);
             }
 
-            if (!saveProfileToFile(filePath, profile, g_listsProfile10, showProgress, err)) {
+            if (!saveProfileToFile(filePath, profile, g_memoryLocationLists, showProgress, err)) {
                 return false;
             }
 
@@ -436,14 +426,14 @@ void setFreezeState(bool value) {
 void loadProfileParametersToCache(int location) {
     using namespace eez::scpi;
 
-    if (g_isBooted && !isLowPriorityThread()) {
+    if (g_isBooted && !isBackgroundThread()) {
         if (g_profilesCache[location].loadStatus == LOAD_STATUS_LOADING) {
             return;
         }
 
         g_profilesCache[location].loadStatus = LOAD_STATUS_LOADING;
 
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_LOAD_PROFILE, location);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_LOAD_PROFILE, location);
     } else {
         char filePath[MAX_PATH_LENGTH];
         getProfileFilePath(location, filePath, sizeof(filePath));
@@ -473,7 +463,7 @@ static void loadProfileName(int location) {
 }
 
 static Parameters *getProfileParametersFromCache(int location) {
-    if (location >= 0 && location < NUM_PROFILE_LOCATIONS - 1) {
+    if (location >= 0 && location < MEMORY_LOCATION) {
         if (g_profilesCache[location].loadStatus == LOAD_STATUS_LOADED) {
             Parameters *profile = &g_profilesCache[location];
             if (profile->flags.isValid) {
@@ -673,23 +663,23 @@ static struct {
     bool isDone;
 } g_recallStateParams;
 
-void recallStateFromHighPriorityThread() {
+void recallStateFromControlThread() {
     g_recallStateParams.result = recallState(*g_recallStateParams.profile, g_recallStateParams.lists, g_recallStateParams.recallOptions, g_recallStateParams.err);
     g_recallStateParams.isDone = true;
 }
 
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err) {
-    if (g_isBooted && !isHighPriorityThread()) {
+    if (g_isBooted && !isControlThread()) {
         g_recallStateParams.profile = &profile;
         g_recallStateParams.lists = lists;
         g_recallStateParams.recallOptions = recallOptions;
         g_recallStateParams.err= err;
         g_recallStateParams.isDone = false;
-        sendMessageToHighPriorityThread(HIGH_PRIORITY_MESSAGE_RECALL_STATE);
+        sendMessageToControlThread(CONTROL_MESSAGE_RECALL_STATE);
         while (!g_recallStateParams.isDone) {
-            osDelay(1);
+            sleepMs(1);
         }
-        // the module commands the high priority thread posted (e.g. the outputs off)
+        // the module commands the control thread posted (e.g. the outputs off)
         if (!(recallOptions & RECALL_OPTION_NO_WAIT_FOR_MODULES)) {
             modules::waitForModuleJobs();
         }
@@ -697,15 +687,12 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
     }
 
     if (!(recallOptions & RECALL_OPTION_IGNORE_POWER)) {
-        if (true || profile.flags.powerIsUp) {
-            if (!powerUp()) {
-                if (err) {
-                    *err = SCPI_ERROR_EXECUTION_ERROR;
-                }
-                return false;
+        // the power is always turned on (profile.flags.powerIsUp is not used)
+        if (!powerUp()) {
+            if (err) {
+                *err = SCPI_ERROR_EXECUTION_ERROR;
             }
-        } else {
-            powerDown();
+            return false;
         }
     }
 
@@ -883,7 +870,6 @@ bool WriteContext::flush() {
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *lists, bool showProgress) {
-#if OPTION_DISPLAY
     size_t processedSoFar = 0;
     static const int CH_PROGRESS_WEIGHT = 20;
     static const int TEMP_SENSOR_PROGRESS_WEIGHT = 5;
@@ -891,18 +877,15 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     if (showProgress) {
         gui::updateProgressPage(processedSoFar, totalSize);
     }
-#endif
 
     ctx.group("system");
     WRITE_PROPERTY("powerIsUp", parameters.flags.powerIsUp);
     WRITE_PROPERTY("profileName", parameters.name);
 
-#if OPTION_DISPLAY
     if (showProgress) {
         processedSoFar++;
         gui::updateProgressPage(1, totalSize);
     }
-#endif
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         auto &slot = parameters.slots[slotIndex];
@@ -922,12 +905,10 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
         }
     }
 
-#if OPTION_DISPLAY
     if (showProgress) {
         processedSoFar++;
         gui::updateProgressPage(2, totalSize);
     }
-#endif
 
     // the power channels: the label, the color and the lists
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
@@ -970,12 +951,10 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("listCount", list::getListCount(powerChannelIndex));
         }
 
-#if OPTION_DISPLAY
         if (showProgress) {
             processedSoFar += CH_PROGRESS_WEIGHT;
             gui::updateProgressPage(processedSoFar, totalSize);
         }
-#endif
     }
 
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
@@ -991,12 +970,10 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
             WRITE_PROPERTY("state", tempSensorProt.state);
         }
 
-#if OPTION_DISPLAY
         if (showProgress) {
             processedSoFar += TEMP_SENSOR_PROGRESS_WEIGHT;
             gui::updateProgressPage(processedSoFar, totalSize);
         }
-#endif
     }
 
     ctx.group("trigger");
@@ -1103,16 +1080,12 @@ ReadContext::ReadContext(File &file_)
 }
 
 bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &parameters, List *lists), Parameters &parameters, List *lists, int options, bool showProgress) {
-#if OPTION_DISPLAY
     size_t totalSize = file.size();
-#endif
 
     while (true) {
-#if OPTION_DISPLAY
         if (showProgress) {
             gui::updateProgressPage(file.tell(), totalSize);
         }
-#endif
 
         sd_card::matchZeroOrMoreSpaces(file);
         if (!file.available()) {
@@ -1502,13 +1475,13 @@ static bool loadProfileFromFile(const char *filePath, Parameters &profile, List 
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool doSaveToLastLocation(int *err) {
-    memset(&g_profilesCache[NUM_PROFILE_LOCATIONS - 1], 0, sizeof(Parameters));
-    saveState(g_profilesCache[NUM_PROFILE_LOCATIONS - 1], g_listsProfile10);
+    memset(&g_profilesCache[MEMORY_LOCATION], 0, sizeof(Parameters));
+    saveState(g_profilesCache[MEMORY_LOCATION], g_memoryLocationLists);
     return true;
 }
 
 static bool doRecallFromLastLocation(int *err) {
-    return recallState(g_profilesCache[NUM_PROFILE_LOCATIONS - 1], g_listsProfile10, 0, err);
+    return recallState(g_profilesCache[MEMORY_LOCATION], g_memoryLocationLists, 0, err);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

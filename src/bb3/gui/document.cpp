@@ -24,8 +24,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <bb3/gui/document.h>
 
 #include <bb3/system.h>
@@ -40004,5 +40002,3 @@ const uint8_t assets[325691] = {
 
 } // namespace gui
 } // namespace eez
-
-#endif

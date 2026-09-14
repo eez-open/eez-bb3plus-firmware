@@ -32,27 +32,26 @@
 #include <time.h>
 #include <unistd.h>
 
-#include <bb3/mcu/encoder.h>
+#include <bb3/platform/encoder.h>
 #include <bb3/firmware.h>
-#include <bb3/persist_conf_file.h>
 #include <bb3/sysmcu.h>
+#include <bb3/system.h>
 
-#include "ioexp.h"
-#include "touch.h"
 #include "sysmcu_protocol.h"
+#include "sysmcu_spi.h"
 
-#define DEFAULT_SPI_DEVICE "/dev/spidev3.0"
-#define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
-#define DEFAULT_IRQ_OFFSET 24U
+#define SPI_DEVICE "/dev/spidev3.0"
+#define GPIO_CHIP "/dev/gpiochip0"
+#define IRQ_OFFSET 24U
 #define SPI_SPEED_HZ 4687500U
 #define RETRY_INTERVAL_MS 1000U
 // ceil(1000 / 60): limits SPI transfers to at most 60 per second
 #define MIN_TRANSFER_INTERVAL_MS 17U
 #define FIRST_FRAME_TIMEOUT_MS 1000U
 
+// the frame and its CRC8, SYSMCU_Data is at the start of the frame
 enum {
-	SYSMCU_DATA_SIZE = sizeof(SYSMCU_Data),
-	SPI_TRANSFER_SIZE = sizeof(SYSMCU_Data) + 1
+	SPI_TRANSFER_SIZE = SYSMCU_FRAME_SIZE + 1
 };
 
 static int g_spiFd = -1;
@@ -66,12 +65,6 @@ static unsigned g_consecutiveErrors;
 //
 // SPI comm
 //
-
-uint64_t monotonicMilliseconds() {
-	struct timespec now;
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
-}
 
 static uint8_t crc8(const uint8_t *data, size_t size) {
 	uint8_t crc = 0;
@@ -149,25 +142,21 @@ static void closeDevices() {
 }
 
 static bool openDevices() {
-	const char *spiDevice = DEFAULT_SPI_DEVICE;
-	const char *gpioChip = DEFAULT_GPIO_CHIP;
-	unsigned irqOffset = DEFAULT_IRQ_OFFSET;
-
-	g_spiFd = openSpi(spiDevice);
+	g_spiFd = openSpi(SPI_DEVICE);
 	if (g_spiFd < 0) {
-		fprintf(stderr, "SYSMCU: cannot open %s: %s\n", spiDevice, strerror(errno));
+		fprintf(stderr, "SYSMCU: cannot open %s: %s\n", SPI_DEVICE, strerror(errno));
 		return false;
 	}
 
-	g_irqFd = openIrq(gpioChip, irqOffset);
+	g_irqFd = openIrq(GPIO_CHIP, IRQ_OFFSET);
 	if (g_irqFd < 0) {
-		fprintf(stderr, "SYSMCU: cannot request %s GPIO %u: %s\n", gpioChip, irqOffset, strerror(errno));
+		fprintf(stderr, "SYSMCU: cannot request %s GPIO %u: %s\n", GPIO_CHIP, IRQ_OFFSET, strerror(errno));
 		closeDevices();
 		return false;
 	}
 
 	fprintf(stderr, "SYSMCU: using %s at %.4f MHz, IRQ %s:%u\n",
-			spiDevice, SPI_SPEED_HZ / 1000000.0, gpioChip, irqOffset);
+			SPI_DEVICE, SPI_SPEED_HZ / 1000000.0, GPIO_CHIP, IRQ_OFFSET);
 	g_consecutiveErrors = 0;
 	return true;
 }
@@ -185,7 +174,7 @@ static bool transferPacket() {
 	uint8_t txBuffer[SPI_TRANSFER_SIZE] = {};
 	uint8_t rxBuffer[SPI_TRANSFER_SIZE] = {};
 	memcpy(txBuffer, &g_txData, sizeof(g_txData));
-	txBuffer[SYSMCU_DATA_SIZE] = crc8(txBuffer, SYSMCU_DATA_SIZE);
+	txBuffer[SYSMCU_FRAME_SIZE] = crc8(txBuffer, SYSMCU_FRAME_SIZE);
 
 	struct spi_ioc_transfer transfer = {};
 	transfer.tx_buf = reinterpret_cast<uintptr_t>(txBuffer);
@@ -201,7 +190,7 @@ static bool transferPacket() {
 		}
 		return false;
 	}
-	if (crc8(rxBuffer, SYSMCU_DATA_SIZE) != rxBuffer[SYSMCU_DATA_SIZE]) {
+	if (crc8(rxBuffer, SYSMCU_FRAME_SIZE) != rxBuffer[SYSMCU_FRAME_SIZE]) {
 		errno = EBADMSG;
 		return false;
 	}
@@ -219,19 +208,8 @@ static void reportError(const char *operation) {
 	}
 }
 
-void cm5_sysmcu_init() {
-	memset(&g_txData, 0, sizeof(g_txData));
-	memset(&g_rxData, 0, sizeof(g_rxData));
-	loadPersistConfFile();
-
-	if (!openDevices()) {
-		g_nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
-	}
-}
-
-void cm5_sysmcu_tick() {
-	uint64_t now = monotonicMilliseconds();
-	tickPersistConfFile(now);
+void sysmcu_tick() {
+	uint64_t now = eez::monotonicMilliseconds();
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
 		if (now < g_nextOpenAttemptMs) {
@@ -251,7 +229,7 @@ void cm5_sysmcu_tick() {
 	if (irq < 0) {
 		reportError("IRQ read");
 		closeDevices();
-		g_nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
+		g_nextOpenAttemptMs = eez::monotonicMilliseconds() + RETRY_INTERVAL_MS;
 		return;
 	}
 	if (irq != 0) {
@@ -276,36 +254,36 @@ void cm5_sysmcu_tick() {
 
 	g_encoder_value += g_rxData.encoder_value_delta;
 	g_encoder_sw = g_rxData.encoder_sw != 0;
-	eez::mcu::encoder::write(g_rxData.encoder_value_delta);
-	eez::mcu::encoder::setButtonState(g_encoder_sw);
+	eez::platform::encoder::write(g_rxData.encoder_value_delta);
+	eez::platform::encoder::setButtonState(g_encoder_sw);
 
+	// the reply echoes the frame
 	g_txData = g_rxData;
 }
 
 // Modules are booted after this: the first frame says which slots are empty.
 // Without it all slots are taken as occupied.
 static void waitForFirstFrame() {
-	uint64_t endMs = monotonicMilliseconds() + FIRST_FRAME_TIMEOUT_MS;
+	uint64_t endMs = eez::monotonicMilliseconds() + FIRST_FRAME_TIMEOUT_MS;
 	while (g_rxData.tag != SYSMCU_TAG) {
-		if (monotonicMilliseconds() >= endMs) {
+		if (eez::monotonicMilliseconds() >= endMs) {
 			fprintf(stderr, "SYSMCU: no frame received, empty slots are not known\n");
 			return;
 		}
-		cm5_sysmcu_tick();
+		sysmcu_tick();
 		usleep(1000);
 	}
 }
 
-extern "C" void firmware_init(void) {
-    cm5_sysmcu_init();
-    waitForFirstFrame();
-	ioexp_init();
-    touch_init();
-}
+void sysmcu_init() {
+	memset(&g_txData, 0, sizeof(g_txData));
+	memset(&g_rxData, 0, sizeof(g_rxData));
 
-extern "C" void firmware_tick(void) {
-    cm5_sysmcu_tick();
-    g_persistConfReady = true;
+	if (!openDevices()) {
+		g_nextOpenAttemptMs = eez::monotonicMilliseconds() + RETRY_INTERVAL_MS;
+	}
+
+	waitForFirstFrame();
 }
 
 #endif

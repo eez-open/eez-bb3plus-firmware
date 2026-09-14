@@ -26,8 +26,6 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
 #include <bb3/scripting/internal.h>
-#include <bb3/scripting/scpi_context.h>
-#include <bb3/scripting/thread.h>
 
 #include <bb3/gui/keypad.h>
 
@@ -91,7 +89,7 @@ void flowTick() {
 void stopFlowScript() {
 	if (!isGuiThread()) {
 		sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_FLOW_STOP);
-		osDelay(0);
+		sleepMs(0);
 		return;
 	}
 
@@ -124,36 +122,4 @@ void dataOperation(int16_t dataId, DataOperationEnum operation, const gui::Widge
 
 } // scripting
 
-namespace flow {
-
-bool isFlowRunning() {
-	return scripting::isFlowRunning();
-}
-
-void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay) {
-	eez::gui::replacePage(pageId);
-}
-
-void showKeyboard(Value label, Value initialText, Value minChars, Value maxChars, bool isPassword, void(*onOk)(char *), void(*onCancel)()) {
-	eez::gui::startTextKeypad(label.getString(), initialText.getString(), minChars.toInt32(), maxChars.toInt32(), isPassword, onOk, onCancel);
-}
-
-void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit, float precision, void(*onOk)(float), void(*onCancel)()) {
-	NumericKeypadOptions options;
-	options.pageId = PAGE_ID_NUMERIC_KEYPAD;
-	options.min = min.toFloat();
-	options.max = max.toFloat();
-	options.editValueUnit = unit;
-	options.encoderPrecision = precision;
-	options.flags.signButtonEnabled = options.min < 0;
-	options.flags.dotButtonEnabled = true;
-
-	eez::gui::startNumericKeypad(&eez::gui::g_deviceAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);
-}
-
-void stopScript() {
-	scripting::stopScript();
-}
-
-} // flow
 } // eez

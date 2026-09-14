@@ -58,40 +58,11 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_ERROR(FILE_UPLOAD_FAILED, 30, "File upload failed")                                      \
     EVENT_ERROR(FILE_DOWNLOAD_FAILED, 31, "File download failed")                                  \
     EVENT_ERROR(AUX_OTP_TRIPPED, 60, "AUX OTP tripped")                                            \
-	EVENT_ERROR(EEPROM_MCU_READ_ERROR, 86, "EEPROM read error on MCU")                             \
-	EVENT_ERROR(EEPROM_SLOT1_READ_ERROR, 87, "EEPROM read error on module 1")                      \
-	EVENT_ERROR(EEPROM_SLOT2_READ_ERROR, 88, "EEPROM read error on module 2")                      \
-	EVENT_ERROR(EEPROM_SLOT3_READ_ERROR, 89, "EEPROM read error on module 3")                      \
-	EVENT_ERROR(EEPROM_MCU_CRC_CHECK_ERROR, 90, "EEPROM CRC check error on MCU")                   \
-	EVENT_ERROR(EEPROM_SLOT1_CRC_CHECK_ERROR, 91, "EEPROM CRC check error on module 1")            \
-	EVENT_ERROR(EEPROM_SLOT2_CRC_CHECK_ERROR, 92, "EEPROM CRC check error on module 2")            \
-	EVENT_ERROR(EEPROM_SLOT3_CRC_CHECK_ERROR, 93, "EEPROM CRC check error on module 3")            \
-	EVENT_ERROR(EEPROM_MCU_WRITE_ERROR, 94, "EEPROM write error on MCU")                           \
-	EVENT_ERROR(EEPROM_SLOT1_WRITE_ERROR, 95, "EEPROM write error on module 1")                    \
-	EVENT_ERROR(EEPROM_SLOT2_WRITE_ERROR, 96, "EEPROM write error on module 2")                    \
-	EVENT_ERROR(EEPROM_SLOT3_WRITE_ERROR, 97, "EEPROM write error on module 3")                    \
-	EVENT_ERROR(EEPROM_MCU_WRITE_VERIFY_ERROR, 98, "EEPROM write verify error on MCU")             \
-	EVENT_ERROR(EEPROM_SLOT1_WRITE_VERIFY_ERROR, 99, "EEPROM write verify error on module 1")      \
-	EVENT_ERROR(EEPROM_SLOT2_WRITE_VERIFY_ERROR, 100, "EEPROM write verify error on module 2")     \
-	EVENT_ERROR(EEPROM_SLOT3_WRITE_VERIFY_ERROR, 101, "EEPROM write verify error on module 3")     \
-	EVENT_ERROR(SLOT1_CRC_CHECK_ERROR, 102, "CRC error on module 1")                               \
-	EVENT_ERROR(SLOT2_CRC_CHECK_ERROR, 103, "CRC error on module 2")                               \
-	EVENT_ERROR(SLOT3_CRC_CHECK_ERROR, 104, "CRC error on module 3")                               \
 	EVENT_ERROR(DLOG_FILE_OPEN_ERROR, 110, "DLOG file open error")                                 \
 	EVENT_ERROR(DLOG_TRUNCATE_ERROR, 111, "DLOG truncate error")                                   \
 	EVENT_ERROR(DLOG_FILE_REOPEN_ERROR, 112, "DLOG file reopen error")                             \
 	EVENT_ERROR(DLOG_WRITE_ERROR, 113, "DLOG write error")                                         \
     EVENT_ERROR(DLOG_SEEK_ERROR, 114, "DLOG seek error")                                           \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_0, 120, "Failed to save configuration block 0")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_1, 121, "Failed to save configuration block 1")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_2, 122, "Failed to save configuration block 2")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_3, 123, "Failed to save configuration block 3")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_4, 124, "Failed to save configuration block 4")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_5, 125, "Failed to save configuration block 5")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_6, 126, "Failed to save configuration block 6")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_7, 127, "Failed to save configuration block 7")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_8, 128, "Failed to save configuration block 8")                \
-    EVENT_ERROR(SAVE_DEV_CONF_BLOCK_9, 129, "Failed to save configuration block 9")                \
     EVENT_ERROR(SAVE_PROFILE_0, 130, "Failed to save profile 0")                                   \
     EVENT_ERROR(SAVE_PROFILE_1, 131, "Failed to save profile 1")                                   \
     EVENT_ERROR(SAVE_PROFILE_2, 132, "Failed to save profile 2")                                   \
@@ -119,7 +90,6 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_ERROR(MODULE, 170, "%s")                                                                 \
     EVENT_WARNING(ETHERNET_NOT_CONNECTED, 20, "Ethernet not connected")                            \
     EVENT_WARNING(AUTO_RECALL_VALUES_MISMATCH, 21, "Auto-recall values mismatch")                  \
-    EVENT_WARNING(NTP_REFRESH_FAILED, 22, "NTP refresh failed")                                    \
     EVENT_WARNING(FILE_UPLOAD_ABORTED, 23, "File upload aborted")                                  \
     EVENT_WARNING(FILE_DOWNLOAD_ABORTED, 24, "File download aborted")                              \
     EVENT_WARNING(AUTO_RECALL_MODULE_MISMATCH, 25, "Auto-recall module mismatch")                  \
@@ -146,16 +116,16 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(RECALL_FROM_PROFILE_7, 87, "Recall from profile 7")                                 \
     EVENT_INFO(RECALL_FROM_PROFILE_8, 88, "Recall from profile 8")                                 \
     EVENT_INFO(RECALL_FROM_PROFILE_9, 89, "Recall from profile 9")                                 \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_0, 90, "Default profile changed to 0")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_1, 91, "Default profile changed to 1")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_2, 92, "Default profile changed to 2")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_3, 93, "Default profile changed to 3")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_4, 94, "Default profile changed to 4")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_5, 95, "Default profile changed to 5")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_6, 96, "Default profile changed to 6")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_7, 97, "Default profile changed to 7")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_8, 98, "Default profile changed to 8")                   \
-    EVENT_INFO(DEFAULE_PROFILE_CHANGED_TO_9, 99, "Default profile changed to 9")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_0, 90, "Default profile changed to 0")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_1, 91, "Default profile changed to 1")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_2, 92, "Default profile changed to 2")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_3, 93, "Default profile changed to 3")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_4, 94, "Default profile changed to 4")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_5, 95, "Default profile changed to 5")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_6, 96, "Default profile changed to 6")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_7, 97, "Default profile changed to 7")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_8, 98, "Default profile changed to 8")                   \
+    EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_9, 99, "Default profile changed to 9")                   \
     EVENT_INFO(OUTPUT_PROTECTION_COUPLED, 114, "Output protection coupled")                        \
     EVENT_INFO(OUTPUT_PROTECTION_DECOUPLED, 115, "Output protection decoupled")                    \
     EVENT_INFO(SHUTDOWN_WHEN_PROTECTION_TRIPPED_ENABLED, 116, "Shutdown when tripped enabled")     \
@@ -173,7 +143,6 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(DLOG_START, 130, "DLOG recording started")                                          \
     EVENT_INFO(DLOG_FINISH, 131, "DLOG recording finished")                                        \
     EVENT_INFO(ETHERNET_CONNECTED, 132, "Ethernet connected")                                      \
-    EVENT_INFO(NTP_REFRESH_SUCCEEDED, 133, "NTP refresh succeeded")                                \
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_ON, 134, "Output protection measure ON")                  \
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_OFF, 135, "Output protection measure OFF")                \
     EVENT_INFO(MODULE, 136, "%s")                                                                  \

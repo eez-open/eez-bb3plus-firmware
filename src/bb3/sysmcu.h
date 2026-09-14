@@ -18,22 +18,16 @@
 
 #pragma once
 
-extern bool g_persistConfReady;
+#include <stdint.h>
+
+// The state received from SYSMCU (cm5/sysmcu.cpp).
 
 // bit per slot (bit 0 is DIB1), set if SYSMCU found no module in the slot
 extern uint32_t g_emptyDibSlots;
 
-// user sw
-extern bool g_user_sw1;
-extern bool g_user_sw2;
-extern bool g_user_sw3;
-extern bool g_user_sw4;
-
-// encoder
+// encoder, for the debug page (platform::encoder counts the detents)
 extern int32_t g_encoder_value;
 extern bool g_encoder_sw;
-
-extern bool g_touch_irq;
 
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;

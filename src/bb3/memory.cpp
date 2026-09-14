@@ -19,20 +19,15 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/memory.h>
-#include <bb3/uart.h>
-#include <bb3/firmware.h>
-#include <bb3/dlog/dlog_view.h>
-#include <bb3/dlog/dlog_record.h>
 
 namespace eez {
 
 uint8_t *DLOG_RECORD_BUFFER;
 uint8_t *DLOG_RECORD_SAVE_BUFFER;
 uint8_t *FILE_VIEW_BUFFER;
-uint8_t *SOUND_TUNES_MEMORY;
 uint8_t *FILE_MANAGER_MEMORY;
 uint8_t *UART_BUFFER_MEMORY;
-uint8_t *VRAM_SCREENSHOOT_JPEG_OUT_BUFFER;
+uint8_t *SCREENSHOT_JPEG_BUFFER;
     
 namespace bb3 {
 
@@ -42,14 +37,9 @@ void initMemory() {
     DLOG_RECORD_BUFFER = allocBuffer(DLOG_RECORD_BUFFER_SIZE);
     DLOG_RECORD_SAVE_BUFFER = allocBuffer(DLOG_RECORD_SAVE_BUFFER_SIZE);
     FILE_VIEW_BUFFER = allocBuffer(FILE_VIEW_BUFFER_SIZE);
-    SOUND_TUNES_MEMORY = allocBuffer(SOUND_TUNES_MEMORY_SIZE);
     FILE_MANAGER_MEMORY = allocBuffer(FILE_MANAGER_MEMORY_SIZE);
     UART_BUFFER_MEMORY = allocBuffer(UART_BUFFER_MEMORY_SIZE);
-    VRAM_SCREENSHOOT_JPEG_OUT_BUFFER = allocBuffer(VRAM_SCREENSHOOT_JPEG_OUT_BUFFER_SIZE);
-
-    eez::uart::init();
-    eez::dlog_view::init();
-    eez::dlog_record::init();
+    SCREENSHOT_JPEG_BUFFER = allocBuffer(SCREENSHOT_JPEG_BUFFER_SIZE);
 }
 
 } // bb3

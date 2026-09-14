@@ -22,20 +22,17 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <eez/core/os.h>
+#include <atomic>
 
-#include <bb3/mcu/touch.h>
+#include <eez/core/os.h>
+#include <eez/gui/gui.h>
+#include <eez/gui/scrolling.h>
+
+#include <bb3/platform/touch.h>
 
 #include "touch-gslX680_311_5_F.h"
 
 #include "i2c.h"
-#include "ioexp.h"
-
-namespace eez {
-namespace gui {
-bool isTouchScrollDragging();
-}
-}
 
 #define GSL1680_ADDRESS 0x40
 
@@ -55,8 +52,9 @@ struct touch_point {
     unsigned int y;
 };
 
-bool g_touch_initialized = false;
-static bool g_touch_init_done = false;
+// set by the "touch" thread
+static std::atomic<bool> g_touch_initialized;
+static std::atomic<bool> g_touch_init_done;
 
 static int gsl_write(uint8_t reg, const uint8_t *data, size_t length) {
     return i2c_write_register(GSL1680_ADDRESS, reg, data, length) ? 0 : -1;
@@ -71,16 +69,16 @@ static int gsl_clear_registers() {
 
     value = 0x88;
     if (gsl_write(GSL_RESET_REG, &value, 1) < 0) return -1;
-    osDelay(2);
+    eez::sleepMs(2);
     value = 0x01;
     if (gsl_write(GSL_CLEAR_REG, &value, 1) < 0) return -1;
-    osDelay(1);
+    eez::sleepMs(1);
     value = 0x04;
     if (gsl_write(GSL_CLEAR_REG_2, &value, 1) < 0) return -1;
-    osDelay(1);
+    eez::sleepMs(1);
     value = 0x00;
     if (gsl_write(GSL_RESET_REG, &value, 1) < 0) return -1;
-    osDelay(2);
+    eez::sleepMs(2);
     return 0;
 }
 
@@ -90,11 +88,11 @@ static int gsl_reset() {
 
     one = 0x88;
     if (gsl_write(GSL_RESET_REG, &one, 1) < 0) return -1;
-    osDelay(1);
+    eez::sleepMs(1);
     one = 0x04;
     if (gsl_write(GSL_CLEAR_REG_2, &one, 1) < 0) return -1;
     if (gsl_write(GSL_STATUS_REG, value, sizeof(value)) < 0) return -1;
-    osDelay(2);
+    eez::sleepMs(2);
     return 0;
 }
 
@@ -137,7 +135,7 @@ static int gsl_start() {
     const uint8_t value[4] = {0, 0, 0, 1};
 
     if (gsl_write(GSL_RESET_REG, value, sizeof(value)) < 0) return -1;
-    osDelay(3);
+    eez::sleepMs(3);
     return 0;
 }
 
@@ -163,12 +161,12 @@ static int gsl_read_touch_data(struct touch_point *points, unsigned int *count) 
     return 0;
 }
 
-uint8_t gsl1680_touch_init(void) {
+static uint8_t gsl1680_touch_init(void) {
     if (!i2c_open()) {
         return 1;
     }
 
-    osDelay(20);
+    eez::sleepMs(20);
 
     fprintf(stderr, "initializing GSL1680 at 0x%02x\n", GSL1680_ADDRESS);
     uint32_t start = eez::millis();
@@ -196,7 +194,7 @@ uint8_t gsl1680_touch_init(void) {
 // is lifted and then suddenly continue. Splitting the touch is harmless here:
 // touch down catches the list which is still moving.
 
-void gsl1680_touch_tick() {
+static void gsl1680_touch_tick() {
     if (!g_touch_initialized) {
         return;
     }
@@ -212,7 +210,7 @@ void gsl1680_touch_tick() {
 
     uint32_t tick = eez::millis();
 
-    if (/* irq_active && */ gsl_read_touch_data(points, &count) != 0) {
+    if (gsl_read_touch_data(points, &count) != 0) {
         // read error, keep the last state unless errors persist
         if (!g_last_touch_pressed || tick - lastReadOkMs < TOUCH_RELEASE_DEBOUNCE_MS) {
             return;
@@ -264,20 +262,17 @@ extern "C" void eez_custom_touch_measure_callback(int *x, int *y, int *pressed) 
     *x = g_last_touch_x;
     *y = g_last_touch_y;
     *pressed = g_last_touch_pressed;
-
-    ioexp_tick();
-}
-
-static void StartAuxTask(void *) {
-    gsl1680_touch_init();
-    g_touch_init_done = true;
 }
 
 bool touch_is_init_done() {
     return g_touch_init_done;
 }
 
+// the controller initialization takes a while, the boot doesn't wait for it
 void touch_init() {
-    static const osThreadAttr_t attributes = { "touch" };
-    osThreadNew(StartAuxTask, NULL, &attributes);
+    static eez::Thread g_initThread;
+    g_initThread.start("touch", [] {
+        gsl1680_touch_init();
+        g_touch_init_done = true;
+    });
 }

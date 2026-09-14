@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <stdio.h>
 #include <ctype.h> // tolower
 
@@ -29,7 +27,6 @@
 #include <eez/core/sound.h>
 #include <bb3/mqtt.h>
 #include <bb3/hmi.h>
-#include <bb3/usb.h>
 
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
@@ -39,6 +36,7 @@
 #include <bb3/ntp.h>
 
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/screenshot.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
@@ -52,9 +50,7 @@
 
 #include <bb3/sd_card.h>
 
-#if OPTION_ENCODER
-#include <bb3/mcu/encoder.h>
-#endif
+#include <bb3/platform/encoder.h>
 
 #include <bb3/slot_types.h>
 
@@ -272,9 +268,7 @@ void action_select_slot_view_display_mode() {
 }
 
 void action_ethernet_edit_scpi_port() {
-    #if OPTION_ETHERNET
     ((SysSettingsEthernetPage *)getActivePage())->editScpiPort();
-    #endif
 }
 
 void action_sys_settings_protections_toggle_output_protection_couple() {
@@ -342,9 +336,7 @@ void action_sys_settings_sound_toggle_click() {
 }
 
 void action_sys_settings_encoder_toggle_confirmation_mode() {
-#if OPTION_ENCODER
     ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
-#endif
 }
 
 void action_trigger_select_source() {
@@ -488,49 +480,47 @@ void action_edit_animations_duration() {
     startNumericKeypad(0, Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
 }
 
-void action_user_switch1_clicked() {
-    if (getActivePageId() != PAGE_ID_MAIN_MENU) {
-        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION && getActivePageId() != PAGE_ID_DEBUG_INFO) {
-            goBack();
-        } else {
-            if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION || getActivePageId() == PAGE_ID_DEBUG_INFO) {
-                popPage();
-            }
-            pushPage(PAGE_ID_MAIN_MENU);
+// The user switches 1-3 toggle the main menu, the slot view configuration and
+// the debug info page: the page is closed if it is shown, otherwise it replaces
+// one of the other two pages or is opened from the main page. From any other
+// page the switch goes back.
+static void toggleUserSwitchPage(int pageId) {
+    static const int USER_SWITCH_PAGES[] = { PAGE_ID_MAIN_MENU, PAGE_ID_SLOT_VIEW_CONFIGURATION, PAGE_ID_DEBUG_INFO };
+
+    int activePageId = getActivePageId();
+    if (activePageId == pageId) {
+        popPage();
+        return;
+    }
+
+    bool isOtherUserSwitchPage = false;
+    for (int otherPageId : USER_SWITCH_PAGES) {
+        if (activePageId == otherPageId) {
+            isOtherUserSwitchPage = true;
         }
-    } else {
+    }
+
+    if (activePageId != PAGE_ID_MAIN && !isOtherUserSwitchPage) {
+        goBack();
+        return;
+    }
+
+    if (isOtherUserSwitchPage) {
         popPage();
     }
+    pushPage(pageId);
+}
+
+void action_user_switch1_clicked() {
+    toggleUserSwitchPage(PAGE_ID_MAIN_MENU);
 }
 
 void action_user_switch2_clicked() {
-    if (getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_MAIN_MENU && getActivePageId() != PAGE_ID_DEBUG_INFO) {
-            goBack();
-        } else {
-            if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_DEBUG_INFO) {
-                popPage();
-            }
-            pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
-        }
-    } else {
-        popPage();
-    }
+    toggleUserSwitchPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
 }
 
 void action_user_switch3_clicked() {
-    if (getActivePageId() != PAGE_ID_DEBUG_INFO) {
-        if (getActivePageId() != PAGE_ID_MAIN && getActivePageId() != PAGE_ID_MAIN_MENU && getActivePageId() != PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-            goBack();
-        } else {
-            if (getActivePageId() == PAGE_ID_MAIN_MENU || getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
-                popPage();
-            }
-            pushPage(PAGE_ID_DEBUG_INFO);
-        }
-    } else {
-        popPage();
-    }
+    toggleUserSwitchPage(PAGE_ID_DEBUG_INFO);
 }
 
 void action_user_switch4_clicked() {
@@ -559,13 +549,11 @@ void action_user_switch4_clicked() {
     	break;
 
     case persist_conf::USER_SWITCH_ACTION_ENCODER_STEP:
-#if OPTION_ENCODER
         if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE && !((ToastMessagePage *)getActivePage())->hasAction()) {
             popPage();
         }
         gui::edit_mode_step::switchToNextEncoderMode();
 		refreshScreen();
-#endif
         break;
 
     case persist_conf::USER_SWITCH_ACTION_SCREENSHOT:
@@ -690,34 +678,13 @@ void action_show_sys_settings_mqtt() {
 }
 
 void action_mqtt_toggle() {
-#if OPTION_ETHERNET
     ((SysSettingsMqttPage *)getActivePage())->toggle();
-#endif
 }
 
-void onFirmwareSelected(const char *filePath) {
-    // the firmware update of a module is not implemented yet
-}
-
-bool firmareFileNameFilter(const char *fileName) {
-	char tmp[64];
-	stringCopy(tmp, sizeof(tmp), g_slots[hmi::g_selectedSlotIndex]->moduleName);
-	auto len = strlen(tmp);
-	for (unsigned i = 0; i < len; i++) {
-		tmp[i] = tolower(tmp[i]);
-	}
-	return strstr(fileName, tmp);
-}
-
-void onSelectFirmware() {
-    file_manager::browseForFile("Select firmware file", "/Updates", FILE_TYPE_HEX, file_manager::DIALOG_TYPE_OPEN, onFirmwareSelected, firmareFileNameFilter);
-}
-
+// The firmware update of a module from the GUI is not implemented yet (the
+// action stays: the page has the button).
 void action_channel_update_firmware() {
-    if (getActivePageId() == PAGE_ID_MAIN) {
-        hmi::selectSlot(getFoundWidgetAtDown().cursor);
-    }
-	g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_FLASH_SLAVE, nullptr, onSelectFirmware, nullptr, nullptr);
+    g_deviceAppContext.infoMessage("Module firmware update is not supported yet.");
 }
 
 void action_show_sys_settings_ramp_and_delay() {
@@ -809,5 +776,3 @@ void action_show_overlay() {
 
 } // namespace gui
 } // namespace eez
-
-#endif

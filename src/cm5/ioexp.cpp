@@ -27,7 +27,8 @@
 
 #include <atomic>
 
-#include <bb3/sysmcu.h>
+#include <bb3/platform/button.h>
+#include <bb3/system.h>
 
 #include "i2c.h"
 #include "ioexp.h"
@@ -39,8 +40,6 @@
 #define TCA9554A_INPUT_REG 0x00
 #define TCA9554A_OUTPUT_REG 0x01
 #define TCA9554A_CONFIG_REG 0x03
-
-extern uint64_t monotonicMilliseconds();
 
 static std::atomic<bool> g_initialized;
 static uint64_t g_nextInitAttemptMs;
@@ -71,7 +70,7 @@ void ioexp_init() {
 }
 
 void ioexp_tick() {
-	uint64_t now = monotonicMilliseconds();
+	uint64_t now = eez::monotonicMilliseconds();
 
 	if (!g_initialized) {
 		if (now < g_nextInitAttemptMs) {
@@ -96,11 +95,9 @@ void ioexp_tick() {
 		return;
 	}
 
-	g_user_sw1 = (inputs & (1U << 0)) == 0;
-	g_user_sw2 = (inputs & (1U << 1)) == 0;
-	g_user_sw3 = (inputs & (1U << 2)) == 0;
-	g_user_sw4 = (inputs & (1U << 3)) == 0;
-	g_touch_irq = (inputs & (1U << 5)) != 0;
+	for (int i = 0; i < 4; i++) {
+		eez::platform::g_userSwitchPressed[i] = (inputs & (1U << i)) == 0;
+	}
 }
 
 #endif

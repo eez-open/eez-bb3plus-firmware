@@ -16,9 +16,32 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/** @file conf_user.h
-@brief Configuration overrided by the user.
-Use this header file to override anything from conf.h or conf_advanced.h.
-*/
+#include <eez/conf-internal.h>
 
-#pragma once
+#include <bb3/platform/battery.h>
+
+#include <bb3/firmware.h>
+
+#include <scpi/scpi.h>
+
+namespace eez {
+namespace platform {
+namespace battery {
+
+TestResult g_testResult;
+float g_battery;
+
+void init() {
+}
+
+bool test() {
+	g_testResult = TEST_SKIPPED;
+	return true;
+}
+
+void tick() {
+}
+
+} // namespace battery
+} // namespace platform
+} // namespace eez

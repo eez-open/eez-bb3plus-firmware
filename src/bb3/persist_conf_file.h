@@ -18,8 +18,18 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
-// Load/save persist conf using local file system
+// The persistent configuration (persist_conf::DeviceConfiguration) is stored
+// in /config.txt: a header line and PERSIST_CONF_SIZE bytes in hex (4 bytes
+// magic, the structure, zeros). The size is the size of the file format, the
+// fields appended to the structure read 0 from an older file.
+static const size_t PERSIST_CONF_SIZE = 512 - 16;
+
+// at boot
 bool loadPersistConfFile();
-void tickPersistConfFile(uint64_t now);
+// in the control thread tick: saves the configuration when it changes
+void tickPersistConfFile(uint64_t nowMs);
+// at shutdown
+void savePersistConfFileNow();

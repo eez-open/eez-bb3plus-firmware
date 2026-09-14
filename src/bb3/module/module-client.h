@@ -39,7 +39,7 @@ struct ModuleChannel;
 /// background. A thread per module:
 ///
 /// - polls the module status every 100 ms (*STB?, the details only when it
-///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the high priority thread
+///   changed: STATus:INSTrument:ISUMmary? and SYSTem:EVENt?), the control thread
 ///   applies it (tick: the channel status, the BB3+ status registers, the
 ///   protection trips, the event log), at once when requested (syncStatus),
 /// - runs the periodic jobs of the other parts of BB3+ (addPeriodicJob), e.g.
@@ -49,14 +49,14 @@ struct ModuleChannel;
 ///   module and every 2 seconds,
 /// - sends the date and time after connect and every minute,
 /// - polls the trigger state (every 10 ms) while the trigger runs,
-/// - runs the jobs other threads give it (post), e.g. the high priority thread, which
+/// - runs the jobs other threads give it (post), e.g. the control thread, which
 ///   can't wait for the module.
 struct ModuleClient {
     void start(Module *module);
 
     // The job runs in the module thread, it is dropped if there is no thread.
     void post(std::function<void()> job);
-    // In the module thread if called from the high priority thread, otherwise now.
+    // In the module thread if called from the control thread, otherwise now.
     void run(std::function<void()> job);
     // Waits until the jobs posted so far are done, false on timeout.
     bool waitJobs(uint32_t timeoutMs);
@@ -80,11 +80,11 @@ struct ModuleClient {
     void refreshFuncgen();
 
     // The status is polled at once (the module thread), the request is done
-    // when the high priority thread applied it: waitStatus(requestStatus()).
+    // when the control thread applied it: waitStatus(requestStatus()).
     uint32_t requestStatus();
     bool waitStatus(uint32_t requestSeq, uint32_t timeoutMs);
 
-    // High priority thread: applies the status received from the module and pushes
+    // Control thread: applies the status received from the module and pushes
     // the events.
     void tick();
 
@@ -119,10 +119,9 @@ private:
 
     uint32_t statusPollTime = 0;
     uint32_t funcgenPollTime = 0;
-    uint32_t datetimeSentTime = 0;
     uint32_t triggerPollTime = 0;
 
-    // received status, until the high priority thread applies it (tick)
+    // received status, until the control thread applies it (tick)
     struct ChannelStatus {
         uint16_t quesCondition;
         uint16_t quesEvent;
@@ -140,7 +139,7 @@ private:
     std::vector<Event> receivedEvents;
 
     // status requests (requestStatus): the last one polled (statusMutex) and
-    // the last one applied by the high priority thread
+    // the last one applied by the control thread
     std::atomic<uint32_t> statusRequestSeq{0};
     std::atomic<uint32_t> statusPolledSeq{0};
     std::atomic<uint32_t> statusAppliedSeq{0};
@@ -154,7 +153,6 @@ private:
     // the state of the function generator resources, see
     // function_generator::readState
     void readFuncgen(bool withLimits);
-    void sendDateTime();
     void pollTriggerState();
 
     void applyStatus(ModuleChannel *channel, const ChannelStatus &status);
@@ -164,17 +162,17 @@ private:
 /// Runs the job in the thread for the jobs of all the modules (e.g. the
 /// trigger, which starts the modules together).
 void postJob(std::function<void()> job);
-/// In that thread if called from the high priority thread, otherwise now.
+/// In that thread if called from the control thread, otherwise now.
 void runJob(std::function<void()> job);
 
 /// Waits until the jobs posted to the module clients so far are done, e.g. the
-/// *RST of the modules the high priority thread posted at the reset of BB3+. Not from the
-/// high priority thread, nothing is done there.
+/// *RST of the modules the control thread posted at the reset of BB3+. Not from the
+/// control thread, nothing is done there.
 void waitForModuleJobs();
 
 /// The status of the modules in the BB3+ status registers is the status they
 /// have now, e.g. after a command forwarded to the module (the status queries
-/// of BB3+ call it). Not from the high priority thread, nothing is done there.
+/// of BB3+ call it). Not from the control thread, nothing is done there.
 void syncStatus();
 
 } // namespace modules

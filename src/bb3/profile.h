@@ -29,8 +29,12 @@ namespace eez {
 /// Configuration profiles (save, recall, ...).
 namespace profile {
 
-// module settings saved in the profile, e.g. the persistent module fields and
-// the channel labels of a module (Module)
+// the location saved and recalled in memory, not in a file (e.g. the state
+// before the self-test, *SAV/*RCL 10)
+static const int MEMORY_LOCATION = NUM_PROFILE_LOCATIONS - 1;
+
+// the module settings saved in the profile (the persistent module fields), the
+// labels are in SlotParameters::labelsAndColors
 #define MAX_SLOT_PARAMETERS_SIZE 1024
 
 /// Slot (module) parameters stored in profile: the slot label and color and
@@ -50,7 +54,7 @@ struct ProfileFlags {
     unsigned powerIsUp: 1;
     unsigned triggerContinuousInitializationEnabled: 1;
     unsigned triggerInitiateAll: 1;
-    unsigned reserverd : 12;
+    unsigned reserved : 12;
 };
 
 enum LoadStatus {
@@ -71,14 +75,6 @@ struct EncoderModes {
     unsigned listVoltage: 3;
     unsigned listCurrent: 3;
     unsigned listDwell: 3;
-
-    unsigned dcpVoltage: 3;
-    unsigned dcpCurrent: 3;
-    unsigned dcpPower: 3;
-
-    unsigned dcmVoltage: 3;
-    unsigned dcmCurrent: 3;
-    unsigned dcmPower: 3;
 
     unsigned recording: 3;
     unsigned visibleValueDiv: 3;
@@ -142,7 +138,6 @@ struct Parameters {
 };
 
 void init();
-void tick();
 
 void onAfterSdCardMounted();
 
@@ -162,7 +157,7 @@ bool recallFromLocation(int location);
 bool recallFromLocation(int location, int recallOptions, bool showProgress, int *err);
 bool recallFromFile(const char *filePath, int recallOptions, bool showProgress, int *err);
 
-void recallStateFromHighPriorityThread();
+void recallStateFromControlThread();
 
 bool saveToLocation(int location);
 bool saveToLocation(int location, const char *name, bool showProgress, int *err);
@@ -214,7 +209,6 @@ private:
     sd_card::BufferedFileWrite file;
 };
 
-#define WRITE_GROUP(p) if (!ctx.group(name)) return false
 #define WRITE_PROPERTY(p1, p2) if (!ctx.property(p1, p2)) return false
 #define WRITE_LIST_PROPERTY(p1, p2, p3, p4, p5, p6, p7) if (!ctx.property(p1, p2, p3, p4, p5, p6, p7)) return false
 

@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_DISPLAY
-
 #include <eez/core/sound.h>
 
 #include <eez/gui/keypad.h>
@@ -91,8 +89,6 @@ void DeviceNumericKeypad::showGreaterThanMaxErrorMessage() {
 	showErrorMessage(0, MakeGreaterThenMaxMessageValue(m_options.max, m_startValue));
 }
 
-#if OPTION_ENCODER
-
 void DeviceNumericKeypad::onEncoderClicked() {
 	ok();
 }
@@ -132,8 +128,6 @@ void DeviceNumericKeypad::onEncoder(int counter) {
 
 	sound::playBeep();
 }
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -213,5 +207,3 @@ NumericKeypad *getActiveNumericKeypad() {
 
 } // gui
 } // eez
-
-#endif

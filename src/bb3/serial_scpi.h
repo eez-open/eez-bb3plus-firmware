@@ -29,7 +29,9 @@ extern scpi_t g_scpiContext;
 void init();
 void initScpi();
 
-void onQueueMessage(uint32_t type, uint32_t param);
+// SCPI thread messages
+void onLineStateChanged(bool connected);
+void onInput(char ch);
 
 bool isConnected();
 

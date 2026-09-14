@@ -63,7 +63,6 @@ class SysSettingsDateTimePage : public SetPage {
     static void onDstRuleSet(uint16_t value);
     static void onDateTimeFormatSet(uint16_t value);
 
-#if OPTION_ETHERNET
     enum {
         TEST_NTP_SERVER_OPERATION_STATE_INIT = -1,
         TEST_NTP_SERVER_OPERATION_STATE_STARTED = -2
@@ -73,12 +72,9 @@ class SysSettingsDateTimePage : public SetPage {
 
     static void checkTestNtpServerStatus();
     void testNtpServer();
-#endif
 
     void doSet();
 };
-
-#if OPTION_ETHERNET
 
 class SysSettingsEthernetPage : public SetPage {
   public:
@@ -123,8 +119,6 @@ private:
     char m_passwordOrig[32 + 1];
     float m_periodOrig;
 };
-
-#endif
 
 class SysSettingsProtectionsPage : public Page {
   public:
@@ -189,8 +183,6 @@ class SysSettingsSoundPage : public Page {
     static void toggleClickSound();
 };
 
-#if OPTION_ENCODER
-
 class SysSettingsEncoderPage : public SetPage {
   public:
     void pageAlloc();
@@ -209,8 +201,6 @@ class SysSettingsEncoderPage : public SetPage {
     uint8_t origMovingSpeedDown;
     uint8_t origMovingSpeedUp;
 };
-
-#endif
 
 class SysSettingsTriggerPage : public SetPage {
   public:

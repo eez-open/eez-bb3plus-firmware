@@ -97,6 +97,7 @@ static uint8_t crc8(const uint8_t *data, size_t size) {
 #include <thread>
 
 #include <bb3/tasks.h>
+#include <bb3/system.h>
 
 // Each slot has its own worker thread which does the blocking part of the
 // exchange (waiting for the module IRQ and SPI transfer), so slots are not
@@ -162,12 +163,6 @@ struct DibBridgeSpiContext {
     uint8_t txBuffer[TRANSFER_SIZE];
     uint8_t rxBuffer[TRANSFER_SIZE];
 };
-
-static uint64_t monotonicMilliseconds() {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
-}
 
 static int openSpi(const char *device) {
     int fd = open(device, O_RDWR | O_CLOEXEC);
@@ -303,7 +298,7 @@ static int consumeIrqEdges(DibBridgeSpiContext *context) {
 // after previous transfer, it was raised in the meantime. Returns false on
 // error or timeout (errno is ETIMEDOUT).
 static bool waitForModuleReady(DibBridgeSpiContext *context) {
-    uint64_t deadline = monotonicMilliseconds() + IRQ_TIMEOUT_MS;
+    uint64_t deadline = eez::monotonicMilliseconds() + IRQ_TIMEOUT_MS;
 
     for (;;) {
         int edge = consumeIrqEdges(context);
@@ -334,7 +329,7 @@ static bool waitForModuleReady(DibBridgeSpiContext *context) {
 
         ++g_debugDIBWaitForIrq[context->slotIndex];
 
-        uint64_t now = monotonicMilliseconds();
+        uint64_t now = eez::monotonicMilliseconds();
         if (now >= deadline) {
             // The rising edge could have been missed (module IRQ is low and it
             // waits for the next transfer), don't wait for it again, otherwise
@@ -365,7 +360,7 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
     }
     if (closeTransport) {
         closeDevices(context);
-        context->nextOpenAttemptMs = monotonicMilliseconds() + RETRY_INTERVAL_MS;
+        context->nextOpenAttemptMs = eez::monotonicMilliseconds() + RETRY_INTERVAL_MS;
     }
 }
 
@@ -376,7 +371,7 @@ static int transferFrame(DibBridgeSpiContext *context) {
     ++g_debugDIBTick[context->slotIndex];
 
     if (context->crcErrorDelayUntilMs) {
-        uint64_t now = monotonicMilliseconds();
+        uint64_t now = eez::monotonicMilliseconds();
         if (now < context->crcErrorDelayUntilMs) {
             usleep((useconds_t)(context->crcErrorDelayUntilMs - now) * 1000U);
         }
@@ -384,7 +379,7 @@ static int transferFrame(DibBridgeSpiContext *context) {
     }
 
     if (context->spiFd < 0 || context->irqFd < 0) {
-        uint64_t now = monotonicMilliseconds();
+        uint64_t now = eez::monotonicMilliseconds();
         if (now < context->nextOpenAttemptMs) {
             return -1;
         }
@@ -434,7 +429,7 @@ static int transferFrame(DibBridgeSpiContext *context) {
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
         errno = EBADMSG;
         reportError(context, "SPI transfer", false);
-        context->crcErrorDelayUntilMs = monotonicMilliseconds() + CRC_ERROR_DELAY_MS;
+        context->crcErrorDelayUntilMs = eez::monotonicMilliseconds() + CRC_ERROR_DELAY_MS;
         return -1;
     }
 
@@ -462,8 +457,8 @@ static void workerThread(DibBridgeSpiContext *context) {
         // release: rxBuffer is written before the caller sees the done state
         context->transmitState.store(result == 0 ? TRANSMIT_DONE_OK : TRANSMIT_DONE_ERROR, std::memory_order_release);
 
-        // High priority thread handles the received frame and starts the next exchange
-        eez::wakeUpHighPriorityThread();
+        // Control thread handles the received frame and starts the next exchange
+        eez::wakeUpControlThread();
     }
 }
 

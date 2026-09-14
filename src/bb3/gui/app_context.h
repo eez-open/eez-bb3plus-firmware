@@ -71,7 +71,6 @@ void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*n
 
 void showMainPage();
 void goBack();
-void takeScreenshot();
 
 extern Image g_customLogo;
 void loadCustomLogo();
@@ -158,8 +157,6 @@ public:
     const char *getTextMessage();
     uint8_t getTextMessageVersion();
 
-    void showUncaughtScriptExceptionMessage();
-
     const char *textInput(const char *label, size_t minChars, size_t maxChars, const char *value);
     float numberInput(const char *label, Unit unit, float min, float max, float value);
     bool integerInput(const char *label, int32_t min, int32_t max, int32_t &value);
@@ -193,8 +190,6 @@ protected:
     uint8_t m_textMessageVersion;
     bool m_showTextMessage;
     bool m_clearTextMessage;
-
-    bool m_showUncaughtScriptExceptionMessage;
 
     const char *m_inputLabel;
 
@@ -373,15 +368,11 @@ extern const uint16_t g_ytGraphStyles[];
 extern const uint8_t g_ytGraphStylesSize;
 
 enum {
-    GUI_QUEUE_MESSAGE_MOUSE_DISCONNECTED = 100,    
-
-    GUI_QUEUE_MESSAGE_FLOW_START,
+    GUI_QUEUE_MESSAGE_FLOW_START = 100,
     GUI_QUEUE_MESSAGE_FLOW_STOP,
 
     GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS,
 
-    GUI_QUEUE_MESSAGE_TYPE_LISTS_PAGE_IMPORT_LIST_FINISHED,
-    GUI_QUEUE_MESSAGE_TYPE_LISTS_PAGE_EXPORT_LIST_FINISHED,
     GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED,
     GUI_QUEUE_MESSAGE_TYPE_SHOW_TEXT_INPUT,
     GUI_QUEUE_MESSAGE_TYPE_SHOW_NUMBER_INPUT,

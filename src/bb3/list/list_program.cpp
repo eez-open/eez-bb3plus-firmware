@@ -28,6 +28,7 @@
 
 #include <bb3/list/list_program.h>
 #include <bb3/sd_card.h>
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/app_context.h>
 
@@ -38,10 +39,10 @@
 #define CONF_SAVE_LIST_TIMEOUT_MS 2000
 
 namespace eez {
-
-extern char g_listFilePath[CH_MAX][MAX_PATH_LENGTH];
-
 namespace list {
+
+// the file of the list saved in the background thread
+static char g_saveListFilePath[CH_MAX][MAX_PATH_LENGTH];
 
 static struct {
     float dwellList[MAX_LIST_LENGTH];
@@ -192,9 +193,7 @@ bool loadList(
 
     bool success = true;
 
-#if OPTION_DISPLAY
     size_t totalSize = file.size();
-#endif
 
     for (int i = 0; i < MAX_LIST_LENGTH; ++i) {
         sd_card::matchZeroOrMoreSpaces(file);
@@ -262,11 +261,9 @@ bool loadList(
             break;
         }
 
-#if OPTION_DISPLAY
         if (showProgress) {
             gui::updateProgressPage(file.tell(), totalSize);
         }
-#endif
     }
 
     return success;
@@ -346,9 +343,7 @@ bool saveList(
     bool showProgress,
     int *err
 ) {
-#if OPTION_DISPLAY
     uint16_t maxListLength = MAX(MAX(dwellListLength, voltageListLength), currentListLength);
-#endif
 
     for (int i = 0; i < dwellListLength || i < voltageListLength || i < currentListLength; i++) {
         if (i < dwellListLength) {
@@ -393,11 +388,9 @@ bool saveList(
             return false;
         }
 
-#if OPTION_DISPLAY
         if (showProgress) {
             gui::updateProgressPage(i, maxListLength);
         }
-#endif
     }
 
     return true;
@@ -446,9 +439,9 @@ bool saveList(
 }
 
 bool saveList(int iChannel, const char *filePath, int *err) {
-    if (!g_shutdownInProgress && !isLowPriorityThread()) {
-        stringCopy(&g_listFilePath[iChannel][0], sizeof(g_listFilePath[iChannel]), filePath);
-        sendMessageToLowPriorityThread(THREAD_MESSAGE_SAVE_LIST, iChannel);
+    if (!g_shutdownInProgress && !isBackgroundThread()) {
+        stringCopy(g_saveListFilePath[iChannel], sizeof(g_saveListFilePath[iChannel]), filePath);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SAVE_LIST, iChannel);
         return true;
     }
 
@@ -461,6 +454,13 @@ bool saveList(int iChannel, const char *filePath, int *err) {
         false,
         err
     );
+}
+
+void onSaveListMessage(int iChannel) {
+    int err;
+    if (!saveList(iChannel, g_saveListFilePath[iChannel], &err)) {
+        scpi::generateError(err);
+    }
 }
 
 } // namespace list

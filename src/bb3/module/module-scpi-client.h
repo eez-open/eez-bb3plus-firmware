@@ -44,7 +44,7 @@
 //
 // The channel is always the one given to the client (never the selected
 // channel), the errors are returned (they don't go to any SCPI error queue).
-// The calls wait for the module response, so they can't be made from the high priority
+// The calls wait for the module response, so they can't be made from the control
 // thread (it exchanges the frames with the modules).
 
 namespace eez {
@@ -155,7 +155,7 @@ private:
     int execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const;
 };
 
-/// A module query at boot (Module::start), before the high priority
+/// A module query at boot (Module::start), before the control
 /// thread runs (later it exchanges the frames with the modules): the request
 /// goes with a blocking exchange (ModuleComm::transactScpiBlocking). The module
 /// metadata is given, the module assets are not set yet. A module command

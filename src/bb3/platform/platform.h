@@ -18,22 +18,26 @@
 
 #pragma once
 
-#include <stdint.h>
-
-#include <eez/core/os.h>
+// The platform layer: the CM5 hardware (src/cm5/platform.cpp) or the simulator
+// (src/bb3/platform/simulator/platform.cpp). Each platform also implements
+// getConfFilePath (eez/fs/fs.h), the location of the BB3+ files.
 
 namespace eez {
-namespace mcu {
-namespace battery {
+namespace platform {
 
-extern TestResult g_testResult;
-
+// At the start of the boot, before the configuration is loaded. CM5: SYSMCU
+// (the first frame says which slots are empty), IO expander and touch.
+// Simulator: the module libraries.
 void init();
-bool test();
+
+// In tick() of the control thread. CM5: SYSMCU frames and the user switches.
 void tick();
 
-extern float g_battery;
+// The IO pins (io_pins.h: DIN1, DIN2, DOUT1, DOUT2), 1 is high. CM5: not
+// connected yet (inputs read 0). Simulator: the inputs are set with
+// SIMulator:PIN1/PIN2, the outputs are kept for the queries.
+int readPin(int pin);
+void writePin(int pin, int state);
 
-} // namespace battery
-} // namespace mcu
+} // namespace platform
 } // namespace eez

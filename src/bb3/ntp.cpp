@@ -18,8 +18,6 @@
 
 #include <eez/conf-internal.h>
 
-#if OPTION_ETHERNET
-
 #include <bb3/ntp.h>
 
 // Some time servers:
@@ -32,15 +30,14 @@ namespace ntp {
 void reset() {
 }
 
+// BB3+ has no NTP client: the OS keeps the clock, so the test fails.
 void testNtpServer(const char *ntpServer) {
 }
 
 bool isTestNtpServerDone(bool &result) {
-    result = true;
+    result = false;
     return true;
 }
 
 } // namespace ntp
 } // namespace eez
-
-#endif

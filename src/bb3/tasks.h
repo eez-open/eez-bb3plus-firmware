@@ -21,108 +21,97 @@
 #include <eez/core/os.h>
 #include <bb3/system.h>
 
+// The BB3+ threads with a message queue. The GUI thread is in the framework
+// (eez/gui/thread.h). The module links, the Ethernet sockets and the debug log
+// have their own threads.
+//
+//   control     tick() every 0.5 ms (modules, power channels, triggers, dlog
+//               recording, IO pins, temperature) and the messages that change
+//               the state of the instrument (power, *RST, triggers, recall)
+//   background  file work (dlog files, profiles, lists, screenshots, file
+//               manager, apps), sound, event queue and the 1 s ticks
+//   SCPI        the SCPI input from serial, Ethernet and UART and the SCPI
+//               commands of the flow
+
 namespace eez {
 
-#define LOW_PRIORITY_THREAD_QUEUE_SIZE 10
-
-enum HighPriorityThreadMessage {
-    HIGH_PRIORITY_MESSAGE_CHANGE_POWER_STATE,
-    HIGH_PRIORITY_MESSAGE_RESET,
-    HIGH_PRIORITY_MESSAGE_TEST,
-    HIGH_PRIORITY_MESSAGE_TRIGGER_START_IMMEDIATELY,
-    HIGH_PRIORITY_MESSAGE_TRIGGER_ABORT,
-    HIGH_PRIORITY_MESSAGE_HARD_RESET,
-    HIGH_PRIORITY_MESSAGE_SHUTDOWN,
-    HIGH_PRIORITY_MESSAGE_RECALL_STATE,
-    HIGH_PRIORITY_MESSAGE_SLOT_SET_ENABLED,
+enum ControlThreadMessage {
+    CONTROL_MESSAGE_CHANGE_POWER_STATE,
+    CONTROL_MESSAGE_RESET,
+    CONTROL_MESSAGE_TEST,
+    CONTROL_MESSAGE_TRIGGER_START_IMMEDIATELY,
+    CONTROL_MESSAGE_TRIGGER_ABORT,
+    CONTROL_MESSAGE_SHUTDOWN,
+    CONTROL_MESSAGE_RECALL_STATE,
+    CONTROL_MESSAGE_SLOT_SET_ENABLED,
 };
 
-enum LowPriorityThreadMessage {
-    SERIAL_INPUT_AVAILABLE,
-    SERIAL_LINE_STATE_CHANGED,
-    
-    SERIAL_LAST_MESSAGE_TYPE,
-
-    ETHERNET_CONNECTED,
-    ETHERNET_CLIENT_CONNECTED,
-    ETHERNET_CLIENT_DISCONNECTED,
-    ETHERNET_INPUT_AVAILABLE,
-
-    ETHERNET_LAST_MESSAGE_TYPE,
-
-    SCRIPTING_LOAD_SCRIPT,
-    SCRIPTING_EXECUTE_SCPI,
-    SCRIPTING_STOP_SCRIPT,
-
-    SCRIPTING_LAST_MESSAGE_TYPE,
-
-    FLOW_EXECUTE_SCPI,
-    FLOW_FLUSH_TO_DEBUGGER_MESSAGE,
-
-    THREAD_MESSAGE_SAVE_LIST,
-    THREAD_MESSAGE_SD_DETECT_IRQ,
-    THREAD_MESSAGE_DLOG_STATE_TRANSITION,
-    THREAD_MESSAGE_DLOG_SHOW_FILE,
-    THREAD_MESSAGE_DLOG_LOAD_SAMPLES,
-    THREAD_MESSAGE_DLOG_LOAD_BOOKMARKS,
-    THREAD_MESSAGE_ABORT_DOWNLOADING,
-    THREAD_MESSAGE_SCREENSHOT,
-    THREAD_MESSAGE_FILE_MANAGER_LOAD_DIRECTORY,
-    THREAD_MESSAGE_FILE_MANAGER_UPLOAD_FILE,
-    THREAD_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE,
-    THREAD_MESSAGE_FILE_MANAGER_DELETE_FILE,
-    THREAD_MESSAGE_FILE_MANAGER_RENAME_FILE,
-    THREAD_MESSAGE_DLOG_UPLOAD_FILE,
-    THREAD_MESSAGE_SHUTDOWN,
-    THREAD_MESSAGE_PROFILE_SAVE,
-    THREAD_MESSAGE_RECALL_PROFILE,
-    THREAD_MESSAGE_LISTS_PAGE_IMPORT_LIST,
-    THREAD_MESSAGE_LISTS_PAGE_EXPORT_LIST,
-    THREAD_MESSAGE_LOAD_PROFILE,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_SAVE,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_RECALL,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_IMPORT,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_EXPORT,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_DELETE,
-    THREAD_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK,
-    THREAD_MESSAGE_EVENT_QUEUE_REFRESH,
-    THREAD_MESSAGE_SOUND_TICK,
-    THREAD_MESSAGE_GENERATE_ERROR,
-    THREAD_MESSAGE_LOAD_CUSTOM_LOGO,
-    THREAD_MESSAGE_AUTO_START_SCRIPT,
-    THREAD_MESSAGE_AUTO_RECALL,
-
+enum BackgroundThreadMessage {
+    BACKGROUND_MESSAGE_ETHERNET_CONNECTED,
+    BACKGROUND_MESSAGE_SCRIPT_LOAD,
+    BACKGROUND_MESSAGE_SCRIPT_STOP,
+    BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER,
+    BACKGROUND_MESSAGE_SAVE_LIST,
+    BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION,
+    BACKGROUND_MESSAGE_DLOG_SHOW_FILE,
+    BACKGROUND_MESSAGE_DLOG_LOAD_SAMPLES,
+    BACKGROUND_MESSAGE_DLOG_LOAD_BOOKMARKS,
+    BACKGROUND_MESSAGE_DLOG_UPLOAD_FILE,
+    BACKGROUND_MESSAGE_ABORT_DOWNLOADING,
+    BACKGROUND_MESSAGE_SCREENSHOT,
+    BACKGROUND_MESSAGE_FILE_MANAGER_LOAD_DIRECTORY,
+    BACKGROUND_MESSAGE_FILE_MANAGER_UPLOAD_FILE,
+    BACKGROUND_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE,
+    BACKGROUND_MESSAGE_FILE_MANAGER_DELETE_FILE,
+    BACKGROUND_MESSAGE_FILE_MANAGER_RENAME_FILE,
+    BACKGROUND_MESSAGE_SHUTDOWN,
+    BACKGROUND_MESSAGE_PROFILE_SAVE,
+    BACKGROUND_MESSAGE_RECALL_PROFILE,
+    BACKGROUND_MESSAGE_LOAD_PROFILE,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_SAVE,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_RECALL,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_IMPORT,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EXPORT,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_DELETE,
+    BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK,
+    BACKGROUND_MESSAGE_SOUND_TICK,
+    BACKGROUND_MESSAGE_GENERATE_ERROR,
+    BACKGROUND_MESSAGE_AUTO_START_SCRIPT,
+    BACKGROUND_MESSAGE_AUTO_RECALL,
     // runs the built-in SCPI command handlers (bb3/scpi/sequencing.h)
-    THREAD_MESSAGE_SCPI_RUN_BUILTIN,
-
-    // UART input in SCPI mode, handled in the SCPI thread
-    UART_SCPI_INPUT_AVAILABLE,
+    BACKGROUND_MESSAGE_SCPI_RUN_BUILTIN,
 };
 
-extern bool g_screenshotGenerating;
+enum ScpiThreadMessage {
+    SCPI_MESSAGE_SERIAL_LINE_STATE_CHANGED,
+    // param: the character
+    SCPI_MESSAGE_SERIAL_INPUT,
+    SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED,
+    SCPI_MESSAGE_ETHERNET_CLIENT_DISCONNECTED,
+    SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE,
+    SCPI_MESSAGE_UART_INPUT_AVAILABLE,
+    SCPI_MESSAGE_FLOW_EXECUTE,
+};
 
-void initHighPriorityMessageQueue();
-void startHighPriorityThread();
+// The message queues have no size limit, so sending never waits.
 
-bool isHighPriorityThread();
-// Wakes up the high priority thread if it is waiting for the next iteration, so
-// it handles the event (e.g. finished module exchange) right away. Can be
-// called from any thread.
-void wakeUpHighPriorityThread();
-void sendMessageToHighPriorityThread(HighPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
+void startControlThread();
+bool isControlThread();
+// Wakes up the control thread if it is waiting for the next iteration, so it
+// handles the event (e.g. finished module exchange) right away. Can be called
+// from any thread.
+void wakeUpControlThread();
+// The message is handled in the calling thread, before this function returns
+// (see tasks.cpp).
+void sendMessageToControlThread(ControlThreadMessage messageType, uint32_t messageParam = 0);
 
-void initLowPriorityMessageQueue();
-void startLowPriorityThread();
+void startBackgroundThread();
+bool isBackgroundThread();
+// false after BACKGROUND_MESSAGE_SHUTDOWN
+bool isBackgroundThreadAlive();
+void sendMessageToBackgroundThread(BackgroundThreadMessage messageType, uint32_t messageParam = 0);
 
-bool isLowPriorityThreadAlive();
-bool isLowPriorityThread();
-
-// SCPI input (serial, Ethernet and UART) and the SCPI commands from scripting
-// and flow are executed in the SCPI thread: sendMessageToLowPriorityThread
-// sends these messages to the SCPI thread.
-void sendMessageToLowPriorityThread(LowPriorityThreadMessage messageType, uint32_t messageParam = 0, uint32_t timeoutMillisec = osWaitForever);
-
-void initScpiMessageQueue();
 void startScpiThread();
+void sendMessageToScpiThread(ScpiThreadMessage messageType, uint32_t messageParam = 0);
 
 } // namespace eez

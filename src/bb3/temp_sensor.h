@@ -18,8 +18,14 @@
  
 #pragma once
 
-// the temperatures of the power channels are measured and protected by the
-// modules, BB3+ only powers down when one stays too high (module-client.h)
+// The temperatures of the power channels are measured and protected by the
+// modules, BB3+ only powers down when one stays too high (checkTemperature in
+// power_channels.cpp).
+//
+// AUX is reserved for a temperature sensor on the BB3+ board, which is not
+// installed (OPTION_AUX_TEMP_SENSOR 0): its protection settings are kept in
+// the profiles (tempProt, MAX_NUM_TEMP_SENSORS entries for the file format)
+// and in SCPI, but it is never read, so the protection never trips.
 #define TEMP_SENSORS \
     TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED)
 
@@ -50,7 +56,7 @@ public:
 	int ques_bit;
 	int scpi_error;
 
-	TestResult g_testResult;
+	TestResult testResult;
 
 	bool isInstalled();
 

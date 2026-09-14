@@ -32,7 +32,7 @@ struct ModuleComm;
 // Sends SCPI requests to the module and receives the responses, see "SCPI
 // transport" in docs/module_protocol.md. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
-// and waits for the response, the chunks are sent and received on the high priority
+// and waits for the response, the chunks are sent and received on the control
 // thread (queueChunk and onResponseField).
 struct ModuleScpiTransport {
     // max. request and response body size, from the module metadata
@@ -45,10 +45,10 @@ struct ModuleScpiTransport {
         RESULT_NOT_AVAILABLE
     };
 
-    // Must not be called from the high priority thread.
+    // Must not be called from the control thread.
     Result transact(const std::vector<uint8_t> &request, uint32_t timeoutMs, std::vector<uint8_t> &response);
 
-    // High priority thread
+    // Control thread
     void queueChunk(ModuleComm &comm);
     void onResponseField(const uint8_t *value, uint32_t length);
     void cancel();

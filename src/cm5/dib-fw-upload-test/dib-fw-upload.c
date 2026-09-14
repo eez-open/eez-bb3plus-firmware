@@ -44,7 +44,6 @@
 
 #define SYSMCU_FRAME_SIZE 528U
 #define SYSMCU_TAG 0xA2EF1780U
-#define PERSIST_CONF_SIZE (512U - 16U)
 #define DEFAULT_SYSMCU_SPI_DEVICE "/dev/spidev3.0"
 #define DEFAULT_GPIO_CHIP "/dev/gpiochip0"
 #define DEFAULT_SYSMCU_IRQ_OFFSET 24U
@@ -57,7 +56,7 @@
 #define SYSMCU_ACTION_RETRIES 5U
 
 // SYSMCU action bits, 4 bits per DIB slot starting with bit 1 for DIB1
-// (see SYMCU_ACTION_DIBx_* in ../sysmcu.cpp). Bit is set only in the frame
+// (see SYSMCU_ACTION_DIBx_* in ../sysmcu.cpp). Bit is set only in the frame
 // which requests the pin change.
 enum {
     ACTION_RESET_HIGH = 0,
@@ -73,15 +72,15 @@ typedef struct {
     int32_t encoder_value_delta;
     uint32_t encoder_sw;
     uint32_t action;
-    uint8_t persist_conf[PERSIST_CONF_SIZE];
-    uint8_t reserved[SYSMCU_FRAME_SIZE - 16U - PERSIST_CONF_SIZE];
+    // dib_empty_slots and zeros, not used here
+    uint8_t rest[SYSMCU_FRAME_SIZE - 16U];
 } SysmcuData;
 
 // frame + CRC8
 #define SYSMCU_TRANSFER_SIZE (SYSMCU_FRAME_SIZE + 1U)
 
 _Static_assert(sizeof(SysmcuData) == SYSMCU_FRAME_SIZE, "SYSMCU packet layout changed");
-_Static_assert(offsetof(SysmcuData, persist_conf) == 16, "SYSMCU packet is not packed as expected");
+_Static_assert(offsetof(SysmcuData, rest) == 16, "SYSMCU packet is not packed as expected");
 
 typedef struct {
     int spi_fd;

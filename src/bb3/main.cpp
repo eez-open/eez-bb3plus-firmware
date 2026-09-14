@@ -20,10 +20,6 @@
 
 #include <bb3/firmware.h>
 
-extern "C" void eez_boot(void) {
-    eez::boot();
-}
-
 #include <assert.h>
 #include <stdio.h>
 
@@ -36,7 +32,7 @@ extern "C" void eez_boot(void) {
 
 #include <bb3/tasks.h>
 
-#include <bb3/mcu/encoder.h>
+#include <bb3/platform/encoder.h>
 
 #include <bb3/serial_scpi.h>
 #include <bb3/sd_card.h>
@@ -44,11 +40,7 @@ extern "C" void eez_boot(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 #if !defined(__EMSCRIPTEN__)
-
-void mainTask(void *);
-
-EEZ_THREAD_DECLARE(main, Normal, 12 * 1024);
-
+static void bootThreadMain();
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -71,18 +63,16 @@ int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
 #endif
 
-    osKernelInitialize();
-
-	EEZ_THREAD_CREATE(main, mainTask);
-
-    osKernelStart();
+    // boots in its own thread: on macOS the GUI loop must run on this thread
+    static eez::Thread g_bootThread;
+    g_bootThread.start("boot", bootThreadMain);
 
 #if EEZ_GUI_RUNS_ON_MAIN_THREAD
     eez::gui::runOnMainThread();
 #endif
 
     while (!eez::g_shutdown) {
-        osDelay(100);
+        eez::sleepMs(100);
     }
 
 #endif
@@ -94,31 +84,27 @@ int main(int argc, char **argv) {
 
 #if !defined(__EMSCRIPTEN__)
 
-EEZ_THREAD_DECLARE(consoleInput, Normal, 1024);
-void consoleInputTask(void *);
-
-void mainTask(void *) {
-    eez::boot();
-
-	EEZ_THREAD_CREATE(consoleInput, consoleInputTask);
-
-    while (!eez::g_shutdown) {
-        osDelay(1000);
-    }
-}
-
-void consoleInputTask(void *) {
+// reads stdin, the serial SCPI interface
+static void consoleInputThreadMain() {
     using namespace eez;
-    sendMessageToLowPriorityThread(SERIAL_LINE_STATE_CHANGED, 1);
+    sendMessageToScpiThread(SCPI_MESSAGE_SERIAL_LINE_STATE_CHANGED, 1);
 
     while (1) {
         int ch = getchar();
         if (ch == EOF) {
             break;
         }
-        Serial.put(ch);
+        console::put(ch);
     }
 }
+
+static void bootThreadMain() {
+    eez::boot();
+
+    static eez::Thread g_consoleInputThread;
+    g_consoleInputThread.start("console", consoleInputThreadMain);
+}
+
 #endif
 
 #ifdef __EMSCRIPTEN__
@@ -131,7 +117,7 @@ void consoleInputTask(void *) {
 
 
 void eez_serial_put(int ch) {
-    Serial.put(ch);
+    eez::console::put(ch);
 }
 
 extern void eez_system_tick();

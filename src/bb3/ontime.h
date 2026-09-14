@@ -26,7 +26,7 @@ namespace ontime {
 void counterToString(char *str, size_t count, uint32_t counterTime);
 
 enum { 
-    ON_TIME_COUNTER_MCU, 
+    ON_TIME_COUNTER_SYSTEM, 
     ON_TIME_COUNTER_SLOT1,
     ON_TIME_COUNTER_SLOT2,
     ON_TIME_COUNTER_SLOT3,
@@ -61,7 +61,7 @@ class Counter {
     PeriodTimer writeInterval;
 };
 
-extern ontime::Counter g_mcuCounter;
+extern ontime::Counter g_systemCounter;
 extern ontime::Counter g_moduleCounters[];
 
 } // namespace ontime
