@@ -524,8 +524,8 @@ void encoder_tick(void) {
           encoder_sw = last_stable ? false : true;
 
           if (encoder_sw) {
-            flex_cmd_toggle();
-            beep(1);
+//            flex_cmd_toggle();
+//            beep(1);
           }
 			  }
 		  } else {
