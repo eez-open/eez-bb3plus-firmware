@@ -7,7 +7,8 @@
 // Transient modes, as in BB3 (psu/trigger.cpp, psu/ramp.cpp,
 // psu/list_program.cpp and function_generator.cpp in modular-psu-firmware),
 // run by the BB3+ trigger through the internal SCPI commands (see "Trigger" in
-// docs/module_protocol.md):
+// docs/module_protocol.md). The module runtime keeps the trigger state and
+// calls the callbacks of this file (bb3_trigger_callbacks_t):
 // INITiate checks the channel and waits for the trigger, *TRG starts the
 // execution at the sync pulse that follows the next SYNC field (all
 // the modules triggered together start at the same moment), ABORt stops it.
@@ -48,13 +49,6 @@ typedef struct {
 } list_point_t;
 
 static struct {
-    // *TRG received, waiting for the SYNC field
-    bool trg_pending;
-    // the SYNC field after *TRG received, waiting for its pulse
-    volatile bool trg_armed;
-    // the pulse came, the execution starts in tr_tick()
-    volatile bool start_requested;
-
     // execution in progress
     bool running;
     uint8_t mode; // BB3_TRIGGER_MODE_...
@@ -93,15 +87,6 @@ static uint64_t now_us(void) {
     tr.now_us += (uint32_t)(us - tr.last_us);
     tr.last_us = us;
     return tr.now_us;
-}
-
-static void set_trigger_state(uint8_t state) {
-    ch.trigger_state = state;
-    ch_set_oper_bits(BB3_OPER_TRIG, state == BB3_TRIGGER_STATE_INITIATED);
-}
-
-bool tr_is_idle(void) {
-    return ch.trigger_state == BB3_TRIGGER_STATE_IDLE || ch.trigger_state == BB3_TRIGGER_STATE_FINISHED;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -338,7 +323,7 @@ static void stop(bool output_off);
 
 static void finish(void) {
     tr.running = false;
-    set_trigger_state(BB3_TRIGGER_STATE_FINISHED);
+    bb3_trigger_finish();
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.transient_dac[resource] = false;
     }
@@ -421,7 +406,7 @@ static float read_f32(const uint8_t *p) {
 #define LIST_POINT_SIZE (3U * 4U)
 
 int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
-    if (ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
+    if (bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     if (cyclic_length > LIST_RING_SIZE || (num_steps != 0 && cyclic_length > num_steps)) {
@@ -500,6 +485,8 @@ static bool is_armed_mode(void) {
     return ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED;
 }
 
+// The trigger started the execution (bb3_trigger_callbacks_t start), the state
+// is EXECUTING already.
 static void start(void) {
     // BB3 outputEnableOnNextSync(triggerOutputState): disabled before the
     // start (it would stop the execution), enabled after the start values are
@@ -510,7 +497,6 @@ static void start(void) {
 
     tr.mode = ch.trigger_mode[CH_RESOURCE_U];
     tr.running = true;
-    set_trigger_state(BB3_TRIGGER_STATE_EXECUTING);
 
     if (tr.mode == BB3_TRIGGER_MODE_STEP) {
         step_start();
@@ -593,70 +579,38 @@ static int get_init_error(void) {
     return 0;
 }
 
-int tr_initiate(void) {
-    if (ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
-        return BB3_SCPI_ERROR_INIT_IGNORED;
-    }
-
+// INITiate (bb3_trigger_callbacks_t initiate, not while EXECUTING): the
+// channel takes part in the run if a resource is in a transient mode
+static int initiate(uint32_t *channels) {
     int err = get_init_error();
     if (err) {
         return err;
     }
-
-    tr.trg_pending = false;
-    tr.trg_armed = false;
-    tr.start_requested = false;
 
     // the list steps come again (LIST:BUFFer:DEFine and :DATA after INITiate)
     list_reset();
     tr.list_underrun = false;
     ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
 
-    set_trigger_state(is_armed_mode() ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
+    *channels = is_armed_mode() ? 1 : 0;
     return 0;
 }
 
-int tr_trigger(void) {
-    if (ch.trigger_state == BB3_TRIGGER_STATE_INITIATED) {
-        tr.trg_pending = true;
-    }
-    return 0;
-}
-
-void tr_on_sync_field(void) {
-    if (tr.trg_pending) {
-        tr.trg_pending = false;
-        tr.trg_armed = true;
-    }
-}
-
-void tr_on_sync_pulse(void) {
-    if (tr.trg_armed) {
-        tr.trg_armed = false;
-        tr.start_requested = true;
-    }
-}
-
-void tr_abort(void) {
-    tr.trg_pending = false;
-    tr.trg_armed = false;
-    tr.start_requested = false;
+// ABORt (bb3_trigger_callbacks_t abort), the state is IDLE already
+static void abort_execution(void) {
     stop(true);
     list_reset();
-    set_trigger_state(BB3_TRIGGER_STATE_IDLE);
 }
 
-uint8_t tr_get_state(void) {
-    return ch.trigger_state;
-}
+static const bb3_trigger_callbacks_t trigger_callbacks = {
+    .initiate = initiate,
+    .start = start,
+    .abort = abort_execution,
+};
 
 void tr_tick(void) {
-    if (tr.start_requested) {
-        tr.start_requested = false;
-        if (ch.trigger_state == BB3_TRIGGER_STATE_INITIATED) {
-            start();
-        }
-    }
+    // start() after the sync pulse that followed *TRG
+    bb3_trigger_tick();
 
     if (!tr.running) {
         return;
@@ -678,7 +632,7 @@ void tr_tick(void) {
 // SCPI
 
 int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
-    if (!tr_is_idle()) {
+    if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     ch.trigger_mode[resource] = mode;
@@ -788,7 +742,7 @@ void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, floa
 }
 
 void tr_reset(void) {
-    tr_abort();
+    bb3_trigger_abort();
     tr.list_underrun = false;
     ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
 
@@ -808,5 +762,6 @@ void tr_reset(void) {
 void tr_init(void) {
     memset(&tr, 0, sizeof(tr));
     tr.last_us = hw_tick_us();
-    ch.trigger_state = BB3_TRIGGER_STATE_IDLE;
+    // before tr_reset, which aborts the trigger
+    bb3_trigger_init(&trigger_callbacks);
 }

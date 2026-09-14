@@ -274,8 +274,6 @@ typedef struct {
     float i_mon_adc;
     float temperature; // C, NAN if not measured
 
-    uint8_t trigger_state; // BB3_TRIGGER_STATE_... (transient.c)
-
     // DAC of the resource is driven by a transient mode (ramp, waveform), not
     // by the set value
     bool transient_dac[2];
@@ -474,27 +472,12 @@ void cal_diag_lines(cal_line_t line, void *ctx);
 // Transient modes (transient.c): STEP (trigger levels, ramps, output delay),
 // LIST (steps streamed from BB3+) and the function generator, run by the BB3+
 // trigger (the internal SCPI commands INITiate, *TRG, ABORt, TRIGger:STATe?,
-// see "Trigger" in docs/module_protocol.md).
+// see "Trigger" in docs/module_protocol.md). The module runtime keeps the
+// trigger state (bb3_trigger_... in bb3-module.h).
 
 void tr_init(void);
 void tr_reset(void);
 void tr_tick(void);
-
-// INITiate, returns 0 or the SCPI error (BB3 checkTrigger)
-int tr_initiate(void);
-// *TRG: the execution starts at the sync pulse after the next SYNC
-// field
-int tr_trigger(void);
-// SYNC field received, from the comm protocol
-void tr_on_sync_field(void);
-// Sync pulse, from the interrupt (the simulator sync_pulse)
-void tr_on_sync_pulse(void);
-// ABORt
-void tr_abort(void);
-// BB3_TRIGGER_STATE_...
-uint8_t tr_get_state(void);
-// IDLE or FINISHED: the trigger modes and the set values can be changed
-bool tr_is_idle(void);
 
 // LIST:BUFFer commands, return 0 or the SCPI error
 int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);

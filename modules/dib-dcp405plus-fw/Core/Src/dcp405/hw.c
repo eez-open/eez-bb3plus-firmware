@@ -157,8 +157,8 @@ bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
         bb3_streams_on_sync_pulse(adc_get_write_seq(), 0);
-        // *TRG starts the execution at the pulse
-        tr_on_sync_pulse();
+        // the sync actions: *TRG starts the execution at the pulse
+        bb3_on_sync_pulse();
     }
 }
 

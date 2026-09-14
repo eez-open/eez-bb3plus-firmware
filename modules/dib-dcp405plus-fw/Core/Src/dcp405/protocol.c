@@ -299,19 +299,12 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void on_sync_field(uint32_t seq) {
-    (void)seq;
-    // *TRG starts the execution at the pulse
-    tr_on_sync_field();
-}
-
 static const bb3_link_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
-    .on_sync_field = on_sync_field,
 };
 
 void protocol_init(void) {

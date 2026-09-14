@@ -497,7 +497,7 @@ int ch_test_output_enable(bool enable) {
         // changed
         if (
             (ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED) &&
-            ch.trigger_state == BB3_TRIGGER_STATE_EXECUTING &&
+            bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING &&
             !tr_is_running()
         ) {
             return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;

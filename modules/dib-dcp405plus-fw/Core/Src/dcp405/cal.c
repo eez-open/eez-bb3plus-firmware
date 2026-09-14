@@ -67,18 +67,6 @@ typedef struct {
 
 _Static_assert(CAL_CRC_ADDRESS + sizeof(uint16_t) <= HW_EEPROM_SIZE, "calibration record doesn't fit in the EEPROM");
 
-// CRC-16/CCITT-FALSE
-static uint16_t crc16(uint16_t crc, const void *data, uint32_t size) {
-    const uint8_t *p = (const uint8_t *)data;
-    for (uint32_t i = 0; i < size; i++) {
-        crc ^= (uint16_t)p[i] << 8;
-        for (int bit = 0; bit < 8; bit++) {
-            crc = crc & 0x8000 ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);
-        }
-    }
-    return crc;
-}
-
 static void clear_conf(void) {
     memset(&ch.cal_conf, 0, sizeof(ch.cal_conf));
     strcpy(ch.cal_conf.remark, CAL_REMARK_INIT);
@@ -93,7 +81,7 @@ static bool load_conf(void) {
         header.magic == CAL_RECORD_MAGIC && header.version == CAL_RECORD_VERSION &&
         hw_eeprom_read(CAL_CONF_ADDRESS, &ch.cal_conf, sizeof(ch.cal_conf)) &&
         hw_eeprom_read(CAL_CRC_ADDRESS, &crc, sizeof(crc)) &&
-        crc == crc16(crc16(0xFFFF, &header, sizeof(header)), &ch.cal_conf, sizeof(ch.cal_conf))
+        crc == bb3_crc16(bb3_crc16(BB3_CRC16_INIT, &header, sizeof(header)), &ch.cal_conf, sizeof(ch.cal_conf))
     ) {
         ch.cal_conf.remark[CH_CALIBRATION_REMARK_MAX_LENGTH] = 0;
         for (int i = 0; i < CH_NUM_CAL_VALUES; i++) {
@@ -110,7 +98,7 @@ static bool load_conf(void) {
 
 static bool save_conf(void) {
     cal_record_header_t header = { CAL_RECORD_MAGIC, CAL_RECORD_VERSION, ch.cal_enabled ? 1 : 0 };
-    uint16_t crc = crc16(crc16(0xFFFF, &header, sizeof(header)), &ch.cal_conf, sizeof(ch.cal_conf));
+    uint16_t crc = bb3_crc16(bb3_crc16(BB3_CRC16_INIT, &header, sizeof(header)), &ch.cal_conf, sizeof(ch.cal_conf));
     return hw_eeprom_write(CAL_EEPROM_ADDRESS, &header, sizeof(header)) &&
         hw_eeprom_write(CAL_CONF_ADDRESS, &ch.cal_conf, sizeof(ch.cal_conf)) &&
         hw_eeprom_write(CAL_CRC_ADDRESS, &crc, sizeof(crc));
@@ -374,7 +362,7 @@ void cal_on_output_disabled(void) {
 // SCPI commands, return 0 or the SCPI error
 
 int cal_mode(bool enable) {
-    if (!tr_is_idle()) {
+    if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 
@@ -712,38 +700,20 @@ int cal_clear(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // DIAGnostic:CALibration? lines, as in BB3
 
-// "%f" (6 decimals) without the printf float support
-static void format_float(char *buffer, size_t size, float value) {
-    // float arithmetic, the value is a float (the double arithmetic doesn't
-    // fit in the flash)
-    float v = value;
-    bool negative = v < 0;
-    if (negative) {
-        v = -v;
-    }
-    uint32_t integer = (uint32_t)v;
-    uint32_t fraction = (uint32_t)((v - (float)integer) * 1000000.0f + 0.5f);
-    if (fraction >= 1000000) {
-        integer++;
-        fraction -= 1000000;
-    }
-    snprintf(buffer, size, "%s%lu.%06lu", negative ? "-" : "", (unsigned long)integer, (unsigned long)fraction);
-}
-
 static void point_lines(cal_line_t line, void *ctx, const char *prefix, int point, const ch_cal_point_t *p, bool adc) {
     char number[24];
     char text[64];
 
-    format_float(number, sizeof(number), p->dac);
+    bb3_format_f(number, sizeof(number), p->dac);
     snprintf(text, sizeof(text), "%s_point%d_dac=%s", prefix, point, number);
     line(ctx, text);
 
-    format_float(number, sizeof(number), p->value);
+    bb3_format_f(number, sizeof(number), p->value);
     snprintf(text, sizeof(text), "%s_point%d_data=%s", prefix, point, number);
     line(ctx, text);
 
     if (adc) {
-        format_float(number, sizeof(number), p->adc);
+        bb3_format_f(number, sizeof(number), p->adc);
         snprintf(text, sizeof(text), "%s_point%d_adc=%s", prefix, point, number);
         line(ctx, text);
     }

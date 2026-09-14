@@ -70,9 +70,6 @@ extern TIM_HandleTypeDef htim6;
 // MX_SPI1_Init), so the DMA transfer length is FRAME_SIZE.
 #define FRAME_SIZE 1024
 
-// USB CDC: the largest payload of a received frame (the receive buffer)
-#define USB_FRAME_SIZE (4 * 1024)
-
 ////////////////////////////////////////////////////////////////////////////////
 // IOEXP PCAL9722 pins
 
@@ -190,6 +187,7 @@ uint32_t spi_get_transfer_count(void);
 ////////////////////////////////////////////////////////////////////////////////
 // usb.c
 
+void usb_init(void);
 void usb_tick(void);
 uint32_t usb_get_transfer_count(void);
 #ifndef DCP405_SIMULATOR
