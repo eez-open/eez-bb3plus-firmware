@@ -903,7 +903,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
             if (result == ModuleScpiTransport::RESULT_TOO_LARGE) {
                 SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             } else if (result == ModuleScpiTransport::RESULT_TIMEOUT) {
-                printf("SCPI: no response from slot %d for %s\n", targets[i].slotIndex + 1, entry->pattern);
+                modules::reportModuleError(targets[i].slotIndex, "SCPI: no response for %s", entry->pattern);
                 SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             } else {
                 SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);

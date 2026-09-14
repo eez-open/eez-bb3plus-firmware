@@ -26,6 +26,7 @@
 #include <bb3-module.h>
 
 #include <bb3/module/module.h>
+#include <bb3/debug_log.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
@@ -133,7 +134,7 @@ std::shared_ptr<const ScpiTable> buildTable() {
             // target is found before the provider is chosen, so all the
             // module providers must use the same addressing
             if (!entry.modules.empty() && !isSameAddressing(entry.modules[0].meta, meta)) {
-                printf("SCPI command %s from slot %d not registered: addressing is different than in slot %d\n",
+                debug_log::report("warning", "scpi", slotIndex, "SCPI command %s from slot %d not registered: addressing is different than in slot %d",
                     pattern, slotIndex + 1, entry.modules[0].module->slotIndex + 1);
                 continue;
             }
@@ -204,7 +205,7 @@ void registerContext(scpi_t *context) {
     ContextState *state = findContextState(context);
     if (!state) {
         if (g_numContexts == MAX_CONTEXTS) {
-            printf("Too many SCPI contexts\n");
+            debug_log::report("error", "scpi", -1, "Too many SCPI contexts");
             return;
         }
         state = &g_contexts[g_numContexts++];
@@ -270,7 +271,9 @@ void registerModuleCommands(int slotIndex, const Metadata *metadata) {
     g_modules[slotIndex] = module;
     g_latestTable = buildTable();
 
-    printf("SCPI: %u command(s) registered from slot %d\n", (unsigned)metadata->scpiCommands.count, slotIndex + 1);
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        debug_log::message(debug_log::LEVEL_BASIC, "scpi", "info", slotIndex, "%u command(s) registered", (unsigned)metadata->scpiCommands.count);
+    }
 }
 
 void unregisterModuleCommands(int slotIndex) {
@@ -285,7 +288,9 @@ void unregisterModuleCommands(int slotIndex) {
     g_modules[slotIndex].reset();
     g_latestTable = buildTable();
 
-    printf("SCPI: commands from slot %d unregistered\n", slotIndex + 1);
+    if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
+        debug_log::message(debug_log::LEVEL_BASIC, "scpi", "info", slotIndex, "commands unregistered");
+    }
 }
 
 } // namespace scpi

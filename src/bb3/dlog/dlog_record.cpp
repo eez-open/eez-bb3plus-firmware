@@ -46,6 +46,7 @@
 #include <bb3/memory.h>
 
 #include <bb3/module/module.h>
+#include <bb3/debug_log.h>
 #include <bb3/module/module-scpi-client.h>
 
 //uint32_t g_debugVar1;
@@ -1083,7 +1084,7 @@ static void streamTick() {
             }
         } else {
             if (now - g_streamStateTime >= STREAM_START_TIMEOUT_MS) {
-                printf("DLOG: the field streams didn't start\n");
+                debug_log::report("warning", "dlog", -1, "DLOG: the field streams didn't start");
                 samplesLost();
                 stateTransition(EVENT_FINISH);
             }
@@ -1110,7 +1111,7 @@ static void streamTick() {
     if (g_activeRecording.size >= g_maxRows) {
         stateTransition(EVENT_FINISH);
     } else if (!receiving) {
-        printf("DLOG: no samples from the field streams\n");
+        debug_log::report("warning", "dlog", -1, "DLOG: no samples from the field streams");
         samplesLost();
         stateTransition(EVENT_FINISH);
     }
