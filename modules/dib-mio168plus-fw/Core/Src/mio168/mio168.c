@@ -77,6 +77,7 @@ void mio168_init(void) {
 
     protocol_init();
     spi_init();
+    usb_init();
 }
 
 void mio168_io_reset(void) {
@@ -104,8 +105,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
         bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
-        // *TRG starts the waveforms at the pulse
-        funcgen_on_sync_pulse();
+        // the sync actions: *TRG starts the waveforms at the pulse
+        bb3_on_sync_pulse();
     }
 }
 
@@ -119,8 +120,9 @@ void mio168_tick(void) {
 
     update_measurements();
 
-    // the waveforms start after the trigger pulse
-    funcgen_tick();
+    // the waveforms start after the trigger pulse (the start callback in
+    // funcgen.c)
+    bb3_trigger_tick();
 
     // execute the SCPI command received from BB3+, the response is sent in
     // the next frame

@@ -533,13 +533,6 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void on_sync_field(uint32_t seq) {
-    (void)seq;
-    // *TRG starts the waveforms at the pulse after this field (see "Trigger"
-    // in docs/module_protocol.md)
-    funcgen_on_sync_field();
-}
-
 // BB3+ inhibit: the outputs are off while inhibited, also the ones the
 // function generator drives (it keeps running), and as set again after
 static void on_inhibit(bool inhibited) {
@@ -552,7 +545,7 @@ static void on_inhibit(bool inhibited) {
 // generator stops, AOUT1, AOUT2 are disabled, AOUT3, AOUT4 set to 0 V, the
 // digital outputs low, PWM and bias off
 static void on_all_outputs_off(void) {
-    funcgen_abort();
+    bb3_trigger_abort();
     for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
         if (aout_is_dac7760(aout)) {
             aout_set_output_enabled(aout, false);
@@ -573,7 +566,6 @@ static const bb3_link_callbacks_t callbacks = {
     .update_fields = update_fields,
     .on_inhibit = on_inhibit,
     .on_all_outputs_off = on_all_outputs_off,
-    .on_sync_field = on_sync_field,
 };
 
 void protocol_init(void) {

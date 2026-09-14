@@ -74,12 +74,10 @@ extern SPI_HandleTypeDef hspi2;
 
 ////////////////////////////////////////////////////////////////////////////////
 // USB CDC link with BB3+ (USB OTG HS): the frame wrapping is described in
-// "Links" -> "USB CDC" in docs/module_protocol.md. MIO168+ builds a frame
-// whenever one of its two TX buffers is free, so it sends frames continuously,
-// as fast as BB3+ reads them, not only when it has something to send (usb.c).
-
-// the largest payload of a received frame (the limit of the protocol)
-#define USB_FRAME_SIZE (4 * 1024)
+// "Links" -> "USB CDC" in docs/module_protocol.md, the runtime wraps and
+// unwraps the frames (bb3_usb_...). MIO168+ builds a frame whenever one of its
+// two TX buffers is free, so it sends frames continuously, as fast as BB3+
+// reads them, not only when it has something to send (usb.c).
 
 ////////////////////////////////////////////////////////////////////////////////
 // GLOBAL VARIABLES (defined in mio168.c)
@@ -122,6 +120,7 @@ uint32_t spi_get_transfer_count(void);
 ////////////////////////////////////////////////////////////////////////////////
 // usb.c
 
+void usb_init(void);
 void usb_tick(void);
 uint32_t usb_get_transfer_count(void);
 
@@ -573,7 +572,9 @@ bool pwm_is_bias_enabled(void);
 //
 // Each output has a trigger mode, FIXed or FUNCgen. Outputs in FUNCgen mode
 // run their waveform from the trigger start (INITiate, *TRG) and return to
-// their fixed values on ABORt, see "Trigger" in docs/module_protocol.md.
+// their fixed values on ABORt, see "Trigger" in docs/module_protocol.md. The
+// runtime keeps the trigger state (bb3_trigger_..., bb3-module.h) and runs
+// the trigger commands, funcgen.c gives it the callbacks.
 
 // samples per second, each sample updates the digital outputs and one of the
 // running analog outputs (round robin)
@@ -592,27 +593,17 @@ bool pwm_is_bias_enabled(void);
 // The functions that return int return 0 or the SCPI error
 // (BB3_SCPI_ERROR_...).
 
+// also the trigger callbacks (bb3_trigger_init)
 void funcgen_init(void);
-// starts the waveforms after the trigger pulse, from the main loop
-void funcgen_tick(void);
-// *RST: the trigger modes FIXed, the default parameters
+// *RST: the waveforms stop (bb3_trigger_abort), the trigger modes FIXed, the
+// default parameters
 void funcgen_reset(void);
 
-// Trigger (the internal SCPI commands from BB3+): INITiate, *TRG (the
-// waveforms start at the sync pulse after the next SYNC field), ABORt
-// and TRIGger:STATe? (BB3_TRIGGER_STATE_...)
-int funcgen_initiate(void);
-int funcgen_trigger(void);
-void funcgen_on_sync_field(void);
-// from the sync interrupt (the simulator sync_pulse)
-void funcgen_on_sync_pulse(void);
-void funcgen_abort(void);
-uint8_t funcgen_get_trigger_state(void);
 // true if the waveform of the resource is running
 bool funcgen_is_running(uint8_t resource);
 
-// Trigger mode of the resource. Can't be changed while the trigger state is
-// not IDLE.
+// Trigger mode of the resource. Can't be changed while the trigger is
+// INITIATED or EXECUTING (bb3_trigger_is_locked).
 uint8_t funcgen_get_trigger_mode(uint8_t resource);
 int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode);
 

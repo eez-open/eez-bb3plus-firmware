@@ -15,11 +15,9 @@ to a frame is in the next exchange), BB3+ relies on it, e.g. it ignores the
 response to the assets request frame.
 */
 
-#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -30,33 +28,22 @@ response to the assets request frame.
 #include "../../Core/Src/mio168/afe3/afe3.h"
 #include "../../Core/Src/mio168/module_scpi.h"
 
+// the helpers for the simulator libraries: the time, the library name, the
+// frame exchange, the EEPROM file
+#include <bb3-module-sim.h>
+
 // The type the BB3+ simulator stores for the slot, a type of its own in the
 // simulator (BB3+ has no built-in module types), see "Running in the
 // simulator" in docs/module_firmware.md.
 #define MODULE_TYPE 10168
 
 ////////////////////////////////////////////////////////////////////////////////
-// Time
-
-static uint64_t get_tick_us(void) {
-#ifdef _WIN32
-    LARGE_INTEGER frequency, counter;
-    QueryPerformanceFrequency(&frequency);
-    QueryPerformanceCounter(&counter);
-    return (uint64_t)(counter.QuadPart * 1000000LL / frequency.QuadPart);
-#else
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000U + (uint64_t)ts.tv_nsec / 1000U;
-#endif
-}
-
-////////////////////////////////////////////////////////////////////////////////
 // Library name and test settings
 //
 // The library name is its file name without "module-" and the extension,
-// "mio168plus" for module-mio168plus.dll. Environment variables with the
-// upper case name as the prefix (e.g. MIO168PLUS_ADC_PPM) set, for the tests:
+// "mio168plus" for module-mio168plus.dll (bb3_sim_get_library_name).
+// Environment variables with the upper case name as the prefix (e.g.
+// MIO168PLUS_ADC_PPM, bb3_sim_get_env_number) set, for the tests:
 //   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
 //                        drift apart), default 0
 //   <NAME>_TEST_SINE_HZ  AIN1 measures 10 V + 5 V sine of this frequency
@@ -73,38 +60,6 @@ static char library_name[64] = "mio168plus";
 static double adc_ppm;
 static double test_sine_hz;
 static double test_din_hz;
-static double frame_limit;
-
-static void init_library_name(void) {
-#ifdef _WIN32
-    HMODULE module = NULL;
-    char path[MAX_PATH] = "";
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&init_library_name, &module)) {
-        GetModuleFileNameA(module, path, sizeof(path));
-    }
-    const char *base = strrchr(path, '\\');
-    base = base ? base + 1 : path;
-    if (strncmp(base, "module-", 7) == 0) {
-        base += 7;
-    }
-    size_t n = strcspn(base, ".");
-    if (n > 0 && n < sizeof(library_name)) {
-        memcpy(library_name, base, n);
-        library_name[n] = 0;
-    }
-#endif
-}
-
-static double get_env_number(const char *suffix) {
-    char name[sizeof(library_name) + 32];
-    size_t i;
-    for (i = 0; library_name[i] && i < sizeof(library_name); i++) {
-        name[i] = isalnum((unsigned char)library_name[i]) ? (char)toupper((unsigned char)library_name[i]) : '_';
-    }
-    snprintf(name + i, sizeof(name) - i, "%s", suffix);
-    const char *value = getenv(name);
-    return value ? atof(value) : 0;
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware: replaces the STM32 drivers (afe3/adc.c, afe3/ioexp.c,
@@ -112,11 +67,12 @@ static double get_env_number(const char *suffix) {
 // lock in cs.c), the logic (afe3/ain.c, aout.c, pwm.c, funcgen.c, scpi.c,
 // readings.c, streams.c) is the same as in the firmware.
 //
-// State is shared by all the module instances, i.e. only one simulated MIO168+
-// is supported.
+// The state is in global variables, so one library is one MIO168+. For a
+// second MIO168+ the simulator loads a copy of the library, with another
+// library name and so its own EEPROM file.
 
 uint32_t HAL_GetTick(void) {
-    return (uint32_t)(get_tick_us() / 1000U);
+    return (uint32_t)(bb3_sim_time_us() / 1000U);
 }
 
 void HAL_Delay(uint32_t ms) {
@@ -212,50 +168,18 @@ uint8_t afe3_relay_get_outputs(void) {
     return afe3_relay_outputs;
 }
 
-// EEPROM: kept in the file mio168plus-eeprom.bin in the current directory
-// (the simulator directory), so the calibration survives restarts
-#define EEPROM_FILE_NAME "mio168plus-eeprom.bin"
-
+// EEPROM: kept in the file <library name>-eeprom.bin in the current directory
+// (the simulator directory), so the calibration survives restarts, e.g.
+// mio168plus-eeprom.bin. Loaded in create_module_context, before cal_init.
 static uint8_t eeprom_data[EEPROM_SIZE];
-static bool eeprom_loaded;
-
-static void eeprom_load(void) {
-    if (eeprom_loaded) {
-        return;
-    }
-    eeprom_loaded = true;
-    // erased EEPROM is all ones
-    memset(eeprom_data, 0xFF, sizeof(eeprom_data));
-    FILE *fp = fopen(EEPROM_FILE_NAME, "rb");
-    if (fp) {
-        size_t n = fread(eeprom_data, 1, sizeof(eeprom_data), fp);
-        (void)n;
-        fclose(fp);
-    }
-}
+static bb3_sim_eeprom_t eeprom;
 
 bool eeprom_read(uint16_t address, void *data, uint16_t size) {
-    if ((uint32_t)address + size > EEPROM_SIZE) {
-        return false;
-    }
-    eeprom_load();
-    memcpy(data, eeprom_data + address, size);
-    return true;
+    return bb3_sim_eeprom_read(&eeprom, address, data, size);
 }
 
 bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
-    if ((uint32_t)address + size > EEPROM_SIZE) {
-        return false;
-    }
-    eeprom_load();
-    memcpy(eeprom_data + address, data, size);
-    FILE *fp = fopen(EEPROM_FILE_NAME, "wb");
-    if (!fp) {
-        return false;
-    }
-    bool ok = fwrite(eeprom_data, 1, sizeof(eeprom_data), fp) == sizeof(eeprom_data);
-    fclose(fp);
-    return ok;
+    return bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
 // DACs: the written registers are kept, the output values are looped back to
@@ -420,7 +344,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
         return false;
     }
     // the readings so far at the old rate
-    uint64_t now_us = get_tick_us();
+    uint64_t now_us = bb3_sim_time_us();
     take_readings(now_us);
     rate_start_us = now_us;
     rate_start_seq = reading_seq;
@@ -485,19 +409,17 @@ static void take_readings(uint64_t time_us) {
 // Main loop of the firmware (mio168_tick): the readings so far to the AIN
 // samples and the field sample streams.
 static void update_inputs(void) {
-    take_readings(get_tick_us());
+    take_readings(bb3_sim_time_us());
     readings_tick();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
-// largest frame supported
-#define MAX_FRAME_SIZE 4096
-
 typedef struct {
-    // frame to be sent in the next exchange, built in the previous one
-    uint8_t tx_frame[MAX_FRAME_SIZE];
+    // the frame to be sent in the next exchange, built in the previous one,
+    // and the frame limit (<NAME>_FRAME_LIMIT)
+    bb3_sim_exchange_t exchange;
 
     // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
@@ -513,16 +435,22 @@ static void *create_module_context(void) {
         module_context->rate_last_tick = HAL_GetTick();
     }
 
-    init_library_name();
-    adc_ppm = get_env_number("_ADC_PPM");
-    test_sine_hz = get_env_number("_TEST_SINE_HZ");
-    test_din_hz = get_env_number("_TEST_DIN_HZ");
-    frame_limit = get_env_number("_FRAME_LIMIT");
+    bb3_sim_get_library_name(library_name, sizeof(library_name));
+    adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");
+    test_sine_hz = bb3_sim_get_env_number(library_name, "_TEST_SINE_HZ");
+    test_din_hz = bb3_sim_get_env_number(library_name, "_TEST_DIN_HZ");
+    double frame_limit = bb3_sim_get_env_number(library_name, "_FRAME_LIMIT");
+    if (module_context && frame_limit > 0) {
+        module_context->exchange.frame_limit = (uint32_t)frame_limit;
+    }
     if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0 || frame_limit != 0) {
         printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz, frame limit %g\n", library_name, adc_ppm, test_sine_hz, test_din_hz, frame_limit);
     }
 
-    adc_start_us = get_tick_us();
+    // the EEPROM file of this library, before cal_init reads it
+    bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data), library_name);
+
+    adc_start_us = bb3_sim_time_us();
     adc_nominal_rate = AIN_READINGS_PER_SECOND;
     adc_rate = AIN_READINGS_PER_SECOND * (1.0 + adc_ppm * 1e-6);
     rate_start_us = adc_start_us;
@@ -549,10 +477,6 @@ static void destroy_module_context(void *module_context) {
 static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
 
-    if (data_length <= 0 || data_length > MAX_FRAME_SIZE) {
-        return -1;
-    }
-
     // same as update_measurements() in mio168.c
     uint32_t now = HAL_GetTick();
     module_context->rate_count++;
@@ -565,26 +489,20 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 
     update_inputs();
 
-    // frame built in the previous exchange
-    memcpy(out_data, module_context->tx_frame, (size_t)data_length);
-
-    bb3_on_frame_received(&module_context->link, in_data, (uint32_t)data_length);
+    // out_data gets the frame built in the previous exchange, the runtime the
+    // received frame
+    if (!bb3_sim_receive(&module_context->exchange, &module_context->link, in_data, out_data, data_length)) {
+        return -1;
+    }
 
     // same as in mio168_tick(), the response goes in the next frame
-    funcgen_tick();
+    bb3_trigger_tick();
     bb3_scpi_poll();
     update_inputs();
 
-    // build the frame for the next exchange, the rest of the frame after the
-    // fields is zero filled (BB3_FIELD_TAG_NONE), same as in spi.c
-    memset(module_context->tx_frame, 0, (size_t)data_length);
-    // not the assets, they continue from the start of each frame up to its
-    // end
-    uint32_t frame_size = (uint32_t)data_length;
-    if (frame_limit >= 64 && frame_limit < frame_size && !module_context->link.assets_sending) {
-        frame_size = (uint32_t)frame_limit;
-    }
-    bb3_build_frame(&module_context->link, module_context->tx_frame, frame_size);
+    // the frame for the next exchange, zero filled after the fields
+    // (BB3_FIELD_TAG_NONE) as in spi.c
+    bb3_sim_build(&module_context->exchange, &module_context->link, data_length);
 
     return 0;
 }
@@ -592,12 +510,12 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 // Sync pulse: the readings taken by now are before it.
 static void sync_pulse(void *module_context) {
     (void)module_context;
-    uint64_t now_us = get_tick_us();
+    uint64_t now_us = bb3_sim_time_us();
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
     bb3_streams_on_sync_pulse(reading_seq, (float)(position - floor(position)));
-    // *TRG starts the waveforms at the pulse
-    funcgen_on_sync_pulse();
+    // the sync actions: *TRG starts the waveforms at the pulse
+    bb3_on_sync_pulse();
 }
 
 static BB3_ModuleLibrary module_library = {

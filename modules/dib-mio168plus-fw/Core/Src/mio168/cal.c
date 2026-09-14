@@ -56,24 +56,13 @@ typedef struct {
 typedef char cal_record_size_check[sizeof(cal_record_t) == CAL_RECORD_SIZE ? 1 : -1];
 typedef char cal_eeprom_size_check[CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= EEPROM_SIZE ? 1 : -1];
 
-static uint16_t crc16(const uint8_t *data, uint32_t size) {
-    uint16_t crc = 0xFFFF;
-    for (uint32_t i = 0; i < size; i++) {
-        crc ^= (uint16_t)data[i] << 8;
-        for (int bit = 0; bit < 8; bit++) {
-            crc = crc & 0x8000 ? (uint16_t)((crc << 1) ^ 0x1021) : (uint16_t)(crc << 1);
-        }
-    }
-    return crc;
-}
-
 static bool load_conf(uint8_t index) {
     cal_record_t record;
     if (!eeprom_read(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record))) {
         return false;
     }
     if (record.magic != CAL_RECORD_MAGIC || record.version != CAL_RECORD_VERSION ||
-        record.crc != crc16((const uint8_t *)&record, offsetof(cal_record_t, crc))
+        record.crc != bb3_crc16(BB3_CRC16_INIT, &record, offsetof(cal_record_t, crc))
     ) {
         return false;
     }
@@ -105,7 +94,7 @@ static bool save_conf(uint8_t index) {
     }
     record.date = conf->date;
     memcpy(record.remark, conf->remark, sizeof(record.remark));
-    record.crc = crc16((const uint8_t *)&record, offsetof(cal_record_t, crc));
+    record.crc = bb3_crc16(BB3_CRC16_INIT, &record, offsetof(cal_record_t, crc));
 
     return eeprom_write(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record));
 }
@@ -439,7 +428,7 @@ static void init_points(void) {
 }
 
 int cal_start(uint8_t channel) {
-    if (funcgen_get_trigger_state() != BB3_TRIGGER_STATE_IDLE) {
+    if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 
