@@ -817,7 +817,7 @@ void powerDown() {
 }
 
 void powerDownChannels(bool onlyPowerChannels) {
-    modules::allOutputsOff();
+    modules::allOutputsOff(onlyPowerChannels);
 }
 
 void changePowerState(bool up) {

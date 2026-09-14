@@ -120,12 +120,14 @@ void LabelsAndColorsPage::setChannelColor(ChannelAddress channelAddress, uint8_t
     getChannelLabelAndColor(channelAddress)->color = color;
 }
 
+// The page methods of the same names (getSlotColor, setChannelLabel, ...) work
+// on the copies, so the store functions are called as labels_and_colors::.
 void LabelsAndColorsPage::pageAlloc() {
     ChannelLabelAndColor *channelLabelAndColors = (ChannelLabelAndColor *)(FILE_VIEW_BUFFER + NUM_SLOTS * sizeof(SlotLabelAndColor));
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, getSlotLabel(slotIndex));
-        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = getSlotColor(slotIndex);
+        stringCopy(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, labels_and_colors::getSlotLabel(slotIndex));
+        SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color = labels_and_colors::getSlotColor(slotIndex);
         SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first = channelLabelAndColors;
 
         auto numChannels = g_slots[slotIndex]->getNumSubchannels();
@@ -140,8 +142,8 @@ void LabelsAndColorsPage::pageAlloc() {
                 auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
                 channelLabelAndColors->label = (char *)(channelLabelAndColors + 1);
-                memcpy(channelLabelAndColors->label, getChannelLabel(channelAddress), labelMaxLength + 1);
-                channelLabelAndColors->color = getChannelColor(channelAddress);
+                memcpy(channelLabelAndColors->label, labels_and_colors::getChannelLabel(channelAddress), labelMaxLength + 1);
+                channelLabelAndColors->color = labels_and_colors::getChannelColor(channelAddress);
 
                 ChannelLabelAndColor *next = (ChannelLabelAndColor *)((uint8_t *)(channelLabelAndColors + 1) + (((labelMaxLength + 1) + 3) / 4) * 4);
 
@@ -161,11 +163,11 @@ void LabelsAndColorsPage::pageAlloc() {
 
 int LabelsAndColorsPage::getDirty() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, getSlotLabel(slotIndex)) != 0) {
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, labels_and_colors::getSlotLabel(slotIndex)) != 0) {
             return 1;
         }
 
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != getSlotColor(slotIndex)) {
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != labels_and_colors::getSlotColor(slotIndex)) {
             return 1;
         }
 
@@ -175,11 +177,11 @@ int LabelsAndColorsPage::getDirty() {
 
             auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
-            if (memcmp(channelLabelAndColors.label, getChannelLabel(channelAddress), labelMaxLength) != 0) {
+            if (memcmp(channelLabelAndColors.label, labels_and_colors::getChannelLabel(channelAddress), labelMaxLength) != 0) {
                 return 1;
             }
 
-            if (channelLabelAndColors.color != getChannelColor(channelAddress)) {
+            if (channelLabelAndColors.color != labels_and_colors::getChannelColor(channelAddress)) {
                 return 1;
             }
          }
@@ -190,12 +192,12 @@ int LabelsAndColorsPage::getDirty() {
 
 void LabelsAndColorsPage::set() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, getSlotLabel(slotIndex)) != 0) {
-            setSlotLabel(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
+        if (strcmp(SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label, labels_and_colors::getSlotLabel(slotIndex)) != 0) {
+            labels_and_colors::setSlotLabel(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].label);
         }
 
-        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != getSlotColor(slotIndex)) {
-            setSlotColor(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
+        if (SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color != labels_and_colors::getSlotColor(slotIndex)) {
+            labels_and_colors::setSlotColor(slotIndex, SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].color);
         }
 
         for (ChannelLabelAndColor *p = SLOT_LABEL_AND_COLORS_BUFFER[slotIndex].first; p; p = p->next) {
@@ -204,12 +206,12 @@ void LabelsAndColorsPage::set() {
 
             auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
-            if (memcmp(channelLabelAndColors.label, getChannelLabel(channelAddress), labelMaxLength) != 0) {
-                setChannelLabel(channelAddress, channelLabelAndColors.label);
+            if (memcmp(channelLabelAndColors.label, labels_and_colors::getChannelLabel(channelAddress), labelMaxLength) != 0) {
+                labels_and_colors::setChannelLabel(channelAddress, channelLabelAndColors.label);
             }
 
-            if (channelLabelAndColors.color != getChannelColor(channelAddress)) {
-                setChannelColor(channelAddress, channelLabelAndColors.color);
+            if (channelLabelAndColors.color != labels_and_colors::getChannelColor(channelAddress)) {
+                labels_and_colors::setChannelColor(channelAddress, channelLabelAndColors.color);
             }
         }
     }

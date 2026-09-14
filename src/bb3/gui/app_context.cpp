@@ -819,7 +819,7 @@ void IntegerInputParams::onCancel() {
 bool DeviceAppContext::integerInput(const char *label, int32_t min, int32_t max, int32_t &value) {
     m_inputLabel = label[0] ? label : nullptr;
 
-    m_numberInputParams.m_options = NumericKeypadOptions();
+    m_integerInputParams.m_options = NumericKeypadOptions();
 
     m_integerInputParams.m_options.editValueUnit = UNIT_UNKNOWN;
     m_integerInputParams.m_options.min = (float)min;

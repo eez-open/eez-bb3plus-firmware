@@ -601,10 +601,10 @@ void setInhibited(bool inhibited) {
     g_inhibited = inhibited;
 }
 
-void allOutputsOff() {
+void allOutputsOff(bool onlyPowerChannels) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = getModule(slotIndex);
-        if (module) {
+        if (module && (!onlyPowerChannels || module->numPowerChannels > 0)) {
             module->allOutputsOffPending = true;
         }
     }

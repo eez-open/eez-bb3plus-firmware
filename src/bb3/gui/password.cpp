@@ -87,8 +87,8 @@ static void onNewPasswordOk(char *text) {
     }
 
     if (!isOk) {
-        // invalid password, return to keypad
-        if (err == SCPI_ERROR_PASSWORD_TOO_SHORT || err == SCPI_ERROR_PASSWORD_TOO_SHORT) {
+        // invalid password (too short or too long), return to keypad
+        if (err == SCPI_ERROR_PASSWORD_TOO_SHORT) {
 			g_deviceAppContext.errorMessage("Password too short!");
         } else {
 			g_deviceAppContext.errorMessage("Password too long!");

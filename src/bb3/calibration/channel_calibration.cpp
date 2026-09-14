@@ -114,19 +114,22 @@ struct CalibrationValueInfo {
     int mode = 0;
 };
 
+// no names on error (e.g. the range of the analog input is not set)
 static bool readValueNames(std::vector<std::string> &names) {
+    names.clear();
     modules::ScpiResult result;
     if (calibrationScpi().query("CAL:VAL:CAT?", result)) {
         return false;
     }
-    names.clear();
     for (size_t i = 0; i < result.count() && (int)names.size() < MAX_VALUE_TYPES; i++) {
         names.push_back(result.items[i].text);
     }
     return true;
 }
 
+// the defaults on error
 static bool readValueInfo(int valueType, CalibrationValueInfo &info) {
+    info = CalibrationValueInfo();
     modules::ScpiResult result;
     if (calibrationScpi().query("CAL:VAL:INFO?", { valueType }, result) || result.count() < 7) {
         return false;

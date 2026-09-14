@@ -305,8 +305,10 @@ void endSyncGroup(const bool *targetSlots);
 
 // BB3+ inhibit input changed, sent to all the modules (BB3_FIELD_TAG_INHIBIT)
 void setInhibited(bool inhibited);
-// all the module outputs off (BB3_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down
-void allOutputsOff();
+// all the module outputs off (BB3_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down;
+// if onlyPowerChannels, only in the modules with power channels (a power
+// channel fault)
+void allOutputsOff(bool onlyPowerChannels = false);
 
 } // namespace modules
 } // namespace eez

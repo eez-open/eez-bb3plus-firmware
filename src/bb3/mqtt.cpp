@@ -43,7 +43,6 @@
 #include <bb3/fan.h>
 #endif
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
 extern "C" {
 #include <mqtt.h>
 }
@@ -53,7 +52,6 @@ extern "C" {
 #include <ws2tcpip.h>
 #endif
 #include <posix_sockets.h>
-#endif
 
 namespace eez {
 
@@ -263,7 +261,6 @@ void onIncomingPublish(const char *topic, const char *payload) {
     }
 }    
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
 static int g_sockfd;
 static uint8_t g_sendbuf[4096]; /* sendbuf should be large enough to hold multiple whole mqtt messages */
 static uint8_t g_recvbuf[2048]; /* recvbuf should be large enough any whole mqtt message expected to be received */
@@ -281,11 +278,9 @@ void incomingPublishCallback(void** unused, struct mqtt_response_publish *publis
 
     onIncomingPublish(g_topic, g_payload);
 }
-#endif
 
 bool publish(char *topic, char *payload, bool retain) {
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
     mqtt_publish(&g_client, topic, payload, strlen(payload), MQTT_PUBLISH_QOS_0 | (retain ? MQTT_PUBLISH_RETAIN : 0));
     if (g_client.error != MQTT_OK) {
         if (g_lastError != EEZ_MQTT_ERROR_PUBLISH) {
@@ -295,7 +290,6 @@ bool publish(char *topic, char *payload, bool retain) {
         reconnect();
         return false;
     }
-#endif
     
     return true;
 }
@@ -407,6 +401,9 @@ const char *getClientId() {
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
         snprintf(g_clientId, sizeof(g_clientId), "BB3_Simulator_%s", getSerialNumber());
+#else
+        // the serial number is not unique on CM5 yet, the host name is
+        snprintf(g_clientId, sizeof(g_clientId), "BB3_%s", persist_conf::devConf.ethernetHostName);
 #endif
     }
     
@@ -429,10 +426,8 @@ void setState(ConnectionState connectionState) {
         char subTopicDcpsupply[MAX_SUB_TOPIC_LENGTH + 1];
         snprintf(subTopicDcpsupply, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_DCPSUPPLY_PATTERN, persist_conf::devConf.ethernetHostName);
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_subscribe(&g_client, subTopicSystem, 0);
         mqtt_subscribe(&g_client, subTopicDcpsupply, 0);
-#endif
 
         for(int i = 0; i < CH_NUM; i++) {
             g_channelStates[i].modelPublished = false;
@@ -668,9 +663,7 @@ void tick() {
             }
         }
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
 		mqtt_sync(&g_client);
-#endif
     }
 
     else if (g_connectionState == CONNECTION_STATE_ETHERNET_NOT_READY) {
@@ -680,9 +673,7 @@ void tick() {
 
     else if (g_connectionState == CONNECTION_STATE_ETHERNET_NOT_CONNECTED) {
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_disconnect(&g_client);
-#endif
 
         g_ethernetReadyTime = millis();
         setState(CONNECTION_STATE_STARTING);
@@ -702,7 +693,6 @@ void tick() {
 
     else if (g_connectionState == CONNECTION_STATE_CONNECT) {
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
         char port[16];
         snprintf(port, sizeof(port), "%d", persist_conf::devConf.mqttPort);
         g_sockfd = open_nb_socket(persist_conf::devConf.mqttHost, port);
@@ -733,14 +723,11 @@ void tick() {
                 DebugLogError(debug_log::LEVEL_BASIC, "mqtt", "failed to open socket");
             }
         }
-#endif
     }
 
     else if (g_connectionState == CONNECTION_STATE_DISCONNECT || g_connectionState == CONNECTION_STATE_RECONNECT) {
 
-#if defined(EEZ_PLATFORM_SIMULATOR)
         mqtt_disconnect(&g_client);
-#endif
 
         setState(CONNECTION_STATE_IDLE);
 

@@ -544,7 +544,7 @@ bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParame
         if (SCPI_ParamErrorOccurred(context)) {
             return false;
         }
-        stringCopy(filePath, sizeof(filePath), userContext->currentDirectory);
+        stringCopy(filePath, MAX_PATH_LENGTH + 1, userContext->currentDirectory);
         if (isParameterSpecified) {
             *isParameterSpecified = false;
         }

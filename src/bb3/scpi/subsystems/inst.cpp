@@ -20,6 +20,7 @@
 
 #include <bb3/module/module.h>
 #include <bb3/firmware.h>
+#include <bb3/power_channels.h>
 
 #include <stdio.h>
 
@@ -134,11 +135,15 @@ void dumpCatalog(scpi_t *context, bool dumpIndex) {
         }
     }
 
+    // the other channels of the modules; the power channels, listed above as
+    // CHn, can be anywhere in the module channel list
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        auto numPowerChannels = g_slots[slotIndex]->numPowerChannels;
-        auto numOtherChannels = g_slots[slotIndex]->numOtherChannels;
-        for (int relativeChannelIndex = numPowerChannels; relativeChannelIndex < numPowerChannels + numOtherChannels; relativeChannelIndex++) {
+        int numChannels = g_slots[slotIndex]->getNumSubchannels();
+        for (int relativeChannelIndex = 0; relativeChannelIndex < numChannels; relativeChannelIndex++) {
             int subchannelIndex = g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
+            if (power_channels::isPowerChannel(ChannelAddress{slotIndex, subchannelIndex})) {
+                continue;
+            }
 
             char channelStr[20];
             snprintf(channelStr, sizeof(channelStr), "(@%d%02d)", slotIndex + 1, subchannelIndex + 1);

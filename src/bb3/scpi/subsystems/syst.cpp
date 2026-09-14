@@ -1085,9 +1085,10 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetHostname(scpi_t *context) {
 
     char hostName[ETHERNET_HOST_NAME_SIZE + 1];
     memcpy(hostName, hostNameStr, hostNameStrLength);
-    hostName[hostNameStrLength] = 1;
+    hostName[hostNameStrLength] = 0;
 
-    if (!persist_conf::validateEthernetHostName(hostName)) {
+    // the error message, nullptr if valid
+    if (persist_conf::validateEthernetHostName(hostName)) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;        
     }
@@ -1177,7 +1178,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetPort(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if ((port < 0 && port > 65535) || port == DEBUGGER_TCP_PORT) {
+    if (port < 0 || port > 65535 || port == DEBUGGER_TCP_PORT) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
@@ -1699,7 +1700,7 @@ scpi_result_t scpi_cmd_systemCommunicateMqttSettings(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (port < 0 && port > 65535) {
+    if (port < 0 || port > 65535) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }

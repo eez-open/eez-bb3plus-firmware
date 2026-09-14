@@ -943,7 +943,7 @@ void getDurationStepValues(const Resource &resource, StepValues *stepValues) {
 	static float g_values1[] = { 0.001f, 0.01f, 0.1f, 1.0f };
 	static float g_values2[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
 
-	static float *values = resource.frequencyMax < 1000.0f ? g_values1 : g_values2;
+	float *values = resource.frequencyMax < 1000.0f ? g_values1 : g_values2;
 
 	stepValues->values = values;
 	stepValues->count = sizeof(g_values1) / sizeof(float);
@@ -959,7 +959,12 @@ void getPhaseShiftStepValues(StepValues *stepValues) {
 	Resource resource;
 	float range = getSelectedItem(resource) ? 1.0f / resource.frequency : 1.0f;
 
-	static float g_values[] = { 0.01f * range, 0.02f * range, 0.05f * range, 0.1f * range };
+	// of the selected resource, set on every call
+	static float g_values[4];
+	g_values[0] = 0.01f * range;
+	g_values[1] = 0.02f * range;
+	g_values[2] = 0.05f * range;
+	g_values[3] = 0.1f * range;
 
 	stepValues->values = g_values;
 	stepValues->count = sizeof(g_values) / sizeof(float);
@@ -1309,7 +1314,7 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor;
+		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
 		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
@@ -1487,7 +1492,7 @@ void data_function_generator_preview_overlay(DataOperationEnum operation, const 
 
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
+		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD;
 		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
 			value = g_focusEditValue;
 		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
@@ -1555,7 +1560,7 @@ void data_function_generator_preview_period_zoom_out_enabled(DataOperationEnum o
 }
 
 void action_function_generator_preview_period_zoom_in() {
-	for (unsigned i = sizeof(g_previewPeriodZoomLevels) / sizeof(float) - 1; i >= 0; i--) {
+	for (int i = (int)(sizeof(g_previewPeriodZoomLevels) / sizeof(float)) - 1; i >= 0; i--) {
 		if (g_previewPeriod > g_previewPeriodZoomLevels[i]) {
 			g_previewPeriod = g_previewPeriodZoomLevels[i];
 			refreshScreen();

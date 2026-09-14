@@ -614,7 +614,7 @@ const char *validateEthernetHostName(const char *hostName) {
 
 bool setEthernetHostName(const char *hostName) {
 #if OPTION_ETHERNET
-    if (!g_devConf.skipEthernetSetup) {
+    if (!g_devConf.skipEthernetSetup || strcmp(g_devConf.ethernetHostName, hostName) != 0) {
         stringCopy(g_devConf.ethernetHostName, sizeof(g_devConf.ethernetHostName), hostName);
         g_devConf.skipEthernetSetup = 1;
         ethernet::update();
