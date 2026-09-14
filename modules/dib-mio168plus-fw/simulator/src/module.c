@@ -30,8 +30,9 @@ response to the assets request frame.
 #include "../../Core/Src/mio168/afe3/afe3.h"
 #include "../../Core/Src/mio168/module_scpi.h"
 
-// BB3+ has its own MIO168 module with type 168, so the simulated one gets a
-// different type.
+// The type the BB3+ simulator stores for the slot, a type of its own in the
+// simulator (BB3+ has no built-in module types), see "Running in the
+// simulator" in docs/module_firmware.md.
 #define MODULE_TYPE 10168
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -498,7 +499,7 @@ typedef struct {
     // frame to be sent in the next exchange, built in the previous one
     uint8_t tx_frame[MAX_FRAME_SIZE];
 
-    // state of the link with the master (protocol.c, bb3-module.h)
+    // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
 
     // transfer rate measurement

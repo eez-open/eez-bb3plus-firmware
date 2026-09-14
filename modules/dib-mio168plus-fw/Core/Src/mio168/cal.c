@@ -390,12 +390,12 @@ static int set_level_output(float level) {
     float min, max;
     get_level_limits(info, &min, &max);
     if (level < min - 1E-6f || level > max + 1E-6f) {
-        return -222; // data out of range
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     if (!info->is_ain) {
         bool ok = info->is_voltage ? aout_set_voltage(info->index, level) : aout_set_current(info->index, level);
         if (!ok) {
-            return -240; // hardware error
+            return BB3_SCPI_ERROR_HARDWARE_ERROR;
         }
     }
     editor.level = level;
@@ -440,16 +440,16 @@ static void init_points(void) {
 
 int cal_start(uint8_t channel) {
     if (funcgen_get_trigger_state() != BB3_TRIGGER_STATE_IDLE) {
-        return FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 
     if (editor.active) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
-        return -241; // hardware missing
+        return BB3_SCPI_ERROR_HARDWARE_MISSING;
     }
 
     memset(&editor, 0, sizeof(editor));
@@ -523,10 +523,10 @@ bool cal_is_calibrating(bool is_ain, uint8_t index) {
 // CALibration:VOLTage|CURRent commands must match the calibrated value type
 static int check_editor(bool voltage) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     if (editor.info.is_voltage != voltage) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     return 0;
 }
@@ -538,7 +538,7 @@ int cal_set_level(bool voltage, int32_t point, double level) {
     }
 
     if (point < 1 || point > 2) {
-        return -224; // illegal parameter value
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
     err = set_level_output((float)level);
@@ -570,7 +570,7 @@ int cal_set_data(bool voltage, double value) {
     }
     // analog inputs measure the value themselves (MEASure?)
     if (editor.current_point == -1 || editor.info.is_ain) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     point_t *p = &editor.points[editor.current_point];
     p->value = (float)value;
@@ -585,7 +585,7 @@ int cal_measure(bool voltage, bool *measured) {
         return err;
     }
     if (editor.current_point == -1 || !editor.info.is_ain) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     // not calibrated while calibrating
@@ -606,10 +606,10 @@ int cal_measure(bool voltage, bool *measured) {
 // One calibrated value per channel (its mode and range), value 0.
 int cal_select_value(int32_t value) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     if (value != 0) {
-        return -224; // illegal parameter value
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
     float min, max;
     get_level_limits(&editor.info, &min, &max);
@@ -618,7 +618,7 @@ int cal_select_value(int32_t value) {
 
 int cal_set_point_level(double level) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     return set_level_output((float)level);
 }
@@ -642,22 +642,22 @@ static int find_point(float level) {
 
 int cal_set_point_data(bool has_value, double value) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     float measured;
     if (editor.info.is_ain) {
         // the module measures the value, not calibrated while calibrating
         if (has_value) {
-            return -108; // parameter not allowed
+            return BB3_SCPI_ERROR_PARAMETER_NOT_ALLOWED;
         }
         measured = ain_get_value(editor.info.index);
         if (isnan(measured)) {
-            return -230; // data corrupt or stale
+            return BB3_SCPI_ERROR_DATA_CORRUPT;
         }
     } else {
         if (!has_value) {
-            return -109; // missing parameter
+            return BB3_SCPI_ERROR_MISSING_PARAMETER;
         }
         measured = (float)value;
     }
@@ -665,7 +665,7 @@ int cal_set_point_data(bool has_value, double value) {
     int i = find_point(editor.level);
     if (i == -1) {
         if (editor.num_points == 2) {
-            return -223; // too much data
+            return BB3_SCPI_ERROR_TOO_MUCH_DATA;
         }
         // sorted by the level
         i = editor.num_points;
@@ -686,11 +686,11 @@ int cal_set_point_data(bool has_value, double value) {
 
 int cal_delete_point(void) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     int i = find_point(editor.level);
     if (i == -1) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     if (i == 0 && editor.num_points == 2) {
         editor.points[0] = editor.points[1];
@@ -739,10 +739,10 @@ uint32_t cal_get_date(uint8_t channel) {
 
 int cal_set_remark(const char *remark, uint16_t length) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
     if (length > CAL_REMARK_MAX_LENGTH) {
-        return -223; // too much data
+        return BB3_SCPI_ERROR_TOO_MUCH_DATA;
     }
     memset(editor.remark, 0, sizeof(editor.remark));
     memcpy(editor.remark, remark, length);
@@ -752,18 +752,18 @@ int cal_set_remark(const char *remark, uint16_t length) {
 
 int cal_save(void) {
     if (!editor.active) {
-        return CAL_ERROR_CALIBRATION_STATE_IS_OFF;
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
     // both points changed and the remark, as in BB3
     if (!editor.changed || editor.num_points != 2 || !editor.points[0].value_set || !editor.points[1].value_set) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     if (!editor.remark_set) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     if (editor.points[0].value == editor.points[1].value || editor.points[0].level == editor.points[1].level) {
-        return CAL_ERROR_INVALID_CAL_DATA;
+        return BB3_SCPI_ERROR_INVALID_CAL_DATA;
     }
 
     cal_conf_t *conf = &confs[editor.info.conf_index];
@@ -778,7 +778,7 @@ int cal_save(void) {
     conf->valid = true;
     conf->enabled = true;
 
-    return save_conf(editor.info.conf_index) ? 0 : -200; // execution error
+    return save_conf(editor.info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 const char *cal_get_editor_remark(void) {
@@ -823,33 +823,33 @@ static void refresh_aout(const channel_info_t *info) {
 
 int cal_set_channel_enabled(uint8_t channel, bool enabled) {
     if (editor.active) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
-        return -241; // hardware missing
+        return BB3_SCPI_ERROR_HARDWARE_MISSING;
     }
     cal_conf_t *conf = &confs[info.conf_index];
     if (!conf->valid) {
-        return CAL_ERROR_CAL_PARAMS_MISSING;
+        return BB3_SCPI_ERROR_CAL_PARAMS_MISSING;
     }
     if (conf->enabled == enabled) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     conf->enabled = enabled;
     refresh_aout(&info);
-    return save_conf(info.conf_index) ? 0 : -200;
+    return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 int cal_clear_channel(uint8_t channel) {
     if (editor.active) {
-        return CAL_ERROR_BAD_SEQUENCE;
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
-        return -241; // hardware missing
+        return BB3_SCPI_ERROR_HARDWARE_MISSING;
     }
     memset(&confs[info.conf_index], 0, sizeof(cal_conf_t));
     refresh_aout(&info);
-    return save_conf(info.conf_index) ? 0 : -200;
+    return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }

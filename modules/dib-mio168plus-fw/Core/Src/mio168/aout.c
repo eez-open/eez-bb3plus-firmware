@@ -2,7 +2,8 @@
 
 #include "mio168.h"
 
-// Analog outputs. Values are not calibrated yet.
+// Analog outputs. The calibration (cal.c) is applied when the DAC code is
+// computed from the set value.
 //
 // AOUT1, AOUT2: DAC7760, 12-bit, voltage or current output (one of them, as
 // selected by the range), the code is linear from the range min to max.

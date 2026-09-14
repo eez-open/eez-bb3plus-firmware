@@ -393,7 +393,7 @@ int scpi_cmd_sourceFunctionOn(bb3_scpi_req_t *req, int32_t mode, const bb3_scpi_
     for (uint8_t i = 0; i < chanlist->count; i++) {
         uint8_t aout = chanlist->channels[i] - CHANNEL_AOUT1;
         if (aout_get_mode(aout) != mode && funcgen_is_running(FUNCGEN_RESOURCE_AOUT1 + aout)) {
-            return error(req, FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+            return error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
         }
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
@@ -765,7 +765,8 @@ static int set_funcgen_mode(bb3_scpi_req_t *req, uint8_t resource, int32_t mode)
 
 // Function generator resource of the selected analog output for the
 // VOLTage (voltage is true) or CURRent commands. As in BB3, the commands
-// must match the source mode of AOUT1, AOUT2 (-200 otherwise).
+// must match the source mode of AOUT1, AOUT2 (BB3_SCPI_ERROR_EXECUTION_ERROR
+// otherwise).
 static bool get_aout_resource(bb3_scpi_req_t *req, uint8_t channel, bool voltage, uint8_t *resource) {
     if (!check_aout_channel(req, channel, !voltage)) {
         return false;
@@ -923,14 +924,14 @@ static bool is_analog_channel(uint8_t channel) {
 
 int scpi_cmd_calibrationMode(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (state == cal_is_active()) {
-        return error(req, CAL_ERROR_BAD_SEQUENCE);
+        return error(req, BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
     }
     if (!state) {
         cal_stop();
         return BB3_SCPI_OK;
     }
     if (!is_analog_channel(channel)) {
-        return error(req, CAL_ERROR_BAD_SEQUENCE);
+        return error(req, BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
     }
     return funcgen_result(req, cal_start(channel));
 }
@@ -1037,7 +1038,7 @@ static bool check_cal_channel(bb3_scpi_req_t *req, uint8_t channel) {
 // One calibrated value per channel (its mode and range in use), value 0.
 static bool check_cal_value(bb3_scpi_req_t *req, const int32_t *value) {
     if (value && *value != 0) {
-        error(req, -224); // illegal parameter value
+        error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;
     }
     return true;
@@ -1094,7 +1095,7 @@ int scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scp
         return BB3_SCPI_ERR;
     }
     if (level.special != BB3_SCPI_NUMBER_VALUE) {
-        return error(req, -224); // illegal parameter value
+        return error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
     return funcgen_result(req, cal_set_point_level(level.value));
 }
@@ -1112,7 +1113,7 @@ int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, const bb
         return BB3_SCPI_ERR;
     }
     if (value && value->special != BB3_SCPI_NUMBER_VALUE) {
-        return error(req, -224); // illegal parameter value
+        return error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
     return funcgen_result(req, cal_set_point_data(value != NULL, value ? value->value : 0));
 }
@@ -1251,9 +1252,6 @@ int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_sc
 ////////////////////////////////////////////////////////////////////////////////
 // AC analysis, see acan.c
 
-// no results yet (the first window is not measured)
-#define ACAN_ERROR_NO_RESULTS BB3_SCPI_ERROR_EXECUTION_ERROR
-
 #define AC_EFFICIENCY_ACDC 0
 #define AC_EFFICIENCY_DCAC 1
 
@@ -1316,8 +1314,9 @@ static bool get_acan_results(bb3_scpi_req_t *req, acan_results_t *results) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
         return false;
     }
+    // no results yet (the first window is not measured)
     if (!acan_get_results(results)) {
-        bb3_scpi_error_push(req, ACAN_ERROR_NO_RESULTS);
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
         return false;
     }
     return true;
@@ -1353,8 +1352,9 @@ int scpi_cmd_measureAcanalysisEfficiencyQ(bb3_scpi_req_t *req, int32_t formula) 
 
     float numerator = formula == AC_EFFICIENCY_ACDC ? r.active_power : dc_power;
     float denominator = formula == AC_EFFICIENCY_ACDC ? dc_power : r.active_power;
+    // no result: a value is not valid or the denominator is 0
     if (isnan(numerator) || isnan(denominator) || denominator == 0) {
-        return error(req, ACAN_ERROR_NO_RESULTS);
+        return error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 
     bb3_scpi_result_number(req, float_result(numerator / denominator * 100.0f));
@@ -1464,7 +1464,8 @@ int scpi_cmd_systemEventNextQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Trigger, reset and time from BB3+ (internal)
+// Trigger and reset from BB3+ (internal), the trigger commands are described
+// in "Trigger" in docs/module_protocol.md
 
 int scpi_cmd_initiateImmediate(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;

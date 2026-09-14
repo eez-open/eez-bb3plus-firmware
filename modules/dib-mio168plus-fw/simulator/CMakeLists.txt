@@ -9,8 +9,8 @@ set(CMAKE_C_STANDARD 11)
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 
 # Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
-# protocol with the master, the assets, the SCPI commands and the logic of the
-# inputs and outputs. The hardware drivers (ADC, DIN, DOUT, DACs, PWM, SPI,
+# protocol with BB3+, the assets, the SCPI commands and the logic of the inputs
+# and outputs. The hardware drivers (ADC, DIN, DOUT, DACs, PWM, SPI,
 # USB, ...) are replaced by src/module.c.
 add_library(${PROJECT_NAME} SHARED
     src/module.c

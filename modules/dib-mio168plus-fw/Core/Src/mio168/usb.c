@@ -6,8 +6,9 @@
 #include "usbd_cdc_if.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// USB CDC comm with the master, see "USB CDC comm protocol with the master"
-// in mio168.h. Frame content is built and handled in mio168.c.
+// USB CDC link with BB3+, see "USB CDC link with BB3+" in mio168.h. The
+// frames are built and handled by the module runtime (bb3_build_frame and
+// bb3_on_frame_received in bb3-module.c, included by protocol.c).
 //
 // on_usb_reset(), on_usb_data_received() and on_usb_transmit_complete() are
 // called from the USB interrupt (see usbd_cdc_if.c). Main loop code that
@@ -33,9 +34,10 @@ extern USBD_HandleTypeDef hUsbDeviceHS;
 #define USB_FRAME_HEADER_SIZE (2 + sizeof(uint32_t)) // SOF + LENGTH
 #define USB_FRAME_CRC_SIZE sizeof(uint16_t)
 
-// Capacity of the TX frame buffers, enough for all the assets in one frame.
-// Frames are not padded, each is sent with the exact length of the fields put
-// in it by build_frame().
+// Capacity of the TX frame buffers, smaller than USB_FRAME_SIZE (the limit of
+// the protocol). The assets are sent in several frames. Frames are not
+// padded, each is sent with the length of the fields bb3_build_frame() put in
+// it.
 #define USB_TX_PAYLOAD_SIZE 2048
 
 // OUT endpoint max packet size, high speed (CDC class uses the full speed size
@@ -268,8 +270,8 @@ static volatile uint32_t usb_tx_queued; // frames queued, free running, written 
 static volatile uint32_t usb_tx_sent;   // frames sent (or dropped), free running, written by USB IRQ
 static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in progress
 
-// Bumped once per frame sent to the master, used by update_measurements() to
-// report the real measured transfer rate.
+// Bumped once per frame sent to BB3+, used by update_measurements() to report
+// the real measured transfer rate.
 static volatile uint32_t usb_tx_frame_count;
 
 // Starts the transfer of the next queued frame if idle. Called from the USB

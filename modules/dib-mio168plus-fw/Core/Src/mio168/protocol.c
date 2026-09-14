@@ -13,8 +13,9 @@
 // shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
 // as the SCPI commands do (on_field_set) and the module state is copied to
-// the fields (update_fields). The rest (status, trigger) is SCPI, see scpi.c
-// and the status registers in the runtime.
+// the fields (update_fields). The rest (status, trigger) is SCPI: the runtime
+// receives the commands (see "SCPI transport" in docs/module_protocol.md), the
+// handlers are in scpi.c, the status registers in the runtime.
 
 // function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
 // the same order as the bb3_waveform_params_t members after the trigger mode
@@ -534,7 +535,8 @@ static void update_fields(void) {
 
 static void on_sync_field(uint32_t seq) {
     (void)seq;
-    // *TRG starts the waveforms at the pulse
+    // *TRG starts the waveforms at the pulse after this field (see "Trigger"
+    // in docs/module_protocol.md)
     funcgen_on_sync_field();
 }
 

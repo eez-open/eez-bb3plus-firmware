@@ -334,7 +334,7 @@ static bool is_armed(void) {
 
 int funcgen_initiate(void) {
     if (trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
-        return FUNCGEN_ERROR_INIT_IGNORED;
+        return BB3_SCPI_ERROR_INIT_IGNORED;
     }
     trg_pending = false;
     trg_armed = false;
@@ -405,7 +405,7 @@ uint8_t funcgen_get_trigger_mode(uint8_t resource) {
 
 int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode) {
     if (trigger_state != BB3_TRIGGER_STATE_IDLE) {
-        return FUNCGEN_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     resources[resource].trigger_mode = mode;
     return 0;
@@ -424,7 +424,7 @@ int funcgen_set_waveform(uint8_t resource, uint8_t waveform) {
     if (is_dout(resource)) {
         // low and high, the amplitude and the offset stay
         if (waveform != BB3_WAVEFORM_DC && waveform != BB3_WAVEFORM_SQUARE && waveform != BB3_WAVEFORM_PULSE) {
-            return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
+            return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
         }
         params->waveform = waveform;
     } else {
@@ -439,7 +439,7 @@ int funcgen_set_frequency(uint8_t resource, double frequency) {
     float min, max;
     get_frequency_limits(resource, &min, &max);
     if (!(frequency >= min - 1E-6 && frequency <= max + 1E-6)) {
-        return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     resources[resource].params.frequency = (float)frequency;
     on_params_changed(resource);
@@ -448,7 +448,7 @@ int funcgen_set_frequency(uint8_t resource, double frequency) {
 
 int funcgen_set_phase_shift(uint8_t resource, double phase_shift) {
     if (!(phase_shift >= 0 && phase_shift <= 360.0)) {
-        return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     resources[resource].params.phase_shift = (float)phase_shift;
     on_params_changed(resource);
@@ -460,7 +460,7 @@ static int set_params(uint8_t resource, const bb3_waveform_params_t *params) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
     if (!bb3_waveform_is_in_range(params, min, max)) {
-        return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
 
     resources[resource].params = *params;
@@ -478,7 +478,7 @@ int funcgen_set_offset(uint8_t resource, double offset) {
     bb3_waveform_params_t params = resources[resource].params;
 
     if (params.waveform == BB3_WAVEFORM_DC) {
-        return FUNCGEN_ERROR_EXECUTION_ERROR;
+        return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
 
     params.offset = (float)offset;
@@ -487,7 +487,7 @@ int funcgen_set_offset(uint8_t resource, double offset) {
 
 int funcgen_set_duty(uint8_t resource, double duty) {
     if (!(duty >= 0 && duty <= 100.0)) {
-        return FUNCGEN_ERROR_DATA_OUT_OF_RANGE;
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     resources[resource].params.duty = (float)duty;
     on_params_changed(resource);

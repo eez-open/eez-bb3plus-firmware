@@ -36,7 +36,8 @@ with SCPI queries:
 | DIN  | DOUT |
 
 Only one simulated MIO168+ is supported (the simulated inputs are global).
-Module type is `10168` (the built-in MIO168 simulator is `168`).
+Module type is `10168`, a type of its own in the simulator (BB3+ has no
+built-in module types).
 
 ## Build
 

@@ -3,10 +3,11 @@
 #include <memory.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// SPI2 comm with the master, see "SPI comm protocol with the master" in
-// mio168.h. Frame content is built and handled in mio168.c.
+// SPI2 link with BB3+, see "SPI link with BB3+" in mio168.h. The frames are
+// built and handled by the module runtime (bb3_build_frame and
+// bb3_on_frame_received in bb3-module.c, included by protocol.c).
 
-// Bumped once per completed SPI2 transfer with the master, used by
+// Bumped once per completed SPI2 transfer with BB3+, used by
 // update_measurements() to report the real measured transfer rate.
 static volatile uint32_t spi2_transfer_count;
 
@@ -27,9 +28,9 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 
 // Starts the next transfer, returns false if it can't be started now.
 static bool spi_start_transfer(void) {
-    // Master is in the middle of a transfer (e.g. the previous one ended with
-    // an error before the master finished it), wait until it ends, otherwise
-    // the frames would be misaligned.
+    // The SPI master (BB3+) is in the middle of a transfer (e.g. the previous
+    // one ended with an error before the master finished it), wait until it
+    // ends, otherwise the frames would be misaligned.
     if (HAL_GPIO_ReadPin(DIB_CSA_GPIO_Port, DIB_CSA_Pin) == GPIO_PIN_RESET) {
         return false;
     }
