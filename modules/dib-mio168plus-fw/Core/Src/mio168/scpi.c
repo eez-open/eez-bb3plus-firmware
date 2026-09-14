@@ -125,29 +125,16 @@ int scpi_cmd_senseDigitalSpeedQ(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-static bool is_bias_on(void) {
-    return (ioexp1_get_outputs() & IOEXP1_BIAS_EN) != 0;
-}
-
-static bool is_any_pwm_on(void) {
-    for (uint8_t i = 0; i < PWM_NUM_CHANNELS; i++) {
-        if (pwm_get_state(i)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 int scpi_cmd_sourceBiasState(bb3_scpi_req_t *req, bool state) {
     // bias outputs are on the PWM pins
-    if (state && is_any_pwm_on()) {
+    if (state && pwm_is_any_on()) {
         return error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
     }
-    return set_ioexp1_output(req, IOEXP1_BIAS_EN, state) ? BB3_SCPI_OK : BB3_SCPI_ERR;
+    return pwm_set_bias(state) ? BB3_SCPI_OK : error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
 }
 
 int scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_bool(req, is_bias_on());
+    bb3_scpi_result_bool(req, pwm_is_bias_enabled());
     return BB3_SCPI_OK;
 }
 
@@ -630,7 +617,7 @@ int scpi_cmd_sourcePwmState(bb3_scpi_req_t *req, bool state, const bb3_scpi_chan
         return BB3_SCPI_ERR;
     }
     // bias outputs are on the PWM pins
-    if (state && is_bias_on()) {
+    if (state && pwm_is_bias_enabled()) {
         return error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
@@ -1060,8 +1047,11 @@ int scpi_cmd_calibrationValueCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
+    // e.g. no AFE3+ or the AIN range is not set
     char name[48];
-    cal_get_value_name(channel, name, sizeof(name));
+    if (!cal_get_value_name(channel, name, sizeof(name))) {
+        return error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+    }
     bb3_scpi_result_text(req, name, (uint16_t)strlen(name));
     return BB3_SCPI_OK;
 }
@@ -1086,7 +1076,9 @@ int scpi_cmd_calibrationValueInfoQ(bb3_scpi_req_t *req, uint8_t channel, const i
         return BB3_SCPI_ERR;
     }
     cal_value_info_t info;
-    cal_get_value_info(channel, &info);
+    if (!cal_get_value_info(channel, &info)) {
+        return error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+    }
     bb3_scpi_result_text(req, info.unit, (uint16_t)strlen(info.unit));
     bb3_scpi_result_number(req, info.min);
     bb3_scpi_result_number(req, info.max);
@@ -1497,10 +1489,32 @@ int scpi_cmd_triggerStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
+// *RST: the channels to their default settings, the outputs off (BB3+ also
+// sends it after an uncaught module flow error). The line frequency and the
+// calibration are not channel settings.
 int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     (void)req;
+
+    // the waveforms stop first, the outputs get their fixed settings
     funcgen_reset();
+    if (cal_is_active()) {
+        cal_stop();
+    }
+
+    aout_reset();
+    dout_set_state(0);
+    pwm_reset();
+    // DIN low threshold, no low pass filter
+    ioexp1_set_outputs(ioexp1_get_outputs() & ~(IOEXP1_LEVEL_DIN | IOEXP1_SLOW_DIN));
+
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        ain_set_range(ain, AIN_RANGE_AUTO);
+        ain_set_average_size(ain, AIN_AVERAGE_DEFAULT_SIZE);
+    }
+    acan_set_enabled(false);
+    acan_set_pair(ACAN_PAIR_P1);
+
     bb3_status_reset();
     return BB3_SCPI_OK;
 }

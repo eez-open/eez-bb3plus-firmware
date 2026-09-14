@@ -484,6 +484,9 @@ void readings_tick(void);
 // 4..20 mA ranges, all voltages 0 V, currents 4 mA. Returns false on SPI
 // error.
 bool aout_init(void);
+// *RST: the settings of aout_init, written to the DACs (not reset). The
+// function generator must not drive the outputs.
+bool aout_reset(void);
 
 // AOUT1, AOUT2
 static inline bool aout_is_dac7760(uint8_t channel) {
@@ -524,6 +527,11 @@ bool aout_funcgen_begin(uint8_t channel, float min, float max);
 void aout_funcgen_write(uint8_t channel, float value);
 bool aout_funcgen_end(uint8_t channel);
 
+// BB3+ inhibit: while inhibited, AOUT1, AOUT2 are disabled and AOUT3, AOUT4
+// are at 0 V, also with the function generator. The settings are kept and
+// written again when the inhibit is released.
+void aout_set_inhibited(bool inhibited);
+
 ////////////////////////////////////////////////////////////////////////////////
 // pwm.c - PWM1, PWM2 outputs
 
@@ -533,8 +541,13 @@ bool aout_funcgen_end(uint8_t channel);
 #define PWM_MAX_FREQUENCY 1000000.0
 #define PWM_DEFAULT_FREQUENCY 1000.0f
 
-// Both outputs off (low), PWM_DEFAULT_FREQUENCY, 50 % duty.
+// Both outputs off (low), PWM_DEFAULT_FREQUENCY, 50 % duty, bias off.
 void pwm_init(void);
+// *RST: the settings of pwm_init, returns false on SPI error (bias).
+bool pwm_reset(void);
+// BB3+ inhibit: the PWM and bias outputs off while inhibited, the settings are
+// kept.
+void pwm_set_inhibited(bool inhibited);
 
 // The following functions don't check the arguments.
 
@@ -547,6 +560,11 @@ float pwm_get_duty(uint8_t channel);
 // Output off is low.
 void pwm_set_state(uint8_t channel, bool enabled);
 bool pwm_get_state(uint8_t channel);
+bool pwm_is_any_on(void);
+// Bias outputs, +15 V / -15 V on the PWM1 / PWM2 pins (IOEXP1_BIAS_EN): not
+// together with PWM (the callers check it). Returns false on SPI error.
+bool pwm_set_bias(bool enabled);
+bool pwm_is_bias_enabled(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // funcgen.c - function generator: waveforms on the digital outputs (DOUT1 ..
@@ -628,6 +646,9 @@ void funcgen_on_aout_mode_changed(uint8_t aout);
 // generator, returns false on SPI error.
 bool dout_set_state(uint8_t state);
 uint8_t dout_get_state(void);
+// BB3+ inhibit: all the digital outputs low while inhibited, also the ones the
+// function generator drives. The state is kept.
+void dout_set_inhibited(bool inhibited);
 
 // Value (V, A or 0/1) the function generator outputs now, false if the
 // resource is not running.

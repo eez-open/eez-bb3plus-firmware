@@ -82,15 +82,6 @@ static const aout_field_info_t *find_aout_field(uint16_t index) {
     return NULL;
 }
 
-static bool is_any_pwm_on(void) {
-    for (uint8_t i = 0; i < PWM_NUM_CHANNELS; i++) {
-        if (pwm_get_state(i)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static void set_ioexp1_output(uint8_t output, bool on) {
     uint8_t outputs = ioexp1_get_outputs();
     uint8_t new_outputs = on ? (outputs | output) : (outputs & ~output);
@@ -184,7 +175,9 @@ static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
     uint16_t ain_index = (uint16_t)(index - ain * AIN_FIELDS);
     if (ain_index == MODULE_FIELD_AIN1_RANGE) {
         int32_t i = value->i32;
-        if (i >= 0 && i <= ain_get_num_ranges(ain) && i != get_ain_range_setting(ain)) {
+        // also the same setting if the range is not set (a failed switch, the
+        // setting reads as auto), to set it again
+        if (i >= 0 && i <= ain_get_num_ranges(ain) && (i != get_ain_range_setting(ain) || ain_get_range(ain) == AIN_RANGE_NOT_SET)) {
             ain_set_range(ain, i == 0 ? AIN_RANGE_AUTO : (uint8_t)(i - 1));
         }
         value->i32 = get_ain_range_setting(ain);
@@ -346,17 +339,17 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     case MODULE_FIELD_PWM2_STATE: {
         uint8_t pwm = index == MODULE_FIELD_PWM1_STATE ? 0 : 1;
         // bias outputs are on the PWM pins
-        if (value->b != pwm_get_state(pwm) && !(value->b && get_ioexp1_output(IOEXP1_BIAS_EN))) {
+        if (value->b != pwm_get_state(pwm) && !(value->b && pwm_is_bias_enabled())) {
             pwm_set_state(pwm, value->b);
         }
         value->b = pwm_get_state(pwm);
         return true;
     }
     case MODULE_FIELD_BIAS_ENABLED:
-        if (!(value->b && is_any_pwm_on())) {
-            set_ioexp1_output(IOEXP1_BIAS_EN, value->b);
+        if (!(value->b && pwm_is_any_on())) {
+            pwm_set_bias(value->b);
         }
-        value->b = get_ioexp1_output(IOEXP1_BIAS_EN);
+        value->b = pwm_is_bias_enabled();
         return true;
     default:
         return true;
@@ -530,7 +523,7 @@ static void update_fields(void) {
     f->pwm2_duty = pwm_get_duty(1);
     f->pwm1_state = pwm_get_state(0);
     f->pwm2_state = pwm_get_state(1);
-    f->bias_enabled = get_ioexp1_output(IOEXP1_BIAS_EN);
+    f->bias_enabled = pwm_is_bias_enabled();
 
     f->cal_valid = get_cal_bits(false);
     f->cal_enabled = get_cal_bits(true);
@@ -545,10 +538,39 @@ static void on_sync_field(uint32_t seq) {
     funcgen_on_sync_field();
 }
 
+// BB3+ inhibit: the outputs are off while inhibited, also the ones the
+// function generator drives (it keeps running), and as set again after
+static void on_inhibit(bool inhibited) {
+    aout_set_inhibited(inhibited);
+    dout_set_inhibited(inhibited);
+    pwm_set_inhibited(inhibited);
+}
+
+// BB3+ needs all the outputs off (power down, over-temperature): the function
+// generator stops, AOUT1, AOUT2 are disabled, AOUT3, AOUT4 set to 0 V, the
+// digital outputs low, PWM and bias off
+static void on_all_outputs_off(void) {
+    funcgen_abort();
+    for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
+        if (aout_is_dac7760(aout)) {
+            aout_set_output_enabled(aout, false);
+        } else {
+            aout_set_voltage(aout, 0);
+        }
+    }
+    dout_set_state(0);
+    for (uint8_t pwm = 0; pwm < PWM_NUM_CHANNELS; pwm++) {
+        pwm_set_state(pwm, false);
+    }
+    pwm_set_bias(false);
+}
+
 static const bb3_link_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
+    .on_inhibit = on_inhibit,
+    .on_all_outputs_off = on_all_outputs_off,
     .on_sync_field = on_sync_field,
 };
 

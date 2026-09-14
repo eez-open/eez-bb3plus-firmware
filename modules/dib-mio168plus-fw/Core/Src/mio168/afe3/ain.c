@@ -239,7 +239,12 @@ static void range_switch_begin(uint8_t channel, uint8_t range) {
     readings_invalidate_begin(channel, begin);
 }
 
-static void range_switch_end(uint8_t channel) {
+// The switch ends with the range of the channel, AIN_RANGE_NOT_SET if it
+// failed (the readings from the switch on are not converted then). The next
+// readings are not valid either, the range settles.
+static void range_switch_end(uint8_t channel, uint8_t range) {
+    range_history[channel][range_history_count[channel] - 1].range = range;
+    ain[channel].range = range;
     readings_invalidate_end(channel, RANGE_SETTLE_SAMPLES * readings_get_window_readings());
 }
 
@@ -276,12 +281,11 @@ static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
     return ok;
 }
 
-// Switches the AFE outputs and the ADC gain to the range.
-static bool select_range(uint8_t channel, uint8_t range) {
+// Switches the AFE outputs and the ADC gain to the range, false if a write
+// failed.
+static bool set_range_outputs(uint8_t channel, uint8_t range) {
     const channel_ranges_t *ranges = &channel_ranges[channel];
     const range_t *new_range = &ranges->ranges[range];
-
-    range_switch_begin(channel, range);
 
     // outputs of the other channels are not changed
     uint8_t ioexp_outputs = (afe3_ioexp_get_outputs() & ~ranges->ioexp_mask) | new_range->ioexp_outputs;
@@ -295,25 +299,26 @@ static bool select_range(uint8_t channel, uint8_t range) {
         HAL_Delay(RELAY_SWITCH_TIME_MS);
     }
 
-    if (!set_afe_outputs(ioexp_outputs, relay_outputs)) {
-        return false;
-    }
+    return set_afe_outputs(ioexp_outputs, relay_outputs) && adc_set_gain(channel, new_range->gain);
+}
 
-    if (!adc_set_gain(channel, new_range->gain)) {
-        return false;
-    }
-
-    range_switch_end(channel);
+// Switches the channel to the range. If that fails, the AFE and the ADC can be
+// switched in part, so the range is not known: AIN_RANGE_NOT_SET, as when the
+// first switch in ain_init fails. The channel has no values until its range is
+// set again.
+static bool select_range(uint8_t channel, uint8_t range) {
+    range_switch_begin(channel, range);
+    bool ok = set_range_outputs(channel, range);
+    range_switch_end(channel, ok ? range : AIN_RANGE_NOT_SET);
 
     ain_t *a = &ain[channel];
-    a->range = range;
 
     // values measured in the old range are not valid anymore
     moving_average_reset(&a->average);
     a->auto_up_count = 0;
     a->auto_down_count = 0;
 
-    return true;
+    return ok;
 }
 
 // Returns true if the range was changed (the sample is dropped).
@@ -405,9 +410,10 @@ bool ain_restore(void) {
     }
     ok &= set_afe_outputs(ioexp_outputs, relay_outputs);
 
+    // the ranges are not known if a write failed (select_range)
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
         if (ain[i].range != AIN_RANGE_NOT_SET) {
-            range_switch_end(i);
+            range_switch_end(i, ok ? ain[i].range : AIN_RANGE_NOT_SET);
         }
     }
 

@@ -127,6 +127,10 @@ static bool rdatac;
 // PGA gain of each channel, CHnSET GAIN bits
 static uint8_t channel_gain[NUM_CHANNELS] = { 1, 1, 1, 1 };
 
+// channel_gain after a failed write: the gain in the ADC is not known, the
+// next adc_set_gain writes it (adc_start writes gain 1)
+#define GAIN_NOT_KNOWN 0
+
 // registers can be written after the power-on reset, adc_start()
 static volatile bool adc_started;
 
@@ -159,7 +163,11 @@ bool adc_set_gain(uint8_t channel, uint8_t gain) {
         return true;
     }
     channel_gain[channel] = gain;
-    return !adc_started || write_reg(REG_CH1SET + channel, get_chnset(channel));
+    if (adc_started && !write_reg(REG_CH1SET + channel, get_chnset(channel))) {
+        channel_gain[channel] = GAIN_NOT_KNOWN;
+        return false;
+    }
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

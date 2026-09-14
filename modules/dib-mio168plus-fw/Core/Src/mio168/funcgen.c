@@ -43,6 +43,10 @@ static volatile bool start_requested;
 // DOUT state when not driven by the function generator
 static uint8_t dout_fixed_state;
 
+// BB3+ inhibit (dout_set_inhibited): all the digital outputs low, the state is
+// kept
+static volatile bool dout_inhibited;
+
 ////////////////////////////////////////////////////////////////////////////////
 // Snapshot of the running waveforms, used by the interrupt
 
@@ -91,7 +95,7 @@ void funcgen_on_sample(void) {
         }
         dout_funcgen_bits = bits;
 
-        uint8_t state = (dout_fixed_state & ~run->dout_mask) | bits;
+        uint8_t state = dout_inhibited ? 0 : (uint8_t)((dout_fixed_state & ~run->dout_mask) | bits);
         if (state != get_dout()) {
             write_dout(state);
         }
@@ -499,7 +503,12 @@ void funcgen_on_aout_mode_changed(uint8_t aout) {
 bool dout_set_state(uint8_t state) {
     dout_fixed_state = state;
     uint8_t mask = current_run->dout_mask;
-    return write_dout((uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
+    return write_dout(dout_inhibited ? 0 : (uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
+}
+
+void dout_set_inhibited(bool inhibited) {
+    dout_inhibited = inhibited;
+    write_dout(inhibited ? 0 : dout_get_output_state());
 }
 
 uint8_t dout_get_state(void) {
