@@ -18,45 +18,6 @@
 // value> sets the point.
 
 ////////////////////////////////////////////////////////////////////////////////
-// Date and time
-
-// BB3+ sends SYSTem:DATE and SYSTem:TIME after connect and then every minute
-static uint32_t datetime_received;
-static uint32_t datetime_received_tick;
-static uint32_t date_days;
-static bool date_received;
-
-// days since 1970-01-01 of the date (proleptic Gregorian calendar)
-static uint32_t days_from_civil(int year, int month, int day) {
-    year -= month <= 2;
-    int era = (year >= 0 ? year : year - 399) / 400;
-    int yoe = year - era * 400;
-    int doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
-    int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return (uint32_t)(era * 146097 + doe - 719468);
-}
-
-void datetime_set_date(int year, int month, int day) {
-    date_days = days_from_civil(year, month, day);
-    date_received = true;
-}
-
-void datetime_set_time(int hour, int minute, int second) {
-    if (!date_received) {
-        return;
-    }
-    datetime_received = date_days * 86400U + (uint32_t)(hour * 3600 + minute * 60 + second);
-    datetime_received_tick = hw_tick_ms();
-}
-
-uint32_t datetime_now(void) {
-    if (datetime_received == 0) {
-        return 0;
-    }
-    return datetime_received + (hw_tick_ms() - datetime_received_tick) / 1000U;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 // Remapping (BB3 calibration::remapValue and remapAdcValue): the line through
 // the first and the last point. The field sample streams convert the readings
 // with one line (ch_get_mon_transform), so a saved calibration with more
@@ -697,7 +658,7 @@ int cal_save(void) {
         return CH_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
-    ch.cal_conf.date = datetime_now();
+    ch.cal_conf.date = bb3_datetime_now();
     memset(ch.cal_conf.remark, 0, sizeof(ch.cal_conf.remark));
     strcpy(ch.cal_conf.remark, editor.remark);
 

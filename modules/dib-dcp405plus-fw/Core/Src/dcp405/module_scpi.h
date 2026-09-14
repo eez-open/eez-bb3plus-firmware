@@ -642,20 +642,6 @@ int scpi_cmd_triggerStateQ(bb3_scpi_req_t *req, uint8_t channel);
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel);
 
-// SYSTem:DATE
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   year: INT32
-//   month: INT32
-//   day: INT32
-int scpi_cmd_systemDate(bb3_scpi_req_t *req, uint8_t channel, int32_t year, int32_t month, int32_t day);
-
-// SYSTem:TIME
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   hour: INT32
-//   minute: INT32
-//   second: INT32
-int scpi_cmd_systemTime(bb3_scpi_req_t *req, uint8_t channel, int32_t hour, int32_t minute, int32_t second);
-
 // SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   resistance: NUMBER

@@ -540,12 +540,6 @@ void tr_funcgen_changed(uint8_t resource);
 // false if the function generator doesn't drive the resource
 bool tr_get_funcgen_value(uint8_t resource, float *value);
 
-// Date and time from BB3+ (SYSTem:DATE and SYSTem:TIME), seconds since
-// 1970, 0 if not received yet.
-void datetime_set_date(int year, int month, int day);
-void datetime_set_time(int hour, int minute, int second);
-uint32_t datetime_now(void);
-
 ////////////////////////////////////////////////////////////////////////////////
 // Hardware, implemented in hw.c (STM32) and simulator/src/module.c
 
