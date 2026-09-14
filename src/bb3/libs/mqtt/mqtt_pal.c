@@ -1,7 +1,5 @@
 #include <eez/conf-internal.h>
 
-#ifdef EEZ_PLATFORM_SIMULATOR
-
 /*
 MIT License
 
@@ -151,6 +149,3 @@ ssize_t mqtt_pal_recvall(mqtt_pal_socket_handle fd, void* buf, size_t bufsz, int
 #endif
 
 /** @endcond */
-
-#endif
-

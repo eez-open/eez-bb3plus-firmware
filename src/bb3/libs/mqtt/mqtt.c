@@ -1,7 +1,5 @@
 #include <eez/conf-internal.h>
 
-#ifdef EEZ_PLATFORM_SIMULATOR
-
 /*
 MIT License
 
@@ -1758,5 +1756,3 @@ const char* mqtt_error_str(enum MQTTErrors error) {
 }
 
 /** @endcond*/
-
-#endif
