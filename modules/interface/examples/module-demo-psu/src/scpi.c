@@ -79,10 +79,10 @@ int scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_n
         return BB3_SCPI_ERR;
     }
     if (trigger_is_locked()) {
-        return error(req, ERROR_TRIGGER_ACTIVE);
+        return error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
     if (voltage > ch_get_max_voltage()) {
-        return error(req, ERROR_POWER_LIMIT_EXCEEDED);
+        return error(req, BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED);
     }
     ch.u_set = voltage;
     return BB3_SCPI_OK;
@@ -98,10 +98,10 @@ int scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_n
         return BB3_SCPI_ERR;
     }
     if (trigger_is_locked()) {
-        return error(req, ERROR_TRIGGER_ACTIVE);
+        return error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
     if (current > ch_get_max_current()) {
-        return error(req, ERROR_POWER_LIMIT_EXCEEDED);
+        return error(req, BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED);
     }
     ch.i_set = current;
     return BB3_SCPI_OK;
@@ -183,7 +183,7 @@ int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channe
         return error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
     if (enable && ch_is_tripped()) {
-        return error(req, ERROR_CLEAR_PROTECTION_FIRST);
+        return error(req, BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);
     }
     ch_output_enable_on_sync(enable);
     return BB3_SCPI_OK;
@@ -276,7 +276,7 @@ int scpi_cmd_simulationReadingsQ(bb3_scpi_req_t *req) {
 
 static int set_trigger_mode(bb3_scpi_req_t *req, int32_t mode) {
     if (trigger_is_locked()) {
-        return error(req, ERROR_TRIGGER_ACTIVE);
+        return error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
     trg.mode = (uint8_t)mode;
     return BB3_SCPI_OK;
@@ -367,7 +367,7 @@ int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition
         return error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
     if (trigger_is_locked()) {
-        return error(req, ERROR_TRIGGER_ACTIVE);
+        return error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
     trg.list_stop = (uint8_t)condition;
     return BB3_SCPI_OK;

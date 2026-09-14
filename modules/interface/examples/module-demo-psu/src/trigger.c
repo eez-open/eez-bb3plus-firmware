@@ -183,7 +183,7 @@ static void list_reset(void) {
 
 int list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
     if (tr.state == BB3_TRIGGER_STATE_EXECUTING) {
-        return ERROR_TRIGGER_ACTIVE;
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     if (cyclic_length > LIST_BUFFER_STEPS) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
@@ -390,16 +390,16 @@ static bool is_over_power_limit(void) {
 
 int trigger_initiate(void) {
     if (tr.state == BB3_TRIGGER_STATE_EXECUTING) {
-        return ERROR_INIT_IGNORED;
+        return BB3_SCPI_ERROR_INIT_IGNORED;
     }
 
     // a channel in the fixed mode doesn't take part in the run
     if (trg.mode != BB3_TRIGGER_MODE_FIXED) {
         if (ch_is_tripped()) {
-            return ERROR_CLEAR_PROTECTION_FIRST;
+            return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
         if (is_over_power_limit()) {
-            return ERROR_POWER_LIMIT_EXCEEDED;
+            return BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED;
         }
     }
 
