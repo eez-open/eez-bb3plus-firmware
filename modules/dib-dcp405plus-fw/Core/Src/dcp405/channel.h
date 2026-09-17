@@ -336,9 +336,8 @@ void ch_set_inhibited(bool inhibited);
 // BB3_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
 
-// The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+.
-void ch_set_ques_bits(uint16_t mask, bool on);
-void ch_set_oper_bits(uint16_t mask, bool on);
+// The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+ are set
+// with bb3_status_set_ques/_oper(CHANNEL_POWER, ...).
 // Event of the channel for BB3+, e.g. "OCP tripped".
 void ch_push_event(bb3_event_type_t type, const char *text);
 
@@ -406,15 +405,18 @@ float cal_remap_value(float value, const ch_cal_value_t *cal);
 float cal_remap_adc(float value, const ch_cal_value_t *cal);
 
 // Calibration procedure (BB3 CalibrationEditor) in progress
-bool cal_is_calibrating(void);
-// Called when the output is disabled (stops the calibration procedure).
-void cal_on_output_disabled(void);
+bool cal_is_active(void);
+// Stops the calibration procedure, nothing if none is in progress
+// (CALibration OFF, and the output is disabled: the procedure needs it on).
+void cal_stop(void);
 
-// SCPI CALibration commands, return 0 or the SCPI error
-int cal_mode(bool enable);
-int cal_level(bool voltage, int32_t point, float level);
-int cal_data(bool voltage, float data);
-int cal_current_range(uint8_t range);
+// SCPI CALibration commands, return 0 or the SCPI error. The levels and the
+// values are float, as the points are stored (scpi.c converts the SCPI
+// numbers).
+int cal_set_mode(bool enable);
+int cal_set_level(bool voltage, int32_t point, float level);
+int cal_set_data(bool voltage, float data);
+int cal_set_current_range(uint8_t range);
 
 // Calibrated values (CH_CAL_VALUE_...) and their points by the level (the
 // BB3+ calibration pages): CALibration:VALue and CALibration:POINt commands
@@ -453,7 +455,7 @@ int cal_delete_point(void);
 // ones (none if the value is not calibrated), NULL if there is no such value
 const ch_cal_value_t *cal_get_points(int type);
 // the value measured by the module (not calibrated while calibrating)
-float cal_measure(int type);
+float cal_get_measured_value(int type);
 // of the saved calibration, seconds since 1970 (0 if unknown)
 uint32_t cal_get_date(void);
 
@@ -551,35 +553,35 @@ bool hw_is_power_good(void);
 bool hw_is_rsense_error(void);
 bool hw_is_ovp_fault(void);
 
-// Average of the ADC samples taken since the last call, as a fraction of the
-// full scale (-1 .. 1), returns false if there are no new samples.
+// Average of the ADC readings taken since the last call, as a fraction of the
+// full scale (-1 .. 1), returns false if there are no new readings.
 bool hw_read_mon(float *u_mon, float *i_mon);
 
-// ADC samples per second of hw_read_mon: CH_MON_SAMPLE_RATE_DEFAULT from the
+// ADC readings per second of hw_read_mon: CH_MON_READING_RATE_DEFAULT from the
 // start, the field sample streams switch to faster ones when they need them
 // (streams.c). The ADS131A04 data rates are CH_MON_F_MOD / OSR (OSR 32 ..
 // 4096), rounded down (e.g. 85333).
 #define CH_MON_F_MOD 4096000U
-#define CH_MON_SAMPLE_RATE_DEFAULT 1000U
-uint32_t hw_mon_sample_rate(void);
+#define CH_MON_READING_RATE_DEFAULT 1000U
+uint32_t hw_mon_reading_rate(void);
 
-// Changes the ADC samples per second: *seq is the number of the readings
-// taken at the old rate, the readings from it on are at the new rate (the
-// readings at the change are invalid, hw_get_mon_reading). Between begin and
-// end no readings are taken, false if the rate is not changed (end is still
-// called).
-bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq);
+// The begin and the end of a switch of the ADC rate. begin true: the capture
+// is stopped, *reading is the number of the readings taken at the old rate,
+// the readings from it on are at the new rate (the readings at the change are
+// invalid, hw_get_mon_reading), call end after the runtime knows
+// (bb3_streams_change_rate). begin false: no switch, the capture runs, end is
+// not called.
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *reading);
 void hw_mon_rate_switch_end(void);
 
 // Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
 // scale, numbered from 0 (wraps around), for the field sample streams
 // (streams.c): the number of readings taken so far, the oldest reading still
-// kept and the reading seq, false if it is not taken yet or not kept any
-// more.
+// kept and one reading, false if it is not taken yet or not kept any more.
 #define CH_MON_RAW_MAX ((1 << 23) - 1)
-uint32_t hw_mon_write_seq(void);
-uint32_t hw_mon_oldest_seq(void);
-bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw);
+uint32_t hw_mon_readings_taken(void);
+uint32_t hw_mon_oldest_reading(void);
+bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw);
 
 // Channel temperature in C, returns false if it can't be read.
 bool hw_read_temperature(float *temperature);

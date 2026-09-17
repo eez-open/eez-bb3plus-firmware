@@ -353,7 +353,7 @@ static void list_stop_action(void) {
 // the list stop action, BB3+ sees the QUES bit and the event.
 static void list_underrun(void) {
     tr.list_underrun = true;
-    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, true);
+    bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, true);
     ch_push_event(BB3_EVENT_TYPE_ERROR, "List underrun");
     finish();
     list_stop_action();
@@ -590,7 +590,7 @@ static int initiate(uint32_t *channels) {
     // the list steps come again (LIST:BUFFer:DEFine and :DATA after INITiate)
     list_reset();
     tr.list_underrun = false;
-    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
+    bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
     *channels = is_armed_mode() ? 1 : 0;
     return 0;
@@ -744,7 +744,7 @@ void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, floa
 void tr_reset(void) {
     bb3_trigger_abort();
     tr.list_underrun = false;
-    ch_set_ques_bits(BB3_QUES_LIST_UNDERRUN, false);
+    bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
     for (uint8_t resource = 0; resource < 2; resource++) {
         ch.trigger_mode[resource] = BB3_TRIGGER_MODE_FIXED;

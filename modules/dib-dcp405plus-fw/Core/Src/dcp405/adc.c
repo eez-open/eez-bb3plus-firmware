@@ -11,12 +11,12 @@
 // 1 ms at the default 1 kSPS, 7.8 us at 128 kSPS), independently of anything
 // the main loop or the links with BB3+ (spi.c, usb.c) are doing.
 //
-// The data rate follows the field sample streams (adc_rate_switch_begin, the
+// The data rate follows the field reading streams (adc_rate_switch_begin, the
 // lower the rate the better the resolution): the time from the last frame at
 // the old rate to the first one at the new rate counts as lost frames at the
 // new rate (adc_resync), so the frame numbers stay the time base of the
 // streams. The lost frames and the ones from the settling digital filter are
-// invalid (adc_get_sample, not in adc_read_mon).
+// invalid (adc_get_reading, not in adc_read_mon).
 //
 // The frame is read at register level and the CPU doesn't wait while it is on
 // the wire (~6 us, the blocking HAL transfer used before took most of the CPU
@@ -25,7 +25,7 @@
 // NULL command frame in the SPI2 TX FIFO (ADC_FRAME_WORDS 24-bit SPI frames,
 // one per ADC word, 12 of the 16 FIFO bytes) and starts the transfer. The
 // SPI2 end of transfer interrupt (adc_spi_irq(), called from SPI2_IRQHandler)
-// raises CS, takes U_mon and I_mon from the RX FIFO into adc_sample_ring and
+// raises CS, takes U_mon and I_mon from the RX FIFO into adc_reading_ring and
 // bumps adc_write_seq. The main loop never touches SPI2 or waits on DRDY.
 //
 // At 128 kSPS the two interrupts and the ~6 us on the wire must fit in the
@@ -37,21 +37,21 @@
 // The HAL SPI2 functions are used only by the driver (ADS131_Init,
 // ADS131_SetSps), with the capture interrupts disabled.
 
-// All captured U_mon/I_mon values for adc_get_sample() (the raw readings of
-// the field sample streams, streams.c): signed 24-bit little endian U_mon,
-// followed by I_mon (ADC_SAMPLE_SIZE bytes per sample). 1024 samples is 1 s
+// All captured U_mon/I_mon values for adc_get_reading() (the raw readings of
+// the field reading streams, streams.c): signed 24-bit little endian U_mon,
+// followed by I_mon (ADC_READING_SIZE bytes per reading). 1024 readings is 1 s
 // at 1 kSPS, 8 ms at 128 kSPS.
-#define ADC_SAMPLE_RING_SIZE 1024 // power of two
-_Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SAMPLE_RING_SIZE must be a power of 2");
+#define ADC_READING_RING_SIZE 1024 // power of two
+_Static_assert((ADC_READING_RING_SIZE & (ADC_READING_RING_SIZE - 1)) == 0, "ADC_READING_RING_SIZE must be a power of 2");
 
-// U_mon of an invalid sample in the ring (lost or not settled frame), the ADC
+// U_mon of an invalid reading in the ring (lost or not settled frame), the ADC
 // gives it only at the negative full scale, such a value is stored as the
 // next one
 #define ADC_INVALID_VALUE (-(1 << 23))
 
-// The oldest samples still in the ring are not read, they could be
+// The oldest readings still in the ring are not read, they could be
 // overwritten by the ADC interrupt while being read.
-#define ADC_SAMPLE_READ_MARGIN 32
+#define ADC_READING_READ_MARGIN 32
 
 #define ADC_SPI SPI2
 
@@ -72,7 +72,7 @@ _Static_assert((ADC_SAMPLE_RING_SIZE & (ADC_SAMPLE_RING_SIZE - 1)) == 0, "ADC_SA
 // e.g. if the end of transfer interrupt didn't come.
 #define ADC_STALL_MS 10
 
-static uint8_t adc_sample_ring[ADC_SAMPLE_RING_SIZE][ADC_SAMPLE_SIZE];
+static uint8_t adc_reading_ring[ADC_READING_RING_SIZE][ADC_READING_SIZE];
 
 static ADS131_Handle adc = {
     .hspi       = &hspi2,
@@ -82,10 +82,10 @@ static ADS131_Handle adc = {
     .drdy_pin   = ADC_IRQ_Pin,
 };
 
-// Bumped by adc_capture_finish() (interrupt context) only after a sample has
-// been fully written into adc_sample_ring, so any code that reads
-// adc_write_seq and then a sample below it sees a complete one (see
-// adc_get_sample).
+// Bumped by adc_capture_finish() (interrupt context) only after a reading has
+// been fully written into adc_reading_ring, so any code that reads
+// adc_write_seq and then a reading below it sees a complete one (see
+// adc_get_reading).
 static volatile uint32_t adc_write_seq;
 
 // a frame transfer is in progress (CS low, SPI2 enabled)
@@ -199,10 +199,10 @@ static inline void put_i24(uint8_t *p, int32_t value) {
     p[2] = (uint8_t)(value >> 16);
 }
 
-static void adc_store_invalid_sample(uint32_t seq) {
-    uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
-    put_i24(sample, ADC_INVALID_VALUE);
-    put_i24(sample + 3, 0);
+static void adc_store_invalid_reading(uint32_t seq) {
+    uint8_t *reading = adc_reading_ring[seq % ADC_READING_RING_SIZE];
+    put_i24(reading, ADC_INVALID_VALUE);
+    put_i24(reading + 3, 0);
 }
 
 // The first frame after a rate change: the frames at the new rate that would
@@ -218,9 +218,9 @@ static void adc_resync(void) {
     }
 
     // only the ones still in the ring
-    uint32_t n = lost < ADC_SAMPLE_RING_SIZE ? lost : ADC_SAMPLE_RING_SIZE;
+    uint32_t n = lost < ADC_READING_RING_SIZE ? lost : ADC_READING_RING_SIZE;
     for (uint32_t i = lost - n; i < lost; i++) {
-        adc_store_invalid_sample(adc_write_seq + i);
+        adc_store_invalid_reading(adc_write_seq + i);
     }
 
     __DMB();
@@ -236,7 +236,7 @@ static uint32_t __attribute__((noinline)) adc_settling_frame(void) {
     }
     adc_settle_left--;
     uint32_t seq = adc_write_seq;
-    adc_store_invalid_sample(seq);
+    adc_store_invalid_reading(seq);
     return seq;
 }
 
@@ -278,16 +278,16 @@ static void adc_capture_finish(void) {
         int32_t u_mon = (int32_t)(u_word << 8) >> 8;
         int32_t i_mon = (int32_t)(i_word << 8) >> 8;
 
-        uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
-        put_i24(sample, u_mon != ADC_INVALID_VALUE ? u_mon : u_mon + 1);
-        put_i24(sample + 3, i_mon);
+        uint8_t *reading = adc_reading_ring[seq % ADC_READING_RING_SIZE];
+        put_i24(reading, u_mon != ADC_INVALID_VALUE ? u_mon : u_mon + 1);
+        put_i24(reading + 3, i_mon);
 
         adc_mon_sum[0] += u_mon;
         adc_mon_sum[1] += i_mon;
         adc_mon_count++;
     }
 
-    // the sample must be stored before adc_write_seq is bumped
+    // the reading must be stored before adc_write_seq is bumped
     __DMB();
     adc_write_seq = seq + 1;
 }
@@ -378,30 +378,30 @@ void adc_tick(void) {
     adc_stall_count++;
 }
 
-// The oldest sample still kept in the ring.
-uint32_t adc_get_oldest_seq(void) {
-    return adc_write_seq - (ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN);
+// The oldest reading still kept in the ring.
+uint32_t adc_get_oldest_reading(void) {
+    return adc_write_seq - (ADC_READING_RING_SIZE - ADC_READING_READ_MARGIN);
 }
 
 static int32_t get_i24(const uint8_t *p) {
     return (int32_t)((uint32_t)p[0] << 8 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 24) >> 8;
 }
 
-// U_mon and I_mon values of the sample seq, false if it is not captured yet
+// U_mon and I_mon values of the reading seq, false if it is not captured yet
 // or not kept any more.
-bool adc_get_sample(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
+bool adc_get_reading(uint32_t seq, int32_t *u_mon, int32_t *i_mon) {
     uint32_t write_seq = adc_write_seq;
 
     // see adc_capture_finish()
     __DMB();
 
-    if (write_seq - seq - 1 >= ADC_SAMPLE_RING_SIZE - ADC_SAMPLE_READ_MARGIN) {
+    if (write_seq - seq - 1 >= ADC_READING_RING_SIZE - ADC_READING_READ_MARGIN) {
         return false;
     }
 
-    const uint8_t *sample = adc_sample_ring[seq % ADC_SAMPLE_RING_SIZE];
-    *u_mon = get_i24(sample);
-    *i_mon = get_i24(sample + 3);
+    const uint8_t *reading = adc_reading_ring[seq % ADC_READING_RING_SIZE];
+    *u_mon = get_i24(reading);
+    *i_mon = get_i24(reading + 3);
     return *u_mon != ADC_INVALID_VALUE;
 }
 
@@ -428,9 +428,9 @@ bool adc_read_mon(float *u_mon, float *i_mon) {
     return true;
 }
 
-// Number of frames captured so far (wraps around), used for the ADC sample
+// Number of frames captured so far (wraps around), used for the ADC reading
 // rate measurement.
-uint32_t adc_get_write_seq(void) {
+uint32_t adc_get_readings_taken(void) {
     return adc_write_seq;
 }
 
@@ -455,12 +455,15 @@ void adc_get_rate_diag(uint32_t *switches, uint32_t *errors) {
     *errors = adc_rate_error_count;
 }
 
-// Main loop. The capture stops (after the frame on the wire), *seq is the
+// Main loop. The capture stops (after the frame on the wire), *reading is the
 // number of the frames captured so far (all at the old rate), the ADC is
 // switched to the new rate (an ADS131_Sps value) and its frames are captured
 // from adc_rate_switch_end() on. If the device doesn't confirm the new rate
-// it is reset and initialized at the new rate, false if that fails too.
-bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq) {
+// it is reset and initialized at the new rate. If that fails too, the result
+// is false: the capture runs again (adc_rate_switch_end is called here) and
+// the rate is the old one as far as the module knows, the caller doesn't call
+// adc_rate_switch_end.
+bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading) {
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     HAL_NVIC_DisableIRQ(SPI2_IRQn);
     __DSB();
@@ -480,7 +483,7 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq) {
     }
     HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
 
-    *seq = adc_write_seq;
+    *reading = adc_write_seq;
 
     // the HAL transfers of the driver are in 8-bit SPI frames
     MODIFY_REG(ADC_SPI->CFG1, SPI_CFG1_DSIZE, SPI_DATASIZE_8BIT);
@@ -503,6 +506,9 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *seq) {
     adc_resync_pending = true;
     adc_settle_left = ADS131_SETTLE_FRAMES;
 
+    if (!ok) {
+        adc_rate_switch_end();
+    }
     return ok;
 }
 

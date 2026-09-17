@@ -80,13 +80,11 @@ static uint32_t main_loop_count;
 
 // Updates the measured rates (the power channel measurement is in channel.c).
 static void update_measurements(void) {
-	// adc_sps_rate / link transfer_rate: the real measured ADC sample rate
-	// and frames per second sent over each link, averaged over a rolling
-	// ~1 s window so the reported values don't jitter. Between updates the
-	// fields just hold the previous window's rate.
+	// The ADC readings and the USB frames per second for DIAG:INFO:ADC?,
+	// averaged over a rolling ~1 s window so the reported values don't
+	// jitter. Between updates they hold the previous window's rate.
 	static uint32_t rate_last_tick;
-	static uint32_t rate_last_adc_seq;
-	static uint32_t rate_last_spi_count;
+	static uint32_t rate_last_readings;
 	static uint32_t rate_last_usb_count;
 
 	// CPU load (DWT cycle counter, wraps after 17 s at 250 MHz)
@@ -98,18 +96,14 @@ static void update_measurements(void) {
 	uint32_t tick = HAL_GetTick();
 	uint32_t elapsed = tick - rate_last_tick;
 	if (elapsed >= 1000) {
-		uint32_t adc_seq = adc_get_write_seq();
-		uint32_t spi_count = spi_get_transfer_count();
-		uint32_t usb_count = usb_get_transfer_count();
+		uint32_t readings = adc_get_readings_taken();
+		uint32_t usb_count = usb_get_frame_count();
 
-		global_vars.adc_sps_rate = (adc_seq - rate_last_adc_seq) * 1000U / elapsed;
-		bb3_set_adc_sps_rate(global_vars.adc_sps_rate);
-		global_vars.spi_link.transfer_rate = (spi_count - rate_last_spi_count) * 1000U / elapsed;
-		global_vars.usb_link.transfer_rate = (usb_count - rate_last_usb_count) * 1000U / elapsed;
+		global_vars.measured_reading_rate = (readings - rate_last_readings) * 1000U / elapsed;
+		global_vars.diag.usb_frames_per_second = (usb_count - rate_last_usb_count) * 1000U / elapsed;
 
 		rate_last_tick = tick;
-		rate_last_adc_seq = adc_seq;
-		rate_last_spi_count = spi_count;
+		rate_last_readings = readings;
 		rate_last_usb_count = usb_count;
 
 		uint32_t adc_isr_cycles, usb_isr_cycles, usb_build_cycles;
@@ -142,7 +136,7 @@ void dcp405_init(void) {
 
     ioexp_init();
 
-    adc_init(CH_MON_SAMPLE_RATE_DEFAULT);
+    adc_init(CH_MON_READING_RATE_DEFAULT);
 
     oe_off();
 

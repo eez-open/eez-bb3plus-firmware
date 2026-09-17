@@ -51,7 +51,7 @@ static uint32_t status_flags(void) {
         (ch.rpol ? CH_STATUS_RPOL : 0) |
         (ch.power_ok ? CH_STATUS_POWER_OK : 0) |
         (ch.test_ok ? CH_STATUS_TEST_OK : 0) |
-        (cal_is_calibrating() ? CH_STATUS_CALIBRATING : 0) |
+        (cal_is_active() ? CH_STATUS_CALIBRATING : 0) |
         (ch_is_voltage_calibration_exists() ? CH_STATUS_U_CAL_EXISTS : 0) |
         (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? CH_STATUS_I_CAL_EXISTS : 0) |
         (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? CH_STATUS_I_LOW_CAL_EXISTS : 0) |
@@ -299,7 +299,7 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const bb3_link_callbacks_t callbacks = {
+static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
@@ -308,7 +308,7 @@ static const bb3_link_callbacks_t callbacks = {
 };
 
 void protocol_init(void) {
-    bb3_link_init(&callbacks, assets, sizeof(assets));
+    bb3_init(&callbacks, assets, sizeof(assets));
     streams_init();
 }
 

@@ -62,7 +62,7 @@ ch_t ch;
 // DAC full scale
 #define DAC_MAX 65535.0f
 
-// measurement window, the ADC samples are averaged over it
+// measurement window, the ADC readings are averaged over it
 #define MON_INTERVAL_MS 1
 
 // the current set when the output is off, to prevent both CC and CV LEDs on
@@ -112,22 +112,11 @@ static uint16_t to_dac(float value, float max) {
     return (uint16_t)(dac + 0.5f);
 }
 
-void ch_set_ques_bits(uint16_t mask, bool on) {
-    bb3_status_set_ques(0, mask, on);
-}
-
-void ch_set_oper_bits(uint16_t mask, bool on) {
-    bb3_status_set_oper(0, mask, on);
-}
-
-#define set_ques_bits ch_set_ques_bits
-#define set_oper_bits ch_set_oper_bits
-
 ////////////////////////////////////////////////////////////////////////////////
 // Resolution
 
 float ch_get_voltage_resolution(void) {
-    return cal_is_calibrating() ? ch_params.U_RESOLUTION_DURING_CALIBRATION : ch_params.U_RESOLUTION;
+    return cal_is_active() ? ch_params.U_RESOLUTION_DURING_CALIBRATION : ch_params.U_RESOLUTION;
 }
 
 static bool is_micro_amper_allowed(void) {
@@ -135,7 +124,7 @@ static bool is_micro_amper_allowed(void) {
 }
 
 float ch_get_current_resolution(float value) {
-    bool calibrating = cal_is_calibrating();
+    bool calibrating = cal_is_active();
     float prec = calibrating ? ch_params.I_RESOLUTION_DURING_CALIBRATION : ch_params.I_RESOLUTION;
     if (!isnan(value) && value <= ch_params.I_LOW_RANGE_MAX && is_micro_amper_allowed()) {
         prec = calibrating ? ch_params.I_LOW_RESOLUTION_DURING_CALIBRATION : ch_params.I_LOW_RESOLUTION;
@@ -144,7 +133,7 @@ float ch_get_current_resolution(float value) {
 }
 
 float ch_get_current_resolution_of_range(void) {
-    bool calibrating = cal_is_calibrating();
+    bool calibrating = cal_is_active();
     if (ch.current_range == CH_CURRENT_RANGE_LOW) {
         return calibrating ? ch_params.I_LOW_RESOLUTION_DURING_CALIBRATION : ch_params.I_LOW_RESOLUTION;
     }
@@ -218,7 +207,7 @@ static void set_hw_current_range(uint8_t range) {
         memmove(range_history, range_history + 1, (RANGE_HISTORY_SIZE - 1) * sizeof(range_history[0]));
         range_history_count--;
     }
-    range_history[range_history_count].seq = hw_mon_write_seq();
+    range_history[range_history_count].seq = hw_mon_readings_taken();
     range_history[range_history_count].range = range;
     range_history_count++;
 }
@@ -377,16 +366,16 @@ static void reset_mon(ch_mon_t *mon) {
 static void set_cv_mode(bool cv) {
     if (cv != ch.cv_mode) {
         ch.cv_mode = cv;
-        set_oper_bits(BB3_OPER_CV, cv);
-        set_ques_bits(BB3_QUES_CURR, cv);
+        bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CV, cv);
+        bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_CURR, cv);
     }
 }
 
 static void set_cc_mode(bool cc) {
     if (cc != ch.cc_mode) {
         ch.cc_mode = cc;
-        set_oper_bits(BB3_OPER_CC, cc);
-        set_ques_bits(BB3_QUES_VOLT, cc);
+        bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CC, cc);
+        bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_VOLT, cc);
     }
 }
 
@@ -417,13 +406,14 @@ static void do_output_enable(bool enable) {
         set_cc_mode(false);
     }
 
-    set_oper_bits(BB3_OPER_OE_OFF, !enable);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, !enable);
 
     // the output enable is latched by the sync pulse
     bb3_request_sync();
 
     if (!enable) {
-        cal_on_output_disabled();
+        // the calibration procedure needs the output on
+        cal_stop();
         tr_on_output_disabled();
     }
 }
@@ -477,7 +467,7 @@ int ch_test_output_enable(bool enable) {
     }
 
     if (ch.output_enabled) {
-        if (cal_is_calibrating()) {
+        if (cal_is_active()) {
             return CH_ERROR_CAL_OUTPUT_DISABLED;
         }
     } else {
@@ -558,14 +548,14 @@ static void do_set_voltage(float value) {
 }
 
 void ch_set_voltage(float value) {
-    if (!cal_is_calibrating()) {
+    if (!cal_is_active()) {
         value = ch_round_voltage(value);
     }
     do_set_voltage(value);
 }
 
 static void do_set_current(float value) {
-    if (!cal_is_calibrating()) {
+    if (!cal_is_active()) {
         if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
             ch.current_range = value > ch_params.I_LOW_RANGE_MAX ? CH_CURRENT_RANGE_HIGH : CH_CURRENT_RANGE_LOW;
         } else if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
@@ -581,7 +571,7 @@ static void do_set_current(float value) {
 }
 
 void ch_set_current(float value) {
-    if (!cal_is_calibrating()) {
+    if (!cal_is_active()) {
         value = ch_round_current(value);
     }
     do_set_current(value);
@@ -687,7 +677,7 @@ bool ch_is_tripped(void) {
 static void clear_protection(ch_protection_t *protection, uint16_t ques_bit) {
     protection->tripped = false;
     protection->alarmed = false;
-    set_ques_bits(ques_bit, false);
+    bb3_status_set_ques(CHANNEL_POWER, ques_bit, false);
 }
 
 void ch_clear_protection(void) {
@@ -716,12 +706,12 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
         protection == &ch.ocp ? "OCP tripped" : "OPP tripped");
 
     protection->tripped = true;
-    set_ques_bits(ques_bit, true);
+    bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
 
     if (protection == &ch.ovp && ch.rprog_enabled) {
         ch.rprog_enabled = false;
         hw_set_remote_programming(false);
-        set_oper_bits(BB3_OPER_RPROG_ON, false);
+        bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, false);
     }
 }
 
@@ -766,7 +756,7 @@ void ch_set_remote_sense(bool enable) {
     }
     ch.rsense_enabled = enable;
     hw_set_remote_sense(enable);
-    set_oper_bits(BB3_OPER_RSENS_ON, enable);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RSENS_ON, enable);
 }
 
 void ch_set_remote_programming(bool enable) {
@@ -789,7 +779,7 @@ void ch_set_remote_programming(bool enable) {
     }
 
     hw_set_remote_programming(enable);
-    set_oper_bits(BB3_OPER_RPROG_ON, enable);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, enable);
 
     if (!enable) {
         ch_set_voltage(ch_params.U_MIN);
@@ -829,7 +819,7 @@ void ch_set_current_range(uint8_t range) {
 }
 
 static void auto_select_current_range(void) {
-    if (cal_is_calibrating() || !ch.output_enabled || ch.inhibited || tr_is_running()) {
+    if (cal_is_active() || !ch.output_enabled || ch.inhibited || tr_is_running()) {
         ch.auto_range_check_ms = 0;
         return;
     }
@@ -965,7 +955,7 @@ void ch_tick(void) {
     bool power_ok = hw_is_power_good();
     if (power_ok != ch.power_ok) {
         ch.power_ok = power_ok;
-        set_ques_bits(BB3_QUES_FAULT, !power_ok);
+        bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_FAULT, !power_ok);
         if (!power_ok) {
             ch_push_event(BB3_EVENT_TYPE_ERROR, "Fault detected");
         }
@@ -985,7 +975,7 @@ void ch_tick(void) {
     bool rpol = hw_is_rsense_error();
     if (rpol != ch.rpol) {
         ch.rpol = rpol;
-        set_ques_bits(BB3_QUES_RPOL, rpol);
+        bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_RPOL, rpol);
     }
     if (rpol && ch.output_enabled) {
         do_output_enable(false);
@@ -1056,7 +1046,7 @@ void ch_reset(void) {
 
     tr_reset();
 
-    set_oper_bits(BB3_OPER_OE_OFF, true);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, true);
 }
 
 void ch_init(void) {
@@ -1064,7 +1054,7 @@ void ch_init(void) {
     ch.temperature = NAN;
     ch.test_ok = true;
     ch.power_ok = hw_is_power_good();
-    set_ques_bits(BB3_QUES_FAULT, !ch.power_ok);
+    bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_FAULT, !ch.power_ok);
 
     bool cal_enabled = cal_init();
 

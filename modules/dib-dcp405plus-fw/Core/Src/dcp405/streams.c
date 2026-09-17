@@ -6,33 +6,33 @@
 #include <math.h>
 
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
-    { MODULE_FIELD_CH_U_MON, BB3_STREAMS_RAW, CH_RESOURCE_U },
-    { MODULE_FIELD_CH_I_MON, BB3_STREAMS_RAW, CH_RESOURCE_I },
+    { MODULE_FIELD_CH_U_MON, BB3_STREAM_KIND_RAW, CH_RESOURCE_U },
+    { MODULE_FIELD_CH_I_MON, BB3_STREAM_KIND_RAW, CH_RESOURCE_I },
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// The readings: the ADC samples, the callbacks of the runtime
+// The readings of the ADC, the callbacks of the runtime
 // (bb3_streams_callbacks_t)
 
-static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
+static bool get_raw(uint8_t reading_channel, uint32_t reading, int32_t *raw) {
     int32_t u_raw, i_raw;
-    if (!hw_get_mon_reading(seq, &u_raw, &i_raw)) {
+    if (!hw_get_mon_reading(reading, &u_raw, &i_raw)) {
         return false;
     }
-    *raw = channel == CH_RESOURCE_U ? u_raw : i_raw;
+    *raw = reading_channel == CH_RESOURCE_U ? u_raw : i_raw;
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // ADC rate for the streams
 
-// The ADC rates, CH_MON_F_MOD / OSR, from CH_MON_SAMPLE_RATE_DEFAULT up. The
+// The ADC rates, CH_MON_F_MOD / OSR, from CH_MON_READING_RATE_DEFAULT up. The
 // lower the rate, the better the resolution (ADS131A04 datasheet SBAS590E,
 // table 1, gain 1: 21.4 effective bits at 1 kSPS, 19.4 at 16 kSPS, 18.8 at
 // 32 kSPS, 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of the average of more
 // readings BB3+ makes (e.g. 16 kSPS is better than 2 readings at 32 kSPS).
 static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
-_Static_assert(CH_MON_SAMPLE_RATE_DEFAULT == CH_MON_F_MOD / 4096, "osr_values start at CH_MON_SAMPLE_RATE_DEFAULT");
+_Static_assert(CH_MON_READING_RATE_DEFAULT == CH_MON_F_MOD / 4096, "osr_values start at CH_MON_READING_RATE_DEFAULT");
 
 #define NUM_RATES (sizeof(osr_values) / sizeof(osr_values[0]))
 
@@ -64,14 +64,14 @@ static double get_period_error(double period, double readings_per_second) {
     return fabs(readings / readings_per_second - period) / period;
 }
 
-// CH_MON_SAMPLE_RATE_DEFAULT unless a stream asks for a period it can't make
+// CH_MON_READING_RATE_DEFAULT unless a stream asks for a period it can't make
 // well. Then of the rates with at least one reading in the period
 // the slowest one with the period error at most PERIOD_ERROR_TOLERANCE above
 // the smallest one, e.g. 10240 SPS for 10 kSPS (1 reading, 2.3 % error,
 // 128 kSPS has 1.6 %).
 static uint32_t get_needed_rate(double period) {
     if (!(period > 0)) {
-        return CH_MON_SAMPLE_RATE_DEFAULT;
+        return CH_MON_READING_RATE_DEFAULT;
     }
 
     double errors[NUM_RATES];
@@ -104,29 +104,29 @@ static bb3_sample_format_t get_raw_format(uint32_t rate) {
 // streams need.
 static void streams_update_rate(float min_raw_period) {
     uint32_t rate = get_needed_rate(min_raw_period);
-    if (rate == hw_mon_sample_rate()) {
+    if (rate == hw_mon_reading_rate()) {
         return;
     }
 
-    uint32_t seq;
-    if (hw_mon_rate_switch_begin(rate, &seq)) {
-        bb3_streams_change_rate(get_readings_per_second(rate), seq);
-        bb3_streams_set_raw_format(get_raw_format(rate));
+    // the end only after a successful begin (see hw_mon_rate_switch_begin)
+    uint32_t reading;
+    if (hw_mon_rate_switch_begin(rate, &reading)) {
+        bb3_streams_change_rate(get_readings_per_second(rate), reading, get_raw_format(rate));
+        hw_mon_rate_switch_end();
     }
-    hw_mon_rate_switch_end();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static const bb3_streams_callbacks_t callbacks = {
-    .get_write_seq = hw_mon_write_seq,
-    .get_oldest_seq = hw_mon_oldest_seq,
+    .get_readings_taken = hw_mon_readings_taken,
+    .get_oldest_reading = hw_mon_oldest_reading,
     .get_raw = get_raw,
     .get_transform = ch_get_mon_transform,
     .on_streams_changed = streams_update_rate,
 };
 
 void streams_init(void) {
-    uint32_t rate = hw_mon_sample_rate();
+    uint32_t rate = hw_mon_reading_rate();
     bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, get_readings_per_second(rate), get_raw_format(rate));
 }

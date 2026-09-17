@@ -673,12 +673,12 @@ int scpi_cmd_calibrationMode(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, cal_mode(state));
+    return bb3_scpi_check_error(req, cal_set_mode(state));
 }
 
 int scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    bb3_scpi_result_bool(req, cal_is_calibrating());
+    bb3_scpi_result_bool(req, cal_is_active());
     return BB3_SCPI_OK;
 }
 
@@ -687,7 +687,7 @@ static int calibration_level(bb3_scpi_req_t *req, uint8_t channel, bool voltage,
         return BB3_SCPI_ERR;
     }
 
-    if (!cal_is_calibrating()) {
+    if (!cal_is_active()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF);
     }
 
@@ -706,7 +706,7 @@ static int calibration_level(bb3_scpi_req_t *req, uint8_t channel, bool voltage,
         }
     }
 
-    return bb3_scpi_check_error(req, cal_level(voltage, point, value));
+    return bb3_scpi_check_error(req, cal_set_level(voltage, point, value));
 }
 
 int scpi_cmd_calibrationVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
@@ -717,7 +717,7 @@ int scpi_cmd_calibrationVoltageData(bb3_scpi_req_t *req, uint8_t channel, bb3_sc
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, cal_data(true, (float)value.value));
+    return bb3_scpi_check_error(req, cal_set_data(true, (float)value.value));
 }
 
 int scpi_cmd_calibrationCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
@@ -728,14 +728,14 @@ int scpi_cmd_calibrationCurrentData(bb3_scpi_req_t *req, uint8_t channel, bb3_sc
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, cal_data(false, (float)value.value));
+    return bb3_scpi_check_error(req, cal_set_data(false, (float)value.value));
 }
 
 int scpi_cmd_calibrationCurrentRange(bb3_scpi_req_t *req, uint8_t channel, int32_t range) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, cal_current_range((uint8_t)range));
+    return bb3_scpi_check_error(req, cal_set_current_range((uint8_t)range));
 }
 
 int scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_string_t remark) {
@@ -897,7 +897,7 @@ int scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    bb3_scpi_result_number(req, cal_measure(cal_get_selected_value()));
+    bb3_scpi_result_number(req, cal_get_measured_value(cal_get_selected_value()));
     return BB3_SCPI_OK;
 }
 
@@ -1448,7 +1448,7 @@ int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_cha
 
 int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_POWER);
+    bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_POWER);
     return BB3_SCPI_OK;
 }
 
@@ -1511,7 +1511,9 @@ int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Simulator, the commands are implemented in simulator/src/module.c
+// Simulator, the commands are implemented in simulator/src/module.c. The
+// module project has one command list for the firmware and the simulator, so
+// the firmware has them too and answers as for an unknown command.
 
 #ifndef DCP405_SIMULATOR
 

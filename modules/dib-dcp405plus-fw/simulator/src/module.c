@@ -27,7 +27,7 @@ response to the assets request frame.
 #include <bb3-module-sim.h>
 
 // The simulated DCP405+ has a type of its own in the simulator
-// (BB3_ModuleLibrary.module_type, not the module type of the metadata, see
+// (bb3_module_library_t.module_type, not the module type of the metadata, see
 // "Running in the simulator" in docs/module_firmware.md).
 #define MODULE_TYPE 10405
 
@@ -110,10 +110,10 @@ static struct {
 // time up to which the DAC ticks are done
 static uint64_t last_update_us;
 
-// ADC samples are "captured" at the ADC rate (with the clock error) since the
-// start, the raw readings of the samples taken up to the last DAC tick are in
-// raw_ring, raw_write_seq is the number of them. The rate is adc_nominal_rate
-// since the sample rate_start_seq (at rate_start_us, see
+// ADC readings are "captured" at the ADC rate (with the clock error) since the
+// start, the raw readings taken up to the last DAC tick are in raw_ring,
+// raw_write_seq is the number of them. The rate is adc_nominal_rate since the
+// reading rate_start_seq (at rate_start_us, see
 // hw_mon_rate_switch_begin).
 static uint32_t adc_nominal_rate;
 static double adc_rate;
@@ -126,7 +126,7 @@ static uint32_t mon_read_seq;
 // the ADS131A04 OSR values, CH_MON_F_MOD / OSR are the rates
 static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
 
-// exact samples per second of the rate (CH_MON_F_MOD / OSR rounded down), 0
+// exact readings per second of the rate (CH_MON_F_MOD / OSR rounded down), 0
 // if the ADC doesn't have it
 static double get_exact_rate(uint32_t rate) {
     for (size_t i = 0; i < sizeof(osr_values) / sizeof(osr_values[0]); i++) {
@@ -192,8 +192,8 @@ static float range_mon_full_scale(uint8_t range) {
     return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / 100.0f : CH_I_MON_FULL_SCALE;
 }
 
-// position of the time in the ADC samples, the integer part is the number of
-// the samples taken by then
+// position of the time in the ADC readings, the integer part is the number of
+// the readings taken by then
 static double adc_position_at(uint64_t time_us) {
     return rate_start_seq + (double)(time_us - rate_start_us) * adc_rate / 1e6;
 }
@@ -202,8 +202,8 @@ static uint32_t adc_seq_at(uint64_t time_us) {
     return rate_start_seq + (uint32_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
 }
 
-// Takes the ADC samples up to the time with the current output values.
-static void take_adc_samples(uint64_t time_us) {
+// Takes the ADC readings up to the time with the current output values.
+static void take_adc_readings(uint64_t time_us) {
     uint32_t seq = adc_seq_at(time_us);
     if (seq - raw_write_seq > RAW_RING_SIZE) {
         // only the newest are kept anyway
@@ -247,41 +247,41 @@ bool hw_read_mon(float *u_mon, float *i_mon) {
     return true;
 }
 
-uint32_t hw_mon_sample_rate(void) {
+uint32_t hw_mon_reading_rate(void) {
     return adc_nominal_rate;
 }
 
 static void update_model(void);
 
-bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     if (!(get_exact_rate(rate) > 0)) {
         return false;
     }
-    // the samples so far at the old rate, from the last DAC tick on at the
+    // the readings so far at the old rate, from the last DAC tick on at the
     // new one
     update_model();
     set_adc_rate(rate, last_update_us, raw_write_seq);
-    *seq = raw_write_seq;
+    *reading = raw_write_seq;
     return true;
 }
 
 void hw_mon_rate_switch_end(void) {
 }
 
-uint32_t hw_mon_write_seq(void) {
+uint32_t hw_mon_readings_taken(void) {
     return raw_write_seq;
 }
 
-uint32_t hw_mon_oldest_seq(void) {
+uint32_t hw_mon_oldest_reading(void) {
     return raw_write_seq - raw_kept;
 }
 
-bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
-    if (raw_write_seq - seq - 1 >= raw_kept) {
+bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
+    if (raw_write_seq - reading - 1 >= raw_kept) {
         return false;
     }
-    *u_raw = raw_ring[seq % RAW_RING_SIZE][0];
-    *i_raw = raw_ring[seq % RAW_RING_SIZE][1];
+    *u_raw = raw_ring[reading % RAW_RING_SIZE][0];
+    *i_raw = raw_ring[reading % RAW_RING_SIZE][1];
     return true;
 }
 
@@ -298,7 +298,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 // the CPU load is not measured in the simulator
 void hw_diag_lines(cal_line_t line, void *ctx) {
     char buffer[48];
-    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.adc_sps_rate);
+    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
     line(ctx, buffer);
 }
 
@@ -401,7 +401,7 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
 
 // Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
 // happened since the last update, the output of the power stage follows each
-// tick and the ADC samples are taken with it.
+// tick and the ADC readings are taken with it.
 static void update_model(void) {
     uint64_t now_us = bb3_sim_time_us();
 
@@ -417,14 +417,13 @@ static void update_model(void) {
         dac_compute_values(&global_vars.u_dac, &global_vars.i_dac);
         update_output();
         last_update_us += DAC_TICK_PERIOD_US;
-        take_adc_samples(last_update_us);
+        take_adc_readings(last_update_us);
     }
 
     // the output enable, current range, ... change between the ticks
     update_output();
 
-    global_vars.adc_sps_rate = adc_nominal_rate;
-    bb3_set_adc_sps_rate(global_vars.adc_sps_rate);
+    global_vars.measured_reading_rate = adc_nominal_rate;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -437,10 +436,6 @@ typedef struct {
 
     // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
-
-    // transfer rate measurement
-    uint64_t rate_last_us;
-    uint32_t rate_count;
 } module_context_t;
 
 static void *create_module_context(void) {
@@ -464,9 +459,8 @@ static void *create_module_context(void) {
 
         uint64_t now_us = bb3_sim_time_us();
         start_us = now_us;
-        module_context->rate_last_us = now_us;
         last_update_us = now_us;
-        set_adc_rate(CH_MON_SAMPLE_RATE_DEFAULT, now_us, 0);
+        set_adc_rate(CH_MON_READING_RATE_DEFAULT, now_us, 0);
         raw_write_seq = 0;
         mon_read_seq = 0;
         memset(&global_vars, 0, sizeof(global_vars));
@@ -491,16 +485,6 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
         return -1;
     }
 
-    // same as update_measurements() in dcp405.c
-    module_context->rate_count++;
-    uint64_t now_us = bb3_sim_time_us();
-    uint64_t elapsed_us = now_us - module_context->rate_last_us;
-    if (elapsed_us >= 1000000U) {
-        module_context->link.transfer_rate = (uint32_t)(module_context->rate_count * 1000000U / elapsed_us);
-        module_context->rate_last_us = now_us;
-        module_context->rate_count = 0;
-    }
-
     // main loop of the firmware (dcp405_tick)
     update_model();
     ch_tick();
@@ -514,7 +498,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     return 0;
 }
 
-// Sync pulse: the ADC samples taken by now are before it.
+// Sync pulse: the ADC readings taken by now are before it.
 static void sync_pulse(void *module_context) {
     (void)module_context;
     update_model();
@@ -525,7 +509,7 @@ static void sync_pulse(void *module_context) {
     bb3_on_sync_pulse();
 }
 
-static BB3_ModuleLibrary module_library = {
+static bb3_module_library_t module_library = {
     MODULE_TYPE,
     "DCP405+ Sim",
     create_module_context,
@@ -534,6 +518,6 @@ static BB3_ModuleLibrary module_library = {
     sync_pulse
 };
 
-BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }

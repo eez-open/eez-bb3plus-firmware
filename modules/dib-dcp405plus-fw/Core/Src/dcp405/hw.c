@@ -125,38 +125,38 @@ bool hw_read_mon(float *u_mon, float *i_mon) {
     return true;
 }
 
-uint32_t hw_mon_sample_rate(void) {
+uint32_t hw_mon_reading_rate(void) {
     return adc_get_rate();
 }
 
-bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *seq) {
-    return adc_rate_switch_begin(rate, seq);
+bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *reading) {
+    return adc_rate_switch_begin(rate, reading);
 }
 
 void hw_mon_rate_switch_end(void) {
     adc_rate_switch_end();
 }
 
-uint32_t hw_mon_write_seq(void) {
-    return adc_get_write_seq();
+uint32_t hw_mon_readings_taken(void) {
+    return adc_get_readings_taken();
 }
 
-uint32_t hw_mon_oldest_seq(void) {
-    return adc_get_oldest_seq();
+uint32_t hw_mon_oldest_reading(void) {
+    return adc_get_oldest_reading();
 }
 
-bool hw_get_mon_reading(uint32_t seq, int32_t *u_raw, int32_t *i_raw) {
-    return adc_get_sample(seq, u_raw, i_raw);
+bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
+    return adc_get_reading(reading, u_raw, i_raw);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Sync (PC14, EXTI14): the field sample streams take the ADC sample at
+// Sync (PC14, EXTI14): the field sample streams take the ADC reading at
 // the pulse (rising edge) as its time, the output enable is latched by the
 // pulse in the hardware, the trigger (*TRG) starts the execution.
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
-        bb3_streams_on_sync_pulse(adc_get_write_seq(), 0);
+        bb3_streams_on_sync_pulse(adc_get_readings_taken(), 0);
         // the sync actions: *TRG starts the execution at the pulse
         bb3_on_sync_pulse();
     }
@@ -186,7 +186,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 void hw_diag_lines(cal_line_t line, void *ctx) {
     char buffer[64];
 
-    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.adc_sps_rate);
+    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
     line(ctx, buffer);
 
     // the data rate set (follows the field sample streams), its changes and
@@ -213,7 +213,7 @@ void hw_diag_lines(cal_line_t line, void *ctx) {
     line(ctx, buffer);
 
     snprintf(buffer, sizeof(buffer), "LOOPS=%lu/s USB_FRAMES=%lu/s", (unsigned long)global_vars.diag.loops_per_second,
-        (unsigned long)global_vars.usb_link.transfer_rate);
+        (unsigned long)global_vars.diag.usb_frames_per_second);
     line(ctx, buffer);
 }
 

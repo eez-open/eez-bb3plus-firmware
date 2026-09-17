@@ -34,7 +34,7 @@ USBD_HandleTypeDef hUsbDeviceFS;
 
 // The largest payload of a sent frame, the capacity of the TX frame buffers.
 // The field samples and the asset chunks fill a frame up to it. Frames are not
-// padded, each is sent with the exact length of the fields bb3_build_frame()
+// padded, each is sent with the exact length of the fields bb3_link_build_frame()
 // put in it.
 #define USB_TX_PAYLOAD_SIZE 2048
 
@@ -233,7 +233,7 @@ static void usb_tx_tick(void) {
         uint32_t start = DWT->CYCCNT;
         usb_last_frame_cycles = start;
 
-        uint32_t length = bb3_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_link_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
         usb_last_frame_length = length;
 
         usb_tx_lengths[i] = bb3_usb_wrap(frame, length);
@@ -274,7 +274,7 @@ void usb_tick(void) {
     usb_tx_tick();
 }
 
-uint32_t usb_get_transfer_count(void) {
+uint32_t usb_get_frame_count(void) {
     return usb_tx_frame_count;
 }
 
