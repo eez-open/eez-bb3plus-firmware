@@ -193,10 +193,15 @@ bool hw_read_temperature(float *temperature) {
 ////////////////////////////////////////////////////////////////////////////////
 // Unique device ID
 
+// The UID is in the read-only area of the STM32H5, which is not cacheable: a
+// read through the ICACHE (on since MX_ICACHE_Init) is a bus fault, so the
+// ICACHE is off during the read.
 void hw_get_unique_id(uint32_t id[3]) {
+    HAL_ICACHE_Disable();
     id[0] = HAL_GetUIDw0();
     id[1] = HAL_GetUIDw1();
     id[2] = HAL_GetUIDw2();
+    HAL_ICACHE_Enable();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
