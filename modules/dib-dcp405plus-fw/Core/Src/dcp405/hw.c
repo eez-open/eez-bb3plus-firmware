@@ -172,6 +172,15 @@ bool hw_read_temperature(float *temperature) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Unique device ID
+
+void hw_get_unique_id(uint32_t id[3]) {
+    id[0] = HAL_GetUIDw0();
+    id[1] = HAL_GetUIDw1();
+    id[2] = HAL_GetUIDw2();
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
 
 void hw_diag_lines(cal_line_t line, void *ctx) {

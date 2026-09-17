@@ -290,6 +290,11 @@ bool hw_read_temperature(float *temperature) {
     return true;
 }
 
+// from the library name, so each copy of the library has its own
+void hw_get_unique_id(uint32_t id[3]) {
+    bb3_sim_get_unique_id(library_name, id);
+}
+
 // the CPU load is not measured in the simulator
 void hw_diag_lines(cal_line_t line, void *ctx) {
     char buffer[48];

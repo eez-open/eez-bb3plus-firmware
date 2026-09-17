@@ -610,6 +610,10 @@ int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_chann
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel);
 
+// SYSTem:SNO?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_systemSnoQ(bb3_scpi_req_t *req, uint8_t channel);
+
 // *STB?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_coreStbQ(bb3_scpi_req_t *req, uint8_t channel);

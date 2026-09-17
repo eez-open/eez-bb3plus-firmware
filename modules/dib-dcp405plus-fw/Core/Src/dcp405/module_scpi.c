@@ -132,17 +132,18 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 122, // DIAGnostic[:INFOrmation]:CALibration?
     MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 123, // DIAGnostic[:INFOrmation]:ADC?
     MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 124, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_CORE_STB_Q = 125, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 126, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 127, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 128, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 129, // *TRG
-    MODULE_SCPI_CMD_ABORT = 130, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 131, // TRIGger:STATe?
-    MODULE_SCPI_CMD_CORE_RST = 132, // *RST
-    MODULE_SCPI_CMD_SIMULATOR_LOAD = 133, // SIMUlator:LOAD
-    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 134, // SIMUlator:LOAD?
-    MODULE_SCPI_NUM_COMMANDS = 135
+    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 125, // SYSTem:SNO?
+    MODULE_SCPI_CMD_CORE_STB_Q = 126, // *STB?
+    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 127, // STATus:INSTrument:ISUMmary?
+    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 128, // SYSTem:EVENt[:NEXT]?
+    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 129, // INITiate[:IMMediate]
+    MODULE_SCPI_CMD_CORE_TRG = 130, // *TRG
+    MODULE_SCPI_CMD_ABORT = 131, // ABORt
+    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 132, // TRIGger:STATe?
+    MODULE_SCPI_CMD_CORE_RST = 133, // *RST
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 134, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 135, // SIMUlator:LOAD?
+    MODULE_SCPI_NUM_COMMANDS = 136
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -2184,6 +2185,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_systemChannelCatalogQ(req, command->channel);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_SNO_Q: {
+        // SYSTem:SNO?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemSnoQ(req, command->channel);
     }
 
     case MODULE_SCPI_CMD_CORE_STB_Q: {
