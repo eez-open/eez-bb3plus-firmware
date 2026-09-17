@@ -120,14 +120,27 @@ static uint8_t get_aout(uint8_t resource) {
 #define FUNCGEN_DUTY_DEF 25.0f
 
 // BB3 getFunctionGeneratorFrequencyInfo
+// the frequencies of the function generator, Hz (BB3)
+#define FUNCGEN_FREQUENCY_MIN 0.01f
+#define FUNCGEN_DOUT_FREQUENCY_MAX 8000.0f
+#define FUNCGEN_DAC7760_FREQUENCY_MAX 120.0f
+#define FUNCGEN_DAC7563_FREQUENCY_MAX 200.0f
+
+// the range of AOUT1/2 (DAC7760) in the current mode, A
+#define FUNCGEN_DAC7760_CURRENT_MIN 0
+#define FUNCGEN_DAC7760_CURRENT_MAX 0.024f
+// and in the voltage mode, V
+#define FUNCGEN_DAC7760_VOLTAGE_MIN -10.0f
+#define FUNCGEN_DAC7760_VOLTAGE_MAX 10.0f
+
 static void get_frequency_limits(uint8_t resource, float *min, float *max) {
-    *min = 0.01f;
+    *min = FUNCGEN_FREQUENCY_MIN;
     if (is_dout(resource)) {
-        *max = 8000.0f;
+        *max = FUNCGEN_DOUT_FREQUENCY_MAX;
     } else if (aout_is_dac7760(get_aout(resource))) {
-        *max = 120.0f;
+        *max = FUNCGEN_DAC7760_FREQUENCY_MAX;
     } else {
-        *max = 200.0f;
+        *max = FUNCGEN_DAC7563_FREQUENCY_MAX;
     }
 }
 
@@ -138,11 +151,11 @@ static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
         *max = 1.0f;
     } else if (aout_is_dac7760(get_aout(resource))) {
         if (aout_get_mode(get_aout(resource)) == AOUT_MODE_VOLTAGE) {
-            *min = -10.0f;
-            *max = 10.0f;
+            *min = FUNCGEN_DAC7760_VOLTAGE_MIN;
+            *max = FUNCGEN_DAC7760_VOLTAGE_MAX;
         } else {
-            *min = 0;
-            *max = 0.024f;
+            *min = FUNCGEN_DAC7760_CURRENT_MIN;
+            *max = FUNCGEN_DAC7760_CURRENT_MAX;
         }
     } else {
         *min = AOUT_DAC7563_MIN;

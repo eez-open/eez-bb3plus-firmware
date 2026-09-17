@@ -9,11 +9,11 @@
 #define READING_DIN AIN_NUM_CHANNELS
 
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
-    { MODULE_FIELD_AIN1, BB3_STREAMS_RAW, 0 },
-    { MODULE_FIELD_AIN2, BB3_STREAMS_RAW, 1 },
-    { MODULE_FIELD_AIN3, BB3_STREAMS_RAW, 2 },
-    { MODULE_FIELD_AIN4, BB3_STREAMS_RAW, 3 },
-    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, READING_DIN },
+    { MODULE_FIELD_AIN1, BB3_STREAM_KIND_RAW, 0 },
+    { MODULE_FIELD_AIN2, BB3_STREAM_KIND_RAW, 1 },
+    { MODULE_FIELD_AIN3, BB3_STREAM_KIND_RAW, 2 },
+    { MODULE_FIELD_AIN4, BB3_STREAM_KIND_RAW, 3 },
+    { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -76,13 +76,13 @@ static void streams_update_rate(float min_raw_period) {
         return;
     }
 
-    uint32_t seq;
-    if (!adc_rate_switch_begin(rate, &seq)) {
+    // the end only after a successful begin (see adc_rate_switch_begin)
+    uint32_t reading;
+    if (!adc_rate_switch_begin(rate, &reading)) {
         return;
     }
-    readings_on_rate_change(rate, seq);
-    bb3_streams_change_rate(readings_get_readings_per_second(), seq);
-    bb3_streams_set_raw_format(get_raw_format(rate));
+    readings_on_rate_change(rate, reading);
+    bb3_streams_change_rate(readings_get_readings_per_second(), reading, get_raw_format(rate));
     adc_rate_switch_end();
 
     // the windows before the change, at the old rate, before another change
@@ -93,8 +93,8 @@ static void streams_update_rate(float min_raw_period) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static const bb3_streams_callbacks_t callbacks = {
-    .get_write_seq = readings_get_write_seq,
-    .get_oldest_seq = readings_get_oldest_seq,
+    .get_readings_taken = readings_taken,
+    .get_oldest_reading = readings_oldest,
     .get_raw = get_raw,
     .get_transform = ain_get_transform,
     .on_streams_changed = streams_update_rate,
@@ -102,8 +102,4 @@ static const bb3_streams_callbacks_t callbacks = {
 
 void streams_init(void) {
     bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
-}
-
-void streams_set_readings_per_second(double readings_per_second) {
-    bb3_streams_set_readings_per_second(readings_per_second);
 }

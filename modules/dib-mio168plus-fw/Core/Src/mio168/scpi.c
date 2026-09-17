@@ -855,23 +855,8 @@ int scpi_cmd_sourceDigitalFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, in
 // checks the password), while the calibration is in progress on the channel
 // being calibrated.
 
-static bool is_analog_channel(uint8_t channel) {
-    return (channel >= CHANNEL_AIN1 && channel < CHANNEL_AIN1 + AIN_NUM_CHANNELS) ||
-        (channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + AOUT_NUM_CHANNELS);
-}
-
 int scpi_cmd_calibrationMode(bb3_scpi_req_t *req, uint8_t channel, bool state) {
-    if (state == cal_is_active()) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
-    }
-    if (!state) {
-        cal_stop();
-        return BB3_SCPI_OK;
-    }
-    if (!is_analog_channel(channel)) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS);
-    }
-    return bb3_scpi_check_error(req, cal_start(channel));
+    return bb3_scpi_check_error(req, cal_set_mode(channel, state));
 }
 
 int scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -880,16 +865,16 @@ int scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 int scpi_cmd_calibrationVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
-    return bb3_scpi_check_error(req, cal_set_level(true, point, level.value));
+    return bb3_scpi_check_error(req, cal_set_level(true, point, (float)level.value));
 }
 
 int scpi_cmd_calibrationVoltageData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_check_error(req, cal_set_data(true, value.value));
+    return bb3_scpi_check_error(req, cal_set_data(true, (float)value.value));
 }
 
 static int calibration_measure(bb3_scpi_req_t *req, bool voltage) {
     bool measured;
-    int err = cal_measure(voltage, &measured);
+    int err = cal_measure_data(voltage, &measured);
     if (err) {
         return bb3_scpi_error(req, (int16_t)err);
     }
@@ -902,11 +887,11 @@ int scpi_cmd_calibrationVoltageMeasureQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 int scpi_cmd_calibrationCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
-    return bb3_scpi_check_error(req, cal_set_level(false, point, level.value));
+    return bb3_scpi_check_error(req, cal_set_level(false, point, (float)level.value));
 }
 
 int scpi_cmd_calibrationCurrentData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_check_error(req, cal_set_data(false, value.value));
+    return bb3_scpi_check_error(req, cal_set_data(false, (float)value.value));
 }
 
 int scpi_cmd_calibrationCurrentMeasureQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -926,18 +911,9 @@ static uint16_t string_length(const char *text, uint16_t max_length) {
 }
 
 int scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel) {
-    const char *remark;
-    if (cal_is_active()) {
-        remark = cal_get_editor_remark();
-        if (!remark) {
-            remark = "";
-        }
-    } else {
-        const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
-        if (!conf) {
-            return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-        }
-        remark = conf->remark;
+    const char *remark = cal_get_remark(channel);
+    if (!remark) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
     bb3_scpi_result_string_length(req, remark, string_length(remark, CAL_REMARK_MAX_LENGTH));
     return BB3_SCPI_OK;
@@ -948,7 +924,7 @@ int scpi_cmd_calibrationSave(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 int scpi_cmd_calibrationState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
-    return bb3_scpi_check_error(req, cal_set_channel_enabled(channel, state));
+    return bb3_scpi_check_error(req, cal_set_state(channel, state));
 }
 
 int scpi_cmd_calibrationStateQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -961,12 +937,12 @@ int scpi_cmd_calibrationStateQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 int scpi_cmd_calibrationClear(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_check_error(req, cal_clear_channel(channel));
+    return bb3_scpi_check_error(req, cal_clear(channel));
 }
 
 // The channel must be an analog input or output, pushes the error if not.
 static bool check_cal_channel(bb3_scpi_req_t *req, uint8_t channel) {
-    if (!is_analog_channel(channel)) {
+    if (!cal_is_analog_channel(channel)) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
@@ -1035,7 +1011,7 @@ int scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scp
     if (level.special != BB3_SCPI_NUMBER_VALUE) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, cal_set_point_level(level.value));
+    return bb3_scpi_check_error(req, cal_set_point_level((float)level.value));
 }
 
 int scpi_cmd_calibrationPointLevelQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -1053,7 +1029,7 @@ int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, const bb
     if (value && value->special != BB3_SCPI_NUMBER_VALUE) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, cal_set_point_data(value != NULL, value ? value->value : 0));
+    return bb3_scpi_check_error(req, cal_set_point_data(value != NULL, value ? (float)value->value : 0));
 }
 
 int scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel) {
@@ -1080,7 +1056,7 @@ int scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    bb3_scpi_result_number(req, cal_measure_value(channel));
+    bb3_scpi_result_number(req, cal_get_measured_value(channel));
     return BB3_SCPI_OK;
 }
 
@@ -1092,83 +1068,14 @@ int scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
-// DIAGnostic:CALibration? lines, as in BB3
-
-static void result_point(bb3_scpi_req_t *req, const char *prefix, int point, const char *name, float value) {
-    char number[24];
-    bb3_format_f(number, sizeof(number), value);
-    char line[64];
-    snprintf(line, sizeof(line), "%s_point%d_%s=%s", prefix, point, name, number);
-    bb3_scpi_result_string(req, line);
-}
-
-// seconds since 1970 to the date
-static void break_date(uint32_t time, int *year, int *month, int *day) {
-    // days to civil date (Howard Hinnant)
-    int32_t z = (int32_t)(time / 86400U) + 719468;
-    int32_t era = z / 146097;
-    uint32_t doe = (uint32_t)(z - era * 146097);
-    uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    int32_t y = (int32_t)yoe + era * 400;
-    uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    uint32_t mp = (5 * doy + 2) / 153;
-    *day = (int)(doy - (153 * mp + 2) / 5 + 1);
-    *month = (int)(mp < 10 ? mp + 3 : mp - 9);
-    *year = (int)(y + (*month <= 2));
+static void diag_line(void *ctx, const char *text) {
+    bb3_scpi_result_string((bb3_scpi_req_t *)ctx, text);
 }
 
 int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    if (!chanlist || chanlist->count != 1 || !is_analog_channel(chanlist->channels[0])) {
+    if (!chanlist || chanlist->count != 1 || !cal_diag_lines(chanlist->channels[0], diag_line, req)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
-    uint8_t channel = chanlist->channels[0];
-
-    char line[64];
-
-    if (cal_is_active() && cal_get_channel() == channel) {
-        const char *remark = cal_get_editor_remark();
-        if (remark) {
-            snprintf(line, sizeof(line), "remark=%s", remark);
-            bb3_scpi_result_string(req, line);
-        }
-        const char *prefix = cal_is_editor_voltage() ? "u" : "i";
-        for (uint8_t i = 0; i < 2; i++) {
-            float level, value;
-            if (cal_get_editor_point(i, &level, &value)) {
-                result_point(req, prefix, i + 1, "dac", level);
-                result_point(req, prefix, i + 1, "data", value);
-            }
-        }
-        return BB3_SCPI_OK;
-    }
-
-    bool is_voltage;
-    const cal_conf_t *conf = cal_get_channel_conf(channel, &is_voltage);
-    if (!conf) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
-
-    int year = 0, month = 0, day = 0;
-    if (conf->date) {
-        break_date(conf->date, &year, &month, &day);
-    }
-    snprintf(line, sizeof(line), "remark=%04d-%02d-%02d %s", year, month, day, conf->remark);
-    bb3_scpi_result_string(req, line);
-
-    for (int i = 0; i < 2; i++) {
-        bool voltage = i == 0;
-        const char *prefix = voltage ? "u" : "i";
-        bool exists = conf->valid && voltage == is_voltage;
-        snprintf(line, sizeof(line), "%s_cal_params_exists=%d", prefix, exists ? 1 : 0);
-        bb3_scpi_result_string(req, line);
-        if (exists) {
-            for (int point = 0; point < 2; point++) {
-                result_point(req, prefix, point + 1, "dac", conf->points[point].uncal);
-                result_point(req, prefix, point + 1, "data", conf->points[point].cal);
-            }
-        }
-    }
-
     return BB3_SCPI_OK;
 }
 
@@ -1338,16 +1245,16 @@ int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     // in the order of the module channel indexes (CHANNEL_DIN, CHANNEL_DOUT,
     // CHANNEL_AIN1, CHANNEL_AOUT1, CHANNEL_PWM1)
-    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_DIGITAL_INPUT);
-    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT);
+    bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_DIGITAL_INPUT);
+    bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_DIGITAL_OUTPUT);
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
-        bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_ANALOG_INPUT);
+        bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_ANALOG_INPUT);
     }
     for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
-        bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_ANALOG_OUTPUT);
+        bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_ANALOG_OUTPUT);
     }
     for (uint8_t i = 0; i < PWM_NUM_CHANNELS; i++) {
-        bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_PWM_SOURCE);
+        bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_PWM_SOURCE);
     }
     return BB3_SCPI_OK;
 }

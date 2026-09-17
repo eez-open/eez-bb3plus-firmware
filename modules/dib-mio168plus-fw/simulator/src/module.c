@@ -359,7 +359,7 @@ static double reading_time(uint32_t seq) {
 
 static void take_readings(uint64_t time_us);
 
-bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     if (rate != AIN_READINGS_PER_SECOND && rate != 32000 && rate != AIN_MAX_READINGS_PER_SECOND) {
         return false;
     }
@@ -370,7 +370,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
     rate_start_seq = reading_seq;
     adc_nominal_rate = rate;
     adc_rate = rate * (1.0 + adc_ppm * 1e-6);
-    *seq = reading_seq;
+    *reading = reading_seq;
     return true;
 }
 
@@ -443,17 +443,10 @@ typedef struct {
 
     // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
-
-    // transfer rate measurement
-    uint32_t rate_last_tick;
-    uint32_t rate_count;
 } module_context_t;
 
 static void *create_module_context(void) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
-    if (module_context) {
-        module_context->rate_last_tick = HAL_GetTick();
-    }
 
     bb3_sim_get_library_name(library_name, sizeof(library_name));
     adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");
@@ -497,16 +490,6 @@ static void destroy_module_context(void *module_context) {
 static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
 
-    // same as update_measurements() in mio168.c
-    uint32_t now = HAL_GetTick();
-    module_context->rate_count++;
-    uint32_t elapsed = now - module_context->rate_last_tick;
-    if (elapsed >= 1000) {
-        module_context->link.transfer_rate = module_context->rate_count * 1000U / elapsed;
-        module_context->rate_last_tick = now;
-        module_context->rate_count = 0;
-    }
-
     update_inputs();
 
     // out_data gets the frame built in the previous exchange, the runtime the
@@ -538,7 +521,7 @@ static void sync_pulse(void *module_context) {
     bb3_on_sync_pulse();
 }
 
-static BB3_ModuleLibrary module_library = {
+static bb3_module_library_t module_library = {
     MODULE_TYPE,
     "MIO168+ Sim",
     create_module_context,
@@ -547,6 +530,6 @@ static BB3_ModuleLibrary module_library = {
     sync_pulse
 };
 
-BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }

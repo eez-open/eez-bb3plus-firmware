@@ -53,8 +53,8 @@ typedef struct {
     uint16_t crc; // CRC-16/CCITT-FALSE of the bytes before
 } cal_record_t;
 
-typedef char cal_record_size_check[sizeof(cal_record_t) == CAL_RECORD_SIZE ? 1 : -1];
-typedef char cal_eeprom_size_check[CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= EEPROM_SIZE ? 1 : -1];
+_Static_assert(sizeof(cal_record_t) == CAL_RECORD_SIZE, "calibration record is not CAL_RECORD_SIZE bytes");
+_Static_assert(CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= EEPROM_SIZE, "calibration records don't fit in the EEPROM");
 
 static bool load_conf(uint8_t index) {
     cal_record_t record;
@@ -171,6 +171,11 @@ typedef struct {
     bool is_voltage;
     uint8_t conf_index;
 } channel_info_t;
+
+bool cal_is_analog_channel(uint8_t channel) {
+    return (channel >= CHANNEL_AIN1 && channel < CHANNEL_AIN1 + AIN_NUM_CHANNELS) ||
+        (channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + AOUT_NUM_CHANNELS);
+}
 
 // AIN1, AIN3 measure voltage, AIN2, AIN4 current
 static bool is_ain_voltage(uint8_t ain) {
@@ -427,20 +432,7 @@ static void init_points(void) {
     }
 }
 
-int cal_start(uint8_t channel) {
-    if (bb3_trigger_is_locked()) {
-        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
-    }
-
-    if (editor.active) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-
-    channel_info_t info;
-    if (!get_channel_info(channel, &info)) {
-        return BB3_SCPI_ERROR_HARDWARE_MISSING;
-    }
-
+static void editor_start(uint8_t channel, channel_info_t info) {
     memset(&editor, 0, sizeof(editor));
     editor.channel = channel;
     editor.info = info;
@@ -465,8 +457,6 @@ int cal_start(uint8_t channel) {
     get_level_limits(&info, &min, &max);
     float level = editor.num_points > 0 ? editor.points[0].level : info.is_ain ? 0 : min;
     set_level_output(level);
-
-    return 0;
 }
 
 void cal_stop(void) {
@@ -497,6 +487,33 @@ void cal_stop(void) {
     }
 }
 
+int cal_set_mode(uint8_t channel, bool enable) {
+    if (enable == editor.active) {
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    }
+
+    if (!enable) {
+        cal_stop();
+        return 0;
+    }
+
+    if (!cal_is_analog_channel(channel)) {
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    }
+
+    if (bb3_trigger_is_locked()) {
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    }
+
+    channel_info_t info;
+    if (!get_channel_info(channel, &info)) {
+        return BB3_SCPI_ERROR_HARDWARE_MISSING;
+    }
+
+    editor_start(channel, info);
+    return 0;
+}
+
 bool cal_is_active(void) {
     return editor.active;
 }
@@ -520,7 +537,7 @@ static int check_editor(bool voltage) {
     return 0;
 }
 
-int cal_set_level(bool voltage, int32_t point, double level) {
+int cal_set_level(bool voltage, int32_t point, float level) {
     int err = check_editor(voltage);
     if (err) {
         return err;
@@ -530,7 +547,7 @@ int cal_set_level(bool voltage, int32_t point, double level) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
-    err = set_level_output((float)level);
+    err = set_level_output(level);
     if (err) {
         return err;
     }
@@ -546,13 +563,13 @@ int cal_set_level(bool voltage, int32_t point, double level) {
     }
 
     point_t *p = &editor.points[point - 1];
-    p->level = (float)level;
+    p->level = level;
     p->value_set = false;
     editor.current_point = point - 1;
     return 0;
 }
 
-int cal_set_data(bool voltage, double value) {
+int cal_set_data(bool voltage, float value) {
     int err = check_editor(voltage);
     if (err) {
         return err;
@@ -562,13 +579,13 @@ int cal_set_data(bool voltage, double value) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     point_t *p = &editor.points[editor.current_point];
-    p->value = (float)value;
+    p->value = value;
     p->value_set = true;
     editor.changed = true;
     return 0;
 }
 
-int cal_measure(bool voltage, bool *measured) {
+int cal_measure_data(bool voltage, bool *measured) {
     int err = check_editor(voltage);
     if (err) {
         return err;
@@ -605,11 +622,11 @@ int cal_select_value(int32_t value) {
     return set_level_output(editor.num_points > 0 ? editor.points[0].level : editor.info.is_ain ? 0 : min);
 }
 
-int cal_set_point_level(double level) {
+int cal_set_point_level(float level) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-    return set_level_output((float)level);
+    return set_level_output(level);
 }
 
 float cal_get_point_level(void) {
@@ -629,7 +646,7 @@ static int find_point(float level) {
     return -1;
 }
 
-int cal_set_point_data(bool has_value, double value) {
+int cal_set_point_data(bool has_value, float value) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -648,7 +665,7 @@ int cal_set_point_data(bool has_value, double value) {
         if (!has_value) {
             return BB3_SCPI_ERROR_MISSING_PARAMETER;
         }
-        measured = (float)value;
+        measured = value;
     }
 
     int i = find_point(editor.level);
@@ -713,7 +730,7 @@ int cal_get_points(uint8_t channel, float levels[2], float values[2]) {
     return 2;
 }
 
-float cal_measure_value(uint8_t channel) {
+float cal_get_measured_value(uint8_t channel) {
     channel_info_t info;
     if (!get_channel_info(channel, &info) || !info.is_ain) {
         return NAN;
@@ -737,6 +754,14 @@ int cal_set_remark(const char *remark, uint16_t length) {
     memcpy(editor.remark, remark, length);
     editor.remark_set = true;
     return 0;
+}
+
+const char *cal_get_remark(uint8_t channel) {
+    if (editor.active) {
+        return editor.remark_set ? editor.remark : "";
+    }
+    const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
+    return conf ? conf->remark : NULL;
 }
 
 int cal_save(void) {
@@ -770,23 +795,6 @@ int cal_save(void) {
     return save_conf(editor.info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
-const char *cal_get_editor_remark(void) {
-    return editor.active && editor.remark_set ? editor.remark : NULL;
-}
-
-bool cal_get_editor_point(uint8_t point, float *level, float *value) {
-    if (!editor.active || point >= editor.num_points || !editor.points[point].value_set) {
-        return false;
-    }
-    *level = editor.points[point].level;
-    *value = editor.points[point].value;
-    return true;
-}
-
-bool cal_is_editor_voltage(void) {
-    return editor.info.is_voltage;
-}
-
 const cal_conf_t *cal_get_channel_conf(uint8_t channel, bool *is_voltage) {
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
@@ -810,7 +818,7 @@ static void refresh_aout(const channel_info_t *info) {
     }
 }
 
-int cal_set_channel_enabled(uint8_t channel, bool enabled) {
+int cal_set_state(uint8_t channel, bool enable) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
@@ -822,15 +830,15 @@ int cal_set_channel_enabled(uint8_t channel, bool enabled) {
     if (!conf->valid) {
         return BB3_SCPI_ERROR_CAL_PARAMS_MISSING;
     }
-    if (conf->enabled == enabled) {
+    if (conf->enabled == enable) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-    conf->enabled = enabled;
+    conf->enabled = enable;
     refresh_aout(&info);
     return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
-int cal_clear_channel(uint8_t channel) {
+int cal_clear(uint8_t channel) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
@@ -841,4 +849,78 @@ int cal_clear_channel(uint8_t channel) {
     memset(&confs[info.conf_index], 0, sizeof(cal_conf_t));
     refresh_aout(&info);
     return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// DIAGnostic:CALibration? lines, as in BB3
+
+static void point_line(cal_line_t line, void *ctx, const char *prefix, int point, const char *name, float value) {
+    char number[24];
+    bb3_format_f(number, sizeof(number), value);
+    char text[64];
+    snprintf(text, sizeof(text), "%s_point%d_%s=%s", prefix, point, name, number);
+    line(ctx, text);
+}
+
+// seconds since 1970 to the date
+static void break_date(uint32_t time, int *year, int *month, int *day) {
+    // days to civil date (Howard Hinnant)
+    int32_t z = (int32_t)(time / 86400U) + 719468;
+    int32_t era = z / 146097;
+    uint32_t doe = (uint32_t)(z - era * 146097);
+    uint32_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    int32_t y = (int32_t)yoe + era * 400;
+    uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    uint32_t mp = (5 * doy + 2) / 153;
+    *day = (int)(doy - (153 * mp + 2) / 5 + 1);
+    *month = (int)(mp < 10 ? mp + 3 : mp - 9);
+    *year = (int)(y + (*month <= 2));
+}
+
+bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx) {
+    char text[64];
+
+    if (editor.active && editor.channel == channel) {
+        if (editor.remark_set) {
+            snprintf(text, sizeof(text), "remark=%s", editor.remark);
+            line(ctx, text);
+        }
+        const char *prefix = editor.info.is_voltage ? "u" : "i";
+        for (uint8_t i = 0; i < editor.num_points; i++) {
+            if (editor.points[i].value_set) {
+                point_line(line, ctx, prefix, i + 1, "dac", editor.points[i].level);
+                point_line(line, ctx, prefix, i + 1, "data", editor.points[i].value);
+            }
+        }
+        return true;
+    }
+
+    bool is_voltage;
+    const cal_conf_t *conf = cal_get_channel_conf(channel, &is_voltage);
+    if (!conf) {
+        return false;
+    }
+
+    int year = 0, month = 0, day = 0;
+    if (conf->date) {
+        break_date(conf->date, &year, &month, &day);
+    }
+    snprintf(text, sizeof(text), "remark=%04d-%02d-%02d %s", year, month, day, conf->remark);
+    line(ctx, text);
+
+    for (int i = 0; i < 2; i++) {
+        bool voltage = i == 0;
+        const char *prefix = voltage ? "u" : "i";
+        bool exists = conf->valid && voltage == is_voltage;
+        snprintf(text, sizeof(text), "%s_cal_params_exists=%d", prefix, exists ? 1 : 0);
+        line(ctx, text);
+        if (exists) {
+            for (int point = 0; point < 2; point++) {
+                point_line(line, ctx, prefix, point + 1, "dac", conf->points[point].uncal);
+                point_line(line, ctx, prefix, point + 1, "data", conf->points[point].cal);
+            }
+        }
+    }
+
+    return true;
 }

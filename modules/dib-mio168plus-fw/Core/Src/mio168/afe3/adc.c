@@ -829,7 +829,7 @@ static const rate_def_t *find_rate(uint32_t rate) {
     return NULL;
 }
 
-bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     const rate_def_t *def = find_rate(rate);
     if (!def || !adc_started) {
         return false;
@@ -879,7 +879,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq) {
     // The readings below seq are final. The time from the last DRDY at the
     // old rate to the first one at the new rate is lost readings at the new
     // rate (adc_on_drdy), so the time base continues.
-    *seq = conversion_count;
+    *reading = conversion_count;
     readings_publish(conversion_count);
     return true;
 }

@@ -4,16 +4,16 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI2 link with BB3+, see "SPI link with BB3+" in mio168.h. The frames are
-// built and handled by the module runtime (bb3_build_frame and
-// bb3_on_frame_received in bb3-module.c, included by protocol.c).
-
-// Bumped once per completed SPI2 transfer with BB3+, used by
-// update_measurements() to report the real measured transfer rate.
-static volatile uint32_t spi2_transfer_count;
+// built and handled by the module runtime (bb3_link_build_frame and
+// bb3_link_on_frame_received in bb3-module.c, included by protocol.c).
+//
+// This file is the reference for the SPI link of a new module: the order
+// "SPI" in docs/module_protocol.md describes (handle the received frame,
+// build the next one, start the transfer), with the CSA check. DCP405+ spi.c
+// is double-buffered for throughput, its comment says how it differs.
 
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
-        spi2_transfer_count++;
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         global_vars.spi_done = 2;
     }
@@ -64,7 +64,7 @@ void spi_tick(void) {
 
     if (global_vars.spi_done) {
         if (global_vars.spi_done == 2) {
-            bb3_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
+            bb3_link_on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
             global_vars.spi_done = 1;
         }
 
@@ -73,7 +73,7 @@ void spi_tick(void) {
         // (BB3_FIELD_TAG_NONE).
         if (!frame_ready) {
             memset(global_vars.spi_tx_frame, 0, FRAME_SIZE);
-            bb3_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
+            bb3_link_build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
             frame_ready = true;
         }
 
@@ -81,8 +81,4 @@ void spi_tick(void) {
             frame_ready = false;
         }
     }
-}
-
-uint32_t spi_get_transfer_count(void) {
-    return spi2_transfer_count;
 }

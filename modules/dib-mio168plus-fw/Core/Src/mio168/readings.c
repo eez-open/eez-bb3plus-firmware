@@ -176,11 +176,11 @@ void readings_set_din(uint32_t window, uint8_t din) {
     din_state = din;
 }
 
-uint32_t readings_get_write_seq(void) {
+uint32_t readings_taken(void) {
     return write_seq;
 }
 
-uint32_t readings_get_oldest_seq(void) {
+uint32_t readings_oldest(void) {
     return write_seq - (RING_SIZE - READ_MARGIN);
 }
 
@@ -304,7 +304,7 @@ static void measure_rate(uint32_t seq) {
     double measured = (double)(seq - rate_start.seq) * 1000.0 / (now - rate_start.tick);
     if (measured > 0.9 * rate && measured < 1.1 * rate) {
         rate_ratio = measured / rate;
-        streams_set_readings_per_second(measured);
+        bb3_streams_set_measured_rate(measured);
     }
 
     if (!rate_next_set && now - rate_start.tick >= RATE_MAX_MS / 2) {

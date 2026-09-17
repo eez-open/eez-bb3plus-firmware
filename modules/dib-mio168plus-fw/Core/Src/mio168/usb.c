@@ -8,7 +8,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // USB CDC link with BB3+, see "USB CDC link with BB3+" in mio168.h. The
 // frames are built, wrapped, unwrapped and handled by the module runtime
-// (bb3_build_frame, bb3_usb_wrap, bb3_usb_receive and bb3_on_frame_received
+// (bb3_link_build_frame, bb3_usb_wrap, bb3_usb_receive and bb3_link_on_frame_received
 // in bb3-module.c, included by protocol.c).
 //
 // on_usb_reset(), on_usb_data_received() and on_usb_transmit_complete() are
@@ -32,7 +32,7 @@ extern USBD_HandleTypeDef hUsbDeviceHS;
 
 // Capacity of the TX frame buffers, smaller than BB3_USB_MAX_PAYLOAD_SIZE (the
 // limit of the protocol). The assets are sent in several frames. Frames are
-// not padded, each is sent with the length of the fields bb3_build_frame() put
+// not padded, each is sent with the length of the fields bb3_link_build_frame() put
 // in it.
 #define USB_TX_PAYLOAD_SIZE 2048
 
@@ -148,10 +148,6 @@ static volatile uint32_t usb_tx_queued; // frames queued, free running, written 
 static volatile uint32_t usb_tx_sent;   // frames sent (or dropped), free running, written by USB IRQ
 static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in progress
 
-// Bumped once per frame sent to BB3+, used by update_measurements() to report
-// the real measured transfer rate.
-static volatile uint32_t usb_tx_frame_count;
-
 // Starts the transfer of the next queued frame if idle. Called from the USB
 // IRQ or with the USB IRQ disabled.
 static void usb_tx_start(void) {
@@ -173,7 +169,6 @@ void on_usb_transmit_complete(void) {
 
     usb_tx_active = false;
     usb_tx_sent++;
-    usb_tx_frame_count++;
 
     usb_tx_start();
 }
@@ -183,7 +178,7 @@ static void usb_tx_tick(void) {
         uint32_t i = usb_tx_queued & 1;
         uint8_t *frame = usb_tx_frames[i];
 
-        uint32_t length = bb3_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_link_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
         usb_tx_lengths[i] = bb3_usb_wrap(frame, length);
 
         usb_irq_disable();
@@ -217,8 +212,4 @@ void usb_init(void) {
 void usb_tick(void) {
     usb_rx_tick();
     usb_tx_tick();
-}
-
-uint32_t usb_get_transfer_count(void) {
-    return usb_tx_frame_count;
 }

@@ -446,12 +446,10 @@ static void update_aout7760_fields(uint8_t aout, int32_t *mode, int32_t *voltage
 static void update_aout_fields(uint8_t aout, float *voltage, float *u_min, float *u_max, float *func_freq_max, float *func_amp_min, float *func_amp_max) {
     *voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
     aout_get_voltage_limits(aout, u_min, u_max);
-    // BB3 getFunctionGeneratorFrequencyInfo, getFunctionGeneratorAmplitudeInfo
-    // (see funcgen.c)
-    bool current = aout_is_dac7760(aout) && aout_get_mode(aout) == AOUT_MODE_CURRENT;
-    *func_freq_max = aout_is_dac7760(aout) ? 120.0f : 200.0f;
-    *func_amp_min = current ? 0 : -10.0f;
-    *func_amp_max = current ? 0.024f : 10.0f;
+    // the limits of the function generator (funcgen.c)
+    float min, def;
+    funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_FREQUENCY, &min, func_freq_max, &def);
+    funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_AMPLITUDE, func_amp_min, func_amp_max, &def);
 }
 
 static void update_fields(void) {
@@ -467,7 +465,8 @@ static void update_fields(void) {
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         update_func_fields(resource);
     }
-    f->dout_func_freq_max = 8000.0f;
+    float freq_min, freq_def;
+    funcgen_get_limits(FUNCGEN_RESOURCE_DOUT1, FUNCGEN_PARAMETER_FREQUENCY, &freq_min, &f->dout_func_freq_max, &freq_def);
 
     int32_t running = 0;
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
@@ -560,7 +559,7 @@ static void on_all_outputs_off(void) {
     pwm_set_bias(false);
 }
 
-static const bb3_link_callbacks_t callbacks = {
+static const bb3_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
@@ -569,7 +568,7 @@ static const bb3_link_callbacks_t callbacks = {
 };
 
 void protocol_init(void) {
-    bb3_link_init(&callbacks, assets, sizeof(assets));
+    bb3_init(&callbacks, assets, sizeof(assets));
     streams_init();
 }
 

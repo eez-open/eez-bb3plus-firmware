@@ -104,7 +104,7 @@ extern mio168_global_vars_t global_vars;
 // protocol.c
 
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
-// to bb3_on_frame_received, the frames to send are built by bb3_build_frame.
+// to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
 // Call before the links are used.
 void protocol_init(void);
 
@@ -119,14 +119,12 @@ void protocol_init(void);
 
 void spi_init(void);
 void spi_tick(void);
-uint32_t spi_get_transfer_count(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // usb.c
 
 void usb_init(void);
 void usb_tick(void);
-uint32_t usb_get_transfer_count(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -185,13 +183,14 @@ void delay_us(uint32_t us);
 bool adc_init(void);
 // The ADC data rate, switched from the main loop for the field sample
 // streams (streams.c): AIN_READINGS_PER_SECOND, 32000 or
-// AIN_MAX_READINGS_PER_SECOND readings per second. begin switches the ADC,
-// *seq is the first reading at the new rate (the time base continues, the
-// conversions in between are invalid readings), the IO stays locked and DRDY
-// masked until end, so readings.c and the streams can take the new rate
-// before the next reading. Returns false if it couldn't be switched (the rate
-// stays, end is not called then).
-bool adc_rate_switch_begin(uint32_t rate, uint32_t *seq);
+// AIN_MAX_READINGS_PER_SECOND readings per second. begin true: the ADC is
+// switched, *reading is the first reading at the new rate (the time base
+// continues, the conversions in between are invalid readings), the IO stays
+// locked and DRDY masked until end, so readings.c and the streams can take
+// the new rate before the next reading. begin false: no switch, the rate
+// stays and the readings go on, end is not called. The same contract as
+// hw_mon_rate_switch_begin/_end of DCP405+.
+bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading);
 void adc_rate_switch_end(void);
 // DIN is not read at AIN_MAX_READINGS_PER_SECOND: SPI4 takes longer than the
 // time between the ADC readings (they share the chip select decoder), the DIN
@@ -441,8 +440,8 @@ void readings_set_din(uint32_t window, uint8_t din);
 // windows at the new rate start at seq.
 void readings_on_rate_change(uint32_t rate, uint32_t seq);
 // final readings so far and the oldest still kept
-uint32_t readings_get_write_seq(void);
-uint32_t readings_get_oldest_seq(void);
+uint32_t readings_taken(void);
+uint32_t readings_oldest(void);
 // first reading not processed yet by readings_tick()
 uint32_t readings_get_processed_seq(void);
 // false if the reading is not kept anymore or not valid
@@ -735,10 +734,16 @@ float cal_aout_value(uint8_t aout, uint8_t mode, uint8_t range, float value);
 void cal_aout_linear(uint8_t aout, uint8_t mode, uint8_t range, float *scale, float *offset);
 
 // Calibration procedure (one channel of the module at a time), SCPI
-// CALibration commands, see scpi.c. Return 0 or the SCPI error.
+// CALibration commands, see scpi.c. Return 0 or the SCPI error. channel is
+// the module channel index (SCPI). The levels and the values are float, as
+// the points are stored (scpi.c converts the SCPI numbers).
 
-// channel: module channel index (SCPI)
-int cal_start(uint8_t channel);
+// AIN1 .. AIN4 or AOUT1 .. AOUT4, the channels with a calibration
+bool cal_is_analog_channel(uint8_t channel);
+
+int cal_set_mode(uint8_t channel, bool enable);
+// Stops the calibration procedure, nothing if none is in progress
+// (CALibration OFF, *RST).
 void cal_stop(void);
 bool cal_is_active(void);
 // module channel index of the channel being calibrated
@@ -746,18 +751,15 @@ uint8_t cal_get_channel(void);
 // true if the AIN (is_ain) or AOUT channel is being calibrated
 bool cal_is_calibrating(bool is_ain, uint8_t index);
 
-int cal_set_level(bool voltage, int32_t point, double level);
-int cal_set_data(bool voltage, double value);
+int cal_set_level(bool voltage, int32_t point, float level);
+int cal_set_data(bool voltage, float value);
 // AIN: measures the current input value, measured is false if not valid
-int cal_measure(bool voltage, bool *measured);
+int cal_measure_data(bool voltage, bool *measured);
 int cal_set_remark(const char *remark, uint16_t length);
+// remark of the calibration in progress ("" if not set yet), else the saved
+// one of the channel, NULL if the channel is not an analog input or output
+const char *cal_get_remark(uint8_t channel);
 int cal_save(void);
-
-// Remark of the calibration in progress, NULL if not set.
-const char *cal_get_editor_remark(void);
-// Editor points (for DIAGnostic:CALibration?), false if not set.
-bool cal_get_editor_point(uint8_t point, float *level, float *value);
-bool cal_is_editor_voltage(void);
 
 // Calibrated value of the channel (its mode and range in use) and its points
 // by the level (the BB3+ calibration pages): CALibration:VALue and
@@ -787,11 +789,11 @@ bool cal_get_value_info(uint8_t channel, cal_value_info_t *info);
 
 // while calibrating, return 0 or the SCPI error
 int cal_select_value(int32_t value);
-int cal_set_point_level(double level);
+int cal_set_point_level(float level);
 float cal_get_point_level(void);
 // the point at the level is added or replaced: AOUT with the value, AIN with
 // the measured input (no value)
-int cal_set_point_data(bool has_value, double value);
+int cal_set_point_data(bool has_value, float value);
 int cal_delete_point(void);
 
 // points of the channel: the edited ones while it is calibrated (the value
@@ -800,15 +802,21 @@ int cal_delete_point(void);
 int cal_get_points(uint8_t channel, float levels[2], float values[2]);
 // the value measured by the module (not calibrated while calibrating), NAN
 // for an analog output
-float cal_measure_value(uint8_t channel);
+float cal_get_measured_value(uint8_t channel);
 // of the saved calibration, seconds since 1970 (0 if none or unknown)
 uint32_t cal_get_date(uint8_t channel);
 
-// Calibration of the channel's current mode and range (CALibration:STATe,
-// CLEar, REMark?). NULL if the channel is not an analog input or output.
+// Calibration of the channel's current mode and range (CALibration:STATe?,
+// the calibration fields). NULL if the channel is not an analog input or
+// output.
 const cal_conf_t *cal_get_channel_conf(uint8_t channel, bool *is_voltage);
-int cal_set_channel_enabled(uint8_t channel, bool enabled);
-int cal_clear_channel(uint8_t channel);
+int cal_set_state(uint8_t channel, bool enable);
+int cal_clear(uint8_t channel);
+
+// DIAGnostic:CALibration? lines of the channel, false if the channel is not
+// an analog input or output
+typedef void (*cal_line_t)(void *ctx, const char *text);
+bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx);
 
 #endif // MIO168_H
 

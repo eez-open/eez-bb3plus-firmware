@@ -16,11 +16,8 @@
 #include <stdint.h>
 
 // All streams stopped (until BB3+ asks for them). Called by protocol_init,
-// with bb3_link_init.
+// with bb3_init.
 void streams_init(void);
-
-// The measured reading rate (readings.c).
-void streams_set_readings_per_second(double readings_per_second);
 
 
 #endif // STREAMS_H
