@@ -82,9 +82,8 @@ typedef enum {
     BB3_MEASUREMENT_NONE = 0,
     BB3_MEASUREMENT_VOLTAGE = 1, // MEASure:VOLTage
     BB3_MEASUREMENT_CURRENT = 2, // MEASure:CURRent
-    // 3 was power, which isn't streamed
-    BB3_MEASUREMENT_ANALOG = 4,  // voltage or current, by SENSe:FUNCtion
-    BB3_MEASUREMENT_DIGITAL = 5  // MEASure:DIGital, bit field
+    BB3_MEASUREMENT_ANALOG = 3,  // voltage or current, by SENSe:FUNCtion
+    BB3_MEASUREMENT_DIGITAL = 4  // MEASure:DIGital, bit field
 } bb3_measurement_t;
 
 // value of a field, the member of its type
