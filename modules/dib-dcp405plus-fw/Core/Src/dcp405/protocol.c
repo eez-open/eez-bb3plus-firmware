@@ -73,7 +73,7 @@ static bool on_funcgen_field(uint16_t index, bb3_field_value_t *value) {
     uint8_t resource = index >= MODULE_FIELD_CH_I_FUNC_WAVEFORM ? CH_RESOURCE_I : CH_RESOURCE_U;
     bb3_waveform_params_t *params = &ch.funcgen[resource];
     switch (index - (resource == CH_RESOURCE_I ? MODULE_FIELD_CH_I_FUNC_WAVEFORM : MODULE_FIELD_CH_U_FUNC_WAVEFORM)) {
-    case 0: params->waveform = (uint8_t)value->i32; break;
+    case 0: params->waveform = (bb3_waveform_shape_t)value->i32; break;
     case 1: params->frequency = value->f; break;
     case 2: params->phase_shift = value->f; break;
     case 3: params->amplitude = value->f; break;
@@ -195,11 +195,11 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     // trigger is idle (error 308 in the SCPI commands, see "Trigger" in
     // docs/module_protocol.md)
     case MODULE_FIELD_CH_U_TRIGGER_MODE:
-        tr_set_trigger_mode(CH_RESOURCE_U, (uint8_t)value->i32);
+        tr_set_trigger_mode(CH_RESOURCE_U, (bb3_trigger_mode_t)value->i32);
         value->i32 = ch.trigger_mode[CH_RESOURCE_U];
         return true;
     case MODULE_FIELD_CH_I_TRIGGER_MODE:
-        tr_set_trigger_mode(CH_RESOURCE_I, (uint8_t)value->i32);
+        tr_set_trigger_mode(CH_RESOURCE_I, (bb3_trigger_mode_t)value->i32);
         value->i32 = ch.trigger_mode[CH_RESOURCE_I];
         return true;
     case MODULE_FIELD_CH_U_TRIGGER_LEVEL:
@@ -221,7 +221,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch.trigger_output_state = value->b;
         return true;
     case MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP:
-        ch.trigger_on_list_stop = (uint8_t)value->i32;
+        ch.trigger_on_list_stop = (bb3_list_stop_t)value->i32;
         return true;
     case MODULE_FIELD_CH_DV1_RANGE:
     case MODULE_FIELD_CH_DV2_RANGE:

@@ -51,7 +51,7 @@ typedef struct {
 static struct {
     // execution in progress
     bool running;
-    uint8_t mode; // BB3_TRIGGER_MODE_...
+    bb3_trigger_mode_t mode;
 
     // current range selection changed for the execution (list, function
     // generator), restored at the end
@@ -631,7 +631,7 @@ void tr_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI
 
-int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
+int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -639,7 +639,7 @@ int tr_set_trigger_mode(uint8_t resource, uint8_t mode) {
     return 0;
 }
 
-int tr_set_waveform(uint8_t resource, uint8_t waveform) {
+int tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     bb3_waveform_params_t *params = &ch.funcgen[resource];
     if (params->waveform != waveform) {
         bb3_waveform_set_shape(params, waveform);

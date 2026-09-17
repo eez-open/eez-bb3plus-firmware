@@ -959,7 +959,7 @@ int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mod
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, tr_set_trigger_mode(CH_RESOURCE_U, (uint8_t)mode));
+    return bb3_scpi_check_error(req, tr_set_trigger_mode(CH_RESOURCE_U, (bb3_trigger_mode_t)mode));
 }
 
 int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -974,7 +974,7 @@ int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mod
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, tr_set_trigger_mode(CH_RESOURCE_I, (uint8_t)mode));
+    return bb3_scpi_check_error(req, tr_set_trigger_mode(CH_RESOURCE_I, (bb3_trigger_mode_t)mode));
 }
 
 int scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -1102,7 +1102,7 @@ int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, in
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, tr_set_waveform(CH_RESOURCE_U, (uint8_t)shape));
+    return bb3_scpi_check_error(req, tr_set_waveform(CH_RESOURCE_U, (bb3_waveform_shape_t)shape));
 }
 
 int scpi_cmd_sourceVoltageFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -1207,7 +1207,7 @@ int scpi_cmd_sourceCurrentFunctionShape(bb3_scpi_req_t *req, uint8_t channel, in
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, tr_set_waveform(CH_RESOURCE_I, (uint8_t)shape));
+    return bb3_scpi_check_error(req, tr_set_waveform(CH_RESOURCE_I, (bb3_waveform_shape_t)shape));
 }
 
 int scpi_cmd_sourceCurrentFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -1353,7 +1353,7 @@ int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    ch.trigger_on_list_stop = (uint8_t)condition;
+    ch.trigger_on_list_stop = (bb3_list_stop_t)condition;
     return BB3_SCPI_OK;
 }
 

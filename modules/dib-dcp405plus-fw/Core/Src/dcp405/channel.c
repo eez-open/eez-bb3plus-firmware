@@ -428,7 +428,7 @@ static void do_output_enable(bool enable) {
     }
 }
 
-void ch_push_event(uint8_t type, const char *text) {
+void ch_push_event(bb3_event_type_t type, const char *text) {
     bb3_status_push_event(type, 0, text);
 }
 

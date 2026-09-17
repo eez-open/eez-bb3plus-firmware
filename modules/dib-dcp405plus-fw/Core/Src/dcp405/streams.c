@@ -96,7 +96,7 @@ static uint32_t get_needed_rate(double period) {
     return CH_MON_F_MOD / osr_values[i];
 }
 
-static uint8_t get_raw_format(uint32_t rate) {
+static bb3_sample_format_t get_raw_format(uint32_t rate) {
     return rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 

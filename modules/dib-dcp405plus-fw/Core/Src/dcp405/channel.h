@@ -252,12 +252,12 @@ typedef struct {
     ch_cal_conf_t cal_conf;
 
     // transient modes (transient.c), [CH_RESOURCE_U], [CH_RESOURCE_I]
-    uint8_t trigger_mode[2]; // BB3_TRIGGER_MODE_...
+    bb3_trigger_mode_t trigger_mode[2];
     float trigger_level[2];
     float ramp_duration[2];
     float output_delay;
     bool trigger_output_state;
-    uint8_t trigger_on_list_stop; // BB3_LIST_STOP_...
+    bb3_list_stop_t trigger_on_list_stop;
     bb3_waveform_params_t funcgen[2]; // function generator, by CH_RESOURCE_...
 
     // status
@@ -339,8 +339,8 @@ void ch_all_outputs_off(void);
 // The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+.
 void ch_set_ques_bits(uint16_t mask, bool on);
 void ch_set_oper_bits(uint16_t mask, bool on);
-// Event of the channel for BB3+ (BB3_EVENT_TYPE_...), e.g. "OCP tripped".
-void ch_push_event(uint8_t type, const char *text);
+// Event of the channel for BB3+, e.g. "OCP tripped".
+void ch_push_event(bb3_event_type_t type, const char *text);
 
 // Returns 0 or the SCPI error, as BB3 testOutputEnable.
 int ch_test_output_enable(bool enable);
@@ -491,8 +491,8 @@ void tr_on_output_disabled(void);
 bool tr_is_running(void);
 
 // SCPI, return 0 or the SCPI error
-int tr_set_trigger_mode(uint8_t resource, uint8_t mode);
-int tr_set_waveform(uint8_t resource, uint8_t waveform);
+int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
+int tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
 // max. function generator frequency (Hz)
 float tr_get_frequency_max(void);
 int tr_set_frequency(uint8_t resource, float frequency);
