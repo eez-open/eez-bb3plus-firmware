@@ -127,15 +127,16 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_MEASURE_ACANALYSIS_Q = 117, // MEASure:ACANalysis?
     MODULE_SCPI_CMD_MEASURE_ACANALYSIS_EFFICIENCY_Q = 118, // MEASure:ACANalysis:EFFiciency?
     MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 119, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_CORE_STB_Q = 120, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 121, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 122, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 123, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 124, // *TRG
-    MODULE_SCPI_CMD_ABORT = 125, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 126, // TRIGger:STATe?
-    MODULE_SCPI_CMD_CORE_RST = 127, // *RST
-    MODULE_SCPI_NUM_COMMANDS = 128
+    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 120, // SYSTem:SNO?
+    MODULE_SCPI_CMD_CORE_STB_Q = 121, // *STB?
+    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 122, // STATus:INSTrument:ISUMmary?
+    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 123, // SYSTem:EVENt[:NEXT]?
+    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 124, // INITiate[:IMMediate]
+    MODULE_SCPI_CMD_CORE_TRG = 125, // *TRG
+    MODULE_SCPI_CMD_ABORT = 126, // ABORt
+    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 127, // TRIGger:STATe?
+    MODULE_SCPI_CMD_CORE_RST = 128, // *RST
+    MODULE_SCPI_NUM_COMMANDS = 129
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -2140,6 +2141,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_systemChannelCatalogQ(req, command->channel);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_SNO_Q: {
+        // SYSTem:SNO?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemSnoQ(req, command->channel);
     }
 
     case MODULE_SCPI_CMD_CORE_STB_Q: {

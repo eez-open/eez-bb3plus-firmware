@@ -1352,6 +1352,12 @@ int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
+int scpi_cmd_systemSnoQ(bb3_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    uint32_t id[3] = { HAL_GetUIDw0(), HAL_GetUIDw1(), HAL_GetUIDw2() };
+    return bb3_scpi_serial_number(req, id, 3);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Status and events for BB3+ (internal), see bb3-module.h
 

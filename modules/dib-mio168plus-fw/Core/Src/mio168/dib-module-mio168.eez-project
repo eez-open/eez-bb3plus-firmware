@@ -28104,41 +28104,6 @@
             }
           ],
           "layout": "static"
-        },
-        {
-          "objID": "1d8b34dd-e2c6-4cd7-c9c9-4dc135965ae9",
-          "type": "MultilineText",
-          "left": 590,
-          "top": 317,
-          "width": 190,
-          "height": 84,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"\\u00be Pinout\"",
-          "style": {
-            "objID": "8c596036-a8cd-484c-ee7f-e53be967b79d",
-            "useStyle": "edit_value_active_S_center",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "alignHorizontal": "center",
-            "alignVertical": "center",
-            "borderSize": "0",
-            "borderRadius": "0",
-            "padding": "3"
-          },
-          "allowOverlapping": true,
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "8b651004-2bb4-4ef5-e025-dcc4df51da60",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "show_pinout",
-              "userData": 0
-            }
-          ],
-          "firstLineIndent": 0,
-          "hangingIndent": 24
         }
       ],
       "connectionLines": [],
@@ -32099,6 +32064,27 @@
             },
             "addressing": {
               "objID": "04ad27c0-89e9-4414-9bd1-030fec6a40be",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "218e8a1d-7905-498a-92a7-a67f25071dd4",
+            "name": "SYSTem:SNO?",
+            "description": "Serial number of the module for BB3+: the unique device ID of the MCU as hexadecimal digits. BB3+ reads it at boot.",
+            "parameters": [],
+            "response": {
+              "objID": "44a91af4-b69d-4131-88e2-9816feaddc0d",
+              "type": [
+                {
+                  "objID": "f2b0671e-3f66-48f4-bbb9-40fef7a1e9dd",
+                  "type": "quoted-string"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "28795423-4bfc-404a-a371-ef4383b99b7a",
               "kind": "internal"
             },
             "applyOnSync": false

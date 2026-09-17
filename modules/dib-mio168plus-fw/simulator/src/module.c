@@ -182,6 +182,26 @@ bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
     return bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
+// The unique device ID, from the library name, so each copy of the library
+// has its own
+static uint32_t get_unique_id_word(int index) {
+    uint32_t id[3];
+    bb3_sim_get_unique_id(library_name, id);
+    return id[index];
+}
+
+uint32_t HAL_GetUIDw0(void) {
+    return get_unique_id_word(0);
+}
+
+uint32_t HAL_GetUIDw1(void) {
+    return get_unique_id_word(1);
+}
+
+uint32_t HAL_GetUIDw2(void) {
+    return get_unique_id_word(2);
+}
+
 // DACs: the written registers are kept, the output values are looped back to
 // the analog inputs (see get_input)
 static uint16_t dac7760_regs_control[2];
