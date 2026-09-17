@@ -34,9 +34,6 @@
 #define ADS_CMD_RREG(addr)   (0x2000 | (((uint16_t)(addr) & 0x3F) << 8))
 #define ADS_CMD_WREG(addr)   (0x4000 | (((uint16_t)(addr) & 0x3F) << 8))
 
-/* Number of ADC channels */
-#define ADS_NUM_CH           4
-
 /* ---------- Frame geometry ------------------------------------------------ */
 /* 1 command/status word + 4 data words + 1 CRC word = 6 words × 3 bytes */
 #define ADS_FRAME_WORDS      6
@@ -49,14 +46,7 @@ typedef struct {
     SPI_HandleTypeDef *hspi;
     GPIO_TypeDef      *cs_port;
     uint16_t           cs_pin;
-    GPIO_TypeDef      *drdy_port;
-    uint16_t           drdy_pin;
 } ADS131_Handle;
-
-typedef struct {
-    uint16_t  status;          /* 16-bit response word (upper bits of 24-bit word) */
-    int32_t   ch[ADS_NUM_CH]; /* 24-bit signed data, sign-extended to 32 bits      */
-} ADS131_Frame;
 
 /* All fDATA values reachable with CLK_DIV and ICLK_DIV fixed at /2 each
  * (fMOD = fCLKIN/4 = 4.096 MHz, assuming the standard 16.384 MHz crystal -
@@ -108,22 +98,5 @@ HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps);
 /* Sends the RESET command: the device resets to its power-up state (up to
  * 4.5 ms), ADS131_Init() configures it again. */
 HAL_StatusTypeDef ADS131_Reset(ADS131_Handle *h);
-
-HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f, uint32_t timeout_ms);
-
-/* Parse a raw ADS_FRAME_BYTES NULL-command response into a frame. */
-void ADS131_ParseFrame(const uint8_t *rx, ADS131_Frame *f);
-
-HAL_StatusTypeDef ADS131_StartFrame(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf);
-
-/* Non-blocking counterparts to ADS131_ReadFrame, used to read a frame as soon
- * as DRDY falls without waiting for it: ADS131_StartFrameDMA pulls CS low and
- * starts a DMA transfer of a NULL-command frame (txZero must be ADS_FRAME_BYTES
- * of zeros, rxBuf must be an ADS_FRAME_BYTES buffer that stays valid until the
- * transfer completes); ADS131_EndFrameDMA raises CS again once the caller's
- * SPI DMA-complete callback fires. Parse rxBuf with ADS131_ParseFrame once
- * ADS131_EndFrameDMA has been called. */
-HAL_StatusTypeDef ADS131_StartFrameDMA(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf);
-void ADS131_EndFrameDMA(ADS131_Handle *h);
 
 #endif /* ADS131A04_H */

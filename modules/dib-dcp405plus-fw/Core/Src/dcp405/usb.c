@@ -1,6 +1,6 @@
 #include "dcp405.h"
 
-#include <memory.h>
+#include <string.h>
 
 #include "usbd_core.h"
 #include "usbd_cdc_if.h"

@@ -11,8 +11,8 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
 
 # The firmware files compiled for the simulator: everything in Core/Src/dcp405
 # that doesn't use the STM32 HAL. The files that do (dcp405.c, hw.c, dac.c,
-# adc.c, ioexp.c, spi.c, usb.c: the hardware and the links with BB3+) are
-# replaced by src/module.c. dcp405.h and src/module.c refer to this list.
+# adc.c, ioexp.c, spi3.c, spi.c, usb.c: the hardware and the links with BB3+)
+# are replaced by src/module.c. dcp405.h and src/module.c refer to this list.
 add_library(${PROJECT_NAME} SHARED
     src/module.c
     ${FW_DIR}/protocol.c

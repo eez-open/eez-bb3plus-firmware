@@ -1,41 +1,29 @@
 #include "dcp405.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// DAC
+// DAC on SPI3 (spi3.c): the codes of the U and I outputs
 
-static const uint8_t DATA_BUFFER_A = 0B00010000;
-static const uint8_t DATA_BUFFER_B = 0B00100100;
+// the command bytes that write the DAC output of U and of I
+#define DAC_CMD_U 0x24
+#define DAC_CMD_I 0x10
 
-void set_voltage(uint16_t value) {
-    uint8_t data[3];
-
-    data[0] = DATA_BUFFER_B;
-    data[1] = value >> 8;
-    data[2] = value & 0xFF;
-
+static void dac_write(uint8_t command, uint16_t value) {
+    uint8_t data[3] = { command, (uint8_t)(value >> 8), (uint8_t)(value & 0xFF) };
     HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_RESET);
-    HAL_SPI_Transmit(&hspi3, data, sizeof(data) / sizeof(data[0]), SPI_TIMEOUT);
+    HAL_SPI_Transmit(&hspi3, data, sizeof(data), SPI_TIMEOUT);
     HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_SET);
+}
 
+static void dac_write_u(uint16_t value) {
+    dac_write(DAC_CMD_U, value);
     global_vars.u_dac = value;
 }
 
-void set_current(uint16_t value) {
-    uint8_t data[3];
-
-    data[0] = DATA_BUFFER_A;
-    data[1] = value >> 8;
-    data[2] = value & 0xFF;
-
-    HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_RESET);
-    HAL_SPI_Transmit(&hspi3, data, sizeof(data) / sizeof(data[0]), SPI_TIMEOUT);
-    HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_SET);
-
+static void dac_write_i(uint16_t value) {
+    dac_write(DAC_CMD_I, value);
     global_vars.i_dac = value;
 }
 
-////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // DAC output execution (FIXED / RAMP / WAVEFORM), driven by TIM6 every
 // DAC_TICK_PERIOD_SEC. The values are computed in dac_output.c, dac_tick() only
@@ -44,20 +32,20 @@ void set_current(uint16_t value) {
 // TIM6 period-elapsed callback (every DAC_TICK_PERIOD_SEC, see
 // HAL_TIM_PeriodElapsedCallback).
 static void dac_tick(void) {
-    uint16_t newUDac, newIDac;
-    dac_compute_values(&newUDac, &newIDac);
+    uint16_t new_u_dac, new_i_dac;
+    dac_compute_values(&new_u_dac, &new_i_dac);
 
-    if (newUDac == global_vars.u_dac && newIDac == global_vars.i_dac) {
+    if (new_u_dac == global_vars.u_dac && new_i_dac == global_vars.i_dac) {
         return;
     }
 
-    SPI3_Init_For_DAC();
+    spi3_select_dac();
 
-    if (newUDac != global_vars.u_dac) {
-        set_voltage(newUDac);
+    if (new_u_dac != global_vars.u_dac) {
+        dac_write_u(new_u_dac);
     }
-    if (newIDac != global_vars.i_dac) {
-        set_current(newIDac);
+    if (new_i_dac != global_vars.i_dac) {
+        dac_write_i(new_i_dac);
     }
 }
 
@@ -68,13 +56,13 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 }
 
 void dac_init(void) {
-    SPI3_Init_For_DAC();
-    set_current(0);
-    set_voltage(0);
+    spi3_select_dac();
+    dac_write_i(0);
+    dac_write_u(0);
 }
 
 // The DACs start as FIXED 0 in dac_output.c, matching the
-// set_voltage(0)/set_current(0) in dac_init(), so starting the timer won't
+// dac_write_u(0)/dac_write_i(0) in dac_init(), so starting the timer won't
 // cause a spurious first DAC write.
 void dac_start(void) {
     HAL_TIM_Base_Start_IT(&htim6);

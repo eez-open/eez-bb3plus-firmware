@@ -1,135 +1,65 @@
 #include "dcp405.h"
 
 #include "channel.h"
-#include "module_scpi.h"
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// GLOBAL VARIABLES
 
 dcp405_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// OE and DP handling
-
-void oe_on(void) {
-	global_vars.ioexp_outputs_0 &= ~OUTPUT_SET_DP;
-	global_vars.switch_dp_off_start_tick = 0;
-	global_vars.ioexp_outputs_1 |= OUTPUT_OE_TRIG | OUTPUT_PREG_OE | OUTPUT_OE_LED_GREEN;
-	ioexp_update();
-	global_vars.oe_enabled = true;
-}
-
-void oe_off(void) {
-	global_vars.ioexp_outputs_1 &= ~(OUTPUT_OE_TRIG | OUTPUT_PREG_OE | OUTPUT_OE_LED_GREEN);
-	ioexp_update();
-	global_vars.oe_enabled = false;
-
-	global_vars.switch_dp_off_start_tick = HAL_GetTick();
-	if (global_vars.switch_dp_off_start_tick == 0) global_vars.switch_dp_off_start_tick = 1;
-}
-
-void DP_tick(void) {
-	if (global_vars.switch_dp_off_start_tick != 0) {
-		static const uint32_t SWITCH_DP_OFF_TIMEOUT = 1000;
-		if (HAL_GetTick() - global_vars.switch_dp_off_start_tick >= SWITCH_DP_OFF_TIMEOUT) {
-			global_vars.ioexp_outputs_0 |= OUTPUT_SET_DP;
-			ioexp_update();
-			global_vars.switch_dp_off_start_tick = 0;
-		}
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-
-// LED
-
-enum {
-  LED_AUTO,
-  LED_ON,
-  LED_OFF
-};
-
-void active_led_init(void) {
-	global_vars.led_state = LED_AUTO;
-}
-
-void active_led_tick(void) {
-	if (global_vars.led_state == LED_AUTO) {
-		if (HAL_GetTick() % 1000 < 500 && (global_vars.ioexp_inputs_2 & INPUT_PWRGOOD)) {
-			// blink ACT_LED
-			HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_SET);
-		} else {
-			// blink ACT_LED
-			HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_RESET);
-		}
-	} else if (global_vars.led_state == LED_ON) {
-    	HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_SET);
-    } else if (global_vars.led_state == LED_OFF) {
-    	HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, GPIO_PIN_RESET);
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
+// Measurements for DIAG:INFO:ADC?
 
 // main loop iterations (dcp405_tick), for the CPU load
 static uint32_t main_loop_count;
 
 // Updates the measured rates (the power channel measurement is in channel.c).
 static void update_measurements(void) {
-	// The ADC readings and the USB frames per second for DIAG:INFO:ADC?,
-	// averaged over a rolling ~1 s window so the reported values don't
-	// jitter. Between updates they hold the previous window's rate.
-	static uint32_t rate_last_tick;
-	static uint32_t rate_last_readings;
-	static uint32_t rate_last_usb_count;
+    // The ADC readings and the USB frames per second for DIAG:INFO:ADC?,
+    // over 1 s windows so the reported values don't jitter. Between updates
+    // they hold the rate of the previous window.
+    static uint32_t rate_last_tick;
+    static uint32_t rate_last_readings;
+    static uint32_t rate_last_usb_count;
 
-	// CPU load (DWT cycle counter, wraps after 17 s at 250 MHz)
-	static uint32_t last_adc_isr_cycles;
-	static uint32_t last_usb_isr_cycles;
-	static uint32_t last_usb_build_cycles;
-	static uint32_t last_loops;
+    // CPU load (DWT cycle counter, wraps after 17 s at 250 MHz)
+    static uint32_t last_adc_isr_cycles;
+    static uint32_t last_usb_isr_cycles;
+    static uint32_t last_usb_build_cycles;
+    static uint32_t last_loops;
 
-	uint32_t tick = HAL_GetTick();
-	uint32_t elapsed = tick - rate_last_tick;
-	if (elapsed >= 1000) {
-		uint32_t readings = adc_get_readings_taken();
-		uint32_t usb_count = usb_get_frame_count();
+    uint32_t tick = HAL_GetTick();
+    uint32_t elapsed = tick - rate_last_tick;
+    if (elapsed >= 1000) {
+        uint32_t readings = adc_get_readings_taken();
+        uint32_t usb_count = usb_get_frame_count();
 
-		global_vars.measured_reading_rate = (readings - rate_last_readings) * 1000U / elapsed;
-		global_vars.diag.usb_frames_per_second = (usb_count - rate_last_usb_count) * 1000U / elapsed;
+        global_vars.measured_reading_rate = (readings - rate_last_readings) * 1000U / elapsed;
+        global_vars.diag.usb_frames_per_second = (usb_count - rate_last_usb_count) * 1000U / elapsed;
 
-		rate_last_tick = tick;
-		rate_last_readings = readings;
-		rate_last_usb_count = usb_count;
+        rate_last_tick = tick;
+        rate_last_readings = readings;
+        rate_last_usb_count = usb_count;
 
-		uint32_t adc_isr_cycles, usb_isr_cycles, usb_build_cycles;
-		adc_get_diag(&global_vars.diag.adc_busy, &global_vars.diag.adc_errors, &global_vars.diag.adc_stalls, &adc_isr_cycles);
-		usb_get_cycles(&usb_isr_cycles, &usb_build_cycles);
+        uint32_t adc_isr_cycles, usb_isr_cycles, usb_build_cycles;
+        adc_get_diag(&global_vars.diag.adc_busy, &global_vars.diag.adc_errors, &global_vars.diag.adc_stalls, &adc_isr_cycles);
+        usb_get_cycles(&usb_isr_cycles, &usb_build_cycles);
 
-		uint64_t cycles = (uint64_t)elapsed * (SystemCoreClock / 1000U);
-		global_vars.diag.adc_isr = (uint16_t)((uint64_t)(adc_isr_cycles - last_adc_isr_cycles) * 1000U / cycles);
-		global_vars.diag.usb_isr = (uint16_t)((uint64_t)(usb_isr_cycles - last_usb_isr_cycles) * 1000U / cycles);
-		global_vars.diag.usb_build = (uint16_t)((uint64_t)(usb_build_cycles - last_usb_build_cycles) * 1000U / cycles);
-		global_vars.diag.loops_per_second = (main_loop_count - last_loops) * 1000U / elapsed;
+        uint64_t cycles = (uint64_t)elapsed * (SystemCoreClock / 1000U);
+        global_vars.diag.adc_isr = (uint16_t)((uint64_t)(adc_isr_cycles - last_adc_isr_cycles) * 1000U / cycles);
+        global_vars.diag.usb_isr = (uint16_t)((uint64_t)(usb_isr_cycles - last_usb_isr_cycles) * 1000U / cycles);
+        global_vars.diag.usb_build = (uint16_t)((uint64_t)(usb_build_cycles - last_usb_build_cycles) * 1000U / cycles);
+        global_vars.diag.loops_per_second = (main_loop_count - last_loops) * 1000U / elapsed;
 
-		last_adc_isr_cycles = adc_isr_cycles;
-		last_usb_isr_cycles = usb_isr_cycles;
-		last_usb_build_cycles = usb_build_cycles;
-		last_loops = main_loop_count;
-	}
+        last_adc_isr_cycles = adc_isr_cycles;
+        last_usb_isr_cycles = usb_isr_cycles;
+        last_usb_build_cycles = usb_build_cycles;
+        last_loops = main_loop_count;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
+// Init and the main loop
 
 void dcp405_init(void) {
-	active_led_init();
-
-    // DWT cycle counter for the CPU load (update_measurements)
+    // DWT cycle counter for the CPU load (update_measurements) and hw_tick_us
     DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;
     DWT->CYCCNT = 0;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -138,7 +68,7 @@ void dcp405_init(void) {
 
     adc_init(CH_MON_READING_RATE_DEFAULT);
 
-    oe_off();
+    hw_set_output_enable(false);
 
     dac_init();
 
@@ -149,15 +79,14 @@ void dcp405_init(void) {
     dac_start();
 
     ch_init();
-    ch.test_ok = global_vars.testResult_ioexp;
 }
 
 void dcp405_tick(void) {
     main_loop_count++;
 
-    active_led_tick();
-
     ioexp_tick();
+
+    hw_tick();
 
     adc_tick();
 
@@ -170,6 +99,4 @@ void dcp405_tick(void) {
     spi_tick();
 
     usb_tick();
-
-    DP_tick();
 }

@@ -13,14 +13,6 @@ static inline void cs_high(ADS131_Handle *h)
     HAL_GPIO_WritePin(h->cs_port, h->cs_pin, GPIO_PIN_SET);
 }
 
-/* Sign-extend a 24-bit value to 32 bits */
-static inline int32_t sign_extend_24(uint32_t val)
-{
-    if (val & 0x800000)
-        return (int32_t)(val | 0xFF000000);
-    return (int32_t)val;
-}
-
 /* ---- Transfer one command word (1 word = 3 bytes) ----------------------- */
 /* Used during init when frame size is 1 word (FIXED=0, no ADCs, no CRC).   */
 
@@ -126,17 +118,6 @@ static HAL_StatusTypeDef read_reg(ADS131_Handle *h, uint8_t addr,
 
     if (value)
         *value = resp & 0xFF;
-    return HAL_OK;
-}
-
-/* ---- Wait for DRDY to go low -------------------------------------------- */
-static HAL_StatusTypeDef wait_drdy(ADS131_Handle *h, uint32_t timeout_ms)
-{
-    uint32_t start = HAL_GetTick();
-    while (HAL_GPIO_ReadPin(h->drdy_port, h->drdy_pin) != GPIO_PIN_RESET) {
-        if ((HAL_GetTick() - start) > timeout_ms)
-            return HAL_TIMEOUT;
-    }
     return HAL_OK;
 }
 
@@ -358,72 +339,4 @@ HAL_StatusTypeDef ADS131_SetSps(ADS131_Handle *h, ADS131_Sps sps)
 HAL_StatusTypeDef ADS131_Reset(ADS131_Handle *h)
 {
     return send_full(h, ADS_CMD_RESET, 0, NULL);
-}
-
-HAL_StatusTypeDef ADS131_ReadFrame(ADS131_Handle *h, ADS131_Frame *f,
-                                   uint32_t timeout_ms)
-{
-    /* Wait until conversion data is ready */
-    HAL_StatusTypeDef st = wait_drdy(h, timeout_ms);
-    if (st != HAL_OK)
-        return st;
-
-    /* Transfer a full NULL frame to clock out data */
-    uint8_t rx[ADS_FRAME_BYTES];
-    st = xfer_frame(h, ADS_CMD_NULL, 0, rx);
-    if (st != HAL_OK)
-        return st;
-
-    ADS131_ParseFrame(rx, f);
-
-    return HAL_OK;
-}
-
-void ADS131_ParseFrame(const uint8_t *rx, ADS131_Frame *f)
-{
-    /* Parse status (upper 16 bits of word 0) */
-    f->status = ((uint16_t)rx[0] << 8) | rx[1];
-
-    const uint8_t *w;
-    uint32_t raw;
-
-    w = &rx[ADS_WORD_BYTES * (0 + 1)];
-    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
-    f->ch[0] = sign_extend_24(raw);
-
-    w = &rx[ADS_WORD_BYTES * (1 + 1)];
-    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
-    f->ch[1] = sign_extend_24(raw);
-
-    w = &rx[ADS_WORD_BYTES * (2 + 1)];
-    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
-    f->ch[2] = sign_extend_24(raw);
-
-    w = &rx[ADS_WORD_BYTES * (3 + 1)];
-    raw = ((uint32_t)w[0] << 16) | ((uint32_t)w[1] <<  8) | (uint32_t)w[2];
-    f->ch[3] = sign_extend_24(raw);
-}
-
-HAL_StatusTypeDef ADS131_StartFrame(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf)
-{
-    cs_low(h);
-    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(h->hspi, txZero, rxBuf, ADS_FRAME_BYTES, 10);
-	cs_high(h);
-    return st;
-}
-
-HAL_StatusTypeDef ADS131_StartFrameDMA(ADS131_Handle *h, uint8_t *txZero, uint8_t *rxBuf)
-{
-    cs_low(h);
-
-    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive_DMA(h->hspi, txZero, rxBuf, ADS_FRAME_BYTES);
-    if (st != HAL_OK)
-        cs_high(h);
-
-    return st;
-}
-
-void ADS131_EndFrameDMA(ADS131_Handle *h)
-{
-    cs_high(h);
 }

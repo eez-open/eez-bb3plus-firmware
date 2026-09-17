@@ -1,7 +1,5 @@
 #include "dcp405.h"
 
-#include <memory.h>
-
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 // Continuous ADC capture
@@ -78,8 +76,6 @@ static ADS131_Handle adc = {
     .hspi       = &hspi2,
     .cs_port    = ADC_CS_GPIO_Port,
     .cs_pin     = ADC_CS_Pin,
-    .drdy_port  = ADC_IRQ_GPIO_Port,
-    .drdy_pin   = ADC_IRQ_Pin,
 };
 
 // Bumped by adc_capture_finish() (interrupt context) only after a reading has

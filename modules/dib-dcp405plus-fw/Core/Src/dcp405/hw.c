@@ -7,27 +7,19 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Hardware of the power channel core (channel.h) on the STM32: IOEXP outputs
-// and inputs, ADC, EEPROM. The DAC functions are in dac_output.c.
+// and inputs (ioexp.c), the LEDs, ADC, EEPROM. The DAC functions are in
+// dac_output.c.
 
 uint32_t hw_tick_ms(void) {
     return HAL_GetTick();
 }
 
-// DWT cycle counter, accumulated (it wraps around in seconds)
+// DWT cycle counter, accumulated (it wraps around in seconds). dcp405_init
+// starts it from 0.
 uint32_t hw_tick_us(void) {
-    static bool initialized;
     static uint32_t last_cycles;
     static uint32_t remainder;
     static uint32_t us;
-
-    if (!initialized) {
-        initialized = true;
-        // already running (dcp405_init), not reset: the CPU load is measured
-        // with it too (update_measurements)
-        CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-        DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-        last_cycles = DWT->CYCCNT;
-    }
 
     uint32_t cycles = DWT->CYCCNT;
     uint32_t cycles_per_us = SystemCoreClock / 1000000U;
@@ -39,77 +31,104 @@ uint32_t hw_tick_us(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// IOEXP outputs
+// Output enable: OE_TRIG, PREG_OE and the green OE LED. SET_DP is cleared
+// when the output is enabled, and set again SET_DP_DELAY_MS after it is
+// disabled (hw_tick).
+
+#define OE_OUTPUTS (OUTPUT_OE_TRIG | OUTPUT_PREG_OE | OUTPUT_OE_LED_GREEN)
+#define SET_DP_DELAY_MS 1000
+
+static bool output_enabled;
+
+// HAL_GetTick() when the output was disabled, 0 if SET_DP is not pending
+static uint32_t set_dp_start_tick;
 
 void hw_set_output_enable(bool enable) {
     if (enable) {
-        oe_on();
+        set_dp_start_tick = 0;
+        ioexp_set_outputs(0, OUTPUT_SET_DP, 0);
+        ioexp_set_outputs(1, OE_OUTPUTS, OE_OUTPUTS);
     } else {
-        oe_off();
+        ioexp_set_outputs(1, OE_OUTPUTS, 0);
+        set_dp_start_tick = HAL_GetTick();
+        if (set_dp_start_tick == 0) {
+            set_dp_start_tick = 1;
+        }
     }
+    output_enabled = enable;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The other IOEXP outputs
+
 void hw_set_current_range(uint8_t range) {
-    if (range == CH_CURRENT_RANGE_LOW) {
-        global_vars.ioexp_outputs_0 &= ~OUTPUT_CURR_HI;
-        global_vars.ioexp_outputs_0 |= OUTPUT_CURR_LO;
-    } else {
-        global_vars.ioexp_outputs_0 |= OUTPUT_CURR_HI;
-        global_vars.ioexp_outputs_0 &= ~OUTPUT_CURR_LO;
-    }
-    ioexp_update();
+    ioexp_set_outputs(0, OUTPUT_CURR_HI | OUTPUT_CURR_LO, range == CH_CURRENT_RANGE_LOW ? OUTPUT_CURR_LO : OUTPUT_CURR_HI);
 }
 
 void hw_set_ovp_enable(bool enable) {
-    if (enable) {
-        global_vars.ioexp_outputs_1 |= OUTPUT_OVP_EN;
-    } else {
-        global_vars.ioexp_outputs_1 &= ~OUTPUT_OVP_EN;
-    }
-    ioexp_update();
+    ioexp_set_outputs(1, OUTPUT_OVP_EN, enable ? OUTPUT_OVP_EN : 0);
 }
 
 void hw_set_remote_sense(bool enable) {
-    if (enable) {
-        global_vars.ioexp_outputs_0 |= OUTPUT_RSENSE;
-    } else {
-        global_vars.ioexp_outputs_0 &= ~OUTPUT_RSENSE;
-    }
-    ioexp_update();
+    ioexp_set_outputs(0, OUTPUT_RSENSE, enable ? OUTPUT_RSENSE : 0);
 }
 
 void hw_set_remote_programming(bool enable) {
-    if (enable) {
-        global_vars.ioexp_outputs_0 |= OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW;
-    } else {
-        global_vars.ioexp_outputs_0 &= ~(OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW);
-    }
-    ioexp_update();
+    uint8_t switches = OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW;
+    ioexp_set_outputs(0, switches, enable ? switches : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // IOEXP inputs, read by ioexp_tick()
 
 bool hw_is_cc_active(void) {
-    return (global_vars.ioexp_inputs_2 & INPUT_CC_ACTIVE) != 0;
+    return (ioexp_get_inputs() & INPUT_CC_ACTIVE) != 0;
 }
 
 bool hw_is_cv_active(void) {
-    return (global_vars.ioexp_inputs_2 & INPUT_CV_ACTIVE) != 0;
+    return (ioexp_get_inputs() & INPUT_CV_ACTIVE) != 0;
 }
 
 bool hw_is_power_good(void) {
-    return (global_vars.ioexp_inputs_2 & INPUT_PWRGOOD) != 0;
+    return (ioexp_get_inputs() & INPUT_PWRGOOD) != 0;
 }
 
 // active low
 bool hw_is_rsense_error(void) {
-    return (global_vars.ioexp_inputs_2 & INPUT_RSENSE_ERR) == 0;
+    return (ioexp_get_inputs() & INPUT_RSENSE_ERR) == 0;
 }
 
 // active low
 bool hw_is_ovp_fault(void) {
-    return (global_vars.ioexp_inputs_2 & INPUT_OVP_FAULT) == 0;
+    return (ioexp_get_inputs() & INPUT_OVP_FAULT) == 0;
+}
+
+bool hw_is_test_ok(void) {
+    return ioexp_is_ok();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SET_DP after the output is disabled, and the LEDs
+
+void hw_tick(void) {
+    if (set_dp_start_tick != 0 && HAL_GetTick() - set_dp_start_tick >= SET_DP_DELAY_MS) {
+        ioexp_set_outputs(0, OUTPUT_SET_DP, OUTPUT_SET_DP);
+        set_dp_start_tick = 0;
+    }
+
+    // CC and CV while the output is enabled
+    uint8_t leds = 0;
+    if (output_enabled && hw_is_cc_active()) {
+        leds |= OUTPUT_CC_LED_OUT;
+    }
+    if (output_enabled && hw_is_cv_active()) {
+        leds |= OUTPUT_CV_LED_OUT;
+    }
+    ioexp_set_outputs(0, OUTPUT_CC_LED_OUT | OUTPUT_CV_LED_OUT, leds);
+
+    // the activity LED blinks while the power is good
+    bool act_led = HAL_GetTick() % 1000 < 500 && hw_is_power_good();
+    HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, act_led ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -183,7 +202,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 ////////////////////////////////////////////////////////////////////////////////
 // Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
 
-void hw_diag_lines(cal_line_t line, void *ctx) {
+void hw_diag_lines(diag_line_t line, void *ctx) {
     char buffer[64];
 
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);

@@ -26,15 +26,11 @@ static bool get_raw(uint8_t reading_channel, uint32_t reading, int32_t *raw) {
 ////////////////////////////////////////////////////////////////////////////////
 // ADC rate for the streams
 
-// The ADC rates, CH_MON_F_MOD / OSR, from CH_MON_READING_RATE_DEFAULT up. The
-// lower the rate, the better the resolution (ADS131A04 datasheet SBAS590E,
-// table 1, gain 1: 21.4 effective bits at 1 kSPS, 19.4 at 16 kSPS, 18.8 at
-// 32 kSPS, 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of the average of more
-// readings BB3+ makes (e.g. 16 kSPS is better than 2 readings at 32 kSPS).
-static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
-_Static_assert(CH_MON_READING_RATE_DEFAULT == CH_MON_F_MOD / 4096, "osr_values start at CH_MON_READING_RATE_DEFAULT");
-
-#define NUM_RATES (sizeof(osr_values) / sizeof(osr_values[0]))
+// The ADC rates (ch_mon_rate), from CH_MON_READING_RATE_DEFAULT up. The lower
+// the rate, the better the resolution (ADS131A04 datasheet SBAS590E, table 1,
+// gain 1: 21.4 effective bits at 1 kSPS, 19.4 at 16 kSPS, 18.8 at 32 kSPS,
+// 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of the average of more readings
+// BB3+ makes (e.g. 16 kSPS is better than 2 readings at 32 kSPS).
 
 // a period at least this many readings at a rate can be made from them
 #define MIN_READINGS 0.99
@@ -44,16 +40,6 @@ _Static_assert(CH_MON_READING_RATE_DEFAULT == CH_MON_F_MOD / 4096, "osr_values s
 
 // the readings at the rates above it have 16 effective bits at most
 #define MAX_INT24_RATE 85333U
-
-// exact readings per second of the rate (CH_MON_F_MOD / OSR rounded down)
-static double get_readings_per_second(uint32_t rate) {
-    for (uint32_t i = 0; i < NUM_RATES; i++) {
-        if (CH_MON_F_MOD / osr_values[i] == rate) {
-            return (double)CH_MON_F_MOD / osr_values[i];
-        }
-    }
-    return rate;
-}
 
 // relative error of the period in the whole readings at the rate
 static double get_period_error(double period, double readings_per_second) {
@@ -74,10 +60,10 @@ static uint32_t get_needed_rate(double period) {
         return CH_MON_READING_RATE_DEFAULT;
     }
 
-    double errors[NUM_RATES];
+    double errors[CH_MON_NUM_RATES];
     double min_error = INFINITY;
-    for (uint32_t i = 0; i < NUM_RATES; i++) {
-        double readings_per_second = (double)CH_MON_F_MOD / osr_values[i];
+    for (uint8_t i = 0; i < CH_MON_NUM_RATES; i++) {
+        double readings_per_second = ch_mon_exact_rate(ch_mon_rate(i));
         errors[i] = period * readings_per_second >= MIN_READINGS ? get_period_error(period, readings_per_second) : INFINITY;
         if (errors[i] < min_error) {
             min_error = errors[i];
@@ -91,9 +77,9 @@ static uint32_t get_needed_rate(double period) {
         }
     } else {
         // shorter than one reading at the fastest rate
-        i = NUM_RATES - 1;
+        i = CH_MON_NUM_RATES - 1;
     }
-    return CH_MON_F_MOD / osr_values[i];
+    return ch_mon_rate(i);
 }
 
 static bb3_sample_format_t get_raw_format(uint32_t rate) {
@@ -111,7 +97,7 @@ static void streams_update_rate(float min_raw_period) {
     // the end only after a successful begin (see hw_mon_rate_switch_begin)
     uint32_t reading;
     if (hw_mon_rate_switch_begin(rate, &reading)) {
-        bb3_streams_change_rate(get_readings_per_second(rate), reading, get_raw_format(rate));
+        bb3_streams_change_rate(ch_mon_exact_rate(rate), reading, get_raw_format(rate));
         hw_mon_rate_switch_end();
     }
 }
@@ -128,5 +114,5 @@ static const bb3_streams_callbacks_t callbacks = {
 
 void streams_init(void) {
     uint32_t rate = hw_mon_reading_rate();
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, get_readings_per_second(rate), get_raw_format(rate));
+    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, ch_mon_exact_rate(rate), get_raw_format(rate));
 }

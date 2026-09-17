@@ -43,8 +43,6 @@ response to the assets request frame.
 // DAC tick period, see DAC_TICK_PERIOD_SEC
 #define DAC_TICK_PERIOD_US 200U
 
-#define DAC_MAX 65535.0f
-
 ////////////////////////////////////////////////////////////////////////////////
 // Time
 
@@ -123,23 +121,9 @@ static int32_t raw_ring[RAW_RING_SIZE][2];
 static uint32_t raw_write_seq;
 static uint32_t mon_read_seq;
 
-// the ADS131A04 OSR values, CH_MON_F_MOD / OSR are the rates
-static const uint16_t osr_values[] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
-
-// exact readings per second of the rate (CH_MON_F_MOD / OSR rounded down), 0
-// if the ADC doesn't have it
-static double get_exact_rate(uint32_t rate) {
-    for (size_t i = 0; i < sizeof(osr_values) / sizeof(osr_values[0]); i++) {
-        if (CH_MON_F_MOD / osr_values[i] == rate) {
-            return (double)CH_MON_F_MOD / osr_values[i];
-        }
-    }
-    return 0;
-}
-
 static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
     adc_nominal_rate = rate;
-    adc_rate = get_exact_rate(rate) * (1.0 + adc_ppm * 1e-6);
+    adc_rate = ch_mon_exact_rate(rate) * (1.0 + adc_ppm * 1e-6);
     rate_start_us = time_us;
     rate_start_seq = seq;
 }
@@ -184,12 +168,8 @@ bool hw_is_ovp_fault(void) {
     return false;
 }
 
-static float range_dac_full_scale(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / 100.0f : CH_I_DAC_FULL_SCALE;
-}
-
-static float range_mon_full_scale(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / 100.0f : CH_I_MON_FULL_SCALE;
+bool hw_is_test_ok(void) {
+    return true;
 }
 
 // position of the time in the ADC readings, the integer part is the number of
@@ -210,7 +190,7 @@ static void take_adc_readings(uint64_t time_us) {
         raw_write_seq = seq - RAW_RING_SIZE;
     }
 
-    int32_t i_raw = (int32_t)(hw.i_out / range_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
+    int32_t i_raw = (int32_t)(hw.i_out / ch_i_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
     int32_t u_raw = (int32_t)(hw.u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
     for (; raw_write_seq != seq; raw_write_seq++) {
         if (test_sine_hz > 0) {
@@ -254,7 +234,7 @@ uint32_t hw_mon_reading_rate(void) {
 static void update_model(void);
 
 bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *reading) {
-    if (!(get_exact_rate(rate) > 0)) {
+    if (!(ch_mon_exact_rate(rate) > 0)) {
         return false;
     }
     // the readings so far at the old rate, from the last DAC tick on at the
@@ -296,7 +276,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 }
 
 // the CPU load is not measured in the simulator
-void hw_diag_lines(cal_line_t line, void *ctx) {
+void hw_diag_lines(diag_line_t line, void *ctx) {
     char buffer[48];
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
     line(ctx, buffer);
@@ -324,8 +304,8 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 
 // Output of the power stage for the DAC values.
 static void update_output(void) {
-    float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / DAC_MAX;
-    float i_set = global_vars.i_dac * range_dac_full_scale(hw.current_range) / DAC_MAX;
+    float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
+    float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
     hw.u_out = 0;
     hw.i_out = 0;

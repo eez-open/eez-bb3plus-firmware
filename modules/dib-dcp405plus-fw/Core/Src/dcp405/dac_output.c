@@ -34,16 +34,6 @@ static dac_state_t dac_states[2];
 // DAC ticks since hw_start_dac_waveforms()
 static volatile uint32_t waveform_ticks;
 
-static uint16_t clamp_dac(float value) {
-    if (!(value > 0)) {
-        return 0;
-    }
-    if (value >= 0xFFFF) {
-        return 0xFFFF;
-    }
-    return (uint16_t)(value + 0.5f);
-}
-
 // The DAC code in this tick, the ramp (if any) advances by one tick
 static uint16_t compute_value(dac_state_t *state) {
     switch (state->mode) {
@@ -57,11 +47,11 @@ static uint16_t compute_value(dac_state_t *state) {
         if (state->ramp_duration <= 0.0f || elapsed >= state->ramp_delay + state->ramp_duration) {
             return state->value;
         }
-        return clamp_dac(state->value * (elapsed - state->ramp_delay) / state->ramp_duration);
+        return ch_dac_clamp(state->value * (elapsed - state->ramp_delay) / state->ramp_duration);
     }
 
     case DAC_MODE_WAVEFORM:
-        return clamp_dac(bb3_waveform_get_value(&state->waveform, waveform_ticks));
+        return ch_dac_clamp(bb3_waveform_get_value(&state->waveform, waveform_ticks));
 
     default:
         return state->value;

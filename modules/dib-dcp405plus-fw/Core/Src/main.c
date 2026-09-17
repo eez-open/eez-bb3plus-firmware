@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "usbd_core.h"
 #include "usbd_cdc_if.h"
+#include "dcp405/dcp405.h"
 
 extern USBD_HandleTypeDef hUsbDeviceFS;
 extern USBD_DescriptorsTypeDef Class_Desc;
@@ -89,8 +90,7 @@ static void MX_TIM6_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void dcp405_init(void);
-void dcp405_tick(void);
+
 /* USER CODE END 0 */
 
 /**
@@ -120,6 +120,8 @@ int main(void)
   PeriphCommonClock_Config();
 
   /* USER CODE BEGIN SysInit */
+  // The init list of CubeMX below, without MX_USART1_UART_Init: USART1 is
+  // not used on the board.
 #if 1
 
   /* Initialize all configured peripherals */

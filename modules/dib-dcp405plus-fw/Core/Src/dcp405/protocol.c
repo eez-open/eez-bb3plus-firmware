@@ -10,13 +10,15 @@
 #include "streams.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
 // Comm protocol with BB3+: the frames and the module fields are handled by the
 // shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
-// to the channel as the SCPI commands do (on_field_set) and the channel state
-// is copied to the fields (update_fields). The rest (state, events, trigger,
-// lists) is SCPI, see scpi.c and the status registers in the runtime.
+// to the channel (on_field_set) and the channel state is copied to the fields
+// (update_fields). The rest (state, events, trigger, lists) is SCPI, see
+// scpi.c and the status registers in the runtime.
+
+// the default of the field ch_yt_view_rate (the YT view of the module pages)
+#define YT_VIEW_RATE_DEFAULT 0.1f
 
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
@@ -60,25 +62,48 @@ static uint32_t status_flags(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Fields received from BB3+ (the input-output fields, e.g. from the module
-// GUI pages), applied as the SCPI commands do. The declared ranges are
-// already applied, the limits that depend on the channel state are here.
-// The value stored in the field is the one the channel took (the runtime
-// sends it back to BB3+ if it differs from the received one). The display
-// view fields (ch_dv*, ch_yt_view_rate) are only stored, they have no case.
+// Fields received from BB3+ (the input-output fields, from the module GUI
+// pages and the profiles). The declared ranges are already applied, the
+// limits that depend on the channel state are here. The value stored in the
+// field is the one the channel took (the runtime sends it back to BB3+ if it
+// differs from the received one). The display view fields (ch_dv*,
+// ch_yt_view_rate) are only stored, they have no case.
+//
+// The field path doesn't make all the checks of the SCPI commands: for U and
+// I the power limit and the trigger state (308) are checked by the module
+// page (the max of the U and I inputs, the values shown read-only while the
+// trigger runs). A check here would also refuse a profile recall, which
+// writes the fields one by one before it aborts the trigger.
 
-static bool on_funcgen_field(uint16_t index, bb3_field_value_t *value) {
-    // the parameters are set directly (they come from the module, e.g. from
-    // a profile), the waveform values are checked by INITiate
-    uint8_t resource = index >= MODULE_FIELD_CH_I_FUNC_WAVEFORM ? CH_RESOURCE_I : CH_RESOURCE_U;
+// The function generator parameters of the resource, set directly, the
+// waveform values are checked by INITiate.
+static bool on_funcgen_field(uint8_t resource, uint16_t index, bb3_field_value_t *value) {
     bb3_waveform_params_t *params = &ch.funcgen[resource];
-    switch (index - (resource == CH_RESOURCE_I ? MODULE_FIELD_CH_I_FUNC_WAVEFORM : MODULE_FIELD_CH_U_FUNC_WAVEFORM)) {
-    case 0: params->waveform = (bb3_waveform_shape_t)value->i32; break;
-    case 1: params->frequency = value->f; break;
-    case 2: params->phase_shift = value->f; break;
-    case 3: params->amplitude = value->f; break;
-    case 4: params->offset = value->f; break;
-    case 5: params->duty = value->f; break;
+    switch (index) {
+    case MODULE_FIELD_CH_U_FUNC_WAVEFORM:
+    case MODULE_FIELD_CH_I_FUNC_WAVEFORM:
+        params->waveform = (bb3_waveform_shape_t)value->i32;
+        break;
+    case MODULE_FIELD_CH_U_FUNC_FREQUENCY:
+    case MODULE_FIELD_CH_I_FUNC_FREQUENCY:
+        params->frequency = value->f;
+        break;
+    case MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT:
+    case MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT:
+        params->phase_shift = value->f;
+        break;
+    case MODULE_FIELD_CH_U_FUNC_AMPLITUDE:
+    case MODULE_FIELD_CH_I_FUNC_AMPLITUDE:
+        params->amplitude = value->f;
+        break;
+    case MODULE_FIELD_CH_U_FUNC_OFFSET:
+    case MODULE_FIELD_CH_I_FUNC_OFFSET:
+        params->offset = value->f;
+        break;
+    case MODULE_FIELD_CH_U_FUNC_DUTY:
+    case MODULE_FIELD_CH_I_FUNC_DUTY:
+        params->duty = value->f;
+        break;
     }
     tr_funcgen_changed(resource);
     return true;
@@ -221,15 +246,30 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch.trigger_output_state = value->b;
         return true;
     case MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP:
+        // as TRIGger:SEQuence:EXIT:CONDition
+        if (bb3_trigger_is_locked()) {
+            return false;
+        }
         ch.trigger_on_list_stop = (bb3_list_stop_t)value->i32;
         return true;
+    case MODULE_FIELD_CH_U_FUNC_WAVEFORM:
+    case MODULE_FIELD_CH_U_FUNC_FREQUENCY:
+    case MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT:
+    case MODULE_FIELD_CH_U_FUNC_AMPLITUDE:
+    case MODULE_FIELD_CH_U_FUNC_OFFSET:
+    case MODULE_FIELD_CH_U_FUNC_DUTY:
+        return on_funcgen_field(CH_RESOURCE_U, index, value);
+    case MODULE_FIELD_CH_I_FUNC_WAVEFORM:
+    case MODULE_FIELD_CH_I_FUNC_FREQUENCY:
+    case MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT:
+    case MODULE_FIELD_CH_I_FUNC_AMPLITUDE:
+    case MODULE_FIELD_CH_I_FUNC_OFFSET:
+    case MODULE_FIELD_CH_I_FUNC_DUTY:
+        return on_funcgen_field(CH_RESOURCE_I, index, value);
     case MODULE_FIELD_CH_DV1_RANGE:
     case MODULE_FIELD_CH_DV2_RANGE:
         return value->f > 0;
     default:
-        if (index >= MODULE_FIELD_CH_U_FUNC_WAVEFORM && index <= MODULE_FIELD_CH_I_FUNC_DUTY) {
-            return on_funcgen_field(index, value);
-        }
         return true;
     }
 }
@@ -310,6 +350,16 @@ static const bb3_callbacks_t callbacks = {
 void protocol_init(void) {
     bb3_init(&callbacks, assets, sizeof(assets));
     streams_init();
+
+    // the display view settings of the module pages, only stored (not changed
+    // by *RST)
+    module_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
+    module_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.ch_dv1_range = ch_params.U_MAX;
+    module_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
+    module_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.ch_dv2_range = ch_params.I_MAX;
+    module_fields.ch_yt_view_rate = YT_VIEW_RATE_DEFAULT;
 }
 
 #include <bb3-module.c>

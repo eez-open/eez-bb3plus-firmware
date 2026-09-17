@@ -51,8 +51,6 @@
 // HAL handles (main.c)
 
 #ifndef DCP405_SIMULATOR
-extern CRC_HandleTypeDef hcrc;
-
 extern SPI_HandleTypeDef hspi1;
 extern SPI_HandleTypeDef hspi2;
 extern SPI_HandleTypeDef hspi3;
@@ -77,24 +75,24 @@ extern TIM_HandleTypeDef htim6;
 // IOEXP PCAL9722 pins
 
 // output port 0
-#define OUTPUT_AUX_ISET_SW   (1 << 0) // implemented
-#define OUTPUT_AUX_USET_SW   (1 << 1) // implemented
-#define OUTPUT_CC_LED_OUT    (1 << 2) // implemented
-#define OUTPUT_CV_LED_OUT    (1 << 3) // implemented
-#define OUTPUT_SET_DP        (1 << 4) // implemented
-#define OUTPUT_RSENSE        (1 << 5) // implemented
-#define OUTPUT_CURR_HI       (1 << 6) // implemented
-#define OUTPUT_CURR_LO       (1 << 7) // implemented
+#define OUTPUT_AUX_ISET_SW   (1 << 0)
+#define OUTPUT_AUX_USET_SW   (1 << 1)
+#define OUTPUT_CC_LED_OUT    (1 << 2)
+#define OUTPUT_CV_LED_OUT    (1 << 3)
+#define OUTPUT_SET_DP        (1 << 4)
+#define OUTPUT_RSENSE        (1 << 5)
+#define OUTPUT_CURR_HI       (1 << 6)
+#define OUTPUT_CURR_LO       (1 << 7)
 
 // output port 1
-#define OUTPUT_OE_TRIG       (1 << 0) // implemented
+#define OUTPUT_OE_TRIG       (1 << 0)
 #define OUTPUT_TEMP_CS       (1 << 1)
-#define OUTPUT_OE_LED_RED    (1 << 2) // implemented
+#define OUTPUT_OE_LED_RED    (1 << 2)
 #define OUTPUT_OE_LED_GREEN  (1 << 3)
 #define OUTPUT_DUTY_100      (1 << 4)
-#define OUTPUT_PREG_OE       (1 << 5) // implemented
+#define OUTPUT_PREG_OE       (1 << 5)
 #define OUTPUT_RESERVED_1    (1 << 6)
-#define OUTPUT_OVP_EN        (1 << 7) // implemented
+#define OUTPUT_OVP_EN        (1 << 7)
 
 // input port 2
 #define INPUT_RSENSE_ERR     (1 << 0)
@@ -105,42 +103,12 @@ extern TIM_HandleTypeDef htim6;
 #define INPUT_RESERVED_1     (1 << 5)
 
 ////////////////////////////////////////////////////////////////////////////////
-// GLOBAL VARIABLES (defined in dcp405.c)
+// The state shared by the files (defined in dcp405.c)
 
 typedef struct {
-    // IOEXP
-    bool testResult_ioexp;
-    uint8_t last_ioexp_outputs_0;
-    uint8_t ioexp_outputs_0;
-    uint8_t last_ioexp_outputs_1;
-    uint8_t ioexp_outputs_1;
-    uint8_t ioexp_inputs_2;
-    uint32_t ioexp_last_check_tick;
-
-    // IOEXP diagnostics
-    #if IOEXP_DIAG
-    uint8_t ioexp_diag_flags;
-    uint8_t ioexp_spi_error_count;
-    uint8_t ioexp_diag_expected;
-    uint8_t ioexp_diag_actual;
-    #endif
-
-    // OE and DP handling
-    bool oe_enabled;
-    uint32_t switch_dp_off_start_tick;
-
-    // DAC
+    // the codes the DACs output (dac.c, the simulator)
     uint16_t u_dac;
     uint16_t i_dac;
-
-    // LED
-    int led_state;
-
-    // SPI link with BB3+ (spi.c)
-    int spi_done;
-    // Ping-pong buffers let spi_tick() start DMA before handling the last frame.
-    uint8_t spi_tx_frame[2][FRAME_SIZE];
-    uint8_t spi_rx_frame[2][FRAME_SIZE];
 
     // the state of the links with BB3+ in the runtime, see protocol.c
     bb3_link_t spi_link;
@@ -168,11 +136,17 @@ typedef struct {
 extern dcp405_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
-// dcp405.c
+// dcp405.c, called from main.c
 
-// Output enable, the output state is kept in global_vars.oe_enabled.
-void oe_on(void);
-void oe_off(void);
+void dcp405_init(void);
+void dcp405_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// hw.c, besides the hw_... functions of channel.h
+
+// From the main loop, after ioexp_tick: SET_DP after the output is disabled,
+// the LEDs.
+void hw_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // protocol.c
@@ -232,8 +206,6 @@ void adc_get_rate_diag(uint32_t *switches, uint32_t *errors);
 
 void dac_init(void);
 void dac_start(void);
-void set_voltage(uint16_t value);
-void set_current(uint16_t value);
 
 // dac_output.c
 
@@ -258,10 +230,22 @@ void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
 // ioexp.c
 
 void ioexp_init(void);
-void ioexp_read(void);
-void ioexp_update(void);
+// From the main loop: reads the inputs, writes the outputs again after a
+// failed write.
 void ioexp_tick(void);
+// the IOEXP answered at init
+bool ioexp_is_ok(void);
+// Output port 0 or 1: the bits in mask get the values in bits, the port is
+// written if it changed.
+void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits);
+// input port 2, as read by the last ioexp_tick
+uint8_t ioexp_get_inputs(void);
 
-void SPI3_Init_For_DAC(void);
+////////////////////////////////////////////////////////////////////////////////
+// spi3.c: SPI3 is shared by the IOEXP and the DAC, each sets it up for itself
+// before a transfer.
+
+void spi3_select_ioexp(void);
+void spi3_select_dac(void);
 
 #endif // DCP405_H

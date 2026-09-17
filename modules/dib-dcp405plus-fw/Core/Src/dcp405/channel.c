@@ -1,7 +1,4 @@
 #include "channel.h"
-#include "module_fields.h"
-
-#include "streams.h"
 
 #include <math.h>
 #include <string.h>
@@ -59,9 +56,6 @@ const ch_params_t ch_params = {
 
 ch_t ch;
 
-// DAC full scale
-#define DAC_MAX 65535.0f
-
 // measurement window, the ADC readings are averaged over it
 #define MON_INTERVAL_MS 1
 
@@ -69,10 +63,6 @@ ch_t ch;
 #define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
 
 #define CURRENT_AUTO_RANGE_SWITCHING_DELAY_MS 5
-
-// error (BB3 EXTERNAL_VOLTAGE_ON_CHn_DETECTED) if the output is enabled with
-// this voltage on it
-#define ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF 40.0f
 
 // HW OVP is activated only above this set voltage
 #define HW_OVP_VOLTAGE_THRESHOLD 1.0f
@@ -85,6 +75,8 @@ ch_t ch;
 
 // The protections are checked once per measurement window, this is subtracted
 // from the OVP and OCP delays to correct the error (BB3 PROT_DELAY_CORRECTION).
+// The simulator adds 2 ms instead, the value BB3 has for its simulator
+// (conf_advanced.h in modular-psu-firmware doesn't say why).
 #ifndef DCP405_SIMULATOR
 #define PROT_DELAY_CORRECTION 0.002f
 #else
@@ -97,19 +89,13 @@ static float round_prec(float value, float prec) {
     return roundf(value / prec) * prec;
 }
 
-static float remap(float x, float x1, float y1, float x2, float y2) {
+float ch_remap(float x, float x1, float y1, float x2, float y2) {
     return y1 + (x - x1) * (y2 - y1) / (x2 - x1);
 }
 
+// the DAC code of the value on the DAC scale 0 .. max, clamped
 static uint16_t to_dac(float value, float max) {
-    float dac = remap(value, 0.0f, 0.0f, max, DAC_MAX);
-    if (dac < 0.0f) {
-        return 0;
-    }
-    if (dac > DAC_MAX) {
-        return (uint16_t)DAC_MAX;
-    }
-    return (uint16_t)(dac + 0.5f);
+    return ch_dac_clamp(ch_remap(value, 0.0f, 0.0f, max, CH_DAC_MAX));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -161,17 +147,17 @@ static uint8_t hw_current_range(void) {
     return ch.output_enabled ? ch.current_range : CH_CURRENT_RANGE_HIGH;
 }
 
-static float range_dac_full_scale(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / 100.0f : CH_I_DAC_FULL_SCALE;
+float ch_i_dac_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_DAC_FULL_SCALE / CH_I_LOW_RANGE_DIVIDER : CH_I_DAC_FULL_SCALE;
 }
 
-static float range_mon_full_scale(uint8_t range) {
-    return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / 100.0f : CH_I_MON_FULL_SCALE;
+float ch_i_mon_full_scale(uint8_t range) {
+    return range == CH_CURRENT_RANGE_LOW ? CH_I_MON_FULL_SCALE / CH_I_LOW_RANGE_DIVIDER : CH_I_MON_FULL_SCALE;
 }
 
 static float range_gnd_offset(uint8_t range) {
 #ifndef DCP405_SIMULATOR
-    return range == CH_CURRENT_RANGE_LOW ? ch_params.CURRENT_GND_OFFSET / 100.0f : ch_params.CURRENT_GND_OFFSET;
+    return range == CH_CURRENT_RANGE_LOW ? ch_params.CURRENT_GND_OFFSET / CH_I_LOW_RANGE_DIVIDER : ch_params.CURRENT_GND_OFFSET;
 #else
     (void)range;
     return 0.0f;
@@ -262,10 +248,7 @@ static float get_calibrated_voltage(float value) {
     if (is_voltage_calibration_enabled()) {
         value = cal_remap_value(value, &ch.cal_conf.values[CH_CAL_VALUE_U]);
     }
-#ifndef DCP405_SIMULATOR
-    value += ch_params.VOLTAGE_GND_OFFSET;
-#endif
-    return value;
+    return value + voltage_gnd_offset();
 }
 
 static float get_calibrated_current(float value, uint8_t range) {
@@ -287,7 +270,7 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
         }
     } else {
         uint8_t range = range_at(seq, end_seq, has_end);
-        *scale = range_mon_full_scale(range) / CH_MON_RAW_MAX;
+        *scale = ch_i_mon_full_scale(range) / CH_MON_RAW_MAX;
         *offset = -range_gnd_offset(range);
         if (is_current_calibration_enabled(range)) {
             cal = current_cal_value(range);
@@ -312,21 +295,28 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
 // Output
 
 float ch_voltage_to_dac(float value) {
-    return remap(get_calibrated_voltage(value), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, DAC_MAX);
+    return ch_remap(get_calibrated_voltage(value), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, CH_DAC_MAX);
 }
 
 float ch_current_to_dac(float value, uint8_t range) {
-    return remap(get_calibrated_current(value, range), 0.0f, 0.0f, range_dac_full_scale(range), DAC_MAX);
+    return ch_remap(get_calibrated_current(value, range), 0.0f, 0.0f, ch_i_dac_full_scale(range), CH_DAC_MAX);
 }
 
 uint16_t ch_dac_clamp(float dac) {
-    if (dac < 0.0f) {
+    // also NAN to 0
+    if (!(dac > 0.0f)) {
         return 0;
     }
-    if (dac > DAC_MAX) {
-        return (uint16_t)DAC_MAX;
+    if (dac >= CH_DAC_MAX) {
+        return (uint16_t)CH_DAC_MAX;
     }
     return (uint16_t)(dac + 0.5f);
+}
+
+// the DACs while the output is off
+static void set_output_off_dacs(void) {
+    hw_set_u_dac(0);
+    hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
 }
 
 void ch_apply_dacs(void) {
@@ -335,11 +325,10 @@ void ch_apply_dacs(void) {
             hw_set_u_dac(to_dac(get_calibrated_voltage(ch.u_set), CH_U_DAC_FULL_SCALE));
         }
         if (!ch.transient_dac[CH_RESOURCE_I]) {
-            hw_set_i_dac(to_dac(get_calibrated_current(ch.i_set, ch.current_range), range_dac_full_scale(ch.current_range)));
+            hw_set_i_dac(to_dac(get_calibrated_current(ch.i_set, ch.current_range), ch_i_dac_full_scale(ch.current_range)));
         }
     } else {
-        hw_set_u_dac(0);
-        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
+        set_output_off_dacs();
     }
     set_hw_current_range(hw_current_range());
 }
@@ -394,8 +383,7 @@ static void do_output_enable(bool enable) {
         // OVP has to be disabled before the OE deactivation
         set_hw_ovp_active(false);
         ch.output_enabled = false;
-        hw_set_u_dac(0);
-        hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
+        set_output_off_dacs();
         hw_set_output_enable(false);
         set_hw_current_range(CH_CURRENT_RANGE_HIGH);
 
@@ -461,7 +449,8 @@ bool ch_is_ok(void) {
     return ch.power_ok && ch.test_ok;
 }
 
-int ch_test_output_enable(bool enable) {
+// BB3 testOutputEnable, without the trigger (see ch_output_enable_command)
+static int test_output_enable(bool enable) {
     if (enable == ch.output_enabled) {
         return 0;
     }
@@ -479,18 +468,8 @@ int ch_test_output_enable(bool enable) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
 
-        if (ch.u_mon.avg > ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF) {
+        if (ch.u_mon.avg > CH_EXTERNAL_VOLTAGE_MAX) {
             return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED;
-        }
-
-        // BB3 aborts the initiated trigger, the trigger in progress can't be
-        // changed
-        if (
-            (ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED) &&
-            bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING &&
-            !tr_is_running()
-        ) {
-            return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
         }
     }
 
@@ -501,7 +480,7 @@ int ch_output_enable(bool enable) {
     if (ch.inhibited) {
         // the hardware output is enabled when the inhibit is released
         if (enable && !ch.output_enabled) {
-            int err = ch_test_output_enable(true);
+            int err = test_output_enable(true);
             if (err) {
                 return err;
             }
@@ -510,12 +489,33 @@ int ch_output_enable(bool enable) {
         return 0;
     }
 
-    int err = ch_test_output_enable(enable);
+    int err = test_output_enable(enable);
     if (err) {
         return err;
     }
     if (enable != ch.output_enabled) {
         do_output_enable(enable);
+    }
+    return 0;
+}
+
+int ch_output_enable_command(bool enable) {
+    if (enable == ch.output_enabled || !tr_is_armed_mode() || !bb3_trigger_is_locked()) {
+        return ch_output_enable(enable);
+    }
+
+    int err = test_output_enable(enable);
+    if (err) {
+        return err;
+    }
+    if (enable && bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    }
+
+    // stops the run if it is in progress (it disables the output then)
+    bb3_trigger_abort();
+    if (ch.output_enabled) {
+        return ch_output_enable(false);
     }
     return 0;
 }
@@ -847,7 +847,7 @@ static void auto_select_current_range(void) {
         // the low range at its max current (I_SET is above it)
         ch.current_range = CH_CURRENT_RANGE_LOW;
         set_hw_current_range(CH_CURRENT_RANGE_LOW);
-        hw_set_i_dac((uint16_t)DAC_MAX);
+        hw_set_i_dac((uint16_t)CH_DAC_MAX);
     }
 }
 
@@ -911,7 +911,7 @@ static void measure(void) {
     }
     add_mon_value(&ch.u_mon, u, ch_get_voltage_resolution());
 
-    float i = i_frac * range_mon_full_scale(range) - range_gnd_offset(range);
+    float i = i_frac * ch_i_mon_full_scale(range) - range_gnd_offset(range);
     ch.i_mon_adc = i;
     if (is_current_calibration_enabled(range)) {
         i = cal_remap_adc(i, current_cal_value(range));
@@ -995,6 +995,27 @@ void ch_tick(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// ADC rates
+
+// the ADS131A04 OSR values, slowest rate first
+static const uint16_t mon_osr_values[CH_MON_NUM_RATES] = { 4096, 2048, 1024, 800, 768, 512, 400, 384, 256, 200, 192, 128, 96, 64, 48, 32 };
+// the slowest rate is the default (streams.c chooses the rates from it up)
+_Static_assert(CH_MON_READING_RATE_DEFAULT == CH_MON_F_MOD / 4096, "the default ADC rate is the slowest one");
+
+uint32_t ch_mon_rate(uint8_t index) {
+    return CH_MON_F_MOD / mon_osr_values[index];
+}
+
+double ch_mon_exact_rate(uint32_t rate) {
+    for (uint8_t i = 0; i < CH_MON_NUM_RATES; i++) {
+        if (ch_mon_rate(i) == rate) {
+            return (double)CH_MON_F_MOD / mon_osr_values[i];
+        }
+    }
+    return 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 const char *ch_get_mode_str(void) {
     if (ch.cv_mode) {
@@ -1052,20 +1073,11 @@ void ch_reset(void) {
 void ch_init(void) {
     memset(&ch, 0, sizeof(ch));
     ch.temperature = NAN;
-    ch.test_ok = true;
+    ch.test_ok = hw_is_test_ok();
     ch.power_ok = hw_is_power_good();
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_FAULT, !ch.power_ok);
 
     bool cal_enabled = cal_init();
-
-    // GUI display view settings, only stored (not changed by *RST)
-    module_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
-    module_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    module_fields.ch_dv1_range = ch_params.U_MAX;
-    module_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
-    module_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    module_fields.ch_dv2_range = ch_params.I_MAX;
-    module_fields.ch_yt_view_rate = 0.1f;
 
     tr_init();
 

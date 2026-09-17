@@ -23,17 +23,13 @@
 // with one line (ch_get_mon_transform), so a saved calibration with more
 // points (CH_CAL_EDIT_MAX_POINTS) gives the same values everywhere.
 
-static float remap(float x, float x1, float y1, float x2, float y2) {
-    return y1 + (x - x1) * (y2 - y1) / (x2 - x1);
-}
-
 float cal_remap_value(float value, const ch_cal_value_t *cal) {
     const ch_cal_point_t *p1 = &cal->points[0];
     const ch_cal_point_t *p2 = &cal->points[cal->num_points - 1];
     if (p1->value == p2->value) {
         return value;
     }
-    return remap(value, p1->value, p1->dac, p2->value, p2->dac);
+    return ch_remap(value, p1->value, p1->dac, p2->value, p2->dac);
 }
 
 float cal_remap_adc(float value, const ch_cal_value_t *cal) {
@@ -42,7 +38,7 @@ float cal_remap_adc(float value, const ch_cal_value_t *cal) {
     if (p1->adc == p2->adc) {
         return value;
     }
-    return remap(value, p1->adc, p1->value, p2->adc, p2->value);
+    return ch_remap(value, p1->adc, p1->value, p2->adc, p2->value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -388,6 +384,12 @@ int cal_set_level(bool voltage, int32_t point, float level) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
 
+    float min = voltage ? ch_params.U_MIN : ch_params.I_MIN;
+    float max = voltage ? ch_params.U_MAX : ch_params.I_MAX;
+    if (!(level >= min && level <= max)) {
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
+    }
+
     cal_value_t *value = voltage ? &editor.values[CH_CAL_VALUE_U] : editor_current_value();
     if (!value->changed) {
         value_reset(value);
@@ -676,7 +678,9 @@ int cal_set_state(bool enable) {
     }
 
     ch_set_calibration_enabled(enable);
-    save_conf(enable);
+    if (!save_conf(enable)) {
+        return BB3_SCPI_ERROR_EXECUTION_ERROR;
+    }
 
     return 0;
 }
@@ -699,7 +703,7 @@ int cal_clear(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // DIAGnostic:CALibration? lines, as in BB3
 
-static void point_lines(cal_line_t line, void *ctx, const char *prefix, int point, const ch_cal_point_t *p, bool adc) {
+static void point_lines(diag_line_t line, void *ctx, const char *prefix, int point, const ch_cal_point_t *p, bool adc) {
     char number[24];
     char text[64];
 
@@ -737,7 +741,7 @@ static void break_date(uint32_t time, int *year, int *month, int *day) {
     *year = (int)(y + (*month <= 2));
 }
 
-void cal_diag_lines(cal_line_t line, void *ctx) {
+void cal_diag_lines(diag_line_t line, void *ctx) {
     char text[64];
 
     if (editor.active) {

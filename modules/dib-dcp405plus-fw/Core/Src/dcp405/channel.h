@@ -16,6 +16,9 @@
 // the module runtime (bb3-module.h) and its options
 #include "dcp405.h"
 
+// Takes one line of a DIAGnostic query (cal_diag_lines, hw_diag_lines).
+typedef void (*diag_line_t)(void *ctx, const char *text);
+
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters: the DCP405+ ratings and defaults (ch_params in channel.c), the
 // source of truth
@@ -84,12 +87,19 @@ extern const ch_params_t ch_params;
 // Full scale of the DAC (set) and of the ADC (mon) values, both with the
 // 2.5 V reference, from the post-regulator: U 2.5 V * 124K / 7.5K, I_mon
 // 2.5 V / (0R010 * 36K / 750R), measured U_mon 41.37 V and I_mon 5.204 A, the
-// GND offsets (ch_params) apply to both. The low current range is 1/100 of
-// the high range (1R shunt).
+// GND offsets (ch_params) apply to both. The current values are of the high
+// range, see ch_i_dac_full_scale and ch_i_mon_full_scale.
 #define CH_U_DAC_FULL_SCALE 41.333f
 #define CH_I_DAC_FULL_SCALE 5.0f
 #define CH_U_MON_FULL_SCALE 41.333f
 #define CH_I_MON_FULL_SCALE 5.208f
+
+// the low current range is the high range divided by this (1R shunt), also
+// its GND offset
+#define CH_I_LOW_RANGE_DIVIDER 100.0f
+
+// the largest DAC code
+#define CH_DAC_MAX 65535.0f
 
 // BB3 CurrentRange
 #define CH_CURRENT_RANGE_HIGH 0
@@ -125,7 +135,6 @@ extern const ch_params_t ch_params;
 // SCPI errors of the core and the commands: the codes of bb3-module.h are used
 // as BB3_SCPI_ERROR_..., these are the other BB3 codes the DCP405+ returns
 // (src/bb3/scpi/scpi_user_config.h in eez-bb3plus-cm5-firmware)
-#define CH_ERROR_CHANNEL_NOT_FOUND 100
 #define CH_ERROR_CAL_VALUE_OUT_OF_RANGE 107
 #define CH_ERROR_CAL_OUTPUT_DISABLED 108
 #define CH_ERROR_TOO_FEW_CAL_POINTS 111
@@ -137,6 +146,11 @@ extern const ch_params_t ch_params;
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
 
+// CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED: the output can't be enabled, and
+// the trigger can't be initiated, while the output is off and more than this
+// voltage is measured on it (BB3 ERROR_INPUT_VOLTAGE_WHEN_CHANNEL_IS_OFF)
+#define CH_EXTERNAL_VOLTAGE_MAX 40.0f
+
 // resources of the trigger modes and the function generator
 #define CH_RESOURCE_U 0
 #define CH_RESOURCE_I 1
@@ -144,7 +158,6 @@ extern const ch_params_t ch_params;
 // BB3 psu/channel.h in modular-psu-firmware
 #define CH_RAMP_DURATION_DEF_VALUE_U 0.01f
 #define CH_RAMP_DURATION_DEF_VALUE_I 0.0f
-#define CH_U_RAMP_DURATION_MIN_VALUE 0.002f
 #define CH_RAMP_DURATION_MIN_VALUE 0.002f
 #define CH_RAMP_DURATION_MAX_VALUE 10.0f
 #define CH_OUTPUT_DELAY_DURATION_MIN_VALUE 0.001f
@@ -193,7 +206,9 @@ typedef struct {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Measured value: last (one measurement window), calibrated and rounded to the
-// resolution, and averaged (moving average of the last values, displayed)
+// resolution, and averaged (moving average of the last values). avg is the
+// value of the fields ch_u_mon and ch_i_mon (BB3+ shows it), the field sample
+// streams of these fields send the raw readings.
 
 #define CH_MON_AVERAGING_VALUES 10
 
@@ -265,7 +280,7 @@ typedef struct {
     bool cc_mode;
     bool rpol;     // remote sense reverse polarity
     bool power_ok; // pre-regulator PWRGOOD
-    bool test_ok;  // module test (IOEXP, ADC, EEPROM)
+    bool test_ok;  // module test: the IOEXP answered (hw_is_test_ok)
 
     ch_mon_t u_mon;
     ch_mon_t i_mon;
@@ -294,9 +309,11 @@ typedef struct {
 extern ch_t ch;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Core API. Setters don't check the values (the SCPI handlers check them, with
-// BB3 errors), they apply them to the hardware. Values are rounded to the
-// resolution (except while calibrating).
+// Core API. The ch_set_... setters don't check the values (the SCPI handlers
+// and on_field_set in protocol.c check them, with BB3 errors), they apply them
+// to the hardware. Values are rounded to the resolution (except while
+// calibrating). The cal_... and tr_... functions below check the values and
+// the state themselves and return the SCPI error.
 
 void ch_init(void);
 
@@ -341,10 +358,18 @@ void ch_all_outputs_off(void);
 // Event of the channel for BB3+, e.g. "OCP tripped".
 void ch_push_event(bb3_event_type_t type, const char *text);
 
-// Returns 0 or the SCPI error, as BB3 testOutputEnable.
-int ch_test_output_enable(bool enable);
-// Returns 0 or the SCPI error.
+// Returns 0 or the SCPI error, e.g. tripped protection (BB3 testOutputEnable
+// without the trigger). For the module itself (the trigger, the calibration)
+// and the field ch_output_enable: the page's flow action
+// channel_toggle_output handles the trigger before it sets the field, as BB3
+// doChannelToggleOutput.
 int ch_output_enable(bool enable);
+// OUTPut[:STATe]: ch_output_enable, but while the trigger is INITIATED or
+// EXECUTING a channel in a non-fixed trigger mode doesn't change its output
+// (BB3 outputEnable of a channel list): disabling it, and enabling it while
+// INITIATED, abort the trigger instead, which disables the output (BB3
+// trigger::abort). Enabling it while EXECUTING is refused.
+int ch_output_enable_command(bool enable);
 
 void ch_set_ovp_state(bool state);
 void ch_set_ovp_type(uint8_t type);
@@ -369,11 +394,19 @@ void ch_set_auto_select_current_range(bool enable);
 // Used by the calibration procedure to select the range directly.
 void ch_set_current_range(uint8_t range);
 
+// The value of x on the line through (x1, y1) and (x2, y2)
+float ch_remap(float x, float x1, float y1, float x2, float y2);
+
 // Set value to the DAC value (calibrated), not clamped to the DAC range.
 float ch_voltage_to_dac(float value);
 float ch_current_to_dac(float value, uint8_t range);
-// DAC value of the set value, clamped
+// The DAC code of a DAC value, rounded and clamped to 0 .. CH_DAC_MAX (NAN
+// gives 0). Also used by the DAC tick (dac_output.c).
 uint16_t ch_dac_clamp(float dac);
+// full scale of the DAC and of the ADC value of the current in a range
+// (CH_CURRENT_RANGE_...)
+float ch_i_dac_full_scale(uint8_t range);
+float ch_i_mon_full_scale(uint8_t range);
 // Writes the set values to the DAC (for the resources not driven by a
 // transient mode) and the current range to the hardware.
 void ch_apply_dacs(void);
@@ -393,6 +426,16 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
 
 // "CV", "CC" or "UR"
 const char *ch_get_mode_str(void);
+
+// The ADS131A04 data rates (the ADS131_Sps values of the driver): fMOD / OSR
+// for OSR 4096 .. 32, rounded down, slowest first.
+#define CH_MON_F_MOD 4096000U
+#define CH_MON_NUM_RATES 16
+// the rate of the index (0 .. CH_MON_NUM_RATES - 1)
+uint32_t ch_mon_rate(uint8_t index);
+// readings per second of the rate (fMOD / OSR, not rounded), 0 if the ADC
+// doesn't have the rate
+double ch_mon_exact_rate(uint32_t rate);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration data storage and procedure (cal.c)
@@ -467,8 +510,7 @@ int cal_set_state(bool enable);
 int cal_clear(void);
 
 // DIAGnostic:CALibration? lines
-typedef void (*cal_line_t)(void *ctx, const char *text);
-void cal_diag_lines(cal_line_t line, void *ctx);
+void cal_diag_lines(diag_line_t line, void *ctx);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Transient modes (transient.c): STEP (trigger levels, ramps, output delay),
@@ -491,6 +533,8 @@ void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell);
 void tr_on_output_disabled(void);
 // The transient modes are running (trigger EXECUTING, not finished)
 bool tr_is_running(void);
+// a resource is in a non-fixed trigger mode
+bool tr_is_armed_mode(void);
 
 // SCPI, return 0 or the SCPI error
 int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
@@ -553,15 +597,16 @@ bool hw_is_power_good(void);
 bool hw_is_rsense_error(void);
 bool hw_is_ovp_fault(void);
 
+// the module test passed: the IOEXP answered at init (true in the simulator)
+bool hw_is_test_ok(void);
+
 // Average of the ADC readings taken since the last call, as a fraction of the
 // full scale (-1 .. 1), returns false if there are no new readings.
 bool hw_read_mon(float *u_mon, float *i_mon);
 
-// ADC readings per second of hw_read_mon: CH_MON_READING_RATE_DEFAULT from the
-// start, the field sample streams switch to faster ones when they need them
-// (streams.c). The ADS131A04 data rates are CH_MON_F_MOD / OSR (OSR 32 ..
-// 4096), rounded down (e.g. 85333).
-#define CH_MON_F_MOD 4096000U
+// ADC readings per second of hw_read_mon (one of the ch_mon_rate values):
+// CH_MON_READING_RATE_DEFAULT from the start, the field sample streams switch
+// to faster ones when they need them (streams.c).
 #define CH_MON_READING_RATE_DEFAULT 1000U
 uint32_t hw_mon_reading_rate(void);
 
@@ -590,7 +635,7 @@ bool hw_read_temperature(float *temperature);
 void hw_get_unique_id(uint32_t id[3]);
 
 // DIAGnostic:INFOrmation:ADC? lines of the hardware: ADC capture and CPU load
-void hw_diag_lines(cal_line_t line, void *ctx);
+void hw_diag_lines(diag_line_t line, void *ctx);
 
 // EEPROM (M24C32, 4 KB), return false on error
 #define HW_EEPROM_SIZE 4096

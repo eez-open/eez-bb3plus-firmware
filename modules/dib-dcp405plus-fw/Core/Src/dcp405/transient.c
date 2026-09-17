@@ -179,12 +179,6 @@ void tr_funcgen_changed(uint8_t resource) {
     }
 }
 
-static void on_funcgen_changed(uint8_t resource) {
-    if (tr.running && tr.mode == BB3_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
-        funcgen_apply(resource);
-    }
-}
-
 bool tr_get_funcgen_value(uint8_t resource, float *value) {
     if (!tr.running || tr.mode != BB3_TRIGGER_MODE_FUNCGEN || !ch.transient_dac[resource]) {
         return false;
@@ -203,8 +197,7 @@ bool tr_get_funcgen_value(uint8_t resource, float *value) {
 // STEP execution (BB3 ramp.cpp)
 
 static bool step_has_ramp(uint8_t resource) {
-    float min_duration = resource == CH_RESOURCE_U ? CH_U_RAMP_DURATION_MIN_VALUE : CH_RAMP_DURATION_MIN_VALUE;
-    return !(ch.output_delay < CH_OUTPUT_DELAY_DURATION_MIN_VALUE && ch.ramp_duration[resource] < min_duration);
+    return !(ch.output_delay < CH_OUTPUT_DELAY_DURATION_MIN_VALUE && ch.ramp_duration[resource] < CH_RAMP_DURATION_MIN_VALUE);
 }
 
 static void step_set_level(uint8_t resource) {
@@ -481,7 +474,7 @@ void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) 
 ////////////////////////////////////////////////////////////////////////////////
 // Execution
 
-static bool is_armed_mode(void) {
+bool tr_is_armed_mode(void) {
     return ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED;
 }
 
@@ -538,11 +531,11 @@ static int get_init_error(void) {
         return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
     }
 
-    if (!ch.output_enabled && ch.u_mon.avg > 40.0f) {
+    if (!ch.output_enabled && ch.u_mon.avg > CH_EXTERNAL_VOLTAGE_MAX) {
         return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED;
     }
 
-    if (!is_armed_mode()) {
+    if (!tr_is_armed_mode()) {
         return 0;
     }
 
@@ -592,7 +585,7 @@ static int initiate(uint32_t *channels) {
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    *channels = is_armed_mode() ? 1 : 0;
+    *channels = tr_is_armed_mode() ? 1 : 0;
     return 0;
 }
 
@@ -643,7 +636,7 @@ int tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     bb3_waveform_params_t *params = &ch.funcgen[resource];
     if (params->waveform != waveform) {
         bb3_waveform_set_shape(params, waveform);
-        on_funcgen_changed(resource);
+        tr_funcgen_changed(resource);
     }
     return 0;
 }
@@ -657,7 +650,7 @@ int tr_set_frequency(uint8_t resource, float frequency) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     ch.funcgen[resource].frequency = frequency;
-    on_funcgen_changed(resource);
+    tr_funcgen_changed(resource);
     return 0;
 }
 
@@ -666,7 +659,7 @@ int tr_set_phase_shift(uint8_t resource, float phase_shift) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     ch.funcgen[resource].phase_shift = phase_shift;
-    on_funcgen_changed(resource);
+    tr_funcgen_changed(resource);
     return 0;
 }
 
@@ -679,7 +672,7 @@ static int set_funcgen(uint8_t resource, const bb3_waveform_params_t *params) {
     }
 
     ch.funcgen[resource] = *params;
-    on_funcgen_changed(resource);
+    tr_funcgen_changed(resource);
     return 0;
 }
 
@@ -705,7 +698,7 @@ int tr_set_duty(uint8_t resource, float duty) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
     ch.funcgen[resource].duty = duty;
-    on_funcgen_changed(resource);
+    tr_funcgen_changed(resource);
     return 0;
 }
 
