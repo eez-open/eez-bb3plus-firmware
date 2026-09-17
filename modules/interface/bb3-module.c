@@ -17,7 +17,7 @@
 
 #define BB3_PI_F 3.14159265358979f
 
-static bool bb3_waveform_is_rectified(uint8_t waveform) {
+static bool bb3_waveform_is_rectified(bb3_waveform_shape_t waveform) {
     return waveform == BB3_WAVEFORM_HALF_RECTIFIED || waveform == BB3_WAVEFORM_FULL_RECTIFIED;
 }
 
@@ -34,7 +34,7 @@ static uint32_t bb3_phase_from_periods(float periods) {
 }
 
 // -1 .. 1, the rectified ones 0 .. 2, 0 for DC
-static float bb3_waveform_shape(uint8_t waveform, uint32_t phase, float duty) {
+static float bb3_waveform_shape(bb3_waveform_shape_t waveform, uint32_t phase, float duty) {
     // 0 .. 1 is one period. 24 bits are exact in a float, so p stays below 1.
     float p = (float)(phase >> 8) * (1.0f / 16777216.0f);
 
@@ -114,8 +114,8 @@ bool bb3_waveform_is_in_range(const bb3_waveform_params_t *params, float min, fl
     return low >= min - tolerance && high <= max + tolerance;
 }
 
-void bb3_waveform_set_shape(bb3_waveform_params_t *params, uint8_t waveform) {
-    uint8_t old_waveform = params->waveform;
+void bb3_waveform_set_shape(bb3_waveform_params_t *params, bb3_waveform_shape_t waveform) {
+    bb3_waveform_shape_t old_waveform = params->waveform;
 
     float min, max;
     bb3_waveform_get_range(params, &min, &max);
@@ -465,7 +465,7 @@ static uint8_t bb3_num_streams;
 
 static const bb3_streams_callbacks_t *bb3_streams_callbacks;
 static double bb3_streams_readings_per_second;
-static uint8_t bb3_streams_raw_format;
+static bb3_sample_format_t bb3_streams_raw_format;
 
 // The link the last SYNC field was received over (NULL after its pulse)
 // and its sequence number.
@@ -477,7 +477,7 @@ static volatile bool bb3_streams_pulse_pending;
 static volatile uint32_t bb3_streams_pulse_seq;
 static volatile float bb3_streams_pulse_fraction;
 
-void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_callbacks_t *callbacks, double readings_per_second, uint8_t raw_format) {
+void bb3_streams_init(const bb3_stream_def_t *defs, uint8_t num_streams, const bb3_streams_callbacks_t *callbacks, double readings_per_second, bb3_sample_format_t raw_format) {
     memset(bb3_streams, 0, sizeof(bb3_streams));
     if (num_streams > BB3_MAX_STREAMS) {
         num_streams = BB3_MAX_STREAMS;
@@ -499,7 +499,7 @@ void bb3_streams_set_readings_per_second(double readings_per_second) {
     bb3_streams_readings_per_second = readings_per_second;
 }
 
-void bb3_streams_set_raw_format(uint8_t raw_format) {
+void bb3_streams_set_raw_format(bb3_sample_format_t raw_format) {
     bb3_streams_raw_format = raw_format;
 }
 
@@ -663,7 +663,7 @@ void bb3_streams_change_rate(double readings_per_second, uint32_t seq) {
 
 // Field header and samples header of a chunk of count samples of the stream
 // from the sequence number seq, returns the position after them.
-static uint8_t *bb3_streams_put_chunk_header(uint8_t *p, const bb3_stream_t *stream, uint8_t format, uint32_t count, uint32_t seq, uint32_t samples_length) {
+static uint8_t *bb3_streams_put_chunk_header(uint8_t *p, const bb3_stream_t *stream, bb3_sample_format_t format, uint32_t count, uint32_t seq, uint32_t samples_length) {
     uint16_t tag = BB3_FIELD_TAG_FIELD_SAMPLES;
     uint32_t length = BB3_FIELD_SAMPLES_HEADER_SIZE + samples_length;
     memcpy(p, &tag, sizeof(tag));
@@ -673,7 +673,7 @@ static uint8_t *bb3_streams_put_chunk_header(uint8_t *p, const bb3_stream_t *str
     uint16_t count16 = (uint16_t)count;
     memcpy(p, &stream->def.field_index, sizeof(uint16_t));
     p[2] = stream->generation;
-    p[3] = format;
+    p[3] = (uint8_t)format;
     p[4] = 0; // flags
     p[5] = 0; // reserved
     memcpy(p + 6, &count16, sizeof(count16));
@@ -740,7 +740,7 @@ static uint32_t bb3_streams_put_chunk(bb3_streams_link_t *link, uint8_t i, uint3
     uint32_t seq = link->read_seq[i];
     uint32_t reading = seq + stream->offset;
 
-    uint8_t format;
+    bb3_sample_format_t format;
     uint32_t sample_size;
     uint32_t header_size = BB3_FIELD_HEADER_SIZE + BB3_FIELD_SAMPLES_HEADER_SIZE;
     float offset = 0;
@@ -919,7 +919,7 @@ static bool bb3_status_ques_changed;
 static bool bb3_status_oper_changed;
 
 typedef struct {
-    uint8_t type;
+    bb3_event_type_t type;
     uint8_t channel;
     char text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH + 1];
 } bb3_status_event_t;
@@ -960,7 +960,7 @@ uint16_t bb3_status_get_oper(uint8_t channel) {
     return channel < BB3_STATUS_NUM_CHANNELS ? bb3_channel_status[channel].oper_condition : 0;
 }
 
-void bb3_status_push_event(uint8_t type, uint8_t channel, const char *text) {
+void bb3_status_push_event(bb3_event_type_t type, uint8_t channel, const char *text) {
     if (bb3_status_events_count == BB3_STATUS_EVENT_QUEUE_SIZE) {
         return;
     }
@@ -1004,7 +1004,7 @@ static void bb3_status_read_channel(uint8_t channel, uint16_t *ques_condition, u
     }
 }
 
-bool bb3_status_pop_event(uint8_t *type, uint8_t *channel, char *text, uint32_t text_size) {
+bool bb3_status_pop_event(bb3_event_type_t *type, uint8_t *channel, char *text, uint32_t text_size) {
     if (bb3_status_events_count == 0) {
         return false;
     }
@@ -1091,9 +1091,11 @@ static bool bb3_scpi_read_u8(bb3_scpi_reader_t *reader, uint8_t *value) {
 }
 
 bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list) {
-    if (!bb3_scpi_read_u8(reader, &value->type)) {
+    uint8_t type;
+    if (!bb3_scpi_read_u8(reader, &type)) {
         return false;
     }
+    value->type = (bb3_scpi_wire_type_t)type;
 
     switch (value->type) {
     case BB3_SCPI_WIRE_TYPE_NONE:
@@ -1105,9 +1107,14 @@ bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, boo
     case BB3_SCPI_WIRE_TYPE_CHOICE:
         return bb3_scpi_read(reader, &value->value.choice, sizeof(int32_t));
 
-    case BB3_SCPI_WIRE_TYPE_NUMBER:
-        return bb3_scpi_read_u8(reader, &value->value.number.special) &&
-            bb3_scpi_read(reader, &value->value.number.value, sizeof(double));
+    case BB3_SCPI_WIRE_TYPE_NUMBER: {
+        uint8_t special;
+        if (!bb3_scpi_read_u8(reader, &special)) {
+            return false;
+        }
+        value->value.number.special = (bb3_scpi_special_number_t)special;
+        return bb3_scpi_read(reader, &value->value.number.value, sizeof(double));
+    }
 
     case BB3_SCPI_WIRE_TYPE_BOOL: {
         uint8_t b;
@@ -1182,14 +1189,14 @@ void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error) {
     }
 }
 
-static bool bb3_scpi_result(bb3_scpi_req_t *req, uint8_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
+static bool bb3_scpi_result(bb3_scpi_req_t *req, bb3_scpi_wire_type_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
     uint32_t length = 1 + length1 + length2;
     if (req->overflow || req->items_length + length > MODULE_SCPI_MAX_MESSAGE_SIZE - BB3_SCPI_RESPONSE_HEAD_MAX) {
         req->overflow = true;
         return false;
     }
     uint8_t *p = bb3_scpi_response + BB3_SCPI_RESPONSE_HEAD_MAX + req->items_length;
-    *p++ = type;
+    *p++ = (uint8_t)type;
     if (length1) {
         memcpy(p, value1, length1);
         p += length1;
@@ -1651,7 +1658,7 @@ int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
 }
 
 int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
-    uint8_t type = BB3_EVENT_TYPE_NONE;
+    bb3_event_type_t type = BB3_EVENT_TYPE_NONE;
     uint8_t channel = BB3_SCPI_NO_CHANNEL;
     char text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH + 1] = { 0 };
     bb3_status_pop_event(&type, &channel, text, sizeof(text));
@@ -1669,7 +1676,7 @@ int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
 // ABORt goes back to IDLE from any state.
 
 static const bb3_trigger_callbacks_t *bb3_trigger_callbacks;
-static uint8_t bb3_trigger_state;
+static bb3_trigger_state_t bb3_trigger_state;
 
 // the channels of the last INITiate, BB3_OPER_TRIG is set on them while
 // INITIATED
@@ -1686,7 +1693,7 @@ static void bb3_trigger_set_oper(uint32_t channels, bool on) {
     }
 }
 
-static void bb3_trigger_set_state(uint8_t state) {
+static void bb3_trigger_set_state(bb3_trigger_state_t state) {
     bb3_trigger_state = state;
     bb3_trigger_set_oper(bb3_trigger_channels, state == BB3_TRIGGER_STATE_INITIATED);
 }
@@ -1695,7 +1702,7 @@ void bb3_trigger_init(const bb3_trigger_callbacks_t *callbacks) {
     bb3_trigger_callbacks = callbacks;
 }
 
-uint8_t bb3_trigger_get_state(void) {
+bb3_trigger_state_t bb3_trigger_get_state(void) {
     return bb3_trigger_state;
 }
 

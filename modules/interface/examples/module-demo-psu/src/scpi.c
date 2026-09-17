@@ -222,7 +222,7 @@ static int set_trigger_mode(bb3_scpi_req_t *req, int32_t mode) {
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    trg.mode = (uint8_t)mode;
+    trg.mode = (bb3_trigger_mode_t)mode;
     return BB3_SCPI_OK;
 }
 
@@ -313,7 +313,7 @@ int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    trg.list_stop = (uint8_t)condition;
+    trg.list_stop = (bb3_list_stop_t)condition;
     return BB3_SCPI_OK;
 }
 
@@ -383,7 +383,7 @@ int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_c
 
 int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) {
     bb3_waveform_params_t params = trg.funcgen;
-    bb3_waveform_set_shape(&params, (uint8_t)shape);
+    bb3_waveform_set_shape(&params, (bb3_waveform_shape_t)shape);
     return bb3_scpi_check_error(req, trigger_set_funcgen(&params));
 }
 

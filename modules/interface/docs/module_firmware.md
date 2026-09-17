@@ -746,8 +746,10 @@ call each, see [Status and events](#status-and-events) and [Trigger](#trigger).
 project, and their handlers in its `scpi.c`.
 
 BB3+ reads the enums of these commands by the member names. For the values,
-`bb3-module.h` has the ones of BB3: `BB3_TRIGGER_MODE_...`, `BB3_LIST_STOP_...` and
-`BB3_WAVEFORM_...`.
+`bb3-module.h` has the enum types of BB3: `bb3_trigger_mode_t`
+(`BB3_TRIGGER_MODE_...`), `bb3_list_stop_t` (`BB3_LIST_STOP_...`) and
+`bb3_waveform_shape_t` (`BB3_WAVEFORM_...`). A handler gets a choice parameter as an
+`int32_t`, a cast gives the enum type, e.g. `(bb3_trigger_mode_t)mode`.
 
 For a function generator, the runtime has the waveforms. BB3+ uses the same code
 on its function generator page, so the preview there is what the module outputs:

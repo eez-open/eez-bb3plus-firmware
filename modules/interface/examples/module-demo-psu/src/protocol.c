@@ -54,14 +54,14 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         if (bb3_trigger_is_locked()) {
             return false; // refused: the field keeps its old value
         }
-        trg.mode = (uint8_t)value->i32;
+        trg.mode = (bb3_trigger_mode_t)value->i32;
         return true;
 
     case MODULE_FIELD_LIST_STOP:
         if (bb3_trigger_is_locked()) {
             return false;
         }
-        trg.list_stop = (uint8_t)value->i32;
+        trg.list_stop = (bb3_list_stop_t)value->i32;
         return true;
 
     default:

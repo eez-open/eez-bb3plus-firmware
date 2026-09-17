@@ -94,7 +94,7 @@ void ch_all_outputs_off(void);
 typedef struct {
     // This channel has one trigger mode. BB3+ sets VOLTage:MODE and
     // CURRent:MODE, and here both change it.
-    uint8_t mode; // BB3_TRIGGER_MODE_...
+    bb3_trigger_mode_t mode;
 
     // step mode
     float u_level;
@@ -104,7 +104,7 @@ typedef struct {
     float output_delay;
 
     bool output_state;   // the output state after the trigger
-    uint8_t list_stop;   // BB3_LIST_STOP_...
+    bb3_list_stop_t list_stop;
 
     // function generator, the voltage
     bb3_waveform_params_t funcgen;
