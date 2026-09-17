@@ -78,8 +78,9 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_ABORT = 68, // ABORt
     MODULE_SCPI_CMD_TRIGGER_STATE_Q = 69, // TRIGger:STATe?
     MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 70, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_CORE_RST = 71, // *RST
-    MODULE_SCPI_NUM_COMMANDS = 72
+    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 71, // SYSTem:SNO?
+    MODULE_SCPI_CMD_CORE_RST = 72, // *RST
+    MODULE_SCPI_NUM_COMMANDS = 73
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -1225,6 +1226,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_systemChannelCatalogQ(req, command->channel);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_SNO_Q: {
+        // SYSTem:SNO?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemSnoQ(req, command->channel);
     }
 
     case MODULE_SCPI_CMD_CORE_RST: {

@@ -347,6 +347,10 @@ int scpi_cmd_triggerStateQ(bb3_scpi_req_t *req, uint8_t channel);
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel);
 
+// SYSTem:SNO?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_systemSnoQ(bb3_scpi_req_t *req, uint8_t channel);
+
 // *RST
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel);

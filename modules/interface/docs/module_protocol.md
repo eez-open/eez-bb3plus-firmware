@@ -58,14 +58,32 @@ The position in the response is the module channel index. These are the types
 | 7 | Route |
 | 8 | Temperature |
 
-BB3+ reads this at boot, right after the assets, with a blocking exchange (its
-threads aren't running yet). The channels are not in the metadata.
+BB3+ reads this when the module starts, right after the assets, with a blocking
+exchange. The module starts at boot, or at a resync of a slot whose module didn't
+respond before. The channels are not in the metadata.
 
 - A module without this command has no channels, e.g. a module with only GUI pages.
 - An unknown type counts as a failed query. BB3+ reports an error and the module
   has no channels.
 - BB3+ numbers the power channels CH1, CH2 and so on, in the order of the slots.
   It gives the other channels default labels from their types, such as AIN1 or DOUT.
+
+### Serial number
+
+| Command | Response |
+|---|---|
+| `SYSTem:SNO?` (internal) | Quoted string: the serial number of the module |
+
+BB3+ reads this when the module starts, right after `SYSTem:CHANnel:CATalog?`. It
+shows the serial number on the slot settings page (data item `slot_serial_info`)
+and returns it for `SYSTem:SLOT:SNO?`.
+
+- A module without this command has no serial number. BB3+ shows "N/A".
+- The serial number has at most `BB3_SERIAL_NUMBER_MAX_LENGTH` (32) characters.
+  BB3+ cuts a longer one.
+- `bb3_scpi_serial_number` returns the unique device ID of the MCU as hexadecimal
+  digits, e.g. 24 digits for the 96-bit ID of an STM32 (`HAL_GetUIDw0` to
+  `HAL_GetUIDw2`).
 
 ### Status and events
 

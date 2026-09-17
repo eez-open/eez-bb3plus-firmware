@@ -4240,6 +4240,27 @@
             "applyOnSync": false
           },
           {
+            "objID": "4f713738-58e9-47c0-9810-97e8333574e4",
+            "name": "SYSTem:SNO?",
+            "description": "Serial number of the module for BB3+: the unique device ID of the MCU as hexadecimal digits. BB3+ reads it at boot.",
+            "parameters": [],
+            "response": {
+              "objID": "5a55230a-993d-4f8c-bb30-4c5f873223ce",
+              "type": [
+                {
+                  "objID": "0c1364e6-a47a-4933-9f48-6ced32ee4d84",
+                  "type": "quoted-string"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "0791abe7-bd1d-4611-b183-03c29e9e9d98",
+              "kind": "internal"
+            },
+            "applyOnSync": false
+          },
+          {
             "objID": "cdc7665d-7a85-5771-840e-c5ead66cd6b6",
             "name": "*RST",
             "description": "Resets the module channels to the defaults.",

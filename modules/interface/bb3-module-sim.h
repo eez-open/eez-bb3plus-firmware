@@ -74,6 +74,21 @@ static inline void bb3_sim_get_library_name(char *name, size_t size) {
 #endif
 }
 
+// A unique device ID for a module in the simulator, e.g. for SYSTem:SNO?
+// (bb3_scpi_serial_number): 3 words made from the library name, so each copy of
+// the library (another slot) has its own.
+static inline void bb3_sim_get_unique_id(const char *library_name, uint32_t words[3]) {
+    for (uint32_t w = 0; w < 3; w++) {
+        // FNV-1a, a different start for each word
+        uint32_t hash = 2166136261U ^ (w * 0x9E3779B9U);
+        for (const char *p = library_name; *p; p++) {
+            hash ^= (uint8_t)*p;
+            hash *= 16777619U;
+        }
+        words[w] = hash;
+    }
+}
+
 // The number in the environment variable <NAME><suffix>, 0 if it is not set.
 // NAME is the library name in upper case, with '_' for the characters other
 // than letters and digits, e.g. DCP405PLUS2_ADC_PPM for the library name

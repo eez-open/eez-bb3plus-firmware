@@ -1243,6 +1243,20 @@ bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t lengt
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BLOCK, &length, sizeof(length), data, length);
 }
 
+int bb3_scpi_serial_number(bb3_scpi_req_t *req, const uint32_t *words, uint8_t num_words) {
+    char text[BB3_SERIAL_NUMBER_MAX_LENGTH + 1];
+    uint8_t max_words = BB3_SERIAL_NUMBER_MAX_LENGTH / 8;
+    if (num_words > max_words) {
+        num_words = max_words;
+    }
+    text[0] = 0;
+    for (uint8_t i = 0; i < num_words; i++) {
+        snprintf(text + 8 * i, sizeof(text) - 8 * i, "%08lX", (unsigned long)words[i]);
+    }
+    bb3_scpi_result_string(req, text);
+    return BB3_SCPI_OK;
+}
+
 int bb3_scpi_error(bb3_scpi_req_t *req, int16_t error) {
     bb3_scpi_error_push(req, error);
     return BB3_SCPI_ERR;

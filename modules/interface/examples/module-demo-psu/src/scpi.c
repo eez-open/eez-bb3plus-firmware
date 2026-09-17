@@ -463,6 +463,12 @@ int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
+int scpi_cmd_systemSnoQ(bb3_scpi_req_t *req, uint8_t channel) {
+    uint32_t id[3];
+    hw_get_unique_id(id);
+    return bb3_scpi_serial_number(req, id, 3);
+}
+
 int scpi_cmd_coreStbQ(bb3_scpi_req_t *req, uint8_t channel) {
     return bb3_status_scpi_stb(req);
 }

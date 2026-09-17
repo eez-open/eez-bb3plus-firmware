@@ -41,7 +41,8 @@ When BB3+ starts, it does this for every module:
    Studio generates from your project. They contain your GUI pages and the
    description of your fields and SCPI commands. Your firmware stores them as a
    constant array.
-2. It asks which channels the module has (`SYSTem:CHANnel:CATalog?`).
+2. It asks which channels the module has (`SYSTem:CHANnel:CATalog?`) and its
+   serial number (`SYSTem:SNO?`).
 3. It adds your SCPI commands to its own command tree and starts your GUI.
 4. From then on it exchanges data with the module continuously.
 
@@ -717,14 +718,15 @@ when it changes the output on its own, see [Callbacks](#callbacks).
 
 ### Commands BB3+ expects
 
-BB3+ itself uses only SCPI for the power channels, the trigger, the lists and the
-reset. It finds the commands in your metadata by name. Implement the commands of
+BB3+ itself uses only SCPI for the channels, the serial number, the power
+channels, the trigger, the lists and the reset. It finds the commands in your metadata by name. Implement the commands of
 the features your module has. Your own GUI pages can still use fields for these
 things, as the DCP405+ does.
 
 | Your module has | Implement | Details |
 |---|---|---|
 | Channels | `SYSTem:CHANnel:CATalog?` | [Channels](module_protocol.md#channels) |
+| A serial number | `SYSTem:SNO?` | [Serial number](module_protocol.md#serial-number) |
 | Status and events | `*STB?`, `STATus:INSTrument:ISUMmary?`, `SYSTem:EVENt[:NEXT]?` | [Status and events](#status-and-events), [reference](module_protocol.md#status-and-events) |
 | Trigger | `INITiate`, `*TRG`, `ABORt`, `TRIGger:STATe?` | [Trigger](#trigger), [reference](module_protocol.md#trigger) |
 | Reset | `*RST` | [Reset](module_protocol.md#reset) |

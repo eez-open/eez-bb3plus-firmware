@@ -541,6 +541,15 @@ bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t lengt
 void bb3_format_f(char *buffer, size_t size, float value);
 void bb3_format_g(char *buffer, size_t size, float value);
 
+// The longest serial number BB3+ keeps, see "Serial number" in
+// docs/module_protocol.md
+#define BB3_SERIAL_NUMBER_MAX_LENGTH 32
+
+// The handler of SYSTem:SNO? (internal): the serial number from the unique
+// device ID of the MCU, num_words words (at most 4) as 8 hexadecimal digits
+// each, the first word first, e.g. HAL_GetUIDw0 to HAL_GetUIDw2 on STM32.
+int bb3_scpi_serial_number(bb3_scpi_req_t *req, const uint32_t *words, uint8_t num_words);
+
 // For module_scpi.c: module_scpi_dispatch reads the parameters of the received
 // command and returns the result of its handler, or one of these.
 #define BB3_SCPI_DECODE_ERROR -2

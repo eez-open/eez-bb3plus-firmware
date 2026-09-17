@@ -83,6 +83,13 @@ float hw_read_temperature(void) {
     return sim.temperature;
 }
 
+// from the library name, so each copy of the library has its own
+void hw_get_unique_id(uint32_t id[3]) {
+    char name[64] = "demo-psu";
+    bb3_sim_get_library_name(name, sizeof(name));
+    bb3_sim_get_unique_id(name, id);
+}
+
 // The first four pins count up, so the pins look alive on a graph.
 uint8_t hw_read_din(void) {
     return (uint8_t)((sim.readings / DIN_PERIOD_READINGS) & 0x0F);

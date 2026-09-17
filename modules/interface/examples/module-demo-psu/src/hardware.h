@@ -38,6 +38,10 @@ bool hw_is_cc(void);
 
 float hw_read_temperature(void);
 
+// The unique device ID of the MCU, for the serial number (SYSTem:SNO?), e.g.
+// HAL_GetUIDw0 to HAL_GetUIDw2 on STM32
+void hw_get_unique_id(uint32_t id[3]);
+
 // The digital input pins, bit 0 is the first pin
 uint8_t hw_read_din(void);
 
