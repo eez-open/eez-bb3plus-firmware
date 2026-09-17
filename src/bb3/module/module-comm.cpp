@@ -538,7 +538,7 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
                     syncAckReceived = true;
                 }
             }
-        } else if (tag == BB3_FIELD_TAG_DIAG_ADC_SPS_RATE) {
+        } else if (tag == BB3_FIELD_TAG_DIAG_READING_RATE) {
             onDiagFieldReceived(tag, rxFrame + pos, length);
         } else if (tag == BB3_FIELD_TAG_SCPI_RESPONSE) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
@@ -552,15 +552,14 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
     }
 }
 
-// BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored, the debug page shows the
-// received data rate instead (see updateRxRates).
+// BB3_FIELD_TAG_DIAG_READING_RATE
 void ModuleComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     uint32_t diagValue;
     if (valueLength != sizeof(diagValue)) {
         return;
     }
     memcpy(&diagValue, value, sizeof(diagValue));
-    debugAdcSpsRate = diagValue;
+    debugReadingRate = diagValue;
 }
 
 // Once per second stores the rate of data (frame bytes) received from the
@@ -725,8 +724,7 @@ static const char *getFieldTagName(uint16_t tag) {
     case BB3_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
     case BB3_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
     case BB3_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
-    case BB3_FIELD_TAG_DIAG_ADC_SPS_RATE: return "DIAG_ADC_SPS_RATE";
-    case BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE: return "DIAG_SPI_TRANSFER_RATE";
+    case BB3_FIELD_TAG_DIAG_READING_RATE: return "DIAG_READING_RATE";
     }
     return tag >= BB3_MODULE_FIELD_TAG_START ? "MODULE_FIELD" : "UNKNOWN";
 }

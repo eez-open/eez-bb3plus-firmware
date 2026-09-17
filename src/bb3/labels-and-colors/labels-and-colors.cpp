@@ -146,16 +146,16 @@ static char *getPinLabelStorage(ChannelAddress channelAddress, int pin) {
     return index != -1 ? g_slotParameters[channelAddress.slotIndex].pinLabels[index] : nullptr;
 }
 
-static const char *getTypeLabel(ModuleChannelType channelType) {
+static const char *getTypeLabel(bb3_channel_type_t channelType) {
     switch (channelType) {
-    case MODULE_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
-    case MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";
-    case MODULE_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
-    case MODULE_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
-    case MODULE_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
-    case MODULE_CHANNEL_TYPE_RELAY: return "REL";
-    case MODULE_CHANNEL_TYPE_ROUTE: return "RT";
-    case MODULE_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
+    case BB3_CHANNEL_TYPE_DIGITAL_INPUT: return "DIN";
+    case BB3_CHANNEL_TYPE_DIGITAL_OUTPUT: return "DOUT";
+    case BB3_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
+    case BB3_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
+    case BB3_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
+    case BB3_CHANNEL_TYPE_RELAY: return "REL";
+    case BB3_CHANNEL_TYPE_ROUTE: return "RT";
+    case BB3_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
     default: return "CH";
     }
 }

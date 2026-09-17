@@ -39,7 +39,7 @@ static const int NUM_DIGITAL_PINS = 8;
 // (labels-and-colors.h), what BB3+ does with a channel of the type POWER is in
 // power_channels.h.
 struct ModuleChannel {
-    ModuleChannelType channelType;
+    bb3_channel_type_t channelType;
 
     ChannelAddress channelAddress;
 
@@ -54,7 +54,7 @@ struct ModuleChannel {
     uint16_t operCondition = BB3_OPER_OE_OFF;
     bool statusReceived = false;
 
-    ModuleChannel(ModuleChannelType channelType_, uint8_t slotIndex, uint8_t channelIndex)
+    ModuleChannel(bb3_channel_type_t channelType_, uint8_t slotIndex, uint8_t channelIndex)
         : channelType(channelType_)
     {
         channelAddress.slotIndex = slotIndex;
@@ -63,7 +63,7 @@ struct ModuleChannel {
 
     // digital input and output channels have NUM_DIGITAL_PINS pins
     bool hasPins() {
-        return channelType == MODULE_CHANNEL_TYPE_DIGITAL_INPUT || channelType == MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT;
+        return channelType == BB3_CHANNEL_TYPE_DIGITAL_INPUT || channelType == BB3_CHANNEL_TYPE_DIGITAL_OUTPUT;
     }
 };
 

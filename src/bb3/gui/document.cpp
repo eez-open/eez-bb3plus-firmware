@@ -350,8 +350,7 @@ DataOperationsFunction g_dataOperationsFunctions[] = {
     data_channel_calibration_point_can_delete,
     data_channel_calibration_point_info,
     data_channel_calibration_chart,
-    data_channel_calibration_chart_zoom,
-    data_front_panel_slot_view
+    data_channel_calibration_chart_zoom
 };
 
 ActionExecFunc g_actionExecFunctions[] = {

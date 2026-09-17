@@ -64,10 +64,10 @@ struct ModuleComm {
     uint32_t rxRateStartTime = 0;
 
     // For the DIB debug page (gui/debug_info.cpp), written in the control
-    // thread: the ADC rate the module reports (BB3_FIELD_TAG_DIAG_ADC_SPS_RATE),
-    // the received data rate in KB/s, the received field samples per second
-    // and the samples lost so far
-    uint32_t debugAdcSpsRate = 0;
+    // thread: the reading rate the module reports
+    // (BB3_FIELD_TAG_DIAG_READING_RATE), the received data rate in KB/s, the
+    // received field samples per second and the samples lost so far
+    uint32_t debugReadingRate = 0;
     uint32_t debugRxKBytesPerSecond = 0;
     uint32_t debugRxSamplesPerSecond = 0;
     uint32_t debugLostSamples = 0;

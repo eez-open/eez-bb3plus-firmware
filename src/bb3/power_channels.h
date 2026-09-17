@@ -36,7 +36,7 @@ static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FU
 static_assert(sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]) == BB3_TRIGGER_MODE_FUNCGEN + 1, "TRIGGER_MODE_MNEMONICS");
 
 // Power channels are the channels of the modules (e.g. DCP405+) of the
-// type POWER (MODULE_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
+// type POWER (BB3_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
 // runs the channel (settings, protections, calibration, ramps, lists, function
 // generator waveforms) and defines its SCPI commands and GUI pages. BB3+
 // numbers the power channels (CHn, in the order of the slots), keeps the lists

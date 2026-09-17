@@ -113,7 +113,7 @@ struct Module {
     uint16_t moduleType = MODULE_TYPE_NONE;
     const char *moduleName = "None";
     const char *moduleBrand = "None";
-    // the channels of the type MODULE_CHANNEL_TYPE_POWER
+    // the channels of the type BB3_CHANNEL_TYPE_POWER
     uint8_t numPowerChannels = 0;
 
     uint8_t slotIndex = 0;

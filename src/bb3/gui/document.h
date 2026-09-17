@@ -349,8 +349,7 @@ enum DataEnum {
     DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_DELETE = 313,
     DATA_ID_CHANNEL_CALIBRATION_POINT_INFO = 314,
     DATA_ID_CHANNEL_CALIBRATION_CHART = 315,
-    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 316,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 317
+    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 316
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -670,7 +669,6 @@ void data_channel_calibration_point_can_delete(DataOperationEnum operation, cons
 void data_channel_calibration_point_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_calibration_chart(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_calibration_chart_zoom(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 

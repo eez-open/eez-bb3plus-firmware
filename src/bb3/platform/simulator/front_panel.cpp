@@ -48,7 +48,7 @@ EnumItem g_enumDefinition_MODULE_TYPE[1 + MAX_MODULE_LIBRARIES + 1] = {
 void initModuleTypeEnum() {
     int numItems = 1;
     for (int i = 0; i < getNumModuleLibraries(); i++) {
-        const BB3_ModuleLibrary *library = getModuleLibrary(i);
+        const bb3_module_library_t *library = getModuleLibrary(i);
         // a copy of a library is the same module type (see module_bridge_local_init)
         bool copy = false;
         for (int j = 0; j < i; j++) {

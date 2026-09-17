@@ -217,7 +217,7 @@ void Module::start() {
         // channel indexes don't allow to leave a channel out
         for (size_t i = 0; i < catalog.count(); i++) {
             int type;
-            if (!catalog.getInt(i, type) || type < MODULE_CHANNEL_TYPE_POWER || type > MODULE_CHANNEL_TYPE_TEMPERATURE) {
+            if (!catalog.getInt(i, type) || type < BB3_CHANNEL_TYPE_POWER || type > BB3_CHANNEL_TYPE_TEMPERATURE) {
                 comm.reportError("error", "SYSTem:CHANnel:CATalog? invalid type of the channel %d", (int)i + 1);
                 catalog.items.clear();
             }
@@ -242,9 +242,9 @@ void Module::start() {
         channels = (ModuleChannel **)alloc(numModuleChannels * sizeof(ModuleChannel *), 0x12acde1f);
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
-            int type = MODULE_CHANNEL_TYPE_POWER;
+            int type = BB3_CHANNEL_TYPE_POWER;
             catalog.getInt(i, type);
-            channels[i] = new ModuleChannel((ModuleChannelType)type, slotIndex, i);
+            channels[i] = new ModuleChannel((bb3_channel_type_t)type, slotIndex, i);
         }
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
@@ -1375,16 +1375,16 @@ void Module::logAssetsMetadata() {
 void Module::logChannels() {
     logMetadataLine("Channels: %d", (int)numChannels);
     for (unsigned i = 0; i < numChannels; i++) {
-        ModuleChannelType channelType = channels[i]->channelType;
+        bb3_channel_type_t channelType = channels[i]->channelType;
         const char *type =
-            channelType == MODULE_CHANNEL_TYPE_POWER ? "POWER" :
-            channelType == MODULE_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
-            channelType == MODULE_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
-            channelType == MODULE_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
-            channelType == MODULE_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
-            channelType == MODULE_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
-            channelType == MODULE_CHANNEL_TYPE_RELAY ? "RELAY" :
-            channelType == MODULE_CHANNEL_TYPE_ROUTE ? "ROUTE" :
+            channelType == BB3_CHANNEL_TYPE_POWER ? "POWER" :
+            channelType == BB3_CHANNEL_TYPE_DIGITAL_INPUT ? "DIGITAL_INPUT" :
+            channelType == BB3_CHANNEL_TYPE_DIGITAL_OUTPUT ? "DIGITAL_OUTPUT" :
+            channelType == BB3_CHANNEL_TYPE_ANALOG_INPUT ? "ANALOG_INPUT" :
+            channelType == BB3_CHANNEL_TYPE_ANALOG_OUTPUT ? "ANALOG_OUTPUT" :
+            channelType == BB3_CHANNEL_TYPE_PWM_SOURCE ? "PWM_SOURCE" :
+            channelType == BB3_CHANNEL_TYPE_RELAY ? "RELAY" :
+            channelType == BB3_CHANNEL_TYPE_ROUTE ? "ROUTE" :
             "TEMPERATURE";
         logMetadataLine("  @n%02d: %s", (int)(i + 1), type);
     }

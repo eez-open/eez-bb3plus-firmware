@@ -101,7 +101,7 @@ static ModuleChannel *get(int powerChannelIndex) {
 // Hooks
 
 bool onChannelCreated(ModuleChannel *channel) {
-    if (channel->channelType != MODULE_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
+    if (channel->channelType != BB3_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
         return false;
     }
 

@@ -35,4 +35,4 @@ void loadDynamicModuleLibraries();
 // the module libraries loaded so far, also the copies loaded for a second
 // slot with the same module type
 int getNumModuleLibraries();
-const BB3_ModuleLibrary *getModuleLibrary(int index);
+const bb3_module_library_t *getModuleLibrary(int index);

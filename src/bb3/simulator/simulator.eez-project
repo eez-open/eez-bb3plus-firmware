@@ -72,6 +72,9 @@
       {
         "objID": "bbca4e00-9b1e-4e9b-dbe1-fc21676974bb",
         "name": "front_panel_slot_view",
+        "usedIn": [
+          "simulator"
+        ],
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,

@@ -44,14 +44,14 @@
 #endif
 #endif
 
-#define GET_MODULE_LIBRARY_FUNC_NAME "BB3_get_module_library"
+#define GET_MODULE_LIBRARY_FUNC_NAME "bb3_get_module_library"
 
-typedef BB3_ModuleLibrary *(*GetModuleLibraryFuncType)();
+typedef bb3_module_library_t *(*GetModuleLibraryFuncType)();
 
 // the longest path of a module library file and of the folders used here
 static const size_t MAX_LIBRARY_PATH_LENGTH = 1024;
 
-static BB3_ModuleLibrary *g_moduleLibraries[MAX_MODULE_LIBRARIES];
+static bb3_module_library_t *g_moduleLibraries[MAX_MODULE_LIBRARIES];
 static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][MAX_LIBRARY_PATH_LENGTH];
 static int g_numModuleLibraries;
 
@@ -114,7 +114,7 @@ static void addDynamicModule(const char *fullpath) {
         return;
     }
 
-    BB3_ModuleLibrary *module_library = get_module_library_func();
+    bb3_module_library_t *module_library = get_module_library_func();
     if (!module_library) {
         eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
         return;
@@ -198,7 +198,7 @@ int getNumModuleLibraries() {
     return g_numModuleLibraries;
 }
 
-const BB3_ModuleLibrary *getModuleLibrary(int index) {
+const bb3_module_library_t *getModuleLibrary(int index) {
     return index >= 0 && index < g_numModuleLibraries ? g_moduleLibraries[index] : nullptr;
 }
 
@@ -291,7 +291,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
 // Module library transmit is synchronous, so the exchange is done in
 // transmit_start and transmit_poll only returns its result.
 struct ModuleBridgeLocalContext {
-    BB3_ModuleLibrary *moduleLibrary;
+    bb3_module_library_t *moduleLibrary;
     void *moduleContext;
 
     bool transmitStarted;
@@ -367,7 +367,7 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     }
 
     g_slotLibraryIndex[slotIndex] = libraryIndex;
-    BB3_ModuleLibrary *moduleLibrary = g_moduleLibraries[libraryIndex];
+    bb3_module_library_t *moduleLibrary = g_moduleLibraries[libraryIndex];
 
     void *moduleContext = moduleLibrary->create_module_context();
     if (!moduleContext) {

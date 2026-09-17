@@ -108,7 +108,7 @@ static Value debugInfoModuleField(uint32_t slot, uint32_t field) {
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_ERROR: return Value((int)getDibCounters(slot).spiError);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TICK_RATE: return Value((int)rate_dibCounters[slot].tick);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_WAIT_FOR_IRQ_RATE: return Value((int)rate_dibCounters[slot].waitForIrq);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RATE: return Value(module ? (int)module->comm.debugAdcSpsRate : 0);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RATE: return Value(module ? (int)module->comm.debugReadingRate : 0);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RX_RATE: return Value(module ? (int)module->comm.debugRxSamplesPerSecond : 0);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TRANSFER_RATE: return Value(module ? (int)module->comm.debugRxKBytesPerSecond : 0);
     case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED_RATE: return Value((int)rate_dibCounters[slot].lostSamples);

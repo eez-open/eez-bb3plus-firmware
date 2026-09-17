@@ -321,13 +321,14 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     if (format == BB3_SAMPLE_FORMAT_UINT8) {
         sampleSize = 1;
     } else if (format == BB3_SAMPLE_FORMAT_INT16 || format == BB3_SAMPLE_FORMAT_INT24) {
-        if (samplesLength < 2 * sizeof(float)) {
+        // the transform: f32 offset, f32 scale
+        if (samplesLength < BB3_FIELD_SAMPLES_TRANSFORM_SIZE) {
             return 0;
         }
         memcpy(&offset, samples, sizeof(float));
         memcpy(&scale, samples + sizeof(float), sizeof(float));
-        samples += 2 * sizeof(float);
-        samplesLength -= 2 * sizeof(float);
+        samples += BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
+        samplesLength -= BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
         sampleSize = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
     } else {
         modules::reportModuleError(module->slotIndex, "unknown field samples format %d", (int)format);
