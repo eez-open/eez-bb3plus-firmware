@@ -25,11 +25,9 @@
 #include <mutex>
 
 #include <eez/core/os.h>
-#include <eez/core/step_values.h>
-#include <eez/core/unit.h>
 #include <eez/core/value.h>
 
-#include <bb3/dlog/dlog_file.h>
+#include <bb3-module.h>
 
 namespace eez {
 
@@ -46,10 +44,10 @@ static const int MAX_NUM_CH_IN_CH_LIST = 32;
 
 struct ChannelAddress {
     uint8_t slotIndex;
-    uint8_t subchannelIndex;
+    uint8_t channelIndex;
 
-    ChannelAddress(int slotIndex_ = 0, int subchannelIndex_ = 0)
-        : slotIndex((uint8_t)slotIndex_), subchannelIndex((uint8_t)subchannelIndex_)
+    ChannelAddress(int slotIndex_ = 0, int channelIndex_ = 0)
+        : slotIndex((uint8_t)slotIndex_), channelIndex((uint8_t)channelIndex_)
     {
     }
 };
@@ -57,12 +55,6 @@ struct ChannelAddress {
 struct ChannelList {
     int numChannels;
     ChannelAddress channels[MAX_NUM_CH_IN_CH_LIST];
-};
-
-/// Header of the every block stored in EEPROM. It contains checksum and version.
-struct BlockHeader {
-    uint32_t checksum;
-    uint16_t version;
 };
 
 namespace modules {
@@ -73,9 +65,6 @@ using modules::Module;
 
 static const int NUM_SLOTS = 5;
 extern Module *g_slots[NUM_SLOTS];
-
-void getModuleSerialInfo(uint8_t slotIndex, char *serialStr);
-bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err);
 
 } // namespace eez
 
@@ -103,10 +92,11 @@ void reportModuleError(int slotIndex, const char *format, ...)
 
 Module *createModule(uint16_t moduleType);
 
-extern int syncCnt;
-// Starts sync for the modules in sendSyncToSlots, it is finished in
-// tick() without waiting for the modules.
-void sendSync(bool *sendSyncToSlots);
+// Starts the sync of the modules in the slots now, not joined with the other
+// requests (requestSync), e.g. the start of the dlog streams. Only from the
+// control thread and only when isSyncIdle(), otherwise nothing is sent and it
+// returns false. tick() finishes it without waiting for the modules.
+bool startSyncNow(const bool *slots);
 // Called every tick of the control thread, after all the modules ticks.
 void tick();
 
@@ -123,20 +113,18 @@ struct Module {
     uint16_t moduleType = MODULE_TYPE_NONE;
     const char *moduleName = "None";
     const char *moduleBrand = "None";
+    // the channels of the type MODULE_CHANNEL_TYPE_POWER
     uint8_t numPowerChannels = 0;
-    uint8_t numOtherChannels = 0;
 
     uint8_t slotIndex = 0;
     bool enabled = false;
+    // from the module metadata, set in start()
     uint16_t moduleRevision = 0;
-    bool firmwareBasedModule = true;
-    bool firmwareInstalled = false;
-    bool firmwareVersionAcquired = false;
     uint8_t firmwareMajorVersion = 0;
     uint8_t firmwareMinorVersion = 0;
-    uint32_t idw0 = 0;
-    uint32_t idw1 = 0;
-    uint32_t idw2 = 0;
+    // from the module (SYSTem:SNO?, read in start()), empty if the module
+    // doesn't have the command
+    char serialNumber[BB3_SERIAL_NUMBER_MAX_LENGTH + 1] = "";
     TestResult testResult = TEST_NONE;
 
     ModuleComm comm;
@@ -150,10 +138,21 @@ struct Module {
 
     Assets *assets;
 
-    // the module channels (SYSTem:CHANnel:CATalog?, read in start())
+    // the module metadata, nullptr before the assets are received
+    Metadata *getMetadata() const {
+        return assets ? modules::getMetadata(assets) : nullptr;
+    }
+
+    // the module channels (SYSTem:CHANnel:CATalog?, read in start()), the
+    // index is the module channel index (ChannelAddress::channelIndex)
     // TODO: free this once we add support to dynamically create/destroy modules
     ModuleChannel **channels;
     unsigned numChannels;
+
+    // the channel with the module channel index, nullptr if none
+    ModuleChannel *getChannel(int channelIndex) const {
+        return channelIndex >= 0 && channelIndex < (int)numChannels ? channels[channelIndex] : nullptr;
+    }
 
     uint8_t *moduleFields;
     unsigned moduleFieldsSize;
@@ -186,7 +185,9 @@ struct Module {
     uint32_t dateTimeSentMs = 0;
     uint32_t dateTimeCheckMs = 0;
 
-    // set when the module responded, see start()
+    // Set when the module responded, see start(): the assets, the channels and
+    // the module fields are set, the client thread runs. The module has
+    // firmware: a module without it is never started.
     std::atomic<bool> started{false};
 
     // An error in the module flow that the flow didn't catch (onFlowError):
@@ -211,20 +212,29 @@ struct Module {
     TestResult getTestResult();
     void setTestResult(TestResult testResult);
 
+    // the module responded, see started
+    bool isStarted() const {
+        return started;
+    }
+    // frames can be exchanged with the module now: it is started and the
+    // slot is not in error
+    bool canTalk() const {
+        return started && comm.bridgeContext && !comm.slotInError;
+    }
+    // the serial number from the module, "N/A" if none
+    const char *getSerialNumber() const {
+        return serialNumber[0] ? serialNumber : "N/A";
+    }
+
     void boot();
     void start();
     void resync();
-    ModuleChannel *findChannel(int subchannelIndex);
-    int getNumSubchannels();
-    bool isValidSubchannelIndex(int subchannelIndex);
-    int getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex);
     void initChannels();
     void tick();
     void registerScpiCommands();
     int getSlotView();
     int getSlotSettingsPageId();
     int getLabelsAndColorsPageId();
-    const char *getPinoutFile();
 
     void onFlowError(const char *errorMessage);
     void stopFlowAfterError();
@@ -255,7 +265,7 @@ struct Module {
     uint32_t getProfileVariableValue(int profileVariableIndex);
     void setProfileVariableValue(int profileVariableIndex, uint32_t value);
 
-    // profile: the persistent module fields (D7) and the persistent global
+    // profile: the persistent module fields and the persistent global
     // variables (the labels and colors are in labels-and-colors.h)
     void resetProfileToDefaults(uint8_t *buffer);
     void getProfileParameters(uint8_t *buffer);
@@ -274,7 +284,7 @@ struct Module {
     void setModuleField(int fieldIndex, const Value &sourceValue);
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
-    void onModuleFieldReceived(uint16_t tag, uint8_t *vale, uint32_t value_length);
+    void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
 
     // debug log
     void logBoot(const char *bridgeName, bool moduleAvailable);
@@ -328,5 +338,3 @@ void allOutputsOff(bool onlyPowerChannels = false);
 
 } // namespace modules
 } // namespace eez
-
-void loadDynamicModuleLibraries();

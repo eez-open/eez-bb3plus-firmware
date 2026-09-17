@@ -61,7 +61,7 @@ enum ResourceType {
 /// from the module.
 struct Resource {
 	uint8_t slotIndex;
-	uint8_t subchannelIndex;
+	uint8_t channelIndex;
 	// in the channel (a digital channel: pin - 1)
 	uint8_t resourceIndex;
 	ResourceType type;
@@ -86,7 +86,7 @@ struct Resource {
 	float amplitudeMax;
 
 	ChannelAddress getChannelAddress() const {
-		return ChannelAddress(slotIndex, subchannelIndex);
+		return ChannelAddress(slotIndex, channelIndex);
 	}
 };
 
@@ -117,8 +117,11 @@ int setParameters(const Resource &resource);
 // SOURce:FUNCtion of a U_AND_I resource
 int setActiveType(const Resource &resource, ResourceType activeType);
 
-// Called in the thread of the module client (module-client.h): the catalog
-// after the module connected, then the state, with the limits if withLimits.
+// At boot: the function generator reads the modules in the threads of their
+// module clients (modules::addModuleReader): the catalog after the module
+// connected (readCatalog), then the state (readState), with the limits after a
+// change.
+void init();
 // betweenResources is called after each resource, reading all of them takes a
 // while.
 void readCatalog(int slotIndex);

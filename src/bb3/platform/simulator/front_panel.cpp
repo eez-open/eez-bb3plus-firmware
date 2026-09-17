@@ -28,6 +28,7 @@
 #include <bb3/hmi.h>
 #include <bb3/slot_types.h>
 #include <bb3/module/module.h>
+#include <bb3/module/module-bridge-local.h>
 #include <bb3/gui/app_context.h>
 
 #include <bb3/gui/document.h>
@@ -36,6 +37,32 @@ namespace eez {
 namespace gui {
 
 FrontPanelAppContext g_frontPanelAppContext;
+
+// The module types of the slot module choice (selectSlotModuleType): None,
+// the types of the module libraries (initModuleTypeEnum) and the terminating
+// item.
+EnumItem g_enumDefinition_MODULE_TYPE[1 + MAX_MODULE_LIBRARIES + 1] = {
+    { MODULE_TYPE_NONE, "None" }
+};
+
+void initModuleTypeEnum() {
+    int numItems = 1;
+    for (int i = 0; i < getNumModuleLibraries(); i++) {
+        const BB3_ModuleLibrary *library = getModuleLibrary(i);
+        // a copy of a library is the same module type (see module_bridge_local_init)
+        bool copy = false;
+        for (int j = 0; j < i; j++) {
+            if (getModuleLibrary(j)->module_type == library->module_type) {
+                copy = true;
+            }
+        }
+        if (!copy) {
+            g_enumDefinition_MODULE_TYPE[numItems].value = library->module_type;
+            g_enumDefinition_MODULE_TYPE[numItems].menuLabel = library->name;
+            numItems++;
+        }
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -70,55 +97,12 @@ void data_main_app_view(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
-int getSlotView(int slotIndex, Cursor cursor) {
+static int getSlotView(int slotIndex) {
     return PAGE_ID_FRONT_PANEL_EMPTY_SLOT;
 }
 
-void data_front_panel_slot1_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getSlotView(0, cursor);
-    }
-}
-
-void data_front_panel_slot2_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getSlotView(1, cursor);
-    }
-}
-
-void data_front_panel_slot3_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getSlotView(2, cursor);
-    }
-}
-
-void data_front_panel_slot4_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getSlotView(3, cursor);
-    }
-}
-
-void data_front_panel_slot5_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = getSlotView(4, cursor);
-    }
-}
-
-void data_front_panel_slot1_size(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    value = 1;
-}
-
-void data_front_panel_slot2_size(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    value = 1;
-}
-
-void data_front_panel_slot4_size(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    value = 0;
+void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    value = getSlotView(widgetCursor.iterators[0]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -163,6 +147,21 @@ void action_front_panel_select_slot4() {
 void action_front_panel_select_slot5() {
     selectSlotModuleType(4);
 }
+
+} // namespace gui
+} // namespace eez
+
+#else
+
+#include <eez/gui/gui.h>
+
+namespace eez {
+namespace gui {
+
+// the slot module choice is only on the simulator front panel
+EnumItem g_enumDefinition_MODULE_TYPE[] = {
+    { 0, 0 }
+};
 
 } // namespace gui
 } // namespace eez

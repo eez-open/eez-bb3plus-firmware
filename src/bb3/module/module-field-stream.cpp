@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include <eez/core/alloc.h>
+#include <eez/flow/hooks.h>
 
 #include <bb3-module.h>
 
@@ -123,7 +124,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
             stream.measurement = (bb3_measurement_t)moduleField->measurement;
-            stream.measurementChannel = moduleField->measurementChannel;
+            stream.channelIndex = moduleField->measurementChannel;
             stream.unit = moduleField->unit;
             stream.maxSampleRate = moduleField->maxSampleRate;
             stream.bits = moduleField->valueType == VALUE_TYPE_INT32;
@@ -244,7 +245,7 @@ void FieldStreams::queueStreamField(const FieldStream &stream, uint8_t flags) {
     value[2] = stream.generation;
     value[3] = flags;
     memcpy(value + 4, &stream.requestedPeriod, sizeof(float));
-    module->comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, nullptr, value, sizeof(value));
+    module->comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, value, sizeof(value));
 }
 
 float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
@@ -363,10 +364,12 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->nextSeq = seq;
     }
 
-    // samples for the data logging, a chunk fits in the frame (4 KB, 1 byte
-    // per sample of a bits chunk)
-    static float g_dlogValues[4096];
-    bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= sizeof(g_dlogValues) / sizeof(float);
+    // Samples for the data logging. A chunk fits in one frame, so it has at
+    // most as many samples as the largest frame has bytes (1 byte per sample
+    // of a bits chunk): 4 KB frames of the USB and the local bridge.
+    static const uint32_t MAX_CHUNK_SAMPLES = 4096;
+    static float g_dlogValues[MAX_CHUNK_SAMPLES];
+    bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= MAX_CHUNK_SAMPLES;
 
     for (uint32_t i = 0; i < count; i++) {
         float sample;
@@ -440,9 +443,9 @@ FieldStream *FieldStreams::findStream(int fieldIndex) {
     return nullptr;
 }
 
-FieldStream *FieldStreams::findMeasurement(int subchannelIndex, bb3_measurement_t measurement) {
+FieldStream *FieldStreams::findMeasurement(int channelIndex, bb3_measurement_t measurement) {
     for (unsigned i = 0; i < numStreams; i++) {
-        if (streams[i].measurement == measurement && streams[i].measurementChannel == subchannelIndex) {
+        if (streams[i].measurement == measurement && streams[i].channelIndex == channelIndex) {
             return &streams[i];
         }
     }
@@ -470,7 +473,7 @@ bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, float *val
     position = stream->ytPosition;
     period = ytPeriod;
 
-    if (endPosition == 0xFFFFFFFF) {
+    if (endPosition == flow::YT_HISTORY_NEWEST) {
         endPosition = position;
     }
 

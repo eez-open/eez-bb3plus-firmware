@@ -63,7 +63,7 @@ scpi_result_t scpi_cmd_instrumentSelectQ(scpi_t *context) {
 
     for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
         char buffer[20];
-        snprintf(buffer, sizeof(buffer), "(@%d%02d)", userContext->selectedChannels.channels[i].slotIndex + 1, userContext->selectedChannels.channels[i].subchannelIndex + 1);
+        snprintf(buffer, sizeof(buffer), "(@%d%02d)", userContext->selectedChannels.channels[i].slotIndex + 1, userContext->selectedChannels.channels[i].channelIndex + 1);
         SCPI_ResultCharacters(context, buffer, strlen(buffer));
     }
 
@@ -129,15 +129,14 @@ static void dumpCatalog(scpi_t *context, bool dumpIndex) {
     // the other channels of the modules; the power channels, listed above as
     // CHn, can be anywhere in the module channel list
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        int numChannels = g_slots[slotIndex]->getNumSubchannels();
-        for (int relativeChannelIndex = 0; relativeChannelIndex < numChannels; relativeChannelIndex++) {
-            int subchannelIndex = g_slots[slotIndex]->getSubchannelIndexFromRelativeChannelIndex(relativeChannelIndex);
-            if (power_channels::isPowerChannel(ChannelAddress{slotIndex, subchannelIndex})) {
+        int numChannels = (int)g_slots[slotIndex]->numChannels;
+        for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
+            if (power_channels::isPowerChannel(ChannelAddress{slotIndex, channelIndex})) {
                 continue;
             }
 
             char channelStr[20];
-            snprintf(channelStr, sizeof(channelStr), "(@%d%02d)", slotIndex + 1, subchannelIndex + 1);
+            snprintf(channelStr, sizeof(channelStr), "(@%d%02d)", slotIndex + 1, channelIndex + 1);
             SCPI_ResultText(context, channelStr);
             if (dumpIndex) {
                 SCPI_ResultInt(context, 0);

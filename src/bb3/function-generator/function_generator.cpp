@@ -210,7 +210,7 @@ uint32_t getStateVersion() {
 
 static Resource *findStored(const Resource &resource) {
 	for (auto &stored : g_resources) {
-		if (stored.slotIndex == resource.slotIndex && stored.subchannelIndex == resource.subchannelIndex && stored.resourceIndex == resource.resourceIndex) {
+		if (stored.slotIndex == resource.slotIndex && stored.channelIndex == resource.channelIndex && stored.resourceIndex == resource.resourceIndex) {
 			return &stored;
 		}
 	}
@@ -254,12 +254,19 @@ static bool getResourceType(const std::string &name, ResourceType &type) {
 	return true;
 }
 
+// how often the state of the resources is read while nothing changed
+static const uint32_t STATE_READ_PERIOD_MS = 2000;
+
+void init() {
+	modules::addModuleReader({ STATE_READ_PERIOD_MS, readCatalog, readState });
+}
+
 void readCatalog(int slotIndex) {
 	std::vector<Resource> resources;
 
-	int numSubchannels = g_slots[slotIndex]->getNumSubchannels();
-	for (int subchannelIndex = 0; subchannelIndex < numSubchannels; subchannelIndex++) {
-		ScpiClient scpi(ChannelAddress(slotIndex, subchannelIndex));
+	int numChannels = (int)g_slots[slotIndex]->numChannels;
+	for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
+		ScpiClient scpi(ChannelAddress(slotIndex, channelIndex));
 
 		ScpiResult catalog;
 		if (!scpi.has("SYST:CHAN:FUNC?") || scpi.query("SYST:CHAN:FUNC?", catalog)) {
@@ -278,7 +285,7 @@ void readCatalog(int slotIndex) {
 				continue;
 			}
 			resource.slotIndex = (uint8_t)slotIndex;
-			resource.subchannelIndex = (uint8_t)subchannelIndex;
+			resource.channelIndex = (uint8_t)channelIndex;
 			resource.resourceIndex = (uint8_t)resourceIndex++;
 			snprintf(resource.label, sizeof(resource.label), "%s", label.c_str());
 			resource.activeType = resource.type == RESOURCE_TYPE_U_AND_I ? RESOURCE_TYPE_U : resource.type;

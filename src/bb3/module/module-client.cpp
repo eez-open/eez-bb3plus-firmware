@@ -30,7 +30,6 @@
 #include <bb3-module.h>
 
 #include <bb3/firmware.h>
-#include <bb3/function-generator/function_generator.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/event_queue.h>
@@ -47,13 +46,19 @@ namespace modules {
 static const uint32_t STATUS_POLL_PERIOD_MS = 100;
 // the end of the trigger (BB3+ idle again) soon after the module
 static const uint32_t TRIGGER_POLL_PERIOD_MS = 10;
-static const uint32_t FUNCGEN_POLL_PERIOD_MS = 2000;
 static const uint32_t IDLE_PERIOD_MS = 20;
 static const uint32_t SYNC_STATUS_TIMEOUT_MS = 100;
 static const uint32_t WAIT_JOBS_TIMEOUT_MS = 2000;
 
 // events read in one status poll at most
 static const int MAX_EVENTS_PER_POLL = 8;
+
+// added at boot, before the threads of the clients work (waitForBoot)
+static std::vector<ModuleReader> g_moduleReaders;
+
+void addModuleReader(const ModuleReader &reader) {
+    g_moduleReaders.push_back(reader);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -117,8 +122,8 @@ void ModuleClient::runPeriodicJobs() {
     }
 }
 
-void ModuleClient::refreshFuncgen() {
-    funcgenRefreshRequested = true;
+void ModuleClient::requestRefresh() {
+    refreshRequested = true;
     wakeUp.notify_one();
 }
 
@@ -163,7 +168,7 @@ void ModuleClient::threadMain() {
                 }
             }
             wakeUp.wait_for(lock, std::chrono::milliseconds(waitMs), [this] {
-                return !jobs.empty() || (funcgenRefreshRequested && !timeCritical) || statusRequestSeq != statusPolledSeq;
+                return !jobs.empty() || (refreshRequested && !timeCritical) || statusRequestSeq != statusPolledSeq;
             });
         }
 
@@ -199,17 +204,14 @@ void ModuleClient::threadMain() {
 
         runPeriodicJobs();
 
-        // the limits too after a command forwarded to the module (e.g. a
-        // range change) or a change BB3+ made; it takes a while, so it waits
-        // for the end of a list run (the lists are fed without pauses)
+        // the readers at once after a command forwarded to the module (e.g. a
+        // range change) or a change BB3+ made; a refresh takes a while, so it
+        // waits for the end of a list run (the lists are fed without pauses)
         if (!timeCritical) {
             uint32_t count = getForwardedCommandCount(module->slotIndex);
-            bool changed = funcgenRefreshRequested.exchange(false) || count != forwardedCommandCount;
-            if (changed || now - funcgenPollTime >= FUNCGEN_POLL_PERIOD_MS) {
-                forwardedCommandCount = count;
-                funcgenPollTime = now;
-                readFuncgen(changed);
-            }
+            bool changed = refreshRequested.exchange(false) || count != forwardedCommandCount;
+            forwardedCommandCount = count;
+            refreshReaders(changed);
         }
     }
 }
@@ -227,14 +229,15 @@ void ModuleClient::onConnected() {
     // the module runtime counts the time from it (Module::queueDateTime)
     module->dateTimeRequested = true;
 
-    function_generator::readCatalog(module->slotIndex);
+    for (auto &reader : g_moduleReaders) {
+        reader.onConnected(module->slotIndex);
+    }
 
     // the status at once, then only when it changes
     statusPollTime = 0;
     pollStatus();
 
-    readFuncgen(true);
-    funcgenPollTime = millis();
+    refreshReaders(true);
     forwardedCommandCount = getForwardedCommandCount(module->slotIndex);
 }
 
@@ -355,7 +358,7 @@ void ModuleClient::applyStatus(ModuleChannel *channel, const ChannelStatus &stat
 // the event to the event log, with the label of the channel
 void ModuleClient::pushEvent(const Event &event) {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
-    ModuleChannel *channel = module->findChannel(event.channel);
+    ModuleChannel *channel = module->getChannel(event.channel);
     if (channel) {
         snprintf(text, sizeof(text), "%s %s", labels_and_colors::getChannelLabelOrDefault(channel->channelAddress), event.text.c_str());
     } else {
@@ -370,15 +373,22 @@ void ModuleClient::pushEvent(const Event &event) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Function generator
+// Module readers
 
-void ModuleClient::readFuncgen(bool withLimits) {
-    function_generator::readState(module->slotIndex, withLimits, [this] {
-        // the trigger state doesn't wait for all the resources
-        if (pollTrigger) {
-            pollTriggerState();
+void ModuleClient::refreshReaders(bool changed) {
+    readerRefreshTimes.resize(g_moduleReaders.size(), 0);
+    for (size_t i = 0; i < g_moduleReaders.size(); i++) {
+        uint32_t now = millis();
+        if (changed || now - readerRefreshTimes[i] >= g_moduleReaders[i].periodMs) {
+            readerRefreshTimes[i] = now;
+            g_moduleReaders[i].refresh(module->slotIndex, changed, [this] {
+                // the trigger state doesn't wait for the whole refresh
+                if (pollTrigger) {
+                    pollTriggerState();
+                }
+            });
         }
-    });
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

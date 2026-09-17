@@ -850,8 +850,7 @@ bool WriteContext::property(
         return false;
     }
 
-    int err;
-    if (!list::saveList(file, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, false, &err)) {
+    if (!list::saveList(file, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, false)) {
         return false;
     }
 
@@ -1295,8 +1294,7 @@ bool ReadContext::listProperty(const char *name, int powerChannelIndex, List *li
     }
 
     auto &list = lists[powerChannelIndex];
-    int err;
-    if (!list::loadList(file, list.dwellList, list.dwellListLength, list.voltageList, list.voltageListLength, list.currentList, list.currentListLength, false, &err)) {
+    if (!list::loadList(file, list.dwellList, list.dwellListLength, list.voltageList, list.voltageListLength, list.currentList, list.currentListLength, false)) {
         result = false;
         return true;
     }

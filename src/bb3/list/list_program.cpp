@@ -63,62 +63,62 @@ void init() {
     reset();
 }
 
-void resetChannelList(int i) {
-    g_channelsLists[i].voltageListLength = 0;
-    g_channelsLists[i].currentListLength = 0;
-    g_channelsLists[i].dwellListLength = 0;
+void resetChannelList(int powerChannelIndex) {
+    g_channelsLists[powerChannelIndex].voltageListLength = 0;
+    g_channelsLists[powerChannelIndex].currentListLength = 0;
+    g_channelsLists[powerChannelIndex].dwellListLength = 0;
 
-    g_channelsLists[i].count = 1;
+    g_channelsLists[powerChannelIndex].count = 1;
 }
 
 void reset() {
-    for (int i = 0; i < CH_NUM; ++i) {
-        resetChannelList(i);
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; ++powerChannelIndex) {
+        resetChannelList(powerChannelIndex);
     }
 }
 
-void setDwellList(int i, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[i].dwellList, list, listLength * sizeof(float));
-    g_channelsLists[i].dwellListLength = listLength;
+void setDwellList(int powerChannelIndex, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[powerChannelIndex].dwellList, list, listLength * sizeof(float));
+    g_channelsLists[powerChannelIndex].dwellListLength = listLength;
 }
 
-float *getDwellList(int i, uint16_t *listLength) {
-    *listLength = g_channelsLists[i].dwellListLength;
-    return g_channelsLists[i].dwellList;
+float *getDwellList(int powerChannelIndex, uint16_t *listLength) {
+    *listLength = g_channelsLists[powerChannelIndex].dwellListLength;
+    return g_channelsLists[powerChannelIndex].dwellList;
 }
 
-void setVoltageList(int i, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[i].voltageList, list, listLength * sizeof(float));
-    g_channelsLists[i].voltageListLength = listLength;
+void setVoltageList(int powerChannelIndex, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[powerChannelIndex].voltageList, list, listLength * sizeof(float));
+    g_channelsLists[powerChannelIndex].voltageListLength = listLength;
 }
 
-float *getVoltageList(int i, uint16_t *listLength) {
-    *listLength = g_channelsLists[i].voltageListLength;
-    return g_channelsLists[i].voltageList;
+float *getVoltageList(int powerChannelIndex, uint16_t *listLength) {
+    *listLength = g_channelsLists[powerChannelIndex].voltageListLength;
+    return g_channelsLists[powerChannelIndex].voltageList;
 }
 
-void setCurrentList(int i, float *list, uint16_t listLength) {
-    memcpy(g_channelsLists[i].currentList, list, listLength * sizeof(float));
-    g_channelsLists[i].currentListLength = listLength;
+void setCurrentList(int powerChannelIndex, float *list, uint16_t listLength) {
+    memcpy(g_channelsLists[powerChannelIndex].currentList, list, listLength * sizeof(float));
+    g_channelsLists[powerChannelIndex].currentListLength = listLength;
 }
 
-float *getCurrentList(int i, uint16_t *listLength) {
-    *listLength = g_channelsLists[i].currentListLength;
-    return g_channelsLists[i].currentList;
+float *getCurrentList(int powerChannelIndex, uint16_t *listLength) {
+    *listLength = g_channelsLists[powerChannelIndex].currentListLength;
+    return g_channelsLists[powerChannelIndex].currentList;
 }
 
-uint16_t getListCount(int i) {
-    return g_channelsLists[i].count;
+uint16_t getListCount(int powerChannelIndex) {
+    return g_channelsLists[powerChannelIndex].count;
 }
 
-void setListCount(int i, uint16_t value) {
-    g_channelsLists[i].count = value;
+void setListCount(int powerChannelIndex, uint16_t value) {
+    g_channelsLists[powerChannelIndex].count = value;
 }
 
-bool isListEmpty(int i) {
-    return g_channelsLists[i].dwellListLength == 0 &&
-           g_channelsLists[i].voltageListLength == 0 &&
-           g_channelsLists[i].currentListLength == 0;
+bool isListEmpty(int powerChannelIndex) {
+    return g_channelsLists[powerChannelIndex].dwellListLength == 0 &&
+           g_channelsLists[powerChannelIndex].voltageListLength == 0 &&
+           g_channelsLists[powerChannelIndex].currentListLength == 0;
 }
 
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2) {
@@ -131,16 +131,16 @@ bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3) {
            list::areListLengthsEquivalent(size2, size3);
 }
 
-bool areListLengthsEquivalent(int i) {
-    return list::areListLengthsEquivalent(g_channelsLists[i].dwellListLength,
-                                          g_channelsLists[i].voltageListLength,
-                                          g_channelsLists[i].currentListLength);
+bool areListLengthsEquivalent(int powerChannelIndex) {
+    return list::areListLengthsEquivalent(g_channelsLists[powerChannelIndex].dwellListLength,
+                                          g_channelsLists[powerChannelIndex].voltageListLength,
+                                          g_channelsLists[powerChannelIndex].currentListLength);
 }
 
 // The steps against the limits of the channel (VOLTage:LIMit?, CURRent:LIMit?
 // and POWer:LIMit? of the module), the module rounds the values.
-int checkLimits(int iChannel) {
-    modules::ScpiClient scpi(power_channels::getChannelAddress(iChannel));
+int checkLimits(int powerChannelIndex) {
+    modules::ScpiClient scpi(power_channels::getChannelAddress(powerChannelIndex));
     float uLimit = 0, iLimit = 0, pLimit = 0;
     int err = scpi.queryNumber("VOLT:LIM?", uLimit);
     if (!err) {
@@ -153,25 +153,25 @@ int checkLimits(int iChannel) {
         return err;
     }
 
-    uint16_t voltageListLength = g_channelsLists[iChannel].voltageListLength;
-    uint16_t currentListLength = g_channelsLists[iChannel].currentListLength;
+    uint16_t voltageListLength = g_channelsLists[powerChannelIndex].voltageListLength;
+    uint16_t currentListLength = g_channelsLists[powerChannelIndex].currentListLength;
 
     for (int j = 0; j < voltageListLength || j < currentListLength; ++j) {
-        float voltage = g_channelsLists[iChannel].voltageList[j % voltageListLength];
-        float current = g_channelsLists[iChannel].currentList[j % currentListLength];
+        float voltage = g_channelsLists[powerChannelIndex].voltageList[j % voltageListLength];
+        float current = g_channelsLists[powerChannelIndex].currentList[j % currentListLength];
 
         if (voltage > uLimit) {
-            g_errorPowerChannelIndex = iChannel;
+            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         }
 
         if (current > iLimit) {
-            g_errorPowerChannelIndex = iChannel;
+            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
         }
 
         if (voltage * current > pLimit) {
-            g_errorPowerChannelIndex = iChannel;
+            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_POWER_LIMIT_EXCEEDED;
         }
     }
@@ -184,8 +184,7 @@ bool loadList(
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
-    bool showProgress,
-    int *err
+    bool showProgress
 ) {
     dwellListLength = 0;
     voltageListLength = 0;
@@ -299,7 +298,7 @@ bool loadList(
 
     sd_card::BufferedFileRead bufferedFile(file);
 
-    bool success = loadList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress, err);
+    bool success = loadList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress);
 
     file.close();
 
@@ -315,7 +314,7 @@ bool loadList(
     return success;
 }
 
-bool loadList(int iChannel, const char *filePath, int *err) {
+bool loadList(int powerChannelIndex, const char *filePath, int *err) {
     float dwellList[MAX_LIST_LENGTH];
     uint16_t dwellListLength = 0;
 
@@ -326,9 +325,9 @@ bool loadList(int iChannel, const char *filePath, int *err) {
     uint16_t currentListLength = 0;
     
     if (loadList(filePath, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, false, err)) {
-        setDwellList(iChannel, dwellList, dwellListLength);
-        setVoltageList(iChannel, voltageList, voltageListLength);
-        setCurrentList(iChannel, currentList, currentListLength);
+        setDwellList(powerChannelIndex, dwellList, dwellListLength);
+        setVoltageList(powerChannelIndex, voltageList, voltageListLength);
+        setCurrentList(powerChannelIndex, currentList, currentListLength);
         return true;
     }
 
@@ -340,8 +339,7 @@ bool saveList(
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
-    bool showProgress,
-    int *err
+    bool showProgress
 ) {
     uint16_t maxListLength = MAX(MAX(dwellListLength, voltageListLength), currentListLength);
 
@@ -418,7 +416,7 @@ bool saveList(
         if (file.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
             sd_card::BufferedFileWrite bufferedFile(file);
 
-            if (saveList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress, err)) {
+            if (saveList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress)) {
                 if (bufferedFile.flush()) {
                     if (file.close()) {
                         onSdCardFileChangeHook(filePath);
@@ -438,14 +436,14 @@ bool saveList(
     return false;
 }
 
-bool saveList(int iChannel, const char *filePath, int *err) {
+bool saveList(int powerChannelIndex, const char *filePath, int *err) {
     if (!g_shutdownInProgress && !isBackgroundThread()) {
-        stringCopy(g_saveListFilePath[iChannel], sizeof(g_saveListFilePath[iChannel]), filePath);
-        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SAVE_LIST, iChannel);
+        stringCopy(g_saveListFilePath[powerChannelIndex], sizeof(g_saveListFilePath[powerChannelIndex]), filePath);
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SAVE_LIST, powerChannelIndex);
         return true;
     }
 
-    auto &channelList = g_channelsLists[iChannel];
+    auto &channelList = g_channelsLists[powerChannelIndex];
     return saveList(
         filePath,
         channelList.dwellList, channelList.dwellListLength,
@@ -456,9 +454,9 @@ bool saveList(int iChannel, const char *filePath, int *err) {
     );
 }
 
-void onSaveListMessage(int iChannel) {
+void onSaveListMessage(int powerChannelIndex) {
     int err;
-    if (!saveList(iChannel, g_saveListFilePath[iChannel], &err)) {
+    if (!saveList(powerChannelIndex, g_saveListFilePath[powerChannelIndex], &err)) {
         scpi::generateError(err);
     }
 }

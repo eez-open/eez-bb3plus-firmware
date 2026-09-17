@@ -457,7 +457,7 @@ static int findOrAddStream(int slotIndex, int fieldIndex) {
 
 // the stream of the measurement of the channel
 static int findOrAddStream(const DlogItem &dlogItem, bb3_measurement_t measurement) {
-    auto fieldStream = dlog_record::findMeasurementStream(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, measurement);
+    auto fieldStream = dlog_record::findMeasurementStream(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex}, measurement);
     return fieldStream ? findOrAddStream(dlogItem.slotIndex, fieldStream->fieldIndex) : -1;
 }
 
@@ -515,7 +515,7 @@ bool init(const Parameters &parameters) {
         g_columnStream2[i] = -1;
         g_columnBit[i] = -1;
 
-        if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex})) {
+        if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex})) {
             // the value of an analog input or the pins of a digital input
             if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
                 g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_ANALOG);
@@ -582,7 +582,7 @@ void startInControlThread() {
 
     bool slots[NUM_SLOTS];
     memcpy(slots, g_streamSlots, sizeof(slots));
-    modules::sendSync(slots);
+    modules::startSyncNow(slots);
 
     g_streamState = STREAM_WAITING;
     g_streamStateTime = millis();

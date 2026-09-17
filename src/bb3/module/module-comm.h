@@ -37,8 +37,9 @@ struct Module;
 static const int TX_QUEUE_SIZE = 4;
 
 // Communication with the module is non blocking (except while reading the
-// assets at boot): tick() checks the exchange in progress and, when it is
-// finished, handles the received frame and starts the next one.
+// assets and the SCPI queries at boot, see Module::start): tick() checks the
+// exchange in progress and, when it is finished, handles the received frame
+// and starts the next one.
 struct ModuleComm {
     Module *module = nullptr;
     ModuleBridge *bridge = nullptr;
@@ -56,12 +57,20 @@ struct ModuleComm {
     uint32_t syncSeq = 0;
     bool syncAckReceived = true;
 
-    // Received data rate and received field samples rate (all the sampled
-    // fields), shown on the debug page as g_debug_dib_transfer_rate and
-    // g_debug_dib_adc_sps_rx_rate
+    // Received bytes and field samples (all the sampled fields) since
+    // rxRateStartTime, for the rates below (updateRxRates)
     uint32_t rxRateBytes = 0;
     uint32_t rxRateSamples = 0;
     uint32_t rxRateStartTime = 0;
+
+    // For the DIB debug page (gui/debug_info.cpp), written in the control
+    // thread: the ADC rate the module reports (BB3_FIELD_TAG_DIAG_ADC_SPS_RATE),
+    // the received data rate in KB/s, the received field samples per second
+    // and the samples lost so far
+    uint32_t debugAdcSpsRate = 0;
+    uint32_t debugRxKBytesPerSecond = 0;
+    uint32_t debugRxSamplesPerSecond = 0;
+    uint32_t debugLostSamples = 0;
 
     // Fields sent to the module are collected in txFrame. When txFrame is
     // full it is moved to txQueue. Frames from txQueue are sent first, then
@@ -82,16 +91,15 @@ struct ModuleComm {
     bool handlingRxFrame = false;
 
     // debug_log::LEVEL_MODULE: last received value of each field (key is the
-    // tag and the channel index), a received field is logged only when its
-    // value changes
-    std::map<uint32_t, std::vector<uint8_t>> debugLogRxFields;
+    // tag), a received field is logged only when its value changes
+    std::map<uint16_t, std::vector<uint8_t>> debugLogRxFields;
 
-    void init(Module *module_, ModuleBridge *bridge_, void *bridgeContext_);
-    void queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength);
+    void init(Module *module_, ModuleBridge *bridge_);
+    void queueField(uint16_t tag, const void *value, uint32_t valueLength);
     void closeFrame();
     bool reportTransmitResult(bool ok);
     bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
-    int receiveAssetsFrame(uint32_t timeoutMs);
+    int receiveFrameBlocking(uint32_t timeoutMs);
     void setSlotInError();
     void resync();
     void sendSyncField(uint32_t seq);
@@ -114,7 +122,7 @@ struct ModuleComm {
     // debug log
     void reportError(const char *severity, const char *format, ...);
     void logComm(int level, const char *severity, const char *format, ...);
-    void logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength);
+    void logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void logFrame(bool tx, const uint8_t *frame, uint32_t length);
 };

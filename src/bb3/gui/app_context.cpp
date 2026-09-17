@@ -352,11 +352,11 @@ void DeviceAppContext::closePagesThatNeedSdCard() {
 }
 
 static_assert(
-    event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + NUM_SLOTS - 1 == event_queue::EVENT_ERROR_SLOT5_SYNC_ERROR,
-    "a sync error event for each slot"
+    event_queue::EVENT_ERROR_SLOT1_COMM_ERROR + NUM_SLOTS - 1 == event_queue::EVENT_ERROR_SLOT5_COMM_ERROR,
+    "a communication error event for each slot"
 );
 
-// An error toast closes when its cause is gone: the sync error of a slot when
+// An error toast closes when its cause is gone: the communication error of a slot when
 // the slot is OK again, the message of a tripped power channel when the trip
 // is cleared.
 void DeviceAppContext::tickToastDismissal() {
@@ -369,7 +369,7 @@ void DeviceAppContext::tickToastDismissal() {
     bool dismissPage = false;
 
     if (page->messageValue.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
-        int slotIndex = page->messageValue.getFirstInt16() - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR;
+        int slotIndex = page->messageValue.getFirstInt16() - event_queue::EVENT_ERROR_SLOT1_COMM_ERROR;
         if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
             dismissPage = g_slots[slotIndex]->getTestResult() == TEST_OK;
         }
@@ -497,8 +497,6 @@ static const PageTransition PAGE_TRANSITIONS[] = {
 
     { PAGE_ID_IMAGE_VIEW, ANY_PAGE, animateFadeOutFadeIn },
     { ANY_PAGE, PAGE_ID_IMAGE_VIEW, animateFadeOutFadeIn },
-    { PAGE_ID_PINOUT, ANY_PAGE, animateFadeOutFadeIn },
-    { ANY_PAGE, PAGE_ID_PINOUT, animateFadeOutFadeIn },
 };
 
 void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
@@ -1654,16 +1652,16 @@ uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
         int slotIndex = hmi::g_selectedSlotIndex;
         if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
-            int subchannelIndex = hmi::g_selectedSubchannelIndex;
-            int colorOffset = subchannelIndex >= 0 ?
-                labels_and_colors::getChannelColorOffset(ChannelAddress{slotIndex, subchannelIndex}) :
+            int channelIndex = hmi::g_selectedChannelIndex;
+            int colorOffset = channelIndex >= 0 ?
+                labels_and_colors::getChannelColorOffset(ChannelAddress{slotIndex, channelIndex}) :
                 labels_and_colors::getSlotColorOffset(slotIndex);
             return color + colorOffset;
         }
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR) {
-        return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::getSlotColorOffset(hmi::g_selectedSlotIndex);
+        return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::getEditedSlotColorOffset(hmi::g_selectedSlotIndex);
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR_TEXT) {
-        return COLOR_ID_CHANNEL1_TEXT + LabelsAndColorsPage::getSlotColorOffset(hmi::g_selectedSlotIndex);
+        return COLOR_ID_CHANNEL1_TEXT + LabelsAndColorsPage::getEditedSlotColorOffset(hmi::g_selectedSlotIndex);
     } else if (color == COLOR_ID_PICK_COLOR) {
         return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::g_colorIndex;
     }

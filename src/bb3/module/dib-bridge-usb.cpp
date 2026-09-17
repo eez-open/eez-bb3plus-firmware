@@ -63,12 +63,12 @@
 
 #define RETRY_INTERVAL_MS 1000U
 
+// The USB CDC device of each slot, by the slot index. Only slot 1 uses the USB
+// link, see getBridge in module.cpp.
 static const struct {
     const char *DEVICE;
 } DIB_RESOURCES[] = {
     { "/dev/ttyACM0" },
-    0,
-    { "/dev/ttyACM1" },
 };
 
 static const unsigned NUM_DIB_RESOURCES = sizeof(DIB_RESOURCES) / sizeof(DIB_RESOURCES[0]);

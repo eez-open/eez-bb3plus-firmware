@@ -131,7 +131,7 @@ static File g_file;
 // analog input uses now. The SCPI commands are in "SCPI used by BB3+"
 // (Measurements, Power channels) of module_protocol.md.
 static void getYAxisRange(const DlogItem &dlogItem, dlog_file::Range &range) {
-    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
+    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.channelIndex);
     modules::ScpiClient scpi(channelAddress);
 
     range.min = 0;
@@ -357,7 +357,7 @@ static void initColumns(Parameters &parameters) {
         yAxis.transformScale = 1.0;
         yAxis.powerChannelIndex = -1;
 
-        ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.subchannelIndex);
+        ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.channelIndex);
 
         if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I || dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
             yAxis.unit = dlogItem.resourceType == DLOG_RESOURCE_TYPE_U ? UNIT_VOLT : dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_WATT;
@@ -384,7 +384,7 @@ static int doStartImmediately() {
 
     for (int dlogItemIndex = 0; dlogItemIndex < g_recordingParameters.numDlogItems; ++dlogItemIndex) {
         auto &dlogItem = g_recordingParameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, dlogItem.resourceIndex);
+        dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex}, dlogItem.resourceIndex);
     }
 
     if (!g_traceInitiated && !dlog_streams::init(g_recordingParameters)) {

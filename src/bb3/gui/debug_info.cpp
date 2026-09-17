@@ -22,6 +22,7 @@
 #include <bb3/sysmcu.h>
 #include <bb3/platform/button.h>
 #include <bb3/platform/touch.h>
+#include <bb3/module/module.h>
 #include <bb3/module/dib-bridge-spi.h>
 
 #include <bb3/gui/app_context.h>
@@ -40,23 +41,35 @@ static uint32_t last_debugSysmcuSpiSuccess;
 
 static uint32_t rate_debugSysmcuSpiSuccess;
 
-static uint32_t last_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+// The DIB counters of a slot: the SPI exchanges (SPI bridge only) and the
+// field samples lost (ModuleComm), 0 for an empty slot
+struct DibCounters {
+    uint32_t spiSuccess;
+    uint32_t spiError;
+    uint32_t tick;
+    uint32_t waitForIrq;
+    uint32_t lostSamples;
+};
 
-static uint32_t rate_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
+static DibCounters getDibCounters(int slotIndex) {
+    DibCounters counters = {};
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    counters.spiSuccess = g_debugDIBSpiSuccess[slotIndex];
+    counters.spiError = g_debugDIBSpiError[slotIndex];
+    counters.tick = g_debugDIBTick[slotIndex];
+    counters.waitForIrq = g_debugDIBWaitForIrq[slotIndex];
+#endif
+    modules::Module *module = modules::getModule(slotIndex);
+    if (module) {
+        counters.lostSamples = module->comm.debugLostSamples;
+    }
+    return counters;
+}
 
-static uint32_t last_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t rate_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t last_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t rate_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t first_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t last_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
-
-static uint32_t rate_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
+static DibCounters last_dibCounters[NUM_SLOTS];
+static DibCounters rate_dibCounters[NUM_SLOTS];
+// the samples lost before the first update, not shown
+static uint32_t first_dibLostSamples[NUM_SLOTS];
 
 static void updateDebugInfoRates() {
     static bool first_time = true;
@@ -68,22 +81,19 @@ static void updateDebugInfoRates() {
         rate_debugSysmcuSpiSuccess = g_debugSysmcuSpiSuccess - last_debugSysmcuSpiSuccess;
         last_debugSysmcuSpiSuccess = g_debugSysmcuSpiSuccess;
 
-        for (int i = 0; i < NUM_DIB_DEBUG_SLOTS; i++) {
-            rate_debugDIBSpiSuccess[i] = g_debugDIBSpiSuccess[i] - last_debugDIBSpiSuccess[i];
-            last_debugDIBSpiSuccess[i] = g_debugDIBSpiSuccess[i];
-
-            rate_debugDIBTick[i] = g_debugDIBTick[i] - last_debugDIBTick[i];
-            last_debugDIBTick[i] = g_debugDIBTick[i];
-
-            rate_debugDIBWaitForIrq[i] = g_debugDIBWaitForIrq[i] - last_debugDIBWaitForIrq[i];
-            last_debugDIBWaitForIrq[i] = g_debugDIBWaitForIrq[i];
-
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            DibCounters counters = getDibCounters(i);
             if (first_time) {
-                first_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i];
+                first_dibLostSamples[i] = counters.lostSamples;
             }
-            // module sends total number of skipped samples, which wraps around
-            rate_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i] - last_debug_dib_adc_samples_skipped[i] - first_debug_dib_adc_samples_skipped[i];
-            last_debug_dib_adc_samples_skipped[i] = g_debug_dib_adc_samples_skipped[i] - first_debug_dib_adc_samples_skipped[i];
+            counters.lostSamples -= first_dibLostSamples[i];
+
+            // the counters wrap around
+            rate_dibCounters[i].spiSuccess = counters.spiSuccess - last_dibCounters[i].spiSuccess;
+            rate_dibCounters[i].tick = counters.tick - last_dibCounters[i].tick;
+            rate_dibCounters[i].waitForIrq = counters.waitForIrq - last_dibCounters[i].waitForIrq;
+            rate_dibCounters[i].lostSamples = counters.lostSamples - last_dibCounters[i].lostSamples;
+            last_dibCounters[i] = counters;
         }
 
         first_time = false;
@@ -91,17 +101,18 @@ static void updateDebugInfoRates() {
 }
 
 static Value debugInfoModuleField(uint32_t slot, uint32_t field) {
+    modules::Module *module = modules::getModule(slot);
     switch (field) {
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS: return Value((int)g_debugDIBSpiSuccess[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS_RATE: return Value((int)rate_debugDIBSpiSuccess[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_ERROR: return Value((int)g_debugDIBSpiError[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TICK_RATE: return Value((int)rate_debugDIBTick[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_WAIT_FOR_IRQ_RATE: return Value((int)rate_debugDIBWaitForIrq[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RATE: return Value((int)g_debug_dib_adc_sps_rate[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RX_RATE: return Value((int)g_debug_dib_adc_sps_rx_rate[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TRANSFER_RATE: return Value((int)g_debug_dib_transfer_rate[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED_RATE: return Value((int)rate_debug_dib_adc_samples_skipped[slot]);
-    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED: return Value((int)(g_debug_dib_adc_samples_skipped[slot] - first_debug_dib_adc_samples_skipped[slot]));
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS: return Value((int)getDibCounters(slot).spiSuccess);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_SUCCESS_RATE: return Value((int)rate_dibCounters[slot].spiSuccess);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_SPI_ERROR: return Value((int)getDibCounters(slot).spiError);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TICK_RATE: return Value((int)rate_dibCounters[slot].tick);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_WAIT_FOR_IRQ_RATE: return Value((int)rate_dibCounters[slot].waitForIrq);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RATE: return Value(module ? (int)module->comm.debugAdcSpsRate : 0);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_ADC_SPS_RX_RATE: return Value(module ? (int)module->comm.debugRxSamplesPerSecond : 0);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_TRANSFER_RATE: return Value(module ? (int)module->comm.debugRxKBytesPerSecond : 0);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED_RATE: return Value((int)rate_dibCounters[slot].lostSamples);
+    case FLOW_STRUCTURE_DIB_DEBUG_INFO_FIELD_DIB_ADC_SAMPLES_SKIPPED: return Value((int)(getDibCounters(slot).lostSamples - first_dibLostSamples[slot]));
     }
     return Value();
 }
@@ -111,9 +122,9 @@ static Value getDibDebugInfoElement(uint32_t field) {
     return debugInfoModuleField(SLOT, field);
 }
 
-static_assert(NUM_DIB_DEBUG_SLOTS == 5, "g_dibDebugInfo must have an entry per DIB debug slot");
+static_assert(NUM_SLOTS == 5, "g_dibDebugInfo must have an entry per slot");
 
-static const DynamicArrayValue g_dibDebugInfo[NUM_DIB_DEBUG_SLOTS] = {
+static const DynamicArrayValue g_dibDebugInfo[NUM_SLOTS] = {
     { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<0>, nullptr },
     { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<1>, nullptr },
     { FLOW_STRUCTURE_DIB_DEBUG_INFO_NUM_FIELDS, FLOW_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoElement<2>, nullptr },
@@ -126,7 +137,7 @@ static Value getDibDebugInfoArrayElement(uint32_t slot) {
 }
 
 static const DynamicArrayValue g_dibArrayDebugInfo = {
-    NUM_DIB_DEBUG_SLOTS, FLOW_ARRAY_OF_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoArrayElement, nullptr
+    NUM_SLOTS, FLOW_ARRAY_OF_STRUCTURE_DIB_DEBUG_INFO, getDibDebugInfoArrayElement, nullptr
 };
 
 static Value getTouchDebugInfoElement(uint32_t field) {

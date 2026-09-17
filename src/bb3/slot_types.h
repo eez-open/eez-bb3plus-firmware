@@ -29,7 +29,8 @@ namespace eez {
 //   slot2=<module type>
 //   ...
 //
-// Module type without module library, e.g. 1, is a module without firmware.
+// Module type without module library, e.g. 1 (MODULE_TYPE_UNKNOWN), is a module
+// without firmware.
 // Resync reads the type again, so such a module gets the firmware without a
 // restart: change the type and press Resync.
 

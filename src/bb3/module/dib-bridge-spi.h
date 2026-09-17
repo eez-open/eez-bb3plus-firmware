@@ -22,14 +22,12 @@
 
 extern ModuleBridge g_dibBridgeSPI;
 
-#define NUM_DIB_DEBUG_SLOTS 5
-
-extern uint32_t g_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debugDIBSpiError[NUM_DIB_DEBUG_SLOTS];
-
-extern uint32_t g_debug_dib_adc_sps_rate[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
-extern uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+// The SPI exchanges per slot (NUM_SLOTS), for the DIB debug page
+// (gui/debug_info.cpp): the ticks, the waits for the module IRQ line, the
+// transfers without and with an error
+extern uint32_t g_debugDIBTick[];
+extern uint32_t g_debugDIBWaitForIrq[];
+extern uint32_t g_debugDIBSpiSuccess[];
+extern uint32_t g_debugDIBSpiError[];
+#endif

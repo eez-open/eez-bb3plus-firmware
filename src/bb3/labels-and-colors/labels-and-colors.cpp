@@ -39,8 +39,8 @@ namespace labels_and_colors {
 using modules::ModuleChannel;
 
 // the labels and colors, in the layout of the profile
-static SlotParameters g_slots_[NUM_SLOTS];
-static PowerChannelParameters g_powerChannels[CH_MAX];
+static SlotParameters g_slotParameters[NUM_SLOTS];
+static PowerChannelParameters g_powerChannelParameters[CH_MAX];
 
 // the default labels of the module channels (by the module channel index) and
 // of the pins, made in onModuleChannelsCreated
@@ -58,7 +58,7 @@ static bool isValidSlotIndex(int slotIndex) {
 // the module channel, nullptr if there is no such channel
 static ModuleChannel *findChannel(ChannelAddress channelAddress) {
     Module *module = modules::getModule(channelAddress.slotIndex);
-    return module ? module->findChannel(channelAddress.subchannelIndex) : nullptr;
+    return module ? module->getChannel(channelAddress.channelIndex) : nullptr;
 }
 
 // the label and the label length to store
@@ -77,18 +77,14 @@ static void copyLabel(char *dst, size_t maxLength, const char *label, int length
 // Slots
 
 const char *getSlotLabel(int slotIndex) {
-    return isValidSlotIndex(slotIndex) ? g_slots_[slotIndex].label : "";
+    return isValidSlotIndex(slotIndex) ? g_slotParameters[slotIndex].label : "";
 }
 
 const char *getSlotDefaultLabel(int slotIndex) {
     if (!isValidSlotIndex(slotIndex)) {
         return "";
     }
-    char *label = g_defaultSlotLabels[slotIndex];
-    if (!*label) {
-        snprintf(label, sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);
-    }
-    return label;
+    return g_defaultSlotLabels[slotIndex];
 }
 
 const char *getSlotLabelOrDefault(int slotIndex) {
@@ -98,17 +94,17 @@ const char *getSlotLabelOrDefault(int slotIndex) {
 
 void setSlotLabel(int slotIndex, const char *label, int length) {
     if (isValidSlotIndex(slotIndex)) {
-        copyLabel(g_slots_[slotIndex].label, SLOT_LABEL_MAX_LENGTH, label, length);
+        copyLabel(g_slotParameters[slotIndex].label, SLOT_LABEL_MAX_LENGTH, label, length);
     }
 }
 
 uint8_t getSlotColor(int slotIndex) {
-    return isValidSlotIndex(slotIndex) ? g_slots_[slotIndex].color : 0;
+    return isValidSlotIndex(slotIndex) ? g_slotParameters[slotIndex].color : 0;
 }
 
 void setSlotColor(int slotIndex, uint8_t color) {
     if (isValidSlotIndex(slotIndex)) {
-        g_slots_[slotIndex].color = color;
+        g_slotParameters[slotIndex].color = color;
     }
 }
 
@@ -117,10 +113,10 @@ void setSlotColor(int slotIndex, uint8_t color) {
 
 // the label storage of a channel that is not a power channel, nullptr if none
 static char *getChannelLabelStorage(ChannelAddress channelAddress) {
-    if (channelAddress.subchannelIndex >= MAX_CHANNEL_LABELS) {
+    if (channelAddress.channelIndex >= MAX_CHANNEL_LABELS) {
         return nullptr;
     }
-    return g_slots_[channelAddress.slotIndex].channelLabels[channelAddress.subchannelIndex];
+    return g_slotParameters[channelAddress.slotIndex].channelLabels[channelAddress.channelIndex];
 }
 
 // index of the pin label (the pins of the digital channels of the module in
@@ -136,7 +132,7 @@ static int getPinLabelIndex(ChannelAddress channelAddress, int pin) {
         if (!channel->hasPins()) {
             continue;
         }
-        if (channel->channelAddress.subchannelIndex == channelAddress.subchannelIndex) {
+        if (channel->channelAddress.channelIndex == channelAddress.channelIndex) {
             int index = pinChannelIndex * modules::NUM_DIGITAL_PINS + pin - 1;
             return index < MAX_PIN_LABELS ? index : -1;
         }
@@ -147,7 +143,7 @@ static int getPinLabelIndex(ChannelAddress channelAddress, int pin) {
 
 static char *getPinLabelStorage(ChannelAddress channelAddress, int pin) {
     int index = getPinLabelIndex(channelAddress, pin);
-    return index != -1 ? g_slots_[channelAddress.slotIndex].pinLabels[index] : nullptr;
+    return index != -1 ? g_slotParameters[channelAddress.slotIndex].pinLabels[index] : nullptr;
 }
 
 static const char *getTypeLabel(ModuleChannelType channelType) {
@@ -161,6 +157,12 @@ static const char *getTypeLabel(ModuleChannelType channelType) {
     case MODULE_CHANNEL_TYPE_ROUTE: return "RT";
     case MODULE_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
     default: return "CH";
+    }
+}
+
+void onModuleCreated(int slotIndex) {
+    if (isValidSlotIndex(slotIndex)) {
+        snprintf(g_defaultSlotLabels[slotIndex], sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);
     }
 }
 
@@ -178,7 +180,7 @@ void onModuleChannelsCreated(int slotIndex) {
     int pinChannelIndex = 0;
     for (unsigned i = 0; i < module->numChannels; i++) {
         ModuleChannel *channel = module->channels[i];
-        int subchannelIndex = channel->channelAddress.subchannelIndex;
+        int channelIndex = channel->channelAddress.channelIndex;
 
         char channelLabel[POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
         int powerChannelIndex = power_channels::getPowerChannelIndex(channel->channelAddress);
@@ -191,8 +193,8 @@ void onModuleChannelsCreated(int slotIndex) {
             // e.g. "DIN" (the only digital input channel)
             snprintf(channelLabel, sizeof(channelLabel), "%s", getTypeLabel(channel->channelType));
         }
-        if (subchannelIndex < MAX_CHANNEL_LABELS) {
-            memcpy(g_defaultChannelLabels[slotIndex][subchannelIndex], channelLabel, sizeof(channelLabel));
+        if (channelIndex < MAX_CHANNEL_LABELS) {
+            memcpy(g_defaultChannelLabels[slotIndex][channelIndex], channelLabel, sizeof(channelLabel));
         }
 
         if (channel->hasPins()) {
@@ -224,7 +226,7 @@ const char *getChannelLabel(ChannelAddress channelAddress) {
     }
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
-        return g_powerChannels[powerChannelIndex].label;
+        return g_powerChannelParameters[powerChannelIndex].label;
     }
     const char *label = getChannelLabelStorage(channelAddress);
     return label ? label : "";
@@ -234,10 +236,10 @@ const char *getChannelDefaultLabel(ChannelAddress channelAddress) {
     if (!findChannel(channelAddress)) {
         return "";
     }
-    if (channelAddress.subchannelIndex >= MAX_CHANNEL_LABELS) {
+    if (channelAddress.channelIndex >= MAX_CHANNEL_LABELS) {
         return "CH";
     }
-    return g_defaultChannelLabels[channelAddress.slotIndex][channelAddress.subchannelIndex];
+    return g_defaultChannelLabels[channelAddress.slotIndex][channelAddress.channelIndex];
 }
 
 const char *getChannelLabelOrDefault(ChannelAddress channelAddress) {
@@ -251,7 +253,7 @@ int setChannelLabel(ChannelAddress channelAddress, const char *label, int length
     }
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
-        copyLabel(g_powerChannels[powerChannelIndex].label, POWER_CHANNEL_LABEL_MAX_LENGTH, label, length);
+        copyLabel(g_powerChannelParameters[powerChannelIndex].label, POWER_CHANNEL_LABEL_MAX_LENGTH, label, length);
         return SCPI_ERROR_NO_ERROR;
     }
     char *storage = getChannelLabelStorage(channelAddress);
@@ -268,7 +270,7 @@ bool hasChannelColor(ChannelAddress channelAddress) {
 
 uint8_t getChannelColor(ChannelAddress channelAddress) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    return powerChannelIndex != -1 ? g_powerChannels[powerChannelIndex].color : 0;
+    return powerChannelIndex != -1 ? g_powerChannelParameters[powerChannelIndex].color : 0;
 }
 
 int getChannelColor(ChannelAddress channelAddress, uint8_t &color) {
@@ -284,7 +286,7 @@ int setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     if (powerChannelIndex == -1) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
-    g_powerChannels[powerChannelIndex].color = color;
+    g_powerChannelParameters[powerChannelIndex].color = color;
     return SCPI_ERROR_NO_ERROR;
 }
 
@@ -304,7 +306,7 @@ int getChannelColorOffset(ChannelAddress channelAddress) {
     if (powerChannelIndex == -1) {
         return getSlotColorOffset(channelAddress.slotIndex);
     }
-    uint8_t color = g_powerChannels[powerChannelIndex].color;
+    uint8_t color = g_powerChannelParameters[powerChannelIndex].color;
     return color ? color - 1 : powerChannelIndex;
 }
 
@@ -338,25 +340,25 @@ int setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label
 ////////////////////////////////////////////////////////////////////////////////
 
 void resetConfiguration() {
-    memset(g_slots_, 0, sizeof(g_slots_));
+    memset(g_slotParameters, 0, sizeof(g_slotParameters));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Profile
 
 void getSlotProfileParameters(int slotIndex, SlotParameters &parameters) {
-    memcpy(&parameters, &g_slots_[slotIndex], sizeof(SlotParameters));
+    memcpy(&parameters, &g_slotParameters[slotIndex], sizeof(SlotParameters));
 }
 
 void setSlotProfileParameters(int slotIndex, const SlotParameters &parameters) {
-    memcpy(&g_slots_[slotIndex], &parameters, sizeof(SlotParameters));
+    memcpy(&g_slotParameters[slotIndex], &parameters, sizeof(SlotParameters));
     // the labels from the file are NUL terminated at their max. length
-    g_slots_[slotIndex].label[SLOT_LABEL_MAX_LENGTH] = 0;
+    g_slotParameters[slotIndex].label[SLOT_LABEL_MAX_LENGTH] = 0;
     for (int i = 0; i < MAX_CHANNEL_LABELS; i++) {
-        g_slots_[slotIndex].channelLabels[i][CHANNEL_LABEL_MAX_LENGTH] = 0;
+        g_slotParameters[slotIndex].channelLabels[i][CHANNEL_LABEL_MAX_LENGTH] = 0;
     }
     for (int i = 0; i < MAX_PIN_LABELS; i++) {
-        g_slots_[slotIndex].pinLabels[i][CHANNEL_LABEL_MAX_LENGTH] = 0;
+        g_slotParameters[slotIndex].pinLabels[i][CHANNEL_LABEL_MAX_LENGTH] = 0;
     }
 }
 
@@ -399,12 +401,12 @@ bool readSlotProfileProperties(profile::ReadContext &ctx, SlotParameters &parame
 }
 
 void getPowerChannelProfileParameters(int powerChannelIndex, PowerChannelParameters &parameters) {
-    memcpy(&parameters, &g_powerChannels[powerChannelIndex], sizeof(PowerChannelParameters));
+    memcpy(&parameters, &g_powerChannelParameters[powerChannelIndex], sizeof(PowerChannelParameters));
 }
 
 void setPowerChannelProfileParameters(int powerChannelIndex, const PowerChannelParameters &parameters) {
-    memcpy(&g_powerChannels[powerChannelIndex], &parameters, sizeof(PowerChannelParameters));
-    g_powerChannels[powerChannelIndex].label[POWER_CHANNEL_LABEL_MAX_LENGTH] = 0;
+    memcpy(&g_powerChannelParameters[powerChannelIndex], &parameters, sizeof(PowerChannelParameters));
+    g_powerChannelParameters[powerChannelIndex].label[POWER_CHANNEL_LABEL_MAX_LENGTH] = 0;
 }
 
 bool writePowerChannelProfileProperties(profile::WriteContext &ctx, const PowerChannelParameters &parameters) {

@@ -23,34 +23,35 @@
 
 #include <bb3/module/module.h>
 
-using namespace eez::gui;
-
 namespace eez {
 namespace gui {
 
 /// The labels and colors page: the user edits copies of the labels and colors
-/// (labels-and-colors.h), Set applies them.
+/// (labels-and-colors.h), Set applies them. The Edited methods work on the
+/// copies, the labels_and_colors functions on the labels and colors in use.
 class LabelsAndColorsPage : public SetPage {
 public:
     static int g_colorIndex;
 	static uint16_t g_colorDataId;
 
-    static const char *getSlotLabelOrDefault(int slotIndex);
-    static void setSlotLabel(int slotIndex, const char *label);
-    static bool isSlotLabelModified(int slotIndex);
+    static const char *getEditedSlotLabelOrDefault(int slotIndex);
+    static void setEditedSlotLabel(int slotIndex, const char *label);
+    static bool isEditedSlotLabelModified(int slotIndex);
     
-    static uint8_t getSlotColor(int slotIndex);
-    static void setSlotColor(int slotIndex, uint8_t color);
-    static bool isSlotColorModified(int slotIndex);
+    static uint8_t getEditedSlotColor(int slotIndex);
+    static void setEditedSlotColor(int slotIndex, uint8_t color);
+    static bool isEditedSlotColorModified(int slotIndex);
     // the color offset of the edited slot color (labels_and_colors::getSlotColorOffset)
-    static int getSlotColorOffset(int slotIndex);
+    static int getEditedSlotColorOffset(int slotIndex);
 
-    static const char *getChannelLabel(ChannelAddress channelAddress);
-    static const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
-    static void setChannelLabel(ChannelAddress channelAddress, const char *label);
+    // a channel the page has no copy of has the label "" (or the default
+    // label) and the color 0, the set methods do nothing for it
+    static const char *getEditedChannelLabel(ChannelAddress channelAddress);
+    static const char *getEditedChannelLabelOrDefault(ChannelAddress channelAddress);
+    static void setEditedChannelLabel(ChannelAddress channelAddress, const char *label);
     
-    static uint8_t getChannelColor(ChannelAddress channelAddress);
-    static void setChannelColor(ChannelAddress channelAddress, uint8_t color);
+    static uint8_t getEditedChannelColor(ChannelAddress channelAddress);
+    static void setEditedChannelColor(ChannelAddress channelAddress, uint8_t color);
 
     void pageAlloc();
 

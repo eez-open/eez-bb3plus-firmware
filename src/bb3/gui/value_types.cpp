@@ -669,9 +669,9 @@ void SLOT_INFO_WITH_FW_VER_value_to_text(const Value &value, char *text, int cou
         auto moduleRevision = g_slots[slotIndex]->moduleRevision;
         auto firmwareMajorVersion = g_slots[slotIndex]->firmwareMajorVersion;
         auto firmwareMinorVersion = g_slots[slotIndex]->firmwareMinorVersion;
-        if (g_slots[slotIndex]->firmwareVersionAcquired && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
+        if (g_slots[slotIndex]->isStarted() && (firmwareMajorVersion != 0 || firmwareMinorVersion != 0)) {
             snprintf(text, count, "%s R%dB%d v%d.%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF), firmwareMajorVersion, firmwareMinorVersion);
-        } else if (g_slots[slotIndex]->firmwareBasedModule && g_slots[slotIndex]->firmwareVersionAcquired) {
+        } else if (g_slots[slotIndex]->isStarted()) {
             snprintf(text, count, "%s R%dB%d ---", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
         } else {
             snprintf(text, count, "%s R%dB%d", moduleName, (int)(moduleRevision >> 8), (int)(moduleRevision & 0xFF));
@@ -830,7 +830,7 @@ bool compare_MODULE_SERIAL_INFO_value(const Value &a, const Value &b) {
 }
 
 void MODULE_SERIAL_INFO_value_to_text(const Value &value, char *text, int count) {
-    getModuleSerialInfo(value.getInt(), text);
+    stringCopy(text, count, g_slots[value.getInt()]->getSerialNumber());
 }
 
 const char *MODULE_SERIAL_INFO_value_type_name(const Value &value) {

@@ -71,9 +71,15 @@ void setSlotColor(int slotIndex, uint8_t color);
 // SCPI_ERROR_NO_ERROR (0) or the SCPI error (SCPI_ERROR_HARDWARE_MISSING: no
 // such channel, no color, no such pin).
 
+/// The default labels are made here, not on demand, because they are read from
+/// several threads. At boot, when the module of the slot is created: the
+/// default label of the slot from the module type alone ("None #1", "Unknown #2"),
+/// for the slots whose module is never started (an empty slot, a module
+/// without firmware).
+void onModuleCreated(int slotIndex);
 /// The channels of the module were created and the power channels registered
-/// (Module::start): the default labels of the channels and pins are
-/// made (they are read from several threads, so they are not built on demand).
+/// (Module::start): the default labels of the slot (with the module name), of
+/// its channels and of its pins.
 void onModuleChannelsCreated(int slotIndex);
 
 // 0 if there is no such channel

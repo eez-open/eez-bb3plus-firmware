@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <bb3-module.h>
+
 #include "module-bridge.h"
 
 // The module libraries (module-*.dll, .so next to the simulator) it loads at
@@ -26,3 +28,11 @@
 static const int MAX_MODULE_LIBRARIES = 16;
 
 extern ModuleBridge g_moduleBridgeLocal;
+
+// Loads the module libraries next to the simulator, once.
+void loadDynamicModuleLibraries();
+
+// the module libraries loaded so far, also the copies loaded for a second
+// slot with the same module type
+int getNumModuleLibraries();
+const BB3_ModuleLibrary *getModuleLibrary(int index);

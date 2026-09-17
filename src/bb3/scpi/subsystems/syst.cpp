@@ -400,36 +400,14 @@ scpi_result_t scpi_cmd_systemSlotStateQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
-    int slotIndex;
-    if (!getSlotParam(context, slotIndex)) {
-        return SCPI_RES_ERR;
-    }
-
-    const char *serialStr;
-    size_t serialStrLen;
-    if (!SCPI_ParamCharacters(context, &serialStr, &serialStrLen, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    int err;
-    if (!setModuleSerialInfo(slotIndex, serialStr, serialStrLen, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
+// the serial number the module reported at boot (SYSTem:SNO?), "N/A" if none
 scpi_result_t scpi_cmd_systemSlotSnoQ(scpi_t *context) {
     int slotIndex;
     if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
-    char text[50];
-    getModuleSerialInfo(slotIndex, text);
-    SCPI_ResultText(context, text);
+    SCPI_ResultText(context, g_slots[slotIndex]->getSerialNumber());
 
     return SCPI_RES_OK;
 }

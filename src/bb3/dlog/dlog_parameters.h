@@ -60,7 +60,7 @@ static const float DURATION_DEFAULT = 60.0f;
 // A logged resource of a channel, a column of the recording.
 struct DlogItem {
 	uint8_t slotIndex;
-	uint8_t subchannelIndex;
+	uint8_t channelIndex;
 	uint8_t resourceIndex;
 	uint8_t resourceType; // DlogResourceType
 };
@@ -68,7 +68,7 @@ struct DlogItem {
 struct Parameters : public dlog_file::Parameters {
 	char filePath[MAX_PATH_LENGTH + 1] = { 0 };
 
-    // sorted by slot, subchannel and resource index
+    // sorted by slot, module channel and resource index
     DlogItem dlogItems[MAX_NUM_OF_Y_AXES];
     int numDlogItems = 0;
 

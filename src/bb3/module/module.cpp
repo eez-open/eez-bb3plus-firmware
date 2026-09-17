@@ -35,12 +35,9 @@
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/io_pins.h>
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/slot_types.h>
-#include <bb3/trigger.h>
-#include <bb3/function-generator/function_generator.h>
 
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/registry.h>
@@ -54,13 +51,14 @@
 
 #include "module.h"
 #include "module-bridge.h"
+#include "module-scpi-client.h"
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
 #include "module-bridge-local.h"
+#elif defined(EEZ_PLATFORM_CM5_RASPI)
 #include "dib-bridge-spi.h"
 #include "dib-bridge-usb.h"
-#include "module-metadata.h"
-#include "module-comm.h"
-#include "module-channel.h"
-#include "module-scpi-client.h"
+#endif
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 #include <errno.h>
@@ -74,10 +72,6 @@
 #include <thread>
 
 namespace eez {
-
-namespace gui {
-}
-
 namespace modules {
 
 void reportModuleError(int slotIndex, const char *format, ...) {
@@ -94,7 +88,8 @@ void reportModuleError(int slotIndex, const char *format, ...) {
     }
 }
 
-int syncCnt;
+// the sequence number of the SYNC field, one more after each pulse
+static uint32_t g_syncSeq;
 
 // how long to wait for SYNC_ACK from all the modules before sync pulse
 static const uint32_t SYNC_ACK_TIMEOUT_MS = 100;
@@ -132,19 +127,14 @@ void Module::setTestResult(TestResult testResult) {
     this->testResult = testResult;
 }
 
-int Module::getNumSubchannels() {
-    return numPowerChannels + numOtherChannels;
-}
-
-const char *Module::getPinoutFile() {
-    return nullptr;
-}
-
 static ModuleBridge *getBridge(int slotIndex, const char *&bridgeName) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
     bridgeName = "local";
     return &g_moduleBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
+    // Test code: the module in slot 1 is reached over USB CDC. SPI is the
+    // link of the DIB modules ("Links" in docs/module_protocol.md); this stays
+    // until there is a setting for the link of a slot.
     if (slotIndex == 0) {
         bridgeName = "USB";
         return &g_dibBridgeUSB;
@@ -160,15 +150,16 @@ void Module::boot() {
     }
 
     const char *bridgeName;
-    comm.init(this, getBridge(slotIndex, bridgeName), nullptr);
+    comm.init(this, getBridge(slotIndex, bridgeName));
     start();
 }
 
-// Called from boot() and from resync(), in the GUI thread, for a module that
-// has not responded so far. Then the other threads are running and this can
-// take a while, because it waits for the module: tick() doesn't touch the module
-// until started is set, and channels and assets are the last things set, so
-// nobody sees them half done.
+// For a module that has not responded so far: from boot() (main thread, the
+// other threads are not running yet) and from resync() (GUI thread, while the
+// other threads run). It waits for the module, with the blocking exchanges of
+// ModuleComm (the assets and the SCPI queries at boot). That is safe while the
+// other threads run: tick() and the client thread don't touch the module until
+// started is set, which is the last thing set, so nobody sees it half done.
 void Module::start() {
     const char *bridgeName;
     ModuleBridge *bridge = getBridge(slotIndex, bridgeName);
@@ -188,16 +179,16 @@ void Module::start() {
     }
 
     if (moduleAssets) {
-        Metadata *metadata = (Metadata *)(void *)moduleAssets->metadata;
+        Metadata *metadata = modules::getMetadata(moduleAssets);
 
         // the profiles and the data logging tell the modules apart by this
         if (metadata->moduleType != MODULE_TYPE_NONE) {
             moduleType = metadata->moduleType;
         }
 
+        moduleRevision = metadata->moduleRevision;
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
-        firmwareVersionAcquired = true;
 
         moduleFieldsSize = 0;
         for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
@@ -234,6 +225,20 @@ void Module::start() {
 
         uint32_t numModuleChannels = (uint32_t)catalog.count();
 
+        // the serial number, from the module: a module without the command
+        // has none
+        ScpiResult serialNumberResult;
+        std::string serialNumberText;
+        err = queryAtBoot(comm, metadata, "SYST:SNO?", serialNumberResult);
+        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
+            comm.reportError("error", "SYSTem:SNO? failed, error %d", err);
+        }
+        if (!err && serialNumberResult.getText(0, serialNumberText)) {
+            stringCopy(serialNumber, sizeof(serialNumber), serialNumberText.c_str());
+        } else {
+            serialNumber[0] = 0;
+        }
+
         channels = (ModuleChannel **)alloc(numModuleChannels * sizeof(ModuleChannel *), 0x12acde1f);
 
         for (uint32_t i = 0; i < numModuleChannels; i++) {
@@ -264,7 +269,6 @@ void Module::start() {
                 numPowerChannels++;
             }
         }
-        numOtherChannels = (uint8_t)(numChannels - numPowerChannels);
 
         labels_and_colors::onModuleChannelsCreated(slotIndex);
 
@@ -280,7 +284,6 @@ void Module::start() {
 
         eez::flow::start(assets);
 
-        firmwareInstalled = true;
         setTestResult(comm.slotInError ? TEST_FAILED : TEST_OK);
         started = true;
 
@@ -308,7 +311,7 @@ void Module::start() {
 }
 
 void Module::registerScpiCommands() {
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     if (metadata->scpiCommands.count > 0) {
         scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
         eez::scpi::registerModuleCommands(slotIndex, metadata);
@@ -316,12 +319,10 @@ void Module::registerScpiCommands() {
 }
 
 ModuleScpiTransport *getScpiTransport(int slotIndex) {
-    if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
-        return nullptr;
-    }
-    // module commands are registered only by Module::boot
+    // the module commands are registered in Module::start and again in
+    // Module::tick after a resync of the slot in error
     Module *module = getModule(slotIndex);
-    if (!module || !module->assets || !module->comm.bridgeContext || module->comm.slotInError) {
+    if (!module || !module->canTalk()) {
         return nullptr;
     }
     return &module->scpiTransport;
@@ -333,7 +334,7 @@ void Module::resync() {
     }
 
     // called from the GUI thread
-    if (!firmwareInstalled) {
+    if (!started) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
         // firmware is programmed by changing the module type in slot_types.txt
         readSlotModuleType(slotIndex, moduleType);
@@ -348,28 +349,8 @@ void Module::resync() {
     }
 }
 
-ModuleChannel *Module::findChannel(int subchannelIndex) {
-    for (unsigned i = 0; i < numChannels; i++) {
-        if (channels[i]->channelAddress.subchannelIndex == subchannelIndex) {
-            return channels[i];
-        }
-    }
-    return nullptr;
-}
-
-bool Module::isValidSubchannelIndex(int subchannelIndex) {
-    return findChannel(subchannelIndex) != nullptr;
-}
-
-int Module::getSubchannelIndexFromRelativeChannelIndex(int relativeChannelIndex) {
-    if (relativeChannelIndex >= 0 && relativeChannelIndex < (int)numChannels) {
-        return channels[relativeChannelIndex]->channelAddress.subchannelIndex;
-    }
-    return relativeChannelIndex;
-}
-
 void Module::initChannels() {
-    if (!enabled || !firmwareInstalled) {
+    if (!enabled || !started) {
         return;
     }
     setTestResult(comm.slotInError || flowError ? TEST_FAILED : TEST_OK);
@@ -414,7 +395,7 @@ int Module::findPage(const char *name, int fallbackPageId) {
         return EEZ_PAGE_ID_NONE;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     if (metadata) {
         for (uint32_t i = 0; i < metadata->pageNames.count; i++) {
             const char *pageName = metadata->pageNames[i];
@@ -438,7 +419,7 @@ int Module::getSlotView() {
         return PAGE_ID_SLOT_NOT_INSTALLED;
     }
 
-    if (!firmwareInstalled) {
+    if (!started) {
         return PAGE_ID_SLOT_NO_FIRMWARE;
     }
 
@@ -463,7 +444,7 @@ int Module::getSlotSettingsPageId() {
 
 int Module::getLabelsAndColorsPageId() {
     if (moduleType == MODULE_TYPE_NONE) {
-        return PAGE_ID_NONE;
+        return EEZ_PAGE_ID_NONE;
     }
 
     if (getTestResult() == TEST_OK) {
@@ -488,7 +469,7 @@ void Module::resetConfiguration() {
 
 void Module::resetModule() {
     ScpiClient(slotIndex).command("*RST");
-    client.refreshFuncgen();
+    client.requestRefresh();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -649,12 +630,12 @@ static void sendRequestedSync() {
     }
 
     if (any) {
-        sendSync(slots);
+        startSyncNow(slots);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Profile (D7): the persistent module fields and the persistent global
+// Profile: the persistent module fields and the persistent global
 // variables of the module flows (the labels and colors are kept by
 // labels-and-colors.h)
 
@@ -895,7 +876,7 @@ void Module::getProfileParameters(uint8_t *buffer) {
         return;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     {
         std::lock_guard<std::mutex> lock(moduleFieldsMutex);
         for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
@@ -926,7 +907,7 @@ void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOpti
         setProfileVariableValue(i, parameters->fieldValues[parameters->numFieldSlots + i]);
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     std::lock_guard<std::mutex> lock(moduleFieldsMutex);
     int profileFieldIndex = 0;
     int slot = 0;
@@ -948,7 +929,7 @@ bool Module::writeProfileProperties(profile::WriteContext &ctx, const uint8_t *b
         return true;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     int profileFieldIndex = 0;
     int slot = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
@@ -989,7 +970,7 @@ bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
 
     // The fields and the variables not in the file get the current value. All
     // the fields are added first, the variables are stored after them.
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     {
         std::lock_guard<std::mutex> lock(moduleFieldsMutex);
         int profileFieldIndex = 0;
@@ -1079,7 +1060,7 @@ void Module::queueDateTime() {
     if (requested || elapsedMs >= RESEND_PERIOD_MS || difference > MAX_DIFFERENCE || difference < -MAX_DIFFERENCE) {
         dateTimeSent = now;
         dateTimeSentMs = ms;
-        comm.queueField(BB3_FIELD_TAG_DATETIME, nullptr, &now, sizeof(now));
+        comm.queueField(BB3_FIELD_TAG_DATETIME, &now, sizeof(now));
     }
 }
 
@@ -1087,11 +1068,11 @@ void Module::queueFields() {
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
         inhibitSent = inhibited;
-        comm.queueField(BB3_FIELD_TAG_INHIBIT, nullptr, &inhibited, sizeof(inhibited));
+        comm.queueField(BB3_FIELD_TAG_INHIBIT, &inhibited, sizeof(inhibited));
     }
 
     if (allOutputsOffPending.exchange(false)) {
-        comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, nullptr, 0);
+        comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, 0);
     }
 
     queueDateTime();
@@ -1113,12 +1094,14 @@ void Module::queueModuleFields() {
         return;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-        // copy the value under the lock and queue it outside of it, because
-        // queueField can call ModuleComm::tick which calls queueFields again
+        // copy the value under the lock and queue it outside of it: queueField
+        // can wait for the frames in the queue to be sent (closeFrame calls
+        // ModuleComm::tick), and a module field received there
+        // (onModuleFieldReceived) locks the mutex too
         uint8_t value[sizeof(uint64_t)];
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
@@ -1129,7 +1112,7 @@ void Module::queueModuleFields() {
             memcpy(value, moduleFields + moduleField->offset, moduleField->size);
         }
 
-        comm.queueField(BB3_MODULE_FIELD_TAG(fieldIndex), nullptr, value, moduleField->size);
+        comm.queueField(BB3_MODULE_FIELD_TAG(fieldIndex), value, moduleField->size);
     }
 }
 
@@ -1138,7 +1121,7 @@ int Module::findModuleField(const char *name) {
         return -1;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         const char *fieldName = (const char *)metadata->moduleFields[fieldIndex]->name;
         if (fieldName && strcmp(fieldName, name) == 0) {
@@ -1155,7 +1138,7 @@ Value Module::getModuleField(int fieldIndex) {
         return Value();
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
         modules::reportModuleError(slotIndex, "getModuleField: invalid field index %d (num module fields: %d)",
             fieldIndex, (int)metadata->moduleFields.count);
@@ -1188,7 +1171,7 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
         return;
     }
 
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
         modules::reportModuleError(slotIndex, "setModuleField: invalid field index %d (num module fields: %d)",
             fieldIndex, (int)metadata->moduleFields.count);
@@ -1215,14 +1198,14 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
         fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
-void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_length) {
+void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength) {
     if (!assets) {
         modules::reportModuleError(slotIndex, "onModuleFieldReceived: no assets");
         return;
     }
 
     int fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
         modules::reportModuleError(slotIndex, "onModuleFieldReceived: invalid tag %d, field index %d (num module fields: %d)",
             (int)tag, fieldIndex, (int)metadata->moduleFields.count);
@@ -1231,9 +1214,9 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_
 
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-    if (moduleField->size != value_length) {
+    if (moduleField->size != valueLength) {
         modules::reportModuleError(slotIndex, "onModuleFieldReceived: field %d (%s), invalid value length %u (expected %u)",
-            fieldIndex, (const char *)moduleField->name, (unsigned)value_length, (unsigned)moduleField->size);
+            fieldIndex, (const char *)moduleField->name, (unsigned)valueLength, (unsigned)moduleField->size);
         return;
     }
 
@@ -1241,7 +1224,7 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t value_
         std::lock_guard<std::mutex> lock(moduleFieldsMutex);
         // value set by setModuleField and not yet sent wins over the received one
         if (!moduleFieldsDirty[fieldIndex]) {
-            memcpy(moduleFields + moduleField->offset, value, value_length);
+            memcpy(moduleFields + moduleField->offset, value, valueLength);
         }
         return;
     }
@@ -1266,7 +1249,7 @@ void Module::logBoot(const char *bridgeName, bool moduleAvailable) {
     record.slot(slotIndex);
     record.str("type", "boot");
     if (assets) {
-        Metadata *metadata = (Metadata *)(void *)assets->metadata;
+        Metadata *metadata = getMetadata();
         record.str("msg", "Module booted");
         record.str("moduleName", getString(metadata->moduleName));
         record.str("moduleBrand", getString(metadata->moduleBrand));
@@ -1275,13 +1258,14 @@ void Module::logBoot(const char *bridgeName, bool moduleAvailable) {
         char firmwareVersion[16];
         snprintf(firmwareVersion, sizeof(firmwareVersion), "%d.%d", metadata->firmwareVersion >> 8, metadata->firmwareVersion & 0xFF);
         record.str("firmwareVersion", firmwareVersion);
+        record.str("serialNumber", serialNumber);
         record.num("channels", numChannels);
     } else {
         record.str("msg", moduleAvailable ? "No assets received from the module" : "Module not available");
     }
     record.str("bridge", bridgeName);
-    record.num("frameSize", comm.bridge->FRAME_SIZE);
-    record.boolean("variableFrameSize", comm.bridge->VARIABLE_FRAME_SIZE);
+    record.num("frameSize", comm.bridge->frameSize);
+    record.boolean("variableFrameSize", comm.bridge->variableFrameSize);
     record.write();
 }
 
@@ -1298,7 +1282,7 @@ void Module::logMetadataLine(const char *format, ...) {
 
 // LEVEL_MODULE: assets metadata as text, a record per line
 void Module::logAssetsMetadata() {
-    Metadata *metadata = (Metadata *)(void *)assets->metadata;
+    Metadata *metadata = getMetadata();
 
     logMetadataLine("Version: %04x", (int)metadata->version);
     logMetadataLine("Module type: %04x", (int)metadata->moduleType);
@@ -1537,33 +1521,25 @@ static void setSyncPulse(bool value) {
     }
 }
 
-void sendSync(bool *sendSyncToSlots) {
-    // SYNC pulse of the previous sync must be done first
-    while (g_syncState != SYNC_IDLE) {
-        for (int i = 0; i < NUM_SLOTS; i++) {
-            Module *module = getModule(i);
-            if (module && g_syncSlots[i]) {
-                module->comm.tick();
-            }
-        }
-        tick();
-        std::this_thread::yield();
+bool startSyncNow(const bool *slots) {
+    if (g_syncState != SYNC_IDLE) {
+        return false;
     }
 
     // Fields queued before SYNC pulse must be processed by the modules before
-    // the pulse. Modules in sendSyncToSlots get SYNC after the queued
-    // fields and must acknowledge it.
-    uint32_t seq = (uint32_t)syncCnt;
+    // the pulse. Modules in the slots get SYNC after the queued fields and
+    // must acknowledge it.
     for (int i = 0; i < NUM_SLOTS; i++) {
         Module *module = getModule(i);
-        g_syncSlots[i] = module && sendSyncToSlots[i];
+        g_syncSlots[i] = module && slots[i];
         if (g_syncSlots[i]) {
-            module->comm.sendSyncField(seq);
+            module->comm.sendSyncField(g_syncSeq);
         }
     }
 
     g_syncState = SYNC_WAIT_ACK;
     g_syncStateTime = millis();
+    return true;
 }
 
 void tick() {
@@ -1588,7 +1564,7 @@ void tick() {
             for (int i = 0; i < NUM_SLOTS; i++) {
                 Module *module = getModule(i);
                 if (module && g_syncSlots[i] && !module->comm.slotInError && !module->comm.isSyncAckReceived()) {
-                    modules::reportModuleError(i, "SYNC_ACK %u timeout", (unsigned)syncCnt);
+                    modules::reportModuleError(i, "SYNC_ACK %u timeout", (unsigned)g_syncSeq);
                 }
             }
         }
@@ -1609,23 +1585,31 @@ void tick() {
                 module->syncDoneSeq = module->syncSentSeq;
             }
         }
-        syncCnt++;
+        g_syncSeq++;
         g_syncState = SYNC_IDLE;
     }
 }
 
+// The module field id of the flows: the slot index in the upper 16 bits, the
+// field index in the lower. The module, nullptr if the slot is empty or out of
+// range.
+static Module *decodeModuleFieldId(uint32_t moduleFieldId, int &fieldIndex) {
+    fieldIndex = (int)(moduleFieldId & 0xFFFF);
+    return getModule((int)(moduleFieldId >> 16));
+}
+
 Value getModuleField(uint32_t moduleFieldId) {
-    uint16_t slotIndex = moduleFieldId >> 16;
-    Module *module = (Module *)g_slots[slotIndex];
-    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
-    return module->getModuleField(fieldIndex);
+    int fieldIndex;
+    Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
+    return module ? module->getModuleField(fieldIndex) : Value();
 }
 
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
-    uint16_t slotIndex = moduleFieldId >> 16;
-    Module *module = (Module *)g_slots[slotIndex];
-    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
-    module->setModuleField(fieldIndex, sourceValue);
+    int fieldIndex;
+    Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
+    if (module) {
+        module->setModuleField(fieldIndex, sourceValue);
+    }
 }
 
 bool isSyncIdle() {
@@ -1668,12 +1652,11 @@ void requestSync(const bool *slots) {
 }
 
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
-    uint16_t slotIndex = moduleFieldId >> 16;
-    Module *module = slotIndex < NUM_SLOTS ? getModule(slotIndex) : nullptr;
+    int fieldIndex;
+    Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
     if (!module) {
         return false;
     }
-    uint16_t fieldIndex = moduleFieldId & 0xFFFF;
     return module->fieldStreams.getYtHistory(fieldIndex, endPosition, values, count, position, period);
 }
 
@@ -1685,84 +1668,5 @@ bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float
 static Module g_noModule;
 
 Module *g_slots[NUM_SLOTS] = { &g_noModule, &g_noModule, &g_noModule, &g_noModule, &g_noModule };
-
-void getModuleSerialInfo(uint8_t slotIndex, char *serialStr) {
-    uint32_t idw0 = g_slots[slotIndex]->idw0;
-    uint32_t idw1 = g_slots[slotIndex]->idw1;
-    uint32_t idw2 = g_slots[slotIndex]->idw2;
-    if (idw0 != 0 || idw1 != 0 || idw2 != 0) {
-        snprintf(serialStr, 9, "%08X", (unsigned int)idw0);
-        snprintf(serialStr + 8, 9, "%08X", (unsigned int)idw1);
-        snprintf(serialStr + 16, 9, "%08X", (unsigned int)idw2);
-    } else {
-        snprintf(serialStr, 9, "N/A");
-    }
-}
-
-bool hexStringToNumber(const char *str, uint32_t &num, int *err) {
-    num = 0;
-    for (int i = 0; i < 8; i++) {
-        if (str[i] >= '0' && str[i] <= '9') {
-            num = num * 16 + (str[i] - '0');
-        } else if (str[i] >= 'A' && str[i] <= 'F') {
-            num = num * 16 + (10 + str[i] - 'F');
-        } else if (str[i] >= 'a' && str[i] <= 'f') {
-            num = num * 16 + (10 + str[i] - 'a');
-        } else {
-            if (err) {
-                *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-            }
-            return false;
-        }
-    }
-    return true;
-}
-
-bool setModuleSerialInfo(uint8_t slotIndex, const char *serialStr, size_t serialStrLen, int *err) {
-#if 1
-    if (err) {
-        *err = SCPI_ERROR_EXECUTION_ERROR;
-    }
-    return false;
-#else
-    if (serialStrLen != 24) {
-        if (err) {
-            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-        }
-        return false;
-    }
-
-    uint32_t idw0;
-    if (!hexStringToNumber(serialStr, idw0, err)) {
-        if (err) {
-            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-        }
-        return false;
-    }
-
-    uint32_t idw1;
-    if (!hexStringToNumber(serialStr + 8, idw1, err)) {
-        if (err) {
-            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-        }
-        return false;
-    }
-
-    uint32_t idw2;
-    if (!hexStringToNumber(serialStr + 16, idw2, err)) {
-        if (err) {
-            *err = SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-        }
-        return false;
-    }
-
-    g_slots[slotIndex]->idw0 = idw0;
-    g_slots[slotIndex]->idw1 = idw1;
-    g_slots[slotIndex]->idw2 = idw2;
-    persist_conf::saveSerialNo(slotIndex);
-
-    return true;
-#endif
-}
 
 } // namespace eez

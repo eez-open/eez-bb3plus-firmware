@@ -54,23 +54,23 @@ static uint32_t g_listsVersion;
 // TRIGger:EXIT:CONDition of the channel, read when the editor is opened
 static bb3_list_stop_t g_triggerOnListStop;
 
-// power channel of the selected slot, -1 if none
+// the first power channel of the selected slot, -1 if none
 static int getSelectedSlotPowerChannelIndex() {
-    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, 0 });
+    return power_channels::getFirstPowerChannelIndex(hmi::g_selectedSlotIndex);
 }
 
 static void readTriggerOnListStop() {
     g_triggerOnListStop = BB3_LIST_STOP_OUTPUT_OFF;
 
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    if (iChannel == -1) {
+    int powerChannelIndex = getSelectedSlotPowerChannelIndex();
+    if (powerChannelIndex == -1) {
         return;
     }
 
     modules::ScpiResult result;
     int triggerOnListStop;
     if (
-        !modules::ScpiClient(power_channels::getChannelAddress(iChannel)).query("TRIG:EXIT:COND?", result) &&
+        !modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).query("TRIG:EXIT:COND?", result) &&
         result.getChoice(0, TRIGGER_ON_LIST_STOP_MNEMONICS, NUM_TRIGGER_ON_LIST_STOP, triggerOnListStop)
     ) {
         g_triggerOnListStop = (bb3_list_stop_t)triggerOnListStop;
@@ -85,14 +85,14 @@ static void listDataOperation(
     void (*setList)(int, float *, uint16_t),
     DataOperationEnum operation, Value &value
 ) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    if (iChannel == -1) {
+    int powerChannelIndex = getSelectedSlotPowerChannelIndex();
+    if (powerChannelIndex == -1) {
         return;
     }
 
     if (operation == DATA_OPERATION_GET) {
         uint16_t listLength;
-        float *list = getList(iChannel, &listLength);
+        float *list = getList(powerChannelIndex, &listLength);
         value = Value::makeArrayRef(listLength, flow::defs_v3::ARRAY_TYPE_FLOAT, 0x3b9f6c21);
         auto array = value.getArray();
         for (uint16_t i = 0; i < listLength; i++) {
@@ -108,7 +108,7 @@ static void listDataOperation(
         for (; listLength < array->arraySize && listLength < MAX_LIST_LENGTH; listLength++) {
             list[listLength] = array->values[listLength].toFloat();
         }
-        setList(iChannel, list, listLength);
+        setList(powerChannelIndex, list, listLength);
     }
 }
 
@@ -125,16 +125,16 @@ void data_channel_lists_current(DataOperationEnum operation, const WidgetCursor 
 }
 
 void data_channel_lists_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
-    if (iChannel == -1) {
+    int powerChannelIndex = getSelectedSlotPowerChannelIndex();
+    if (powerChannelIndex == -1) {
         return;
     }
 
     if (operation == DATA_OPERATION_GET) {
-        value = (int)list::getListCount(iChannel);
+        value = (int)list::getListCount(powerChannelIndex);
     } else if (operation == DATA_OPERATION_SET) {
         int count = value.toInt32();
-        list::setListCount(iChannel, (uint16_t)(count < 0 ? 0 : count > 65535 ? 65535 : count));
+        list::setListCount(powerChannelIndex, (uint16_t)(count < 0 ? 0 : count > MAX_LIST_COUNT ? MAX_LIST_COUNT : count));
     }
 }
 
@@ -151,13 +151,13 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
     if (operation == DATA_OPERATION_GET) {
         value = (int)g_triggerOnListStop;
     } else if (operation == DATA_OPERATION_SET) {
-        int iChannel = getSelectedSlotPowerChannelIndex();
+        int powerChannelIndex = getSelectedSlotPowerChannelIndex();
         int triggerOnListStop = value.toInt32();
-        if (iChannel == -1 || triggerOnListStop < 0 || triggerOnListStop >= NUM_TRIGGER_ON_LIST_STOP) {
+        if (powerChannelIndex == -1 || triggerOnListStop < 0 || triggerOnListStop >= NUM_TRIGGER_ON_LIST_STOP) {
             return;
         }
 
-        int err = modules::ScpiClient(power_channels::getChannelAddress(iChannel)).command("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
+        int err = modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).command("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
         if (err) {
             showErrorMessage(MakeScpiErrorValue(err));
             return;
@@ -191,9 +191,9 @@ void action_show_channel_lists_file_menu() {
 // List files
 
 static void onListFileImport(const char *filePath) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
+    int powerChannelIndex = getSelectedSlotPowerChannelIndex();
     int err;
-    if (iChannel != -1 && list::loadList(iChannel, filePath, &err)) {
+    if (powerChannelIndex != -1 && list::loadList(powerChannelIndex, filePath, &err)) {
         g_listsVersion++;
     } else {
         g_deviceAppContext.errorMessage("List import failed!");
@@ -201,9 +201,9 @@ static void onListFileImport(const char *filePath) {
 }
 
 static void onListFileExport(const char *filePath) {
-    int iChannel = getSelectedSlotPowerChannelIndex();
+    int powerChannelIndex = getSelectedSlotPowerChannelIndex();
     int err;
-    if (iChannel == -1 || !list::saveList(iChannel, filePath, &err)) {
+    if (powerChannelIndex == -1 || !list::saveList(powerChannelIndex, filePath, &err)) {
         g_deviceAppContext.errorMessage("List export failed!");
     }
 }

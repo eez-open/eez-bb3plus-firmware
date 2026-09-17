@@ -30,8 +30,10 @@
 #include <bb3/temp_sensor.h>
 #include <bb3/io_pins.h>
 #include <bb3/module/module.h>
+#include <bb3/module/module-bridge-local.h>
 #include <bb3/platform/platform.h>
 #include <bb3/platform/simulator/simulator.h>
+#include <bb3/platform/simulator/front_panel.h>
 
 // last: Windows.h defines macros (e.g. interface) that break the other headers
 #ifdef _WIN32
@@ -75,6 +77,7 @@ void init() {
     }
 
     loadDynamicModuleLibraries();
+    gui::initModuleTypeEnum();
 }
 
 void tick() {

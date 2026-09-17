@@ -33,8 +33,29 @@
 namespace eez {
 namespace modules {
 
-// field header: uint16_t tag followed by uint32_t length
-static const uint32_t FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
+// The response head (the number of errors, the errors and the number of items,
+// see "Response" in docs/module_protocol.md) is not counted in the max.
+// message size of the module, a response can be this much larger.
+static const uint32_t MAX_RESPONSE_HEAD_SIZE = 64;
+
+void encodeScpiChunkHeader(const ScpiChunkHeader &header, uint8_t *chunk) {
+    memcpy(chunk, &header.requestId, sizeof(header.requestId));
+    chunk[2] = header.flags;
+    chunk[3] = 0;
+    memcpy(chunk + 4, &header.totalLength, sizeof(header.totalLength));
+    memcpy(chunk + 8, &header.offset, sizeof(header.offset));
+}
+
+bool decodeScpiChunkHeader(const uint8_t *chunk, uint32_t length, ScpiChunkHeader &header) {
+    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
+        return false;
+    }
+    memcpy(&header.requestId, chunk, sizeof(header.requestId));
+    header.flags = chunk[2];
+    memcpy(&header.totalLength, chunk + 4, sizeof(header.totalLength));
+    memcpy(&header.offset, chunk + 8, sizeof(header.offset));
+    return true;
+}
 
 ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint8_t> &request_, uint32_t timeoutMs, std::vector<uint8_t> &response_) {
     if (request_.size() > maxMessageSize) {
@@ -53,6 +74,7 @@ ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint
     responseReceivedLength = 0;
     responseStarted = false;
     done = false;
+    cancelled = false;
     active = true;
 
     lock.unlock();
@@ -67,6 +89,9 @@ ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint
     if (!received) {
         return RESULT_TIMEOUT;
     }
+    if (cancelled) {
+        return RESULT_NOT_AVAILABLE;
+    }
 
     response_.swap(response);
     return RESULT_OK;
@@ -78,89 +103,77 @@ void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
     {
         std::lock_guard<std::mutex> lock(stateMutex);
 
-        if (!active || requestSent >= request.size()) {
+        if (!active || done || requestSent >= request.size()) {
             return;
         }
 
-        uint32_t total = (uint32_t)request.size();
+        ScpiChunkHeader header;
+        header.requestId = requestId;
+        header.totalLength = (uint32_t)request.size();
+        header.offset = requestSent;
 
-        uint32_t maxData = comm.bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
-        uint32_t dataLength = total - requestSent;
+        uint32_t maxData = comm.bridge->frameSize - BB3_FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
+        uint32_t dataLength = header.totalLength - requestSent;
         if (dataLength > maxData) {
             dataLength = maxData;
         }
 
-        chunk.resize(BB3_SCPI_CHUNK_HEADER_SIZE + dataLength);
-
-        uint8_t flags = 0;
+        header.flags = 0;
         if (requestSent == 0) {
-            flags |= BB3_SCPI_CHUNK_FIRST;
+            header.flags |= BB3_SCPI_CHUNK_FIRST;
         }
-        if (requestSent + dataLength == total) {
-            flags |= BB3_SCPI_CHUNK_LAST;
+        if (requestSent + dataLength == header.totalLength) {
+            header.flags |= BB3_SCPI_CHUNK_LAST;
         }
 
-        memcpy(chunk.data(), &requestId, sizeof(uint16_t));
-        chunk[2] = flags;
-        chunk[3] = 0;
-        memcpy(chunk.data() + 4, &total, sizeof(uint32_t));
-        memcpy(chunk.data() + 8, &requestSent, sizeof(uint32_t));
+        chunk.resize(BB3_SCPI_CHUNK_HEADER_SIZE + dataLength);
+        encodeScpiChunkHeader(header, chunk.data());
         memcpy(chunk.data() + BB3_SCPI_CHUNK_HEADER_SIZE, request.data() + requestSent, dataLength);
 
         requestSent += dataLength;
     }
 
     // outside of the lock, queueField can call ModuleComm::tick
-    comm.queueField(BB3_FIELD_TAG_SCPI_REQUEST, nullptr, chunk.data(), (uint32_t)chunk.size());
+    comm.queueField(BB3_FIELD_TAG_SCPI_REQUEST, chunk.data(), (uint32_t)chunk.size());
 }
 
 void ModuleScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
-    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
+    ScpiChunkHeader header;
+    if (!decodeScpiChunkHeader(value, length, header)) {
         return;
     }
-
-    uint16_t id;
-    uint8_t flags;
-    uint32_t total;
-    uint32_t offset;
-    memcpy(&id, value, sizeof(id));
-    flags = value[2];
-    memcpy(&total, value + 4, sizeof(total));
-    memcpy(&offset, value + 8, sizeof(offset));
 
     const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
     uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
 
     std::lock_guard<std::mutex> lock(stateMutex);
 
-    if (!active || done || id != requestId) {
+    if (!active || done || header.requestId != requestId) {
         // response of the request that timed out
         return;
     }
 
-    if (flags & BB3_SCPI_CHUNK_FIRST) {
-        // response head (num_errors, errors, num_items) can be up to 19
-        // bytes larger than the max. message size
-        if (total > maxMessageSize + 64) {
+    if (header.flags & BB3_SCPI_CHUNK_FIRST) {
+        if (header.totalLength > maxMessageSize + MAX_RESPONSE_HEAD_SIZE) {
             return;
         }
-        responseLength = total;
+        responseLength = header.totalLength;
         responseReceivedLength = 0;
-        response.resize(total);
+        response.resize(header.totalLength);
         responseStarted = true;
     } else if (!responseStarted) {
         return;
     }
 
-    if (offset != responseReceivedLength || offset + dataLength > responseLength) {
+    if (header.offset != responseReceivedLength || header.offset + dataLength > responseLength) {
         responseStarted = false;
         return;
     }
 
-    memcpy(response.data() + offset, data, dataLength);
+    memcpy(response.data() + header.offset, data, dataLength);
     responseReceivedLength += dataLength;
 
-    if ((flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+    if ((header.flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
         done = true;
         responseReceived.notify_all();
     }
@@ -168,9 +181,11 @@ void ModuleScpiTransport::onResponseField(const uint8_t *value, uint32_t length)
 
 void ModuleScpiTransport::cancel() {
     std::lock_guard<std::mutex> lock(stateMutex);
-    // the waiting transact will time out
-    requestSent = (uint32_t)request.size();
-    responseStarted = false;
+    if (active && !done) {
+        cancelled = true;
+        done = true;
+        responseReceived.notify_all();
+    }
 }
 
 } // namespace modules

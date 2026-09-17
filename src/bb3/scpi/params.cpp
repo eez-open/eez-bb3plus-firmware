@@ -73,20 +73,20 @@ static scpi_choice_def_t tempSensorChoice[] = {
 bool channelNumberToChannelAddress(int channelNumber, ChannelAddress &channelAddress) {
     if (channelNumber >= 101) {
         int slotIndex = channelNumber / 100 - 1;
-        int subchannelIndex = channelNumber % 100 - 1;
-        if (slotIndex >= NUM_SLOTS || subchannelIndex < 0 || !g_slots[slotIndex]->isValidSubchannelIndex(subchannelIndex)) {
+        int channelIndex = channelNumber % 100 - 1;
+        if (slotIndex >= NUM_SLOTS || channelIndex < 0 || !g_slots[slotIndex]->getChannel(channelIndex)) {
             return false;
         }
-        channelAddress = ChannelAddress(slotIndex, subchannelIndex);
+        channelAddress = ChannelAddress(slotIndex, channelIndex);
         return true;
     }
 
     if (channelNumber >= 1 && channelNumber <= CH_NUM) {
-        int slotIndex, subchannelIndex;
-        if (!power_channels::getChannelAddress(channelNumber - 1, slotIndex, subchannelIndex)) {
+        int slotIndex, channelIndex;
+        if (!power_channels::getChannelAddress(channelNumber - 1, slotIndex, channelIndex)) {
             return false;
         }
-        channelAddress = ChannelAddress(slotIndex, subchannelIndex);
+        channelAddress = ChannelAddress(slotIndex, channelIndex);
         return true;
     }
 

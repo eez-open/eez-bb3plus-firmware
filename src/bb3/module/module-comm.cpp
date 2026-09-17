@@ -32,10 +32,8 @@
 
 #include <bb3-module.h>
 
-#include "module-channel.h"
 #include "module.h"
 #include "module-comm.h"
-#include "dib-bridge-spi.h"
 
 namespace eez {
 namespace modules {
@@ -45,8 +43,17 @@ namespace modules {
 // and there is no more communication with the module.
 static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
 
-// field header: uint16_t tag followed by uint32_t length
-static const int FIELD_HEADER_SIZE = sizeof(uint16_t) + sizeof(uint32_t);
+// The field header (BB3_FIELD_HEADER_SIZE bytes): uint16_t tag followed by
+// uint32_t length, see "Fields" in docs/module_protocol.md
+static void writeFieldHeader(uint8_t *p, uint16_t tag, uint32_t length) {
+    memcpy(p, &tag, sizeof(tag));
+    memcpy(p + sizeof(tag), &length, sizeof(length));
+}
+
+static void readFieldHeader(const uint8_t *p, uint16_t &tag, uint32_t &length) {
+    memcpy(&tag, p, sizeof(tag));
+    memcpy(&length, p + sizeof(tag), sizeof(length));
+}
 
 static const uint32_t MAX_ASSETS_SIZE = 16 * 1024 * 1024;
 
@@ -62,19 +69,18 @@ static const uint32_t DEBUG_LOG_MAX_FIELD_DATA_LENGTH = 256;
 
 static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength);
 
-void ModuleComm::init(Module *module_, ModuleBridge *bridge_, void *bridgeContext_) {
+void ModuleComm::init(Module *module_, ModuleBridge *bridge_) {
     module = module_;
     bridge = bridge_;
-    bridgeContext = bridgeContext_;
 
     bool allocated = true;
 
-    txFrame = (uint8_t *)calloc(bridge->FRAME_SIZE, 1);
-    rxFrame = (uint8_t *)malloc(bridge->FRAME_SIZE);
+    txFrame = (uint8_t *)calloc(bridge->frameSize, 1);
+    rxFrame = (uint8_t *)malloc(bridge->frameSize);
     allocated = txFrame && rxFrame;
 
     for (int i = 0; i < TX_QUEUE_SIZE; i++) {
-        txQueue[i] = (uint8_t *)calloc(bridge->FRAME_SIZE, 1);
+        txQueue[i] = (uint8_t *)calloc(bridge->frameSize, 1);
         allocated = allocated && txQueue[i];
     }
 
@@ -91,40 +97,32 @@ void ModuleComm::init(Module *module_, ModuleBridge *bridge_, void *bridgeContex
     }
 }
 
-// Queues field (tag, length, channel index if not nullptr, value) for
-// sending to the module.
-void ModuleComm::queueField(uint16_t tag, const uint8_t *channelIndex, const void *value, uint32_t valueLength) {
+// Queues field (tag, length, value) for sending to the module.
+void ModuleComm::queueField(uint16_t tag, const void *value, uint32_t valueLength) {
     if (!txFrame) {
         return;
     }
 
-    uint32_t length = (channelIndex ? sizeof(uint8_t) : 0) + valueLength;
-    if (FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
+    if (BB3_FIELD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
         reportError("error", "Field %d too large", (int)tag);
         return;
     }
 
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
-        logField(true, tag, channelIndex ? *channelIndex : -1, (const uint8_t *)value, valueLength);
+        logField(true, tag, (const uint8_t *)value, valueLength);
     }
 
-    if (txFramePos + FIELD_HEADER_SIZE + length > (uint32_t)bridge->FRAME_SIZE) {
+    if (txFramePos + BB3_FIELD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
         closeFrame();
     }
 
     uint8_t *p = txFrame + txFramePos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &length, sizeof(length));
-    p += sizeof(length);
-    if (channelIndex) {
-        *p++ = *channelIndex;
-    }
+    writeFieldHeader(p, tag, valueLength);
     if (valueLength > 0) {
-        memcpy(p, value, valueLength);
+        memcpy(p + BB3_FIELD_HEADER_SIZE, value, valueLength);
     }
 
-    txFramePos += FIELD_HEADER_SIZE + length;
+    txFramePos += (int)(BB3_FIELD_HEADER_SIZE + valueLength);
 }
 
 // Moves txFrame, if it has any fields, to txQueue, so no more fields are
@@ -141,7 +139,7 @@ void ModuleComm::closeFrame() {
             if (handlingRxFrame) {
                 reportError("error", "Tx queue overflow, frame dropped");
             }
-            memset(txFrame, 0, bridge->FRAME_SIZE);
+            memset(txFrame, 0, bridge->frameSize);
             txFramePos = 0;
             return;
         }
@@ -171,7 +169,7 @@ bool ModuleComm::reportTransmitResult(bool ok) {
         if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
             reportError("error", "Declared in error after %u consecutive transmit failures", consecutiveTransmitErrors);
             setSlotInError();
-            event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + module->slotIndex);
+            event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_COMM_ERROR + module->slotIndex);
         }
         return false;
     }
@@ -183,51 +181,51 @@ bool ModuleComm::reportTransmitResult(bool ok) {
     return true;
 }
 
-// Exchanges one frame and waits for it to finish. Used only while reading the
-// assets, before any exchange is started from tick().
-// SCPI request chunk and response chunks, see "SCPI transport" in
-// docs/module_protocol.md. The request id is 0, ModuleScpiTransport starts from 1.
+// The SCPI queries at boot (transactScpiBlocking): the request id is 0,
+// ModuleScpiTransport starts from 1.
 static const uint16_t BOOT_SCPI_REQUEST_ID = 0;
-// the response of a query at boot is small, but it can't be larger than the
-// response buffer of ModuleScpiTransport either
+// the responses of the queries at boot are small
 static const uint32_t MAX_BOOT_SCPI_RESPONSE_SIZE = 64 * 1024;
 
+// One request chunk and the response chunks, see "SCPI transport" in
+// docs/module_protocol.md.
 bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs) {
-    uint32_t maxData = bridge->FRAME_SIZE - FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
+    if (!txFrame) {
+        return false;
+    }
+
+    uint32_t maxData = bridge->frameSize - BB3_FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
     if (request.size() > maxData) {
         reportError("error", "SCPI request at boot too large: %u", (unsigned)request.size());
         return false;
     }
 
     // the request, one chunk
-    uint16_t tag = BB3_FIELD_TAG_SCPI_REQUEST;
-    uint32_t total = (uint32_t)request.size();
-    uint32_t offset = 0;
-    uint32_t fieldLength = BB3_SCPI_CHUNK_HEADER_SIZE + total;
-    memset(txFrame, 0, bridge->FRAME_SIZE);
-    memcpy(txFrame, &tag, sizeof(tag));
-    memcpy(txFrame + sizeof(tag), &fieldLength, sizeof(fieldLength));
-    uint8_t *chunk = txFrame + FIELD_HEADER_SIZE;
-    memcpy(chunk, &BOOT_SCPI_REQUEST_ID, sizeof(uint16_t));
-    chunk[2] = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
-    chunk[3] = 0;
-    memcpy(chunk + 4, &total, sizeof(total));
-    memcpy(chunk + 8, &offset, sizeof(offset));
-    memcpy(chunk + BB3_SCPI_CHUNK_HEADER_SIZE, request.data(), total);
+    ScpiChunkHeader requestHeader;
+    requestHeader.requestId = BOOT_SCPI_REQUEST_ID;
+    requestHeader.flags = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
+    requestHeader.totalLength = (uint32_t)request.size();
+    requestHeader.offset = 0;
+    uint32_t fieldLength = BB3_SCPI_CHUNK_HEADER_SIZE + requestHeader.totalLength;
+    memset(txFrame, 0, bridge->frameSize);
+    writeFieldHeader(txFrame, BB3_FIELD_TAG_SCPI_REQUEST, fieldLength);
+    uint8_t *chunk = txFrame + BB3_FIELD_HEADER_SIZE;
+    encodeScpiChunkHeader(requestHeader, chunk);
+    memcpy(chunk + BB3_SCPI_CHUNK_HEADER_SIZE, request.data(), request.size());
 
-    uint32_t txFrameLength = FIELD_HEADER_SIZE + fieldLength;
+    uint32_t txFrameLength = BB3_FIELD_HEADER_SIZE + fieldLength;
     if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
         logFrame(true, txFrame, txFrameLength);
     }
     bool ok;
-    if (bridge->VARIABLE_FRAME_SIZE) {
+    if (bridge->variableFrameSize) {
         ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, txFrameLength) == 0);
     } else {
         ok = transmitBlocking(txFrame, rxFrame);
     }
 
     // all the following frames sent to the module are empty
-    memset(txFrame, 0, bridge->FRAME_SIZE);
+    memset(txFrame, 0, bridge->frameSize);
 
     // the response chunks
     bool responseStarted = false;
@@ -241,7 +239,7 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
             return false;
         }
 
-        int rxFrameLength = receiveAssetsFrame(timeoutMs - elapsed);
+        int rxFrameLength = receiveFrameBlocking(timeoutMs - elapsed);
         if (rxFrameLength < 0) {
             return false;
         }
@@ -254,51 +252,42 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
         }
 
         uint32_t pos = 0;
-        while (pos + FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+        while (pos + BB3_FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
             uint16_t fieldTag;
             uint32_t length;
-            memcpy(&fieldTag, rxFrame + pos, sizeof(fieldTag));
-            memcpy(&length, rxFrame + pos + sizeof(fieldTag), sizeof(length));
+            readFieldHeader(rxFrame + pos, fieldTag, length);
             if (fieldTag == BB3_FIELD_TAG_NONE) {
                 break;
             }
-            pos += FIELD_HEADER_SIZE;
+            pos += BB3_FIELD_HEADER_SIZE;
             if (length > (uint32_t)rxFrameLength - pos) {
                 break;
             }
 
-            if (fieldTag == BB3_FIELD_TAG_SCPI_RESPONSE && length >= BB3_SCPI_CHUNK_HEADER_SIZE) {
-                const uint8_t *value = rxFrame + pos;
-                uint16_t id;
-                uint32_t chunkTotal;
-                uint32_t chunkOffset;
-                memcpy(&id, value, sizeof(id));
-                uint8_t flags = value[2];
-                memcpy(&chunkTotal, value + 4, sizeof(chunkTotal));
-                memcpy(&chunkOffset, value + 8, sizeof(chunkOffset));
-                const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
+            ScpiChunkHeader header;
+            if (fieldTag == BB3_FIELD_TAG_SCPI_RESPONSE && decodeScpiChunkHeader(rxFrame + pos, length, header) &&
+                header.requestId == BOOT_SCPI_REQUEST_ID) {
+                const uint8_t *data = rxFrame + pos + BB3_SCPI_CHUNK_HEADER_SIZE;
                 uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
 
-                if (id == BOOT_SCPI_REQUEST_ID) {
-                    if (flags & BB3_SCPI_CHUNK_FIRST) {
-                        if (chunkTotal > MAX_BOOT_SCPI_RESPONSE_SIZE) {
-                            reportError("error", "SCPI response at boot too large: %u", (unsigned)chunkTotal);
-                            return false;
-                        }
-                        responseLength = chunkTotal;
-                        responseReceivedLength = 0;
-                        response.assign(chunkTotal, 0);
-                        responseStarted = true;
+                if (header.flags & BB3_SCPI_CHUNK_FIRST) {
+                    if (header.totalLength > MAX_BOOT_SCPI_RESPONSE_SIZE) {
+                        reportError("error", "SCPI response at boot too large: %u", (unsigned)header.totalLength);
+                        return false;
                     }
-                    if (responseStarted && chunkOffset == responseReceivedLength && chunkOffset + dataLength <= responseLength) {
-                        memcpy(response.data() + chunkOffset, data, dataLength);
-                        responseReceivedLength += dataLength;
-                        if ((flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
-                            return true;
-                        }
-                    } else {
-                        responseStarted = false;
+                    responseLength = header.totalLength;
+                    responseReceivedLength = 0;
+                    response.assign(header.totalLength, 0);
+                    responseStarted = true;
+                }
+                if (responseStarted && header.offset == responseReceivedLength && header.offset + dataLength <= responseLength) {
+                    memcpy(response.data() + header.offset, data, dataLength);
+                    responseReceivedLength += dataLength;
+                    if ((header.flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+                        return true;
                     }
+                } else {
+                    responseStarted = false;
                 }
             }
 
@@ -309,29 +298,32 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
     return false;
 }
 
+// Exchanges one frame (fixed frame size bridge) and waits for it to finish.
+// Only while no exchange is started from tick(): reading the assets and the
+// SCPI queries at boot.
 bool ModuleComm::transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame) {
-    if (bridge->transmit_start(bridgeContext, txFrame, bridge->FRAME_SIZE) != 0) {
+    if (bridge->transmit_start(bridgeContext, txFrame, bridge->frameSize) != 0) {
         return reportTransmitResult(false);
     }
 
     int result;
-    while ((result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->FRAME_SIZE)) == 0) {
+    while ((result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->frameSize)) == 0) {
         std::this_thread::yield();
     }
 
     return reportTransmitResult(result > 0);
 }
 
-// Receives the next frame into rxFrame while reading the assets. With
-// fixed frame size bridge an empty frame is sent to get it. Returns
-// received frame length, 0 if there is no frame received within timeoutMs
-// (variable frame size bridge only) or -1 on error.
-int ModuleComm::receiveAssetsFrame(uint32_t timeoutMs) {
-    if (bridge->VARIABLE_FRAME_SIZE) {
-        int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, timeoutMs);
+// Receives the next frame into rxFrame while reading the assets or a SCPI
+// response at boot. With fixed frame size bridge an empty frame is sent to
+// get it. Returns received frame length, 0 if there is no frame received
+// within timeoutMs (variable frame size bridge only) or -1 on error.
+int ModuleComm::receiveFrameBlocking(uint32_t timeoutMs) {
+    if (bridge->variableFrameSize) {
+        int rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->frameSize, timeoutMs);
         return reportTransmitResult(rxFrameLength >= 0) ? rxFrameLength : -1;
     }
-    return transmitBlocking(txFrame, rxFrame) ? (int)bridge->FRAME_SIZE : -1;
+    return transmitBlocking(txFrame, rxFrame) ? (int)bridge->frameSize : -1;
 }
 
 // No more frames are exchanged until resync. Called from the control
@@ -355,11 +347,11 @@ void ModuleComm::resync() {
     debugLogRxFields.clear();
 
     if (txFrame) {
-        memset(txFrame, 0, bridge->FRAME_SIZE);
+        memset(txFrame, 0, bridge->frameSize);
     }
     txFramePos = 0;
     while (txQueueCount > 0) {
-        memset(txQueue[txQueueHead], 0, bridge->FRAME_SIZE);
+        memset(txQueue[txQueueHead], 0, bridge->frameSize);
         txQueueHead = (txQueueHead + 1) % TX_QUEUE_SIZE;
         txQueueCount--;
     }
@@ -378,7 +370,7 @@ void ModuleComm::sendSyncField(uint32_t seq) {
     syncSeq = seq;
     syncAckReceived = false;
     module->queueFields();
-    queueField(BB3_FIELD_TAG_SYNC, nullptr, &seq, sizeof(seq));
+    queueField(BB3_FIELD_TAG_SYNC, &seq, sizeof(seq));
     // SYNC must be the last field in the frame
     closeFrame();
     // start sending it now, if the bridge is not busy
@@ -405,13 +397,13 @@ void ModuleComm::tick(bool sendTxFrame) {
         return;
     }
 
-    if (bridge->VARIABLE_FRAME_SIZE) {
+    if (bridge->variableFrameSize) {
         sendFramesVariableSize(sendTxFrame);
         return;
     }
 
     if (transmitInProgress) {
-        int result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->FRAME_SIZE);
+        int result = bridge->transmit_poll(bridgeContext, rxFrame, bridge->frameSize);
         if (result == 0) {
             return;
         }
@@ -420,7 +412,7 @@ void ModuleComm::tick(bool sendTxFrame) {
 
         if (reportTransmitResult(result > 0)) {
             handlingRxFrame = true;
-            onFrameReceived(bridge->FRAME_SIZE);
+            onFrameReceived(bridge->frameSize);
             handlingRxFrame = false;
         }
 
@@ -453,9 +445,9 @@ void ModuleComm::startTransmit(bool sendTxFrame) {
     }
 
     // bridge copies the frame, so it can be cleared right away
-    bool ok = bridge->transmit_start(bridgeContext, frame, bridge->FRAME_SIZE) == 0;
+    bool ok = bridge->transmit_start(bridgeContext, frame, bridge->frameSize) == 0;
 
-    memset(frame, 0, bridge->FRAME_SIZE);
+    memset(frame, 0, bridge->frameSize);
     if (frame == txFrame) {
         txFramePos = 0;
     } else {
@@ -486,13 +478,13 @@ void ModuleComm::sendFramesVariableSize(bool sendTxFrame) {
         if (bridge->send(bridgeContext, frame, txQueueLength[txQueueHead]) != 0) {
             ok = false;
         }
-        memset(frame, 0, bridge->FRAME_SIZE);
+        memset(frame, 0, bridge->frameSize);
         txQueueHead = (txQueueHead + 1) % TX_QUEUE_SIZE;
         txQueueCount--;
     }
 
     int rxFrameLength;
-    while ((rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->FRAME_SIZE, 0)) > 0) {
+    while ((rxFrameLength = bridge->receive(bridgeContext, rxFrame, bridge->frameSize, 0)) > 0) {
         handlingRxFrame = true;
         onFrameReceived(rxFrameLength);
         handlingRxFrame = false;
@@ -514,17 +506,16 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
     }
 
     uint32_t pos = 0;
-    while (pos + FIELD_HEADER_SIZE <= frameLength) {
+    while (pos + BB3_FIELD_HEADER_SIZE <= frameLength) {
         uint16_t tag;
         uint32_t length;
-        memcpy(&tag, rxFrame + pos, sizeof(tag));
-        memcpy(&length, rxFrame + pos + sizeof(tag), sizeof(length));
+        readFieldHeader(rxFrame + pos, tag, length);
 
         if (tag == BB3_FIELD_TAG_NONE) {
             break;
         }
 
-        pos += FIELD_HEADER_SIZE;
+        pos += BB3_FIELD_HEADER_SIZE;
 
         if (length > frameLength - pos) {
             reportError("error", "Invalid field %d length: %u", (int)tag, (unsigned)length);
@@ -559,19 +550,17 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
 
         pos += length;
     }
-
 }
 
-// BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored,
-// g_debug_dib_transfer_rate shows received data rate instead (see
-// updateRxRates).
+// BB3_FIELD_TAG_DIAG_SPI_TRANSFER_RATE is ignored, the debug page shows the
+// received data rate instead (see updateRxRates).
 void ModuleComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     uint32_t diagValue;
-    if (module->slotIndex >= NUM_DIB_DEBUG_SLOTS || valueLength != sizeof(diagValue)) {
+    if (valueLength != sizeof(diagValue)) {
         return;
     }
     memcpy(&diagValue, value, sizeof(diagValue));
-    g_debug_dib_adc_sps_rate[module->slotIndex] = diagValue;
+    debugAdcSpsRate = diagValue;
 }
 
 // Once per second stores the rate of data (frame bytes) received from the
@@ -581,24 +570,19 @@ void ModuleComm::updateRxRates() {
     if (elapsed < 1000) {
         return;
     }
-    if (module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
-        g_debug_dib_transfer_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
-        g_debug_dib_adc_sps_rx_rate[module->slotIndex] = (uint32_t)((uint64_t)rxRateSamples * 1000 / elapsed);
-    }
+    debugRxKBytesPerSecond = (uint32_t)((uint64_t)rxRateBytes * 1000 / elapsed / 1024);
+    debugRxSamplesPerSecond = (uint32_t)((uint64_t)rxRateSamples * 1000 / elapsed);
     rxRateBytes = 0;
     rxRateSamples = 0;
     rxRateStartTime += elapsed;
 }
 
 // Field samples (BB3_FIELD_TAG_FIELD_SAMPLES) go to the field streams of the
-// module, the lost samples are counted on the debug page as
-// g_debug_dib_adc_samples_skipped.
+// module, the lost samples are counted for the debug page.
 void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength) {
     uint32_t lostSamples = 0;
     rxRateSamples += module->fieldStreams.onSamplesReceived(value, valueLength, lostSamples);
-    if (lostSamples > 0 && module->slotIndex < NUM_DIB_DEBUG_SLOTS) {
-        g_debug_dib_adc_samples_skipped[module->slotIndex] += lostSamples;
-    }
+    debugLostSamples += lostSamples;
 }
 
 // Assets are requested by sending an empty assets field (tag with zero
@@ -611,27 +595,30 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
 // contains only the assets field and the frames with the response can be
 // of any size.
 Assets *ModuleComm::readAssets() {
+    if (!txFrame) {
+        return nullptr;
+    }
+
     Assets *assets = nullptr;
 
     uint8_t *assetsData = nullptr;
 
-    uint16_t requestTag = BB3_FIELD_TAG_ASSETS;
-    memcpy(txFrame, &requestTag, sizeof(requestTag));
+    writeFieldHeader(txFrame, BB3_FIELD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
         logComm(debug_log::LEVEL_MODULE, nullptr, "Assets requested");
         if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-            logFrame(true, txFrame, FIELD_HEADER_SIZE);
+            logFrame(true, txFrame, BB3_FIELD_HEADER_SIZE);
         }
     }
     bool ok;
-    if (bridge->VARIABLE_FRAME_SIZE) {
-        ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, FIELD_HEADER_SIZE) == 0);
+    if (bridge->variableFrameSize) {
+        ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, BB3_FIELD_HEADER_SIZE) == 0);
     } else {
         ok = transmitBlocking(txFrame, rxFrame);
     }
 
     // all the following frames sent to the module are empty
-    memset(txFrame, 0, bridge->FRAME_SIZE);
+    memset(txFrame, 0, bridge->frameSize);
 
     bool found = false;
     uint32_t length = 0;
@@ -644,7 +631,7 @@ Assets *ModuleComm::readAssets() {
             break;
         }
 
-        rxFrameLength = receiveAssetsFrame(ASSETS_RESPONSE_TIMEOUT_MS - elapsed);
+        rxFrameLength = receiveFrameBlocking(ASSETS_RESPONSE_TIMEOUT_MS - elapsed);
         ok = rxFrameLength >= 0;
 
         if (ok && DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
@@ -653,11 +640,10 @@ Assets *ModuleComm::readAssets() {
 
         // look for the assets field, skip all the other fields
         framePos = 0;
-        while (ok && framePos + FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+        while (ok && framePos + BB3_FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
             uint16_t tag;
-            memcpy(&tag, rxFrame + framePos, sizeof(tag));
-            memcpy(&length, rxFrame + framePos + sizeof(tag), sizeof(length));
-            framePos += FIELD_HEADER_SIZE;
+            readFieldHeader(rxFrame + framePos, tag, length);
+            framePos += BB3_FIELD_HEADER_SIZE;
 
             if (tag == BB3_FIELD_TAG_ASSETS) {
                 found = true;
@@ -701,7 +687,7 @@ Assets *ModuleComm::readAssets() {
                 break;
             }
 
-            rxFrameLength = receiveAssetsFrame(ASSETS_FRAME_TIMEOUT_MS);
+            rxFrameLength = receiveFrameBlocking(ASSETS_FRAME_TIMEOUT_MS);
             if (rxFrameLength <= 0) {
                 if (rxFrameLength == 0) {
                     reportError("error", "Assets frame timeout");
@@ -749,15 +735,14 @@ static const char *getFieldTagName(uint16_t tag) {
 // frame if a field is longer than the rest of the frame (e.g. assets).
 static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
     uint32_t pos = 0;
-    while (pos + FIELD_HEADER_SIZE <= frameLength) {
+    while (pos + BB3_FIELD_HEADER_SIZE <= frameLength) {
         uint16_t tag;
         uint32_t length;
-        memcpy(&tag, frame + pos, sizeof(tag));
-        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
+        readFieldHeader(frame + pos, tag, length);
         if (tag == BB3_FIELD_TAG_NONE) {
             break;
         }
-        pos += FIELD_HEADER_SIZE;
+        pos += BB3_FIELD_HEADER_SIZE;
         if (length > frameLength - pos) {
             return frameLength;
         }
@@ -794,12 +779,12 @@ void ModuleComm::logComm(int level, const char *severity, const char *format, ..
     record.write();
 }
 
-// LEVEL_MODULE: field sent or received, value is without the channel index.
-void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t *value, uint32_t valueLength) {
+// LEVEL_MODULE: field sent or received.
+void ModuleComm::logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     const char *name = getFieldTagName(tag);
     ModuleFieldMetadata *moduleField = nullptr;
     if (tag >= BB3_MODULE_FIELD_TAG_START && module->assets) {
-        Metadata *metadata = (Metadata *)(void *)module->assets->metadata;
+        Metadata *metadata = module->getMetadata();
         uint32_t fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
         if (fieldIndex < metadata->moduleFields.count) {
             moduleField = metadata->moduleFields[fieldIndex];
@@ -813,9 +798,6 @@ void ModuleComm::logField(bool tx, uint16_t tag, int channelIndex, const uint8_t
     record.str("dir", tx ? "tx" : "rx");
     record.num("tag", tag);
     record.str("name", name);
-    if (channelIndex != -1) {
-        record.num("ch", channelIndex);
-    }
     record.num("len", valueLength);
 
     if (moduleField && valueLength == moduleField->size && valueLength <= sizeof(uint64_t)) {
@@ -853,18 +835,16 @@ void ModuleComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLe
         return;
     }
 
-    int channelIndex = -1;
-
     // fields without value are events, always logged
     if (valueLength > 0) {
-        auto &lastValue = debugLogRxFields[((uint32_t)tag << 8) | (uint8_t)channelIndex];
+        auto &lastValue = debugLogRxFields[tag];
         if (lastValue.size() == valueLength && memcmp(lastValue.data(), value, valueLength) == 0) {
             return;
         }
         lastValue.assign(value, value + valueLength);
     }
 
-    logField(false, tag, channelIndex, value, valueLength);
+    logField(false, tag, value, valueLength);
 }
 
 // LEVEL_MODULE_FRAMES: frame (its used part) sent or received, empty frames

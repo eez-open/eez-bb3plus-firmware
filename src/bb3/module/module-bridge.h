@@ -23,14 +23,14 @@
 typedef struct {
     // Fixed frame size bridge: size of every frame exchanged with the module.
     // Variable frame size bridge: maximum size of a frame.
-    uint32_t FRAME_SIZE;
+    uint32_t frameSize;
 
     // If false, frames are exchanged with transmit_start and transmit_poll:
-    // BB3+ sends a frame of FRAME_SIZE bytes and gets a frame of FRAME_SIZE
+    // BB3+ sends a frame of frameSize bytes and gets a frame of frameSize
     // bytes back.
     // If true, frames are exchanged with send and receive: each side sends a
-    // frame, of any size up to FRAME_SIZE, only when it has something to send.
-    bool VARIABLE_FRAME_SIZE;
+    // frame, of any size up to frameSize, only when it has something to send.
+    bool variableFrameSize;
 
     // Called for a slot with a module, before init: returns true if the module
     // has firmware. If not, init is not called and Resync can ask again, while

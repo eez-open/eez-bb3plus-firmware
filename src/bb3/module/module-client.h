@@ -46,9 +46,9 @@ struct ModuleChannel;
 ///   protection trips, the event log), at once when requested (syncStatus),
 /// - runs the periodic jobs of the other parts of BB3+ (addPeriodicJob), e.g.
 ///   the temperature check of the power channels (power_channels.h),
-/// - runs the reads of the function generator (function_generator.h): the
-///   resources after connect, their state after a command forwarded to the
-///   module and every 2 seconds,
+/// - runs the module readers (addModuleReader), e.g. the function generator
+///   (function_generator.h): after connect, after a command forwarded to the
+///   module and periodically,
 /// - sends the date and time after connect and every minute,
 /// - polls the trigger state (every 10 ms) while the trigger runs,
 /// - runs the jobs other threads give it (post), e.g. the control thread, which
@@ -77,9 +77,9 @@ struct ModuleClient {
     // the module is connected and has the SCPI commands
     bool isConnected() { return connected; }
 
-    // The function generator resources are read again soon (e.g. after BB3+
-    // changed them).
-    void refreshFuncgen();
+    // The module readers (addModuleReader) read again soon, as after a command
+    // forwarded to the module (e.g. after BB3+ changed what they read).
+    void requestRefresh();
 
     // The status is polled at once (the module thread), the request is done
     // when the control thread applied it: waitStatus(requestStatus()).
@@ -116,12 +116,13 @@ private:
     std::vector<PeriodicJob> periodicJobs;
 
     std::atomic<bool> connected{false};
-    std::atomic<bool> funcgenRefreshRequested{false};
+    std::atomic<bool> refreshRequested{false};
     uint32_t forwardedCommandCount = 0;
 
     uint32_t statusPollTime = 0;
-    uint32_t funcgenPollTime = 0;
     uint32_t triggerPollTime = 0;
+    // the last refresh of each module reader
+    std::vector<uint32_t> readerRefreshTimes;
 
     // received status, until the control thread applies it (tick)
     struct ChannelStatus {
@@ -152,14 +153,30 @@ private:
     void onConnected();
 
     void pollStatus();
-    // the state of the function generator resources, see
-    // function_generator::readState
-    void readFuncgen(bool withLimits);
+    // the refresh of the module readers that are due, all if changed
+    void refreshReaders(bool changed);
     void pollTriggerState();
 
     void applyStatus(ModuleChannel *channel, const ChannelStatus &status);
     void pushEvent(const Event &event);
 };
+
+/// A part of BB3+ that keeps what it reads from every module, e.g. the function
+/// generator. Its functions run in the thread of each module client:
+/// onConnected after the module (re)connected, refresh after it and then every
+/// periodMs, at once after a command forwarded to the module or
+/// ModuleClient::requestRefresh() (then changed is true). A refresh can take a
+/// while: it calls betweenSteps between its parts (the trigger state is polled
+/// there), and it waits while a periodic job needs the thread without pauses
+/// (ModuleClient::timeCritical).
+struct ModuleReader {
+    uint32_t periodMs;
+    std::function<void(int slotIndex)> onConnected;
+    std::function<void(int slotIndex, bool changed, const std::function<void()> &betweenSteps)> refresh;
+};
+
+/// At boot, before the module clients start.
+void addModuleReader(const ModuleReader &reader);
 
 /// Runs the job in the thread for the jobs of all the modules (e.g. the
 /// trigger, which starts the modules together).

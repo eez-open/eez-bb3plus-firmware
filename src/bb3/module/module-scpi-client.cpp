@@ -37,18 +37,13 @@
 #include "module.h"
 #include "module-comm.h"
 #include "module-scpi-client.h"
+#include "module-scpi-wire.h"
 
 // libscpi, utils_private.h
 extern "C" scpi_bool_t matchCommand(const char *pattern, const char *cmd, size_t len, int32_t *numbers, size_t numbers_len, int32_t default_value);
 
 namespace eez {
 namespace modules {
-
-static const int MAX_SUFFIXES = 8;
-
-namespace {
-bool matchMnemonic(const char *pattern, const char *str, size_t len);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -120,34 +115,6 @@ bool ScpiResult::getText(size_t index, std::string &text) const {
 
 namespace {
 
-struct Writer {
-    std::vector<uint8_t> &data;
-
-    void bytes(const void *value, size_t length) {
-        const uint8_t *p = (const uint8_t *)value;
-        data.insert(data.end(), p, p + length);
-    }
-    void u8(uint8_t value) { data.push_back(value); }
-    void u16(uint16_t value) { bytes(&value, sizeof(value)); }
-    void u32(uint32_t value) { bytes(&value, sizeof(value)); }
-    void i32(int32_t value) { bytes(&value, sizeof(value)); }
-    void f64(double value) { bytes(&value, sizeof(value)); }
-};
-
-struct Reader {
-    const uint8_t *p;
-    const uint8_t *end;
-
-    bool bytes(void *value, size_t length) {
-        if ((size_t)(end - p) < length) {
-            return false;
-        }
-        memcpy(value, p, length);
-        p += length;
-        return true;
-    }
-};
-
 // Command ids of the headers already looked up, per slot. The metadata is
 // the module's for as long as the module is in the slot.
 struct CommandIds {
@@ -160,18 +127,18 @@ CommandIds g_commandIds[NUM_SLOTS];
 
 std::atomic<uint32_t> g_forwardedCommandCount[NUM_SLOTS];
 
-const Metadata *getMetadata(int slotIndex) {
+const Metadata *getSlotMetadata(int slotIndex) {
     Module *module = getModule(slotIndex);
-    return module && module->assets ? (const Metadata *)(const void *)module->assets->metadata : nullptr;
+    return module ? module->getMetadata() : nullptr;
 }
 
 // index of the command in the metadata, -1 if the module doesn't have it
 int findCommand(const Metadata *metadata, const char *header) {
     size_t headerLength = strlen(header);
-    int32_t numbers[MAX_SUFFIXES];
+    int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
     for (uint32_t i = 0; i < metadata->scpiCommands.count; i++) {
         const char *pattern = (const char *)metadata->scpiCommands[i]->pattern;
-        if (pattern && *pattern && matchCommand(pattern, header, headerLength, numbers, MAX_SUFFIXES, 1)) {
+        if (pattern && *pattern && matchCommand(pattern, header, headerLength, numbers, BB3_SCPI_MAX_SUFFIXES, 1)) {
             return (int)i;
         }
     }
@@ -180,7 +147,7 @@ int findCommand(const Metadata *metadata, const char *header) {
 
 // index of the command in the module metadata, -1 if the module doesn't have it
 int findCommand(int slotIndex, const char *header) {
-    const Metadata *metadata = getMetadata(slotIndex);
+    const Metadata *metadata = getSlotMetadata(slotIndex);
     if (!metadata) {
         return -1;
     }
@@ -203,41 +170,9 @@ int findCommand(int slotIndex, const char *header) {
     return commandId;
 }
 
-int getNumSuffixes(const char *pattern) {
-    int n = 0;
-    for (; *pattern; pattern++) {
-        if (*pattern == '#') {
-            n++;
-        }
-    }
-    return n > MAX_SUFFIXES ? MAX_SUFFIXES : n;
-}
-
-// SCPI short/long form match, e.g. "FUNCtion" matches FUNC and FUNCTION
-bool matchMnemonic(const char *pattern, const char *str, size_t len) {
-    size_t patternLen = strlen(pattern);
-    size_t shortLen = 0;
-    while (shortLen < patternLen && !islower((unsigned char)pattern[shortLen])) {
-        shortLen++;
-    }
-    if (len != shortLen && len != patternLen) {
-        return false;
-    }
-    for (size_t i = 0; i < len; i++) {
-        if (toupper((unsigned char)pattern[i]) != toupper((unsigned char)str[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool hasWireType(uint16_t wireTypeMask, bb3_scpi_wire_type_t wireType) {
-    return (wireTypeMask & (1 << wireType)) != 0;
-}
-
 // Writes the argument as the parameter type (wire type + value), 0 or the
 // SCPI error.
-int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, const ScpiArg &arg, Writer &w) {
+int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, const ScpiArg &arg, ScpiWireWriter &w) {
     uint16_t mask = paramMeta.wireTypeMask;
 
     switch (arg.kind) {
@@ -311,7 +246,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
 // Request body (see BB3_FIELD_TAG_SCPI_REQUEST): the channel goes where the
 // addressing of the command expects it, the arguments are the other
 // parameters in order. Returns 0 or the SCPI error.
-int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channel, std::initializer_list<ScpiArg> args, std::vector<uint8_t> &request) {
+int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channelIndex, std::initializer_list<ScpiArg> args, std::vector<uint8_t> &request) {
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
     bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
@@ -322,16 +257,16 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
         addressingKind == BB3_SCPI_ADDRESSING_SELECTED ||
         addressingKind == BB3_SCPI_ADDRESSING_INTERNAL;
 
-    Writer w{ request };
+    ScpiWireWriter w{ request };
 
     w.u16(commandId);
-    w.u8(channelInLocalChannel && channel >= 0 ? (uint8_t)channel : BB3_SCPI_NO_CHANNEL);
+    w.u8(channelInLocalChannel && channelIndex >= 0 ? (uint8_t)channelIndex : BB3_SCPI_NO_CHANNEL);
 
     // header suffixes from the header text, except the one used for the
     // addressing
-    int32_t numbers[MAX_SUFFIXES];
+    int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
     int numSuffixes = getNumSuffixes((const char *)meta->pattern);
-    matchCommand((const char *)meta->pattern, header, strlen(header), numbers, MAX_SUFFIXES, 1);
+    matchCommand((const char *)meta->pattern, header, strlen(header), numbers, BB3_SCPI_MAX_SUFFIXES, 1);
     bool isAddressingSuffix =
         addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
         addressingKind == BB3_SCPI_ADDRESSING_SLOT_SUFFIX;
@@ -363,12 +298,12 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
         }
 
         if (addressingKind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == addressingIndex) {
-            if (channel < 0) {
+            if (channelIndex < 0) {
                 return SCPI_ERROR_HARDWARE_MISSING;
             }
             w.u8(BB3_SCPI_WIRE_TYPE_CHANNEL_LIST);
             w.u8(1);
-            w.u8((uint8_t)channel);
+            w.u8((uint8_t)channelIndex);
             continue;
         }
 
@@ -436,7 +371,7 @@ const char *getChoiceName(const Metadata *metadata, const ScpiCommandMetadata *m
 // Response body: the first module error or the items (a choice gets the name
 // of its enum member in the text). Returns 0 or the SCPI error.
 int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, const std::vector<uint8_t> &response, ScpiResult *result) {
-    Reader r{ response.data(), response.data() + response.size() };
+    ScpiWireReader r{ response.data(), response.data() + response.size() };
 
     uint8_t numErrors;
     if (!r.bytes(&numErrors, sizeof(numErrors))) {
@@ -539,13 +474,13 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
 
 ////////////////////////////////////////////////////////////////////////////////
 
-ScpiClient::ScpiClient(int slotIndex_, int channel_)
-    : slotIndex(slotIndex_), channel(channel_)
+ScpiClient::ScpiClient(int slotIndex_, int channelIndex_)
+    : slotIndex(slotIndex_), channelIndex(channelIndex_)
 {
 }
 
 ScpiClient::ScpiClient(ChannelAddress channelAddress)
-    : slotIndex(channelAddress.slotIndex), channel(channelAddress.subchannelIndex)
+    : slotIndex(channelAddress.slotIndex), channelIndex(channelAddress.channelIndex)
 {
 }
 
@@ -597,11 +532,11 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
         return SCPI_ERROR_HARDWARE_MISSING;
     }
 
-    const Metadata *metadata = getMetadata(slotIndex);
+    const Metadata *metadata = getSlotMetadata(slotIndex);
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
 
     std::vector<uint8_t> request;
-    int err = encodeRequest(metadata, (uint16_t)commandId, header, channel, args, request);
+    int err = encodeRequest(metadata, (uint16_t)commandId, header, channelIndex, args, request);
     if (err) {
         return err;
     }
@@ -626,8 +561,8 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
 
     if (transactResult == ModuleScpiTransport::RESULT_OK) {
         err = decodeResponse(metadata, meta, response, result);
-        if (err && channel >= 0) {
-            err = power_channels::toChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channel)));
+        if (err && channelIndex >= 0) {
+            err = power_channels::toChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channelIndex)));
         }
     } else if (transactResult == ModuleScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
@@ -646,8 +581,8 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
         record.slot(slotIndex);
         record.str("type", "scpi-client");
         record.str("cmd", header);
-        if (channel >= 0) {
-            record.num("ch", channel);
+        if (channelIndex >= 0) {
+            record.num("ch", channelIndex);
         }
         record.num("err", err);
         record.num("durationUs", debug_log::getTimeUs() - startTimeUs);

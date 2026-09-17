@@ -23,10 +23,6 @@
 namespace eez {
 
 // forward declaration
-class File;
-    
-
-// forward declaration
 namespace sd_card {
 class BufferedFileRead;
 class BufferedFileWrite;
@@ -38,38 +34,37 @@ namespace list {
 
 void init();
 
-void resetChannelList(int iChannel);
+void resetChannelList(int powerChannelIndex);
 void reset();
 
-void setDwellList(int iChannel, float *list, uint16_t listLength);
-float *getDwellList(int iChannel, uint16_t *listLength);
+void setDwellList(int powerChannelIndex, float *list, uint16_t listLength);
+float *getDwellList(int powerChannelIndex, uint16_t *listLength);
 
-void setVoltageList(int iChannel, float *list, uint16_t listLength);
-float *getVoltageList(int iChannel, uint16_t *listLength);
+void setVoltageList(int powerChannelIndex, float *list, uint16_t listLength);
+float *getVoltageList(int powerChannelIndex, uint16_t *listLength);
 
-void setCurrentList(int iChannel, float *list, uint16_t listLength);
-float *getCurrentList(int iChannel, uint16_t *listLength);
+void setCurrentList(int powerChannelIndex, float *list, uint16_t listLength);
+float *getCurrentList(int powerChannelIndex, uint16_t *listLength);
 
-uint16_t getListCount(int iChannel);
-void setListCount(int iChannel, uint16_t value);
+uint16_t getListCount(int powerChannelIndex);
+void setListCount(int powerChannelIndex, uint16_t value);
 
-bool isListEmpty(int iChannel);
+bool isListEmpty(int powerChannelIndex);
 
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2);
 bool areListLengthsEquivalent(uint16_t size1, uint16_t size2, uint16_t size3);
-bool areListLengthsEquivalent(int iChannel);
+bool areListLengthsEquivalent(int powerChannelIndex);
 
 // the steps against the limits of the channel, from the module (not from the
 // control thread)
-int checkLimits(int iChannel);
+int checkLimits(int powerChannelIndex);
 
 bool loadList(
     sd_card::BufferedFileRead &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
-    bool showProgress,
-    int *err
+    bool showProgress
 );
 bool loadList(
     const char *filePath,
@@ -79,15 +74,14 @@ bool loadList(
     bool showProgress,
     int *err
 );
-bool loadList(int iChannel, const char *filePath, int *err);
+bool loadList(int powerChannelIndex, const char *filePath, int *err);
 
 bool saveList(
     sd_card::BufferedFileWrite &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
-    bool showProgress,
-    int *err
+    bool showProgress
 );
 bool saveList(
     const char *filePath,
@@ -97,9 +91,9 @@ bool saveList(
     bool showProgress,
     int *err
 );
-bool saveList(int iChannel, const char *filePath, int *err);
+bool saveList(int powerChannelIndex, const char *filePath, int *err);
 // BACKGROUND_MESSAGE_SAVE_LIST
-void onSaveListMessage(int iChannel);
+void onSaveListMessage(int powerChannelIndex);
 
-}
 } // namespace list
+} // namespace eez

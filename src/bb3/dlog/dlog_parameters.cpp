@@ -36,7 +36,7 @@ namespace dlog_record {
 
 modules::FieldStream *findMeasurementStream(ChannelAddress channelAddress, bb3_measurement_t measurement) {
     auto module = modules::getModule(channelAddress.slotIndex);
-    return module ? module->fieldStreams.findMeasurement(channelAddress.subchannelIndex, measurement) : nullptr;
+    return module ? module->fieldStreams.findMeasurement(channelAddress.channelIndex, measurement) : nullptr;
 }
 
 int getNumResources(ChannelAddress channelAddress) {
@@ -167,7 +167,7 @@ int Parameters::enableDlogItem(ChannelAddress channelAddress, int resourceIndex,
 			}
 
 			dlogItems[dlogItemIndex].slotIndex = channelAddress.slotIndex;
-			dlogItems[dlogItemIndex].subchannelIndex = channelAddress.subchannelIndex;
+			dlogItems[dlogItemIndex].channelIndex = channelAddress.channelIndex;
 			dlogItems[dlogItemIndex].resourceIndex = resourceIndex;
 			dlogItems[dlogItemIndex].resourceType = getResourceType(channelAddress, resourceIndex);
 
@@ -211,18 +211,18 @@ bool Parameters::isDlogItemEnabled(ChannelAddress channelAddress, DlogResourceTy
 // where it would be inserted.
 bool Parameters::findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex) {
     int slotIndex = channelAddress.slotIndex;
-    int subchannelIndex = channelAddress.subchannelIndex;
+    int channelIndex = channelAddress.channelIndex;
 	for (dlogItemIndex = 0; dlogItemIndex < numDlogItems; dlogItemIndex++) {
 		if (slotIndex < dlogItems[dlogItemIndex].slotIndex) {
 			return false;
 		}
 
 		if (slotIndex == dlogItems[dlogItemIndex].slotIndex) {
-			if (subchannelIndex < dlogItems[dlogItemIndex].subchannelIndex) {
+			if (channelIndex < dlogItems[dlogItemIndex].channelIndex) {
 				return false;
 			}
 
-			if (subchannelIndex == dlogItems[dlogItemIndex].subchannelIndex) {
+			if (channelIndex == dlogItems[dlogItemIndex].channelIndex) {
 				if (resourceIndex < dlogItems[dlogItemIndex].resourceIndex) {
 					return false;
 				}

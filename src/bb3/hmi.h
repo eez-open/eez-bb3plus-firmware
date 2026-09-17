@@ -26,7 +26,7 @@ namespace eez {
 namespace hmi {
 
 extern int g_selectedSlotIndex;
-extern int g_selectedSubchannelIndex;
+extern int g_selectedChannelIndex;
 
 void selectSlot(int slotIndex);
 

@@ -29,6 +29,22 @@ namespace modules {
 
 struct ModuleComm;
 
+// The header of a chunk, the value of BB3_FIELD_TAG_SCPI_REQUEST and
+// BB3_FIELD_TAG_SCPI_RESPONSE (BB3_SCPI_CHUNK_HEADER_SIZE bytes, the data
+// follows), see "Chunks" in docs/module_protocol.md
+struct ScpiChunkHeader {
+    uint16_t requestId;
+    // BB3_SCPI_CHUNK_FIRST, BB3_SCPI_CHUNK_LAST
+    uint8_t flags;
+    // the length of the whole message and the offset of this chunk in it
+    uint32_t totalLength;
+    uint32_t offset;
+};
+
+void encodeScpiChunkHeader(const ScpiChunkHeader &header, uint8_t *chunk);
+// false if the field is shorter than the header
+bool decodeScpiChunkHeader(const uint8_t *chunk, uint32_t length, ScpiChunkHeader &header);
+
 // Sends SCPI requests to the module and receives the responses, see "SCPI
 // transport" in docs/module_protocol.md. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
@@ -42,6 +58,7 @@ struct ModuleScpiTransport {
         RESULT_OK,
         RESULT_TIMEOUT,
         RESULT_TOO_LARGE,
+        // cancelled, the slot was put in error
         RESULT_NOT_AVAILABLE
     };
 
@@ -51,6 +68,8 @@ struct ModuleScpiTransport {
     // Control thread
     void queueChunk(ModuleComm &comm);
     void onResponseField(const uint8_t *value, uint32_t length);
+    // the slot is put in error: the waiting transact returns
+    // RESULT_NOT_AVAILABLE
     void cancel();
 
 private:
@@ -71,6 +90,7 @@ private:
     uint32_t responseReceivedLength = 0;
     bool responseStarted = false;
     bool done = false;
+    bool cancelled = false;
 };
 
 } // namespace modules

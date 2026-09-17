@@ -20,17 +20,14 @@
 
 #include "dib-bridge-spi.h"
 
-uint32_t g_debugDIBTick[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debugDIBWaitForIrq[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debugDIBSpiSuccess[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debugDIBSpiError[NUM_DIB_DEBUG_SLOTS];
-
-uint32_t g_debug_dib_adc_sps_rate[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debug_dib_adc_sps_rx_rate[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debug_dib_transfer_rate[NUM_DIB_DEBUG_SLOTS];
-uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
-
 #if defined(EEZ_PLATFORM_CM5_RASPI)
+
+#include "module.h"
+
+uint32_t g_debugDIBTick[eez::NUM_SLOTS];
+uint32_t g_debugDIBWaitForIrq[eez::NUM_SLOTS];
+uint32_t g_debugDIBSpiSuccess[eez::NUM_SLOTS];
+uint32_t g_debugDIBSpiError[eez::NUM_SLOTS];
 
 #include <stddef.h>
 #include <stdint.h>
@@ -48,7 +45,7 @@ uint32_t g_debug_dib_adc_samples_skipped[NUM_DIB_DEBUG_SLOTS];
 // delay of the next transfer after CRC error
 #define CRC_ERROR_DELAY_MS 10U
 
-// how long to wait for the m to become ready for the next transfer
+// how long to wait for the module to become ready for the next transfer
 #define IRQ_TIMEOUT_MS 100U
 
 #include <array>

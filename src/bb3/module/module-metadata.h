@@ -132,5 +132,10 @@ struct Metadata {
     AssetsPtr<const char> ytRateField;
 };
 
+// the metadata in the assets of a module
+inline Metadata *getMetadata(Assets *assets) {
+    return (Metadata *)(void *)assets->metadata;
+}
+
 } // namespace modules
 } // namespace eez

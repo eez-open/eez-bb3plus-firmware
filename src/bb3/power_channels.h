@@ -112,7 +112,7 @@ int toChannelError(int err, int powerChannelIndex);
 int getPowerChannelIndex(ChannelAddress channelAddress);
 bool isPowerChannel(ChannelAddress channelAddress);
 ChannelAddress getChannelAddress(int powerChannelIndex);
-bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &subchannelIndex);
+bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &channelIndex);
 /// The first power channel of the module, -1 if it has none.
 int getFirstPowerChannelIndex(int slotIndex);
 

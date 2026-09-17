@@ -25,7 +25,7 @@
 // The calibration itself is done by the module: the points, the output levels
 // and the measurements, the checks and the storage. The pages drive it with
 // the CALibration:VALue and CALibration:POINt commands of the module (see
-// "Calibration" in eez-bb3plus-module-interface/docs/module_protocol.md) and
+// "Calibration" in docs/module_protocol.md) and
 // keep a copy of the points for the display and the chart. The pages are the
 // BB3 ChSettingsCalibrationEditPage and ChSettingsCalibrationViewPage
 // (modular-psu-firmware psu/gui/channel_calibration.cpp) with the module
@@ -83,6 +83,22 @@ static uint32_t g_storageVersion = 1;
 static const int MAX_VALUE_TYPES = 8;
 static const int CALIBRATION_REMARK_MAX_LENGTH = 32;
 
+// CALibration:VALue:INFO?: the number of items in the response, the source
+// (CAL_SOURCE_MODULE: the module measures the value, 0: the user enters it)
+// and the channel mode needed to calibrate the value
+static const size_t CAL_VALUE_INFO_ITEMS = 7;
+static const int CAL_SOURCE_MODULE = 1;
+static const int CAL_MODE_ANY = 0;
+static const int CAL_MODE_CV = 1;
+static const int CAL_MODE_CC = 2;
+
+// glyphs: the point marker of the chart font (FONT_ID_ROBOTO_CONDENSED_REGULAR),
+// the warning sign before the channel mode and the zoom sign before the zoom
+// factor
+static const uint8_t GLYPH_MARKER = 0x80;
+#define GLYPH_WARNING "\x81"
+#define GLYPH_ZOOM "\xb8"
+
 static modules::ScpiClient calibrationScpi() {
     return modules::ScpiClient(hmi::g_selectedSlotIndex, g_calibrationChannel);
 }
@@ -110,8 +126,9 @@ struct CalibrationValueInfo {
     // the module measures the value (CALibration:POINt:MEASure?), the user
     // enters it otherwise
     bool moduleMeasures = false;
-    // channel mode needed to calibrate the value: 0 any, 1 CV, 2 CC
-    int mode = 0;
+    // channel mode needed to calibrate the value: CAL_MODE_ANY, CAL_MODE_CV or
+    // CAL_MODE_CC
+    int mode = CAL_MODE_ANY;
 };
 
 // no names on error (e.g. the range of the analog input is not set)
@@ -131,7 +148,7 @@ static bool readValueNames(std::vector<std::string> &names) {
 static bool readValueInfo(int valueType, CalibrationValueInfo &info) {
     info = CalibrationValueInfo();
     modules::ScpiResult result;
-    if (calibrationScpi().query("CAL:VAL:INFO?", { valueType }, result) || result.count() < 7) {
+    if (calibrationScpi().query("CAL:VAL:INFO?", { valueType }, result) || result.count() < CAL_VALUE_INFO_ITEMS) {
         return false;
     }
     std::string unit;
@@ -143,7 +160,7 @@ static bool readValueInfo(int valueType, CalibrationValueInfo &info) {
     result.getInt(4, info.maxPoints);
     int source = 0;
     result.getInt(5, source);
-    info.moduleMeasures = source == 1;
+    info.moduleMeasures = source == CAL_SOURCE_MODULE;
     result.getInt(6, info.mode);
     if (info.maxPoints < 2) {
         info.maxPoints = 2;
@@ -190,17 +207,13 @@ static float remapLevel(const std::vector<CalibrationPoint> &points, float resol
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The calibration procedure (BB3 ChSettingsCalibrationEditPage)
+// The common part of the calibration procedure page and the saved points
+// page: the calibration values of the channel, the points of the selected
+// value, the point navigation and the chart
 
-class ChSettingsCalibrationEditPage : public SetPage {
+class CalibrationPointsPage : public SetPage {
 public:
-    static void start();
-
     void pageAlloc();
-    void pageFree();
-
-    int getDirty();
-    void set();
 
     uint32_t getChartVersion() { return m_chartVersion; }
     int getChartZoom() { return m_chartZoom; }
@@ -210,14 +223,73 @@ public:
     bool isCalibrationValueTypeSelectable() { return m_valueNames.size() > 1; }
     int getCalibrationValueType() { return m_valueType; }
     const char *getCalibrationValueTypeName();
-    void setCalibrationValueType(int type);
+    virtual void setCalibrationValueType(int type) = 0;
 
     const CalibrationValueInfo &getInfo() { return m_info; }
     const std::vector<CalibrationPoint> &getPoints() { return m_points; }
+    int getNumPoints() { return (int)m_points.size(); }
+
+    // the level shown in the chart, NAN if none
+    virtual float getLevel() = 0;
+
+    virtual bool canMoveToPreviousPoint() = 0;
+    virtual void moveToPreviousPoint() = 0;
+    virtual bool canMoveToNextPoint() = 0;
+    virtual void moveToNextPoint() = 0;
+    // index of the current point, -1 if there is none
+    virtual int getCurrentPointIndex() = 0;
+
+protected:
+    static const int MAX_CHART_ZOOM = 64;
+
+    std::vector<std::string> m_valueNames;
+    int m_valueType;
+    CalibrationValueInfo m_info;
+    std::vector<CalibrationPoint> m_points;
+
+    uint32_t m_chartVersion;
+    uint16_t m_chartZoom;
+};
+
+// the chart is not zoomed and the first value is selected
+void CalibrationPointsPage::pageAlloc() {
+    m_chartVersion = 0;
+    m_chartZoom = 1;
+    readValueNames(m_valueNames);
+    setCalibrationValueType(0);
+}
+
+void CalibrationPointsPage::zoomChart() {
+    m_chartZoom *= 2;
+    if (m_chartZoom > MAX_CHART_ZOOM) {
+        m_chartZoom = 1;
+    }
+
+    m_chartVersion++;
+}
+
+const char *CalibrationPointsPage::getCalibrationValueTypeName() {
+    return m_valueType < (int)m_valueNames.size() ? m_valueNames[m_valueType].c_str() : "";
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The calibration procedure (BB3 ChSettingsCalibrationEditPage)
+
+class ChSettingsCalibrationEditPage : public CalibrationPointsPage {
+public:
+    static void start();
+
+    void pageAlloc();
+    void pageFree();
+
+    int getDirty();
+    void set();
+
+    void setCalibrationValueType(int type);
 
     // the level (the set value)
-    float getDacValue() { return m_dacValue; }
-    void setDacValue(float value);
+    float getLevel() { return m_level; }
+    void setLevel(float level);
 
     // the value measured (entered, or measured by the module) at the level
     float getMeasuredValue() { return m_measuredValue; }
@@ -239,26 +311,22 @@ public:
     void deletePoint();
     // index of the point at the level, -1 if there is none
     int getCurrentPointIndex();
-    int getNumPoints() { return (int)m_points.size(); }
 
 private:
-    std::vector<std::string> m_valueNames;
-    int m_valueType;
-    CalibrationValueInfo m_info;
-    std::vector<CalibrationPoint> m_points;
+    static const uint32_t POLL_PERIOD_MS = 500;
 
-    float m_dacValue;
+    float m_level;
     float m_measuredValue;
     bool m_measuredValueChanged;
 
     // the points were changed
     uint32_t m_version;
-    uint32_t m_chartVersion;
-    uint16_t m_chartZoom;
 
-    // polled from the module: CALibration:POINt:MEASure? and OUTPut:MODE?
+    // polled from the module every POLL_PERIOD_MS: CALibration:POINt:MEASure?
+    // and OUTPut:MODE?
     float m_liveMeasuredValue;
-    int m_channelMode; // 0 unknown, 1 CV, 2 CC
+    // CAL_MODE_CV, CAL_MODE_CC, or CAL_MODE_ANY if not known
+    int m_channelMode;
     uint32_t m_pollTick;
 
     std::string m_remark;
@@ -301,15 +369,12 @@ void ChSettingsCalibrationEditPage::onStartPasswordOk() {
 
 void ChSettingsCalibrationEditPage::pageAlloc() {
     m_version = 0;
-    m_chartVersion = 0;
-    m_chartZoom = 1;
     m_liveMeasuredValue = NAN;
-    m_channelMode = 0;
+    m_channelMode = CAL_MODE_ANY;
     m_pollTick = 0;
     m_remark.clear();
 
-    readValueNames(m_valueNames);
-    setCalibrationValueType(0);
+    CalibrationPointsPage::pageAlloc();
 }
 
 void ChSettingsCalibrationEditPage::pageFree() {
@@ -351,21 +416,6 @@ void ChSettingsCalibrationEditPage::onSetRemarkOk(char *remark) {
     g_deviceAppContext.infoMessage("Calibration data saved!");
 }
 
-void ChSettingsCalibrationEditPage::zoomChart() {
-    const int MAX_ZOOM = 64;
-
-    m_chartZoom *= 2;
-    if (m_chartZoom > MAX_ZOOM) {
-        m_chartZoom = 1;
-    }
-
-    m_chartVersion++;
-}
-
-const char *ChSettingsCalibrationEditPage::getCalibrationValueTypeName() {
-    return m_valueType < (int)m_valueNames.size() ? m_valueNames[m_valueType].c_str() : "";
-}
-
 void ChSettingsCalibrationEditPage::setCalibrationValueType(int type) {
     m_valueType = type;
 
@@ -383,8 +433,8 @@ void ChSettingsCalibrationEditPage::setCalibrationValueType(int type) {
         selectPointAtIndex(0);
     } else {
         float level;
-        m_dacValue = calibrationScpi().queryNumber("CAL:POIN:LEV?", level) == 0 ? level : m_info.min;
-        m_measuredValue = m_dacValue;
+        m_level = calibrationScpi().queryNumber("CAL:POIN:LEV?", level) == 0 ? level : m_info.min;
+        m_measuredValue = m_level;
     }
 
     poll(true);
@@ -393,7 +443,7 @@ void ChSettingsCalibrationEditPage::setCalibrationValueType(int type) {
 
 void ChSettingsCalibrationEditPage::poll(bool now) {
     uint32_t tick = millis();
-    if (!now && m_pollTick != 0 && tick - m_pollTick < 500) {
+    if (!now && m_pollTick != 0 && tick - m_pollTick < POLL_PERIOD_MS) {
         return;
     }
     m_pollTick = tick ? tick : 1;
@@ -405,12 +455,12 @@ void ChSettingsCalibrationEditPage::poll(bool now) {
         m_liveMeasuredValue = NAN;
     }
 
-    if (m_info.mode != 0) {
+    if (m_info.mode != CAL_MODE_ANY) {
         modules::ScpiResult result;
         std::string mode;
-        m_channelMode = 0;
+        m_channelMode = CAL_MODE_ANY;
         if (calibrationScpi().query("OUTP:MODE?", result) == 0 && result.getText(0, mode)) {
-            m_channelMode = mode == "CV" ? 1 : mode == "CC" ? 2 : 0;
+            m_channelMode = mode == "CV" ? CAL_MODE_CV : mode == "CC" ? CAL_MODE_CC : CAL_MODE_ANY;
         }
     }
 }
@@ -435,11 +485,11 @@ int ChSettingsCalibrationEditPage::compareValues(float a, float b) {
 }
 
 void ChSettingsCalibrationEditPage::selectPointAtIndex(int i) {
-    m_dacValue = m_points[i].level;
-    m_measuredValue = isnan(m_points[i].value) ? m_dacValue : m_points[i].value;
+    m_level = m_points[i].level;
+    m_measuredValue = isnan(m_points[i].value) ? m_level : m_points[i].value;
     m_measuredValueChanged = false;
 
-    int err = calibrationScpi().command("CAL:POIN:LEV", { m_dacValue });
+    int err = calibrationScpi().command("CAL:POIN:LEV", { m_level });
     if (err) {
         showScpiError(err);
     }
@@ -447,21 +497,21 @@ void ChSettingsCalibrationEditPage::selectPointAtIndex(int i) {
     m_chartVersion++;
 }
 
-void ChSettingsCalibrationEditPage::setDacValue(float value) {
-    int err = calibrationScpi().command("CAL:POIN:LEV", { value });
+void ChSettingsCalibrationEditPage::setLevel(float level) {
+    int err = calibrationScpi().command("CAL:POIN:LEV", { level });
     if (err) {
         showScpiError(err);
         return;
     }
 
-    m_dacValue = value;
+    m_level = level;
 
     if (m_info.moduleMeasures) {
         poll(true);
         m_measuredValue = m_liveMeasuredValue;
         m_measuredValueChanged = true;
     } else {
-        m_measuredValue = remapLevel(m_points, m_info.resolution, value);
+        m_measuredValue = remapLevel(m_points, m_info.resolution, level);
         m_measuredValueChanged = false;
     }
 
@@ -481,11 +531,11 @@ float ChSettingsCalibrationEditPage::getLiveMeasuredValue() {
 
 const char *ChSettingsCalibrationEditPage::getModeWarning() {
     poll(false);
-    if (m_info.mode == 1 && m_channelMode != 1) {
-        return "\x81" "CV";
+    if (m_info.mode == CAL_MODE_CV && m_channelMode != CAL_MODE_CV) {
+        return GLYPH_WARNING "CV";
     }
-    if (m_info.mode == 2 && m_channelMode != 2) {
-        return "\x81" "CC";
+    if (m_info.mode == CAL_MODE_CC && m_channelMode != CAL_MODE_CC) {
+        return GLYPH_WARNING "CC";
     }
     return "";
 }
@@ -496,7 +546,7 @@ bool ChSettingsCalibrationEditPage::canEditSetValue() {
 
 bool ChSettingsCalibrationEditPage::canMoveToPreviousPoint() {
     for (int i = (int)m_points.size() - 1; i >= 0; i--) {
-        if (compareValues(m_points[i].level, m_dacValue) < 0) {
+        if (compareValues(m_points[i].level, m_level) < 0) {
             return true;
         }
     }
@@ -505,7 +555,7 @@ bool ChSettingsCalibrationEditPage::canMoveToPreviousPoint() {
 
 void ChSettingsCalibrationEditPage::moveToPreviousPoint() {
     for (int i = (int)m_points.size() - 1; i >= 0; i--) {
-        if (compareValues(m_points[i].level, m_dacValue) < 0) {
+        if (compareValues(m_points[i].level, m_level) < 0) {
             selectPointAtIndex(i);
             break;
         }
@@ -514,7 +564,7 @@ void ChSettingsCalibrationEditPage::moveToPreviousPoint() {
 
 bool ChSettingsCalibrationEditPage::canMoveToNextPoint() {
     for (size_t i = 0; i < m_points.size(); i++) {
-        if (compareValues(m_points[i].level, m_dacValue) > 0) {
+        if (compareValues(m_points[i].level, m_level) > 0) {
             return true;
         }
     }
@@ -523,7 +573,7 @@ bool ChSettingsCalibrationEditPage::canMoveToNextPoint() {
 
 void ChSettingsCalibrationEditPage::moveToNextPoint() {
     for (size_t i = 0; i < m_points.size(); i++) {
-        if (compareValues(m_points[i].level, m_dacValue) > 0) {
+        if (compareValues(m_points[i].level, m_level) > 0) {
             selectPointAtIndex((int)i);
             break;
         }
@@ -555,7 +605,7 @@ bool ChSettingsCalibrationEditPage::canSavePoint() {
         return true;
     }
 
-    int i = findPoint(m_dacValue);
+    int i = findPoint(m_level);
     if (i != -1) {
         return m_points[i].value != measuredValue;
     }
@@ -579,7 +629,7 @@ void ChSettingsCalibrationEditPage::savePoint() {
 
     reloadPoints();
 
-    int i = findPoint(m_dacValue);
+    int i = findPoint(m_level);
     if (i != -1 && !isnan(m_points[i].value)) {
         m_measuredValue = m_points[i].value;
     }
@@ -590,7 +640,7 @@ void ChSettingsCalibrationEditPage::savePoint() {
 }
 
 bool ChSettingsCalibrationEditPage::canDeletePoint() {
-    return findPoint(m_dacValue) != -1;
+    return findPoint(m_level) != -1;
 }
 
 void ChSettingsCalibrationEditPage::deletePoint() {
@@ -617,33 +667,20 @@ void ChSettingsCalibrationEditPage::deletePoint() {
 }
 
 int ChSettingsCalibrationEditPage::getCurrentPointIndex() {
-    return findPoint(m_dacValue);
+    return findPoint(m_level);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // The saved points (BB3 ChSettingsCalibrationViewPage)
 
-class ChSettingsCalibrationViewPage : public Page {
+class ChSettingsCalibrationViewPage : public CalibrationPointsPage {
 public:
     static void start();
 
-    void pageAlloc();
-
-    uint32_t getChartVersion() { return m_chartVersion; }
-    int getChartZoom() { return m_chartZoom; }
-    void zoomChart();
-
-    const std::vector<std::string> &getValueNames() { return m_valueNames; }
-    bool isCalibrationValueTypeSelectable() { return m_valueNames.size() > 1; }
-    int getCalibrationValueType() { return m_valueType; }
-    const char *getCalibrationValueTypeName();
     void setCalibrationValueType(int type);
 
-    const CalibrationValueInfo &getInfo() { return m_info; }
-    const std::vector<CalibrationPoint> &getPoints() { return m_points; }
-
     // of the selected point, NAN if none
-    float getDacValue();
+    float getLevel();
     float getMeasuredValue();
 
     bool canMoveToPreviousPoint() { return m_selectedPointIndex > 0; }
@@ -651,44 +688,15 @@ public:
     bool canMoveToNextPoint() { return m_selectedPointIndex < (int)m_points.size() - 1; }
     void moveToNextPoint();
     int getCurrentPointIndex() { return m_selectedPointIndex; }
-    int getNumPoints() { return (int)m_points.size(); }
 
 private:
-    std::vector<std::string> m_valueNames;
-    int m_valueType;
-    CalibrationValueInfo m_info;
-    std::vector<CalibrationPoint> m_points;
     int m_selectedPointIndex;
-    uint32_t m_chartVersion;
-    uint16_t m_chartZoom;
 };
 
 static ChSettingsCalibrationViewPage g_viewPage;
 
 void ChSettingsCalibrationViewPage::start() {
     pushPage(PAGE_ID_CH_SETTINGS_CALIBRATION_VIEW);
-}
-
-void ChSettingsCalibrationViewPage::pageAlloc() {
-    m_chartVersion = 0;
-    m_chartZoom = 1;
-    readValueNames(m_valueNames);
-    setCalibrationValueType(0);
-}
-
-void ChSettingsCalibrationViewPage::zoomChart() {
-    const int MAX_ZOOM = 64;
-
-    m_chartZoom *= 2;
-    if (m_chartZoom > MAX_ZOOM) {
-        m_chartZoom = 1;
-    }
-
-    m_chartVersion++;
-}
-
-const char *ChSettingsCalibrationViewPage::getCalibrationValueTypeName() {
-    return m_valueType < (int)m_valueNames.size() ? m_valueNames[m_valueType].c_str() : "";
 }
 
 void ChSettingsCalibrationViewPage::setCalibrationValueType(int type) {
@@ -699,7 +707,7 @@ void ChSettingsCalibrationViewPage::setCalibrationValueType(int type) {
     m_chartVersion++;
 }
 
-float ChSettingsCalibrationViewPage::getDacValue() {
+float ChSettingsCalibrationViewPage::getLevel() {
     return m_selectedPointIndex == -1 ? NAN : m_points[m_selectedPointIndex].level;
 }
 
@@ -837,6 +845,16 @@ static ChSettingsCalibrationPage *getStatePage() {
     return (ChSettingsCalibrationPage *)getPage(PAGE_ID_CH_SETTINGS_CALIBRATION);
 }
 
+// the calibration procedure page or, if it is not open, the saved points
+// page; nullptr if neither is open
+static CalibrationPointsPage *getPointsPage() {
+    auto editPage = getEditPage();
+    if (editPage) {
+        return editPage;
+    }
+    return getViewPage();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The chart: the measured value over the level, the points and the current
 // level (BB3 drawCalibrationChart)
@@ -871,27 +889,14 @@ static void drawGlyph(font::Font &font, const GlyphData &glyph, uint8_t encoding
 }
 
 static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
-    const CalibrationValueInfo *info;
-    const std::vector<CalibrationPoint> *points;
-    float dacValue;
-    int chartZoom;
-
-    auto editPage = getEditPage();
-    if (editPage) {
-        info = &editPage->getInfo();
-        points = &editPage->getPoints();
-        dacValue = editPage->getDacValue();
-        chartZoom = editPage->getChartZoom();
-    } else {
-        auto viewPage = getViewPage();
-        if (!viewPage) {
-            return;
-        }
-        info = &viewPage->getInfo();
-        points = &viewPage->getPoints();
-        dacValue = viewPage->getDacValue();
-        chartZoom = viewPage->getChartZoom();
+    auto page = getPointsPage();
+    if (!page) {
+        return;
     }
+    const CalibrationValueInfo *info = &page->getInfo();
+    const std::vector<CalibrationPoint> *points = &page->getPoints();
+    float level = page->getLevel();
+    int chartZoom = page->getChartZoom();
 
     const Widget *widget = widgetCursor.widget;
     const Style *style = getStyle(widget->style);
@@ -916,13 +921,13 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
 
     float d = (maxLimit - minLimit) / chartZoom;
 
-    float min = (isnan(dacValue) ? minLimit : dacValue) - d / 2;
+    float min = (isnan(level) ? minLimit : level) - d / 2;
     float max;
     if (min < minLimit) {
         min = minLimit;
         max = minLimit + d;
     } else {
-        max = (isnan(dacValue) ? minLimit : dacValue) + d / 2;
+        max = (isnan(level) ? minLimit : level) + d / 2;
         if (max > maxLimit) {
             max = maxLimit;
         }
@@ -1004,13 +1009,13 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
         }
     }
 
-    auto markerGlyph = font.getGlyph((uint8_t)'\x80');
+    auto markerGlyph = font.getGlyph(GLYPH_MARKER);
 
     for (size_t i = 0; i < numPoints; i++) {
         if (xPoints[i + 1] >= 0.0f && xPoints[i + 1] <= 1.0f * (w - 2 * MARGIN - 1) &&
             yPoints[i + 1] >= 0.0f && yPoints[i + 1] <= 1.0f * (h - 2 * MARGIN - 1))
         {
-            drawGlyph(font, *markerGlyph, (uint8_t)'\x80',
+            drawGlyph(font, *markerGlyph, GLYPH_MARKER,
                 x + MARGIN + (int)roundf(xPoints[i + 1]),
                 y + h - MARGIN - 1 - (int)roundf(yPoints[i + 1]),
                 ALIGN_CENTER,
@@ -1025,8 +1030,8 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
     display::drawRect(x + MARGIN, y + MARGIN, x + w - MARGIN - 1, y + h - MARGIN - 1);
 
     // the current level
-    if (!isnan(dacValue)) {
-        auto x1 = (w - 2 * MARGIN - 1) * scale(dacValue);
+    if (!isnan(level)) {
+        auto x1 = (w - 2 * MARGIN - 1) * scale(level);
         if (x1 >= 0.0f && x1 <= 1.0f * (w - 2 * MARGIN - 1)) {
             display::setColor(COLOR_ID_YT_GRAPH_Y2);
 
@@ -1036,9 +1041,9 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
                 h - 2 * MARGIN - 3
             );
 
-            auto y1 = (h - 2 * MARGIN - 1) * scale(remapLevel(*points, info->resolution, dacValue));
+            auto y1 = (h - 2 * MARGIN - 1) * scale(remapLevel(*points, info->resolution, level));
             if (y1 >= 0.0f && y1 <= 1.0f * (h - 2 * MARGIN - 1)) {
-                drawGlyph(font, *markerGlyph, (uint8_t)'\x80',
+                drawGlyph(font, *markerGlyph, GLYPH_MARKER,
                     x + MARGIN + (int)roundf(x1),
                     y + h - MARGIN - 1 - (int)roundf(y1),
                     ALIGN_CENTER,
@@ -1097,25 +1102,15 @@ void data_channel_calibration_remark(DataOperationEnum operation, const WidgetCu
 
 void data_channel_calibration_value_type_is_selectable(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = editPage->isCalibrationValueTypeSelectable();
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? viewPage->isCalibrationValueTypeSelectable() : false;
-        }
+        auto page = getPointsPage();
+        value = page ? page->isCalibrationValueTypeSelectable() : false;
     }
 }
 
 void data_channel_calibration_value_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = editPage->getCalibrationValueTypeName();
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? viewPage->getCalibrationValueTypeName() : "";
-        }
+        auto page = getPointsPage();
+        value = page ? page->getCalibrationValueTypeName() : "";
     }
 }
 
@@ -1123,13 +1118,8 @@ void data_channel_is_calibration_value_source(DataOperationEnum operation, const
     if (operation == DATA_OPERATION_GET) {
         // the value is entered by the user (measured with an external
         // instrument)
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = !editPage->getInfo().moduleMeasures;
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? !viewPage->getInfo().moduleMeasures : true;
-        }
+        auto page = getPointsPage();
+        value = page ? !page->getInfo().moduleMeasures : true;
     }
 }
 
@@ -1152,7 +1142,7 @@ void data_calibration_point_set_value(DataOperationEnum operation, const WidgetC
     if (editPage) {
         auto &info = editPage->getInfo();
         if (operation == DATA_OPERATION_GET) {
-            value = MakeValue(editPage->getDacValue(), info.unit);
+            value = MakeValue(editPage->getLevel(), info.unit);
         } else if (operation == DATA_OPERATION_GET_MIN) {
             value = MakeValue(info.min, info.unit);
         } else if (operation == DATA_OPERATION_GET_MAX) {
@@ -1164,16 +1154,16 @@ void data_calibration_point_set_value(DataOperationEnum operation, const WidgetC
         } else if (operation == DATA_OPERATION_GET_UNIT) {
             value = info.unit;
         } else if (operation == DATA_OPERATION_SET) {
-            editPage->setDacValue(value.getFloat());
+            editPage->setLevel(value.getFloat());
         }
     } else {
         auto viewPage = getViewPage();
         if (viewPage && operation == DATA_OPERATION_GET) {
-            float dacValue = viewPage->getDacValue();
-            if (isnan(dacValue)) {
+            float level = viewPage->getLevel();
+            if (isnan(level)) {
                 value = "-";
             } else {
-                value = MakeValue(dacValue, viewPage->getInfo().unit);
+                value = MakeValue(level, viewPage->getInfo().unit);
             }
         }
     }
@@ -1227,25 +1217,15 @@ void data_calibration_point_live_measured_value(DataOperationEnum operation, con
 
 void data_channel_calibration_point_can_move_to_previous(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = editPage->canMoveToPreviousPoint();
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? viewPage->canMoveToPreviousPoint() : false;
-        }
+        auto page = getPointsPage();
+        value = page ? page->canMoveToPreviousPoint() : false;
     }
 }
 
 void data_channel_calibration_point_can_move_to_next(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = editPage->canMoveToNextPoint();
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? viewPage->canMoveToNextPoint() : false;
-        }
+        auto page = getPointsPage();
+        value = page ? page->canMoveToNextPoint() : false;
     }
 }
 
@@ -1270,16 +1250,10 @@ void data_channel_calibration_point_info(DataOperationEnum operation, const Widg
 
         int currentPointIndex = -1;
         int numPoints = 0;
-        auto editPage = getEditPage();
-        if (editPage) {
-            currentPointIndex = editPage->getCurrentPointIndex();
-            numPoints = editPage->getNumPoints();
-        } else {
-            auto viewPage = getViewPage();
-            if (viewPage) {
-                currentPointIndex = viewPage->getCurrentPointIndex();
-                numPoints = viewPage->getNumPoints();
-            }
+        auto page = getPointsPage();
+        if (page) {
+            currentPointIndex = page->getCurrentPointIndex();
+            numPoints = page->getNumPoints();
         }
 
         if (currentPointIndex != -1) {
@@ -1299,13 +1273,8 @@ void data_channel_calibration_chart(DataOperationEnum operation, const WidgetCur
     if (operation == DATA_OPERATION_GET) {
         value = Value((void *)drawCalibrationChart, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
-        auto editPage = getEditPage();
-        if (editPage) {
-            value = editPage->getChartVersion();
-        } else {
-            auto viewPage = getViewPage();
-            value = viewPage ? viewPage->getChartVersion() : 0;
-        }
+        auto page = getPointsPage();
+        value = page ? page->getChartVersion() : 0;
     }
 }
 
@@ -1313,18 +1282,10 @@ void data_channel_calibration_chart_zoom(DataOperationEnum operation, const Widg
     if (operation == DATA_OPERATION_GET) {
         static char text[16];
 
-        int zoom = 1;
-        auto editPage = getEditPage();
-        if (editPage) {
-            zoom = editPage->getChartZoom();
-        } else {
-            auto viewPage = getViewPage();
-            if (viewPage) {
-                zoom = viewPage->getChartZoom();
-            }
-        }
+        auto page = getPointsPage();
+        int zoom = page ? page->getChartZoom() : 1;
 
-        snprintf(text, sizeof(text), "\xb8 x%d", zoom);
+        snprintf(text, sizeof(text), GLYPH_ZOOM " x%d", zoom);
         value = Value::makeStringRef(text, -1, 0x3b1e7a41);
     }
 }
@@ -1356,33 +1317,19 @@ static EnumItem g_valueTypeEnumItems[MAX_VALUE_TYPES + 1];
 static void onSetChannelCalibrationValueType(uint16_t value) {
     popPage();
 
-    auto editPage = getEditPage();
-    if (editPage) {
-        editPage->setCalibrationValueType(value);
-    } else {
-        auto viewPage = getViewPage();
-        if (viewPage) {
-            viewPage->setCalibrationValueType(value);
-        }
+    auto page = getPointsPage();
+    if (page) {
+        page->setCalibrationValueType(value);
     }
 }
 
 void action_select_channel_calibration_value_type() {
-    const std::vector<std::string> *names;
-    int currentValue;
-
-    auto editPage = getEditPage();
-    if (editPage) {
-        names = &editPage->getValueNames();
-        currentValue = editPage->getCalibrationValueType();
-    } else {
-        auto viewPage = getViewPage();
-        if (!viewPage) {
-            return;
-        }
-        names = &viewPage->getValueNames();
-        currentValue = viewPage->getCalibrationValueType();
+    auto page = getPointsPage();
+    if (!page) {
+        return;
     }
+    const std::vector<std::string> *names = &page->getValueNames();
+    int currentValue = page->getCalibrationValueType();
 
     size_t n = 0;
     for (; n < names->size() && n < MAX_VALUE_TYPES; n++) {
@@ -1398,26 +1345,16 @@ void action_select_channel_calibration_value_type() {
 }
 
 void action_channel_calibration_point_previous() {
-    auto editPage = getEditPage();
-    if (editPage) {
-        editPage->moveToPreviousPoint();
-    } else {
-        auto viewPage = getViewPage();
-        if (viewPage) {
-            viewPage->moveToPreviousPoint();
-        }
+    auto page = getPointsPage();
+    if (page) {
+        page->moveToPreviousPoint();
     }
 }
 
 void action_channel_calibration_point_next() {
-    auto editPage = getEditPage();
-    if (editPage) {
-        editPage->moveToNextPoint();
-    } else {
-        auto viewPage = getViewPage();
-        if (viewPage) {
-            viewPage->moveToNextPoint();
-        }
+    auto page = getPointsPage();
+    if (page) {
+        page->moveToNextPoint();
     }
 }
 
@@ -1436,14 +1373,9 @@ void action_channel_calibration_point_delete() {
 }
 
 void action_channel_calibration_chart_zoom() {
-    auto editPage = getEditPage();
-    if (editPage) {
-        editPage->zoomChart();
-    } else {
-        auto viewPage = getViewPage();
-        if (viewPage) {
-            viewPage->zoomChart();
-        }
+    auto page = getPointsPage();
+    if (page) {
+        page->zoomChart();
     }
 }
 

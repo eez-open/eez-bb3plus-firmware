@@ -39,6 +39,7 @@
 #include <bb3/scpi/params.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-scpi-client.h>
+#include <bb3/module/module-scpi-wire.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
 
@@ -49,10 +50,12 @@ using modules::ModuleScpiTransport;
 using modules::ScpiCommandMetadata;
 using modules::ScpiParamMetadata;
 using modules::ScpiResponseItemMetadata;
+using modules::ScpiWireReader;
+using modules::ScpiWireWriter;
+using modules::getNumSuffixes;
+using modules::matchMnemonic;
 
 namespace {
-
-static const int MAX_SUFFIXES = 8;
 
 // Part of the command that goes to one module: with channel list addressing
 // the channel list is split into runs of consecutive channels in the same
@@ -89,72 +92,6 @@ enum ResolveResult {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-
-struct Writer {
-    std::vector<uint8_t> &data;
-
-    void bytes(const void *value, size_t length) {
-        const uint8_t *p = (const uint8_t *)value;
-        data.insert(data.end(), p, p + length);
-    }
-    void u8(uint8_t value) { data.push_back(value); }
-    void u16(uint16_t value) { bytes(&value, sizeof(value)); }
-    void u32(uint32_t value) { bytes(&value, sizeof(value)); }
-    void i32(int32_t value) { bytes(&value, sizeof(value)); }
-    void f64(double value) { bytes(&value, sizeof(value)); }
-};
-
-struct Reader {
-    const uint8_t *p;
-    const uint8_t *end;
-
-    bool bytes(void *value, size_t length) {
-        if ((size_t)(end - p) < length) {
-            return false;
-        }
-        memcpy(value, p, length);
-        p += length;
-        return true;
-    }
-    bool skip(size_t length, const uint8_t *&data) {
-        if ((size_t)(end - p) < length) {
-            return false;
-        }
-        data = p;
-        p += length;
-        return true;
-    }
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-int getNumSuffixes(const char *pattern) {
-    int n = 0;
-    for (; *pattern; pattern++) {
-        if (*pattern == '#') {
-            n++;
-        }
-    }
-    return n > MAX_SUFFIXES ? MAX_SUFFIXES : n;
-}
-
-// SCPI short/long form match, e.g. "MINimum" matches MIN and MINIMUM
-bool matchMnemonic(const char *pattern, const char *str, size_t len) {
-    size_t patternLen = strlen(pattern);
-    size_t shortLen = 0;
-    while (shortLen < patternLen && !islower((unsigned char)pattern[shortLen])) {
-        shortLen++;
-    }
-    if (len != shortLen && len != patternLen) {
-        return false;
-    }
-    for (size_t i = 0; i < len; i++) {
-        if (toupper((unsigned char)pattern[i]) != toupper((unsigned char)str[i])) {
-            return false;
-        }
-    }
-    return true;
-}
 
 bool isSpecialNumberMnemonic(const scpi_parameter_t &param) {
     for (const scpi_choice_def_t *choice = scpi_special_numbers_def; choice->name; choice++) {
@@ -209,7 +146,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             if (!selectedChannel) {
                 return RESOLVE_NO_TARGET;
             }
-            targets.push_back(Target{ selectedChannel->slotIndex, BB3_SCPI_NO_CHANNEL, { selectedChannel->subchannelIndex }, true });
+            targets.push_back(Target{ selectedChannel->slotIndex, BB3_SCPI_NO_CHANNEL, { selectedChannel->channelIndex }, true });
             return RESOLVE_OK;
         }
 
@@ -229,7 +166,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             if (targets.empty() || targets.back().slotIndex != channelAddress.slotIndex) {
                 targets.push_back(Target{ channelAddress.slotIndex, BB3_SCPI_NO_CHANNEL, {}, false });
             }
-            targets.back().channels.push_back(channelAddress.subchannelIndex);
+            targets.back().channels.push_back(channelAddress.channelIndex);
         }
         return RESOLVE_OK;
     }
@@ -265,12 +202,12 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             return RESOLVE_NO_TARGET;
         }
 
-        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.subchannelIndex, {}, false });
+        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.channelIndex, {}, false });
         return RESOLVE_OK;
     }
 
     case BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX: {
-        int32_t numbers[MAX_SUFFIXES];
+        int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
         int numSuffixes = getNumSuffixes(meta->pattern);
         SCPI_CommandNumbers(context, numbers, numSuffixes, 0);
         int32_t channelNumber = index < numSuffixes ? numbers[index] : 0;
@@ -291,12 +228,12 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             channelAddress = *selectedChannel;
         }
 
-        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.subchannelIndex, {}, false });
+        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.channelIndex, {}, false });
         return RESOLVE_OK;
     }
 
     case BB3_SCPI_ADDRESSING_SLOT_SUFFIX: {
-        int32_t numbers[MAX_SUFFIXES];
+        int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
         int numSuffixes = getNumSuffixes(meta->pattern);
         SCPI_CommandNumbers(context, numbers, numSuffixes, 0);
         int32_t slotNumber = index < numSuffixes ? numbers[index] : 0;
@@ -314,7 +251,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             return RESOLVE_NO_TARGET;
         }
         const ChannelAddress &channelAddress = userContext->selectedChannels.channels[0];
-        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.subchannelIndex, {}, false });
+        targets.push_back(Target{ channelAddress.slotIndex, channelAddress.channelIndex, {}, false });
         return RESOLVE_OK;
     }
 
@@ -345,13 +282,13 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 ////////////////////////////////////////////////////////////////////////////////
 
 bool hasWireType(const ScpiParamMetadata &paramMeta, bb3_scpi_wire_type_t wireType) {
-    return (paramMeta.wireTypeMask & (1 << wireType)) != 0;
+    return modules::hasWireType(paramMeta.wireTypeMask, wireType);
 }
 
 // Encodes the next parameter as wire type + value. present is false if
 // there are no more parameters. Returns false on error (error is pushed).
 bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const ScpiParamMetadata &paramMeta,
-    bool isAddressingChannelList, const Target &target, Writer &w, bool &present
+    bool isAddressingChannelList, const Target &target, ScpiWireWriter &w, bool &present
 ) {
     ParamState before = ParamState::save(context);
 
@@ -389,7 +326,7 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
                     SCPI_ErrorPush(context, SCPI_ERROR_SETTINGS_CONFLICT);
                     return false;
                 }
-                channels.push_back(channelList.channels[i].subchannelIndex);
+                channels.push_back(channelList.channels[i].channelIndex);
             }
         }
         if (channels.size() > 255) {
@@ -539,13 +476,13 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
 
-    Writer w{ request };
+    ScpiWireWriter w{ request };
 
     w.u16(provider.commandId);
     w.u8(target.localChannel);
 
     // header suffixes, except the one used for addressing
-    int32_t numbers[MAX_SUFFIXES];
+    int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
     int numSuffixes = getNumSuffixes(meta->pattern);
     SCPI_CommandNumbers(context, numbers, numSuffixes, 1);
     bool isAddressingSuffix =
@@ -656,8 +593,8 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 // of a power channel as the errors of CH1, power_channels::toChannelError
 // changes them to the errors of the channel.
 int getTargetPowerChannelIndex(const Target &target) {
-    int subchannelIndex = target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
-    return subchannelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
+    int channelIndex = target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
+    return channelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, channelIndex)) : -1;
 }
 
 // Pushes the module errors and writes the results. Returns false if there
@@ -665,7 +602,7 @@ int getTargetPowerChannelIndex(const Target &target) {
 bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, const std::vector<uint8_t> &response) {
     const ScpiCommandMetadata *meta = provider.meta;
 
-    Reader r{ response.data(), response.data() + response.size() };
+    ScpiWireReader r{ response.data(), response.data() + response.size() };
 
     uint8_t numErrors;
     if (!r.bytes(&numErrors, sizeof(numErrors))) {

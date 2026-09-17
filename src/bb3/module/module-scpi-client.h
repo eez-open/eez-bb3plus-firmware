@@ -117,9 +117,9 @@ struct ScpiResult {
 /// SCPI_ERROR_HARDWARE_MISSING if the module doesn't have the command).
 class ScpiClient {
 public:
-    // channel is the module channel index (subchannel), -1 for the commands
+    // channelIndex is the module channel index, -1 for the commands
     // of the module without a channel
-    explicit ScpiClient(int slotIndex, int channel = -1);
+    explicit ScpiClient(int slotIndex, int channelIndex = -1);
     explicit ScpiClient(ChannelAddress channelAddress);
 
     // the module defines the command and it can be sent now
@@ -144,18 +144,19 @@ public:
 
 private:
     int slotIndex;
-    int channel;
+    int channelIndex;
 
     int execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const;
 };
 
-/// A module query at boot (Module::start), before the control
-/// thread runs (later it exchanges the frames with the modules): the request
-/// goes with a blocking exchange (ModuleComm::transactScpiBlocking). The module
-/// metadata is given, the module assets are not set yet. A module command
-/// without parameters and channel, e.g. SYSTem:CHANnel:CATalog?. Returns 0 or
-/// the SCPI error, SCPI_ERROR_HARDWARE_MISSING if the module doesn't define
-/// the command.
+/// A module query in Module::start, before the control thread exchanges the
+/// frames with the module: at boot, and at the resync of a module that never
+/// responded (the control thread runs, but it ignores the module until
+/// Module::started is set). The request goes with a blocking exchange
+/// (ModuleComm::transactScpiBlocking). The module metadata is given, the module
+/// assets are not set yet. A module command without parameters and channel,
+/// e.g. SYSTem:CHANnel:CATalog?. Returns 0 or the SCPI error,
+/// SCPI_ERROR_HARDWARE_MISSING if the module doesn't define the command.
 int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, ScpiResult &result);
 
 /// A command forwarded to the module by the BB3+ SCPI parser (the user, a

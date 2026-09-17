@@ -29,7 +29,7 @@ namespace eez {
 namespace hmi {
 
 int g_selectedSlotIndex;
-int g_selectedSubchannelIndex;
+int g_selectedChannelIndex;
 
 void selectSlot(int slotIndex) {
     g_selectedSlotIndex = slotIndex;

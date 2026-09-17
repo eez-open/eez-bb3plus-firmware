@@ -55,17 +55,19 @@ struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;
 
     uint16_t fieldIndex;
-    // what the field measures, the module channel and the eez Unit of the
-    // values
+    // what the field measures, the module channel index and the eez Unit of
+    // the values
     bb3_measurement_t measurement;
-    uint8_t measurementChannel;
+    uint8_t channelIndex;
     uint16_t unit;
     float maxSampleRate;
     // integer field: the bit pattern of e.g. the digital inputs (bit 0 is the
     // first pin), streamed at its max sample rate
     bool bits;
 
-    // last FIELD_STREAM sent to the module, generation 0 - not sent yet
+    // The last FIELD_STREAM sent to the module: its generation (1 to 255,
+    // the next after 255 is 1) and period. requestedPeriod 0: not sent yet or
+    // to be sent again, queueFields sends it (resetSentState, stopDlog).
     uint8_t generation;
     float requestedPeriod;
 
@@ -158,7 +160,7 @@ struct FieldStreams {
     FieldStream *findStream(int fieldIndex);
     // stream of the measurement of the channel, nullptr
     // if none
-    FieldStream *findMeasurement(int subchannelIndex, bb3_measurement_t measurement);
+    FieldStream *findMeasurement(int channelIndex, bb3_measurement_t measurement);
     // highest max sample rate of the streams that are not bit fields, 0 if
     // none
     float getMaxSampleRate();
@@ -171,7 +173,7 @@ private:
 public:
 
     // Copies the count YT values of the field that end before endPosition
-    // (0xFFFFFFFF - up to the newest value), the oldest first, NAN where
+    // (flow::YT_HISTORY_NEWEST: up to the newest value), the oldest first, NAN where
     // there is no value. Returns the YT position and period (see
     // flow::getModuleFieldYtHistoryHook), false if the field is not sampled.
     bool getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);

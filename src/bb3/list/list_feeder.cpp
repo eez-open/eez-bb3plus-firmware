@@ -42,6 +42,10 @@ using namespace modules;
 // bytes of one step in LIST:BUFFer:DATA: f32 voltage, current and dwell
 static const uint32_t STEP_SIZE = 3 * sizeof(float);
 
+// bytes of the LIST:BUFFer:DATA request besides the steps (the request
+// header, the step index and the block header), with a margin
+static const uint32_t DATA_REQUEST_OVERHEAD = 32;
+
 void ListFeeder::getStep(uint32_t step, float &u, float &i, float &dwell) {
     uint16_t voltageListLength, currentListLength, dwellListLength;
     float *voltageList = list::getVoltageList(powerChannelIndex, &voltageListLength);
@@ -118,7 +122,7 @@ int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
 
     Module *module = getModule(channelAddress.slotIndex);
     uint32_t maxMessageSize = module ? module->scpiTransport.maxMessageSize : 0;
-    maxStepsPerChunk = maxMessageSize > 32 ? (maxMessageSize - 32) / STEP_SIZE : 1;
+    maxStepsPerChunk = maxMessageSize > DATA_REQUEST_OVERHEAD ? (maxMessageSize - DATA_REQUEST_OVERHEAD) / STEP_SIZE : 1;
     if (maxStepsPerChunk > bufferSize) {
         maxStepsPerChunk = bufferSize;
     }

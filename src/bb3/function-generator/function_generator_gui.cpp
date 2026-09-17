@@ -172,14 +172,14 @@ static void showError(int err) {
 // channel of the resource is selected while the color is read.
 static display::Color getResourceColor(const Resource &resource) {
 	auto savedSlotIndex = hmi::g_selectedSlotIndex;
-	auto savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
+	auto savedChannelIndex = hmi::g_selectedChannelIndex;
 	hmi::g_selectedSlotIndex = resource.slotIndex;
-	hmi::g_selectedSubchannelIndex = resource.subchannelIndex;
+	hmi::g_selectedChannelIndex = resource.channelIndex;
 
 	auto color = display::getColorFromIndex(COLOR_ID_CHANNEL1);
 
 	hmi::g_selectedSlotIndex = savedSlotIndex;
-	hmi::g_selectedSubchannelIndex = savedSubchannelIndex;
+	hmi::g_selectedChannelIndex = savedChannelIndex;
 
 	return color;
 }
@@ -219,14 +219,14 @@ public:
 	// without its back action.
 	void pageAlloc() {
 		m_savedSlotIndex = hmi::g_selectedSlotIndex;
-		m_savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
+		m_savedChannelIndex = hmi::g_selectedChannelIndex;
 
 		hmi::selectSlot(-1);
 	}
 
 	void pageFree() {
 		hmi::selectSlot(m_savedSlotIndex);
-		hmi::g_selectedSubchannelIndex = m_savedSubchannelIndex;
+		hmi::g_selectedChannelIndex = m_savedChannelIndex;
 	}
 
 	// every change goes to the module at once
@@ -487,7 +487,7 @@ public:
 private:
 	int m_scrollPosition;
 	int m_savedSlotIndex;
-	int m_savedSubchannelIndex;
+	int m_savedChannelIndex;
 };
 
 static FunctionGeneratorPage g_functionGeneratorPage;
@@ -694,7 +694,7 @@ void action_show_sys_settings_function_generator_select_channel() {
 
 	Resource resource;
 	for (int i = 0; getFuncgenResource(i, resource); i++) {
-		if (resource.slotIndex == slotIndex && resource.subchannelIndex == 0) {
+		if (resource.slotIndex == slotIndex && resource.channelIndex == 0) {
 			g_functionGeneratorPage.m_currentItem = i;
 
 			if (i >= FunctionGeneratorPage::ITEMS_PER_PAGE) {
@@ -711,17 +711,17 @@ static void selectItemChannel(int cursor, Value &value) {
 	if (getItemResource(cursor, resource)) {
 		value.type = VALUE_TYPE_CHANNEL_ID;
 		value.pairOfUint16Value.first = resource.slotIndex;
-		value.pairOfUint16Value.second = resource.subchannelIndex;
+		value.pairOfUint16Value.second = resource.channelIndex;
 
 		hmi::g_selectedSlotIndex = resource.slotIndex;
-		hmi::g_selectedSubchannelIndex = resource.subchannelIndex;
+		hmi::g_selectedChannelIndex = resource.channelIndex;
 	}
 }
 
 static void deselectItemChannel(Value &value) {
 	if (value.getType() == VALUE_TYPE_CHANNEL_ID) {
 		hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
-		hmi::g_selectedSubchannelIndex = value.pairOfUint16Value.second;
+		hmi::g_selectedChannelIndex = value.pairOfUint16Value.second;
 	}
 }
 
@@ -807,7 +807,7 @@ void data_function_generator_channel(DataOperationEnum operation, const WidgetCu
 		if (getItemResource(widgetCursor.cursor, resource)) {
 			value.type = VALUE_TYPE_CHANNEL_ID;
 			value.pairOfUint16Value.first = resource.slotIndex;
-			value.pairOfUint16Value.second = resource.subchannelIndex;
+			value.pairOfUint16Value.second = resource.channelIndex;
 		}
 	}
 }
@@ -907,7 +907,7 @@ void action_function_generator_item_toggle_checked() {
 		int otherIndex = resource.resourceIndex == 0 ? absoluteResourceIndex + 1 : absoluteResourceIndex - 1;
 
 		Resource other;
-		if (getResource(otherIndex, other) && other.slotIndex == resource.slotIndex && other.subchannelIndex == resource.subchannelIndex) {
+		if (getResource(otherIndex, other) && other.slotIndex == resource.slotIndex && other.channelIndex == resource.channelIndex) {
 			if (isChecked) {
 				g_functionGeneratorSelectChannelsPage.m_checkedResources |= (uint64_t)1 << otherIndex;
 			} else {

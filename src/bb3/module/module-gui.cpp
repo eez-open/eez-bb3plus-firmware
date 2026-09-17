@@ -35,7 +35,6 @@
 #include <bb3/module/module.h>
 
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/file_manager.h>
 
 #include <bb3/gui/document.h>
 
@@ -60,7 +59,7 @@ static bool isErrorSlot(int slotIndex) {
 }
 
 static bool isSlotHiddenInSlotView(int slotIndex) {
-    return persist_conf::getSlotViewHideErrorSlots() && (isErrorSlot(slotIndex) || !g_slots[slotIndex]->firmwareInstalled || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE);
+    return persist_conf::getSlotViewHideErrorSlots() && (isErrorSlot(slotIndex) || !g_slots[slotIndex]->isStarted() || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE);
 }
 
 static int getNumVisibleSlots() {
@@ -116,26 +115,10 @@ void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &wid
     slotContextOperation(slotIndex, operation, widgetCursor, value);
 }
 
-// the slot n (the labels and colors page: slots 1 to 3, the simulator front
-// panel: all the slots)
-void data_slot1_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    slotContextOperation(0, operation, widgetCursor, value);
-}
-
-void data_slot2_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    slotContextOperation(1, operation, widgetCursor, value);
-}
-
-void data_slot3_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    slotContextOperation(2, operation, widgetCursor, value);
-}
-
-void data_slot4_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    slotContextOperation(3, operation, widgetCursor, value);
-}
-
-void data_slot5_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    slotContextOperation(4, operation, widgetCursor, value);
+// the slot of the list item (the labels and colors page and the simulator
+// front panel: all the slots)
+void data_slot_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(widgetCursor.iterators[0], operation, widgetCursor, value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -189,7 +172,7 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
     if (operation == DATA_OPERATION_GET) {
         int slotIndex = hmi::g_selectedSlotIndex;
         if (g_slots[slotIndex]->enabled) {
-            if (g_slots[slotIndex]->firmwareInstalled) {
+            if (g_slots[slotIndex]->isStarted()) {
                 value = "Error";
             } else {
                 value = "No firmware";
@@ -267,16 +250,6 @@ void action_channel_update_firmware() {
 void action_module_resync() {
     if (hmi::g_selectedSlotIndex != -1) {
         g_slots[hmi::g_selectedSlotIndex]->resync();
-    }
-}
-
-void action_show_pinout() {
-    const char *fileName = g_slots[hmi::g_selectedSlotIndex]->getPinoutFile();
-    if (fileName) {
-        char filePath[MAX_PATH_LENGTH + 1];
-        stringCopy(filePath, MAX_PATH_LENGTH + 1, "/Docs/");
-        stringAppendString(filePath, MAX_PATH_LENGTH + 1, fileName);
-        file_manager::openImageFile(filePath, PAGE_ID_PINOUT);
     }
 }
 
@@ -489,7 +462,7 @@ void data_slot_number(DataOperationEnum operation, const WidgetCursor &widgetCur
 void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         int slotIndex = getModuleSlotIndex(widgetCursor);
-        int numChannels = g_slots[slotIndex]->getNumSubchannels();
+        int numChannels = (int)g_slots[slotIndex]->numChannels;
         value = Value::makeArrayRef(numChannels, flow::defs_v3::ARRAY_TYPE_STRING, 0x6e1c0a5d);
         auto array = value.getArray();
         for (int i = 0; i < numChannels; i++) {
@@ -504,7 +477,7 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
     if (operation == DATA_OPERATION_GET) {
         static const int NUM_PINS = 8;
         int slotIndex = getModuleSlotIndex(widgetCursor);
-        int numChannels = g_slots[slotIndex]->getNumSubchannels();
+        int numChannels = (int)g_slots[slotIndex]->numChannels;
         value = Value::makeArrayRef(numChannels * NUM_PINS, flow::defs_v3::ARRAY_TYPE_STRING, 0x51d8e3a7);
         auto array = value.getArray();
         for (int i = 0; i < numChannels; i++) {

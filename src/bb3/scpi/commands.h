@@ -298,7 +298,6 @@
     SCPI_COMMAND("SYSTem:SLOT:LABel", scpi_cmd_systemSlotLabel) \
     SCPI_COMMAND("SYSTem:SLOT:LABel?", scpi_cmd_systemSlotLabelQ) \
     SCPI_COMMAND("SYSTem:SLOT:MODel?", scpi_cmd_systemSlotModelQ) \
-    SCPI_COMMAND("SYSTem:SLOT:SNO", scpi_cmd_systemSlotSno) \
     SCPI_COMMAND("SYSTem:SLOT:SNO?", scpi_cmd_systemSlotSnoQ) \
     SCPI_COMMAND("SYSTem:SLOT:STATe", scpi_cmd_systemSlotState) \
     SCPI_COMMAND("SYSTem:SLOT:STATe?", scpi_cmd_systemSlotStateQ) \
@@ -627,7 +626,6 @@
     SCPI_COMMAND("SYSTem:SLOT:LABel", scpi_cmd_systemSlotLabel) \
     SCPI_COMMAND("SYSTem:SLOT:LABel?", scpi_cmd_systemSlotLabelQ) \
     SCPI_COMMAND("SYSTem:SLOT:MODel?", scpi_cmd_systemSlotModelQ) \
-    SCPI_COMMAND("SYSTem:SLOT:SNO", scpi_cmd_systemSlotSno) \
     SCPI_COMMAND("SYSTem:SLOT:SNO?", scpi_cmd_systemSlotSnoQ) \
     SCPI_COMMAND("SYSTem:SLOT:STATe", scpi_cmd_systemSlotState) \
     SCPI_COMMAND("SYSTem:SLOT:STATe?", scpi_cmd_systemSlotStateQ) \

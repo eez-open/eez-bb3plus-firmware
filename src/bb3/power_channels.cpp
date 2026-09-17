@@ -57,6 +57,15 @@ using namespace modules;
 // the registry (CHn)
 static ModuleChannel *g_powerChannels[CH_MAX];
 
+// from the status of the channel (STATus:INSTrument:ISUMmary?)
+static bool isTripped(const ModuleChannel *powerChannel) {
+    return (powerChannel->quesCondition & (BB3_QUES_OVP | BB3_QUES_OCP | BB3_QUES_OPP)) != 0;
+}
+
+static bool isOutputEnabled(const ModuleChannel *powerChannel) {
+    return !(powerChannel->operCondition & BB3_OPER_OE_OFF);
+}
+
 // Temperature: a power channel above CH_OTP_POWER_DOWN_TEMP for more than
 // CH_OTP_POWER_DOWN_DELAY while the power is up (checkTemperature, the module
 // thread every TEMPERATURE_POLL_PERIOD_MS) trips a bit in
@@ -310,7 +319,7 @@ int toChannelError(int err, int powerChannelIndex) {
         SCPI_ERROR_CH1_MODULE_FAULT_DETECTED
     };
 
-    if (powerChannelIndex <= 0 || powerChannelIndex >= 6) {
+    if (powerChannelIndex <= 0 || powerChannelIndex >= CH_MAX) {
         return err;
     }
     for (size_t i = 0; i < sizeof(CH1_ERRORS) / sizeof(CH1_ERRORS[0]); i++) {
@@ -329,7 +338,7 @@ int getPowerChannelIndex(ChannelAddress channelAddress) {
         auto powerChannel = g_powerChannels[i];
         if (
             powerChannel->channelAddress.slotIndex == channelAddress.slotIndex &&
-            powerChannel->channelAddress.subchannelIndex == channelAddress.subchannelIndex
+            powerChannel->channelAddress.channelIndex == channelAddress.channelIndex
         ) {
             return i;
         }
@@ -346,13 +355,13 @@ ChannelAddress getChannelAddress(int powerChannelIndex) {
     return powerChannel ? powerChannel->channelAddress : ChannelAddress{};
 }
 
-bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &subchannelIndex) {
+bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &channelIndex) {
     auto powerChannel = get(powerChannelIndex);
     if (!powerChannel) {
         return false;
     }
     slotIndex = powerChannel->channelAddress.slotIndex;
-    subchannelIndex = powerChannel->channelAddress.subchannelIndex;
+    channelIndex = powerChannel->channelAddress.channelIndex;
     return true;
 }
 
@@ -371,24 +380,24 @@ bool isOk(int powerChannelIndex) {
         return false;
     }
     Module *module = getModule(powerChannel->channelAddress.slotIndex);
-    return module && module->enabled && module->assets && !module->comm.slotInError &&
+    return module && module->enabled && module->canTalk() &&
         module->getTestResult() == TEST_OK && module->client.isConnected() && powerChannel->statusReceived;
 }
 
 bool isOutputEnabled(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
-    return powerChannel && powerChannel->isOutputEnabled();
+    return powerChannel && isOutputEnabled(powerChannel);
 }
 
 bool isTripped(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
-    return powerChannel && powerChannel->isTripped();
+    return powerChannel && isTripped(powerChannel);
 }
 
 bool isModuleTripped(int slotIndex) {
     for (int i = 0; i < CH_NUM; i++) {
         auto powerChannel = get(i);
-        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && powerChannel->isTripped()) {
+        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && isTripped(powerChannel)) {
             return true;
         }
     }
@@ -414,6 +423,14 @@ int outputEnable(int powerChannelIndex, bool enable) {
     return ScpiClient(channelAddress).command("OUTP", { enable });
 }
 
+// The SCPI client of the power channel. For an invalid index one without a
+// module: its commands return SCPI_ERROR_HARDWARE_MISSING and its queries
+// fail, instead of going to the module channel of ChannelAddress{}.
+static ScpiClient getScpiClient(int powerChannelIndex) {
+    auto powerChannel = get(powerChannelIndex);
+    return powerChannel ? ScpiClient(powerChannel->channelAddress) : ScpiClient(-1);
+}
+
 static bb3_trigger_mode_t readTriggerMode(const ScpiClient &scpi, const char *header) {
     ScpiResult result;
     int mode;
@@ -424,13 +441,13 @@ static bb3_trigger_mode_t readTriggerMode(const ScpiClient &scpi, const char *he
 }
 
 void getTriggerModes(int powerChannelIndex, bb3_trigger_mode_t &uMode, bb3_trigger_mode_t &iMode) {
-    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+    ScpiClient scpi = getScpiClient(powerChannelIndex);
     uMode = readTriggerMode(scpi, "VOLT:MODE?");
     iMode = readTriggerMode(scpi, "CURR:MODE?");
 }
 
 int setTriggerModes(int powerChannelIndex, bb3_trigger_mode_t mode) {
-    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+    ScpiClient scpi = getScpiClient(powerChannelIndex);
     int err = scpi.command("VOLT:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
     if (!err) {
         err = scpi.command("CURR:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
@@ -443,7 +460,7 @@ void getRampAndDelay(int powerChannelIndex, RampAndDelay &rampAndDelay) {
     getTriggerModes(powerChannelIndex, uMode, iMode);
     rampAndDelay.enabled = uMode == BB3_TRIGGER_MODE_STEP || iMode == BB3_TRIGGER_MODE_STEP;
 
-    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+    ScpiClient scpi = getScpiClient(powerChannelIndex);
 
     rampAndDelay.triggerVoltage = 0;
     scpi.queryNumber("VOLT:TRIG?", rampAndDelay.triggerVoltage);
@@ -482,7 +499,7 @@ int setRampAndDelay(const RampAndDelay *rampAndDelay) {
 
     for (int i = 0; i < CH_NUM; i++) {
         const RampAndDelay &channel = rampAndDelay[i];
-        ScpiClient scpi(getChannelAddress(i));
+        ScpiClient scpi = getScpiClient(i);
 
         bb3_trigger_mode_t uMode, iMode;
         getTriggerModes(i, uMode, iMode);

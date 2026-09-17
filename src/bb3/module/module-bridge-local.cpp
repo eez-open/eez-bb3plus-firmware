@@ -29,8 +29,6 @@
 
 #include <eez/flow/flow.h>
 
-#include <bb3/gui/data.h>
-
 #include <bb3-module.h>
 
 #ifdef _WIN32
@@ -50,15 +48,19 @@
 
 typedef BB3_ModuleLibrary *(*GetModuleLibraryFuncType)();
 
+// the longest path of a module library file and of the folders used here
+static const size_t MAX_LIBRARY_PATH_LENGTH = 1024;
+
 static BB3_ModuleLibrary *g_moduleLibraries[MAX_MODULE_LIBRARIES];
-static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][1024];
+static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][MAX_LIBRARY_PATH_LENGTH];
 static int g_numModuleLibraries;
 
-static const char *prefix = "module-";
-static const size_t prefix_len = 7;
+// the library file names: module-<name>.dll (.so, .dylib)
+static const char LIBRARY_FILE_PREFIX[] = "module-";
+static const size_t LIBRARY_FILE_PREFIX_LENGTH = sizeof(LIBRARY_FILE_PREFIX) - 1;
 
-char* getExecutableDir() {
-    static char path[1024];
+static char *getExecutableDir() {
+    static char path[MAX_LIBRARY_PATH_LENGTH];
     memset(path, 0, sizeof(path));
 
 #ifdef _WIN32
@@ -82,8 +84,8 @@ char* getExecutableDir() {
     return path;
 }
 
-void addDynamicModule(const char *fullpath) {
-    if (g_numModuleLibraries == sizeof(g_moduleLibraries) / sizeof(g_moduleLibraries[0])) {
+static void addDynamicModule(const char *fullpath) {
+    if (g_numModuleLibraries == MAX_MODULE_LIBRARIES) {
         eez::debug_log::report("error", "module", -1, "Too many dynamic modules");
         return;
     }
@@ -108,13 +110,13 @@ void addDynamicModule(const char *fullpath) {
     get_module_library_func = (GetModuleLibraryFuncType)dlsym(handle, GET_MODULE_LIBRARY_FUNC_NAME);
 #endif
     if (!get_module_library_func) {
-        eez::debug_log::report("error", "module", -1, "Error getting \"get_module_library\" function from module library: %s", fullpath);
+        eez::debug_log::report("error", "module", -1, "Error getting the function %s from the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
         return;
     }
 
     BB3_ModuleLibrary *module_library = get_module_library_func();
     if (!module_library) {
-        eez::debug_log::report("error", "module", -1, "Error in get_module_library call from module library: %s", fullpath);
+        eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
         return;
     }
 
@@ -124,7 +126,7 @@ void addDynamicModule(const char *fullpath) {
     g_numModuleLibraries++;
 }
 
-void enumDynamicModules() {
+static void enumDynamicModules() {
     char *dir = getExecutableDir();
     if (!dir) {
         eez::debug_log::report("error", "module", -1, "Failed to get executable directory");
@@ -140,15 +142,15 @@ void enumDynamicModules() {
 #endif
 
 #ifdef _WIN32
-    char pattern[1024];
-    snprintf(pattern, sizeof(pattern), "%s\\module-*.dll", dir);
+    char pattern[MAX_LIBRARY_PATH_LENGTH];
+    snprintf(pattern, sizeof(pattern), "%s\\%s*.dll", dir, LIBRARY_FILE_PREFIX);
 
     WIN32_FIND_DATAA findData;
     HANDLE hFind = FindFirstFileA(pattern, &findData);
     if (hFind != INVALID_HANDLE_VALUE) {
         do {
             const char *filename = findData.cFileName;
-            char fullpath[1024];
+            char fullpath[MAX_LIBRARY_PATH_LENGTH];
             snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, filename);
 #else
     DIR* d = opendir(dir);
@@ -156,15 +158,15 @@ void enumDynamicModules() {
         struct dirent* entry;
         while ((entry = readdir(d)) != NULL) {
             // Check if regular file
-            char fullpath[1024];
+            char fullpath[MAX_LIBRARY_PATH_LENGTH];
             snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, entry->d_name);
             struct stat st;
             if (!(stat(fullpath, &st) == 0 && S_ISREG(st.st_mode))) continue;
             const char *filename = entry->d_name;
 
 #endif
-            if (strncmp(filename, prefix, prefix_len) == 0) {
-                const char *start = filename + prefix_len;
+            if (strncmp(filename, LIBRARY_FILE_PREFIX, LIBRARY_FILE_PREFIX_LENGTH) == 0) {
+                const char *start = filename + LIBRARY_FILE_PREFIX_LENGTH;
                 const char *end = strrchr(start, '.');
                 if (end && strcmp(end, ext) == 0) {
                     addDynamicModule(fullpath);
@@ -180,28 +182,7 @@ void enumDynamicModules() {
         closedir(d);
     }
 #endif
-
-
 }
-
-namespace eez {
-namespace gui {
-
-// The module types of the simulator front panel (selectSlotModuleType): None,
-// the types of the module libraries (filled by loadDynamicModuleLibraries) and
-// the terminating item.
-#if defined(EEZ_PLATFORM_SIMULATOR)
-EnumItem g_enumDefinition_MODULE_TYPE[1 + MAX_MODULE_LIBRARIES + 1] = {
-    { MODULE_TYPE_NONE, "None" }
-};
-#else
-EnumItem g_enumDefinition_MODULE_TYPE[] = {
-    { 0, 0 }
-};
-#endif
-
-} // namespace gui
-} // namespace eez
 
 void loadDynamicModuleLibraries() {
     static bool g_dynamicModulesLoaded = false;
@@ -211,30 +192,14 @@ void loadDynamicModuleLibraries() {
     g_dynamicModulesLoaded = true;
 
     enumDynamicModules();
+}
 
-    int module_type_start_index = 0;
-    for (module_type_start_index = 0; ; module_type_start_index++) {
-        EnumItem* pEnumItem = eez::gui::g_enumDefinition_MODULE_TYPE + module_type_start_index;
-        if (pEnumItem->menuLabel == 0) {
-            break;
-        }
-    }
+int getNumModuleLibraries() {
+    return g_numModuleLibraries;
+}
 
-    for (int module_index = 0; module_index < g_numModuleLibraries; module_index++) {
-        // a copy of a library is the same module type (see module_bridge_local_init)
-        bool copy = false;
-        for (int i = 0; i < module_index; i++) {
-            if (g_moduleLibraries[i]->module_type == g_moduleLibraries[module_index]->module_type) {
-                copy = true;
-            }
-        }
-        if (copy) {
-            continue;
-        }
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].value = g_moduleLibraries[module_index]->module_type;
-        eez::gui::g_enumDefinition_MODULE_TYPE[module_type_start_index].menuLabel = g_moduleLibraries[module_index]->name;
-        module_type_start_index++;
-    }
+const BB3_ModuleLibrary *getModuleLibrary(int index) {
+    return index >= 0 && index < g_numModuleLibraries ? g_moduleLibraries[index] : nullptr;
 }
 
 // Same as the USB frames, large enough for the field samples of the data
@@ -245,7 +210,7 @@ void loadDynamicModuleLibraries() {
 // in its globals), so the slots with the same module type get different
 // libraries: copies of the library file (e.g. module-dcp405plus2.dll next
 // to the executable), else a copy made by loadLibraryCopy.
-static int g_slotLibraryIndex[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+static int g_slotLibraryIndex[eez::NUM_SLOTS] = { -1, -1, -1, -1, -1 };
 
 // Loads another instance of the library for the slot: a copy of the library
 // file in the temp folder, the OS loads a file at another path as a new module
@@ -268,7 +233,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
         return -1;
     }
 
-    char dir[1024];
+    char dir[MAX_LIBRARY_PATH_LENGTH];
 #ifdef _WIN32
     char tempDir[MAX_PATH + 1];
     DWORD n = GetTempPathA(sizeof(tempDir), tempDir);
@@ -283,7 +248,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
     mkdir(dir, 0700);
 #endif
 
-    char copyPath[1024];
+    char copyPath[MAX_LIBRARY_PATH_LENGTH];
     snprintf(copyPath, sizeof(copyPath), "%s/%.*s-slot%d%s", dir, (int)(ext - fileName), fileName, slotIndex + 1, ext);
 
     bool copied = false;

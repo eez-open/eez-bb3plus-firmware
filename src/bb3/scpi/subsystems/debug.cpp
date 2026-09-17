@@ -161,7 +161,7 @@ scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
     }
 
     Module *module = modules::getModule(slotIndex);
-    if (!module || !module->firmwareInstalled) {
+    if (!module || !module->isStarted()) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }

@@ -89,6 +89,7 @@ void boot() {
     uart::init();
     dlog_view::init();
     dlog_record::init();
+    function_generator::init();
 
     loadPersistConfFile();
 
@@ -134,6 +135,7 @@ void boot() {
         g_slots[slotIndex] = modules::createModule(moduleType);
         g_slots[slotIndex]->slotIndex = slotIndex;
         g_slots[slotIndex]->enabled = true;
+        labels_and_colors::onModuleCreated(slotIndex);
 
         if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
             g_slots[slotIndex]->enabled = persist_conf::isSlotEnabled(slotIndex);

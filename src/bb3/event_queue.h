@@ -73,11 +73,11 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_ERROR(SAVE_PROFILE_7, 137, "Failed to save profile 7")                                   \
     EVENT_ERROR(SAVE_PROFILE_8, 138, "Failed to save profile 8")                                   \
     EVENT_ERROR(SAVE_PROFILE_9, 139, "Failed to save profile 9")                                   \
-	EVENT_ERROR(SLOT1_SYNC_ERROR, 140, "Sync error on module 1")                                   \
-	EVENT_ERROR(SLOT2_SYNC_ERROR, 141, "Sync error on module 2")                                   \
-	EVENT_ERROR(SLOT3_SYNC_ERROR, 142, "Sync error on module 3")                                   \
-	EVENT_ERROR(SLOT4_SYNC_ERROR, 143, "Sync error on module 4")                                   \
-	EVENT_ERROR(SLOT5_SYNC_ERROR, 144, "Sync error on module 5")                                   \
+	EVENT_ERROR(SLOT1_COMM_ERROR, 140, "Communication error on slot 1")                               \
+	EVENT_ERROR(SLOT2_COMM_ERROR, 141, "Communication error on slot 2")                               \
+	EVENT_ERROR(SLOT3_COMM_ERROR, 142, "Communication error on slot 3")                               \
+	EVENT_ERROR(SLOT4_COMM_ERROR, 143, "Communication error on slot 4")                               \
+	EVENT_ERROR(SLOT5_COMM_ERROR, 144, "Communication error on slot 5")                               \
     EVENT_ERROR(TOO_MANY_LOG_EVENTS, 150, "Too many log events")                                   \
 	EVENT_ERROR(WATCHDOG_RESET, 151, "Watchdog reset")                                             \
     EVENT_ERROR(HIGH_TEMPERATURE_CH1, 152, "High CH1 temperature")                                 \
