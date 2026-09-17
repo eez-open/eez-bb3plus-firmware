@@ -26,7 +26,7 @@
 // doesn't restart when its parameters change.
 
 typedef struct {
-    uint8_t trigger_mode;
+    bb3_trigger_mode_t trigger_mode;
     bb3_waveform_params_t params;
 } resource_t;
 
@@ -336,11 +336,11 @@ bool funcgen_is_running(uint8_t resource) {
     return resource < FUNCGEN_NUM_RESOURCES && current_run->running[resource];
 }
 
-uint8_t funcgen_get_trigger_mode(uint8_t resource) {
+bb3_trigger_mode_t funcgen_get_trigger_mode(uint8_t resource) {
     return resources[resource].trigger_mode;
 }
 
-int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode) {
+int funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -352,7 +352,7 @@ const bb3_waveform_params_t *funcgen_get_params(uint8_t resource) {
     return &resources[resource].params;
 }
 
-int funcgen_set_waveform(uint8_t resource, uint8_t waveform) {
+int funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     bb3_waveform_params_t *params = &resources[resource].params;
     if (params->waveform == waveform) {
         return 0;

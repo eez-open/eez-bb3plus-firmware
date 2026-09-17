@@ -64,7 +64,7 @@ static uint32_t get_needed_rate(float period) {
 }
 
 // above AIN_READINGS_PER_SECOND the ADC readings have 16 bits
-static uint8_t get_raw_format(uint32_t rate) {
+static bb3_sample_format_t get_raw_format(uint32_t rate) {
     return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 

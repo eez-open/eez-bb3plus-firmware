@@ -127,13 +127,13 @@ static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
     switch ((index - FIRST_FUNC_FIELD) % FUNC_FIELDS) {
     case 0:
         if ((i == BB3_TRIGGER_MODE_FIXED || i == BB3_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
-            funcgen_set_trigger_mode(resource, (uint8_t)i);
+            funcgen_set_trigger_mode(resource, (bb3_trigger_mode_t)i);
         }
         value->i32 = funcgen_get_trigger_mode(resource);
         break;
     case 1:
         if (i >= BB3_WAVEFORM_DC && i <= BB3_WAVEFORM_SAWTOOTH && i != params->waveform) {
-            funcgen_set_waveform(resource, (uint8_t)i);
+            funcgen_set_waveform(resource, (bb3_waveform_shape_t)i);
         }
         value->i32 = params->waveform;
         break;

@@ -604,13 +604,13 @@ bool funcgen_is_running(uint8_t resource);
 
 // Trigger mode of the resource. Can't be changed while the trigger is
 // INITIATED or EXECUTING (bb3_trigger_is_locked).
-uint8_t funcgen_get_trigger_mode(uint8_t resource);
-int funcgen_set_trigger_mode(uint8_t resource, uint8_t mode);
+bb3_trigger_mode_t funcgen_get_trigger_mode(uint8_t resource);
+int funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
 
 // Waveform parameters. The setters check the values (BB3 limits and errors),
 // return 0 or the SCPI error. A running waveform is updated immediately.
 const bb3_waveform_params_t *funcgen_get_params(uint8_t resource);
-int funcgen_set_waveform(uint8_t resource, uint8_t waveform);
+int funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
 int funcgen_set_frequency(uint8_t resource, double frequency);
 int funcgen_set_phase_shift(uint8_t resource, double phase_shift);
 int funcgen_set_amplitude(uint8_t resource, double amplitude);

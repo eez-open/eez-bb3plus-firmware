@@ -698,7 +698,7 @@ static int set_funcgen_mode(bb3_scpi_req_t *req, uint8_t resource, int32_t mode)
     if (mode != BB3_TRIGGER_MODE_FIXED && mode != BB3_TRIGGER_MODE_FUNCGEN) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_PARAMETER_NOT_ALLOWED);
     }
-    return bb3_scpi_check_error(req, funcgen_set_trigger_mode(resource, (uint8_t)mode));
+    return bb3_scpi_check_error(req, funcgen_set_trigger_mode(resource, (bb3_trigger_mode_t)mode));
 }
 
 // Function generator resource of the selected analog output for the
@@ -751,7 +751,7 @@ static int aout_mode_q(bb3_scpi_req_t *req, uint8_t channel, bool voltage) {
 
 static int aout_shape(bb3_scpi_req_t *req, uint8_t channel, bool voltage, int32_t shape) {
     uint8_t resource;
-    return get_aout_resource(req, channel, voltage, &resource) ? bb3_scpi_check_error(req, funcgen_set_waveform(resource, (uint8_t)shape)) : BB3_SCPI_ERR;
+    return get_aout_resource(req, channel, voltage, &resource) ? bb3_scpi_check_error(req, funcgen_set_waveform(resource, (bb3_waveform_shape_t)shape)) : BB3_SCPI_ERR;
 }
 
 static int aout_shape_q(bb3_scpi_req_t *req, uint8_t channel, bool voltage) {
@@ -821,7 +821,7 @@ int scpi_cmd_sourceDigitalModeQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pi
 
 int scpi_cmd_sourceDigitalFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, int32_t shape) {
     uint8_t resource;
-    return get_dout_resource(req, channel, pin, &resource) ? bb3_scpi_check_error(req, funcgen_set_waveform(resource, (uint8_t)shape)) : BB3_SCPI_ERR;
+    return get_dout_resource(req, channel, pin, &resource) ? bb3_scpi_check_error(req, funcgen_set_waveform(resource, (bb3_waveform_shape_t)shape)) : BB3_SCPI_ERR;
 }
 
 int scpi_cmd_sourceDigitalFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin) {
