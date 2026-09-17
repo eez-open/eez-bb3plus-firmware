@@ -33,7 +33,6 @@
 #include <bb3/event_queue.h>
 #include <bb3/sd_card.h>
 #include <bb3/scpi/scpi.h>
-#include <bb3/dlog/dlog_record.h>
 #include <bb3/libs/image/jpeg.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/screenshot.h>
@@ -67,11 +66,6 @@ static bool writeFile(const char *filePath, const unsigned char *imageData, size
 static void doSaveScreenshot() {
     if (!sd_card::isMounted(nullptr, nullptr)) {
         scpi::generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
-        return;
-    }
-
-    if (dlog_record::isExecuting() && dlog_record::g_recordingParameters.period < 1.0f) {
-        g_deviceAppContext.infoMessage("Taking a screenshot is not possible during DLOG recording.");
         return;
     }
 

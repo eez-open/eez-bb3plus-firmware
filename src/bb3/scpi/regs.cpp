@@ -20,23 +20,18 @@
 
 #include <bb3/firmware.h>
 #include <bb3/scpi/scpi.h>
-#include <bb3/serial_scpi.h>
-#include <bb3/ethernet_scpi.h>
-
-using namespace eez::scpi;
 
 namespace eez {
 namespace scpi {
 
-void scpi_reg_set(scpi_reg_name_t name, scpi_reg_val_t val) {
-    if (serial::g_testResult == TEST_OK) {
-        SCPI_RegSet(&serial::g_scpiContext, name, val);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        SCPI_RegSet(&ethernet::g_scpiContext, name, val);
-    }
-}
+// The functions without the context set the registers of the remote
+// interface contexts, see forEachRemoteContext.
 
+void scpi_reg_set(scpi_reg_name_t name, scpi_reg_val_t val) {
+    forEachRemoteContext([=](scpi_t *context) {
+        SCPI_RegSet(context, name, val);
+    });
+}
 
 /**
  * Update register value
@@ -52,7 +47,8 @@ static void user_reg_update(scpi_t *context, scpi_user_reg_name_t name) {
  * @param context
  * @param val value of register
  * @param mask name of mask register (enable register)
- * @param bits bits to clear or set in STB
+ * @param ieee488RegName name of the IEEE 488.2 register
+ * @param bits bits to clear or set in the IEEE 488.2 register
  */
 static void user_reg_update_ieee488_reg(scpi_t *context, scpi_reg_val_t val,
                                        scpi_user_reg_name_t mask, scpi_reg_name_t ieee488RegName,
@@ -87,7 +83,8 @@ void user_reg_clear_bits(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_va
  * @param context
  * @param val value of register
  * @param mask name of mask register (enable register)
- * @param bits bits to clear or set in STB
+ * @param userRegName name of the user register
+ * @param bits bits to clear or set in the user register
  */
 static void user_reg_update_user_reg(scpi_t *context, scpi_reg_val_t val, scpi_user_reg_name_t mask,
                                    scpi_user_reg_name_t userRegName, scpi_reg_val_t bits) {
@@ -102,9 +99,9 @@ static void user_reg_update_user_reg(scpi_t *context, scpi_reg_val_t val, scpi_u
 /**
  * Update user register according to value
  * @param context
- * @param val value of register
- * @param mask name of mask register (enable register)
- * @param bits bits to clear or set in STB
+ * @param val value of register, the bits are set if it is not 0
+ * @param userRegName name of the user register
+ * @param bits bits to clear or set in the user register
  */
 static void user_reg_update_user_reg(scpi_t *context, scpi_reg_val_t val,
                                    scpi_user_reg_name_t userRegName, scpi_reg_val_t bits) {
@@ -193,21 +190,15 @@ void reg_set(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_val_t val) {
 }
 
 void reg_set(scpi_user_reg_name_t name, scpi_reg_val_t val) {
-    if (serial::g_testResult == TEST_OK) {
-        reg_set(&serial::g_scpiContext, name, val);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        reg_set(&ethernet::g_scpiContext, name, val);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        reg_set(context, name, val);
+    });
 }
 
 void reg_set_esr_bits(int bit_mask) {
-    if (serial::g_testResult == TEST_OK) {
-        SCPI_RegSetBits(&serial::g_scpiContext, SCPI_REG_ESR, bit_mask);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        SCPI_RegSetBits(&ethernet::g_scpiContext, SCPI_REG_ESR, bit_mask);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        SCPI_RegSetBits(context, SCPI_REG_ESR, bit_mask);
+    });
 }
 
 void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
@@ -228,12 +219,9 @@ void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
 }
 
 void reg_set_ques_bit(int bit_mask, bool on) {
-    if (serial::g_testResult == TEST_OK) {
-        reg_set_ques_bit(&serial::g_scpiContext, bit_mask, on);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        reg_set_ques_bit(&ethernet::g_scpiContext, bit_mask, on);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        reg_set_ques_bit(context, bit_mask, on);
+    });
 }
 
 void reg_set_ques_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on) {
@@ -260,12 +248,9 @@ void reg_set_ques_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on)
 }
 
 void reg_set_ques_isum_bit(int iChannel, int bit_mask, bool on) {
-    if (serial::g_testResult == TEST_OK) {
-        reg_set_ques_isum_bit(&serial::g_scpiContext, iChannel, bit_mask, on);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        reg_set_ques_isum_bit(&ethernet::g_scpiContext, iChannel, bit_mask, on);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        reg_set_ques_isum_bit(context, iChannel, bit_mask, on);
+    });
 }
 
 void reg_set_oper_bit(scpi_t *context, int bit_mask, bool on) {
@@ -286,14 +271,10 @@ void reg_set_oper_bit(scpi_t *context, int bit_mask, bool on) {
 }
 
 void reg_set_oper_bit(int bit_mask, bool on) {
-    if (serial::g_testResult == TEST_OK) {
-        reg_set_oper_bit(&serial::g_scpiContext, bit_mask, on);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        reg_set_oper_bit(&ethernet::g_scpiContext, bit_mask, on);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        reg_set_oper_bit(context, bit_mask, on);
+    });
 }
-
 
 void reg_set_oper_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on) {
     if (iChannel >= NUM_REG_INSTRUMENTS) {
@@ -319,12 +300,9 @@ void reg_set_oper_isum_bit(scpi_t *context, int iChannel, int bit_mask, bool on)
 }
 
 void reg_set_oper_isum_bit(int iChannel, int bit_mask, bool on) {
-    if (serial::g_testResult == TEST_OK) {
-        reg_set_oper_isum_bit(&serial::g_scpiContext, iChannel, bit_mask, on);
-    }
-    if (ethernet::g_testResult == TEST_OK) {
-        reg_set_oper_isum_bit(&ethernet::g_scpiContext, iChannel, bit_mask, on);
-    }
+    forEachRemoteContext([=](scpi_t *context) {
+        reg_set_oper_isum_bit(context, iChannel, bit_mask, on);
+    });
 }
 
 } // namespace scpi

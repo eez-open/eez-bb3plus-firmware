@@ -42,7 +42,7 @@ static scpi_choice_def_t sourceChoice[] = { { "BUS", trigger::SOURCE_BUS },
 
 scpi_result_t scpi_cmd_triggerSequenceImmediate(scpi_t *context) {
     int result = trigger::generateTrigger(trigger::SOURCE_IMMEDIATE);
-    if (result != SCPI_RES_OK) {
+    if (result) {
         SCPI_ErrorPush(context, result);
         return SCPI_RES_ERR;
     }
@@ -52,8 +52,7 @@ scpi_result_t scpi_cmd_triggerSequenceImmediate(scpi_t *context) {
 
 scpi_result_t scpi_cmd_triggerSequenceDelay(scpi_t *context) {
     float delay;
-    if (!get_duration_param(context, delay, trigger::DELAY_MIN, trigger::DELAY_MAX,
-                            trigger::DELAY_DEFAULT)) {
+    if (!getNumberParam(context, UNIT_SECOND, trigger::DELAY_MIN, trigger::DELAY_MAX, trigger::DELAY_DEFAULT, delay)) {
         return SCPI_RES_ERR;
     }
 
@@ -63,7 +62,7 @@ scpi_result_t scpi_cmd_triggerSequenceDelay(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_triggerSequenceDelayQ(scpi_t *context) {
-    SCPI_ResultFloat(context, trigger::g_triggerDelay);
+    resultNumber(context, trigger::g_triggerDelay);
     return SCPI_RES_OK;
 }
 
@@ -85,7 +84,7 @@ scpi_result_t scpi_cmd_triggerSequenceSourceQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_initiateImmediate(scpi_t *context) {
     int result = trigger::initiate();
-    if (result != SCPI_RES_OK) {
+    if (result) {
         SCPI_ErrorPush(context, result);
         return SCPI_RES_ERR;
     }
@@ -100,8 +99,7 @@ scpi_result_t scpi_cmd_initiateContinuous(scpi_t *context) {
     }
 
     int result = trigger::enableInitiateContinuous(enable);
-
-    if (result != SCPI_RES_OK) {
+    if (result) {
         SCPI_ErrorPush(context, result);
         return SCPI_RES_ERR;
     }
@@ -122,7 +120,7 @@ scpi_result_t scpi_cmd_abort(scpi_t *context) {
 
 scpi_result_t scpi_cmd_coreTrg(scpi_t *context) {
     int result = trigger::generateTrigger(trigger::SOURCE_BUS);
-    if (result != SCPI_RES_OK) {
+    if (result) {
         SCPI_ErrorPush(context, result);
         return SCPI_RES_ERR;
     }
@@ -130,9 +128,9 @@ scpi_result_t scpi_cmd_coreTrg(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_triggerDlogImmediate(scpi_t *context) {
-    int result = dlog_record::startImmediately();
-    if (result != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, result);
+    int err = dlog_record::startImmediately();
+    if (err != SCPI_ERROR_NO_ERROR) {
+        SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
     return SCPI_RES_OK;

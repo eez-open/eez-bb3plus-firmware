@@ -38,7 +38,7 @@ namespace eez {
 namespace scripting {
 
 bool loadFlowScript(int *err) {
-	int localErr = SCPI_RES_OK;
+	int localErr = SCPI_ERROR_NO_ERROR;
 	if (!err) {
 		err = &localErr;
 	}

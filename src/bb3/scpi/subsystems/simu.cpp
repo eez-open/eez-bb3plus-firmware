@@ -32,10 +32,10 @@
 
 #include <eez/platform/simulator/events.h>
 
-// SIMULATOR SPECIFC CONFIG
-#define SIM_TEMP_MIN 0
-#define SIM_TEMP_DEF 25.0f
-#define SIM_TEMP_MAX 120.0f
+// the range of the simulated temperatures (SIMUlator:TEMPerature)
+static const float SIM_TEMP_MIN = -100.0f;
+static const float SIM_TEMP_DEF = 25.0f;
+static const float SIM_TEMP_MAX = 200.0f;
 
 namespace eez {
 
@@ -47,12 +47,12 @@ namespace scpi {
 
 scpi_result_t scpi_cmd_simulatorTemperature(scpi_t *context) {
     float value;
-    if (!get_temperature_param(context, value, -100.0f, 200.0f, 25.0f)) {
+    if (!getNumberParam(context, UNIT_CELSIUS, SIM_TEMP_MIN, SIM_TEMP_MAX, SIM_TEMP_DEF, value)) {
         return SCPI_RES_ERR;
     }
 
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -63,7 +63,7 @@ scpi_result_t scpi_cmd_simulatorTemperature(scpi_t *context) {
 
 scpi_result_t scpi_cmd_simulatorTemperatureQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -89,12 +89,9 @@ scpi_result_t scpi_cmd_simulatorTemperatureQ(scpi_t *context) {
         }
     }
 
-    return result_float(context, value, UNIT_CELSIUS);
-}
+    resultNumber(context, value);
 
-scpi_result_t scpi_cmd_simulatorGui(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-    return SCPI_RES_ERR;
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_simulatorExit(scpi_t *context) {
@@ -186,6 +183,9 @@ scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 
 #else
 
+// Studio writes the same command list for both builds (commands.h), so the
+// CM5 build has the SIMUlator commands too: they answer as an unknown command.
+
 namespace eez {
 namespace scpi {
 
@@ -195,11 +195,6 @@ scpi_result_t scpi_cmd_simulatorTemperature(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorTemperatureQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_simulatorGui(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

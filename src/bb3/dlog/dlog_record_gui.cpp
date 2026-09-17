@@ -47,8 +47,6 @@ using namespace scpi;
 
 namespace dlog_record {
 
-using dlog_view::Parameters;
-
 class DlogParamsPage : public SetPage {
 public:
     static Parameters g_parameters;
@@ -73,47 +71,31 @@ public:
     }
 
     void start() {
-        char filePath[MAX_PATH_LENGTH + 1];
-
-        int n;
-
+        // the name entered, or the date and time
+        char fileName[MAX_PATH_LENGTH + 1];
         if (isStringEmpty(DlogParamsPage::g_parameters.filePath)) {
             uint8_t year, month, day, hour, minute, second;
             datetime::getDateTime(year, month, day, hour, minute, second);
 
-            if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24) {
-                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                    RECORDINGS_DIR,
-                    DlogParamsPage::g_parameters.filePath,
-                    (int)day, (int)month, (int)year,
-                    (int)hour, (int)minute, (int)second);
-            } else if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
-                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d.dlog",
-                    RECORDINGS_DIR,
-                    DlogParamsPage::g_parameters.filePath,
-                    (int)month, (int)day, (int)year,
-                    (int)hour, (int)minute, (int)second);
-            } else if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12) {
-                bool am;
-                datetime::convertTime24to12(hour, am);
-                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                    RECORDINGS_DIR,
-                    DlogParamsPage::g_parameters.filePath,
-                    (int)day, (int)month, (int)year,
-                    (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
+            bool dayFirst = persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12;
+            int datePart1 = dayFirst ? day : month;
+            int datePart2 = dayFirst ? month : day;
+
+            if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
+                snprintf(fileName, sizeof(fileName), "%02d_%02d_%02d-%02d_%02d_%02d",
+                    datePart1, datePart2, (int)year, (int)hour, (int)minute, (int)second);
             } else {
-				// persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_12
                 bool am;
                 datetime::convertTime24to12(hour, am);
-                n = snprintf(filePath, sizeof(filePath), "%s/%s%02d_%02d_%02d-%02d_%02d_%02d_%s.dlog",
-                    RECORDINGS_DIR,
-                    DlogParamsPage::g_parameters.filePath,
-                    (int)month, (int)day, (int)year,
-                    (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
+                snprintf(fileName, sizeof(fileName), "%02d_%02d_%02d-%02d_%02d_%02d_%s",
+                    datePart1, datePart2, (int)year, (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
             }
         } else {
-            n = snprintf(filePath, sizeof(filePath), "%s/%s.dlog", RECORDINGS_DIR, DlogParamsPage::g_parameters.filePath);
+            stringCopy(fileName, sizeof(fileName), DlogParamsPage::g_parameters.filePath);
         }
+
+        char filePath[MAX_PATH_LENGTH + 1];
+        int n = snprintf(filePath, sizeof(filePath), "%s/%s.dlog", RECORDINGS_DIR, fileName);
 
         if (n >= MAX_PATH_LENGTH + 1) {
             gui::g_deviceAppContext.errorMessage("File name too big!");
@@ -237,6 +219,16 @@ namespace gui {
 using namespace dlog_record;
 using namespace dlog_view;
 
+// the Dlog_toggle_state enum of bb3-plus-firmware.eez-project, the same order
+enum DlogToggleState {
+    DLOG_TOGGLE_STATE_OFF,
+    DLOG_TOGGLE_STATE_ON,
+    DLOG_TOGGLE_STATE_MANUAL_TRIGGER,
+    DLOG_TOGGLE_STATE_OTHER_TRIGGER,
+    DLOG_TOGGLE_STATE_STATE_TRANSITION,
+    DLOG_TOGGLE_STATE_DISABLED
+};
+
 void data_dlog_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = dlog_record::getState();
@@ -246,17 +238,17 @@ void data_dlog_state(DataOperationEnum operation, const WidgetCursor &widgetCurs
 void data_dlog_toggle_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
     	if (DlogParamsPage::getNumDlogResources() == 0) {
-            value = 5;
+            value = DLOG_TOGGLE_STATE_DISABLED;
         } else if (dlog_record::isInStateTransition()) {
-    		value = 4;
+    		value = DLOG_TOGGLE_STATE_STATE_TRANSITION;
     	} else if (dlog_record::isIdle()) {
-            value = 0;
+            value = DLOG_TOGGLE_STATE_OFF;
         } else if (dlog_record::isExecuting()) {
-            value = 1;
+            value = DLOG_TOGGLE_STATE_ON;
         } else if (dlog_record::isInitiated() && dlog_record::g_recordingParameters.triggerSource == trigger::SOURCE_MANUAL) {
-            value = 2;
+            value = DLOG_TOGGLE_STATE_MANUAL_TRIGGER;
         } else {
-            value = 3;
+            value = DLOG_TOGGLE_STATE_OTHER_TRIGGER;
         }
     }
 }
@@ -285,7 +277,7 @@ void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &widget
     } else if (operation == DATA_OPERATION_GET_MIN) {
         value = MakeValue(1.0f / MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_HERTZ);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(128000.0f, UNIT_HERTZ);
+        value = MakeValue(1.0f / dlog_record::getMinPeriod(), UNIT_HERTZ);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::g_parameters.period = 1.0f / value.getFloat();
     } else if (operation == DATA_OPERATION_GET_NAME) {
@@ -317,7 +309,7 @@ void data_dlog_file_name(DataOperationEnum operation, const WidgetCursor &widget
 
 void data_dlog_start_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = checkDlogParameters(DlogParamsPage::g_parameters, true, false) == SCPI_RES_OK ? 1 : 0;
+        value = checkDlogParameters(DlogParamsPage::g_parameters, true, false) == SCPI_ERROR_NO_ERROR ? 1 : 0;
     }
 }
 

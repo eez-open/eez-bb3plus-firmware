@@ -47,7 +47,7 @@ scpi_result_t scpi_cmd_memoryStateCatalogQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_memoryStateDelete(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location)) {
+    if (!getProfileLocationParam(context, location)) {
         return SCPI_RES_ERR;
     }
 
@@ -72,7 +72,7 @@ scpi_result_t scpi_cmd_memoryStateDeleteAll(scpi_t *context) {
 
 scpi_result_t scpi_cmd_memoryStateName(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location)) {
+    if (!getProfileLocationParam(context, location)) {
         return SCPI_RES_ERR;
     }
 
@@ -107,7 +107,7 @@ scpi_result_t scpi_cmd_memoryStateName(scpi_t *context) {
 
 scpi_result_t scpi_cmd_memoryStateNameQ(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location, true)) {
+    if (!getProfileLocationParam(context, location, true)) {
         return SCPI_RES_ERR;
     }
 
@@ -138,7 +138,7 @@ scpi_result_t scpi_cmd_memoryStateRecallAutoQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_memoryStateRecallSelect(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location, true)) {
+    if (!getProfileLocationParam(context, location, true)) {
         return SCPI_RES_ERR;
     }
 
@@ -160,7 +160,7 @@ scpi_result_t scpi_cmd_memoryStateRecallSelectQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_memoryStateValidQ(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location, true)) {
+    if (!getProfileLocationParam(context, location, true)) {
         return SCPI_RES_ERR;
     }
 

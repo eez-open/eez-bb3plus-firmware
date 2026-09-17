@@ -65,8 +65,6 @@ struct BlockHeader {
     uint16_t version;
 };
 
-typedef int eez_err_t;
-
 namespace modules {
 struct Module;
 struct ModuleChannel;

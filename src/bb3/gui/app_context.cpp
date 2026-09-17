@@ -1469,7 +1469,7 @@ void onEncoder(int counter, bool clicked) {
 
 static void initiateTrigger() {
     int err = trigger::initiate();
-    if (err != SCPI_RES_OK) {
+    if (err) {
         g_deviceAppContext.errorMessage(MakeScpiErrorValue(err));
     }
 }

@@ -305,7 +305,7 @@ bool loadList(
 
     if (err) {
         if (success) {
-            *err = SCPI_RES_OK;
+            *err = SCPI_ERROR_NO_ERROR;
         } else {
             // TODO replace with more specific error
             *err = SCPI_ERROR_EXECUTION_ERROR;
@@ -423,7 +423,7 @@ bool saveList(
                     if (file.close()) {
                         onSdCardFileChangeHook(filePath);
                         if (err) {
-                            *err = SCPI_RES_OK;
+                            *err = SCPI_ERROR_NO_ERROR;
                         }
                         return true;
                     }

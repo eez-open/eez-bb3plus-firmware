@@ -245,21 +245,21 @@ const char *getChannelLabelOrDefault(ChannelAddress channelAddress) {
     return *label ? label : getChannelDefaultLabel(channelAddress);
 }
 
-eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length) {
+int setChannelLabel(ChannelAddress channelAddress, const char *label, int length) {
     if (!findChannel(channelAddress)) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
         copyLabel(g_powerChannels[powerChannelIndex].label, POWER_CHANNEL_LABEL_MAX_LENGTH, label, length);
-        return SCPI_RES_OK;
+        return SCPI_ERROR_NO_ERROR;
     }
     char *storage = getChannelLabelStorage(channelAddress);
     if (!storage) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     copyLabel(storage, CHANNEL_LABEL_MAX_LENGTH, label, length);
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 bool hasChannelColor(ChannelAddress channelAddress) {
@@ -271,21 +271,21 @@ uint8_t getChannelColor(ChannelAddress channelAddress) {
     return powerChannelIndex != -1 ? g_powerChannels[powerChannelIndex].color : 0;
 }
 
-eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color) {
+int getChannelColor(ChannelAddress channelAddress, uint8_t &color) {
     if (!hasChannelColor(channelAddress)) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     color = getChannelColor(channelAddress);
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
-eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
+int setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex == -1) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     g_powerChannels[powerChannelIndex].color = color;
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -317,22 +317,22 @@ const char *getChannelPinDefaultLabel(ChannelAddress channelAddress, int pin) {
     return index != -1 ? g_defaultPinLabels[channelAddress.slotIndex][index] : "";
 }
 
-eez_err_t getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label) {
+int getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label) {
     const char *storage = getPinLabelStorage(channelAddress, pin);
     if (!storage) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     label = storage;
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
-eez_err_t setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length) {
+int setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length) {
     char *storage = getPinLabelStorage(channelAddress, pin);
     if (!storage) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     copyLabel(storage, CHANNEL_LABEL_MAX_LENGTH, label, length);
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

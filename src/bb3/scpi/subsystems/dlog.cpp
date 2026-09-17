@@ -16,6 +16,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+// The data logging commands: INITiate:DLOG, ABORt:DLOG and SENSe:DLOG. The
+// parameters of the next recording (dlog_record::g_recordingParameters) can
+// be changed only while no recording is initiated or running.
+
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
@@ -28,151 +32,160 @@
 namespace eez {
 namespace scpi {
 
+using dlog_record::g_recordingParameters;
+
+static const scpi_choice_def_t scaleChoice[] = {
+    { "LINear", dlog_file::SCALE_LINEAR },
+    { "LOGarithmic", dlog_file::SCALE_LOGARITHMIC },
+    SCPI_CHOICE_LIST_END /* termination of option list */
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The parameters can be changed: no recording is initiated or running.
+static bool checkIdle(scpi_t *context) {
+    if (!dlog_record::isIdle()) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DLOG_NOT_IDLE);
+        return false;
+    }
+    return true;
+}
+
+// A string parameter of at most maxLength characters, copied to text.
+static bool getTextParam(scpi_t *context, char *text, size_t maxLength, int16_t tooLongError) {
+    const char *param;
+    size_t len;
+    if (!SCPI_ParamCharacters(context, &param, &len, true)) {
+        return false;
+    }
+
+    if (len > maxLength) {
+        SCPI_ErrorPush(context, tooLongError);
+        return false;
+    }
+
+    memcpy(text, param, len);
+    text[len] = 0;
+    return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 scpi_result_t scpi_cmd_abortDlog(scpi_t *context) {
     dlog_record::abort();
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_initiateDlog(scpi_t *context) {
+static scpi_result_t initiate(scpi_t *context, bool trace) {
     char filePath[MAX_PATH_LENGTH + 1];
     if (!getFilePath(context, filePath, true)) {
         return SCPI_RES_ERR;
     }
 
-    stringCopy(dlog_record::g_recordingParameters.filePath, sizeof(dlog_record::g_recordingParameters.filePath), filePath);
+    stringCopy(g_recordingParameters.filePath, sizeof(g_recordingParameters.filePath), filePath);
 
-    int result = dlog_record::initiate();
-    if (result != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, result);
+    int err = trace ? dlog_record::initiateTrace() : dlog_record::initiate();
+    if (err != SCPI_ERROR_NO_ERROR) {
+        SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
+
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_initiateDlog(scpi_t *context) {
+    return initiate(context, false);
+}
+
+scpi_result_t scpi_cmd_initiateDlogTrace(scpi_t *context) {
+    return initiate(context, true);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// What is logged: SENSe:DLOG:FUNCtion:...
+
+static scpi_result_t setFunction(scpi_t *context, DlogResourceType resourceType) {
+    if (!checkIdle(context)) {
+        return SCPI_RES_ERR;
+    }
+
+    bool enable;
+    if (!SCPI_ParamBool(context, &enable, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
+        return SCPI_RES_ERR;
+    }
+
+    int err = g_recordingParameters.enableDlogItem(channelAddress, resourceType, enable);
+    if (err != SCPI_ERROR_NO_ERROR) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+static scpi_result_t getFunction(scpi_t *context, DlogResourceType resourceType) {
+    ChannelAddress channelAddress;
+    if (!getChannelFromParam(context, channelAddress)) {
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultBool(context, g_recordingParameters.isDlogItemEnabled(channelAddress, resourceType));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionVoltage(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_U, enable);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    return setFunction(context, DLOG_RESOURCE_TYPE_U);
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionVoltageQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_U));
-
-    return SCPI_RES_OK;
+    return getFunction(context, DLOG_RESOURCE_TYPE_U);
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionCurrent(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_I, enable);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    return setFunction(context, DLOG_RESOURCE_TYPE_I);
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionCurrentQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_I));
-
-    return SCPI_RES_OK;
+    return getFunction(context, DLOG_RESOURCE_TYPE_I);
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionPower(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, DLOG_RESOURCE_TYPE_P, enable);
-    if (err != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
+    return setFunction(context, DLOG_RESOURCE_TYPE_P);
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionPowerQ(scpi_t *context) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, DLOG_RESOURCE_TYPE_P));
-
-    return SCPI_RES_OK;
+    return getFunction(context, DLOG_RESOURCE_TYPE_P);
 }
 
-scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
+// the pin parameter (1 .. ), the resource index of the pin
+static bool getPinParam(scpi_t *context, int &pinIndex) {
     int32_t pin;
     if (!SCPI_ParamInt(context, &pin, TRUE)) {
-        return SCPI_RES_ERR;
+        return false;
     }
 	if (pin < 1) {
 		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
+		return false;
 	}
-	pin--;
+	pinIndex = pin - 1;
+    return true;
+}
+
+scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
+    if (!checkIdle(context)) {
+        return SCPI_RES_ERR;
+    }
+
+    int pinIndex;
+    if (!getPinParam(context, pinIndex)) {
+        return SCPI_RES_ERR;
+    }
 
     bool enable;
     if (!SCPI_ParamBool(context, &enable, TRUE)) {
@@ -184,8 +197,8 @@ scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto err = dlog_record::g_recordingParameters.enableDlogItem(channelAddress, pin, enable);
-    if (err != SCPI_RES_OK) {
+    int err = g_recordingParameters.enableDlogItem(channelAddress, pinIndex, enable);
+    if (err != SCPI_ERROR_NO_ERROR) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -194,173 +207,89 @@ scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_senseDlogFunctionDigitalInputQ(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pinIndex;
+    if (!getPinParam(context, pinIndex)) {
         return SCPI_RES_ERR;
     }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
-	pin--;
 
     ChannelAddress channelAddress;
     if (!getChannelFromParam(context, channelAddress)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, dlog_record::g_recordingParameters.isDlogItemEnabled(channelAddress, pin));
+    SCPI_ResultBool(context, g_recordingParameters.isDlogItemEnabled(channelAddress, pinIndex));
 
     return SCPI_RES_OK;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Period and duration
+
 scpi_result_t scpi_cmd_senseDlogPeriod(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return SCPI_RES_ERR;
-    }
-
+    float min = dlog_record::getMinPeriod();
+    float max = MIN(g_recordingParameters.duration, dlog_record::PERIOD_MAX);
     float period;
-
-	float min = dlog_record::getMinPeriod();
-	float max = MIN(dlog_record::g_recordingParameters.duration, dlog_view::PERIOD_MAX);
-
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MIN) {
-            period = min;
-        } else if (param.content.tag == SCPI_NUM_MAX) {
-            period = max;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            period = dlog_view::PERIOD_DEFAULT;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_SECOND) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        period = (float)param.content.value;
+    if (!getNumberParam(context, UNIT_SECOND, min, max, dlog_record::PERIOD_DEFAULT, period)) {
+        return SCPI_RES_ERR;
     }
 
-	if (period < min || period > max) {
-		SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-		return SCPI_RES_ERR;
-	}
-
-    dlog_record::g_recordingParameters.period = period;
+    g_recordingParameters.period = period;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogPeriodQ(scpi_t *context) {
-    SCPI_ResultFloat(context, dlog_record::g_recordingParameters.period);
+    resultNumber(context, g_recordingParameters.period);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTime(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return SCPI_RES_ERR;
-    }
-
+    float min = MAX(dlog_record::DURATION_MIN, g_recordingParameters.period);
     float duration;
-
-	float min = MAX(dlog_view::DURATION_MIN, dlog_record::g_recordingParameters.period);
-	float max = dlog_view::DURATION_MAX;
-
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MIN) {
-			duration = min;
-        } else if (param.content.tag == SCPI_NUM_MAX) {
-			duration = max;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-			duration = dlog_view::DURATION_DEFAULT;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_SECOND) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-		duration = (float)param.content.value;
+    if (!getNumberParam(context, UNIT_SECOND, min, dlog_record::DURATION_MAX, dlog_record::DURATION_DEFAULT, duration)) {
+        return SCPI_RES_ERR;
     }
 
-	if (duration < min || duration > max) {
-		SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-		return SCPI_RES_ERR;
-	}
-
-    dlog_record::g_recordingParameters.duration = duration;
+    g_recordingParameters.duration = duration;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTimeQ(scpi_t *context) {
-    SCPI_ResultFloat(context, dlog_record::g_recordingParameters.duration);
+    resultNumber(context, g_recordingParameters.duration);
     return SCPI_RES_OK;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// A trace recording: SENSe:DLOG:TRACe:...
+
 scpi_result_t scpi_cmd_senseDlogTraceRemark(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    const char *comment;
-    size_t len;
-    if (!SCPI_ParamCharacters(context, &comment, &len, true)) {
+    if (!getTextParam(context, g_recordingParameters.comment, dlog_file::MAX_COMMENT_LENGTH, SCPI_ERROR_TOO_MUCH_DATA)) {
         return SCPI_RES_ERR;
     }
-
-    if (len > dlog_file::MAX_COMMENT_LENGTH) {
-        SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
-        return SCPI_RES_ERR;
-    }
-
-    memcpy(dlog_record::g_recordingParameters.comment, comment, len);
-    dlog_record::g_recordingParameters.comment[len] = 0;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceRemarkQ(scpi_t *context) {
-    SCPI_ResultText(context, dlog_record::g_recordingParameters.comment);
+    SCPI_ResultText(context, g_recordingParameters.comment);
     return SCPI_RES_OK;
 }
 
-
-scpi_choice_def_t unitChoice[] = {
-    { "UNKNown", UNIT_UNKNOWN },
-    { "VOLT", UNIT_VOLT },
-    { "AMPEr", UNIT_AMPER },
-    { "WATT", UNIT_WATT },
-    { "JOULe", UNIT_JOULE },
-    { "SECOnd", UNIT_SECOND },
-    { "OHM", UNIT_OHM },
-    { "FARAd", UNIT_FARAD },
-    { "HERTz", UNIT_HERTZ },
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
-
 scpi_result_t scpi_cmd_senseDlogTraceXUnit(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
@@ -369,65 +298,42 @@ scpi_result_t scpi_cmd_senseDlogTraceXUnit(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    dlog_record::g_recordingParameters.xAxis.unit = (Unit)unit;
+    g_recordingParameters.xAxis.unit = (Unit)unit;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXUnitQ(scpi_t *context) {
-    resultChoiceName(context, unitChoice, dlog_record::g_recordingParameters.xAxis.unit);
+    resultChoiceName(context, unitChoice, g_recordingParameters.xAxis.unit);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXStep(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
     float step;
-
-    if (param.special) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (!getNumberParam(context, g_recordingParameters.xAxis.unit, step)) {
         return SCPI_RES_ERR;
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_recordingParameters.xAxis.unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        step = (float)param.content.value;
-
-        if (step <= 0) {
-            SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return SCPI_RES_ERR;
-        }
+    }
+    if (step <= 0) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
     }
 
-    dlog_record::g_recordingParameters.xAxis.step = step;
+    g_recordingParameters.xAxis.step = step;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXStepQ(scpi_t *context) {
-    SCPI_ResultFloat(context, dlog_record::g_recordingParameters.xAxis.step);
+    resultNumber(context, g_recordingParameters.xAxis.step);
     return SCPI_RES_OK;
 }
 
-scpi_choice_def_t scaleChoice[] = {
-    { "LINear", dlog_file::SCALE_LINEAR },
-    { "LOGarithmic", dlog_file::SCALE_LOGARITHMIC },
-    SCPI_CHOICE_LIST_END /* termination of option list */
-};
-
 scpi_result_t scpi_cmd_senseDlogTraceXScale(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
@@ -436,126 +342,114 @@ scpi_result_t scpi_cmd_senseDlogTraceXScale(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    dlog_record::g_recordingParameters.xAxis.scaleType = (dlog_file::ScaleType)scaleType;
+    g_recordingParameters.xAxis.scaleType = (dlog_file::ScaleType)scaleType;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXScaleQ(scpi_t *context) {
-    resultChoiceName(context, scaleChoice, dlog_record::g_recordingParameters.xAxis.scaleType);
+    resultChoiceName(context, scaleChoice, g_recordingParameters.xAxis.scaleType);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXLabel(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    const char *label;
-    size_t len;
-    if (!SCPI_ParamCharacters(context, &label, &len, true)) {
+    if (!getTextParam(context, g_recordingParameters.xAxis.label, dlog_file::MAX_LABEL_LENGTH, SCPI_ERROR_TOO_MUCH_DATA)) {
         return SCPI_RES_ERR;
     }
-
-    if (len > dlog_file::MAX_LABEL_LENGTH) {
-        SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
-        return SCPI_RES_ERR;
-    }
-
-    memcpy(dlog_record::g_recordingParameters.xAxis.label, label, len);
-    dlog_record::g_recordingParameters.xAxis.label[len] = 0;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXLabelQ(scpi_t *context) {
-    SCPI_ResultText(context, dlog_record::g_recordingParameters.xAxis.label);
+    SCPI_ResultText(context, g_recordingParameters.xAxis.label);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXRangeMin(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
     float min;
-
-    if (param.special) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (!getNumberParam(context, g_recordingParameters.xAxis.unit, min)) {
         return SCPI_RES_ERR;
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_recordingParameters.xAxis.unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        min = (float)param.content.value;
     }
 
-    dlog_record::g_recordingParameters.xAxis.range.min = min;
+    g_recordingParameters.xAxis.range.min = min;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXRangeMinQ(scpi_t *context) {
-    SCPI_ResultFloat(context, dlog_record::g_recordingParameters.xAxis.range.min);
+    resultNumber(context, g_recordingParameters.xAxis.range.min);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXRangeMax(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
     float max;
-
-    if (param.special) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (!getNumberParam(context, g_recordingParameters.xAxis.unit, max)) {
         return SCPI_RES_ERR;
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_recordingParameters.xAxis.unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        max = (float)param.content.value;
     }
 
-    dlog_record::g_recordingParameters.xAxis.range.max = max;
+    g_recordingParameters.xAxis.range.max = max;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceXRangeMaxQ(scpi_t *context) {
-    SCPI_ResultFloat(context, dlog_record::g_recordingParameters.xAxis.range.max);
+    resultNumber(context, g_recordingParameters.xAxis.range.max);
     return SCPI_RES_OK;
 }
 
+// The Y axis of the command: SENSe:DLOG:TRACe:Y<n>:... is the axis of column
+// n, without the number the default Y axis (yAxisIndex -1). A set command can
+// add columns, a query only reads the existing ones.
+static bool getYAxisIndex(scpi_t *context, bool forSet, int &yAxisIndex) {
+    int32_t n = 0;
+    SCPI_CommandNumbers(context, &n, 1, 0);
+    yAxisIndex = n - 1;
+
+    int numYAxes = forSet ? MAX_NUM_OF_Y_AXES : g_recordingParameters.numYAxes;
+    if (yAxisIndex < -1 || yAxisIndex >= numYAxes) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+        return false;
+    }
+
+    return true;
+}
+
+static dlog_file::YAxis &getYAxis(int yAxisIndex) {
+    return yAxisIndex == -1 ? g_recordingParameters.yAxis : g_recordingParameters.yAxes[yAxisIndex];
+}
+
+// The unit of the Y axis, unknown for a column not added yet (initYAxis).
+static Unit getYAxisUnit(int yAxisIndex) {
+    return yAxisIndex < g_recordingParameters.numYAxes ? getYAxis(yAxisIndex).unit : UNIT_UNKNOWN;
+}
+
+// Adds the columns up to the Y axis, each a copy of the default Y axis.
+static void addYAxes(int yAxisIndex) {
+    while (g_recordingParameters.numYAxes <= yAxisIndex) {
+        g_recordingParameters.initYAxis(g_recordingParameters.numYAxes);
+        g_recordingParameters.numYAxes++;
+    }
+}
+
 scpi_result_t scpi_cmd_senseDlogTraceYUnit(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= MAX_NUM_OF_Y_AXES) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int yAxisIndex;
+    if (!getYAxisIndex(context, true, yAxisIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -564,246 +458,129 @@ scpi_result_t scpi_cmd_senseDlogTraceYUnit(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        dlog_record::g_recordingParameters.numYAxes = yAxisIndex + 1;
-        dlog_record::g_recordingParameters.initYAxis(yAxisIndex);
-    }
+    addYAxes(yAxisIndex);
 
+    getYAxis(yAxisIndex).unit = (Unit)unit;
     if (yAxisIndex == -1) {
-        dlog_record::g_recordingParameters.yAxis.unit = (Unit)unit;
-        for (yAxisIndex = 0; yAxisIndex < dlog_record::g_recordingParameters.numYAxes; yAxisIndex++) {
-            dlog_record::g_recordingParameters.yAxes[yAxisIndex].unit = (Unit)unit;    
+        // also the columns
+        for (int i = 0; i < g_recordingParameters.numYAxes; i++) {
+            g_recordingParameters.yAxes[i].unit = (Unit)unit;
         }
-    } else {
-        dlog_record::g_recordingParameters.yAxes[yAxisIndex].unit = (Unit)unit;
     }
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYUnitQ(scpi_t *context) {
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int yAxisIndex;
+    if (!getYAxisIndex(context, false, yAxisIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (yAxisIndex == -1) {
-        resultChoiceName(context, unitChoice, dlog_record::g_recordingParameters.yAxis.unit);
-    } else {
-        resultChoiceName(context, unitChoice, dlog_record::g_recordingParameters.yAxes[yAxisIndex].unit);
-    }
+    resultChoiceName(context, unitChoice, getYAxis(yAxisIndex).unit);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYLabel(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= MAX_NUM_OF_Y_AXES) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int yAxisIndex;
+    if (!getYAxisIndex(context, true, yAxisIndex)) {
         return SCPI_RES_ERR;
     }
 
-    const char *label;
-    size_t len;
-    if (!SCPI_ParamCharacters(context, &label, &len, true)) {
+    char label[dlog_file::MAX_LABEL_LENGTH + 1];
+    if (!getTextParam(context, label, dlog_file::MAX_LABEL_LENGTH, SCPI_ERROR_TOO_MUCH_DATA)) {
         return SCPI_RES_ERR;
     }
 
-    if (len > dlog_file::MAX_LABEL_LENGTH) {
-        SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
-        return SCPI_RES_ERR;
-    }
+    addYAxes(yAxisIndex);
 
-    if (yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        dlog_record::g_recordingParameters.numYAxes = yAxisIndex + 1;
-        dlog_record::g_recordingParameters.initYAxis(yAxisIndex);
-    }
-
-    if (yAxisIndex == -1) {
-        memcpy(dlog_record::g_recordingParameters.yAxis.label, label, len);
-        dlog_record::g_recordingParameters.yAxis.label[len] = 0;
-    } else {
-        memcpy(dlog_record::g_recordingParameters.yAxes[yAxisIndex].label, label, len);
-        dlog_record::g_recordingParameters.yAxes[yAxisIndex].label[len] = 0;
-    }
+    stringCopy(getYAxis(yAxisIndex).label, sizeof(label), label);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYLabelQ(scpi_t *context) {
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int yAxisIndex;
+    if (!getYAxisIndex(context, false, yAxisIndex)) {
         return SCPI_RES_ERR;
     }
 
-    if (yAxisIndex == -1) {
-        SCPI_ResultText(context, dlog_record::g_recordingParameters.yAxis.label);
-    } else {
-        SCPI_ResultText(context, dlog_record::g_recordingParameters.yAxes[yAxisIndex].label);
+    SCPI_ResultText(context, getYAxis(yAxisIndex).label);
+
+    return SCPI_RES_OK;
+}
+
+static scpi_result_t setYRange(scpi_t *context, bool max) {
+    if (!checkIdle(context)) {
+        return SCPI_RES_ERR;
     }
+
+    int yAxisIndex;
+    if (!getYAxisIndex(context, true, yAxisIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    float value;
+    if (!getNumberParam(context, getYAxisUnit(yAxisIndex), value)) {
+        return SCPI_RES_ERR;
+    }
+
+    addYAxes(yAxisIndex);
+
+    auto setRange = [max, value](dlog_file::YAxis &yAxis) {
+        if (max) {
+            yAxis.range.max = value;
+        } else {
+            yAxis.range.min = value;
+        }
+    };
+
+    setRange(getYAxis(yAxisIndex));
+    if (yAxisIndex == -1) {
+        // also the columns
+        for (int i = 0; i < g_recordingParameters.numYAxes; i++) {
+            setRange(g_recordingParameters.yAxes[i]);
+        }
+    }
+
+    return SCPI_RES_OK;
+}
+
+static scpi_result_t getYRange(scpi_t *context, bool max) {
+    int yAxisIndex;
+    if (!getYAxisIndex(context, false, yAxisIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    auto &yAxis = getYAxis(yAxisIndex);
+    resultNumber(context, max ? yAxis.range.max : yAxis.range.min);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYRangeMin(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= MAX_NUM_OF_Y_AXES) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-        return SCPI_RES_ERR;
-    }
-
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    float min;
-
-    if (param.special) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_recordingParameters.yAxes[yAxisIndex].unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        min = (float)param.content.value;
-    }
-
-    if (yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        dlog_record::g_recordingParameters.numYAxes = yAxisIndex + 1;
-        dlog_record::g_recordingParameters.initYAxis(yAxisIndex);
-    }
-
-    if (yAxisIndex == -1) {
-        dlog_record::g_recordingParameters.yAxis.range.min = min;
-        for (yAxisIndex = 0; yAxisIndex < dlog_record::g_recordingParameters.numYAxes; yAxisIndex++) {
-            dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.min = min;
-        }
-    } else {
-        dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.min = min;
-    }
-
-    return SCPI_RES_OK;
+    return setYRange(context, false);
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYRangeMinQ(scpi_t *context) {
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-        return SCPI_RES_ERR;
-    }
-
-    if (yAxisIndex == -1) {
-        SCPI_ResultFloat(context, dlog_record::g_recordingParameters.yAxis.range.min);
-    } else {
-        SCPI_ResultFloat(context, dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.min);
-    }
-
-    return SCPI_RES_OK;
+    return getYRange(context, false);
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYRangeMax(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
-        return SCPI_RES_ERR;
-    }
-
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= MAX_NUM_OF_Y_AXES) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-        return SCPI_RES_ERR;
-    }
-
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    float max;
-
-    if (param.special) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_recordingParameters.yAxes[yAxisIndex].unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        max = (float)param.content.value;
-    }
-
-    if (yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        dlog_record::g_recordingParameters.numYAxes = yAxisIndex + 1;
-        dlog_record::g_recordingParameters.initYAxis(yAxisIndex);
-    }
-
-    if (yAxisIndex == -1) {
-        dlog_record::g_recordingParameters.yAxis.range.max = max;
-        for (yAxisIndex = 0; yAxisIndex < dlog_record::g_recordingParameters.numYAxes; yAxisIndex++) {
-            dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.max = max;
-        }
-    } else {
-        dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.max = max;
-    }
-
-    return SCPI_RES_OK;
+    return setYRange(context, true);
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYRangeMaxQ(scpi_t *context) {
-    int32_t yAxisIndex = 0;
-    SCPI_CommandNumbers(context, &yAxisIndex, 1, 0);
-    yAxisIndex--;
-
-    if (yAxisIndex < -1 || yAxisIndex >= dlog_record::g_recordingParameters.numYAxes) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-        return SCPI_RES_ERR;
-    }
-
-    if (yAxisIndex == -1) {
-        SCPI_ResultFloat(context, dlog_record::g_recordingParameters.yAxis.range.max);
-    } else {
-        SCPI_ResultFloat(context, dlog_record::g_recordingParameters.yAxes[yAxisIndex].range.max);
-    }
-
-    return SCPI_RES_OK;
+    return getYRange(context, true);
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYScale(scpi_t *context) {
-    if (!dlog_record::isIdle()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
@@ -812,55 +589,33 @@ scpi_result_t scpi_cmd_senseDlogTraceYScale(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    dlog_record::g_recordingParameters.yAxisScaleType = (dlog_file::ScaleType)scaleType;
+    g_recordingParameters.yAxisScaleType = (dlog_file::ScaleType)scaleType;
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_senseDlogTraceYScaleQ(scpi_t *context) {
-    resultChoiceName(context, scaleChoice, dlog_record::g_recordingParameters.yAxisScaleType);
+    resultChoiceName(context, scaleChoice, g_recordingParameters.yAxisScaleType);
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_initiateDlogTrace(scpi_t *context) {
-    char filePath[MAX_PATH_LENGTH + 1];
-    if (!getFilePath(context, filePath, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    stringCopy(dlog_record::g_recordingParameters.filePath, sizeof(dlog_record::g_recordingParameters.filePath), filePath);
-
-    int result = dlog_record::initiateTrace();
-    if (result != SCPI_RES_OK) {
-        SCPI_ErrorPush(context, result);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
+// A row: a value for each column, in the unit of its Y axis.
 scpi_result_t scpi_cmd_senseDlogTraceData(scpi_t *context) {
     if (!dlog_record::isTraceExecuting()) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
 
-    float values[MAX_NUM_OF_Y_AXES];
-    for (int yAxisIndex = 0; yAxisIndex < dlog_record::g_activeRecording.parameters.numYAxes; yAxisIndex++) {
-        scpi_number_t param;
-        if (!SCPI_ParamNumber(context, 0, &param, true)) {
-            break;
-        }
+    auto &parameters = dlog_record::g_activeRecording.parameters;
 
-        if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit(dlog_record::g_activeRecording.parameters.yAxes[yAxisIndex].unit)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
+    float values[MAX_NUM_OF_Y_AXES];
+    for (int yAxisIndex = 0; yAxisIndex < parameters.numYAxes; yAxisIndex++) {
+        if (!getNumberParam(context, parameters.yAxes[yAxisIndex].unit, values[yAxisIndex])) {
             return SCPI_RES_ERR;
         }
-
-        values[yAxisIndex] = (float)param.content.value;
     }
 
-    dlog_record::log(values);
+    dlog_record::logTraceRow(values);
 
     return SCPI_RES_OK;
 }
@@ -877,18 +632,12 @@ scpi_result_t scpi_cmd_senseDlogTraceBookmark(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    const char *text;
-    size_t textLen;
-    if (!SCPI_ParamCharacters(context, &text, &textLen, true)) {
+    char text[dlog_file::MAX_BOOKMARK_TEXT_LEN + 1];
+    if (!getTextParam(context, text, dlog_file::MAX_BOOKMARK_TEXT_LEN, SCPI_ERROR_CHARACTER_DATA_TOO_LONG)) {
         return SCPI_RES_ERR;
     }
 
-    if (textLen > dlog_file::MAX_BOOKMARK_TEXT_LEN) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
-        return SCPI_RES_ERR;
-    }
-
-    dlog_record::logBookmark(text, textLen);
+    dlog_record::logBookmark(text, strlen(text));
 
     return SCPI_RES_OK;
 }

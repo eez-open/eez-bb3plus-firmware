@@ -42,15 +42,10 @@ static void selectChannel(scpi_t *context, ChannelAddress &channelAddress) {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
+    // the power channel is checked by getChannelFromParam
     ChannelAddress channelAddress;
     if (!getChannelFromParam(context, channelAddress)) {
-		return SCPI_RES_ERR;
-    }
-
-    if (power_channels::isPowerChannel(channelAddress)) {
-        if (!checkPowerChannel(context, power_channels::getPowerChannelIndex(channelAddress))) {
-            return SCPI_RES_ERR;
-        }
+        return SCPI_RES_ERR;
     }
 
     selectChannel(context, channelAddress);
@@ -61,31 +56,30 @@ scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
 scpi_result_t scpi_cmd_instrumentSelectQ(scpi_t *context) {
     scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
-	if (userContext->selectedChannels.numChannels > 0) {
-		for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
-			char buffer[20];
-			snprintf(buffer, sizeof(buffer), "(@%d%02d)", userContext->selectedChannels.channels[i].slotIndex + 1, userContext->selectedChannels.channels[i].subchannelIndex + 1);
-			SCPI_ResultCharacters(context, buffer, strlen(buffer));
-		}
-		return SCPI_RES_OK;
-	} else {
-		SCPI_ResultText(context, "none");
+    if (userContext->selectedChannels.numChannels == 0) {
+        SCPI_ResultText(context, "none");
+        return SCPI_RES_OK;
+    }
 
-	}
+    for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
+        char buffer[20];
+        snprintf(buffer, sizeof(buffer), "(@%d%02d)", userContext->selectedChannels.channels[i].slotIndex + 1, userContext->selectedChannels.channels[i].subchannelIndex + 1);
+        SCPI_ResultCharacters(context, buffer, strlen(buffer));
+    }
 
-    return SCPI_RES_ERR;
+    return SCPI_RES_OK;
 }
 
+// INSTrument:NSELect <channel number>
 scpi_result_t scpi_cmd_instrumentNselect(scpi_t *context) {
-    int32_t powerChannelIndex;
-    if (!SCPI_ParamInt(context, &powerChannelIndex, TRUE)) {
+    int32_t channelNumber;
+    if (!SCPI_ParamInt32(context, &channelNumber, TRUE)) {
         return SCPI_RES_ERR;
     }
 
-    powerChannelIndex--;
-
     ChannelAddress channelAddress;
-    if (!absoluteChannelIndexToChannelAddress(powerChannelIndex, channelAddress)) {
+    if (!channelNumberToChannelAddress(channelNumber, channelAddress)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
 
@@ -103,22 +97,21 @@ scpi_result_t scpi_cmd_instrumentNselect(scpi_t *context) {
 scpi_result_t scpi_cmd_instrumentNselectQ(scpi_t *context) {
     scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
-	if (userContext->selectedChannels.numChannels > 0) {
-		for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
-			if (power_channels::isPowerChannel(userContext->selectedChannels.channels[i])) {
-				SCPI_ResultInt(context, power_channels::getPowerChannelIndex(userContext->selectedChannels.channels[i]) + 1);
-			} else {
-				SCPI_ResultInt(context, 0);
-			}
-		}
-	} else {
-		SCPI_ResultInt(context, 0);
-	}
+    // the channel number of a power channel, 0 for the other channels
+    if (userContext->selectedChannels.numChannels == 0) {
+        SCPI_ResultInt(context, 0);
+        return SCPI_RES_OK;
+    }
+
+    for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
+        int powerChannelIndex = power_channels::getPowerChannelIndex(userContext->selectedChannels.channels[i]);
+        SCPI_ResultInt(context, powerChannelIndex + 1);
+    }
 
     return SCPI_RES_OK;
 }
 
-void dumpCatalog(scpi_t *context, bool dumpIndex) {
+static void dumpCatalog(scpi_t *context, bool dumpIndex) {
     bool catalogEmpty = true;
 
     if (CH_NUM > 0) {
@@ -156,7 +149,6 @@ void dumpCatalog(scpi_t *context, bool dumpIndex) {
     if (catalogEmpty) {
         SCPI_ResultText(context, "");
     }
-
 }
 
 scpi_result_t scpi_cmd_instrumentCatalogQ(scpi_t *context) {
@@ -167,16 +159,6 @@ scpi_result_t scpi_cmd_instrumentCatalogQ(scpi_t *context) {
 scpi_result_t scpi_cmd_instrumentCatalogFullQ(scpi_t *context) {
     dumpCatalog(context, true);
     return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_instrumentCoupleTrigger(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_instrumentCoupleTriggerQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-    return SCPI_RES_ERR;
 }
 
 } // namespace scpi

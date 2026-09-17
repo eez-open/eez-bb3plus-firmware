@@ -51,6 +51,7 @@
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/dlog_streams.h>
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/scpi/scpi.h>
@@ -427,6 +428,12 @@ void onControlThreadMessage(ControlThreadMessage type, uint32_t param) {
     case CONTROL_MESSAGE_SLOT_SET_ENABLED:
         g_slots[(param >> 8) & 0xFF]->setEnabled(param & 0xFF ? true : false);
         break;
+    case CONTROL_MESSAGE_DLOG_START_STREAMS:
+        dlog_streams::startInControlThread();
+        break;
+    case CONTROL_MESSAGE_DLOG_STOP_STREAMS:
+        dlog_streams::stopInControlThread();
+        break;
     }
 }
 
@@ -750,7 +757,6 @@ void tick() {
 
     trigger::tick();
 
-    dlog_record::tick();
     io_pins::tick();
     temperature::tick();
     aux_ps::fan::tick();

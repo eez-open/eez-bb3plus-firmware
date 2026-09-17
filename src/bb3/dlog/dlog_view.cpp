@@ -29,7 +29,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/datetime.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/dlog/dlog_view_internal.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
@@ -55,39 +55,38 @@ namespace dlog_view {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// current YT graph size, see "dlog_view" page layout in dlog_view.h
-static int VIEW_WIDTH = MAX_VIEW_WIDTH;
-static int VIEW_HEIGHT = MAX_VIEW_HEIGHT;
+int g_viewWidth = MAX_VIEW_WIDTH;
+int g_viewHeight = MAX_VIEW_HEIGHT;
+int g_numHorzDivisions = MAX_VIEW_WIDTH / WIDTH_PER_DIVISION;
 
-static int NUM_HORZ_DIVISIONS = MAX_VIEW_WIDTH / WIDTH_PER_DIVISION;
-static int NUM_VERT_DIVISIONS = 6;
+// getState is STATE_STARTING (no loading indicator yet) for this long after
+// the loading started
+static const uint32_t STARTING_STATE_MS = 1000;
+
+// loadBlockElements loads for at most this long, the rest in the next tick
+static const uint32_t LOAD_BLOCK_ELEMENTS_MAX_MS = 50;
 
 static State g_state;
 static uint32_t g_loadingStartTickCount;
 bool g_showLatest = true;
-char g_filePath[MAX_PATH_LENGTH + 1];
-static Recording g_dlogFile;
+static char g_filePath[MAX_PATH_LENGTH + 1];
+Recording g_dlogFile;
 static Recording g_previousDlogFile;
-static uint32_t g_refreshCounter;
+uint32_t g_refreshCounter;
 
 static uint8_t *g_rowDataStart;
 static const uint32_t ROW_DATA_BUFFER_SIZE = 65536;
 
 static uint8_t *g_bookmarksDataStart;
-struct Bookmark {
-	uint32_t position;
-	const char *text;
-};
-static Bookmark *g_bookmarks;
-static const uint32_t BOOKMARKS_PER_PAGE = 8;
+Bookmark *g_bookmarks;
 static const uint32_t BOOKMARKS_DATA_SIZE = 2 * (BOOKMARKS_PER_PAGE * (sizeof(Bookmark) + dlog_file::MAX_BOOKMARK_TEXT_LEN + 1));
-static uint32_t g_selectedBookmarkIndex = -1;
-static uint32_t g_bookmarksScrollPosition = 0;
-static uint32_t g_loadedBookmarksScrollPosition = 0;
-uint8_t *g_visibleBookmarksBuffer;
+uint32_t g_selectedBookmarkIndex = -1;
+uint32_t g_bookmarksScrollPosition = 0;
+uint32_t g_loadedBookmarksScrollPosition = 0;
+static uint8_t *g_visibleBookmarksBuffer;
 uint8_t *g_visibleBookmarks;
-uint32_t *g_visibleBookmarkIndexesBuffer;
-uint32_t *g_visibleBookmarkIndexes;
+static uint32_t *g_visibleBookmarkIndexesBuffer;
+static uint32_t *g_visibleBookmarkIndexes;
 
 struct BlockElement {
     float min;
@@ -101,25 +100,13 @@ static uint32_t g_loadedRowIndex;
 static void loadBlockElements();
 
 static bool g_fileIsOpen;
-File g_file;
-uint32_t g_cacheRowIndexStart;
-uint32_t g_cacheRowIndexEnd;
+static File g_file;
+static uint32_t g_cacheRowIndexStart;
+static uint32_t g_cacheRowIndexEnd;
 
 static bool g_isLoading;
 static bool g_refreshed;
 static bool g_wasExecuting;
-
-static enum {
-    TAB_Y_VALUES,
-	TAB_BOOKMARKS,
-	TAB_OPTIONS
-} g_selectedTab = TAB_Y_VALUES;
-
-static const uint32_t Y_VALUES_PER_PAGE = 5;
-static uint32_t g_yValuesScrollPosition = 0;
-
-static Overlay g_multipleValuesOverlay;
-static Overlay g_singleValueOverlay;
 
 static Recording *g_cacheRecording;
 static int g_cacheDlogValueIndex;
@@ -128,10 +115,7 @@ static float g_cacheMax;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static uint32_t getPosition(Recording& recording);
-static void adjustXAxisOffset(Recording &recording);
 static void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd);
-static void changeXAxisDiv(Recording &recording, double xAxisDiv);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -156,7 +140,7 @@ void tick() {
 
 void loadSamples() {
     uint32_t rowIndexStart = dlog_view::getPosition(getRecording());
-    uint32_t rowIndexEnd = rowIndexStart + VIEW_WIDTH;
+    uint32_t rowIndexEnd = rowIndexStart + g_viewWidth;
     if (rowIndexStart > 0) {
         rowIndexStart = rowIndexStart - 1;
     }
@@ -195,8 +179,8 @@ State getState() {
     }
 
     if (g_state == STATE_LOADING) {
-        if (millis() - g_loadingStartTickCount < 1000) {
-            return STATE_STARTING; // during 1st second of loading
+        if (millis() - g_loadingStartTickCount < STARTING_STATE_MS) {
+            return STATE_STARTING;
         }
         return STATE_LOADING;
     }
@@ -206,14 +190,14 @@ State getState() {
 
 void stateManagment() {
     auto newViewWidth = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_WIDTH_WITH_DRAWER : MAX_VIEW_WIDTH;
-    if (newViewWidth != VIEW_WIDTH) {
-        VIEW_WIDTH = newViewWidth;
-        NUM_HORZ_DIVISIONS = VIEW_WIDTH / WIDTH_PER_DIVISION;
+    if (newViewWidth != g_viewWidth) {
+        g_viewWidth = newViewWidth;
+        g_numHorzDivisions = g_viewWidth / WIDTH_PER_DIVISION;
 
         auto &recording = getRecording();
         if (&recording == &g_dlogFile) {
-            g_dlogFile.xAxisDivMin = VIEW_WIDTH * g_dlogFile.parameters.xAxis.step / NUM_HORZ_DIVISIONS;
-            g_dlogFile.xAxisDivMax = MAX(g_dlogFile.numSamples, (uint32_t)VIEW_WIDTH) * g_dlogFile.parameters.xAxis.step / NUM_HORZ_DIVISIONS;
+            g_dlogFile.xAxisDivMin = g_viewWidth * g_dlogFile.parameters.xAxis.step / g_numHorzDivisions;
+            g_dlogFile.xAxisDivMax = MAX(g_dlogFile.numRows, (uint32_t)g_viewWidth) * g_dlogFile.parameters.xAxis.step / g_numHorzDivisions;
             if (g_dlogFile.xAxisDiv < g_dlogFile.xAxisDivMin) {
                 changeXAxisDiv(g_dlogFile, g_dlogFile.xAxisDivMin);
             } else if (g_dlogFile.xAxisDiv > g_dlogFile.xAxisDivMax) {
@@ -221,14 +205,14 @@ void stateManagment() {
             }
         }
 
-        if (recording.cursorOffset >= (VIEW_WIDTH - 1) * recording.parameters.period) {
-            recording.cursorOffset = (VIEW_WIDTH - 1) * recording.parameters.period;
+        if (recording.cursorOffset >= (g_viewWidth - 1) * recording.viewPeriod) {
+            recording.cursorOffset = (g_viewWidth - 1) * recording.viewPeriod;
         }
     }
 
     auto newViewHeight = persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK && !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_HEIGHT_WITH_DOCKED_LEGEND : MAX_VIEW_HEIGHT;
-    if (newViewHeight != VIEW_HEIGHT) {
-        VIEW_HEIGHT = newViewHeight;
+    if (newViewHeight != g_viewHeight) {
+        g_viewHeight = newViewHeight;
     }
 
 	auto isExecuting = dlog_record::isExecuting();
@@ -264,40 +248,36 @@ void stateManagment() {
 	}
 }
 
-#define IS_VALID_SAMPLE(recording, rowData) !recording.parameters.dataContainsSampleValidityBit || *rowData & 0x80
-
-bool isValidSample(Recording &recording, uint8_t *rowData) {
-	return IS_VALID_SAMPLE(recording, rowData);
+bool isValidSample(const Recording &recording, const uint8_t *rowData) {
+	return !recording.parameters.dataContainsSampleValidityBit || (*rowData & 0x80);
 }
 
-#define GET_SAMPLE(recording, rowData, columnIndex) \
-    float value; \
-	auto &yAxis = recording.parameters.yAxes[columnIndex]; \
-	auto dataType = yAxis.dataType; \
-	uint32_t columnDataIndex = recording.columnDataIndexes[columnIndex]; \
-	auto columnData = rowData + columnDataIndex; \
-	if (dataType == dlog_file::DATA_TYPE_BIT) { \
-		value = *columnData & recording.columnBitMask[columnIndex] ? 1.0f : 0.0f; \
-	} else if (dataType == dlog_file::DATA_TYPE_INT16_BE) { \
-		auto iValue = int16_t((columnData[0] << 8) | columnData[1]); \
-		value = float(yAxis.transformOffset + yAxis.transformScale * iValue); \
-	} else if (dataType == dlog_file::DATA_TYPE_INT24_BE) { \
-		auto iValue = ((int32_t)((columnData[0] << 24) | (columnData[1] << 16) | (columnData[2] << 8))) >> 8; \
-		value = float(yAxis.transformOffset + yAxis.transformScale * iValue); \
-	} else if (yAxis.dataType == dlog_file::DATA_TYPE_FLOAT) { \
-		uint8_t *p = (uint8_t *)&value; \
-		*p++ = *columnData++; \
-		*p++ = *columnData++; \
-		*p++ = *columnData++; \
-		*p = *columnData; \
-	} else { \
-		assert(false); \
-		value = NAN; \
-	} \
+float getSample(const Recording &recording, const uint8_t *rowData, unsigned columnIndex) {
+	auto &yAxis = recording.parameters.yAxes[columnIndex];
+	auto columnData = rowData + recording.columnDataIndexes[columnIndex];
 
-float getSample(Recording &recording, uint8_t *rowData, unsigned columnIndex) {
-	GET_SAMPLE(recording, rowData, columnIndex);
-	return value;
+	if (yAxis.dataType == dlog_file::DATA_TYPE_BIT) {
+		return *columnData & recording.columnBitMask[columnIndex] ? 1.0f : 0.0f;
+	}
+
+	if (yAxis.dataType == dlog_file::DATA_TYPE_INT16_BE) {
+		auto iValue = int16_t((columnData[0] << 8) | columnData[1]);
+		return float(yAxis.transformOffset + yAxis.transformScale * iValue);
+	}
+
+	if (yAxis.dataType == dlog_file::DATA_TYPE_INT24_BE) {
+		auto iValue = ((int32_t)((columnData[0] << 24) | (columnData[1] << 16) | (columnData[2] << 8))) >> 8;
+		return float(yAxis.transformOffset + yAxis.transformScale * iValue);
+	}
+
+	if (yAxis.dataType == dlog_file::DATA_TYPE_FLOAT) {
+		float value;
+		memcpy(&value, columnData, sizeof(float));
+		return value;
+	}
+
+	// calcColumnIndexes accepts only the types above
+	return NAN;
 }
 
 static uint8_t *readMoreSamples(uint32_t rowIndex) {
@@ -331,7 +311,7 @@ static uint8_t *readMoreSamples(uint32_t rowIndex) {
 	return g_rowDataStart;
 }
 
-uint32_t g_liveBookmarkPoisition[MAX_VIEW_WIDTH];
+static uint32_t g_liveBookmarkPositions[MAX_VIEW_WIDTH];
 
 void appendLiveBookmark(uint32_t position, const char *bookmarkText, size_t bookmarkTextLen) {
 	auto &recording = getRecording();
@@ -369,12 +349,12 @@ void appendLiveBookmark(uint32_t position, const char *bookmarkText, size_t book
 	g_bookmarks = bookmarks;
 
     if (recording.parameters.bookmarksSize <= MAX_VIEW_WIDTH) {
-        g_liveBookmarkPoisition[recording.parameters.bookmarksSize - 1] = position;
+        g_liveBookmarkPositions[recording.parameters.bookmarksSize - 1] = position;
     } else {
         for (int i = 1; i < MAX_VIEW_WIDTH; i++) {
-            g_liveBookmarkPoisition[i-1] = g_liveBookmarkPoisition[i];
+            g_liveBookmarkPositions[i-1] = g_liveBookmarkPositions[i];
         }
-        g_liveBookmarkPoisition[MAX_VIEW_WIDTH - 1] = position;
+        g_liveBookmarkPositions[MAX_VIEW_WIDTH - 1] = position;
     }
 }
 
@@ -383,12 +363,12 @@ uint8_t *getLiveVisibleBookmarks() {
 
 	uint8_t *visibleBookmarks = g_visibleBookmarksBuffer;
 
-	for (int i = 0; i < VIEW_WIDTH; i++) {
+	for (int i = 0; i < g_viewWidth; i++) {
 		visibleBookmarks[i] = 0;
 	}
 
     for (int i = MIN(MAX_VIEW_WIDTH, recording.parameters.bookmarksSize) - 1; i >= 0; i--) {
-        int x = MIN((uint32_t)VIEW_WIDTH, recording.size) - (recording.size - g_liveBookmarkPoisition[i]);
+        int x = MIN((uint32_t)g_viewWidth, recording.viewSize) - (recording.viewSize - g_liveBookmarkPositions[i]);
         if (x < 0) {
             break;
         }
@@ -424,11 +404,11 @@ static void loadBlockElements() {
 				}
 			}
 
-            if (IS_VALID_SAMPLE(g_dlogFile, rowData)) {
+            if (isValidSample(g_dlogFile, rowData)) {
 				BlockElement *blockElement = blockElementStart;
 				
 				for (uint32_t columnIndex = 0; columnIndex < g_dlogFile.parameters.numYAxes; columnIndex++, blockElement++) {
-					GET_SAMPLE(g_dlogFile, rowData, columnIndex);
+					float value = getSample(g_dlogFile, rowData, columnIndex);
                     if (blockSampleIndex == 0) {
                         blockElement->min = blockElement->max = value;
                     } else if (value < blockElement->min) {
@@ -446,7 +426,7 @@ static void loadBlockElements() {
 		g_loadedRowIndex++;
 		g_refreshed = true;
 
-		if (millis() - startTime > 50) {
+		if (millis() - startTime > LOAD_BLOCK_ELEMENTS_MAX_MS) {
 			break;
 		}
 	}
@@ -477,17 +457,13 @@ static float getValue(uint32_t rowIndex, uint8_t columnIndex, float *max) {
 	}
 }
 
-static float getDuration(Recording &recording) {
-	if (&recording == &g_dlogFile) {
-		return (recording.numSamples - 1) * recording.parameters.xAxis.step;
-	}
-
-	return recording.size > 0 ? (recording.size - 1) * recording.parameters.xAxis.step : 0;
+float getDuration(Recording &recording) {
+	return recording.numRows > 0 ? (recording.numRows - 1) * recording.parameters.xAxis.step : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void getRangeOfScreenData(Recording &recording, int dlogValueIndex, float &totalMin, float &totalMax) {
+void getRangeOfScreenData(Recording &recording, int dlogValueIndex, float &totalMin, float &totalMax) {
 	if (g_cacheRecording == &recording && g_cacheDlogValueIndex == dlogValueIndex) {
 		totalMin = g_cacheMin;
 		totalMax = g_cacheMax;
@@ -497,7 +473,7 @@ static void getRangeOfScreenData(Recording &recording, int dlogValueIndex, float
 	totalMin = FLT_MAX;
 	totalMax = -FLT_MAX;
 	auto startPosition = getPosition(recording);
-	for (auto position = startPosition; position < startPosition + VIEW_WIDTH; position++) {
+	for (auto position = startPosition; position < startPosition + g_viewWidth; position++) {
 		float max;
 		float min = recording.getValue(position, dlogValueIndex, &max);
 		if (min < totalMin) {
@@ -516,10 +492,10 @@ static void getRangeOfScreenData(Recording &recording, int dlogValueIndex, float
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void adjustXAxisOffset(Recording &recording) {
+void adjustXAxisOffset(Recording &recording) {
     auto duration = getDuration(recording);
-    if (recording.xAxisOffset + VIEW_WIDTH * recording.parameters.period > duration) {
-        recording.xAxisOffset = duration - VIEW_WIDTH * recording.parameters.period;
+    if (recording.xAxisOffset + g_viewWidth * recording.viewPeriod > duration) {
+        recording.xAxisOffset = duration - g_viewWidth * recording.viewPeriod;
     }
     if (recording.xAxisOffset < 0) {
         recording.xAxisOffset = 0;
@@ -527,30 +503,22 @@ static void adjustXAxisOffset(Recording &recording) {
     sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_LOAD_SAMPLES);
 }
 
-static Unit getXAxisUnit(Recording& recording) {
-    return recording.parameters.xAxis.scaleType == dlog_file::SCALE_LINEAR ? recording.parameters.xAxis.unit : UNIT_UNKNOWN;
-}
-
-static Unit getYAxisUnit(Recording& recording, int dlogValueIndex) {
-    return recording.parameters.yAxisScaleType == dlog_file::SCALE_LINEAR ? recording.parameters.yAxes[dlogValueIndex].unit : UNIT_UNKNOWN;
-}
-
-static uint32_t getPosition(Recording& recording) {
+uint32_t getPosition(Recording& recording) {
     if (&recording == &dlog_record::g_activeRecording) {
-        return recording.size > (uint32_t)VIEW_WIDTH ? recording.size - VIEW_WIDTH : 0;
+        return recording.viewSize > (uint32_t)g_viewWidth ? recording.viewSize - g_viewWidth : 0;
     } else {
-        auto position = recording.xAxisOffset / recording.parameters.period;
+        auto position = recording.xAxisOffset / recording.viewPeriod;
         if (position < 0) {
             return 0;
-        } else if (position > recording.size - VIEW_WIDTH) {
-            return recording.size - VIEW_WIDTH;
+        } else if (position > recording.viewSize - g_viewWidth) {
+            return recording.viewSize - g_viewWidth;
         } else {
             return (uint32_t)round(position);
         }
     }
 }
 
-static void changeXAxisOffset(Recording &recording, double xAxisOffset) {
+void changeXAxisOffset(Recording &recording, double xAxisOffset) {
     if (&g_dlogFile == &recording) {
         auto newXAxisOffset = xAxisOffset;
         if (newXAxisOffset != recording.xAxisOffset) {
@@ -562,35 +530,24 @@ static void changeXAxisOffset(Recording &recording, double xAxisOffset) {
     }
 }
 
-static void changeXAxisDiv(Recording &recording, double xAxisDiv) {
+void changeXAxisDiv(Recording &recording, double xAxisDiv) {
     if (recording.xAxisDiv != xAxisDiv) {
         recording.xAxisDiv = xAxisDiv;
 
-        auto periodBefore = recording.parameters.period;
+        auto periodBefore = recording.viewPeriod;
 
         if (recording.xAxisDiv == recording.xAxisDivMin) {
-            recording.parameters.period = recording.parameters.xAxis.step;
-            recording.size = recording.numSamples;
+            recording.viewPeriod = recording.parameters.xAxis.step;
+            recording.viewSize = recording.numRows;
         } else {
-            recording.parameters.period = recording.parameters.xAxis.step * recording.xAxisDiv / recording.xAxisDivMin;
-            recording.size = (uint32_t)round(recording.numSamples * recording.xAxisDivMin / recording.xAxisDiv);
+            recording.viewPeriod = recording.parameters.xAxis.step * recording.xAxisDiv / recording.xAxisDivMin;
+            recording.viewSize = (uint32_t)round(recording.numRows * recording.xAxisDivMin / recording.xAxisDiv);
         }
 
-        recording.cursorOffset *= recording.parameters.period / periodBefore;
+        recording.cursorOffset *= recording.viewPeriod / periodBefore;
 
         adjustXAxisOffset(recording);
     }
-}
-
-uint32_t getCursorPosition(Recording &recording) {
-    int32_t cursorPosition = (int32_t)round(recording.cursorOffset / recording.parameters.period);
-    if (cursorPosition < 0) {
-        return 0;
-    }
-    if (cursorPosition > VIEW_WIDTH - 1) {
-        return VIEW_WIDTH - 1;
-    }
-    return (uint32_t)cursorPosition;
 }
 
 void getLabel(Recording& recording, int valueIndex, char *text, int count) {
@@ -608,7 +565,7 @@ void getLabel(Recording& recording, int valueIndex, char *text, int count) {
             dlogValueType = '?';
         }
         
-        snprintf(text, count - 1, "%c%d", dlogValueType, recording.parameters.yAxes[valueIndex].dlogChannelIndex + 1);
+        snprintf(text, count - 1, "%c%d", dlogValueType, recording.parameters.yAxes[valueIndex].powerChannelIndex + 1);
     }
 }
 
@@ -706,7 +663,7 @@ void calcColumnIndexes(Recording &recording) {
     recording.numBytesPerRow = columnDataIndex;
 }
 
-static int getNumVisibleDlogValues(const Recording &recording) {
+int getNumVisibleDlogValues(const Recording &recording) {
     int count = 0;
     for (int dlogValueIndex = 0; dlogValueIndex < MAX_NUM_OF_Y_AXES; dlogValueIndex++) {
         if (recording.dlogValues[dlogValueIndex].isVisible) {
@@ -729,15 +686,7 @@ int getDlogValueIndex(Recording &recording, int visibleDlogValueIndex) {
     return -1;
 }
 
-static int getSelectedDlogValueIndex(Recording &recording, Cursor cursor) {
-    return (
-        cursor == -1 ||
-        !dlog_view::isMulipleValuesOverlayHeuristic(recording) ||
-        persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
-    ) ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, cursor);
-}
-
-bool compareWithPreviousDlogFile() {
+static bool compareWithPreviousDlogFile() {
     if (
         g_previousDlogFile.parameters.xAxis.range.min != g_dlogFile.parameters.xAxis.range.min ||
 		g_previousDlogFile.parameters.xAxis.range.max != g_dlogFile.parameters.xAxis.range.max ||
@@ -754,7 +703,7 @@ bool compareWithPreviousDlogFile() {
 
     for (int i = 0; i < g_previousDlogFile.parameters.numYAxes; i++) {
         if (
-            g_previousDlogFile.parameters.yAxes[i].dlogChannelIndex != g_dlogFile.parameters.yAxes[i].dlogChannelIndex ||
+            g_previousDlogFile.parameters.yAxes[i].powerChannelIndex != g_dlogFile.parameters.yAxes[i].powerChannelIndex ||
             g_previousDlogFile.parameters.yAxes[i].dataType != g_dlogFile.parameters.yAxes[i].dataType ||
             g_previousDlogFile.parameters.yAxes[i].range.min != g_dlogFile.parameters.yAxes[i].range.min ||
 			g_previousDlogFile.parameters.yAxes[i].range.max != g_dlogFile.parameters.yAxes[i].range.max ||
@@ -767,7 +716,7 @@ bool compareWithPreviousDlogFile() {
     return true;
 }
 
-void copyParamsFromPreviousDlogFile() {
+static void copyParamsFromPreviousDlogFile() {
 	for (int dlogValueIndex = 0; dlogValueIndex < g_previousDlogFile.parameters.numYAxes; dlogValueIndex++) {
 		DlogValueParams &previousDlogValueParams = g_previousDlogFile.dlogValues[dlogValueIndex];
         DlogValueParams &dlogValueParams = g_dlogFile.dlogValues[dlogValueIndex];
@@ -783,7 +732,7 @@ void copyParamsFromPreviousDlogFile() {
     g_dlogFile.cursorOffset = g_previousDlogFile.cursorOffset;
 }
 
-bool isMulipleValuesOverlayHeuristic(Recording &recording) {
+bool isMultipleValuesOverlayHeuristic(Recording &recording) {
     // return true if X axis is time
     if (recording.parameters.xAxis.unit == UNIT_SECOND) {
         return true;
@@ -810,7 +759,7 @@ static void getRange(Recording &recording, int dlogValueIndex, float &rangeMin, 
     }
 }
 
-static void autoScale(Recording &recording) {
+void autoScale(Recording &recording) {
     auto numVisibleDlogValues = getNumVisibleDlogValues(recording);
 
     for (auto visibleDlogValueIndex = 0; visibleDlogValueIndex < numVisibleDlogValues; visibleDlogValueIndex++) {
@@ -833,14 +782,14 @@ static void autoScale(Recording &recording) {
     }
 }
 
-static void scaleToFit(Recording &recording) {
+void scaleToFit(Recording &recording) {
     auto numVisibleDlogValues = getNumVisibleDlogValues(recording);
     auto startPosition = getPosition(recording);
 
     float totalMin = FLT_MAX;
     float totalMax = -FLT_MAX;
 
-    for (auto position = startPosition; position < startPosition + VIEW_WIDTH; position++) {
+    for (auto position = startPosition; position < startPosition + g_viewWidth; position++) {
         for (auto visibleDlogValueIndex = 0; visibleDlogValueIndex < numVisibleDlogValues; visibleDlogValueIndex++) {
             int dlogValueIndex = getDlogValueIndex(recording, visibleDlogValueIndex);
 
@@ -961,7 +910,7 @@ void loadBookmarks() {
     file.close();
 }
 
-void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
+static void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 	auto &recording = getRecording();
 
     File file;
@@ -1012,7 +961,7 @@ void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 	uint8_t *visibleBookmarks = g_visibleBookmarks == g_visibleBookmarksBuffer ? g_visibleBookmarksBuffer + MAX_VIEW_WIDTH : g_visibleBookmarksBuffer;
     uint32_t *visibleBookmarkIndexes = g_visibleBookmarkIndexes == g_visibleBookmarkIndexesBuffer ? g_visibleBookmarkIndexesBuffer + MAX_VIEW_WIDTH : g_visibleBookmarkIndexesBuffer;
 
-	for (int i = 0; i < VIEW_WIDTH; i++) {
+	for (int i = 0; i < g_viewWidth; i++) {
 		visibleBookmarks[i] = 0;
         visibleBookmarkIndexes[i] = 0;
 	}
@@ -1034,7 +983,7 @@ void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 			break;
 		}
 
-		auto i = (int)roundf((position - positionStart) * recording.parameters.xAxis.step / recording.parameters.period);
+		auto i = (int)roundf((position - positionStart) * recording.parameters.xAxis.step / recording.viewPeriod);
 
         if (i >= 0 && i < MAX_VIEW_WIDTH) {
 			visibleBookmarks[i] = 1;
@@ -1050,7 +999,7 @@ void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 
 void findNearestBookmark() {
     auto &recording = getRecording();
-    auto i =  (uint32_t)round(recording.cursorOffset / g_dlogFile.parameters.period);
+    auto i = (int)round(recording.cursorOffset / g_dlogFile.viewPeriod);
     if (i < 0) i = 0;
     if (i >= MAX_VIEW_WIDTH) i = MAX_VIEW_WIDTH - 1;
 	if (g_visibleBookmarks) {
@@ -1070,11 +1019,12 @@ void findNearestBookmark() {
 		}
 		if (found) {
 			if (bookmarkIndex < g_bookmarksScrollPosition || bookmarkIndex >= g_bookmarksScrollPosition + BOOKMARKS_PER_PAGE) {
-				g_bookmarksScrollPosition = bookmarkIndex - BOOKMARKS_PER_PAGE / 2;
-				if (g_bookmarksScrollPosition < 0) {
-					g_bookmarksScrollPosition = 0;
-				} else if (g_bookmarksScrollPosition > recording.parameters.bookmarksSize - BOOKMARKS_PER_PAGE) {
-					g_bookmarksScrollPosition = recording.parameters.bookmarksSize - BOOKMARKS_PER_PAGE;
+				// the bookmark in the middle of the page
+				uint32_t bookmarksSize = recording.parameters.bookmarksSize;
+				uint32_t maxScrollPosition = bookmarksSize > BOOKMARKS_PER_PAGE ? bookmarksSize - BOOKMARKS_PER_PAGE : 0;
+				g_bookmarksScrollPosition = bookmarkIndex > BOOKMARKS_PER_PAGE / 2 ? bookmarkIndex - BOOKMARKS_PER_PAGE / 2 : 0;
+				if (g_bookmarksScrollPosition > maxScrollPosition) {
+					g_bookmarksScrollPosition = maxScrollPosition;
 				}
 			}
 			g_selectedBookmarkIndex = bookmarkIndex;
@@ -1105,122 +1055,52 @@ bool openFile(const char *filePath, int *err) {
 
     File file;
     if (file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+        // the header and the meta fields, the file view buffer is free until
+        // the rows are loaded
         uint8_t *buffer = FILE_VIEW_BUFFER;
-        uint32_t read = (uint32_t)file.read(buffer, dlog_file::DLOG_VERSION1_HEADER_SIZE);
-        if (read == dlog_file::DLOG_VERSION1_HEADER_SIZE) {
-			dlog_file::Reader reader(buffer);
-		
-			uint32_t headerRemaining;
-			bool result = reader.readFileHeaderAndMetaFields(g_dlogFile.parameters, headerRemaining);
-			if (result) {
-				if (reader.getVersion() == dlog_file::VERSION1) {
-					uint32_t columns = reader.getColumns();
-
-					static const DlogResourceType RESOURCE_TYPES[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
-					auto &parameters = g_dlogFile.parameters;
-					for (int powerChannelIndex = 0; powerChannelIndex < CH_MAX; ++powerChannelIndex) {
-						for (int i = 0; i < 3; i++) {
-							if ((columns & ((1 << i) << (4 * powerChannelIndex))) && parameters.numDlogItems < MAX_NUM_OF_Y_AXES) {
-								auto &dlogItem = parameters.dlogItems[parameters.numDlogItems++];
-								dlogItem.subchannelIndex = (uint8_t)powerChannelIndex;
-								dlogItem.resourceType = RESOURCE_TYPES[i];
-							}
-						}
-					}
-
-                    auto initAxis = [] () {
-                        Recording &recording = g_dlogFile;
-
-                        recording.parameters.xAxis.unit = UNIT_SECOND;
-                        recording.parameters.xAxis.step = recording.parameters.period;
-                        recording.parameters.xAxis.range.min = 0;
-                        recording.parameters.xAxis.range.max = recording.parameters.duration;
-
-                        for (int8_t dlogItemIndex = 0; dlogItemIndex < recording.parameters.numDlogItems; ++dlogItemIndex) {
-                            auto &dlogItem = recording.parameters.dlogItems[dlogItemIndex];
-                            auto &yAxis = recording.parameters.yAxes[dlogItemIndex];
-                            if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-                                yAxis.unit = UNIT_VOLT;
-                                yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
-                                yAxis.range.min = 0;
-                                yAxis.range.max = 40.0f;
-                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
-                            } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-                                yAxis.unit = UNIT_AMPER;
-                                yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
-                                yAxis.range.min = 0;
-                                yAxis.range.max = 5.0f;
-                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
-                            } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
-                                yAxis.unit = UNIT_WATT;
-                                yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
-                                yAxis.range.min = 0;
-                                yAxis.range.max = 200.0f;
-                                yAxis.dlogChannelIndex = dlogItem.subchannelIndex;
-                            }
-							*yAxis.label = 0;
-                        }
-
-                        recording.parameters.numYAxes = recording.parameters.numDlogItems;
-					};
-
-					initAxis();
-				}
-				else {
-					if (headerRemaining > 0) {
-						uint32_t read = (uint32_t)file.read(buffer + dlog_file::DLOG_VERSION1_HEADER_SIZE, headerRemaining);
-						if (read != headerRemaining) {
-							result = false;
-						}
-					}
-					if (result) {
-						result = reader.readRemainingFileHeaderAndMetaFields(g_dlogFile.parameters);
-					}
-				}
-
-				if (result) {
-					g_dlogFile.dataOffset = reader.getDataOffset();
-
-					initDlogValues(g_dlogFile);
-					calcColumnIndexes(g_dlogFile);
-
-					g_dlogFile.numSamples = g_dlogFile.parameters.dataSize ?
-						g_dlogFile.parameters.dataSize :
-						((uint32_t)file.size() - g_dlogFile.dataOffset) / g_dlogFile.numBytesPerRow;
-
-					g_dlogFile.xAxisDivMin = VIEW_WIDTH * g_dlogFile.parameters.period / NUM_HORZ_DIVISIONS;
-					g_dlogFile.xAxisDivMax = MAX(g_dlogFile.numSamples, (uint32_t)VIEW_WIDTH) * g_dlogFile.parameters.period / NUM_HORZ_DIVISIONS;
-
-					g_dlogFile.size = g_dlogFile.numSamples;
-
-					g_dlogFile.xAxisOffset = 0.0;
-					g_dlogFile.xAxisDiv = g_dlogFile.xAxisDivMin;
-
-					g_dlogFile.cursorOffset = VIEW_WIDTH * g_dlogFile.parameters.period / 2;
-
-					g_dlogFile.getValue = getValue;
-					g_isLoading = false;
-
-                    if (compareWithPreviousDlogFile()) {
-                        copyParamsFromPreviousDlogFile();
-                    } else if (isMulipleValuesOverlayHeuristic(g_dlogFile)) {
-						autoScale(g_dlogFile);
-					}
-
-					g_state = STATE_READY;
-
-					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "Duration: %f", (float)g_dlogFile.parameters.finalDuration);
-					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "No. samples: %d", g_dlogFile.numSamples);
-					// DebugLog(debug_log::LEVEL_BASIC, "dlog", "Sample rate: %f", (float)((g_dlogFile.numSamples - 1) / g_dlogFile.parameters.finalDuration));
-				}
-			}
+        dlog_file::Reader reader(buffer);
+        bool result = file.read(buffer, dlog_file::HEADER_SIZE) == dlog_file::HEADER_SIZE &&
+            reader.readHeader() &&
+            reader.getDataOffset() <= FILE_VIEW_BUFFER_SIZE;
+        if (result) {
+            uint32_t metaFieldsSize = reader.getDataOffset() - dlog_file::HEADER_SIZE;
+            result = file.read(buffer + dlog_file::HEADER_SIZE, metaFieldsSize) == metaFieldsSize &&
+                reader.readMetaFields(g_dlogFile.parameters);
         }
 
-        if (g_state != STATE_READY) {
-            if (err) {
-                // TODO
-                *err = SCPI_ERROR_MASS_STORAGE_ERROR;
+        if (result) {
+            g_dlogFile.dataOffset = reader.getDataOffset();
+
+            initDlogValues(g_dlogFile);
+            calcColumnIndexes(g_dlogFile);
+
+            g_dlogFile.numRows = g_dlogFile.parameters.dataSize ?
+                g_dlogFile.parameters.dataSize :
+                ((uint32_t)file.size() - g_dlogFile.dataOffset) / g_dlogFile.numBytesPerRow;
+
+            g_dlogFile.xAxisDivMin = g_viewWidth * g_dlogFile.parameters.period / g_numHorzDivisions;
+            g_dlogFile.xAxisDivMax = MAX(g_dlogFile.numRows, (uint32_t)g_viewWidth) * g_dlogFile.parameters.period / g_numHorzDivisions;
+
+            g_dlogFile.viewPeriod = g_dlogFile.parameters.period;
+            g_dlogFile.viewSize = g_dlogFile.numRows;
+
+            g_dlogFile.xAxisOffset = 0.0;
+            g_dlogFile.xAxisDiv = g_dlogFile.xAxisDivMin;
+
+            g_dlogFile.cursorOffset = g_viewWidth * g_dlogFile.viewPeriod / 2;
+
+            g_dlogFile.getValue = getValue;
+            g_isLoading = false;
+
+            if (compareWithPreviousDlogFile()) {
+                copyParamsFromPreviousDlogFile();
+            } else if (isMultipleValuesOverlayHeuristic(g_dlogFile)) {
+                autoScale(g_dlogFile);
             }
+
+            g_state = STATE_READY;
+        } else if (err) {
+            *err = SCPI_ERROR_MASS_STORAGE_ERROR;
         }
     } else {
         if (err) {
@@ -1247,1136 +1127,29 @@ Recording &getRecording() {
     return g_showLatest && g_wasExecuting ? dlog_record::g_activeRecording : g_dlogFile;
 }
 
-float roundValueOnXAxis(Recording &recording, float value) {
-    return roundPrec(value, recording.parameters.xAxis.step);
-}
-
-float roundValueOnYAxis(Recording &recording, int yAxisIndex, float value) {
-	float prec;
-	if (fabs(value) < 1E-5f) {
-		prec = 1E-5f;
-	} else {
-		prec = powf(10.0f, floorf(log10f(fabs(value)))) / 1000.0f;
-	}
-    return roundPrec(value, prec);
-}
-
+// Sends the file to the client connected to the SCPI port over Ethernet
+// (MMEMory:UPLoad).
 void uploadFile() {
     if (!isBackgroundThread()) {
         sendMessageToBackgroundThread(BACKGROUND_MESSAGE_DLOG_UPLOAD_FILE);
         return;
     }
 
-    scpi_t *context = nullptr;
-
-    if (!context && ethernet::isConnected()) {
-        context = &ethernet::g_scpiContext;
+    if (ethernet::isConnected()) {
+        int err;
+        scpi::mmemUpload(g_filePath, &ethernet::g_scpiContext, &err);
     }
-
-    if (!context) {
-        return;
-    }
-
-    int err;
-    scpi::mmemUpload(g_filePath, context, &err);
 }
 
 const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor) {
     auto &recording = getRecording();
     int dlogValueIndex =
-        !isMulipleValuesOverlayHeuristic(recording) ||
+        !isMultipleValuesOverlayHeuristic(recording) ||
         persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
         ? recording.selectedValueIndex : getDlogValueIndex(recording, widgetCursor.cursor);
     return gui::ytDataGetStyle(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex);
 }
 
 } // namespace dlog_view
-
-namespace gui {
-
-using namespace dlog_record;
-using namespace dlog_view;
-
-void data_dlog_view_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = dlog_view::getState();
-    }
-}
-
-void data_recording_ready(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = isExecuting() || getLatestFilePath() ? 1 : 0;
-    }
-}
-
-void action_show_dlog_view() {
-    NUM_HORZ_DIVISIONS = VIEW_WIDTH / WIDTH_PER_DIVISION;
-    dlog_view::g_showLatest = true;
-    if (!dlog_record::isExecuting()) {
-        dlog_view::openFile(dlog_record::getLatestFilePath());
-    }
-    showPage(PAGE_ID_DLOG_VIEW);
-}
-
-void data_dlog_view_is_drawer_open(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? 1 : 0;
-	}
-}
-
-bool isMultipleValuesOverlay(Recording recording) {
-	return persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && dlog_view::isMulipleValuesOverlayHeuristic(recording);
-}
-
-bool isSingleValueOverlay(Recording recording) {
-	return persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && !dlog_view::isMulipleValuesOverlayHeuristic(recording);
-}
-
-static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
-static const int RIGHT_DRAWER_WIDTH = VIEW_PAGE_WIDTH - VIEW_WIDTH_WITH_DRAWER;
-
-static const Rect g_dockedLegend = { 0, 0, MAX_VIEW_WIDTH, DOCKED_LEGEND_HEIGHT };
-static const Rect g_chartWithDockedLegend = { 0, DOCKED_LEGEND_HEIGHT, MAX_VIEW_WIDTH, VIEW_HEIGHT_WITH_DOCKED_LEGEND };
-static const Rect g_chartWithoutDockedLegend = { 0, 0, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
-static const Rect g_rightDrawerOpened = { VIEW_WIDTH_WITH_DRAWER, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
-static const Rect g_rightDrawerClosed = { VIEW_PAGE_WIDTH, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
-static Rect g_overlayRect;
-
-void animateRightDrawerOpen() {
-	int i = 0;
-
-    auto &recording = dlog_view::getRecording();
-
-	if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
-		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesOverlay(recording) || isSingleValueOverlay(recording)) {
-		if (isMultipleValuesOverlay(recording)) {
-			g_overlayRect.x = g_multipleValuesOverlay.x;
-			g_overlayRect.y = g_multipleValuesOverlay.y;
-			g_overlayRect.w = g_multipleValuesOverlay.width;
-			g_overlayRect.h = g_multipleValuesOverlay.height;
-		} else {
-			g_overlayRect.x = g_singleValueOverlay.x;
-			g_overlayRect.y = g_singleValueOverlay.y;
-			g_overlayRect.w = g_singleValueOverlay.width;
-			g_overlayRect.h = g_singleValueOverlay.height;
-		}
-		g_animRects[i++] = { BUFFER_NEW, g_overlayRect, g_overlayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_overlayRect, g_overlayRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-	}
-
-	g_animRects[i++] = { BUFFER_NEW, g_rightDrawerClosed, g_rightDrawerOpened, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_deviceAppContext, BUFFER_OLD, i);
-	g_animationState.easingRects = remapOutCubic;
-	g_animationState.easingOpacity = remapCubic;
-}
-
-void animateRightDrawerClose() {
-	int i = 0;
-
-	auto &recording = dlog_view::getRecording();
-
-	if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
-		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesOverlay(recording) || isSingleValueOverlay(recording)) {
-		if (isMultipleValuesOverlay(recording)) {
-			g_overlayRect.x = g_multipleValuesOverlay.x;
-			g_overlayRect.y = g_multipleValuesOverlay.y;
-			g_overlayRect.w = g_multipleValuesOverlay.width;
-			g_overlayRect.h = g_multipleValuesOverlay.height;
-		} else {
-			g_overlayRect.x = g_singleValueOverlay.x;
-			g_overlayRect.y = g_singleValueOverlay.y;
-			g_overlayRect.w = g_singleValueOverlay.width;
-			g_overlayRect.h = g_singleValueOverlay.height;
-		}
-		g_animRects[i++] = { BUFFER_OLD, g_overlayRect, g_overlayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_overlayRect, g_overlayRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	}
-	g_animRects[i++] = { BUFFER_OLD, g_rightDrawerOpened, g_rightDrawerClosed, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_deviceAppContext, BUFFER_NEW, i);
-	g_animationState.easingRects = remapCubic;
-	g_animationState.easingOpacity = remapOutCubic;
-}
-
-void action_dlog_view_toggle_drawer() {
-	if (persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen) {
-		persist_conf::setDlogViewDrawerIsOpen(false);
-		animateRightDrawerClose();
-	} else {
-		persist_conf::setDlogViewDrawerIsOpen(true);
-		animateRightDrawerOpen();
-	}
-}
-
-EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, "Hidden" },
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT, "Float" },
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK, "Dock" },
-    { 0, 0 }
-};
-
-static void onSelectDlogViewLegendViewOption(uint16_t value) {
-    popPage();
-    persist_conf::setDlogViewLegendViewOption((persist_conf::DlogViewLegendViewOption)value);
-}
-
-void action_dlog_view_select_legend_view_option() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_DLOG_VIEW_LEGEND_VIEW_OPTION, persist_conf::devConf.viewFlags.dlogViewLegendViewOption, nullptr, onSelectDlogViewLegendViewOption);
-}
-
-void action_dlog_view_toggle_labels() {
-    persist_conf::setDlogViewShowLabels(!persist_conf::devConf.viewFlags.dlogViewShowLabels);
-}
-
-void action_dlog_view_select_visible_value() {
-    dlog_view::Recording &recording = dlog_view::getRecording();
-    for (int i = 0; i < recording.parameters.numYAxes; i++) {
-        int valueIndex = (recording.selectedValueIndex + 1 + i) % recording.parameters.numYAxes;
-        if (recording.dlogValues[valueIndex].isVisible) {
-            recording.selectedValueIndex = valueIndex;
-            return;
-        }
-    }
-}
-
-void action_dlog_auto_scale() {
-    dlog_view::autoScale(dlog_view::getRecording());
-}
-
-void action_dlog_scale_to_fit() {
-    dlog_view::scaleToFit(dlog_view::getRecording());
-}
-
-void action_dlog_upload() {
-    dlog_view::uploadFile();
-}
-
-void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto &recording = dlog_view::getRecording();
-
-    if (operation == DATA_OPERATION_YT_DATA_GET_REFRESH_COUNTER) {
-        value = Value(g_refreshCounter, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_GET_VALUE_FUNC) {
-        value = recording.getValue;
-    } else if (operation == DATA_OPERATION_YT_DATA_VALUE_IS_VISIBLE) {
-        value = Value(recording.dlogValues[value.getUInt8()].isVisible);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SHOW_LABELS) {
-        value = persist_conf::devConf.viewFlags.dlogViewShowLabels ? 1 : 0;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SELECTED_VALUE_INDEX) {
-        value = persist_conf::devConf.viewFlags.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN ? recording.selectedValueIndex : -1;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_LABEL) {
-        YtDataGetLabelParams *params = (YtDataGetLabelParams *)value.getVoidPointer();
-        dlog_view::getLabel(dlog_view::getRecording(), params->valueIndex, params->text, params->count);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-        value = Value(recording.size, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-        value = Value(dlog_view::getPosition(recording), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
-        int32_t newPosition = value.getUInt32();
-        if (newPosition < 0) {
-            newPosition = 0;
-        } else {
-            if (newPosition + (uint32_t)VIEW_WIDTH > recording.size) {
-                newPosition = recording.size - VIEW_WIDTH;
-            }
-        }
-        dlog_view::changeXAxisOffset(recording, newPosition * recording.parameters.period);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
-        value = Value(VIEW_WIDTH, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_STYLE) {
-        // the styles of the traces when several values overlay
-        static const uint16_t YT_GRAPH_STYLES[] = {
-            STYLE_ID_YT_GRAPH_Y1,
-            STYLE_ID_YT_GRAPH_Y2,
-            STYLE_ID_YT_GRAPH_Y3,
-            STYLE_ID_YT_GRAPH_Y4
-        };
-        static const uint8_t NUM_YT_GRAPH_STYLES = sizeof(YT_GRAPH_STYLES) / sizeof(YT_GRAPH_STYLES[0]);
-
-        uint8_t dlogValueIndex = value.getUInt8();
-        if (dlog_view::isMulipleValuesOverlayHeuristic(recording)) {
-            value = Value(YT_GRAPH_STYLES[dlogValueIndex % NUM_YT_GRAPH_STYLES], VALUE_TYPE_UINT16);
-        } else {
-            if (
-                persist_conf::devConf.viewFlags.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN &&
-                dlogValueIndex == recording.selectedValueIndex
-            ) {
-                value = Value(STYLE_ID_YT_GRAPH_Y1, VALUE_TYPE_UINT16);
-            } else {
-                value = Value(STYLE_ID_YT_GRAPH_Y5, VALUE_TYPE_UINT16);
-            }
-        }
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_HORZ_DIVISIONS) {
-        value = dlog_view::NUM_HORZ_DIVISIONS;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_VERT_DIVISIONS) {
-        value = dlog_view::NUM_VERT_DIVISIONS;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_DIV) {
-        value = Value((float)recording.dlogValues[value.getUInt8()].div, recording.parameters.yAxes[value.getUInt8()].unit);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_OFFSET) {
-        value = Value((float)recording.dlogValues[value.getUInt8()].offset, recording.parameters.yAxes[value.getUInt8()].unit);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_GRAPH_UPDATE_METHOD) {
-        value = YT_GRAPH_UPDATE_METHOD_STATIC;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PERIOD) {
-        value = Value(recording.parameters.period, UNIT_SECOND);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_BOOKMARKS) {
-        value = Value(&getRecording() == &g_dlogFile ? g_visibleBookmarks : getLiveVisibleBookmarks(), VALUE_TYPE_POINTER);
-	} else if (operation == DATA_OPERATION_YT_DATA_IS_CURSOR_VISIBLE) {
-        value = &recording != &dlog_record::g_activeRecording;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_CURSOR_OFFSET) {
-        value = Value(getCursorPosition(recording), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_TOUCH_DRAG) {
-		enum DragObject {
-            DRAG_NONE,
-			DRAG_CURSOR,
-			DRAG_VALUE
-		};
-
-        static struct {
-			DragObject dragObject;
-			float valueAtTouchDown;
-			int positionAtTouchDown;
-    	} g_dragState;
-
-        TouchDrag *touchDrag = (TouchDrag *)value.getVoidPointer();
-
-		dlog_view::DlogValueParams *dlogValueParams = recording.dlogValues + getSelectedDlogValueIndex(recording, g_focusCursor.cursor);
-
-		WidgetCursor focusWidgetCursor = g_focusCursor;
-
-		if (touchDrag->type == EVENT_TYPE_TOUCH_DOWN) {
-			auto cursorPosition = getCursorPosition(recording);
-			if (cursorPosition < CURSOR_DRAG_REGION_WIDTH / 2) {
-				cursorPosition = CURSOR_DRAG_REGION_WIDTH / 2;
-			} else if (cursorPosition >= (uint32_t)VIEW_WIDTH - CURSOR_DRAG_REGION_WIDTH / 2) {
-				cursorPosition = VIEW_WIDTH - CURSOR_DRAG_REGION_WIDTH / 2;
-			}
-			g_dragState.positionAtTouchDown = cursorPosition - touchDrag->x;
-			bool dragCursor = (abs((long)g_dragState.positionAtTouchDown) < CURSOR_DRAG_REGION_WIDTH / 2) && (touchDrag->y > (touchDrag->widgetCursor.widget->height - CURSOR_DRAG_REGION_HEIGHT));
-			if (dragCursor) {
-				g_dragState.dragObject = DRAG_CURSOR;
-				g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_RECORDING);
-			} else {
-				if (g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_OFFSET || g_focusDataId == DATA_ID_DLOG_Y_VALUE_OFFSET || g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_DIV || g_focusDataId == DATA_ID_DLOG_Y_VALUE_DIV) {
-                    if (dlogValueParams && dlogValueParams->isVisible) {
-					    g_dragState.dragObject = DRAG_VALUE;
-					    g_dragState.valueAtTouchDown = get(focusWidgetCursor, g_focusDataId).getFloat();
-					    g_dragState.positionAtTouchDown = touchDrag->y;
-                    } else {
-                        g_dragState.dragObject = DRAG_NONE;
-                    }
-				} else {
-					if (g_focusDataId != DATA_ID_DLOG_X_AXIS_DIV) {
-						g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_DLOG_X_AXIS_OFFSET);
-					}
-
-					g_dragState.dragObject = DRAG_VALUE;
-					g_dragState.valueAtTouchDown = get(focusWidgetCursor, g_focusDataId).getFloat();
-					g_dragState.positionAtTouchDown = touchDrag->x;
-				}
-			}
-		} else {
-			if (g_dragState.dragObject == DRAG_CURSOR) {
-				recording.cursorOffset = MIN(dlog_view::VIEW_WIDTH - 1, MAX(touchDrag->x + g_dragState.positionAtTouchDown, 0)) * recording.parameters.period;
-				findNearestBookmark();
-			} else if (g_dragState.dragObject == DRAG_VALUE) {
-				float scale;
-				float value;
-				Unit unit;
-				if (g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_OFFSET || g_focusDataId == DATA_ID_DLOG_Y_VALUE_OFFSET) {
-					value = g_dragState.valueAtTouchDown + dlogValueParams->div * (g_dragState.positionAtTouchDown - touchDrag->y) * dlog_view::NUM_VERT_DIVISIONS / dlog_view::VIEW_HEIGHT;
-					unit = getYAxisUnit(recording, g_focusCursor.cursor);
-				} else if (g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_DIV || g_focusDataId == DATA_ID_DLOG_Y_VALUE_DIV) {
-					if (dlog_view::VIEW_HEIGHT - touchDrag->y <= 0) {
-						return;
-					}
-					scale = 1.0f * (dlog_view::VIEW_HEIGHT - g_dragState.positionAtTouchDown) / (dlog_view::VIEW_HEIGHT - touchDrag->y);
-					value = g_dragState.valueAtTouchDown * scale;
-					unit = getYAxisUnit(recording, g_focusCursor.cursor);
-				} else if (g_focusDataId == DATA_ID_DLOG_X_AXIS_DIV) {
-					if (dlog_view::VIEW_WIDTH - touchDrag->x <= 0) {
-						return;
-					}
-					scale = 1.0f * (dlog_view::VIEW_WIDTH - touchDrag->x) / (dlog_view::VIEW_WIDTH - g_dragState.positionAtTouchDown);
-					value = g_dragState.valueAtTouchDown * scale;
-					unit = getXAxisUnit(recording);
-				} else {
-					// g_focusDataId == DATA_ID_DLOG_X_AXIS_OFFSET
-					value = g_dragState.valueAtTouchDown + recording.xAxisDiv * (g_dragState.positionAtTouchDown - touchDrag->x) * dlog_view::NUM_HORZ_DIVISIONS / dlog_view::VIEW_WIDTH;
-					unit = getXAxisUnit(recording);
-				}
-				float min = getMin(focusWidgetCursor, g_focusDataId).getFloat();
-				float max = getMax(focusWidgetCursor, g_focusDataId).getFloat();
-				float value1 = clamp(value, min, max);
-				set(focusWidgetCursor, g_focusDataId, Value(value1, unit));
-			}
-		}
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_CURSOR_X_VALUE) {
-        float xValue = dlog_view::getPosition(recording) * recording.parameters.period + recording.cursorOffset;
-        if (recording.parameters.xAxis.scaleType == dlog_file::SCALE_LOGARITHMIC) {
-            xValue = powf(10, recording.parameters.xAxis.range.min + xValue);
-        }
-        value = Value(roundValueOnXAxis(recording, xValue), recording.parameters.xAxis.unit);
-    } else if (operation == DATA_OPERATION_GET) {
-        value = Value((float)(dlog_view::getPosition(recording) * recording.parameters.period + recording.cursorOffset), dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(0.0f, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(recording.parameters.xAxis.range.max - recording.parameters.xAxis.range.min, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_GET_DEF) {
-        value = Value((recording.parameters.xAxis.range.max - recording.parameters.xAxis.range.min) / 2, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_SET) {
-        float cursorPosition = value.getFloat() / recording.parameters.period - dlog_view::getPosition(recording);
-        if (cursorPosition < 0.0f) {
-            dlog_view::changeXAxisOffset(recording, recording.xAxisOffset + cursorPosition * recording.parameters.period);
-            recording.cursorOffset = 0;
-        } else if (cursorPosition > dlog_view::VIEW_WIDTH - 1) {
-            dlog_view::changeXAxisOffset(recording, recording.xAxisOffset + (cursorPosition - (dlog_view::VIEW_WIDTH - 1)) * recording.parameters.period);
-            recording.cursorOffset = (dlog_view::VIEW_WIDTH - 1) * recording.parameters.period;
-        } else {
-            recording.cursorOffset = cursorPosition * recording.parameters.period;
-        }
-		findNearestBookmark();
-    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-        static const int COUNT = 4;
-
-        static float values[COUNT];
-
-        values[0] = recording.parameters.xAxis.step;
-        values[1] = recording.parameters.xAxis.step * 10;
-        values[2] = recording.parameters.xAxis.step * 100;
-        values[3] = recording.parameters.xAxis.step * 1000;
-
-        StepValues *stepValues = getStepValues(value);
-
-        stepValues->values = values;
-        stepValues->count = COUNT;
-        stepValues->unit = dlog_view::getXAxisUnit(recording);
-
-        stepValues->encoderSettings.accelerationEnabled = true;
-        stepValues->encoderSettings.range = 100.0f * values[0];
-        stepValues->encoderSettings.step = values[0];
-
-        stepValues->encoderSettings.mode = edit_mode_step::g_recordingEncoderMode;
-
-        value = 1;
-    } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-		edit_mode_step::g_recordingEncoderMode = (EncoderMode)value.getInt();
-    }
-}
-
-static const int NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY = 4;
-
-void data_dlog_multiple_values_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static const int NUM_WIDGETS = 2;
-
-    static const int LABELS_CONTAINER_WIDGET = 0;
-    static const int DLOG_VALUES_LIST_WIDGET = 1;
-
-    static WidgetOverride widgetOverrides[NUM_WIDGETS];
-    Overlay &overlay = g_multipleValuesOverlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        auto &recording = dlog_view::getRecording();
-        
-        int state = 0;
-        int numVisibleDlogValues = MIN(dlog_view::getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY);
-        
-        if (!persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen && isMultipleValuesOverlay(recording)) {
-            state = numVisibleDlogValues;
-        }
-
-        if (overlay.state != state) {
-            overlay.state = state;
-
-            if (state != 0) {
-                overlay.widgetOverrides = widgetOverrides;
-
-                WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-
-                auto containerWidget = (ContainerWidget *)(widgetCursor.widget);
-
-                Widget *labelsContainerWidget = containerWidget->widgets[LABELS_CONTAINER_WIDGET];
-                Widget *dlogValuesListWidget = containerWidget->widgets[DLOG_VALUES_LIST_WIDGET];
-
-                widgetOverrides[LABELS_CONTAINER_WIDGET].isVisible = true;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].x = labelsContainerWidget->x;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].y = labelsContainerWidget->y;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].w = labelsContainerWidget->width;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].h = labelsContainerWidget->height;
-
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].isVisible = true;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].x = dlogValuesListWidget->x;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].y = dlogValuesListWidget->y;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].w = dlogValuesListWidget->width;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].h = numVisibleDlogValues * dlogValuesListWidget->height;
-
-                overlay.width = widgetCursor.widget->width;
-                overlay.height = widgetOverrides[LABELS_CONTAINER_WIDGET].h + widgetOverrides[DLOG_VALUES_LIST_WIDGET].h;
-
-                overlay.x = LEGEND_OVERLAY_X;
-                overlay.y = LEGEND_OVERLAY_Y;
-            }
-        }
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    }
-}
-
-void data_dlog_single_value_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    Overlay &overlay = g_singleValueOverlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        auto &recording = dlog_view::getRecording();
-        overlay.state = !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen && isSingleValueOverlay(recording);
-        
-        WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-        overlay.width = widgetCursor.widget->width;
-        overlay.height = widgetCursor.widget->height;
-        
-        overlay.x = LEGEND_OVERLAY_X;
-        overlay.y = LEGEND_OVERLAY_Y;
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    }
-}
-
-void data_dlog_visible_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_COUNT) {
-        auto &recording = dlog_view::getRecording();
-        value = MIN(getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY);
-    }
-}
-
-void data_dlog_visible_value_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        auto &recording = dlog_view::getRecording();
-        int dlogValueIndex = getSelectedDlogValueIndex(recording, cursor);
-        value = Value(dlogValueIndex, VALUE_TYPE_DLOG_VALUE_LABEL);
-    }
-}
-
-void guessStepValues(StepValues *stepValues, Unit unit) {
-    if (unit == UNIT_VOLT) {
-        static float values[] = { 0.001f, 0.01f, 0.1f, 1.0f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-    } else if (unit == UNIT_AMPER) {
-        static float values[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-    } else if (unit == UNIT_WATT) {
-        static float values[] = { 0.5f, 1.0f, 2.0f, 5.0f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-    } else if (unit == UNIT_SECOND) {
-        static float values[] = { 1.0f, 5.0f, 10.0f, 20.0f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-    } else {
-        static float values[] = { 0.001f, 0.01f, 0.1f, 1.0f };
-        stepValues->values = values;
-        stepValues->count = sizeof(values) / sizeof(float);
-    }
-
-    stepValues->encoderSettings.accelerationEnabled = true;
-    stepValues->encoderSettings.range = stepValues->values[0] * 10.0f;
-    stepValues->encoderSettings.step = stepValues->values[0];
-
-    stepValues->unit = unit;
-}
-
-void data_dlog_value_div(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	auto &recording = dlog_view::getRecording();
-
-	float minValue;
-	float maxValue;
-	getRangeOfScreenData(recording, cursor, minValue, maxValue);
-	float range = (recording.parameters.yAxes[cursor].range.max - recording.parameters.yAxes[cursor].range.min);
-	if (maxValue - minValue < range / 100.0f) {
-		minValue -= range / 200.0f;
-		maxValue += range / 200.0f;
-	}
-
-	float minDiv = (maxValue - minValue) / 100;
-	float maxDiv = (maxValue - minValue) * 3;
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_DIV;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else {
-            value = Value(dlog_view::roundValueOnYAxis(recording, cursor, recording.dlogValues[cursor].div), getYAxisUnit(recording, cursor));
-		}
-	} else if (operation == DATA_OPERATION_GET_EDIT_VALUE) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_DIV;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else {
-            value = Value((float)recording.dlogValues[cursor].div, getYAxisUnit(recording, cursor));
-		}
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(minDiv, getYAxisUnit(recording, cursor));
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = Value(maxDiv, getYAxisUnit(recording, cursor));
-	} else if (operation == DATA_OPERATION_SET) {
-		float mid = (minValue + maxValue) / 2;
-		float oldDiv = recording.dlogValues[cursor].div;
-		float newDiv = value.getFloat();
-		float oldOffset = recording.dlogValues[cursor].offset;
-
-		float newOffset = (mid + oldOffset) * newDiv / oldDiv - mid;
-
-        recording.dlogValues[cursor].offset = newOffset;
-        recording.dlogValues[cursor].div = value.getFloat();
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = "Div";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = getYAxisUnit(recording, cursor);
-	} else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
-		value = 0;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-
-        stepValues->values = nullptr;
-        stepValues->count = 0;
-
-		stepValues->encoderSettings.range = 100 * minDiv;
-        stepValues->encoderSettings.step = minDiv;
-
-		stepValues->encoderSettings.mode = ENCODER_MODE_AUTO;
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        edit_mode_step::g_visibleValueDivEncoderMode = (EncoderMode)value.getInt();
-	}
-}
-
-void data_dlog_visible_value_div(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    auto &recording = dlog_view::getRecording();
-	WidgetCursor dlogValueDivWidgetCursor = widgetCursor;
-	dlogValueDivWidgetCursor.cursor = getSelectedDlogValueIndex(recording, cursor);
-	data_dlog_value_div(operation, dlogValueDivWidgetCursor, value);
-}
-
-void data_dlog_value_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	auto &recording = dlog_view::getRecording();
-
-	float minValue;
-	float maxValue;
-	getRangeOfScreenData(recording, cursor, minValue, maxValue);
-	float range = (recording.parameters.yAxes[cursor].range.max - recording.parameters.yAxes[cursor].range.min);
-	if (maxValue - minValue < range / 100.0f) {
-		minValue -= range / 200.0f;
-		maxValue += range / 200.0f;
-	}
-
-	float minOffset = -recording.dlogValues[cursor].div * NUM_VERT_DIVISIONS / 2 - maxValue;
-	float maxOffset = recording.dlogValues[cursor].div * NUM_VERT_DIVISIONS / 2 - minValue;
-
-	if (recording.dlogValues[cursor].offset < minOffset) {
-		minOffset = recording.dlogValues[cursor].offset;
-	}
-
-	if (recording.dlogValues[cursor].offset > maxOffset) {
-		maxOffset = recording.dlogValues[cursor].offset;
-	}
-
-	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_OFFSET;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else {
-            value = Value(dlog_view::roundValueOnYAxis(recording, cursor, recording.dlogValues[cursor].offset), getYAxisUnit(recording, cursor));
-		}
-	} else if (operation == DATA_OPERATION_GET_EDIT_VALUE) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_VISIBLE_VALUE_OFFSET;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else {
-            value = Value((float)recording.dlogValues[cursor].offset, getYAxisUnit(recording, cursor));
-		}
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = Value(minOffset, getYAxisUnit(recording, cursor));
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		float rangeMin;
-		float rangeMax;
-		getRange(recording, cursor, rangeMin, rangeMax);
-        value = Value(maxOffset, getYAxisUnit(recording, cursor));
-	} else if (operation == DATA_OPERATION_SET) {
-        recording.dlogValues[cursor].offset = value.getFloat();
-	} else if (operation == DATA_OPERATION_GET_NAME) {
-		value = "Offset";
-	} else if (operation == DATA_OPERATION_GET_UNIT) {
-		value = getYAxisUnit(recording, cursor);
-	} else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
-		value = 0;
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-		StepValues *stepValues = getStepValues(value);
-		
-        stepValues->values = nullptr;
-        stepValues->count = 0;
-
-		stepValues->encoderSettings.range = maxOffset - minOffset;
-		stepValues->encoderSettings.step = (maxOffset - minOffset) / VIEW_HEIGHT;
-
-		stepValues->encoderSettings.mode = ENCODER_MODE_AUTO;
-		value = 1;
-	}
-}
-
-void data_dlog_visible_value_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    auto &recording = dlog_view::getRecording();
-	WidgetCursor dlogValueOffsetWidgetCursor = widgetCursor;
-	dlogValueOffsetWidgetCursor.cursor = getSelectedDlogValueIndex(recording, cursor);
-	data_dlog_value_offset(operation, dlogValueOffsetWidgetCursor, value);
-}
-
-void data_dlog_x_axis_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto &recording = dlog_view::getRecording();
-
-    if (operation == DATA_OPERATION_GET) {
-        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_X_AXIS_OFFSET;
-        if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-            value = g_focusEditValue;
-        } else {
-            value = Value((float)recording.xAxisOffset, dlog_view::getXAxisUnit(recording));
-        }
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(recording.parameters.xAxis.range.min, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(getDuration(recording) - VIEW_WIDTH * recording.parameters.period, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_SET) {
-        dlog_view::changeXAxisOffset(recording, value.getFloat());
-    } else if (operation == DATA_OPERATION_GET_NAME) {
-        value = "Offset";
-    } else if (operation == DATA_OPERATION_GET_UNIT) {
-        value = dlog_view::getXAxisUnit(recording);
-    } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
-        value = 0;
-    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-        StepValues *stepValues = getStepValues(value);
-        guessStepValues(stepValues, dlog_view::getXAxisUnit(recording));
-        stepValues->encoderSettings.mode = edit_mode_step::g_xAxisOffsetEncoderMode;
-        value = 1;
-    } else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        edit_mode_step::g_xAxisOffsetEncoderMode = (EncoderMode)value.getInt();
-    }
-}
-
-void data_dlog_x_axis_div(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto &recording = dlog_view::getRecording();
-
-    if (operation == DATA_OPERATION_GET) {
-        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_DLOG_X_AXIS_DIV;
-        if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-            value = g_focusEditValue;
-        } else {
-            value = Value((float)recording.xAxisDiv, dlog_view::getXAxisUnit(recording));
-        }
-    } else if (operation == DATA_OPERATION_GET_MIN || operation == DATA_OPERATION_GET_DEF) {
-        value = Value((float)recording.xAxisDivMin, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value((float)recording.xAxisDivMax, dlog_view::getXAxisUnit(recording));
-    } else if (operation == DATA_OPERATION_SET) {
-        dlog_view::changeXAxisDiv(recording, roundPrec(value.getFloat(), 0.001f));
-    } else if (operation == DATA_OPERATION_GET_NAME) {
-        value = "Div";
-    } else if (operation == DATA_OPERATION_GET_UNIT) {
-        value = dlog_view::getXAxisUnit(recording);
-    } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
-        value = 0;
-    } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
-        StepValues *stepValues = getStepValues(value);
-		
-        stepValues->values = nullptr;
-        stepValues->count = 0;
-
-		stepValues->encoderSettings.range = recording.xAxisDivMax - recording.xAxisDivMin;
-		stepValues->encoderSettings.step = (recording.xAxisDivMax - recording.xAxisDivMin) / 100;
-
-		stepValues->encoderSettings.mode = ENCODER_MODE_AUTO;
-		value = 1;
-    }
-}
-
-void data_dlog_x_axis_max_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto &recording = dlog_view::getRecording();
-
-        float maxValue = dlog_view::getDuration(recording);
-
-        if (recording.parameters.xAxis.scaleType == dlog_file::SCALE_LOGARITHMIC) {
-            maxValue = powf(10, recording.parameters.xAxis.range.min + maxValue);
-        }
-
-        value = Value(maxValue, recording.parameters.xAxis.unit);
-    }
-}
-
-void data_dlog_x_axis_max_value_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto &recording = dlog_view::getRecording();
-        if (recording.parameters.xAxis.unit == UNIT_SECOND) {
-            value = "Total duration";
-        } else {
-            value = "Max.";
-        }
-    }
-}
-
-void data_dlog_x_axis_is_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto &recording = dlog_view::getRecording();
-        value = recording.parameters.xAxis.unit == UNIT_SECOND;
-    }
-}
-
-void data_dlog_value_cursor(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto &recording = dlog_view::getRecording();
-		auto ytDataGetValue = ytDataGetGetValueFunc(widgetCursor, DATA_ID_RECORDING);
-		float max;
-		float min = ytDataGetValue(ytDataGetPosition(widgetCursor, DATA_ID_RECORDING) + recording.cursorOffset / recording.parameters.period, widgetCursor.cursor, &max);
-		float cursorValue = (min + max) / 2;
-		if (recording.parameters.yAxisScaleType == dlog_file::SCALE_LOGARITHMIC) {
-			float logOffset = 1 - recording.parameters.yAxes[widgetCursor.cursor].range.min;
-			cursorValue = powf(10, cursorValue) - logOffset;
-		}
-		value = Value(cursorValue, recording.parameters.yAxes[widgetCursor.cursor].unit);
-
-	}
-}
-
-void data_dlog_visible_value_cursor(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    auto &recording = dlog_view::getRecording();
-	WidgetCursor dlogValueCursorWidgetCursor = widgetCursor;
-	dlogValueCursorWidgetCursor.cursor = getSelectedDlogValueIndex(recording, cursor);
-	data_dlog_value_cursor(operation, dlogValueCursorWidgetCursor, value);
-}
-
-void data_dlog_current_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(0, VALUE_TYPE_DLOG_CURRENT_TIME);
-    }
-}
-
-void data_dlog_file_length(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(dlog_record::getFileLength(), VALUE_TYPE_FILE_LENGTH);
-    }
-}
-
-void data_dlog_view_legend_view_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.viewFlags.dlogViewLegendViewOption;
-    }
-}
-
-void data_dlog_view_show_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.viewFlags.dlogViewShowLabels;
-    }
-}
-
-void data_dlog_view_selected_tab(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		value = g_selectedTab;
-	}
-}
-
-void action_dlog_view_select_y_values_tab() {
-	g_selectedTab = TAB_Y_VALUES;
-
-	g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_DLOG_Y_VALUE_OFFSET);
-}
-
-void action_dlog_view_select_bookmarks_tab() {
-	g_selectedTab = TAB_BOOKMARKS;
-
-	if (getRecording().parameters.bookmarksSize > BOOKMARKS_PER_PAGE) {
-		g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_DLOG_BOOKMARKS);
-	}
-}
-
-void action_dlog_view_select_options_tab() {
-	g_selectedTab = TAB_OPTIONS;
-}
-
-void data_dlog_has_bookmark(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-        value = getRecording().parameters.bookmarksSize > 0;
-    }
-}
-
-void data_dlog_bookmarks(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	auto bookmarksSize = getRecording().parameters.bookmarksSize;
-    if (&getRecording() != &g_dlogFile) {
-        bookmarksSize = MIN(bookmarksSize, BOOKMARKS_PER_PAGE);
-    }
-
-	if (operation == DATA_OPERATION_COUNT) {
-		value = (int)(bookmarksSize);
-	} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-        value = Value(bookmarksSize, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-        value = Value(g_bookmarksScrollPosition, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
-		setBookmarksScrollPosition(value.getUInt32());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
-        value = Value(BOOKMARKS_PER_PAGE, VALUE_TYPE_UINT32);
-	} else if (operation == DATA_OPERATION_GET) {
-		value = MakeValue(1.0f * g_bookmarksScrollPosition, UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(1.0f * (bookmarksSize - BOOKMARKS_PER_PAGE), UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
- 		auto stepValues = getStepValues(value);
-
-		static float values[] = { 1.0f, 1.0f * BOOKMARKS_PER_PAGE, 2.0f * BOOKMARKS_PER_PAGE, 5.0f * BOOKMARKS_PER_PAGE, 10.0f * BOOKMARKS_PER_PAGE };
-
-		stepValues->values = values;
-		stepValues->count = sizeof(values) / sizeof(float);
-		stepValues->unit = UNIT_NONE;
-
-		stepValues->encoderSettings.accelerationEnabled = true;
-		stepValues->encoderSettings.range = 10.0f * BOOKMARKS_PER_PAGE;
-		stepValues->encoderSettings.step = 1.0f;
-		stepValues->encoderSettings.mode = edit_mode_step::g_scrollBarEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
-    } else if (operation == DATA_OPERATION_SET) {
-		setBookmarksScrollPosition((uint32_t)value.getFloat());
-	}
-}
-
-void data_dlog_bookmark_x_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		auto i = cursor - g_bookmarksScrollPosition;
-		if (i >= 0 && i < BOOKMARKS_PER_PAGE) {
-			auto &recording = getRecording();
-			value = Value(g_bookmarks[i].position * recording.parameters.xAxis.step, dlog_view::getXAxisUnit(recording));
-		}
-	}
-}
-
-void data_dlog_bookmark_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		auto i = cursor - g_bookmarksScrollPosition;
-		if (i >= 0 && i < BOOKMARKS_PER_PAGE) {
-			value = g_bookmarks[i].text;
-		}
-	}
-}
-
-void data_dlog_bookmark_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-		value = (uint32_t)cursor == g_selectedBookmarkIndex;
-	}
-}
-
-void action_dlog_view_select_bookmark() {
-	g_selectedBookmarkIndex = getFoundWidgetAtDown().cursor;
-
-	if (g_bookmarksScrollPosition == g_loadedBookmarksScrollPosition && g_selectedBookmarkIndex >= g_bookmarksScrollPosition && g_selectedBookmarkIndex < g_bookmarksScrollPosition + BOOKMARKS_PER_PAGE) {
-		// position cursor at the bookmark position
-		auto bookmarkIndex = g_selectedBookmarkIndex - g_bookmarksScrollPosition;
-
-		auto cursorPosition = g_bookmarks[bookmarkIndex].position * g_dlogFile.parameters.xAxis.step / g_dlogFile.parameters.period - getPosition(g_dlogFile);
-		if (cursorPosition < 0 || cursorPosition >= (uint32_t)VIEW_WIDTH) {
-			cursorPosition = VIEW_WIDTH / 2.0f;
-
-            g_dlogFile.xAxisOffset = g_bookmarks[bookmarkIndex].position * g_dlogFile.parameters.xAxis.step - cursorPosition * g_dlogFile.parameters.period;
-            adjustXAxisOffset(g_dlogFile);
-        }
-
-        g_dlogFile.cursorOffset = cursorPosition * g_dlogFile.parameters.period;
-	}
-
-	g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_DLOG_BOOKMARKS);
-}
-
-void data_dlog_view_is_zoom_in_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		if (&getRecording() == &g_dlogFile) {
-			value = g_dlogFile.xAxisDiv > g_dlogFile.xAxisDivMin;
-		} else {
-			value = 0;
-		}
-	}
-}
-
-void action_dlog_view_zoom_in() {
-	if (&getRecording() == &g_dlogFile) {
-		changeXAxisDiv(g_dlogFile, MAX(g_dlogFile.xAxisDiv / 2, g_dlogFile.xAxisDivMin));
-	}
-}
-
-void data_dlog_view_is_zoom_out_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		if (&getRecording() == &g_dlogFile) {
-			value = g_dlogFile.xAxisDiv < g_dlogFile.xAxisDivMax;
-		} else {
-			value = 0;
-		}
-	}
-}
-
-void action_dlog_view_zoom_out() {
-	if (&getRecording() == &g_dlogFile) {
-		changeXAxisDiv(g_dlogFile, MIN(g_dlogFile.xAxisDiv * 2, g_dlogFile.xAxisDivMax));
-	}
-}
-
-void setYValuesScrollPosition(uint32_t scrollPosition) {
-	auto &recording = getRecording();
-
-	if (scrollPosition + Y_VALUES_PER_PAGE > recording.parameters.numYAxes) {
-		scrollPosition = recording.parameters.numYAxes - Y_VALUES_PER_PAGE;
-	}
-
-    g_yValuesScrollPosition = scrollPosition;
-}
-
-void data_dlog_y_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	auto &recording = getRecording();
-	if (operation == DATA_OPERATION_COUNT) {
-		value = (int)(recording.parameters.numYAxes);
-	} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-        value = Value((uint32_t)recording.parameters.numYAxes, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
-        value = Value(g_yValuesScrollPosition, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
-		setYValuesScrollPosition(value.getUInt32());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
-        value = Value(Y_VALUES_PER_PAGE, VALUE_TYPE_UINT32);
-	} else if (operation == DATA_OPERATION_GET) {
-		value = MakeValue(1.0f * g_yValuesScrollPosition, UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(1.0f * (recording.parameters.numYAxes - Y_VALUES_PER_PAGE), UNIT_NONE);
-	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
- 		auto stepValues = getStepValues(value);
-
-		static float values[] = { 1.0f, 1.0f * Y_VALUES_PER_PAGE, 2.0f * Y_VALUES_PER_PAGE, 5.0f * Y_VALUES_PER_PAGE, 10.0f * Y_VALUES_PER_PAGE };
-
-		stepValues->values = values;
-		stepValues->count = sizeof(values) / sizeof(float);
-		stepValues->unit = UNIT_NONE;
-
-		stepValues->encoderSettings.accelerationEnabled = true;
-		stepValues->encoderSettings.range = 10.0f * Y_VALUES_PER_PAGE;
-		stepValues->encoderSettings.step = 1.0f;
-		stepValues->encoderSettings.mode = edit_mode_step::g_scrollBarEncoderMode;
-
-		value = 1;
-	} else if (operation == DATA_OPERATION_SET_ENCODER_MODE) {
-        gui::edit_mode_step::g_scrollBarEncoderMode = (EncoderMode)value.getInt();
-    } else if (operation == DATA_OPERATION_SET) {
-		setYValuesScrollPosition((uint32_t)value.getFloat());
-	}
-}
-
-void data_dlog_y_value_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor, VALUE_TYPE_DLOG_VALUE_LABEL);
-    }
-}
-
-void data_dlog_y_value_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-	    value = getRecording().dlogValues[cursor].isVisible;
-    }
-}
-
-void data_dlog_y_value_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-	    value = getRecording().selectedValueIndex == cursor;
-    }
-}
-
-void data_dlog_y_value_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	WidgetCursor dlogValueOffsetWidgetCursor = widgetCursor;
-	dlogValueOffsetWidgetCursor.cursor = getRecording().selectedValueIndex;
-	data_dlog_value_offset(operation, dlogValueOffsetWidgetCursor, value);
-}
-
-void data_dlog_y_value_div(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	WidgetCursor dlogValueDivWidgetCursor = widgetCursor;
-	dlogValueDivWidgetCursor.cursor = getRecording().selectedValueIndex;
-	data_dlog_value_div(operation, dlogValueDivWidgetCursor, value);
-}
-
-void data_dlog_y_value_cursor(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	WidgetCursor dlogValueCursorWidgetCursor = widgetCursor;
-	dlogValueCursorWidgetCursor.cursor = getRecording().selectedValueIndex;
-	data_dlog_value_cursor(operation, dlogValueCursorWidgetCursor, value);
-}
-
-void action_dlog_view_select_y_value() {
-    auto &recording = getRecording();
-    auto valueIndex = getFoundWidgetAtDown().cursor;
-    if (recording.dlogValues[valueIndex].isVisible) {
-        getRecording().selectedValueIndex = getFoundWidgetAtDown().cursor;
-    }
-	g_hooks.setFocusCursor(WidgetCursor(), DATA_ID_DLOG_Y_VALUES);
-}
-
-void data_dlog_y_value_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-	if (operation == DATA_OPERATION_GET) {
-        auto &recording = getRecording();
-        value = getNumVisibleDlogValues(recording) < MAX_NUM_OF_Y_VALUES || recording.dlogValues[cursor].isVisible;
-    }
-}
-
-void action_dlog_view_toggle_y_value_visible() {
-    auto &recording = getRecording();
-	auto valueIndex = getFoundWidgetAtDown().cursor;
-	if (recording.dlogValues[valueIndex].isVisible) {
-        recording.dlogValues[valueIndex].isVisible = false;
-	} else {
-		recording.dlogValues[valueIndex].isVisible = true;
-	}
-}
-
-// the dlog view shows the recording in progress
-void data_is_show_live_recording(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto &recording = dlog_view::getRecording();
-        value = &recording == &dlog_record::g_activeRecording;
-    }
-}
-
-} // namespace gui
 
 } // namespace eez

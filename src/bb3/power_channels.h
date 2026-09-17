@@ -46,9 +46,9 @@ static_assert(sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0])
 //
 // Everything BB3+ does with a power channel is here or in the trigger, the
 // lists, the data logging and the labels (trigger.cpp, list_program.cpp,
-// list_feeder.cpp, list_editor.cpp, dlog_record.cpp, labels-and-colors.h). The module interface (module) knows the module
-// channels only by their type and calls the hooks below, it has no power
-// channel logic of its own. BB3+ controls the channel with the module SCPI
+// list_feeder.cpp, list_editor.cpp, dlog/, labels-and-colors.h). The module
+// interface (module) knows the module channels only by their type and calls
+// the hooks below, it has no power channel logic of its own. BB3+ controls the channel with the module SCPI
 // commands (modules::ScpiClient with getChannelAddress), the state below
 // is what it reads from the module in the background (module-client.h).
 

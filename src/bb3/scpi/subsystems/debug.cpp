@@ -18,239 +18,18 @@
 
 #include <eez/conf-internal.h>
 
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
-#include <eez/gui/gui.h>
-
 #include <bb3/firmware.h>
-#include <bb3/system.h>
 #include <bb3/debug_log.h>
-#include <eez/core/alloc.h>
-
-#include <bb3/serial_scpi.h>
-#include <bb3/temperature.h>
-#include <bb3/ontime.h>
-#include <bb3/scpi/scpi.h>
 #include <bb3/event_queue.h>
-#include <bb3/gui/app_context.h>
-
-
-
-#include <bb3/memory.h>
-
+#include <bb3/scpi/scpi.h>
 
 #include <bb3/module/module.h>
 
-extern bool g_supervisorWatchdogEnabled;
-
 namespace eez {
-
-#ifdef DEBUG
-using namespace debug;
-#endif // DEBUG
-
 namespace scpi {
-
-uint32_t g_startTime;
-
-scpi_result_t scpi_cmd_debug(scpi_t *context) {
-#ifdef DEBUG
-    int32_t cmd;
-    if (SCPI_ParamInt32(context, &cmd, false)) {
-        if (cmd == 24) {
-        	DebugLog(debug_log::LEVEL_BASIC, "system", "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam tristique, nisl vitae interdum molestie, tortor nulla condimentum ligula, et egestas risus tortor sodales augue. Proin a congue arcu. Morbi in odio eu eros tincidunt dictum et at metus. In at quam erat. Mauris est ligula, consequat vehicula felis sit amet, blandit sollicitudin augue. Sed ornare purus ut nisi euismod ultrices. Sed rhoncus eros sapien, ac ullamcorper risus blandit ac. Nulla ac aliquam sapien, nec euismod nibh. Fusce volutpat fermentum libero sit amet iaculis. Donec in augue sapien. Vivamus vitae urna sodales, dapibus nisi sed, rhoncus urna.");
-        } else if (cmd == 30) {
-            while(1);
-        } 
-		else if (cmd == 34) {
-			g_startTime = millis();
-		} 
-#if defined(GUI_CALC_FPS) && defined(STYLE_ID_FPS_GRAPH)
-        else if (cmd == 35) {
-			using namespace eez::gui;
-			using namespace eez::gui::display;
-			g_drawFpsGraphEnabled = !g_drawFpsGraphEnabled;
-            g_calcFpsEnabled = g_drawFpsGraphEnabled;
-			refreshScreen();
-			return SCPI_RES_OK;
-		} 
-#endif
-        else if (cmd == 35) {
-            SCPI_ResultText(context, "test");
-            return SCPI_RES_OK;
-        }
-        else {
-            SCPI_ErrorPush(context, SCPI_ERROR_PARAMETER_NOT_ALLOWED);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        // do nothing
-    }
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif // DEBUG
-}
-
-static char *g_buffer = (char *)DLOG_RECORD_BUFFER;
-
-void dumpFreq(scpi_t *context) {
-	g_buffer[0] = 0;
-	stringAppendString(g_buffer, DLOG_RECORD_BUFFER_SIZE, "frequencies\r\n");
-    for (int i = 0; i < 290; i++) {
-		char buffer[100];
-        snprintf(buffer, sizeof(buffer), "%g\r\n", 240000000.0 + i * 2487889.0);
-        stringAppendString(g_buffer, DLOG_RECORD_BUFFER_SIZE, buffer);
-    }
-    SCPI_ResultCharacters(context, g_buffer, strlen(g_buffer));
-}
-
-void dumpTrace1(scpi_t *context) {
-	g_buffer[0] = 0;
-    for (int i = 0; i < 290; i++) {
-		char buffer[100];
-        snprintf(buffer, sizeof(buffer), "trace 1 value %d %g\r\n", i, i * 2.0);
-        stringAppendString(g_buffer, DLOG_RECORD_BUFFER_SIZE, buffer);
-    }
-    SCPI_ResultCharacters(context, g_buffer, strlen(g_buffer));
-}
-
-void dumpTrace2(scpi_t *context) {
-	g_buffer[0] = 0;
-    for (int i = 0; i < 290; i++) {
-		char buffer[100];
-        snprintf(buffer, sizeof(buffer), "trace 2 value %d %g\r\n", i, i * 3.0);
-        stringAppendString(g_buffer, DLOG_RECORD_BUFFER_SIZE, buffer);
-    }
-    SCPI_ResultCharacters(context, g_buffer, strlen(g_buffer));
-}
-
-void dumpTrace3(scpi_t *context) {
-	g_buffer[0] = 0;
-    for (int i = 0; i < 290; i++) {
-		char buffer[100];
-        snprintf(buffer, sizeof(buffer), "trace 3 value %d %g\r\n", i, 500 + 500 * sin(i * 2 * 3.14 / 290));
-        stringAppendString(g_buffer, DLOG_RECORD_BUFFER_SIZE, buffer);
-    }
-    SCPI_ResultCharacters(context, g_buffer, strlen(g_buffer));
-}
-
-scpi_result_t scpi_cmd_debugQ(scpi_t *context) {
-#ifdef DEBUG
-    int32_t cmd;
-    if (SCPI_ParamInt32(context, &cmd, false)) {
-        if (cmd == 24) {
-            SCPI_ResultText(context, MCU_FIRMWARE_BUILD_DATE " " MCU_FIRMWARE_BUILD_TIME);
-            return SCPI_RES_OK;
-        } else if (cmd == 25) {
-            return SCPI_RES_OK;
-		} else if (cmd == 34) {
-			SCPI_ResultUInt32(context, millis() - g_startTime);
-			return SCPI_RES_OK;
-		} else if (cmd == 35) {
-			dumpAlloc(context);
-			return SCPI_RES_OK;
-		} else if (cmd == 101) {
-            dumpFreq(context);
-            return SCPI_RES_OK;
-        } else if (cmd == 102) {
-            dumpTrace1(context);
-            return SCPI_RES_OK;
-        } else if (cmd == 103) {
-            dumpTrace2(context);
-            return SCPI_RES_OK;
-        } else if (cmd == 104) {
-            dumpTrace3(context);
-            return SCPI_RES_OK;
-        } else if (cmd == 105) {
-            int32_t delay;
-            SCPI_ParamInt32(context, &delay, false);
-            sleepMs(delay);
-        	char message[128];
-        	snprintf(message, sizeof(message), "delayed %d ms", (int)delay);
-            SCPI_ResultText(context, message);
-            return SCPI_RES_OK;
-        } else if (cmd == 106) {
-            const char *data = "+2.49815724E+01,+2.49797297E+01,+2.49834151E+01,+2.49917072E+01,+2.49953926E+01,+2.49935499E+01,+2.49788084E+01,+2.49714376E+01,+2.50380860E+01,+2.50362433E+01,+2.49705163E+01,+2.49158454E+01,+2.49871005E+01,+2.50009206E+01,+2.49871005E+01,+2.49843364E+01,+2.49871005E+01,+2.50629622E+01,+2.49723590E+01,+2.50344006E+01,+2.50380860E+01,+2.50380860E+01,+2.49843364E+01,+2.49566962E+01,+2.49502468E+01,+2.50095244E+01,+2.50122884E+01,+2.50095244E+01,+2.49957042E+01,+2.49244492E+01,+2.49318199E+01,+2.50021536E+01,+2.49428760E+01,+2.50058390E+01,+2.49484041E+01,+2.50095244E+01,+2.50168951E+01,+2.50159738E+01,+2.49437974E+01,+2.49502468E+01,+2.50150524E+01,+2.50242658E+01,+2.50297939E+01,+2.50316366E+01,+2.49714376E+01,+2.50417714E+01,+2.50918355E+01,+2.50196591E+01,+2.50215018E+01,+2.50215018E+01,+2.50095244E+01,+2.50021536E+01,+2.49864908E+01,+2.49087863E+01,+2.49717493E+01,+2.49717493E+01,+2.49524011E+01,+2.49413450E+01,+2.49358169E+01,+2.49192328E+01,+2.49238395E+01,+2.49109407E+01,+2.48971205E+01,+2.48906711E+01,+2.49536341E+01,+2.49600835E+01,+2.49072553E+01,+2.48470564E+01,+2.49849598E+01,+2.49858811E+01,+2.49904878E+01,+2.49247608E+01,+2.49950945E+01,+2.49219968E+01,+2.49766677E+01,+2.49118620E+01,+2.49646902E+01,+2.49600835E+01,+2.49508701E+01";
-            SCPI_ResultArbitraryBlock(context, data, strlen(data));
-            return SCPI_RES_OK;
-        } else if (cmd == 107) {
-            return SCPI_RES_OK;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-            return SCPI_RES_ERR;
-        }
-    }
-
-    for (int i = 0; i < CH_NUM; i++) {
-        Channel &channel = Channel::get(i);
-        channel.dumpDebugVariables(context);
-    }
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif // DEBUG
-}
-
-scpi_result_t scpi_cmd_debugOntimeQ(scpi_t *context) {
-#ifdef DEBUG
-    char buffer[512] = { 0 };
-
-    snprintf(buffer, sizeof(buffer), "power active: %d\n", int(ontime::g_systemCounter.isActive() ? 1 : 0));
-
-    for (int i = 0; i < CH_NUM; ++i) {
-        Channel &channel = Channel::get(i);
-
-        auto n = strlen(buffer);
-        snprintf(buffer + n, sizeof(buffer) - n, "CH%d active: %d\n", channel.powerChannelIndex + 1, int(ontime::g_systemCounter.isActive() ? 1 : 0));
-    }
-
-    SCPI_ResultCharacters(context, buffer, strlen(buffer));
-
-    return SCPI_RES_OK;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-#endif // DEBUG
-}
-
-scpi_result_t scpi_cmd_debugCsvQ(scpi_t *context) {
-    const int count = 1000;
-    double *arr = (double *)malloc(count * sizeof(double));
-    for (int i = 0; i < count; ++i) {
-        arr[i] = 1.0 * rand() / RAND_MAX;
-	}
-    SCPI_ResultArrayDouble(context, arr, count, SCPI_FORMAT_ASCII);
-    free(arr);
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_debugIoexp(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugIoexpQ(scpi_t *context) {
-    // the IO expanders of the power channels are in the modules
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugDownloadFirmware(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_debugDownloadFirmwareQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
 
 scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
     int32_t eventId;
@@ -263,18 +42,11 @@ scpi_result_t scpi_cmd_debugEvent(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// The DEBUg:MODule and DEBUg:LOG commands are not in the project, they are added
-// in scpi.cpp.
-
 // <slot>, <field name> parameters: the module in the slot and the index of
 // its module field
 static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldIndex) {
-    int32_t slot;
-    if (!SCPI_ParamInt32(context, &slot, true)) {
-        return false;
-    }
-    if (slot < 1 || slot > NUM_SLOTS) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return false;
     }
 
@@ -291,7 +63,7 @@ static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldInd
     memcpy(fieldName, name, nameLength);
     fieldName[nameLength] = 0;
 
-    module = modules::getModule(slot - 1);
+    module = modules::getModule(slotIndex);
     if (!module) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return false;
@@ -333,7 +105,7 @@ scpi_result_t scpi_cmd_debugModuleFieldQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, module->getModuleField(fieldIndex).toFloat());
+    resultNumber(context, module->getModuleField(fieldIndex).toFloat());
 
     return SCPI_RES_OK;
 }
@@ -370,11 +142,9 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, period);
+    resultNumber(context, period);
     SCPI_ResultUInt32(context, position);
-    for (int32_t i = 0; i < count; i++) {
-        SCPI_ResultFloat(context, values[i]);
-    }
+    resultNumbers(context, values, count);
 
     return SCPI_RES_OK;
 }
@@ -385,16 +155,12 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
 // Not for a slot without the module firmware (its resync starts the module in
 // the GUI thread).
 scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
-    int32_t slot;
-    if (!SCPI_ParamInt32(context, &slot, true)) {
-        return SCPI_RES_ERR;
-    }
-    if (slot < 1 || slot > NUM_SLOTS) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
-    Module *module = modules::getModule(slot - 1);
+    Module *module = modules::getModule(slotIndex);
     if (!module || !module->firmwareInstalled) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;

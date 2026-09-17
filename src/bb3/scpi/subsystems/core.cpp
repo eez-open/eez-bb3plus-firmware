@@ -66,7 +66,7 @@ scpi_result_t scpi_cmd_coreOpcQ(scpi_t *context) {
  */
 scpi_result_t scpi_cmd_coreRcl(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location)) {
+    if (!getProfileLocationParam(context, location)) {
         return SCPI_RES_ERR;
     }
 
@@ -92,7 +92,7 @@ scpi_result_t scpi_cmd_coreRst(scpi_t *context) {
  */
 scpi_result_t scpi_cmd_coreSav(scpi_t *context) {
     int location;
-    if (!get_profile_location_param(context, location)) {
+    if (!getProfileLocationParam(context, location)) {
         return SCPI_RES_ERR;
     }
 
@@ -120,7 +120,7 @@ scpi_result_t scpi_cmd_coreStbQ(scpi_t *context) {
 
     // clear MAV (Message AVailable) bit
     SCPI_RegSet(context, SCPI_REG_STB, SCPI_RegGet(context, SCPI_REG_STB) & ~STB_MAV);
-    g_stbQueryExecuted = true;
+    ((scpi_user_context_t *)context->user_context)->stbQueryExecuted = true;
 
     return result;
 }

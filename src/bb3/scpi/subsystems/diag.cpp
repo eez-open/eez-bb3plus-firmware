@@ -29,14 +29,8 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/temperature.h>
 
-#if OPTION_FAN
-#include <bb3/fan.h>
-#endif
-
 namespace eez {
 namespace scpi {
-
-////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -70,11 +64,6 @@ scpi_result_t scpi_cmd_diagnosticInformationTestQ(scpi_t *context) {
     }
 
     return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_diagnosticInformationRegsQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
 }
 
 } // namespace scpi

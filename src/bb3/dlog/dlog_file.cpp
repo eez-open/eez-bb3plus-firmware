@@ -45,7 +45,6 @@ Writer::Writer()
     : m_buffer(0)
     , m_bufferSize(0)
 	, m_bufferIndex(0)
-	, m_fileLength(0)
 	, m_bitMask(0)
 	, m_bits(0)
 	, m_dataOffset(0)
@@ -59,7 +58,6 @@ void Writer::setBuffer(uint8_t *buffer, uint32_t bufferSize) {
 
 void Writer::reset() {
 	m_bufferIndex = 0;
-	m_fileLength = 0;
 	m_bitMask = 0;
 	m_bits = 0;
 	m_dataOffset = 0;
@@ -69,7 +67,7 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
     // header
     writeUint32(MAGIC1);
     writeUint32(MAGIC2);
-    writeUint16(VERSION2);
+    writeUint16(VERSION);
     writeUint16(parameters.numYAxes);
     uint32_t savedBufferIndex = m_bufferIndex;
     writeUint32(0);
@@ -96,11 +94,6 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
     writeFloatField(FIELD_ID_X_RANGE_MIN, parameters.xAxis.range.min);
     writeFloatField(FIELD_ID_X_RANGE_MAX, parameters.xAxis.range.max);
     writeStringField(FIELD_ID_X_LABEL, parameters.xAxis.label);
-
-    bool writeChannelFields[MAX_NUM_OF_CHANNELS];
-    for (uint8_t dlogChannelIndex = 0; dlogChannelIndex < MAX_NUM_OF_CHANNELS; dlogChannelIndex++) {
-        writeChannelFields[dlogChannelIndex] = false;
-    }
 
     if (parameters.yAxis.unit != UNIT_UNKNOWN) {
         writeUint8FieldWithIndex(FIELD_ID_Y_UNIT, parameters.yAxis.unit, 0);
@@ -134,14 +127,7 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
             writeStringFieldWithIndex(FIELD_ID_Y_LABEL, parameters.yAxes[yAxisIndex].label, yAxisIndex + 1);
         }
 
-		writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, parameters.yAxes[yAxisIndex].dlogChannelIndex + 1, yAxisIndex + 1);
-		if (
-			parameters.yAxes[yAxisIndex].dlogChannelIndex >= 0 && 
-			parameters.yAxes[yAxisIndex].dlogChannelIndex < MAX_NUM_OF_CHANNELS && 
-			parameters.yAxes[yAxisIndex].dataType == DATA_TYPE_FLOAT
-		) {
-			writeChannelFields[parameters.yAxes[yAxisIndex].dlogChannelIndex] = true;
-		}
+		writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, parameters.yAxes[yAxisIndex].powerChannelIndex + 1, yAxisIndex + 1);
 
         if (parameters.yAxis.unit == UNIT_UNKNOWN || parameters.yAxes[yAxisIndex].transformOffset != parameters.yAxis.transformOffset) {
             writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_OFFSET, parameters.yAxes[yAxisIndex].transformOffset, yAxisIndex + 1);
@@ -154,18 +140,14 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
 
     writeUint8Field(FIELD_ID_Y_SCALE_TYPE, parameters.yAxisScaleType);
 
-    for (uint8_t dlogChannelIndex = 0; dlogChannelIndex < MAX_NUM_OF_CHANNELS; dlogChannelIndex++) {
-        if (writeChannelFields[dlogChannelIndex]) {
-            const ChannelInfo &channelInfo = parameters.channels[dlogChannelIndex];
-            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_TYPE, channelInfo.moduleType, dlogChannelIndex + 1);
-            writeUint16FieldWithIndex(FIELD_ID_CHANNEL_MODULE_REVISION, channelInfo.moduleRevision, dlogChannelIndex + 1);
-        }
-    }
-
     writeUint16(0); // end of meta fields section
 
-    // write beginning of data offset
-	m_dataOffset = 4 * ((m_bufferIndex + 3) / 4);
+    // the rows start at a multiple of 4
+    while (m_bufferIndex % 4 != 0) {
+        writeUint8(0);
+    }
+	m_dataOffset = m_bufferIndex;
+
     m_bufferIndex = savedBufferIndex;
     writeUint32(m_dataOffset);
     m_bufferIndex = m_dataOffset;
@@ -190,7 +172,6 @@ void Writer::writeBit(int bit) {
 void Writer::writeUint8(uint8_t value) {
     *(m_buffer + (m_bufferIndex % m_bufferSize)) = value;
     m_bufferIndex++;
-    m_fileLength++;
 }
 
 void Writer::writeUint16(uint16_t value) {
@@ -238,13 +219,6 @@ void Writer::writeUint8FieldWithIndex(uint8_t id, uint8_t value, uint8_t index) 
     writeUint8(id);
     writeUint8(index);
     writeUint8(value);
-}
-
-void Writer::writeUint16FieldWithIndex(uint8_t id, uint16_t value, uint8_t index) {
-    writeUint16(sizeof(uint16_t) + sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint16_t));
-    writeUint8(id);
-    writeUint8(index);
-    writeUint16(value);
 }
 
 void Writer::writeUint32Field(uint8_t id, uint32_t value) {
@@ -306,64 +280,45 @@ void Writer::flushBits() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Reader::Reader(uint8_t *buffer)
+Reader::Reader(const uint8_t *buffer)
 	: m_buffer(buffer)
 	, m_offset(0)
 	, m_dataOffset(0)
 {
 }
 
-bool Reader::readFileHeaderAndMetaFields(Parameters &parameters, uint32_t &headerRemaining) {
+bool Reader::readHeader() {
+	m_offset = 0;
 	uint32_t magic1 = readUint32();
 	uint32_t magic2 = readUint32();
-	m_version = readUint16();
-
-	if (!(magic1 == MAGIC1 && magic2 == MAGIC2 && (m_version == VERSION1 || m_version == VERSION2))) {
+	uint16_t version = readUint16();
+	if (magic1 != MAGIC1 || magic2 != MAGIC2 || version != VERSION) {
 		return false;
 	}
 
-	if (m_version == VERSION1) {
-		m_dataOffset = DLOG_VERSION1_HEADER_SIZE;
+	readUint16(); // number of columns, the Y axis fields give it too
+	m_dataOffset = readUint32();
 
-		readUint16(); // flags
-		m_columns = readUint32();
-		parameters.period = readFloat();
-		parameters.duration = readFloat();
-		parameters.startTime = readUint32();
-
-		return true;
-	} else {
-		readUint16(); // No. of columns
-			
-		m_dataOffset = readUint32();
-
-		if (DLOG_VERSION1_HEADER_SIZE < m_dataOffset) {
-			headerRemaining = m_dataOffset - DLOG_VERSION1_HEADER_SIZE;
-		} else {
-			headerRemaining = 0;
-		}
-	}
-
-	return true;
+	return m_dataOffset >= HEADER_SIZE;
 }
 
-bool Reader::readRemainingFileHeaderAndMetaFields(Parameters &parameters) {
-	bool invalidHeader = false;
-
+bool Reader::readMetaFields(Parameters &parameters) {
 	// defaults
 	parameters.startTime = 0;
 	parameters.finalDuration = 0;
 	parameters.dataContainsSampleValidityBit = 0;
 
-	while (!invalidHeader && m_offset < m_dataOffset) {
+	m_offset = HEADER_SIZE;
+
+	while (m_offset + sizeof(uint16_t) <= m_dataOffset) {
 		uint16_t fieldLength = readUint16();
 		if (fieldLength == 0) {
 			break;
 		}
 
-		if (m_offset - sizeof(uint16_t) + fieldLength > m_dataOffset) {
-			invalidHeader = true;
-			break;
+		uint32_t fieldEnd = m_offset - sizeof(uint16_t) + fieldLength;
+		if (fieldLength < sizeof(uint16_t) + sizeof(uint8_t) || fieldEnd > m_dataOffset) {
+			return false;
 		}
 
 		uint8_t fieldId = readUint8();
@@ -372,134 +327,85 @@ bool Reader::readRemainingFileHeaderAndMetaFields(Parameters &parameters) {
 
 		if (fieldId == FIELD_ID_COMMENT) {
 			if (fieldDataLength > MAX_COMMENT_LENGTH) {
-				invalidHeader = true;
-				break;
+				return false;
 			}
-			for (int i = 0; i < fieldDataLength; i++) {
-				parameters.comment[i] = readUint8();
-			}
-			parameters.comment[MAX_COMMENT_LENGTH] = 0;
-		}
-		else if (fieldId == FIELD_ID_START_TIME) {
+			readString(parameters.comment, fieldDataLength);
+		} else if (fieldId == FIELD_ID_START_TIME) {
 			parameters.startTime = readUint32();
-		}
-		else if (fieldId == FIELD_ID_DURATION) {
+		} else if (fieldId == FIELD_ID_DURATION) {
 			parameters.finalDuration = readDouble();
-		}
-		else if (fieldId == FIELD_ID_DATA_CONTAINS_SAMPLE_VALIDITY_BIT) {
+		} else if (fieldId == FIELD_ID_DATA_CONTAINS_SAMPLE_VALIDITY_BIT) {
 			parameters.dataContainsSampleValidityBit = readUint8();
-		}
-		else if (fieldId == FIELD_ID_DATA_SIZE) {
+		} else if (fieldId == FIELD_ID_DATA_SIZE) {
 			parameters.dataSize = readUint32();
-		} 
-		else if (fieldId == FIELD_ID_BOOKMARKS_SIZE) {
+		} else if (fieldId == FIELD_ID_BOOKMARKS_SIZE) {
 			parameters.bookmarksSize = readUint32();
-		} 
-		else if (fieldId == FIELD_ID_X_UNIT) {
+		} else if (fieldId == FIELD_ID_X_UNIT) {
 			parameters.xAxis.unit = (Unit)readUint8();
-		}
-		else if (fieldId == FIELD_ID_X_STEP) {
+		} else if (fieldId == FIELD_ID_X_STEP) {
 			parameters.xAxis.step = readFloat();
-		}
-		else if (fieldId == FIELD_ID_X_SCALE_TYPE) {
+		} else if (fieldId == FIELD_ID_X_SCALE_TYPE) {
 			parameters.xAxis.scaleType = (ScaleType)readUint8();
-		}
-		else if (fieldId == FIELD_ID_X_RANGE_MIN) {
+		} else if (fieldId == FIELD_ID_X_RANGE_MIN) {
 			parameters.xAxis.range.min = readFloat();
-		}
-		else if (fieldId == FIELD_ID_X_RANGE_MAX) {
+		} else if (fieldId == FIELD_ID_X_RANGE_MAX) {
 			parameters.xAxis.range.max = readFloat();
-		}
-		else if (fieldId == FIELD_ID_X_LABEL) {
+		} else if (fieldId == FIELD_ID_X_LABEL) {
 			if (fieldDataLength > MAX_LABEL_LENGTH) {
-				invalidHeader = true;
-				break;
+				return false;
 			}
-			for (int i = 0; i < fieldDataLength; i++) {
-				parameters.xAxis.label[i] = readUint8();
+			readString(parameters.xAxis.label, fieldDataLength);
+		} else if (fieldId >= FIELD_ID_Y_UNIT && fieldId < FIELD_ID_Y_LAST_FIELD) {
+			if (fieldDataLength < sizeof(uint8_t)) {
+				return false;
 			}
-			parameters.xAxis.label[MAX_LABEL_LENGTH] = 0;
-		}
-		else if (fieldId >= FIELD_ID_Y_UNIT && fieldId < FIELD_ID_Y_LAST_FIELD) {
-			int8_t yAxisIndex = (int8_t)readUint8();
-			if (yAxisIndex > MAX_NUM_OF_Y_AXES) {
-				invalidHeader = true;
-				break;
+			// 0 is the default Y axis
+			uint8_t index = readUint8();
+			if (index > MAX_NUM_OF_Y_AXES) {
+				return false;
 			}
-
 			fieldDataLength -= sizeof(uint8_t);
 
-			yAxisIndex--;
-			if (yAxisIndex >= parameters.numYAxes) {
-				parameters.numYAxes = yAxisIndex + 1;
-				parameters.initYAxis(yAxisIndex);
+			// a new column starts as a copy of the default Y axis, the writer
+			// leaves out the fields that are the same
+			while (parameters.numYAxes < index) {
+				parameters.yAxes[parameters.numYAxes++] = parameters.yAxis;
 			}
 
-			YAxis &destYAxis = yAxisIndex >= 0 ? parameters.yAxes[yAxisIndex] : parameters.yAxis;
+			YAxis &destYAxis = index > 0 ? parameters.yAxes[index - 1] : parameters.yAxis;
 
 			if (fieldId == FIELD_ID_Y_UNIT) {
 				destYAxis.unit = (Unit)readUint8();
-			}
-			else if (fieldId == FIELD_ID_Y_DATA_TYPE) {
+			} else if (fieldId == FIELD_ID_Y_DATA_TYPE) {
 				destYAxis.dataType = (DataType)readUint8();
-			}
-			else if (fieldId == FIELD_ID_Y_RANGE_MIN) {
+			} else if (fieldId == FIELD_ID_Y_RANGE_MIN) {
 				destYAxis.range.min = readFloat();
-			}
-			else if (fieldId == FIELD_ID_Y_RANGE_MAX) {
+			} else if (fieldId == FIELD_ID_Y_RANGE_MAX) {
 				destYAxis.range.max = readFloat();
-			}
-			else if (fieldId == FIELD_ID_Y_LABEL) {
+			} else if (fieldId == FIELD_ID_Y_LABEL) {
 				if (fieldDataLength > MAX_LABEL_LENGTH) {
-					invalidHeader = true;
-					break;
+					return false;
 				}
-				for (int i = 0; i < fieldDataLength; i++) {
-					destYAxis.label[i] = readUint8();
-				}
-				destYAxis.label[MAX_LABEL_LENGTH] = 0;
-			}
-			else if (fieldId == FIELD_ID_Y_CHANNEL_INDEX) {
-				destYAxis.dlogChannelIndex = (int16_t)(readUint8()) - 1;
-			}
-			else if (fieldId == FIELD_ID_Y_TRANSFORM_OFFSET) {
+				readString(destYAxis.label, fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_CHANNEL_INDEX) {
+				destYAxis.powerChannelIndex = (int8_t)((int)readUint8() - 1);
+			} else if (fieldId == FIELD_ID_Y_TRANSFORM_OFFSET) {
 				destYAxis.transformOffset = readDouble();
-			}
-			else if (fieldId == FIELD_ID_Y_TRANSFORM_SCALE) {
+			} else if (fieldId == FIELD_ID_Y_TRANSFORM_SCALE) {
 				destYAxis.transformScale = readDouble();
 			}
-			else {
-				// unknown field, skip
-				m_offset += fieldDataLength;
-			}
-		}
-		else if (fieldId == FIELD_ID_Y_SCALE_TYPE) {
+		} else if (fieldId == FIELD_ID_Y_SCALE_TYPE) {
 			parameters.yAxisScaleType = (ScaleType)readUint8();
 		}
-		else if (fieldId == FIELD_ID_CHANNEL_MODULE_TYPE) {
-			uint8_t dlogChannelIndex = readUint8();
-			uint16_t moduleType = readUint16();
-			if (dlogChannelIndex < MAX_NUM_OF_CHANNELS) {
-				parameters.channels[dlogChannelIndex].moduleType = moduleType;
-			}			
-		}
-		else if (fieldId == FIELD_ID_CHANNEL_MODULE_REVISION) {
-			uint8_t dlogChannelIndex = readUint8();
-			uint16_t moduleRevision = readUint16();
-			if (dlogChannelIndex < MAX_NUM_OF_CHANNELS) {
-				parameters.channels[dlogChannelIndex].moduleRevision = moduleRevision;
-			}			
-		}
-		else {
-			// unknown field, skip
-			m_offset += fieldDataLength;
-		}
+
+		// the next field, also after one that is not known
+		m_offset = fieldEnd;
 	}
 
 	parameters.period = parameters.xAxis.step;
 	parameters.duration = parameters.xAxis.range.max - parameters.xAxis.range.min;
 
-	return !invalidHeader;
+	return true;
 }
 
 uint8_t Reader::readUint8() {
@@ -529,20 +435,15 @@ float Reader::readFloat() {
 
 double Reader::readDouble() {
 	double result;
-	uint8_t *p = (uint8_t *)&result;
-	uint8_t *q = m_buffer + m_offset;
-	m_offset += 8;
-
-	*p++ = *q++;
-	*p++ = *q++;
-	*p++ = *q++;
-	*p++ = *q++;
-	*p++ = *q++;
-	*p++ = *q++;
-	*p++ = *q++;
-	*p = *q;
-
+	memcpy(&result, m_buffer + m_offset, sizeof(double));
+	m_offset += sizeof(double);
 	return result;
+}
+
+void Reader::readString(char *str, uint16_t length) {
+	memcpy(str, m_buffer + m_offset, length);
+	str[length] = 0;
+	m_offset += length;
 }
 
 } // namespace dlog_file

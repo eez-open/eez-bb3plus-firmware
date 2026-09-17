@@ -19,10 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
-
-#if defined(EEZ_PLATFORM_SIMULATOR_UNIX) && !defined(__EMSCRIPTEN__) && !defined(__APPLE__) || defined(EEZ_PLATFORM_CM5_RASPI)
-#include <bsd/string.h>
-#endif
+#include <string.h>
 
 #include <string>
 #include <vector>
@@ -49,21 +46,12 @@ namespace scpi {
 
 // Debug commands defined here, not in the project (commands.h is generated
 // from the project).
-#define EXTRA_SCPI_COMMANDS \
-    SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
-    SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
-    SCPI_COMMAND("DEBUg:MODule:SAMPles?", scpi_cmd_debugModuleSamplesQ) \
-    SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
-    SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
-    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
-
 #define SCPI_COMMAND(P, C) scpi_result_t C(scpi_t *context);
 SCPI_COMMANDS
-EXTRA_SCPI_COMMANDS
 #undef SCPI_COMMAND
 
 #define SCPI_COMMAND(P, C) { P, C },
-static const scpi_command_t scpi_commands[] = { SCPI_COMMANDS EXTRA_SCPI_COMMANDS SCPI_CMD_LIST_END };
+static const scpi_command_t scpi_commands[] = { SCPI_COMMANDS SCPI_CMD_LIST_END };
 
 const scpi_command_t *getBuiltinCommands() {
     return scpi_commands;
@@ -71,10 +59,19 @@ const scpi_command_t *getBuiltinCommands() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool g_messageAvailable = false;
-bool g_stbQueryExecuted = false;
+// after a buffer overrun the input is dropped until there is no input for
+// this long
+static const uint32_t BUFFER_OVERRUN_IDLE_TIME_MS = 500;
 
-////////////////////////////////////////////////////////////////////////////////
+// CH1, or no channel if there is no power channel
+static void setDefaultSelectedChannel(scpi_user_context_t &userContext) {
+    if (CH_NUM > 0) {
+        userContext.selectedChannels.numChannels = 1;
+        userContext.selectedChannels.channels[0] = power_channels::getChannelAddress(0);
+    } else {
+        userContext.selectedChannels.numChannels = 0;
+    }
+}
 
 void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_interface_t *interface,
           char *input_buffer, size_t input_buffer_length, scpi_error_t *error_queue_data,
@@ -83,12 +80,7 @@ void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_int
               getSerialNumber(), FIRMWARE_VERSION_STRING, input_buffer, input_buffer_length,
               error_queue_data, error_queue_size);
 
-    if (CH_NUM > 0) {
-        scpi_user_context.selectedChannels.numChannels = 1;
-        scpi_user_context.selectedChannels.channels[0] = power_channels::getChannelAddress(0);
-    } else {
-        scpi_user_context.selectedChannels.numChannels = 0;
-    }
+    setDefaultSelectedChannel(scpi_user_context);
 
     scpi_user_context.currentDirectory[0] = 0;
     scpi_user_context.isBufferOverrun = false;
@@ -97,6 +89,9 @@ void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_int
     scpi_user_context.debugLogSource = debugLogSource;
     scpi_user_context.debugLogSlotIndex = -1;
     scpi_user_context.debugLogCapture = nullptr;
+
+    scpi_user_context.messageAvailable = false;
+    scpi_user_context.stbQueryExecuted = false;
 
     scpi_context.user_context = &scpi_user_context;
 
@@ -276,10 +271,9 @@ void input(scpi_t &context, const char *str, size_t size) {
 
     scpi_user_context_t *userContext = (scpi_user_context_t *)context.user_context;
     if (userContext->isBufferOverrun) {
-        // wait for 500ms of idle input to declare buffer overrun finished
         uint32_t tickCountMs = millis();
         int32_t diff = tickCountMs - userContext->bufferOverrunTimeMs;
-        if (diff > 500) {
+        if (diff > (int32_t)BUFFER_OVERRUN_IDLE_TIME_MS) {
             userContext->isBufferOverrun = false;
         } else {
             userContext->bufferOverrunTimeMs = tickCountMs;
@@ -287,8 +281,8 @@ void input(scpi_t &context, const char *str, size_t size) {
         }
     }
 
-    g_messageAvailable = false;
-    g_stbQueryExecuted = false;
+    userContext->messageAvailable = false;
+    userContext->stbQueryExecuted = false;
 
     // use the latest command table if module commands were changed
     eez::scpi::beginInput(&context);
@@ -305,39 +299,14 @@ void input(scpi_t &context, const char *str, size_t size) {
     if (result == -1) {
         onBufferOverrun(context);
     } else {
-        if (g_messageAvailable && !g_stbQueryExecuted) {
+        if (userContext->messageAvailable && !userContext->stbQueryExecuted) {
             // set MAV (Message AVailable) bit
             SCPI_RegSet(&context, SCPI_REG_STB, SCPI_RegGet(&context, SCPI_REG_STB) | STB_MAV);
         }
     }
 }
 
-int printError(scpi_t *context, int_fast16_t err, OutputBufferWriter &outputBufferWriter) {
-    if (err != 0) {
-        sound::playBeep();
-
-        char errorOutputBuffer[512];
-
-        outputBufferWriter.write("**ERROR", strlen("**ERROR"));
-
-        char datetime_buffer[32] = { 0 };
-        if (datetime::getDateTimeAsString(datetime_buffer, sizeof(datetime_buffer))) {
-            snprintf(errorOutputBuffer, sizeof(errorOutputBuffer),  " [%s]", datetime_buffer);
-            outputBufferWriter.write(errorOutputBuffer, strlen(errorOutputBuffer));
-        }
-
-        snprintf(errorOutputBuffer, sizeof(errorOutputBuffer), ": %d,\"%s\"\r\n", (int16_t)err, SCPI_ErrorTranslate(err));
-        outputBufferWriter.write(errorOutputBuffer, strlen(errorOutputBuffer));
-
-        if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
-            scpi::onBufferOverrun(*context);
-        }
-    }
-
-    return 0;
-}
-
-void resultChoiceName(scpi_t *context, scpi_choice_def_t *choice, int tag) {
+void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag) {
     for (; choice->name; ++choice) {
         if (choice->tag == tag) {
             char text[64];
@@ -366,71 +335,24 @@ OutputBufferWriter::OutputBufferWriter(char *buffer, size_t maxBufferSize, size_
 {
 }
 
-#if defined(__EMSCRIPTEN__)
-char *strnstr(const char *haystack, const char *needle, size_t len) {
-    size_t needle_len = strnlen(needle, len);
-
-    if (needle_len == 0) {
-        return (char *)haystack;
-    }
-
-    for (int i = 0; i <= (int)(len - needle_len); i++) {
-        if (haystack[0] == needle[0] && strncmp(haystack, needle, needle_len) == 0) {
-            return (char *)haystack;
-        }
-        haystack++;
-    }
-
-    return NULL;
-}
-#endif
-
 size_t OutputBufferWriter::write(const char *data, size_t len) {
-	if (len == 0) {
-		return len;
-	}
-
-    g_messageAvailable = true;
-
-    const char *restData = nullptr;
-    size_t restLen = 0;
-
-    if (m_bufferSize > 0 && m_buffer[m_bufferSize - 1] == '\r' && data[0] == '\n') {
-    	restData = data + 1;
-        restLen = len - 1;
-        len = 1;
-    } else {
-        const char *endOfLine = strnstr(data, "\r\n", len);
-        if (endOfLine) {
-            restData = endOfLine + 2;
-            size_t n = restData - data;
-            restLen = len - n;
-            len = n;
+    const char *end = data + len;
+    while (data < end) {
+        // up to the end of the line or until the buffer is full
+        size_t n = MIN((size_t)(end - data), m_maxBufferSize - m_bufferSize);
+        const char *lineEnd = (const char *)memchr(data, '\n', n);
+        if (lineEnd) {
+            n = lineEnd - data + 1;
         }
-    }
 
-    if (m_bufferSize + len < m_maxBufferSize) {
-        memcpy(m_buffer + m_bufferSize, data, len);
-        m_bufferSize += len;
-        len = 0;
-    } else {
-        int n = (int)(m_maxBufferSize - m_bufferSize);
         memcpy(m_buffer + m_bufferSize, data, n);
         m_bufferSize += n;
         data += n;
-        len -= n;
-    }
 
-    if ((m_bufferSize >= 2 && m_buffer[m_bufferSize - 2] == '\r' && m_buffer[m_bufferSize - 1] == '\n') || m_bufferSize == m_maxBufferSize) {
-        flush();
-    }
-
-    if (len > 0) {
-        write(data, len);
-    }
-
-    if (restLen > 0) {
-        write(restData, restLen);
+        bool isLineEnd = m_bufferSize >= 2 && m_buffer[m_bufferSize - 2] == '\r' && m_buffer[m_bufferSize - 1] == '\n';
+        if (isLineEnd || m_bufferSize == m_maxBufferSize) {
+            flush();
+        }
     }
 
     return len;
@@ -444,48 +366,124 @@ void OutputBufferWriter::flush() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The libscpi interface of the remote interface contexts
 
-void resetContext(scpi_t *context) {
-    auto userContext = (eez::scpi::scpi_user_context_t *)context->user_context;
+static ScpiChannel *getChannel(scpi_t *context) {
+    return ((scpi_user_context_t *)context->user_context)->channel;
+}
 
-    if (CH_NUM > 0) {
-        userContext->selectedChannels.numChannels = 1;
-        userContext->selectedChannels.channels[0] = power_channels::getChannelAddress(0);
-    } else {
-        userContext->selectedChannels.numChannels = 0;
+static size_t channelWrite(scpi_t *context, const char *data, size_t len) {
+    getChannel(context)->write(data, len);
+    return len;
+}
+
+static scpi_result_t channelFlush(scpi_t *context) {
+    getChannel(context)->flush();
+    return SCPI_RES_OK;
+}
+
+static int channelError(scpi_t *context, int_fast16_t err) {
+    if (err != 0) {
+        sound::playBeep();
+
+        char text[512];
+        char datetimeText[32] = { 0 };
+        if (datetime::getDateTimeAsString(datetimeText, sizeof(datetimeText))) {
+            snprintf(text, sizeof(text), "**ERROR [%s]: %d,\"%s\"\r\n", datetimeText, (int16_t)err, SCPI_ErrorTranslate(err));
+        } else {
+            snprintf(text, sizeof(text), "**ERROR: %d,\"%s\"\r\n", (int16_t)err, SCPI_ErrorTranslate(err));
+        }
+        getChannel(context)->write(text, strlen(text));
+
+        if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
+            onBufferOverrun(*context);
+        }
     }
 
-    userContext->currentDirectory[0] = 0;
-    SCPI_ErrorClear(context);
+    return 0;
+}
+
+static scpi_result_t channelControl(scpi_t *context, scpi_ctrl_name_t ctrl, scpi_reg_val_t val) {
+    char text[64];
+    if (ctrl == SCPI_CTRL_SRQ) {
+        snprintf(text, sizeof(text), "**SRQ: 0x%X (%d)\r\n", (unsigned)val, (int)val);
+    } else {
+        snprintf(text, sizeof(text), "**CTRL %02x: 0x%X (%d)\r\n", (unsigned)ctrl, (unsigned)val, (int)val);
+    }
+    getChannel(context)->write(text, strlen(text));
+    return SCPI_RES_OK;
+}
+
+static scpi_result_t channelReset(scpi_t *context) {
+    return eez::reset() ? SCPI_RES_OK : SCPI_RES_ERR;
+}
+
+static scpi_interface_t g_channelInterface = {
+    channelError, channelWrite, channelControl, channelFlush, channelReset,
+};
+
+ScpiChannel::ScpiChannel(scpi_t &context, const char *debugLogSource, char *outputBuffer, size_t outputBufferSize, size_t (*writeFunc)(const char *data, size_t len))
+    : m_context(context)
+    , m_debugLogSource(debugLogSource)
+    , m_outputBufferWriter(outputBuffer, outputBufferSize, writeFunc)
+    , m_userRegisters()
+    , m_userContext()
+    , m_inputBuffer()
+    , m_errorQueueData()
+{
+    m_userContext.registers = m_userRegisters;
+    m_userContext.channel = this;
+}
+
+void ScpiChannel::init() {
+    scpi::init(m_context, m_userContext, &g_channelInterface, m_inputBuffer, sizeof(m_inputBuffer), m_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, m_debugLogSource);
+}
+
+void ScpiChannel::write(const char *data, size_t len) {
+    if (len > 0) {
+        m_userContext.messageAvailable = true;
+        m_outputBufferWriter.write(data, len);
+    }
+}
+
+void ScpiChannel::flush() {
+    m_outputBufferWriter.flush();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void forEachRemoteContext(const std::function<void(scpi_t *context)> &fn, bool connectedOnly) {
+    if (serial::g_testResult == TEST_OK && (!connectedOnly || serial::isConnected())) {
+        fn(&serial::g_scpiContext);
+    }
+
+    if (ethernet::g_testResult == TEST_OK && (!connectedOnly || ethernet::isConnected())) {
+        fn(&ethernet::g_scpiContext);
+    }
 }
 
 void resetContext() {
-    // SYST:ERR:COUN? 0
-    if (serial::g_testResult == TEST_OK) {
-        scpi::resetContext(&serial::g_scpiContext);
-    }
-
-    if (ethernet::g_testResult == TEST_OK) {
-        scpi::resetContext(&ethernet::g_scpiContext);
-    }
+    forEachRemoteContext([](scpi_t *context) {
+        auto userContext = (scpi_user_context_t *)context->user_context;
+        setDefaultSelectedChannel(*userContext);
+        userContext->currentDirectory[0] = 0;
+        SCPI_ErrorClear(context);
+    });
 }
 
 void generateError(int error) {
     if (g_isBooted && !isBackgroundThread()) {
         sendMessageToBackgroundThread(BACKGROUND_MESSAGE_GENERATE_ERROR, error);
-    } else {
-        // the contexts can be executing a command in another thread, the
-        // error is pushed at their next input
-        if (serial::g_testResult == TEST_OK && serial::isConnected()) {
-            eez::scpi::queueError(&serial::g_scpiContext, (int16_t)error);
-        }
-
-        if (ethernet::g_testResult == TEST_OK && ethernet::isConnected()) {
-            eez::scpi::queueError(&ethernet::g_scpiContext, (int16_t)error);
-        }
-
-        event_queue::pushEvent(error);
+        return;
     }
+
+    // the contexts can be executing a command in another thread, the error
+    // is pushed at their next input
+    forEachRemoteContext([error](scpi_t *context) {
+        eez::scpi::queueError(context, (int16_t)error);
+    }, true);
+
+    event_queue::pushEvent(error);
 }
 
 } // namespace scpi

@@ -87414,25 +87414,6 @@
               "objID": "b0c4dbc7-fade-01f3-3ca4-845a88d4cd6e",
               "kind": "auto"
             }
-          },
-          {
-            "objID": "757f9549-5c7a-9419-34a6-20f12f778c4e",
-            "name": "DIAGnostic[:INFOrmation]:REGS?",
-            "parameters": [],
-            "response": {
-              "objID": "3aaeaa4a-4532-4e9f-5428-ed8bd31f35bf",
-              "type": [
-                {
-                  "objID": "af6d9743-f3be-d80d-d5c8-60a2bed4f4ab",
-                  "type": "quoted-string"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "2afc322f-1948-7cfe-f00a-20653acdd6d5",
-              "kind": "auto"
-            }
           }
         ]
       },
@@ -88277,58 +88258,6 @@
             },
             "addressing": {
               "objID": "cc627a1e-8e59-3cda-1ef9-85fa16073927",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "3cff9ba3-f02a-e5e9-aff8-abf8fd8a4407",
-            "name": "INSTrument:COUPle:TRIGger",
-            "helpLink": "EEZ BB3 SCPI reference 5.8 - INSTrument.html#inst_coup_trig",
-            "parameters": [
-              {
-                "objID": "9ae4fed2-2304-5d98-7bdc-262ea663c4ce",
-                "name": "mode",
-                "type": [
-                  {
-                    "objID": "ad2a0d06-b02d-ac3d-efb9-ddfffd06201e",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": false
-              }
-            ],
-            "response": {
-              "objID": "f4531e53-e6b5-b7c3-71dc-24b7b58f8e24",
-              "type": [
-                {
-                  "objID": "5f2b80c3-501c-e647-cdd2-4609b88ba9f2"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "86453b32-a4d4-e7fd-14ad-c6aae10153fa",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "a1d61fa1-34a8-1243-79d2-258075d2f2d7",
-            "name": "INSTrument:COUPle:TRIGger?",
-            "helpLink": "EEZ BB3 SCPI reference 5.8 - INSTrument.html#inst_coup_trig",
-            "parameters": [],
-            "response": {
-              "objID": "a71fe65c-d731-9b43-6865-6e7157e89c16",
-              "type": [
-                {
-                  "objID": "9a9104cb-d6b2-364d-358a-0f8fe7e508dc",
-                  "type": "discrete",
-                  "enumeration": "Mode2"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "92b6ce7d-7a10-ad53-e7bb-ea55c9ac418d",
               "kind": "auto"
             }
           },
@@ -93469,60 +93398,6 @@
             }
           },
           {
-            "objID": "fcb23f93-5be7-1a48-a277-d6e6a62dfd1a",
-            "name": "SYSTem:DATE",
-            "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_date",
-            "parameters": [
-              {
-                "objID": "a5b7c27a-c2a5-e74b-4e90-f90177acf2da",
-                "name": "year",
-                "type": [
-                  {
-                    "objID": "34744fbf-26d6-95da-4c1b-14ed1d40f7dd",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              },
-              {
-                "objID": "6c2fff46-2d3e-350d-0793-2e345bbb981a",
-                "name": "month",
-                "type": [
-                  {
-                    "objID": "d3aca1d9-d805-cbcb-e9cd-15bf1cf80dc6",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              },
-              {
-                "objID": "81f5ad9b-b207-c332-1a89-bdbc276b0c59",
-                "name": "day",
-                "type": [
-                  {
-                    "objID": "b116f114-38bf-1dfc-8b99-c4b6e0422c45",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              }
-            ],
-            "response": {
-              "objID": "fe3cafea-7ec3-d665-23b7-1a990b2ae1f0",
-              "type": [
-                {
-                  "objID": "4aa24c0a-5556-0c25-af46-721209aebd48",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "6b47a253-bf0d-968e-9b75-3e2074405d4b",
-              "kind": "auto"
-            }
-          },
-          {
             "objID": "9a8bbe84-d2ca-7505-54cd-735dbb191d8f",
             "name": "SYSTem:DATE?",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_date",
@@ -94217,40 +94092,6 @@
             },
             "addressing": {
               "objID": "60d28295-5ba6-0b40-aece-43e34428576a",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "07973522-5c98-9ea8-b48e-1d68ae5a1196",
-            "name": "SYSTem:MEASure[:SCALar][:VOLTage][:DC]?",
-            "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_meas_volt",
-            "parameters": [
-              {
-                "objID": "e6c58a76-8d7b-dd94-cbcc-ffc1843c5c1f",
-                "name": "device",
-                "type": [
-                  {
-                    "objID": "13fcb569-b02c-dee4-837d-e046ca2c5af2",
-                    "type": "discrete",
-                    "enumeration": "SystemMeasureVoltage"
-                  }
-                ],
-                "isOptional": false
-              }
-            ],
-            "response": {
-              "objID": "fe99b5ce-f33f-2871-4853-75d7cc795927",
-              "type": [
-                {
-                  "objID": "5696edf4-464f-0746-a856-cdb72d4ae4ae",
-                  "type": "discrete",
-                  "enumeration": "SystemMeasureVoltage"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "612c77c9-4868-aa4a-48d0-81b37379110e",
               "kind": "auto"
             }
           },
@@ -95264,60 +95105,6 @@
             }
           },
           {
-            "objID": "98dc5059-b629-40b0-a11a-64abd8d01897",
-            "name": "SYSTem:TIME",
-            "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_time",
-            "parameters": [
-              {
-                "objID": "96827db8-5a42-2d3c-d860-f58d607e32bc",
-                "name": "hours",
-                "type": [
-                  {
-                    "objID": "e79a0237-e69f-505e-7455-626893227823",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              },
-              {
-                "objID": "d85f395c-caf0-4a00-6628-c4f24260ab18",
-                "name": "minutes",
-                "type": [
-                  {
-                    "objID": "daa2eb93-02e8-9522-7a16-3dd9e0dbff6c",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              },
-              {
-                "objID": "c63bd96c-6ed8-2f40-134e-7cded851ebf2",
-                "name": "seconds",
-                "type": [
-                  {
-                    "objID": "b1a35b23-d3f4-beb3-b2e6-b1cdd1e745e1",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false
-              }
-            ],
-            "response": {
-              "objID": "b685662d-94da-2583-1f02-306e580a347a",
-              "type": [
-                {
-                  "objID": "61abf15c-abd7-1a07-51e7-6a21c56436db",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "741dbc93-971c-05f5-f48f-7eb6c136b730",
-              "kind": "auto"
-            }
-          },
-          {
             "objID": "979cd8b5-ddd5-be77-e684-a8846d5ab94a",
             "name": "SYSTem:TIME:DST",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_time_dst",
@@ -95939,28 +95726,7 @@
         "objID": "346dcedd-27a9-1862-5aab-d301cb80630a",
         "name": "6. Device-specific (unclassified) commands",
         "helpLink": "EEZ PSU SCPI reference 6 - Device-specific commands.html",
-        "commands": [
-          {
-            "objID": "285de1b4-198c-8ba0-8af5-e48786876012",
-            "name": "DEBUg?",
-            "helpLink": "EEZ BB3 SCPI reference 6 - Device-specific commands.html#debug",
-            "parameters": [],
-            "response": {
-              "objID": "46ac292d-ad97-3782-8a71-fe7ba77429e2",
-              "type": [
-                {
-                  "objID": "3c8d1805-0c98-338a-6b26-5771b07501bb",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "b5b2cf90-f818-37cd-94a8-9b2f70ac4250",
-              "kind": "auto"
-            }
-          }
-        ]
+        "commands": []
       },
       {
         "objID": "133f8944-b9d6-88dd-6685-40fcc1401a13",
@@ -95999,29 +95765,6 @@
             },
             "addressing": {
               "objID": "13d038e3-1ecc-3ae8-7551-98e7e02806e6",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "f85ae9fd-7391-540d-4adb-5ba827402ff2",
-            "name": "SIMUlator:GUI",
-            "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_gui",
-            "usedIn": [
-              "simulator"
-            ],
-            "parameters": [],
-            "response": {
-              "objID": "7bb9af10-16f4-4561-b906-f2c67d3c7916",
-              "type": [
-                {
-                  "objID": "7438933b-7b98-a057-ca6d-773f743de8d6",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "789720c2-5422-0ac4-70e7-0e11282647de",
               "kind": "auto"
             }
           },
@@ -96338,224 +96081,6 @@
         "name": "DEBUG (not listed)",
         "commands": [
           {
-            "objID": "840d9a7d-df10-3074-94ab-0af8a2e6ddc4",
-            "name": "DEBUg",
-            "parameters": [],
-            "response": {
-              "objID": "ca51054f-a4bf-718b-f462-e592d725b84b",
-              "type": [
-                {
-                  "objID": "528f0653-18d0-4bf9-752a-7e15228cd8bc",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "91ce6c21-c4ec-b413-1356-915780af7477",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "55ce9705-fa8f-96c3-4ed6-4428285c1388",
-            "name": "DEBUg:ONTime?",
-            "parameters": [],
-            "response": {
-              "objID": "8f69340c-1f06-b784-e430-5aff511f86d5",
-              "type": [
-                {
-                  "objID": "be169c3b-54e3-a192-dc72-92dad12b768c",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "b203d9dd-7841-4864-5287-e0e1ae65e230",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "114d3318-e0c2-2e35-1141-3c5b622f89cf",
-            "name": "DEBUg:CSV?",
-            "parameters": [],
-            "response": {
-              "objID": "2685b26e-3462-7066-32e2-f90354f4527b",
-              "type": [
-                {
-                  "objID": "0590e83c-a308-fcbc-1de6-da84573bb6e9",
-                  "type": "arbitrary-ascii"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "e8f0d60b-8c4d-436d-619e-f66e50834658",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "0da77465-a295-21fd-e624-8ae7584dfedf",
-            "name": "DEBUg:IOEXp",
-            "parameters": [
-              {
-                "objID": "712933f9-a180-bada-833b-89fc8e0bc313",
-                "name": "bit",
-                "type": [
-                  {
-                    "objID": "7544344d-ce2a-cd41-5019-7e651b12730f",
-                    "type": "nr1"
-                  }
-                ]
-              },
-              {
-                "objID": "5699a41f-e643-44fc-7641-7cd31d0fca3c",
-                "name": "direction",
-                "type": [
-                  {
-                    "objID": "a7314e4f-4c1b-24b8-2833-87c7374298be",
-                    "type": "nr1"
-                  }
-                ]
-              },
-              {
-                "objID": "d3bf4799-6f41-d1c5-32fd-38d1373da209",
-                "name": "state",
-                "type": [
-                  {
-                    "objID": "7a9bd439-0155-fa22-aeb9-95cd34f00895",
-                    "type": "boolean"
-                  }
-                ]
-              }
-            ],
-            "response": {
-              "objID": "4f1b0e7f-6b30-7904-6c54-4b16ad25a6dc",
-              "type": [
-                {
-                  "objID": "6cccff9d-c6ea-730c-0324-64df7c44fb2a"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "e0a3e203-df39-1977-0da0-f952890756df",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "621685d6-2b46-fd7b-501d-1d092bfdff55",
-            "name": "DEBUg:IOEXp?",
-            "parameters": [
-              {
-                "objID": "d33ee54a-54ce-d95f-7e6d-a3f0b93068d2",
-                "name": "bit",
-                "type": [
-                  {
-                    "objID": "f6833ef3-2af8-c1bf-6893-13ab5b4f77ef",
-                    "type": "nr1"
-                  }
-                ]
-              },
-              {
-                "objID": "b3f72469-2e52-0ee8-694c-838d4f849eb8",
-                "name": "direction",
-                "type": [
-                  {
-                    "objID": "ad134c63-fdd7-a4b0-772c-dbb0354e8081",
-                    "type": "boolean"
-                  }
-                ]
-              }
-            ],
-            "response": {
-              "objID": "52f771a2-ec23-9ca2-00b8-11eb6059ee8b",
-              "type": [
-                {
-                  "objID": "ef0bd019-7159-6beb-c171-3b440a1e6653",
-                  "type": "boolean"
-                }
-              ],
-              "items": [],
-              "description": "state"
-            },
-            "addressing": {
-              "objID": "52140b2e-cc94-e4cb-4b36-f6b5606f930a",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "60979b5b-3c35-f2af-4a6b-eca833f39356",
-            "name": "DEBUg:DOWNload:FIRMware",
-            "parameters": [
-              {
-                "objID": "2d815f86-7b6f-c63c-2017-686464e12c5d",
-                "name": "slot",
-                "type": [
-                  {
-                    "objID": "c43900cc-8ac8-3c0c-afa7-a1e96d06c9e4",
-                    "type": "nr1"
-                  }
-                ],
-                "description": "0: master firmware\n1: slot 1\n2: slot 2\n3: slot 3"
-              },
-              {
-                "objID": "4d4e8736-dcad-63d3-bb6b-3e35276e72f5",
-                "name": "firmware_file_path",
-                "type": [
-                  {
-                    "objID": "24a2f780-d185-47e5-5a0f-b470d8db4158",
-                    "type": "quoted-string"
-                  }
-                ]
-              },
-              {
-                "objID": "4917063c-faac-cd4a-7012-f16eae19bb3d",
-                "name": "ate",
-                "type": [
-                  {
-                    "objID": "285d90c7-41e5-4026-8dc6-ad0a0b418c17",
-                    "type": "boolean"
-                  }
-                ],
-                "isOptional": true,
-                "description": "If ate (automatic testing environment) is true and slot is 3 and on slot 1 there is a DCP then set the following on that DCP so it can drive channel on slot 3: volt 40, curr 3.5 and outp 1."
-              }
-            ],
-            "response": {
-              "objID": "9497dd5a-2f83-0fe1-d3bd-b60560c61bcd",
-              "type": [
-                {
-                  "objID": "b366029a-5e53-3d9b-8b91-03d9a9d7ca86"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "657b652d-6349-8f95-227a-9532d763c2dc",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "47368269-d264-1c0b-60b0-e88187f8a75c",
-            "name": "DEBUg:DOWNload:FIRMware?",
-            "description": "Is firmware download in progress?",
-            "parameters": [],
-            "response": {
-              "objID": "e8ea7097-86c6-5470-bf5e-d19dbb56e52d",
-              "type": [
-                {
-                  "objID": "fc38c3f4-2c47-3443-70da-703ae103a7ad"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "c5e0499e-55ad-2c4c-c141-1b66aa3ba080",
-              "kind": "auto"
-            }
-          },
-          {
             "objID": "323023ec-4f4f-afb3-1640-bead5ef687a0",
             "name": "DEBUg:EVENt",
             "parameters": [
@@ -96583,48 +96108,221 @@
               "objID": "b57e3020-40ac-2586-ef9e-ef0986427052",
               "kind": "auto"
             }
-          }
-        ]
-      },
-      {
-        "objID": "25f81f1f-e778-3221-6eae-8035b624dff2",
-        "name": "SYSTem (not listed)",
-        "commands": [
+          },
           {
-            "objID": "36b51695-62bb-4241-7fe2-2ec7317a9810",
-            "name": "SYSTem:DATE:CLEar",
-            "parameters": [],
+            "objID": "093e90aa-82c1-467d-8786-5251e14c1e8a",
+            "name": "DEBUg:MODule:FIELd",
+            "parameters": [
+              {
+                "objID": "13021aea-5cf7-46e0-befa-9608c818782a",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "344fd57f-a186-46a0-a309-b1c6bd51f007",
+                    "type": "nr1"
+                  }
+                ]
+              },
+              {
+                "objID": "40b1151a-a4de-442b-8587-945fed4d1801",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "556c7449-d67b-4545-bbb2-e11f2bf52108",
+                    "type": "quoted-string"
+                  }
+                ]
+              },
+              {
+                "objID": "632ec2f7-25d0-447f-9010-0d399205caeb",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "4f501fc0-625e-4a86-97bc-8e2f9fcb7a97",
+                    "type": "nr3"
+                  }
+                ]
+              }
+            ],
             "response": {
-              "objID": "d7612841-a3a9-1790-8910-eeea1cee80c1",
+              "objID": "53b91402-0125-4127-ad26-c8b8fcfd3795",
               "type": [
                 {
-                  "objID": "da1b0a7a-f09b-0dd1-3457-45cd9ee94ec8",
-                  "type": "numeric"
+                  "objID": "1521fcee-7b39-4f83-9a05-5528e92467fa"
                 }
               ],
               "items": []
             },
             "addressing": {
-              "objID": "c887f59d-5ad9-15bb-36eb-ab6f021b6e7b",
+              "objID": "0ce84fd6-6a0f-4f13-8760-bed6f5d9feb8",
               "kind": "auto"
             }
           },
           {
-            "objID": "da38866b-8b51-c55c-867e-4f82862e28a6",
-            "name": "SYSTem:TIME:CLEar",
-            "parameters": [],
+            "objID": "fb4cc6de-fd28-46b6-8c3a-9775ac728ca5",
+            "name": "DEBUg:MODule:FIELd?",
+            "parameters": [
+              {
+                "objID": "587f94ea-7eb1-4a22-9147-a58e568e65f6",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "be79a4f7-d637-4c22-be07-fb3cac7fc55c",
+                    "type": "nr1"
+                  }
+                ]
+              },
+              {
+                "objID": "480819e6-efa1-421e-b45e-d54f96dcd336",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "5b40930d-47b7-4621-8437-c2be6d7b6d0e",
+                    "type": "quoted-string"
+                  }
+                ]
+              }
+            ],
             "response": {
-              "objID": "cce0c34a-60f4-6e29-e532-1416ad788440",
+              "objID": "e93ac429-51d2-4726-a88d-49a7a2b71de2",
               "type": [
                 {
-                  "objID": "05a2309a-e7f5-76e7-afd1-779d1885f7e7",
+                  "objID": "23226685-9d1b-49da-8762-6ec2adf69b95",
                   "type": "numeric"
                 }
               ],
               "items": []
             },
             "addressing": {
-              "objID": "57ff25e4-9d4d-4b6f-85b3-11daba054b77",
+              "objID": "e7a8c86b-ec7e-46b7-af9b-ca13566c3293",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0a3665e0-47a5-4c3c-b17b-1d354102b61c",
+            "name": "DEBUg:MODule:SAMPles?",
+            "parameters": [
+              {
+                "objID": "5665a949-77ab-4ee1-8e69-24e19e96a57a",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "580ebc2b-3db4-4951-88a1-f2b1737690c6",
+                    "type": "nr1"
+                  }
+                ]
+              },
+              {
+                "objID": "06e5de41-2cf5-422c-8e56-ca0a273fec17",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "6e4e95dd-503d-4018-8c95-bcc2c3bbcee4",
+                    "type": "quoted-string"
+                  }
+                ]
+              },
+              {
+                "objID": "e0aecd4c-82fb-4d1c-8dc5-a8fac40ac217",
+                "name": "count",
+                "type": [
+                  {
+                    "objID": "16397e7f-af7d-4177-8ae3-51942ce7c7f1",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true
+              }
+            ],
+            "response": {
+              "objID": "c8a4d726-a45d-47c8-9803-d38180f3c5c0",
+              "type": [
+                {
+                  "objID": "7651594f-6cf4-4956-b753-4fc382da112c",
+                  "type": "any"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "05a14742-82fc-459e-bf22-eb3747c9f8dc",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "14cea062-a3c2-4fe6-81df-9fa45cf2feb7",
+            "name": "DEBUg:MODule:RESYnc",
+            "parameters": [
+              {
+                "objID": "21076bbc-cd5c-4200-b122-3da42faef389",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "43618804-3a48-4e93-a669-ddfcb625233a",
+                    "type": "nr1"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "7418cd6b-a8c4-49f4-9842-86a8ef25b244",
+              "type": [
+                {
+                  "objID": "5c327fb4-ec4a-4b00-ab25-99b61a6eb29e"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "f88df651-e2b4-4cb6-a387-97a335184d8c",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ed9dec49-ad1c-4791-ab94-75a5d99c510f",
+            "name": "DEBUg:LOG:LEVel",
+            "parameters": [
+              {
+                "objID": "a8ab8cdd-0e7e-4355-a39e-cd79dd20a29f",
+                "name": "level",
+                "type": [
+                  {
+                    "objID": "23638420-f49f-4725-b4a6-8c3c9e81aff3",
+                    "type": "nr1"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "6f76d75c-4d1b-479f-aee2-ad6b50b15669",
+              "type": [
+                {
+                  "objID": "1c04f614-b141-4142-98c6-4accc79f9698"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "5c3eba9d-88ac-419c-a197-34747fd7c9c6",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "c7e9dbd4-64fd-44f3-8220-b1842147195f",
+            "name": "DEBUg:LOG:LEVel?",
+            "parameters": [],
+            "response": {
+              "objID": "1f795b21-8326-43d2-81c2-49c65e2f9713",
+              "type": [
+                {
+                  "objID": "ffa236f8-e0d9-445c-891e-acfdbced70e5",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "7e2db4d3-f4fd-4e5a-8f68-911fc4210b5d",
               "kind": "auto"
             }
           }

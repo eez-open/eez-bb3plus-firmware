@@ -69,7 +69,7 @@ bool startScript(const char *filePath, int *err) {
 	if (g_state == STATE_IDLE) {
 		g_state = STATE_EXECUTING;
 
-		int localErr = SCPI_RES_OK;
+		int localErr = SCPI_ERROR_NO_ERROR;
 		if (!err) {
 			err = &localErr;
 		}
@@ -79,23 +79,23 @@ bool startScript(const char *filePath, int *err) {
 		if (g_scriptPath) {
 			stringCopy(g_scriptPath, scriptPathSize, filePath);
 
-			*err = SCPI_RES_OK;
+			*err = SCPI_ERROR_NO_ERROR;
 
 			if (isBackgroundThread()) {
 				loadFlowScript(err);
 			} else {
 				sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCRIPT_LOAD);
-				*err = SCPI_RES_OK;
+				*err = SCPI_ERROR_NO_ERROR;
 			}
 
-			if (*err == SCPI_RES_OK && !isAutoScriptRunning()) {
+			if (*err == SCPI_ERROR_NO_ERROR && !isAutoScriptRunning()) {
 				gui::showAsyncOperationInProgress();
 			}
 		} else {
 			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
 		}
 
-		return *err == SCPI_RES_OK;
+		return *err == SCPI_ERROR_NO_ERROR;
 	}
 
 	if (err) {

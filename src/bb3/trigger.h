@@ -48,11 +48,14 @@ void setSource(Source source);
 enum State { STATE_IDLE, STATE_INITIATED, STATE_TRIGGERED, STATE_EXECUTING };
 State getState();
 bool isInitiated(Source source);
+
+// These return SCPI_ERROR_NO_ERROR (0) or the SCPI error.
 int generateTrigger(Source source, bool checkImmediately = true);
 int startImmediately();
-void startImmediatelyInControlThread();
 int initiate();
 int enableInitiateContinuous(bool enable);
+
+void startImmediatelyInControlThread();
 void enableInitiateAll(bool enable);
 bool isIdle();
 bool isInitiated();

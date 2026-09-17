@@ -158,7 +158,7 @@ int generateTrigger(Source source, bool checkImmediately) {
         }
     }
 
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 void triggerFinished() {
@@ -199,7 +199,7 @@ static int checkLists() {
         }
     }
 
-    return 0;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 int startImmediately() {
@@ -223,7 +223,7 @@ int startImmediately() {
         startImmediatelyInControlThread();
     }
 
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 void startImmediatelyInControlThread() {
@@ -240,7 +240,7 @@ int initiate() {
                 scpi::generateError(err);
             }
         });
-        return SCPI_RES_OK;
+        return SCPI_ERROR_NO_ERROR;
     }
 
     int err = checkLists();
@@ -264,7 +264,7 @@ int initiate() {
         return trigger::generateTrigger(trigger::SOURCE_IMMEDIATE);
     }
 
-    return SCPI_RES_OK;
+    return SCPI_ERROR_NO_ERROR;
 }
 
 int enableInitiateContinuous(bool enable) {
@@ -272,7 +272,7 @@ int enableInitiateContinuous(bool enable) {
     if (enable) {
         return initiate();
     } else {
-        return SCPI_RES_OK;
+        return SCPI_ERROR_NO_ERROR;
     }
 }
 

@@ -18,34 +18,59 @@
 
 #pragma once
 
-/* DLOG File Format V1
+/* DLOG file format, version 2
 
-OFFSET    TYPE    WIDTH    DESCRIPTION
-----------------------------------------------------------------------
-0               U32     4        MAGIC1 = 0x2D5A4545L
+BB3+ writes and reads only version 2 (version 1 was written by the old BB3
+firmware). All the numbers are little endian.
 
-4               U32     4        MAGIC2 = 0x474F4C44L
+Header
 
-8               U16     2        VERSION = 0x0001L
+OFFSET  TYPE  DESCRIPTION
+0       U32   MAGIC1 = 0x2D5A4545 ("EEZ-")
+4       U32   MAGIC2 = 0x474F4C44 ("DLOG")
+8       U16   VERSION = 2
+10      U16   number of columns
+12      U32   data offset: where the rows start, a multiple of 4
+16            meta fields, up to a U16 0
 
-10              U16     2        Flags: RRRR RRRR RRRR RRRJ
-                                    J - Jitter enabled
-                                    R - Reserverd
+Meta field
 
-12              U32     4        Columns: RRRR RRRR RPIU RPIU RPIU RPIU RPIU RPIU
-                                                     Ch6  Ch5  Ch4  Ch3  Ch2  Ch1
-                                    U - voltage
-                                    I - current
-                                    P - power
-                                    R - reserved
+U16    field length, with this length and the ID
+U8     field ID (enum Fields)
+U8     only the Y axis fields (FIELD_ID_Y_...): 0 for the default Y axis,
+       1 .. number of columns for the Y axis of a column
+...    value: U8, U16, U32, float, double or the characters of a string (no
+       terminator)
 
-16              Float   4        Period
+A column field is written only if it differs from the default Y axis, so a
+reader starts each column as a copy of the default Y axis. A reader skips the
+fields it doesn't know (e.g. FIELD_ID_CHANNEL_MODULE_TYPE and _REVISION, which
+the old BB3 firmware wrote).
 
-20              Float   4        Duration
+Rows
 
-24              U32     4        Start time, timestamp
+From the data offset, FIELD_ID_DATA_SIZE rows of the same size. A row is the
+columns in order:
+- the validity bit first, if FIELD_ID_DATA_CONTAINS_SAMPLE_VALIDITY_BIT is 1
+  (1 - the row has valid samples, 0 - not)
+- DATA_TYPE_BIT: 1 bit, from the most significant bit of a byte down; the
+  following bit columns fill the same byte
+- the other types start at the next byte: DATA_TYPE_FLOAT 4 bytes,
+  DATA_TYPE_INT16_BE 2 bytes, DATA_TYPE_INT24_BE 3 bytes (big endian, value =
+  transform offset + transform scale * the integer)
+A row ends at the end of a byte.
 
-28+(n*N+m)*4    Float   4        n-th row and m-th column value, N - number of columns
+Bookmarks
+
+After the rows, if FIELD_ID_BOOKMARKS_SIZE (N) is not 0:
+- N + 1 index entries of 8 bytes: U32 row, U32 offset of the text (the last
+  entry has row 0 and the total length of the texts)
+- the texts, one after another, without terminators: text i goes from offset
+  i to offset i + 1
+
+At the end of a recording BB3+ writes the final duration, the data size, the
+bookmarks size and the X axis step (the period of the rows) again, at the
+offsets the Writer remembers.
 */
 
 #include <eez/conf-internal.h>
@@ -57,12 +82,12 @@ OFFSET    TYPE    WIDTH    DESCRIPTION
 namespace eez {
 namespace dlog_file {
 
-static const uint16_t VERSION1 = 1;
-static const uint16_t VERSION2 = 2;
-static const uint32_t DLOG_VERSION1_HEADER_SIZE = 28;
+static const uint16_t VERSION = 2;
+
+// the header before the meta fields
+static const uint32_t HEADER_SIZE = 16;
 
 static const int MAX_COMMENT_LENGTH = 128;
-static const int MAX_NUM_OF_CHANNELS = 6;
 
 enum Fields {
     FIELD_ID_COMMENT = 1,
@@ -91,12 +116,14 @@ enum Fields {
     FIELD_ID_Y_RANGE_MIN = 32,
     FIELD_ID_Y_RANGE_MAX = 33,
     FIELD_ID_Y_LABEL = 34,
-    FIELD_ID_Y_CHANNEL_INDEX = 35,
+    FIELD_ID_Y_CHANNEL_INDEX = 35, // power channel index + 1, 0 if the column is not of a power channel
     FIELD_ID_Y_SCALE_TYPE = 36, // 0 - linear, 1 - logarithmic
     FIELD_ID_Y_TRANSFORM_OFFSET = 37, // default is 0.0
     FIELD_ID_Y_TRANSFORM_SCALE = 38, // default is 1.0
     FIELD_ID_Y_LAST_FIELD,
 
+    // written by the old BB3 firmware (the module of each PSU channel), not
+    // by BB3+, readers skip them
     FIELD_ID_CHANNEL_MODULE_TYPE = 50,
     FIELD_ID_CHANNEL_MODULE_REVISION = 51,
 };
@@ -155,14 +182,10 @@ struct YAxis {
     DataType dataType;
     Range range;
     char label[MAX_LABEL_LENGTH + 1] = {0};
-    int8_t dlogChannelIndex;
+    // the power channel of a U, I or P column, -1 for the other columns
+    int8_t powerChannelIndex;
     double transformOffset;
     double transformScale;
-};
-
-struct ChannelInfo {
-    uint16_t moduleType;
-    uint16_t moduleRevision;
 };
 
 struct Parameters {
@@ -175,20 +198,22 @@ struct Parameters {
 
     XAxis xAxis;
 
+    // the default Y axis (index 0 in the file)
     YAxis yAxis;
     ScaleType yAxisScaleType;
 
     uint8_t numYAxes;
     YAxis yAxes[MAX_NUM_OF_Y_AXES];
 
-    ChannelInfo channels[MAX_NUM_OF_CHANNELS];
-
+    // the period of the rows, the duration asked for
     float period;
     float duration;
 
 	uint32_t dataSize;
     uint32_t bookmarksSize;
 
+    // A new column for SCPI (SENSe:DLOG:TRACe:Y...): a copy of the default Y
+    // axis, but with an unknown unit and float values.
     void initYAxis(int yAxisIndex);
 };
 
@@ -209,22 +234,21 @@ public:
     void writeFloat(float value);
     void writeDouble(double value);
 
-
     void flushBits();
 
+    // bytes written since reset (the buffer is a ring of the last bufferSize
+    // bytes)
     uint32_t getBufferIndex() { return m_bufferIndex; }
     uint32_t getDataOffset() { return m_dataOffset; }
-    uint32_t getFinishTimeFieldOffset() { return m_finalDurationFieldOffset; }
+    uint32_t getFinalDurationFieldOffset() { return m_finalDurationFieldOffset; }
     uint32_t getXAxisStepFieldOffset() { return m_xAxisStepFieldOffset; }
     uint32_t getDataSizeFieldOffset() { return m_dataSizeFieldOffset; };
     uint32_t getBookmarksSizeFieldOffset() { return m_bookmarksSizeFieldOffset; };
-    uint32_t getFileLength() { return m_fileLength; }
 
 private:
     uint8_t *m_buffer;
     uint32_t m_bufferSize;
     uint32_t m_bufferIndex = 0;
-    uint32_t m_fileLength = 0;
     uint8_t m_bitMask = 0;
     uint8_t m_bits = 0;
     uint32_t m_dataOffset = 0;
@@ -235,7 +259,6 @@ private:
 
     void writeUint8Field(uint8_t id, uint8_t value);
     void writeUint8FieldWithIndex(uint8_t id, uint8_t value, uint8_t index);
-    void writeUint16FieldWithIndex(uint8_t id, uint16_t value, uint8_t index);
     void writeUint32Field(uint8_t id, uint32_t value);
     void writeFloatField(uint8_t id, float value);
     void writeFloatFieldWithIndex(uint8_t id, float value, uint8_t index);
@@ -247,28 +270,29 @@ private:
 
 struct Reader {
 public:
-    Reader(uint8_t *buffer);
+    explicit Reader(const uint8_t *buffer);
 
-    bool readFileHeaderAndMetaFields(Parameters &parameters, uint32_t &headerRemaining);
-    bool readRemainingFileHeaderAndMetaFields(Parameters &parameters); // call this only in case of VERSION2
+    // The header (HEADER_SIZE bytes in the buffer): false if it is not a DLOG
+    // version 2 file. The meta fields go up to getDataOffset().
+    bool readHeader();
 
-    uint16_t getVersion() { return m_version; }
+    // The meta fields, the buffer must have the file up to getDataOffset().
+    // False if they are not valid.
+    bool readMetaFields(Parameters &parameters);
+
     uint32_t getDataOffset() { return m_dataOffset; }
 
-    uint32_t getColumns() { return m_columns; }
-
 private:
-    uint8_t *m_buffer;
-    uint16_t m_version;
+    const uint8_t *m_buffer;
     uint32_t m_offset;
     uint32_t m_dataOffset;
-    uint32_t m_columns;
 
     uint8_t readUint8();
     uint16_t readUint16();
     uint32_t readUint32();
     float readFloat();
     double readDouble();
+    void readString(char *str, uint16_t length);
 };
 
 } // namespace dlog_file

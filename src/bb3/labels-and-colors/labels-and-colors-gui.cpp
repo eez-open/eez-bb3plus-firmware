@@ -242,7 +242,7 @@ void data_slot3_labels_and_colors_view(DataOperationEnum operation, const Widget
 void data_colors(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_COUNT) {
-        value = 24;
+        value = (int)labels_and_colors::NUM_COLORS;
     } else if (operation == DATA_OPERATION_SELECT) {
         value = LabelsAndColorsPage::g_colorIndex;
         LabelsAndColorsPage::g_colorIndex = cursor;

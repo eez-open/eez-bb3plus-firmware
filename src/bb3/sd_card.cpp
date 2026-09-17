@@ -96,13 +96,13 @@ bool isMounted(const char *filePath, int *err) {
     if (diskDriveIndex == 0) {
         if (g_state == STATE_MOUNTED) {
             if (err != nullptr) {
-                *err = SCPI_RES_OK;
+                *err = SCPI_ERROR_NO_ERROR;
             }
             return true;
         }
 
         if (err != nullptr) {
-            *err = g_lastError;
+            *err = g_lastError ? g_lastError : SCPI_ERROR_MASS_STORAGE_ERROR;
         }
         return false;
     } else {
@@ -244,7 +244,9 @@ bool upload(const char *filePath, void *param, void (*callback)(void *param, con
 
     gui::showProgressPage("Uploading...");
 
-    *err = SCPI_RES_OK;
+    if (err) {
+        *err = SCPI_ERROR_NO_ERROR;
+    }
 
     callback(param, NULL, (int)totalSize);
 
@@ -304,7 +306,7 @@ bool download(const char *filePath, bool truncate, const void *buffer, size_t si
         g_downloadedFileOffset = 0;
 	}
 
-    int err = 0;
+    int err = SCPI_ERROR_MASS_STORAGE_ERROR;
 
     uint32_t timeout = millis() + CONF_DOWNLOAD_TIMEOUT_MS;
     while (millis() < timeout) {
@@ -345,6 +347,10 @@ void downloadFinished() {
 
 bool moveFile(const char *sourcePath, const char *destinationPath, int *err) {
     if (getDiskDriveIndexFromPath(sourcePath) != getDiskDriveIndexFromPath(destinationPath)) {
+        // a file can't be moved to another drive
+        if (err) {
+            *err = SCPI_ERROR_FILE_NAME_ERROR;
+        }
         return false;
     }
 

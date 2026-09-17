@@ -41,6 +41,10 @@ class ReadContext;
 /// other channels); 0 is the default color (of CHn, of the slot).
 namespace labels_and_colors {
 
+// the colors are 1 .. NUM_COLORS (COLOR_ID_CHANNEL1 .. COLOR_ID_CHANNEL24),
+// 0 is the default color
+static const uint8_t NUM_COLORS = 24;
+
 static const size_t SLOT_LABEL_MAX_LENGTH = 10;
 static const size_t POWER_CHANNEL_LABEL_MAX_LENGTH = 10;
 // the other module channels and the pins
@@ -63,8 +67,9 @@ uint8_t getSlotColor(int slotIndex);
 void setSlotColor(int slotIndex, uint8_t color);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Module channels. The set functions return SCPI_RES_OK or the SCPI error
-// (SCPI_ERROR_HARDWARE_MISSING: no such channel, no color, no such pin).
+// Module channels. The functions that return an int return
+// SCPI_ERROR_NO_ERROR (0) or the SCPI error (SCPI_ERROR_HARDWARE_MISSING: no
+// such channel, no color, no such pin).
 
 /// The channels of the module were created and the power channels registered
 /// (Module::start): the default labels of the channels and pins are
@@ -76,14 +81,14 @@ size_t getChannelLabelMaxLength(ChannelAddress channelAddress);
 const char *getChannelLabel(ChannelAddress channelAddress);
 const char *getChannelDefaultLabel(ChannelAddress channelAddress);
 const char *getChannelLabelOrDefault(ChannelAddress channelAddress);
-eez_err_t setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);
+int setChannelLabel(ChannelAddress channelAddress, const char *label, int length = -1);
 
 // only the power channels have a color
 bool hasChannelColor(ChannelAddress channelAddress);
 // 0 if the channel has no color
 uint8_t getChannelColor(ChannelAddress channelAddress);
-eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color);
-eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
+int getChannelColor(ChannelAddress channelAddress, uint8_t &color);
+int setChannelColor(ChannelAddress channelAddress, uint8_t color);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Color offsets. The GUI draws a slot or a channel with the color
@@ -105,8 +110,8 @@ int getChannelColorOffset(ChannelAddress channelAddress);
 // has no such pin
 size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin);
 const char *getChannelPinDefaultLabel(ChannelAddress channelAddress, int pin);
-eez_err_t getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label);
-eez_err_t setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length = -1);
+int getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label);
+int setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length = -1);
 
 ////////////////////////////////////////////////////////////////////////////////
 

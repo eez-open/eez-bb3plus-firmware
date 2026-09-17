@@ -93,18 +93,6 @@ scpi_result_t scpi_cmd_systemPowerQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemDate(scpi_t *context) {
-    // the system clock is kept by the OS, BB3+ doesn't set it
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_systemDateClear(scpi_t *context) {
-    // the system clock is kept by the OS, BB3+ doesn't set it
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
 scpi_result_t scpi_cmd_systemDateQ(scpi_t *context) {
     uint8_t year, month, day;
     if (!datetime::getDate(year, month, day)) {
@@ -117,18 +105,6 @@ scpi_result_t scpi_cmd_systemDateQ(scpi_t *context) {
     SCPI_ResultCharacters(context, buffer, strlen(buffer));
 
     return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemTime(scpi_t *context) {
-    // the system clock is kept by the OS, BB3+ doesn't set it
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
-scpi_result_t scpi_cmd_systemTimeClear(scpi_t *context) {
-    // the system clock is kept by the OS, BB3+ doesn't set it
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemTimeQ(scpi_t *context) {
@@ -145,7 +121,6 @@ scpi_result_t scpi_cmd_systemTimeQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// NONE|ODD|EVEN
 static scpi_choice_def_t dstChoice[] = { { "OFF", datetime::DST_RULE_OFF },
                                          { "EU", datetime::DST_RULE_EUROPE },
                                          { "USA", datetime::DST_RULE_USA },
@@ -241,7 +216,7 @@ scpi_result_t scpi_cmd_systemBeeperKeyStateQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighClear(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -252,13 +227,12 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighClear(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevel(scpi_t *context) {
     float level;
-    if (!get_temperature_param(context, level, OTP_AUX_MIN_LEVEL, OTP_AUX_MAX_LEVEL,
-                               OTP_AUX_DEFAULT_LEVEL)) {
+    if (!getNumberParam(context, UNIT_CELSIUS, OTP_AUX_MIN_LEVEL, OTP_AUX_MAX_LEVEL, OTP_AUX_DEFAULT_LEVEL, level)) {
         return SCPI_RES_ERR;
     }
 
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -269,11 +243,13 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevel(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevelQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
-    return result_float(context, temperature::sensors[sensor].prot_conf.level, UNIT_CELSIUS);
+    resultNumber(context, temperature::sensors[sensor].prot_conf.level);
+
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighState(scpi_t *context) {
@@ -283,7 +259,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighState(scpi_t *context) {
     }
 
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -294,7 +270,7 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighState(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighStateQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -305,13 +281,12 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighStateQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighDelayTime(scpi_t *context) {
     float delay;
-    if (!get_duration_param(context, delay, OTP_AUX_MIN_DELAY, OTP_AUX_MAX_DELAY,
-                            OTP_AUX_DEFAULT_DELAY)) {
+    if (!getNumberParam(context, UNIT_SECOND, OTP_AUX_MIN_DELAY, OTP_AUX_MAX_DELAY, OTP_AUX_DEFAULT_DELAY, delay)) {
         return SCPI_RES_ERR;
     }
 
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -322,18 +297,18 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighDelayTime(scpi_t *context)
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, temperature::sensors[sensor].prot_conf.delay);
+    resultNumber(context, temperature::sensors[sensor].prot_conf.delay);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighTrippedQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
@@ -348,21 +323,9 @@ scpi_result_t scpi_cmd_systemSlotCountQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-int getSlotIndexFromSlotIndexParam(scpi_t *context) {
-    int32_t slotIndex;
-    if (!SCPI_ParamInt(context, &slotIndex, TRUE)) {
-        return -1;
-    }
-    if (slotIndex < 1 || slotIndex > NUM_SLOTS) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return -1;
-    }
-    return slotIndex - 1;
-}
-
 scpi_result_t scpi_cmd_systemSlotModelQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -376,8 +339,8 @@ scpi_result_t scpi_cmd_systemSlotModelQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotVersionQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -394,8 +357,8 @@ scpi_result_t scpi_cmd_systemSlotVersionQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotFirmwareQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -411,8 +374,8 @@ scpi_result_t scpi_cmd_systemSlotFirmwareQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -427,8 +390,8 @@ scpi_result_t scpi_cmd_systemSlotState(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotStateQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -438,8 +401,8 @@ scpi_result_t scpi_cmd_systemSlotStateQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -459,8 +422,8 @@ scpi_result_t scpi_cmd_systemSlotSno(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotSnoQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -471,14 +434,15 @@ scpi_result_t scpi_cmd_systemSlotSnoQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-
 scpi_result_t scpi_cmd_systemChannelCountQ(scpi_t *context) {
     SCPI_ResultInt(context, CH_NUM);
 
     return SCPI_RES_OK;
 }
 
-// the maximum of the power channel from the module
+// The maximum of the power channel from the module: the query with MAX (see
+// "SCPI used by BB3+", "Power channels" and "Measurements" in
+// docs/module_protocol.md).
 static scpi_result_t resultChannelMaximum(scpi_t *context, const char *header) {
     ChannelAddress channelAddress;
     if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
@@ -492,7 +456,7 @@ static scpi_result_t resultChannelMaximum(scpi_t *context, const char *header) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, value);
+    resultNumber(context, value);
 
     return SCPI_RES_OK;
 }
@@ -511,8 +475,12 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // the features of the channel are the command groups its module
-    // implements
+    // The features of the channel are the command groups its module
+    // implements. VOLTage:RAMP:DURation, LIST:BUFFer:DEFine and
+    // VOLTage:FUNCtion:FREQuency are in "SCPI used by BB3+" ("Power
+    // channels", "Lists", "Function generator") in docs/module_protocol.md.
+    // VOLTage:PROGram (Rprog) and VOLTage:SENSe (remote sense) are not, BB3+
+    // only reports them here.
     static const struct {
         const char *header;
         const char *option;
@@ -548,7 +516,7 @@ scpi_result_t scpi_cmd_systemChannelInformationOntimeTotalQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getTotalTime());
+    resultOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getTotalTime());
 
     return SCPI_RES_OK;
 }
@@ -559,7 +527,7 @@ scpi_result_t scpi_cmd_systemChannelInformationOntimeLastQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    outputOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getLastTime());
+    resultOnTime(context, ontime::g_moduleCounters[channelAddress.slotIndex].getLastTime());
 
     return SCPI_RES_OK;
 }
@@ -601,12 +569,12 @@ scpi_result_t scpi_cmd_systemChannelSlotQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCpuInformationOntimeTotalQ(scpi_t *context) {
-    outputOnTime(context, ontime::g_systemCounter.getTotalTime());
+    resultOnTime(context, ontime::g_systemCounter.getTotalTime());
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCpuInformationOntimeLastQ(scpi_t *context) {
-    outputOnTime(context, ontime::g_systemCounter.getLastTime());
+    resultOnTime(context, ontime::g_systemCounter.getLastTime());
     return SCPI_RES_OK;
 }
 
@@ -619,10 +587,11 @@ scpi_result_t scpi_cmd_systemCpuModelQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// the revision of the BB3+ board, it is not read from the hardware
+static const char *CPU_BOARD_REVISION = "R1B1";
+
 scpi_result_t scpi_cmd_systemCpuVersionQ(scpi_t *context) {
-    char revision[32];
-    snprintf(revision, sizeof(revision), "R%dB%d", 1, 1);
-    SCPI_ResultText(context, revision);
+    SCPI_ResultText(context, CPU_BOARD_REVISION);
     return SCPI_RES_OK;
 }
 
@@ -632,32 +601,7 @@ scpi_result_t scpi_cmd_systemCpuFirmwareQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCpuOptionQ(scpi_t *context) {
-    char strFeatures[128] = { 0 };
-
-#if OPTION_BP
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "BPost");
-#endif
-
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "SDcard");
-
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "Ethernet");
-
-    if (strFeatures[0]) {
-        stringAppendString(strFeatures, sizeof(strFeatures), ", ");
-    }
-    stringAppendString(strFeatures, sizeof(strFeatures), "Display");
-
-    SCPI_ResultText(context, strFeatures);
-
+    SCPI_ResultText(context, "Ethernet, Display");
     return SCPI_RES_OK;
 }
 
@@ -741,7 +685,7 @@ scpi_result_t scpi_cmd_systemKlock(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_choice_def_t rlStateChoice[] = {
+static scpi_choice_def_t rlStateChoice[] = {
     { "LOCal", RL_STATE_LOCAL },
     { "REMote", RL_STATE_REMOTE },
     { "RWLock", RL_STATE_RW_LOCK },
@@ -790,11 +734,18 @@ scpi_result_t scpi_cmd_systemRwlock(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+enum CommInterface {
+    COMM_INTERFACE_USB,
+    COMM_INTERFACE_ETHERNET,
+    COMM_INTERFACE_NTP,
+    COMM_INTERFACE_MQTT
+};
+
 static scpi_choice_def_t commInterfaceChoice[] = {
-    { "USB", 1 }, 
-    { "ETHernet", 2 }, 
-    { "NTP", 3 }, 
-    { "MQTT", 4 }, 
+    { "USB", COMM_INTERFACE_USB },
+    { "ETHernet", COMM_INTERFACE_ETHERNET },
+    { "NTP", COMM_INTERFACE_NTP },
+    { "MQTT", COMM_INTERFACE_MQTT },
     SCPI_CHOICE_LIST_END
 };
 
@@ -809,15 +760,14 @@ scpi_result_t scpi_cmd_systemCommunicateEnable(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (commInterface == 1) {
-        // do nothing
-    } else if (commInterface == 2) {
+    if (commInterface == COMM_INTERFACE_ETHERNET) {
         persist_conf::enableEthernet(enable);
-    } else if (commInterface == 3) {
+    } else if (commInterface == COMM_INTERFACE_NTP) {
         persist_conf::enableNtp(enable);
-    } else if (commInterface == 4) {
+    } else if (commInterface == COMM_INTERFACE_MQTT) {
         persist_conf::enableMqtt(enable);
     }
+    // USB is always enabled
 
     return SCPI_RES_OK;
 }
@@ -828,12 +778,14 @@ scpi_result_t scpi_cmd_systemCommunicateEnableQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (commInterface == 1) {
+    if (commInterface == COMM_INTERFACE_USB) {
         SCPI_ResultBool(context, true);
-    } else if (commInterface == 2) {
+    } else if (commInterface == COMM_INTERFACE_ETHERNET) {
         SCPI_ResultBool(context, persist_conf::isEthernetEnabled());
-    } else if (commInterface == 3) {
+    } else if (commInterface == COMM_INTERFACE_NTP) {
         SCPI_ResultBool(context, persist_conf::isNtpEnabled());
+    } else {
+        SCPI_ResultBool(context, persist_conf::devConf.mqttEnabled ? true : false);
     }
 
     return SCPI_RES_OK;
@@ -1037,7 +989,7 @@ scpi_result_t scpi_cmd_systemCommunicateNtp(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (ntpServerLength > 32) {
+    if (ntpServerLength > sizeof(persist_conf::devConf.ntpServer) - 1) {
         SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
         return SCPI_RES_ERR;
     }
@@ -1055,7 +1007,7 @@ scpi_result_t scpi_cmd_systemCommunicateNtpQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemCommunicateNtpFrequency(scpi_t *context) {
     uint32_t freq;
-    if (!SCPI_ParamUInt32(context, &freq, false)) {
+    if (!SCPI_ParamUInt32(context, &freq, true)) {
         return SCPI_RES_ERR;
     }
 
@@ -1071,7 +1023,7 @@ scpi_result_t scpi_cmd_systemCommunicateNtpFrequency(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateNtpFrequencyQ(scpi_t *context) {
-	SCPI_ResultUInt32(context, persist_conf::devConf.ntpRefreshFrequency);
+    SCPI_ResultUInt32(context, persist_conf::devConf.ntpRefreshFrequency);
     return SCPI_RES_OK;
 }
 
@@ -1080,18 +1032,40 @@ scpi_result_t scpi_cmd_systemInhibitQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemDigitalInputDataQ(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
-        return SCPI_RES_ERR;
-    }
+// The pins are 1 .. NUM_IO_PINS: 1 and 2 are DIN1 and DIN2, 3 and 4 are DOUT1
+// and DOUT2. pin is the 0-based index (DIN1, ...).
 
-    if (pin != 1 && pin != 2) {
+// the pin parameter, one of the pins firstPin .. lastPin
+static bool getPinParam(scpi_t *context, uint8_t firstPin, uint8_t lastPin, int &pin) {
+    int32_t pinNumber;
+    if (!SCPI_ParamInt32(context, &pinNumber, TRUE)) {
+        return false;
+    }
+    if (pinNumber < firstPin + 1 || pinNumber > lastPin + 1) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return false;
+    }
+    pin = pinNumber - 1;
+    return true;
+}
+
+// the pin of the header suffix (SYSTem:DIGital:PIN<n>)
+static bool getPinFromCommandNumber(scpi_t *context, int &pin) {
+    int32_t pinNumber;
+    SCPI_CommandNumbers(context, &pinNumber, 1, 1);
+    if (pinNumber < 1 || pinNumber > NUM_IO_PINS) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+        return false;
+    }
+    pin = pinNumber - 1;
+    return true;
+}
+
+scpi_result_t scpi_cmd_systemDigitalInputDataQ(scpi_t *context) {
+    int pin;
+    if (!getPinParam(context, DIN1, DIN2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_INPUT) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
@@ -1104,17 +1078,10 @@ scpi_result_t scpi_cmd_systemDigitalInputDataQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputData(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT1, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 3 && pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_OUTPUT) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
@@ -1132,17 +1099,10 @@ scpi_result_t scpi_cmd_systemDigitalOutputData(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputDataQ(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT1, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 3 && pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_OUTPUT) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
@@ -1168,10 +1128,8 @@ static scpi_choice_def_t functionChoice[] = { { "NONE", io_pins::FUNCTION_NONE }
                                               SCPI_CHOICE_LIST_END };
 
 scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
-    int32_t pin;
-    SCPI_CommandNumbers(context, &pin, 1, 1);
-    if (pin < 1 || pin > 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int pin;
+    if (!getPinFromCommandNumber(context, pin)) {
         return SCPI_RES_ERR;
     }
 
@@ -1179,8 +1137,6 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
     if (!SCPI_ParamChoice(context, functionChoice, &function, true)) {
         return SCPI_RES_ERR;
     }
-
-    pin--;
 
     if (pin == DIN1) {
         if (
@@ -1216,7 +1172,7 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
             SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
             return SCPI_RES_ERR;
         }
-    }else {
+    } else {
         if (
             function != io_pins::FUNCTION_NONE &&
             function != io_pins::FUNCTION_OUTPUT &&
@@ -1236,14 +1192,10 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalPinFunctionQ(scpi_t *context) {
-    int32_t pin;
-    SCPI_CommandNumbers(context, &pin, 1, 1);
-    if (pin < 1 || pin > 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int pin;
+    if (!getPinFromCommandNumber(context, pin)) {
         return SCPI_RES_ERR;
     }
-
-    pin--;
 
     resultChoiceName(context, functionChoice, io_pins::g_ioPins[pin].function);
 
@@ -1255,14 +1207,10 @@ static scpi_choice_def_t polarityChoice[] = { { "POSitive", io_pins::POLARITY_PO
                                               SCPI_CHOICE_LIST_END };
 
 scpi_result_t scpi_cmd_systemDigitalPinPolarity(scpi_t *context) {
-    int32_t pin;
-    SCPI_CommandNumbers(context, &pin, 1, 1);
-    if (pin < 1 || pin > 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int pin;
+    if (!getPinFromCommandNumber(context, pin)) {
         return SCPI_RES_ERR;
     }
-
-    pin--;
 
     int32_t polarity;
     if (!SCPI_ParamChoice(context, polarityChoice, &polarity, true)) {
@@ -1275,14 +1223,10 @@ scpi_result_t scpi_cmd_systemDigitalPinPolarity(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalPinPolarityQ(scpi_t *context) {
-    int32_t pin;
-    SCPI_CommandNumbers(context, &pin, 1, 1);
-    if (pin < 1 || pin > 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+    int pin;
+    if (!getPinFromCommandNumber(context, pin)) {
         return SCPI_RES_ERR;
     }
-
-    pin--;
 
     resultChoiceName(context, polarityChoice, io_pins::g_ioPins[pin].polarity);
 
@@ -1290,51 +1234,23 @@ scpi_result_t scpi_cmd_systemDigitalPinPolarityQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputPwmFrequency(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT2, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
         return SCPI_RES_ERR;
     }
 
+    // 0 (the default) turns the PWM off, so MIN is 0 too
     float frequency;
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+    if (!getNumberParam(context, UNIT_HERTZ, 0, io_pins::PWM_MAX_FREQUENCY, io_pins::PWM_DEFAULT_FREQUENCY, frequency)) {
         return SCPI_RES_ERR;
     }
-
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MIN) {
-            frequency = io_pins::PWM_MIN_FREQUENCY;
-        } else if (param.content.tag == SCPI_NUM_MAX) {
-            frequency = io_pins::PWM_MAX_FREQUENCY;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            frequency = io_pins::PWM_DEFAULT_FREQUENCY;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_HERTZ) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        frequency = (float)param.content.value;
-    }
-    
-    if (frequency != 0 && (frequency < io_pins::PWM_MIN_FREQUENCY || frequency > io_pins::PWM_MAX_FREQUENCY)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (frequency != 0 && frequency < io_pins::PWM_MIN_FREQUENCY) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }
 
@@ -1344,40 +1260,26 @@ scpi_result_t scpi_cmd_systemDigitalOutputPwmFrequency(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputPwmFrequencyQ(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT2, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, io_pins::getPwmFrequency(pin));
+    resultNumber(context, io_pins::getPwmFrequency(pin));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputPwmDuty(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT2, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
@@ -1385,33 +1287,7 @@ scpi_result_t scpi_cmd_systemDigitalOutputPwmDuty(scpi_t *context) {
     }
 
     float duty;
-    scpi_number_t param;
-    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (param.special) {
-        if (param.content.tag == SCPI_NUM_MIN) {
-            duty = io_pins::PWM_MIN_DUTY;
-        } else if (param.content.tag == SCPI_NUM_MAX) {
-            duty = io_pins::PWM_MAX_DUTY;
-        } else if (param.content.tag == SCPI_NUM_DEF) {
-            duty = io_pins::PWM_DEFAULT_DUTY;
-        } else {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (param.unit != SCPI_UNIT_NONE) {
-            SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-            return SCPI_RES_ERR;
-        }
-
-        duty = (float)param.content.value;
-    }
-
-    if (duty < io_pins::PWM_MIN_DUTY || duty > io_pins::PWM_MAX_DUTY) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (!getNumberParam(context, UNIT_PERCENT, io_pins::PWM_MIN_DUTY, io_pins::PWM_MAX_DUTY, io_pins::PWM_DEFAULT_DUTY, duty)) {
         return SCPI_RES_ERR;
     }
 
@@ -1421,123 +1297,74 @@ scpi_result_t scpi_cmd_systemDigitalOutputPwmDuty(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemDigitalOutputPwmDutyQ(scpi_t *context) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    int pin;
+    if (!getPinParam(context, DOUT2, DOUT2, pin)) {
         return SCPI_RES_ERR;
     }
-
-    if (pin != 4) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    pin--;
 
     if (io_pins::g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
         SCPI_ErrorPush(context, SCPI_ERROR_DIGITAL_PIN_FUNCTION_MISMATCH);
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultFloat(context, io_pins::getPwmDuty(pin));
+    resultNumber(context, io_pins::getPwmDuty(pin));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemRestart(scpi_t *context) {
-	restart();
-	return SCPI_RES_OK;
+    restart();
+    return SCPI_RES_OK;
 }
 
+// A string parameter copied to text, size includes the terminating NUL.
+static bool getStringParam(scpi_t *context, char *text, size_t size) {
+    const char *param;
+    size_t length;
+    if (!SCPI_ParamCharacters(context, &param, &length, true)) {
+        return false;
+    }
+    if (length > size - 1) {
+        SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
+        return false;
+    }
+    memcpy(text, param, length);
+    text[length] = 0;
+    return true;
+}
+
+// SYSTem:COMMunicate:MQTT:SETTings <host>, <port>, <user name>, <password>, <period>
 scpi_result_t scpi_cmd_systemCommunicateMqttSettings(scpi_t *context) {
-    const char *addr;
-    size_t addrLen;
-    if (!SCPI_ParamCharacters(context, &addr, &addrLen, true)) {
+    char host[sizeof(persist_conf::devConf.mqttHost)];
+    if (!getStringParam(context, host, sizeof(host))) {
         return SCPI_RES_ERR;
     }
 
     int32_t port;
-    if (!SCPI_ParamInt(context, &port, TRUE)) {
+    if (!SCPI_ParamInt32(context, &port, TRUE)) {
         return SCPI_RES_ERR;
     }
-
     if (port < 0 || port > 65535) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
 
-    const char *user;
-    size_t userLen;
-    if (!SCPI_ParamCharacters(context, &user, &userLen, false)) {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-        user = nullptr;
-        userLen = 0;
+    char user[sizeof(persist_conf::devConf.mqttUsername)];
+    if (!getStringParam(context, user, sizeof(user))) {
+        return SCPI_RES_ERR;
     }
 
-    const char *pass;
-    size_t passLen;
-    if (!SCPI_ParamCharacters(context, &pass, &passLen, false)) {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-        pass = nullptr;
-        passLen = 0;
+    char pass[sizeof(persist_conf::devConf.mqttPassword)];
+    if (!getStringParam(context, pass, sizeof(pass))) {
+        return SCPI_RES_ERR;
     }
 
     float period;
-    scpi_number_t param;
-    if (SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-        if (param.special) {
-            if (param.content.tag == SCPI_NUM_MIN) {
-                period = mqtt::PERIOD_MIN;
-            } else if (param.content.tag == SCPI_NUM_MAX) {
-                period = mqtt::PERIOD_MAX;
-            } else if (param.content.tag == SCPI_NUM_DEF) {
-                period = mqtt::PERIOD_DEFAULT;
-            } else {
-                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-                return SCPI_RES_ERR;
-            }
-        } else {
-            if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_SECOND) {
-                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-                return SCPI_RES_ERR;
-            }
-
-            period = (float)param.content.value;
-        }
-    } else {
-        if (SCPI_ParamErrorOccurred(context)) {
-            return SCPI_RES_ERR;
-        }
-        period = 1.0f;
+    if (!getNumberParam(context, UNIT_SECOND, mqtt::PERIOD_MIN, mqtt::PERIOD_MAX, mqtt::PERIOD_DEFAULT, period)) {
+        return SCPI_RES_ERR;
     }
 
-    char savedPastAddrChar = *(addr + addrLen);
-    *((char *)addr + addrLen) = 0;
-
-    char savedPastUserChar = 0;
-    if (user && userLen) {
-        savedPastUserChar = *(user + userLen);
-        *((char *)user + userLen) = 0;
-    }
-
-    char savedPastPassChar = 0;
-    if (pass && passLen) {
-        savedPastPassChar = *(pass + passLen);
-        *((char *)pass + passLen) = 0;
-    }
-
-    persist_conf::setMqttSettings(persist_conf::devConf.mqttEnabled, addr, port, user, pass, period);
-
-    *((char *)addr + addrLen) = savedPastAddrChar;
-    if (savedPastUserChar) {
-        *((char *)user + userLen) = savedPastUserChar;
-    }
-    if (savedPastPassChar) {
-        *((char *)pass + passLen) = savedPastPassChar;
-    }
+    persist_conf::setMqttSettings(persist_conf::devConf.mqttEnabled, host, (uint16_t)port, user, pass, period);
 
     return SCPI_RES_OK;
 }
@@ -1547,10 +1374,15 @@ scpi_result_t scpi_cmd_systemCommunicateMqttStateQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_choice_def_t dateFormatChoice[] = {
-    { "DMY", 1 },
-    { "MDY", 2 },
-    SCPI_CHOICE_LIST_END /* termination of option list */
+enum DateFormat {
+    DATE_FORMAT_DMY,
+    DATE_FORMAT_MDY
+};
+
+static scpi_choice_def_t dateFormatChoice[] = {
+    { "DMY", DATE_FORMAT_DMY },
+    { "MDY", DATE_FORMAT_MDY },
+    SCPI_CHOICE_LIST_END
 };
 
 scpi_result_t scpi_cmd_systemFormatDate(scpi_t *context) {
@@ -1562,9 +1394,9 @@ scpi_result_t scpi_cmd_systemFormatDate(scpi_t *context) {
     using namespace datetime;
 
     if (persist_conf::devConf.dateTimeFormat == FORMAT_DMY_12 || persist_conf::devConf.dateTimeFormat == FORMAT_MDY_12) {
-        persist_conf::setDateTimeFormat(dateFormat == 1 ? FORMAT_DMY_12 : FORMAT_MDY_12);
+        persist_conf::setDateTimeFormat(dateFormat == DATE_FORMAT_DMY ? FORMAT_DMY_12 : FORMAT_MDY_12);
     } else {
-        persist_conf::setDateTimeFormat(dateFormat == 1 ? FORMAT_DMY_24 : FORMAT_MDY_24);
+        persist_conf::setDateTimeFormat(dateFormat == DATE_FORMAT_DMY ? FORMAT_DMY_24 : FORMAT_MDY_24);
     }
 
     return SCPI_RES_OK;
@@ -1572,7 +1404,8 @@ scpi_result_t scpi_cmd_systemFormatDate(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemFormatDateQ(scpi_t *context) {
     using namespace datetime;
-    resultChoiceName(context, dateFormatChoice, persist_conf::devConf.dateTimeFormat == FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == FORMAT_DMY_12 ? 1 : 2);
+    bool isDmy = persist_conf::devConf.dateTimeFormat == FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == FORMAT_DMY_12;
+    resultChoiceName(context, dateFormatChoice, isDmy ? DATE_FORMAT_DMY : DATE_FORMAT_MDY);
     return SCPI_RES_OK;
 }
 
@@ -1615,35 +1448,24 @@ scpi_result_t scpi_cmd_systemFanSpeedQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *context) {
     int32_t sensor;
-    if (!param_temp_sensor(context, sensor)) {
+    if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
     }
 
-    if (!temperature::sensors[sensor].isInstalled()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return SCPI_RES_ERR;
-    }
-
+    // getTempSensorParam checked that the sensor is installed
     if (!temperature::sensors[sensor].isTestOK()) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
         return SCPI_RES_ERR;
     }
 
-    char buffer[256] = { 0 };
-    stringAppendFloat(buffer, sizeof(buffer), temperature::sensors[sensor].measure());
-    SCPI_ResultCharacters(context, buffer, strlen(buffer));
+    resultNumber(context, temperature::sensors[sensor].measure());
 
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemMeasureScalarVoltageDcQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
-}
-
 scpi_result_t scpi_cmd_systemDelay(scpi_t *context) {
     uint32_t delayMs;
-    if (!SCPI_ParamUInt32(context, &delayMs, false)) {
+    if (!SCPI_ParamUInt32(context, &delayMs, true)) {
         return SCPI_RES_ERR;
     }
 
@@ -1657,12 +1479,12 @@ scpi_result_t scpi_cmd_systemDelay(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-bool getLabelFromParam(scpi_t *context, const char *&label, size_t &labelLength, size_t maxLength) {
+static bool getLabelFromParam(scpi_t *context, const char *&label, size_t &labelLength, size_t maxLength) {
     if (!SCPI_ParamCharacters(context, &label, &labelLength, true)) {
         return false;
     }
 
-    if (labelLength < 0 || labelLength > maxLength) {
+    if (labelLength > maxLength) {
         SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return false;
     }
@@ -1671,8 +1493,8 @@ bool getLabelFromParam(scpi_t *context, const char *&label, size_t &labelLength,
 }
 
 scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1690,8 +1512,8 @@ scpi_result_t scpi_cmd_systemSlotLabel(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotLabelQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1700,12 +1522,12 @@ scpi_result_t scpi_cmd_systemSlotLabelQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-bool getColorFromParam(scpi_t *context, uint8_t &color) {
+static bool getColorFromParam(scpi_t *context, uint8_t &color) {
     int32_t colorIndex;
-    if (!SCPI_ParamInt(context, &colorIndex, TRUE)) {
+    if (!SCPI_ParamInt32(context, &colorIndex, TRUE)) {
         return false;
     }
-    if (colorIndex < 0 || colorIndex > 24) {
+    if (colorIndex < 0 || colorIndex > labels_and_colors::NUM_COLORS) {
         SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return false;
     }
@@ -1714,8 +1536,8 @@ bool getColorFromParam(scpi_t *context, uint8_t &color) {
 }
 
 scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1732,8 +1554,8 @@ scpi_result_t scpi_cmd_systemSlotColor(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemSlotColorQ(scpi_t *context) {
-    auto slotIndex = getSlotIndexFromSlotIndexParam(context);
-    if (slotIndex == -1) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
         return SCPI_RES_ERR;
     }
 
@@ -1755,7 +1577,7 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
     }
 
     auto err = labels_and_colors::setChannelLabel(channelAddress, label, (int)labelLength);
-    if (err != SCPI_RES_OK) {
+    if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1767,8 +1589,11 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemChannelLabelQ(scpi_t *context) {
     ChannelList channelList;
-    param_channels(context, channelList);
+    if (!getChannelListParam(context, channelList)) {
+        return SCPI_RES_ERR;
+    }
     if (channelList.numChannels == 0) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
@@ -1795,7 +1620,7 @@ scpi_result_t scpi_cmd_systemChannelColor(scpi_t *context) {
     }
 
     auto err = labels_and_colors::setChannelColor(channelAddress, color);
-    if (err != SCPI_RES_OK) {
+    if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1813,7 +1638,7 @@ scpi_result_t scpi_cmd_systemChannelColorQ(scpi_t *context) {
 
     uint8_t color;
     auto err = labels_and_colors::getChannelColor(channelAddress, color);
-    if (err != SCPI_RES_OK) {
+    if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1830,13 +1655,13 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
     }
 
     int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    if (!SCPI_ParamInt32(context, &pin, TRUE)) {
         return SCPI_RES_ERR;
     }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
+    if (pin < 1) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
+    }
 
     const char *label;
     size_t labelLength;
@@ -1845,7 +1670,7 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
     }
 
     auto err = labels_and_colors::setChannelPinLabel(channelAddress, pin, label, (int)labelLength);
-    if (err != SCPI_RES_OK) {
+    if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1862,17 +1687,17 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
     }
 
     int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+    if (!SCPI_ParamInt32(context, &pin, TRUE)) {
         return SCPI_RES_ERR;
     }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
+    if (pin < 1) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
+    }
 
     const char *label;
     auto err = labels_and_colors::getChannelPinLabel(channelAddress, pin, label);
-    if (err != SCPI_RES_OK) {
+    if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
@@ -1887,24 +1712,24 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemLfrequency(scpi_t *context) {
-	uint32_t powerLineFrequency;
-	if (!SCPI_ParamUInt32(context, &powerLineFrequency, false)) {
-		return SCPI_RES_ERR;
-	}
+    uint32_t powerLineFrequency;
+    if (!SCPI_ParamUInt32(context, &powerLineFrequency, true)) {
+        return SCPI_RES_ERR;
+    }
 
-	if (powerLineFrequency != 50 && powerLineFrequency != 60) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return SCPI_RES_ERR;
-	}
+    if (powerLineFrequency != 50 && powerLineFrequency != 60) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
+    }
 
-	persist_conf::setPowerLineFrequency(powerLineFrequency);
+    persist_conf::setPowerLineFrequency(powerLineFrequency);
 
-	return SCPI_RES_OK;
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemLfrequencyQ(scpi_t *context) {
-	SCPI_ResultUInt32(context, persist_conf::getPowerLineFrequency());
-	return SCPI_RES_OK;
+    SCPI_ResultUInt32(context, persist_conf::getPowerLineFrequency());
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartTransmit(scpi_t *context) {

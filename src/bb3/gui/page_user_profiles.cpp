@@ -116,7 +116,7 @@ void UserProfilesPage::onSaveFinish(char *name, void (*callback)()) {
 }
 
 void UserProfilesPage::doSaveProfile() {
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::saveToLocation(g_selectedProfileLocation, g_name, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -133,7 +133,7 @@ void UserProfilesPage::recallProfile() {
 }
 
 void UserProfilesPage::doRecallProfile() {
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::recallFromLocation(g_selectedProfileLocation, 0, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -159,7 +159,7 @@ void UserProfilesPage::onImportProfileFileSelected(const char *profileFilePath) 
 void UserProfilesPage::doImportProfile() {
     auto *page = (UserProfilesPage *)getUserProfileSettingsPage();
 
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::importFileToLocation(page->m_profileFilePath, g_selectedProfileLocation, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -185,7 +185,7 @@ void UserProfilesPage::onExportProfileFileSelected(const char *profileFilePath) 
 void UserProfilesPage::doExportProfile() {
     auto *page = (UserProfilesPage *)getUserProfileSettingsPage();
 
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::exportLocationToFile(g_selectedProfileLocation, page->m_profileFilePath, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -206,7 +206,7 @@ void UserProfilesPage::onDeleteProfileYes() {
 }
 
 void UserProfilesPage::doDeleteProfile() {
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::deleteLocation(g_selectedProfileLocation, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -233,7 +233,7 @@ void UserProfilesPage::onEditNameOk(char *newName) {
 }
 
 void UserProfilesPage::doEditName() {
-    int err;
+    int err = SCPI_ERROR_NO_ERROR;
     profile::setName(g_selectedProfileLocation, g_name, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
@@ -243,7 +243,7 @@ void UserProfilesPage::doEditName() {
 
 void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
     hideProgressPage();
-    if (err != SCPI_RES_OK) {
+    if (err != SCPI_ERROR_NO_ERROR) {
 		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }

@@ -32,10 +32,12 @@
 
 namespace eez {
 namespace scpi {
+
 ////////////////////////////////////////////////////////////////////////////////
 
-// the limit of the power channel from the module (VOLTage:LIMit?, CURRent:LIMit?
-// or POWer:LIMit?), no limit if it can't be read
+// The limit of the power channel from the module (VOLTage:LIMit?, CURRent:LIMit?
+// or POWer:LIMit?, see "SCPI used by BB3+", "Power channels" in
+// docs/module_protocol.md), no limit if it can't be read.
 static float getLimit(int iChannel, const char *header) {
     float value = FLT_MAX;
     modules::ScpiClient(power_channels::getChannelAddress(iChannel)).queryNumber(header, value);
@@ -119,6 +121,9 @@ scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
     for (int i = 0;; ++i) {
         scpi_number_t param;
         if (!SCPI_ParamNumber(context, 0, &param, false)) {
+            if (SCPI_ParamErrorOccurred(context)) {
+                return SCPI_RES_ERR;
+            }
             break;
         }
 
@@ -173,7 +178,7 @@ scpi_result_t scpi_cmd_sourceListCurrentLevelQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getCurrentList(iChannel, &listLength);
-    SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
+    resultNumbers(context, list, listLength);
 
     return SCPI_RES_OK;
 }
@@ -191,6 +196,9 @@ scpi_result_t scpi_cmd_sourceListDwell(scpi_t *context) {
     while (true) {
         scpi_number_t param;
         if (!SCPI_ParamNumber(context, 0, &param, false)) {
+            if (SCPI_ParamErrorOccurred(context)) {
+                return SCPI_RES_ERR;
+            }
             break;
         }
 
@@ -233,7 +241,7 @@ scpi_result_t scpi_cmd_sourceListDwellQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getDwellList(iChannel, &listLength);
-    SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
+    resultNumbers(context, list, listLength);
 
     return SCPI_RES_OK;
 }
@@ -257,6 +265,9 @@ scpi_result_t scpi_cmd_sourceListVoltageLevel(scpi_t *context) {
     for (int i = 0;; ++i) {
         scpi_number_t param;
         if (!SCPI_ParamNumber(context, 0, &param, false)) {
+            if (SCPI_ParamErrorOccurred(context)) {
+                return SCPI_RES_ERR;
+            }
             break;
         }
 
@@ -311,7 +322,7 @@ scpi_result_t scpi_cmd_sourceListVoltageLevelQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getVoltageList(iChannel, &listLength);
-    SCPI_ResultArrayFloat(context, list, listLength, SCPI_FORMAT_ASCII);
+    resultNumbers(context, list, listLength);
 
     return SCPI_RES_OK;
 }

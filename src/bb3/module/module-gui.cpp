@@ -511,7 +511,7 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             for (int pin = 1; pin <= NUM_PINS; pin++) {
                 const char *label = "";
-                if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) == SCPI_RES_OK && !*label) {
+                if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) == SCPI_ERROR_NO_ERROR && !*label) {
                     label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
                 }
                 array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label, -1, 0x7c3a5e19);

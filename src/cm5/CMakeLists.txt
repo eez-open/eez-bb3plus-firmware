@@ -75,6 +75,6 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
-target_link_libraries(${PROJECT_NAME} Threads::Threads bsd)
+target_link_libraries(${PROJECT_NAME} Threads::Threads)
 
 target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})

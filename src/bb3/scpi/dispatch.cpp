@@ -30,8 +30,6 @@
 
 #include <bb3-module.h>
 
-#include <eez/core/unit.h>
-
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>
@@ -179,21 +177,6 @@ bool getBoolMnemonic(const scpi_parameter_t &param, bool &value) {
     return false;
 }
 
-Unit getUnit(uint16_t scpiUnit) {
-    switch (scpiUnit) {
-    case SCPI_UNIT_VOLT: return UNIT_VOLT;
-    case SCPI_UNIT_AMPER: return UNIT_AMPER;
-    case SCPI_UNIT_WATT: return UNIT_WATT;
-    case SCPI_UNIT_SECOND: return UNIT_SECOND;
-    case SCPI_UNIT_CELSIUS: return UNIT_CELSIUS;
-    case SCPI_UNIT_OHM: return UNIT_OHM;
-    case SCPI_UNIT_HERTZ: return UNIT_HERTZ;
-    case SCPI_UNIT_JOULE: return UNIT_JOULE;
-    case SCPI_UNIT_FARAD: return UNIT_FARAD;
-    default: return UNIT_NONE;
-    }
-}
-
 // Reads the parameters up to and including paramIndex. Returns false if the
 // parameter is not given (present is false) or on error (error is pushed).
 bool readParameter(scpi_t *context, int paramIndex, scpi_parameter_t &param, bool &present) {
@@ -232,11 +215,12 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
         // (@...) channel list or CHn power channel, as in the built-in commands
         ChannelList channelList;
-        scpi::param_channels(context, &param, channelList);
+        if (!scpi::getChannelListFromParam(context, param, channelList)) {
+            return RESOLVE_ERROR;
+        }
         if (channelList.numChannels == 0) {
-            if (!SCPI_ParamErrorOccurred(context)) {
-                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            }
+            // ALL without power channels
+            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
             return RESOLVE_ERROR;
         }
 
@@ -273,7 +257,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
                 return RESOLVE_ERROR;
             }
 
-            if (!scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
+            if (!scpi::channelNumberToChannelAddress(channelNumber, channelAddress)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
                 return RESOLVE_ERROR;
             }
@@ -293,7 +277,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
         ChannelAddress channelAddress;
         if (channelNumber != 0) {
-            if (!scpi::absoluteChannelIndexToChannelAddress(channelNumber - 1, channelAddress)) {
+            if (!scpi::channelNumberToChannelAddress(channelNumber, channelAddress)) {
                 SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
                 return RESOLVE_ERROR;
             }
@@ -392,11 +376,12 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
             channels = target.channels;
         } else {
             ChannelList channelList;
-            scpi::param_channels(context, &param, channelList);
+            if (!scpi::getChannelListFromParam(context, param, channelList)) {
+                return false;
+            }
             if (channelList.numChannels == 0) {
-                if (!SCPI_ParamErrorOccurred(context)) {
-                    SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-                }
+                // ALL without power channels
+                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
                 return false;
             }
             for (int i = 0; i < channelList.numChannels; i++) {
@@ -667,8 +652,9 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     return true;
 }
 
-// the power channel of the target (its errors are of CH1, see
-// power_channels::toChannelError), -1 if none
+// The power channel of the target, -1 if none. The module reports the errors
+// of a power channel as the errors of CH1, power_channels::toChannelError
+// changes them to the errors of the channel.
 int getTargetPowerChannelIndex(const Target &target) {
     int subchannelIndex = target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
     return subchannelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, subchannelIndex)) : -1;
@@ -729,12 +715,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             double value = 0;
             ok = r.bytes(&special, sizeof(special)) && r.bytes(&value, sizeof(value));
             if (ok) {
-                Unit unit = itemMeta ? getUnit(itemMeta->unit) : UNIT_NONE;
-                if (unit != UNIT_NONE) {
-                    scpi::result_float(context, (float)value, unit);
-                } else {
-                    SCPI_ResultDouble(context, value);
-                }
+                scpi::resultNumber(context, value);
             }
             break;
         }
@@ -753,7 +734,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
                 // short form of the enum member name, as the built-in commands
                 const char *name = itemMeta ? provider.module->getEnumMemberName(itemMeta->enumIndex, value) : nullptr;
                 if (name) {
-                    scpi::resultChoiceName(context, (scpi_choice_def_t *)provider.module->getEnumChoices(itemMeta->enumIndex), value);
+                    scpi::resultChoiceName(context, provider.module->getEnumChoices(itemMeta->enumIndex), value);
                 } else {
                     SCPI_ResultInt32(context, value);
                 }

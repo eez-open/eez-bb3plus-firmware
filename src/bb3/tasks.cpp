@@ -298,7 +298,7 @@ static void backgroundThreadTick() {
         platform::battery::tick();
     }
 
-    dlog_record::fileWrite();
+    dlog_record::tick();
 
     hmi::tick();
 

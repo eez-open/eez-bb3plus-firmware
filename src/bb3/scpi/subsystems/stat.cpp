@@ -25,9 +25,6 @@
 #include <bb3/module/module-client.h>
 
 namespace eez {
-
-using namespace scpi;
-
 namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -35,10 +32,9 @@ namespace scpi {
 scpi_result_t scpi_cmd_statusQuestionableEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_QUES));
 
-    /* clear register */
+    // reading the event register clears it
     SCPI_RegSet(context, SCPI_REG_QUES, 0);
 
     return SCPI_RES_OK;
@@ -47,23 +43,21 @@ scpi_result_t scpi_cmd_statusQuestionableEventQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusQuestionableConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_COND));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableEnable(scpi_t *context) {
-    int32_t new_QUESE;
-    if (SCPI_ParamInt32(context, &new_QUESE, TRUE)) {
-        SCPI_RegSet(context, SCPI_REG_QUESE, (scpi_reg_val_t)new_QUESE);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+    SCPI_RegSet(context, SCPI_REG_QUESE, (scpi_reg_val_t)value);
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableEnableQ(scpi_t *context) {
-    /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_QUESE));
 
     return SCPI_RES_OK;
@@ -72,10 +66,9 @@ scpi_result_t scpi_cmd_statusQuestionableEnableQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusOperationEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_OPER));
 
-    /* clear register */
+    // reading the event register clears it
     SCPI_RegSet(context, SCPI_REG_OPER, 0);
 
     return SCPI_RES_OK;
@@ -84,23 +77,21 @@ scpi_result_t scpi_cmd_statusOperationEventQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusOperationConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_COND));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationEnable(scpi_t *context) {
-    int32_t new_OPERE;
-    if (SCPI_ParamInt32(context, &new_OPERE, TRUE)) {
-        SCPI_RegSet(context, SCPI_REG_OPERE, (scpi_reg_val_t)new_OPERE);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+    SCPI_RegSet(context, SCPI_REG_OPERE, (scpi_reg_val_t)value);
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationEnableQ(scpi_t *context) {
-    /* return value */
     SCPI_ResultInt32(context, SCPI_RegGet(context, SCPI_REG_OPERE));
 
     return SCPI_RES_OK;
@@ -109,10 +100,9 @@ scpi_result_t scpi_cmd_statusOperationEnableQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusQuestionableInstrumentEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_INST_EVENT));
 
-    /* clear register */
+    // reading the event register clears it
     reg_set(context, SCPI_USER_REG_QUES_INST_EVENT, 0);
 
     return SCPI_RES_OK;
@@ -121,23 +111,21 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentEventQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusQuestionableInstrumentConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_INST_COND));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentEnable(scpi_t *context) {
-    int32_t newVal;
-    if (SCPI_ParamInt32(context, &newVal, TRUE)) {
-        reg_set(context, SCPI_USER_REG_QUES_INST_ENABLE, (scpi_reg_val_t)newVal);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+    reg_set(context, SCPI_USER_REG_QUES_INST_ENABLE, (scpi_reg_val_t)value);
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentEnableQ(scpi_t *context) {
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_QUES_INST_ENABLE));
 
     return SCPI_RES_OK;
@@ -146,10 +134,9 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentEnableQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusOperationInstrumentEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_INST_EVENT));
 
-    /* clear register */
+    // reading the event register clears it
     reg_set(context, SCPI_USER_REG_OPER_INST_EVENT, 0);
 
     return SCPI_RES_OK;
@@ -158,63 +145,70 @@ scpi_result_t scpi_cmd_statusOperationInstrumentEventQ(scpi_t *context) {
 scpi_result_t scpi_cmd_statusOperationInstrumentConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_INST_COND));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentEnable(scpi_t *context) {
-    int32_t newVal;
-    if (SCPI_ParamInt32(context, &newVal, TRUE)) {
-        reg_set(context, SCPI_USER_REG_OPER_INST_ENABLE, (scpi_reg_val_t)newVal);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+    reg_set(context, SCPI_USER_REG_OPER_INST_ENABLE, (scpi_reg_val_t)value);
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentEnableQ(scpi_t *context) {
-    /* return value */
     SCPI_ResultInt32(context, reg_get(context, SCPI_USER_REG_OPER_INST_ENABLE));
 
     return SCPI_RES_OK;
 }
 
-static int getSelectedpowerChannelIndexFromCommandNumberOrContext(scpi_t *context) {
-    int32_t powerChannelIndex;
-    SCPI_CommandNumbers(context, &powerChannelIndex, 1, -1);
-    if (powerChannelIndex != -1) {
-        powerChannelIndex--;
-        if (powerChannelIndex < 0 || powerChannelIndex > MIN(CH_NUM, 2) - 1) {
-            SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
-            return -1;
-        }
-        return powerChannelIndex;
-    } 
+// The ISUMmary register of the STATus:...:INSTrument:ISUMmary commands: the
+// one of the instrument of the suffix (ISUMmary1 is CH1) or, without the
+// suffix, of the selected power channel. firstRegister is the register of the
+// first instrument.
+static bool getIsumRegister(scpi_t *context, scpi_user_reg_name_t firstRegister, scpi_user_reg_name_t &reg) {
+    int instrumentIndex;
 
-    auto selectedChannel = getSelectedChannel(context);
-    if (!selectedChannel || !power_channels::isPowerChannel(*selectedChannel)) {
-        return -1;
+    int32_t suffix;
+    SCPI_CommandNumbers(context, &suffix, 1, -1);
+    if (suffix != -1) {
+        instrumentIndex = suffix - 1;
+        if (instrumentIndex < 0 || instrumentIndex >= MIN(CH_NUM, NUM_REG_INSTRUMENTS)) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+            return false;
+        }
+    } else {
+        ChannelAddress channelAddress;
+        if (!getSelectedPowerChannel(context, channelAddress)) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+            return false;
+        }
+        instrumentIndex = power_channels::getPowerChannelIndex(channelAddress);
+        if (instrumentIndex >= NUM_REG_INSTRUMENTS) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
+            return false;
+        }
     }
 
-    return power_channels::getPowerChannelIndex(*selectedChannel);
+    reg = (scpi_user_reg_name_t)(firstRegister + instrumentIndex);
+    return true;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_EVENT1 + powerChannelIndex);
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumReg));
-
-    /* clear register */
-    reg_set(context, isumReg, 0);
+    // reading the event register clears it
+    reg_set(context, reg, 0);
 
     return SCPI_RES_OK;
 }
@@ -222,45 +216,39 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEventQ(scpi_t *contex
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_QUES_INST_ISUM_COND1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_COND1 + powerChannelIndex);
-
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumReg));
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnable(scpi_t *context) {
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumeReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1 + powerChannelIndex);
-
-    int32_t newVal;
-    if (SCPI_ParamInt32(context, &newVal, TRUE)) {
-        reg_set(context, isumeReg, (scpi_reg_val_t)newVal);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+
+    reg_set(context, reg, (scpi_reg_val_t)value);
+
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnableQ(scpi_t *context) {
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumeReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_QUES_INST_ISUM_ENABLE1 + powerChannelIndex);
-
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumeReg));
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
     return SCPI_RES_OK;
 }
@@ -268,18 +256,15 @@ scpi_result_t scpi_cmd_statusQuestionableInstrumentIsummaryEnableQ(scpi_t *conte
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) {
     modules::syncStatus();
 
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_EVENT1 + powerChannelIndex);
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumReg));
-
-    /* clear register */
-    reg_set(context, isumReg, 0);
+    // reading the event register clears it
+    reg_set(context, reg, 0);
 
     return SCPI_RES_OK;
 }
@@ -287,45 +272,39 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEventQ(scpi_t *context) 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryConditionQ(scpi_t *context) {
     modules::syncStatus();
 
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_OPER_INST_ISUM_COND1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_COND1 + powerChannelIndex);
-
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumReg));
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnable(scpi_t *context) {
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumeReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 + powerChannelIndex);
-
-    int32_t newVal;
-    if (SCPI_ParamInt32(context, &newVal, TRUE)) {
-        reg_set(context, isumeReg, (scpi_reg_val_t)newVal);
-        return SCPI_RES_OK;
+    int32_t value;
+    if (!SCPI_ParamInt32(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
     }
-    return SCPI_RES_ERR;
+
+    reg_set(context, reg, (scpi_reg_val_t)value);
+
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnableQ(scpi_t *context) {
-    int32_t powerChannelIndex = getSelectedpowerChannelIndexFromCommandNumberOrContext(context);
-    if (powerChannelIndex == -1 || powerChannelIndex >= NUM_REG_INSTRUMENTS) {
+    scpi_user_reg_name_t reg;
+    if (!getIsumRegister(context, SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1, reg)) {
         return SCPI_RES_ERR;
     }
 
-    scpi_user_reg_name_t isumeReg = (scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 + powerChannelIndex);
-
-    /* return value */
-    SCPI_ResultInt32(context, reg_get(context, isumeReg));
+    SCPI_ResultInt32(context, reg_get(context, reg));
 
     return SCPI_RES_OK;
 }

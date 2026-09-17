@@ -46,7 +46,6 @@
     SCPI_COMMAND("ABORt", scpi_cmd_abort) \
     SCPI_COMMAND("ABORt:DLOG", scpi_cmd_abortDlog) \
     SCPI_COMMAND("DIAGnostic[:INFOrmation]:TEST?", scpi_cmd_diagnosticInformationTestQ) \
-    SCPI_COMMAND("DIAGnostic[:INFOrmation]:REGS?", scpi_cmd_diagnosticInformationRegsQ) \
     SCPI_COMMAND("DISPlay:BRIGhtness", scpi_cmd_displayBrightness) \
     SCPI_COMMAND("DISPlay:BRIGhtness?", scpi_cmd_displayBrightnessQ) \
     SCPI_COMMAND("DISPlay:VIEW", scpi_cmd_displayView) \
@@ -73,8 +72,6 @@
     SCPI_COMMAND("INITiate[:IMMediate]", scpi_cmd_initiateImmediate) \
     SCPI_COMMAND("INSTrument:CATalog:FULL?", scpi_cmd_instrumentCatalogFullQ) \
     SCPI_COMMAND("INSTrument:CATalog?", scpi_cmd_instrumentCatalogQ) \
-    SCPI_COMMAND("INSTrument:COUPle:TRIGger", scpi_cmd_instrumentCoupleTrigger) \
-    SCPI_COMMAND("INSTrument:COUPle:TRIGger?", scpi_cmd_instrumentCoupleTriggerQ) \
     SCPI_COMMAND("INSTrument:NSELect", scpi_cmd_instrumentNselect) \
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \
@@ -257,7 +254,6 @@
     SCPI_COMMAND("SYSTem:CPU:OPTion?", scpi_cmd_systemCpuOptionQ) \
     SCPI_COMMAND("SYSTem:CPU:SNO?", scpi_cmd_systemCpuSnoQ) \
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
-    SCPI_COMMAND("SYSTem:DATE", scpi_cmd_systemDate) \
     SCPI_COMMAND("SYSTem:DATE?", scpi_cmd_systemDateQ) \
     SCPI_COMMAND("SYSTem:DELay", scpi_cmd_systemDelay) \
     SCPI_COMMAND("SYSTem:DIGital:INPut:DATA?", scpi_cmd_systemDigitalInputDataQ) \
@@ -283,7 +279,6 @@
     SCPI_COMMAND("SYSTem:KLOCk", scpi_cmd_systemKlock) \
     SCPI_COMMAND("SYSTem:LOCal", scpi_cmd_systemLocal) \
     SCPI_COMMAND("SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ) \
-    SCPI_COMMAND("SYSTem:MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_systemMeasureScalarVoltageDcQ) \
     SCPI_COMMAND("SYSTem:PASSword:CALibration:RESet", scpi_cmd_systemPasswordCalibrationReset) \
     SCPI_COMMAND("SYSTem:PASSword:FPANel:RESet", scpi_cmd_systemPasswordFpanelReset) \
     SCPI_COMMAND("SYSTem:PASSword:NEW", scpi_cmd_systemPasswordNew) \
@@ -316,7 +311,6 @@
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?", scpi_cmd_systemTemperatureProtectionHighTrippedQ) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]", scpi_cmd_systemTemperatureProtectionHighLevel) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?", scpi_cmd_systemTemperatureProtectionHighLevelQ) \
-    SCPI_COMMAND("SYSTem:TIME", scpi_cmd_systemTime) \
     SCPI_COMMAND("SYSTem:TIME:DST", scpi_cmd_systemTimeDst) \
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
     SCPI_COMMAND("SYSTem:TIME:ZONE", scpi_cmd_systemTimeZone) \
@@ -341,9 +335,7 @@
     SCPI_COMMAND("TRIGger[:SEQuence]:SOURce", scpi_cmd_triggerSequenceSource) \
     SCPI_COMMAND("TRIGger[:SEQuence]:SOURce?", scpi_cmd_triggerSequenceSourceQ) \
     SCPI_COMMAND("TRIGger[:SEQuence][:IMMediate]", scpi_cmd_triggerSequenceImmediate) \
-    SCPI_COMMAND("DEBUg?", scpi_cmd_debugQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
-    SCPI_COMMAND("SIMUlator:GUI", scpi_cmd_simulatorGui) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
@@ -353,16 +345,13 @@
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
-    SCPI_COMMAND("DEBUg", scpi_cmd_debug) \
-    SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \
-    SCPI_COMMAND("DEBUg:CSV?", scpi_cmd_debugCsvQ) \
-    SCPI_COMMAND("DEBUg:IOEXp", scpi_cmd_debugIoexp) \
-    SCPI_COMMAND("DEBUg:IOEXp?", scpi_cmd_debugIoexpQ) \
-    SCPI_COMMAND("DEBUg:DOWNload:FIRMware", scpi_cmd_debugDownloadFirmware) \
-    SCPI_COMMAND("DEBUg:DOWNload:FIRMware?", scpi_cmd_debugDownloadFirmwareQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \
-    SCPI_COMMAND("SYSTem:DATE:CLEar", scpi_cmd_systemDateClear) \
-    SCPI_COMMAND("SYSTem:TIME:CLEar", scpi_cmd_systemTimeClear)
+    SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
+    SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
+    SCPI_COMMAND("DEBUg:MODule:SAMPles?", scpi_cmd_debugModuleSamplesQ) \
+    SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -386,7 +375,6 @@
     SCPI_COMMAND("ABORt", scpi_cmd_abort) \
     SCPI_COMMAND("ABORt:DLOG", scpi_cmd_abortDlog) \
     SCPI_COMMAND("DIAGnostic[:INFOrmation]:TEST?", scpi_cmd_diagnosticInformationTestQ) \
-    SCPI_COMMAND("DIAGnostic[:INFOrmation]:REGS?", scpi_cmd_diagnosticInformationRegsQ) \
     SCPI_COMMAND("DISPlay:BRIGhtness", scpi_cmd_displayBrightness) \
     SCPI_COMMAND("DISPlay:BRIGhtness?", scpi_cmd_displayBrightnessQ) \
     SCPI_COMMAND("DISPlay:VIEW", scpi_cmd_displayView) \
@@ -413,8 +401,6 @@
     SCPI_COMMAND("INITiate[:IMMediate]", scpi_cmd_initiateImmediate) \
     SCPI_COMMAND("INSTrument:CATalog:FULL?", scpi_cmd_instrumentCatalogFullQ) \
     SCPI_COMMAND("INSTrument:CATalog?", scpi_cmd_instrumentCatalogQ) \
-    SCPI_COMMAND("INSTrument:COUPle:TRIGger", scpi_cmd_instrumentCoupleTrigger) \
-    SCPI_COMMAND("INSTrument:COUPle:TRIGger?", scpi_cmd_instrumentCoupleTriggerQ) \
     SCPI_COMMAND("INSTrument:NSELect", scpi_cmd_instrumentNselect) \
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \
@@ -597,7 +583,6 @@
     SCPI_COMMAND("SYSTem:CPU:OPTion?", scpi_cmd_systemCpuOptionQ) \
     SCPI_COMMAND("SYSTem:CPU:SNO?", scpi_cmd_systemCpuSnoQ) \
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
-    SCPI_COMMAND("SYSTem:DATE", scpi_cmd_systemDate) \
     SCPI_COMMAND("SYSTem:DATE?", scpi_cmd_systemDateQ) \
     SCPI_COMMAND("SYSTem:DELay", scpi_cmd_systemDelay) \
     SCPI_COMMAND("SYSTem:DIGital:INPut:DATA?", scpi_cmd_systemDigitalInputDataQ) \
@@ -623,7 +608,6 @@
     SCPI_COMMAND("SYSTem:KLOCk", scpi_cmd_systemKlock) \
     SCPI_COMMAND("SYSTem:LOCal", scpi_cmd_systemLocal) \
     SCPI_COMMAND("SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?", scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ) \
-    SCPI_COMMAND("SYSTem:MEASure[:SCALar][:VOLTage][:DC]?", scpi_cmd_systemMeasureScalarVoltageDcQ) \
     SCPI_COMMAND("SYSTem:PASSword:CALibration:RESet", scpi_cmd_systemPasswordCalibrationReset) \
     SCPI_COMMAND("SYSTem:PASSword:FPANel:RESet", scpi_cmd_systemPasswordFpanelReset) \
     SCPI_COMMAND("SYSTem:PASSword:NEW", scpi_cmd_systemPasswordNew) \
@@ -656,7 +640,6 @@
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?", scpi_cmd_systemTemperatureProtectionHighTrippedQ) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]", scpi_cmd_systemTemperatureProtectionHighLevel) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?", scpi_cmd_systemTemperatureProtectionHighLevelQ) \
-    SCPI_COMMAND("SYSTem:TIME", scpi_cmd_systemTime) \
     SCPI_COMMAND("SYSTem:TIME:DST", scpi_cmd_systemTimeDst) \
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
     SCPI_COMMAND("SYSTem:TIME:ZONE", scpi_cmd_systemTimeZone) \
@@ -681,9 +664,7 @@
     SCPI_COMMAND("TRIGger[:SEQuence]:SOURce", scpi_cmd_triggerSequenceSource) \
     SCPI_COMMAND("TRIGger[:SEQuence]:SOURce?", scpi_cmd_triggerSequenceSourceQ) \
     SCPI_COMMAND("TRIGger[:SEQuence][:IMMediate]", scpi_cmd_triggerSequenceImmediate) \
-    SCPI_COMMAND("DEBUg?", scpi_cmd_debugQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
-    SCPI_COMMAND("SIMUlator:GUI", scpi_cmd_simulatorGui) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
@@ -693,15 +674,12 @@
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
-    SCPI_COMMAND("DEBUg", scpi_cmd_debug) \
-    SCPI_COMMAND("DEBUg:ONTime?", scpi_cmd_debugOntimeQ) \
-    SCPI_COMMAND("DEBUg:CSV?", scpi_cmd_debugCsvQ) \
-    SCPI_COMMAND("DEBUg:IOEXp", scpi_cmd_debugIoexp) \
-    SCPI_COMMAND("DEBUg:IOEXp?", scpi_cmd_debugIoexpQ) \
-    SCPI_COMMAND("DEBUg:DOWNload:FIRMware", scpi_cmd_debugDownloadFirmware) \
-    SCPI_COMMAND("DEBUg:DOWNload:FIRMware?", scpi_cmd_debugDownloadFirmwareQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \
-    SCPI_COMMAND("SYSTem:DATE:CLEar", scpi_cmd_systemDateClear) \
-    SCPI_COMMAND("SYSTem:TIME:CLEar", scpi_cmd_systemTimeClear)
+    SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
+    SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
+    SCPI_COMMAND("DEBUg:MODule:SAMPles?", scpi_cmd_debugModuleSamplesQ) \
+    SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
+    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
 
 #endif

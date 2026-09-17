@@ -93,8 +93,8 @@ void unregisterModuleCommands(int slotIndex);
 // Callback of the entries with a module provider (dispatch.cpp)
 scpi_result_t scpi_cmd_dispatch(scpi_t *context);
 
-// Callback of the entries with only the built-in handler: runs it in the low
-// priority thread (sequencing.h)
+// Callback of the entries with only the built-in handler: runs it in the
+// background thread (sequencing.h)
 scpi_result_t scpi_cmd_builtin(scpi_t *context);
 
 } // namespace scpi

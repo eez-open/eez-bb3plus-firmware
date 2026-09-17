@@ -44,10 +44,17 @@ namespace scpi {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void addExtension(char *filePath, const char *ext) {
+static void addExtension(char *filePath, const char *ext) {
     if (!endsWith(filePath, ext)) {
         stringAppendString(filePath, MAX_PATH_LENGTH, ext);
     }
+}
+
+// Pushes the error of a failed file operation (sd_card, list, profile), a
+// mass storage error if the operation didn't set one.
+static scpi_result_t fileError(scpi_t *context, int err) {
+    SCPI_ErrorPush(context, err != SCPI_ERROR_NO_ERROR ? err : SCPI_ERROR_MASS_STORAGE_ERROR);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_mmemoryCdirectory(scpi_t *context) {
@@ -58,10 +65,7 @@ scpi_result_t scpi_cmd_mmemoryCdirectory(scpi_t *context) {
 
     int err;
     if (!sd_card::exists(dirPath, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
@@ -83,7 +87,7 @@ scpi_result_t scpi_cmd_mmemoryCdirectoryQ(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void catalogCallback(void *param, const char *name, FileType type, size_t size, bool isHiddenOrSystemFile) {
+static void catalogCallback(void *param, const char *name, FileType type, size_t size, bool isHiddenOrSystemFile) {
     scpi_t *context = (scpi_t *)param;
 
     char buffer[MAX_PATH_LENGTH + 10 + 10 + 1];
@@ -122,10 +126,7 @@ scpi_result_t scpi_cmd_mmemoryCatalogQ(scpi_t *context) {
     int numFiles;
     int err;
     if (!sd_card::catalog(dirPath, context, catalogCallback, &numFiles, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     if (numFiles == 0) {
@@ -144,10 +145,7 @@ scpi_result_t scpi_cmd_mmemoryCatalogLengthQ(scpi_t *context) {
     size_t length;
     int err;
     if (!sd_card::catalogLength(dirPath, &length, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     SCPI_ResultUInt32(context, (uint32_t)length);
@@ -170,7 +168,7 @@ scpi_result_t scpi_cmd_mmemoryInformationQ(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void uploadCallback(void *param, const void *buffer, int size) {
+static void uploadCallback(void *param, const void *buffer, int size) {
     scpi_t *context = (scpi_t *)param;
 
     if (buffer == NULL && size == -1) {
@@ -201,11 +199,7 @@ scpi_result_t scpi_cmd_mmemoryUploadQ(scpi_t *context) {
             event_queue::pushEvent(event_queue::EVENT_ERROR_FILE_UPLOAD_FAILED);
         }
 
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     event_queue::pushEvent(event_queue::EVENT_INFO_FILE_UPLOAD_SUCCEEDED);
@@ -215,21 +209,22 @@ scpi_result_t scpi_cmd_mmemoryUploadQ(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// the largest file MMEMory:DOWNload accepts, 2 GiB
+static const uint32_t DOWNLOAD_SIZE_MAX = 2147483648u;
+
 static char g_downloadFilePath[MAX_PATH_LENGTH + 1];
 static uint32_t g_downloadSize;
 static bool g_downloading;
 static bool g_aborted;
 static uint32_t g_downloaded;
 
-void abortDownloading();
-
-void startDownloading() {
+static void startDownloading() {
     g_downloading = true;
     g_downloaded = 0;
     gui::showProgressPage("Downloading...", abortDownloading);
 }
 
-void finishDownloading(int16_t eventId) {
+static void finishDownloading(int16_t eventId) {
 	sd_card::downloadFinished();
 
 	if (eventId != event_queue::EVENT_INFO_FILE_DOWNLOAD_SUCCEEDED) {
@@ -272,7 +267,7 @@ scpi_result_t scpi_cmd_mmemoryDownloadSize(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (size > 2147483648L) {
+    if (size > DOWNLOAD_SIZE_MAX) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
@@ -312,10 +307,7 @@ scpi_result_t scpi_cmd_mmemoryDownloadData(scpi_t *context) {
     int err;
     if (!sd_card::download(g_downloadFilePath, !downloading, buffer, size, &err)) {
         finishDownloading(event_queue::EVENT_ERROR_FILE_DOWNLOAD_FAILED);
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     g_downloaded += (uint32_t)size;
@@ -349,10 +341,7 @@ scpi_result_t scpi_cmd_mmemoryMove(scpi_t *context) {
 
     int err;
     if (!sd_card::moveFile(sourcePath, destinationPath, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -382,10 +371,7 @@ scpi_result_t scpi_cmd_mmemoryCopy(scpi_t *context) {
     gui::hideProgressPage();
 
     if (!result) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -404,10 +390,7 @@ scpi_result_t scpi_cmd_mmemoryDelete(scpi_t *context) {
 
     int err;
     if (!sd_card::deleteFile(filePath, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -426,10 +409,7 @@ scpi_result_t scpi_cmd_mmemoryMdirectory(scpi_t *context) {
 
     int err;
     if (!sd_card::makeDir(dirPath, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -448,10 +428,7 @@ scpi_result_t scpi_cmd_mmemoryRdirectory(scpi_t *context) {
 
     int err;
     if (!sd_card::removeDir(dirPath, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -468,10 +445,7 @@ scpi_result_t scpi_cmd_mmemoryDateQ(scpi_t *context) {
     uint8_t year, month, day;
     int err;
     if (!sd_card::getDate(filePath, year, month, day, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     char buffer[16] = { 0 };
@@ -490,10 +464,7 @@ scpi_result_t scpi_cmd_mmemoryTimeQ(scpi_t *context) {
     uint8_t hour, minute, second;
     int err;
     if (!sd_card::getTime(filePath, hour, minute, second, &err)) {
-        if (err != 0) {
-            SCPI_ErrorPush(context, err);
-        }
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     char buffer[16] = { 0 };
@@ -550,8 +521,7 @@ scpi_result_t scpi_cmd_mmemoryLoadList(scpi_t *context) {
 
     int err;
     if (!list::loadList(power_channels::getPowerChannelIndex(channelAddress), filePath, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -582,8 +552,7 @@ scpi_result_t scpi_cmd_mmemoryStoreList(scpi_t *context) {
 
     int err;
     if (!list::saveList(power_channels::getPowerChannelIndex(channelAddress), filePath, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -599,8 +568,7 @@ scpi_result_t scpi_cmd_mmemoryLoadProfile(scpi_t *context) {
 
     int err;
     if (!profile::recallFromFile(filePath, 0, false, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;
@@ -621,8 +589,7 @@ scpi_result_t scpi_cmd_mmemoryStoreProfile(scpi_t *context) {
 
     int err;
     if (!profile::saveToFile(filePath, false, &err)) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
+        return fileError(context, err);
     }
 
     return SCPI_RES_OK;

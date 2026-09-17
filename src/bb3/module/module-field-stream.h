@@ -31,7 +31,8 @@ struct Module;
 struct Metadata;
 
 // Gets the samples of a field stream for the data logging
-// (dlog_record.cpp), called in the control thread.
+// (dlog_streams.cpp), called in the control thread while it handles a frame
+// of the module.
 struct FieldStreamSink {
     // count samples from the sequence number seq (from 0 at the stream
     // start), period is the stream period as produced by the module

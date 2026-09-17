@@ -40,6 +40,13 @@
 namespace eez {
 namespace scpi {
 
+// DISPlay:VIEW 1 .. NUM_VIEWS is the display mode
+// SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC .. _YT_SCAN
+static const int NUM_VIEWS = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN + 1;
+
+// the most characters of the texts of the DISPlay:WINDow:DIALog commands
+static const size_t MAX_DIALOG_TEXT_LENGTH = 128;
+
 scpi_result_t scpi_cmd_displayBrightness(scpi_t *context) {
     int32_t param;
     if (!SCPI_ParamInt(context, &param, true)) {
@@ -67,7 +74,7 @@ scpi_result_t scpi_cmd_displayView(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (param < 1 || param > 5) {
+    if (param < 1 || param > NUM_VIEWS) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }
@@ -126,11 +133,6 @@ scpi_result_t scpi_cmd_displayWindowTextClear(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
-    if (dlog_record::isExecuting() && dlog_record::g_recordingParameters.period < 1.0f) {
-    	SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
     const uint8_t *screenshotPixels = display::takeScreenshot();
 
     unsigned char* imageData;
@@ -288,75 +290,30 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
         if (!SCPI_ParamChoice(context, unitChoice, &unit, true)) {
             return SCPI_RES_ERR;
         }
- 
-        scpi_number_t param;
- 
-        // min
-        if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-            return SCPI_RES_ERR;
-        }
- 
+
         float min;
- 
-        if (param.special) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        } else {
-            if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit((Unit)unit)) {
-                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-                return SCPI_RES_ERR;
-            }
- 
-            min = (float)param.content.value;
-        }
- 
-        // max
-        if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+        if (!getNumberParam(context, (Unit)unit, min)) {
             return SCPI_RES_ERR;
         }
- 
+
         float max;
- 
-        if (param.special) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        } else {
-            if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit((Unit)unit)) {
-                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-                return SCPI_RES_ERR;
-            }
- 
-            max = (float)param.content.value;
-        }
- 
-        // value
-        if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
+        if (!getNumberParam(context, (Unit)unit, max)) {
             return SCPI_RES_ERR;
         }
- 
+
         float value;
- 
-        if (param.special) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        if (!getNumberParam(context, (Unit)unit, value)) {
             return SCPI_RES_ERR;
-        } else {
-            if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit((Unit)unit)) {
-                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-                return SCPI_RES_ERR;
-            }
- 
-            value = (float)param.content.value;
         }
- 
         if (value < min || value > max) {
             SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
             return SCPI_RES_ERR;
         }
- 
+
         float result = gui::g_deviceAppContext.numberInput(label, (Unit)unit, min, max, value);
         if (!isNaN(result)) {
-            SCPI_ResultFloat(context, result);
-        }        
+            resultNumber(context, result);
+        }
     } else if (type == INPUT_TYPE_INTEGER) {
         // min
         int32_t min;
@@ -495,10 +452,14 @@ scpi_result_t scpi_cmd_displayWindowDialogOpen(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_displayWindowDialogActionQ(scpi_t *context) {
-    // timeout
+    // the optional timeout in seconds, without it the dialog waits for an action
     uint32_t timeoutMs = 0;
     scpi_number_t param;
     if (SCPI_ParamNumber(context, scpi_special_numbers_def, &param, false)) {
+        if (param.special) {
+            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            return SCPI_RES_ERR;
+        }
         if (param.unit != SCPI_UNIT_NONE && param.unit != SCPI_UNIT_SECOND) {
             SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
             return SCPI_RES_ERR;
@@ -521,7 +482,7 @@ scpi_result_t scpi_cmd_displayWindowDialogActionQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_choice_def_t dataTypeChoice[] = {
+static scpi_choice_def_t dataTypeChoice[] = {
     { "INTeger", VALUE_TYPE_INT32 },
     { "FLOat", VALUE_TYPE_FLOAT },
     { "STRing", VALUE_TYPE_STRING },
@@ -534,11 +495,11 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
     if (!SCPI_ParamCharacters(context, &valueText, &valueTextLen, true)) {
         return SCPI_RES_ERR;
     }
-    if (valueTextLen > 128) {
+    if (valueTextLen > MAX_DIALOG_TEXT_LENGTH) {
         SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
         return SCPI_RES_ERR;
     }
-    char dataItemName[128 + 1];
+    char dataItemName[MAX_DIALOG_TEXT_LENGTH + 1];
     memcpy(dataItemName, valueText, valueTextLen);
     dataItemName[valueTextLen] = 0;
 
@@ -566,22 +527,9 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        scpi_number_t param;
-        if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &param, true)) {
-            return SCPI_RES_ERR;
-        }
-    
         float value;
-        if (param.special) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        if (!getNumberParam(context, (Unit)unit, value)) {
             return SCPI_RES_ERR;
-        } else {
-            if (param.unit != SCPI_UNIT_NONE && param.unit != getScpiUnit((Unit)unit)) {
-                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
-                return SCPI_RES_ERR;
-            }
- 
-            value = (float)param.content.value;
         }
 
         Value dataValue = eez::gui::MakeValue(value, (Unit)unit);
@@ -600,11 +548,11 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
         if (!SCPI_ParamCharacters(context, &valueText, &valueTextLen, true)) {
             return SCPI_RES_ERR;
         }
-        if (valueTextLen > 128) {
+        if (valueTextLen > MAX_DIALOG_TEXT_LENGTH) {
             SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             return SCPI_RES_ERR;
         }
-        char dataItemValue[128 + 1];
+        char dataItemValue[MAX_DIALOG_TEXT_LENGTH + 1];
         memcpy(dataItemValue, valueText, valueTextLen);
         dataItemValue[valueTextLen] = 0;
 
@@ -626,11 +574,11 @@ scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
     if (!SCPI_ParamCharacters(context, &valueText, &valueTextLen, true)) {
         return SCPI_RES_ERR;
     }
-    if (valueTextLen > 128) {
+    if (valueTextLen > MAX_DIALOG_TEXT_LENGTH) {
         SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
         return SCPI_RES_ERR;
     }
-    char message[128 + 1];
+    char message[MAX_DIALOG_TEXT_LENGTH + 1];
     memcpy(message, valueText, valueTextLen);
     message[valueTextLen] = 0;
     

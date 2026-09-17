@@ -33,10 +33,10 @@
 // - Each context executes one input at a time. Callers wait for their turn in
 //   the order they arrived (FIFO ticket lock). The lock is re-entrant, so the
 //   owner can feed more input while it holds it (execute does).
-// - Built-in command handlers run in the background thread, as they always
-//   did: if the command is executed in another thread, the handler is handed
-//   to the background thread and the caller waits for it. Commands
-//   forwarded to the modules run in the caller's thread.
+// - Built-in command handlers run in the background thread: if the command is
+//   executed in another thread, the handler is handed to the background
+//   thread and the caller waits for it. Commands forwarded to the modules run
+//   in the caller's thread.
 // - Errors generated outside of the command execution (generateError) are
 //   queued and pushed to the context when it is next used.
 // - The control thread must never execute SCPI: it exchanges the frames with the

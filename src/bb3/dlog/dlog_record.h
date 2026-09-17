@@ -19,12 +19,15 @@
 #pragma once
 
 #include <bb3/trigger.h>
+#include <bb3/dlog/dlog_parameters.h>
 #include <bb3/dlog/dlog_view.h>
 
 namespace eez {
 namespace dlog_record {
 
-extern dlog_view::Parameters g_recordingParameters;
+// the parameters of the next recording
+extern Parameters g_recordingParameters;
+// the recording in progress, or the last one (the live view shows it)
 extern dlog_view::Recording g_activeRecording;
 
 enum State {
@@ -34,7 +37,7 @@ enum State {
 };
 
 extern State g_state;
-extern bool g_inStateTransition;
+// the recording is logged with SENSe:DLOG:TRACe[:DATA]
 extern bool g_traceInitiated;
 
 inline State getState() { return g_state; }
@@ -42,26 +45,17 @@ inline bool isIdle() { return g_state == STATE_IDLE; }
 inline bool isInitiated() { return g_state == STATE_INITIATED; }
 inline bool isExecuting() { return g_state == STATE_EXECUTING; }
 inline bool isTraceExecuting() { return g_state == STATE_EXECUTING && g_traceInitiated; }
-inline bool isInStateTransition() { return g_inStateTransition; }
+// a state change asked for in another thread is not done yet
+bool isInStateTransition();
 
 double getCurrentTime();
 uint32_t getFileLength();
 
-// What can be logged on a channel: the measurements it has sampled fields for,
-// U, I and P of a power channel, the value of an analog input and the pins of
-// a digital input.
-int getNumResources(ChannelAddress channelAddress);
-DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex);
-const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex);
-
-// The shortest period: dlog_view::PERIOD_MIN or shorter if a module samples
-// the U and I of its power channel faster (field sample streams).
-float getMinPeriod();
-
 void setTriggerSource(trigger::Source source);
 
-int checkDlogParameters(dlog_view::Parameters &parameters, bool doNotCheckFilePath, bool forTraceUsage);
-
+// The state changes are done in the background thread: from another thread
+// they are sent to it, then the result is SCPI_ERROR_NO_ERROR and an error is
+// reported later (scpi::generateError).
 int initiate();
 int initiateTrace();
 int startImmediately();
@@ -69,20 +63,29 @@ void triggerGenerated();
 void toggleStart();
 void toggleStop();
 void abort();
-void abortAfterBufferOverflowError(int detectionSource);
 void reset();
 
 void init();
+// the background thread tick
 void tick();
-void log(float *values);
+
+// A row of a recording logged with SENSe:DLOG:TRACe[:DATA]: a value per
+// column.
+void logTraceRow(const float *values);
 void logBookmark(const char *text, size_t textLen);
 
-void fileWrite(bool flush = false);
+// BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION
 void stateTransition(int event, int *perr = nullptr);
 
 const char *getLatestFilePath();
 
 eez::gui::SetPage *getParamsPage();
+
+// For dlog_streams.cpp: the period of the rows is known, and a row: a value
+// per column (0 or 1 for a bit column, NAN for a lost value). writeRow
+// returns false if the file writes don't keep up (the buffer is full).
+void setRowPeriod(double rowPeriod);
+bool writeRow(const float *values);
 
 } // namespace dlog_record
 } // namespace eez

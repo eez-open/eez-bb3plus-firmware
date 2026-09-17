@@ -132,68 +132,13 @@ CircularBuffer g_inputBuffer;
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
 static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
-static size_t uartOutputBufferWriteFunc(const char *data, size_t len) {
-	g_messageAvailable = true;
+// BB3+ has no UART driver yet, the output is dropped
+static size_t uartWrite(const char *data, size_t len) {
     return len;
 }
 
-static OutputBufferWriter g_outputBufferWriter(
-    &g_outputBuffer[0], OUTPUT_BUFFER_MAX_SIZE, uartOutputBufferWriteFunc
-);
-
-////////////////////////////////////////////////////////////////////////////////
-
-size_t SCPI_Write(scpi_t *context, const char *data, size_t len) {
-    g_outputBufferWriter.write(data, len);
-    return len;
-}
-
-scpi_result_t SCPI_Flush(scpi_t *context) {
-    g_outputBufferWriter.flush();
-    return SCPI_RES_OK;
-}
-
-int SCPI_Error(scpi_t *context, int_fast16_t err) {
-    return printError(context, err, g_outputBufferWriter);
-}
-
-scpi_result_t SCPI_Control(scpi_t *context, scpi_ctrl_name_t ctrl, scpi_reg_val_t val) {
-    if (g_initialized) {
-        char errorOutputBuffer[256];
-        if (SCPI_CTRL_SRQ == ctrl) {
-            snprintf(errorOutputBuffer, sizeof(errorOutputBuffer), "**SRQ: 0x%X (%d)\r\n", val, val);
-        } else {
-            snprintf(errorOutputBuffer, sizeof(errorOutputBuffer), "**CTRL %02x: 0x%X (%d)\r\n", ctrl, val, val);
-        }
-        g_outputBufferWriter.write(errorOutputBuffer, strlen(errorOutputBuffer));
-    }
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t SCPI_Reset(scpi_t *context) {
-	// if (g_initialized) {
-    //     char errorOutputBuffer[256];
-    //     stringCopy(errorOutputBuffer, sizeof(errorOutputBuffer), "**Reset\r\n");
-    //     g_outputBufferWriter.write(errorOutputBuffer, strlen(errorOutputBuffer));
-    // }
-
-    return reset() ? SCPI_RES_OK : SCPI_RES_ERR;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static scpi_reg_val_t g_scpiUserRegs[SCPI_USER_REG_COUNT];
-static scpi_user_context_t g_scpiUserContext = { g_scpiUserRegs };
-
-static scpi_interface_t g_scpiInterface = {
-    SCPI_Error, SCPI_Write, SCPI_Control, SCPI_Flush, SCPI_Reset,
-};
-
-static char g_scpiInputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
-static scpi_error_t g_errorQueueData[SCPI_PARSER_ERROR_QUEUE_SIZE + 1];
-
-scpi_t g_scpiContext;
+static scpi_t g_scpiContext;
+static ScpiChannel g_scpiChannel(g_scpiContext, "uart", g_outputBuffer, OUTPUT_BUFFER_MAX_SIZE, uartWrite);
 
 // SCPI input is executed in the SCPI thread (onScpiInputAvailable)
 static std::mutex g_scpiInputMutex;
@@ -317,7 +262,7 @@ bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
 
 static void initScpi() {
     if (!g_scpiInitialized) {
-        init(g_scpiContext, g_scpiUserContext, &g_scpiInterface, g_scpiInputBuffer, SCPI_PARSER_INPUT_BUFFER_LENGTH, g_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, "uart");
+        g_scpiChannel.init();
         g_scpiInitialized = true;
     }
 }
