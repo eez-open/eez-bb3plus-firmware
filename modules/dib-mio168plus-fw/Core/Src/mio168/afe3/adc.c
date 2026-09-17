@@ -41,11 +41,10 @@ extern SPI_HandleTypeDef hspi3;
 
 #define SPI_TIMEOUT 10
 
-// ADS1294 commands
+// ADS131E04 commands
 #define CMD_WAKEUP    0x02
 #define CMD_RESET     0x06
 #define CMD_START     0x08
-#define CMD_STOP      0x0A
 #define CMD_RDATAC    0x10
 #define CMD_SDATAC    0x11
 #define CMD_RDATA     0x12
@@ -53,21 +52,20 @@ extern SPI_HandleTypeDef hspi3;
 #define CMD_RREG      0x20
 #define CMD_WREG      0x40
 
-// ADS1294 registers
+// ADS131E04 registers
 #define REG_CONFIG1 0x01
 #define REG_CONFIG2 0x02
 #define REG_CONFIG3 0x03
 #define REG_LOFF    0x04
 #define REG_CH1SET  0x05
 
-#define NUM_CHANNELS 4
 
 // RDATA response: 24-bit status (1100 + LOFF_STATP + LOFF_STATN + GPIO) and
 // two's complement value for each channel (24-bit, 16-bit at 32 and 64 kSPS),
 // MSB first
 #define STATUS_SIZE 3
 #define MAX_SAMPLE_SIZE 3
-#define MAX_DATA_SIZE (STATUS_SIZE + NUM_CHANNELS * MAX_SAMPLE_SIZE)
+#define MAX_DATA_SIZE (STATUS_SIZE + AIN_NUM_CHANNELS * MAX_SAMPLE_SIZE)
 
 // Internal reference (CONFIG3 VREF_4V = 0) 2.4 V, ADC full scale is +-VREF /
 // gain. Values are converted to V or A in afe3/ain.c.
@@ -102,7 +100,7 @@ typedef struct {
 
 static const rate_def_t rate_defs[] = {
     { AIN_READINGS_PER_SECOND, 0b010, 3, false },   // 16 kSPS, the fastest with 24-bit samples
-    { 32000, 0b001, 2, false },
+    { AIN_MID_READINGS_PER_SECOND, 0b001, 2, false },
     { AIN_MAX_READINGS_PER_SECOND, 0b000, 2, true },
 };
 
@@ -112,7 +110,7 @@ static volatile uint32_t adc_rate = AIN_READINGS_PER_SECOND;
 
 // the response size at the rate
 static uint32_t data_size(void) {
-    return STATUS_SIZE + NUM_CHANNELS * rate_def->sample_size;
+    return STATUS_SIZE + AIN_NUM_CHANNELS * rate_def->sample_size;
 }
 
 // CONFIG1: DAISY_IN 1, CLK_EN 1 (internal oscillator), DR
@@ -125,7 +123,7 @@ static uint8_t config1_value(const rate_def_t *def) {
 static bool rdatac;
 
 // PGA gain of each channel, CHnSET GAIN bits
-static uint8_t channel_gain[NUM_CHANNELS] = { 1, 1, 1, 1 };
+static uint8_t channel_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
 // channel_gain after a failed write: the gain in the ADC is not known, the
 // next adc_set_gain writes it (adc_start writes gain 1)
@@ -156,7 +154,7 @@ static bool write_reg(uint8_t reg, uint8_t value);
 
 bool adc_set_gain(uint8_t channel, uint8_t gain) {
     uint8_t bits;
-    if (channel >= NUM_CHANNELS || !get_gain_bits(gain, &bits)) {
+    if (channel >= AIN_NUM_CHANNELS || !get_gain_bits(gain, &bits)) {
         return false;
     }
     if (channel_gain[channel] == gain) {
@@ -225,11 +223,11 @@ static void spi3_flush(void) {
 // RDATA response: the status word starts with 1100, then the channels, MSB
 // first, 24-bit or 16-bit (to the 24-bit scale, the 16 bits are the top ones
 // of the 24-bit value). Returns false if the data is invalid.
-static bool parse_data(const uint8_t *rx, uint8_t sample_size, int32_t raw[NUM_CHANNELS]) {
+static bool parse_data(const uint8_t *rx, uint8_t sample_size, int32_t raw[AIN_NUM_CHANNELS]) {
     if ((rx[0] & 0xF0) != 0xC0) {
         return false;
     }
-    for (int i = 0; i < NUM_CHANNELS; i++) {
+    for (int i = 0; i < AIN_NUM_CHANNELS; i++) {
         const uint8_t *p = rx + STATUS_SIZE + i * sample_size;
         if (sample_size == 3) {
             raw[i] = ((int32_t)(((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8))) >> 8;
@@ -287,7 +285,7 @@ static bool write_reg_verified(uint8_t reg, uint8_t value) {
 // at the end of the transfer. Not in RDATAC mode: the conversion can be read
 // only right after its DRDY then (before the output register updates), this
 // is later.
-static bool read_data_unlocked(int32_t raw[NUM_CHANNELS], uint32_t *end_cycles) {
+static bool read_data_unlocked(int32_t raw[AIN_NUM_CHANNELS], uint32_t *end_cycles) {
     if (rdatac) {
         return false;
     }
@@ -461,7 +459,7 @@ static void dma_stop(void) {
 static void read_window_din(uint32_t seq) {
     if (!adc_is_din_paused() && readings_is_window_end(seq)) {
         uint8_t din;
-        if (read_din_unlocked(&din)) {
+        if (din_read_unlocked(&din)) {
             readings_set_din(readings_get_window(seq), din);
         }
     }
@@ -497,7 +495,7 @@ static void adapt_drdy_period(int32_t difference_q8) {
 static void transfer_end(bool ok) {
     transfer_end_cycles = DWT->CYCCNT;
 
-    int32_t raw[NUM_CHANNELS] = { 0 };
+    int32_t raw[AIN_NUM_CHANNELS] = { 0 };
     ok = ok && parse_data(transfer_rx, rate_def->sample_size, raw);
     if (!ok) {
         adc_diag.invalid++;
@@ -573,7 +571,7 @@ static bool count_conversion(uint32_t cycles) {
         edges = 1;
     }
 
-    int32_t raw[NUM_CHANNELS] = { 0 };
+    int32_t raw[AIN_NUM_CHANNELS] = { 0 };
     for (uint32_t i = 1; i < edges; i++) {
         readings_set(conversion_count++, raw, false);
     }
@@ -626,7 +624,7 @@ void adc_on_drdy(void) {
 
     if (transfer_busy) {
         // the previous transfer isn't done, this conversion is lost
-        int32_t raw[NUM_CHANNELS];
+        int32_t raw[AIN_NUM_CHANNELS];
         readings_set(seq, raw, false);
         adc_diag.busy++;
         return;
@@ -634,7 +632,7 @@ void adc_on_drdy(void) {
 
     if (io_is_locked()) {
         // read when the IO is unlocked, the previous pending one is lost
-        int32_t raw[NUM_CHANNELS];
+        int32_t raw[AIN_NUM_CHANNELS];
         readings_set(seq, raw, false);
         adc_diag.locked++;
         readings_publish(seq);
@@ -700,7 +698,7 @@ void adc_on_io_unlock(void) {
         pending = false;
         // still the last conversion, no DRDY since
         if (conversion_count == pending_seq + 1) {
-            int32_t raw[NUM_CHANNELS];
+            int32_t raw[AIN_NUM_CHANNELS];
             uint32_t end_cycles;
             if (read_data_unlocked(raw, &end_cycles)) {
                 if (is_read_late(conversion_cycles, end_cycles)) {
@@ -716,7 +714,7 @@ void adc_on_io_unlock(void) {
     if (din_pending) {
         din_pending = false;
         uint8_t din;
-        if (read_din_unlocked(&din)) {
+        if (din_read_unlocked(&din)) {
             readings_set_din(din_pending_window, din);
         }
     }
@@ -795,7 +793,7 @@ static bool adc_start(void) {
     ok &= write_reg(REG_CONFIG3, 0b11000000); // internal 2.4 V reference
     ok &= write_reg(REG_LOFF, 0b00000000);
 
-    for (uint8_t i = 0; i < NUM_CHANNELS; i++) {
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
         ok &= write_reg(REG_CH1SET + i, get_chnset(i));
     }
 
@@ -890,6 +888,19 @@ void adc_rate_switch_end(void) {
     __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
     HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
     io_unlock();
+}
+
+bool adc_is_started(void) {
+    return adc_started;
+}
+
+bb3_sample_format_t adc_get_raw_format(uint32_t rate) {
+    for (size_t i = 0; i < sizeof(rate_defs) / sizeof(rate_defs[0]); i++) {
+        if (rate_defs[i].rate == rate) {
+            return rate_defs[i].sample_size == 2 ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
+        }
+    }
+    return BB3_SAMPLE_FORMAT_INT24;
 }
 
 bool adc_is_din_paused(void) {

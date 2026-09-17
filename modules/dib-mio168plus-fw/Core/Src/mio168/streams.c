@@ -1,7 +1,5 @@
 #include "mio168.h"
-#include "streams.h"
 
-#include "module_fields.h"
 
 #include <math.h>
 
@@ -37,7 +35,6 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
 ////////////////////////////////////////////////////////////////////////////////
 // ADC rate for the analog input streams
 
-#define RATE_32K 32000
 
 // a period at least this many readings at AIN_READINGS_PER_SECOND doesn't need
 // a faster rate
@@ -60,19 +57,15 @@ static uint32_t get_needed_rate(float period) {
     if (!(period > 0) || period * AIN_READINGS_PER_SECOND >= MIN_READINGS) {
         return AIN_READINGS_PER_SECOND;
     }
-    return period_error(period, RATE_32K) <= period_error(period, AIN_MAX_READINGS_PER_SECOND) ? RATE_32K : AIN_MAX_READINGS_PER_SECOND;
+    return period_error(period, AIN_MID_READINGS_PER_SECOND) <= period_error(period, AIN_MAX_READINGS_PER_SECOND) ? AIN_MID_READINGS_PER_SECOND : AIN_MAX_READINGS_PER_SECOND;
 }
 
-// above AIN_READINGS_PER_SECOND the ADC readings have 16 bits
-static bb3_sample_format_t get_raw_format(uint32_t rate) {
-    return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
-}
 
 // After the FIELD_STREAM fields of a frame: switches the ADC rate to the one
 // the analog input streams need (16, 32 or 64 kSPS).
 static void streams_update_rate(float min_raw_period) {
     uint32_t rate = get_needed_rate(min_raw_period);
-    if (rate == readings_get_rate()) {
+    if (rate == readings_get_nominal_rate()) {
         return;
     }
 
@@ -82,7 +75,7 @@ static void streams_update_rate(float min_raw_period) {
         return;
     }
     readings_on_rate_change(rate, reading);
-    bb3_streams_change_rate(readings_get_readings_per_second(), reading, get_raw_format(rate));
+    bb3_streams_change_rate(readings_get_measured_rate(), reading, adc_get_raw_format(rate));
     adc_rate_switch_end();
 
     // the windows before the change, at the old rate, before another change

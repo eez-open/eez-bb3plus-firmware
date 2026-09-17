@@ -1,9 +1,18 @@
 #include "mio168.h"
 
 // PWM1 - TIM4 CH1 (PD12), PWM2 - TIM4 CH2 (PD13), PWM mode 1 (output high
-// while the counter is below CCR), started in mio168_init().
+// while the counter is below CCR), started by pwm_tim4_init().
 
 extern TIM_HandleTypeDef htim4;
+
+void pwm_tim4_init(void) {
+    if (HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1) != HAL_OK) {
+        Error_Handler();
+    }
+    if (HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_2) != HAL_OK) {
+        Error_Handler();
+    }
+}
 
 void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
     // ARR and CCR preload: the new values are taken at the next update event,

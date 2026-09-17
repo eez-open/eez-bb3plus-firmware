@@ -4,21 +4,6 @@
 #include "../mio168.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// spi4.c - SPI4 is shared between IOEXP (SPI mode 0) and relay driver (SPI
-// mode 1), both up to 5 MHz.
-
-// Selects the device with the CS code and transfers data (rx can be NULL).
-// SPI4 is reconfigured for the clock phase if needed.
-// The IO is locked (io_lock) during the transfer.
-#ifndef MIO168_SIMULATOR
-HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
-// With the SPI_BAUDRATEPRESCALER_... (the default is /32, 2.8 MHz).
-HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
-// without the IO lock: in the interrupt, or with the IO already locked
-HAL_StatusTypeDef afe3_spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
 // ioexp.c - IO Expander PCAL9714
 
 // port 0 outputs

@@ -71,10 +71,10 @@ extern SPI_HandleTypeDef hspi2;
 // SPI link with BB3+ (SPI2): the transfers and the IRQ line are described in
 // "Links" -> "SPI" in docs/module_protocol.md. On MIO168+ the CRC-8 byte is
 // appended and checked by the SPI2 hardware CRC unit (CRCPR = 0x07, see
-// MX_SPI2_Init), so the DMA transfer length is FRAME_SIZE. DIB_IRQ is the IRQ
-// line (spi.c).
+// MX_SPI2_Init), so the DMA transfer length is SPI_FRAME_SIZE. DIB_IRQ is the
+// IRQ line (spi.c).
 
-#define FRAME_SIZE 1024
+#define SPI_FRAME_SIZE 1024
 
 ////////////////////////////////////////////////////////////////////////////////
 // USB CDC link with BB3+ (USB OTG HS): the frame wrapping is described in
@@ -82,23 +82,6 @@ extern SPI_HandleTypeDef hspi2;
 // unwraps the frames (bb3_usb_...). MIO168+ builds a frame whenever one of its
 // two TX buffers is free, so it sends frames continuously, as fast as BB3+
 // reads them, not only when it has something to send (usb.c).
-
-////////////////////////////////////////////////////////////////////////////////
-// GLOBAL VARIABLES (defined in mio168.c)
-
-typedef struct {
-    // SPI link with BB3+, spi_done: 0 - transfer in progress, 1 - idle
-    // (start the next transfer), 2 - transfer complete, 3 - transfer error
-    volatile int spi_done;
-    uint8_t spi_tx_frame[FRAME_SIZE];
-    uint8_t spi_rx_frame[FRAME_SIZE];
-
-    // the links with BB3+ (bb3_link_t, bb3-module.h)
-    bb3_link_t spi_link;
-    bb3_link_t usb_link;
-} mio168_global_vars_t;
-
-extern mio168_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
 // protocol.c
@@ -137,10 +120,13 @@ void usb_tick(void);
 void mio168_init(void);
 void mio168_tick(void);
 
-// Pulses IO_RESET (IO expanders and drivers on SPI4 lose their state) and
-// initializes them again with the last set state. Called by adc_tick() when
-// the ADC stops converting.
+// Pulses IO_RESET (the ADC and all the SPI4 devices lose their state, the
+// DACs too) and initializes them again with the last set state. Called by
+// adc_tick() when the ADC stops converting.
 void mio168_io_reset(void);
+
+// TIM4 (PWM) and TIM7 (function generator) clock
+#define APB1_TIMER_CLOCK 90000000U
 
 ////////////////////////////////////////////////////////////////////////////////
 // cs.c
@@ -175,15 +161,61 @@ void delay_init(void);
 void delay_us(uint32_t us);
 
 ////////////////////////////////////////////////////////////////////////////////
+// spi4.c - SPI4 bus, the devices are selected by their CS code (cs.c): the IO
+// expanders PCAL9714 and the switches TLE7500x at 2.8 MHz, the DACs at
+// 11.25 MHz
+
+#ifndef MIO168_SIMULATOR
+// Selects the device with the CS code and transfers data (rx can be NULL).
+// SPI4 is reconfigured for the clock phase if needed. The IO is locked
+// (io_lock) during the transfer.
+HAL_StatusTypeDef spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
+// With the SPI_BAUDRATEPRESCALER_... (the default is /32, 2.8 MHz).
+HAL_StatusTypeDef spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
+// without the IO lock: in the interrupt, or with the IO already locked
+HAL_StatusTypeDef spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+// pcal9714.c - IO expander PCAL9714 on SPI4 (din.c, afe3/ioexp.c), return
+// false on SPI error
+
+#define PCAL9714_REG_INPUT_PORT_0  0x00
+#define PCAL9714_REG_INPUT_PORT_1  0x01
+#define PCAL9714_REG_OUTPUT_PORT_0 0x02
+#define PCAL9714_REG_OUTPUT_PORT_1 0x03
+#define PCAL9714_REG_CONF_PORT_0   0x06
+#define PCAL9714_REG_CONF_PORT_1   0x07
+
+bool pcal9714_write_reg(uint8_t cs_code, uint8_t reg, uint8_t value);
+bool pcal9714_read_reg(uint8_t cs_code, uint8_t reg, uint8_t *value);
+// without the IO lock: in the ADC interrupt, or with the IO already locked
+bool pcal9714_read_reg_unlocked(uint8_t cs_code, uint8_t reg, uint8_t *value);
+
+////////////////////////////////////////////////////////////////////////////////
+// tle7500x.c - switch TLE7500x on SPI4 (dout.c, afe3/relay.c)
+
+// Resets the switch (all outputs off), returns false if it doesn't respond.
+bool tle7500x_init(uint8_t cs_code);
+// Sets the outputs (bit 0 - OUT0), returns false on SPI error.
+bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
+
+////////////////////////////////////////////////////////////////////////////////
 // afe3/adc.c - ADC ADS131E04 on SPI3
 
-// Initializes the ADC and starts the conversion (AIN_READINGS_PER_SECOND
-// readings per second, read in the DRDY interrupt and put to readings.c),
-// returns false if the ADC registers couldn't be written.
+// the raw value of the full scale, the readings are signed
+#define ADC_FULL_SCALE (1 << 23)
+
+// Initializes the ADC and starts the conversion at the rate set last
+// (AIN_READINGS_PER_SECOND at the start, the same rate again after
+// mio168_io_reset), read in the DRDY interrupt and put to readings.c. Returns
+// false if the ADC registers couldn't be written.
 bool adc_init(void);
+// the conversion is started (adc_init), until the ADC stops converting
+bool adc_is_started(void);
 // The ADC data rate, switched from the main loop for the field sample
-// streams (streams.c): AIN_READINGS_PER_SECOND, 32000 or
-// AIN_MAX_READINGS_PER_SECOND readings per second. begin true: the ADC is
+// streams (streams.c): AIN_READINGS_PER_SECOND, AIN_MID_READINGS_PER_SECOND
+// or AIN_MAX_READINGS_PER_SECOND readings per second. begin true: the ADC is
 // switched, *reading is the first reading at the new rate (the time base
 // continues, the conversions in between are invalid readings), the IO stays
 // locked and DRDY masked until end, so readings.c and the streams can take
@@ -192,6 +224,9 @@ bool adc_init(void);
 // hw_mon_rate_switch_begin/_end of DCP405+.
 bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading);
 void adc_rate_switch_end(void);
+// the format of the readings at the rate: 24 bits at AIN_READINGS_PER_SECOND,
+// 16 bits at the faster rates
+bb3_sample_format_t adc_get_raw_format(uint32_t rate);
 // DIN is not read at AIN_MAX_READINGS_PER_SECOND: SPI4 takes longer than the
 // time between the ADC readings (they share the chip select decoder), the DIN
 // state stays the last one read.
@@ -220,7 +255,7 @@ uint32_t adc_get_conversion_count(void);
 float adc_get_conversion_fraction(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// din.c - IO Expander PCAL9714 (IOEXP1) on SPI4: digital inputs (port 0),
+// din.c - IO expander PCAL9714 IOEXP1 (pcal9714.c): digital inputs (port 0),
 // DIN settings, sensor bias and AFE identification (port 1)
 
 // port 1 outputs
@@ -236,26 +271,35 @@ float adc_get_conversion_fraction(void);
 // Configures port 0 as inputs and port 1 (outputs are set to the last value
 // set with ioexp1_set_outputs, all zero after power-up), returns false if the
 // IOEXP doesn't respond.
-bool din_ioexp_init(void);
-// Reads all eight inputs (bit 0 - DIN1), returns false on SPI error.
-bool read_din(uint8_t *state);
-// The same without the IO lock (ADC interrupt, adc_on_io_unlock).
-bool read_din_unlocked(uint8_t *state);
+bool din_init(void);
+// The state of all eight inputs (bit 0 - DIN1), for MEASure:DIGital:BYTE?
+// and the field din: while the ADC converts, the state read at the end of
+// the last window (readings_get_din), otherwise read now. Returns false on
+// SPI error.
+bool din_read(uint8_t *state);
+// Reads the inputs without the IO lock (ADC interrupt, adc_on_io_unlock).
+bool din_read_unlocked(uint8_t *state);
 // Sets port 1 outputs (IOEXP1_SLOW_DIN, ...), returns false on SPI error.
 bool ioexp1_set_outputs(uint8_t outputs);
 uint8_t ioexp1_get_outputs(void);
+// One port 1 output, written only if it changes. Returns false on SPI
+// error.
+bool ioexp1_set_output(uint8_t output, bool on);
+bool ioexp1_get_output(uint8_t output);
 // Reads port 1 (IOEXP1_AFE_ID0, ...), returns false on SPI error.
 bool ioexp1_read_inputs(uint8_t *inputs);
 
 ////////////////////////////////////////////////////////////////////////////////
-// dout.c - digital outputs, High-Side Switch TLE75008 on SPI4
+// dout.c - digital outputs, high-side switch TLE75008 (tle7500x.c). The state
+// the outputs should have is in funcgen.c (dout_set_fixed_state).
 
 // Resets the TLE75008 (all outputs off), returns false if it doesn't
 // respond.
-bool dout_ioexp_init(void);
+bool dout_hw_init(void);
 // Sets all eight outputs (bit 0 - DOUT1), returns false on SPI error.
-bool write_dout(uint8_t state);
-uint8_t get_dout(void);
+bool dout_hw_write(uint8_t state);
+// the state written last
+uint8_t dout_hw_get(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // dac.c - analog outputs: DAC7760 (AOUT1, AOUT2) and DAC7563 (AOUT3, AOUT4) on
@@ -268,7 +312,8 @@ uint8_t get_dout(void);
 
 // DAC7760_REG_CONTROL bits
 #define DAC7760_CONTROL_OUTEN (1 << 12)
-// output range (bits 2:0)
+// output range (bits 2:0, DAC7760_RANGE_...)
+#define DAC7760_CONTROL_RANGE_MASK 0x07
 #define DAC7760_RANGE_0_5V    0
 #define DAC7760_RANGE_0_10V   1
 #define DAC7760_RANGE_PM5V    2
@@ -292,9 +337,8 @@ bool dac7563_write(uint8_t channel, uint16_t code);
 // pwm_tim4.c - PWM1, PWM2 outputs, TIM4 CH1 and CH2. Both channels share the
 // timer, so they have the same frequency.
 
-// TIM4 clock (APB1 timer clock)
-#define PWM_TIMER_CLOCK 90000000.0
-
+// Starts both channels (TIM4 runs at APB1_TIMER_CLOCK).
+void pwm_tim4_init(void);
 // Sets TIM4 prescaler, period (ARR) and CH1, CH2 pulses (CCR, 0 - always low,
 // period + 1 - always high).
 void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2);
@@ -327,9 +371,20 @@ void funcgen_tim7_enable(bool enable);
 
 #define AIN_NUM_CHANNELS 4
 
+// the number of ranges of AIN1 .. AIN4 (the table in afe3/ain.c). The
+// calibrations (cal.c) are stored by the ranges, a change moves the EEPROM
+// records.
+#define AIN1_NUM_RANGES 2
+#define AIN2_NUM_RANGES 2
+#define AIN3_NUM_RANGES 3
+#define AIN4_NUM_RANGES 3
+#define AIN_MAX_NUM_RANGES 3
+#define AIN_NUM_RANGES_TOTAL (AIN1_NUM_RANGES + AIN2_NUM_RANGES + AIN3_NUM_RANGES + AIN4_NUM_RANGES)
+
 // ain_set_range: range selected automatically
 #define AIN_RANGE_AUTO 0xFE
-// ain_get_range: range not set yet (or the AFE is missing)
+// ain_get_range: range not set yet, the AFE is missing, or the last range
+// switch failed (the range field or ain_set_range sets it again)
 #define AIN_RANGE_NOT_SET 0xFF
 
 // AFE ID read from IOEXP1 AFE_ID1, AFE_ID0
@@ -341,23 +396,20 @@ void funcgen_tim7_enable(bool enable);
 #define AIN_SAMPLE_RATE 1000
 // ADC readings per second, nominal (the ADC clock is its internal
 // oscillator, readings.c measures the real rate): AIN_READINGS_PER_SECOND
-// (16 kSPS, 24-bit, ~17 effective bits) normally, 32 kSPS or
-// AIN_MAX_READINGS_PER_SECOND (16-bit, ~15 and ~12 effective bits) while a
-// field sample stream needs a faster one (streams.c)
+// (16 kSPS, 24-bit, ~17 effective bits) normally,
+// AIN_MID_READINGS_PER_SECOND or AIN_MAX_READINGS_PER_SECOND (16-bit, ~15 and
+// ~12 effective bits) while a field sample stream needs a faster one
+// (streams.c)
 #define AIN_READINGS_PER_SECOND 16000
+#define AIN_MID_READINGS_PER_SECOND 32000
 #define AIN_MAX_READINGS_PER_SECOND 64000
 
-// Values are moving averages of the last N ADC samples (1 - no averaging).
+// Values are moving averages of the last N AIN samples (1 - no averaging).
 // The window is set directly or as NPLC (number of power line cycles, 0 ..
 // AIN_NPLC_MAX, N = NPLC * AIN_SAMPLE_RATE / line frequency).
 #define AIN_AVERAGE_MAX_SIZE 512
 #define AIN_AVERAGE_DEFAULT_SIZE 16
 #define AIN_NPLC_MAX 25.0f
-
-extern float ain1_value;
-extern float ain2_value;
-extern float ain3_value;
-extern float ain4_value;
 
 // Reads the AFE ID, if it is AFE3+ sets all the AFE outputs off and the
 // default ranges (auto). Returns false if the AFE is missing or doesn't
@@ -372,9 +424,8 @@ bool ain_restore(void);
 
 // Called by readings.c with each AIN sample (AIN_SAMPLE_RATE): the average of
 // the ADC readings of the window, valid false if the channel has no valid
-// reading in it. instant: the calibrated values of the sample, NAN if not
-// valid.
-void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS], float instant[AIN_NUM_CHANNELS]);
+// reading in it.
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS]);
 
 // Raw ADC reading of the channel to the calibrated value, for the field sample
 // streams: value = offset + scale * raw for the reading seq (the range in
@@ -389,11 +440,22 @@ float ain_get_value(uint8_t channel);
 // table in afe3/ain.c) or AIN_RANGE_AUTO. Returns false if the channel or
 // range is invalid or the AFE outputs couldn't be set.
 bool ain_set_range(uint8_t channel, uint8_t range);
+// The range as the fields and the SCPI commands set it: 0 - auto range, 1 ..
+// ain_get_num_ranges() - the range + 1. It reads as 0 also while the range is
+// not set. ain_set_range_setting returns false if the setting is invalid
+// (ain_is_range_setting) or the AFE outputs couldn't be set.
+bool ain_is_range_setting(uint8_t channel, int32_t setting);
+uint8_t ain_get_range_setting(uint8_t channel);
+bool ain_set_range_setting(uint8_t channel, int32_t setting);
 // Range in use (also when auto range is on), AIN_RANGE_NOT_SET if not set.
 uint8_t ain_get_range(uint8_t channel);
 bool ain_is_auto_range(uint8_t channel);
 // Returns the number of ranges of the channel, 0 if the channel is invalid.
 uint8_t ain_get_num_ranges(uint8_t channel);
+// the channel measures current (AIN2, AIN4), else voltage (AIN1, AIN3)
+bool ain_is_current(uint8_t channel);
+// The nominal range (V or A), e.g. 50 for +-50 V, NAN if invalid.
+float ain_get_nominal_range(uint8_t channel, uint8_t range);
 // Measured full scale (V or A) of the range, ADC full scale / PGA gain.
 float ain_get_full_scale(uint8_t channel, uint8_t range);
 
@@ -406,7 +468,8 @@ uint32_t ain_get_average_size(uint8_t channel);
 bool ain_set_nplc(uint8_t channel, float nplc);
 float ain_get_nplc(uint8_t channel);
 // Line frequency (50 or 60 Hz) used for NPLC, the window sizes are set again
-// so the NPLC of each channel stays the same. Returns false if invalid.
+// so the NPLC of each channel stays the same. Returns false if it is not 50
+// or 60.
 bool ain_set_line_frequency(uint32_t frequency);
 uint32_t ain_get_line_frequency(void);
 
@@ -426,9 +489,9 @@ void readings_publish(uint32_t seq);
 // The nominal readings per second, the readings in a window (1 ms, a power of
 // two) and the measured readings per second (the last measured error of the
 // ADC clock if not measured at this rate yet)
-uint32_t readings_get_rate(void);
+uint32_t readings_get_nominal_rate(void);
 uint32_t readings_get_window_readings(void);
-double readings_get_readings_per_second(void);
+double readings_get_measured_rate(void);
 // ADC interrupt: the reading seq is the last one of its window, the number of
 // the window of the reading seq (readings_set_din)
 bool readings_is_window_end(uint32_t seq);
@@ -490,6 +553,10 @@ bool aout_init(void);
 // *RST: the settings of aout_init, written to the DACs (not reset). The
 // function generator must not drive the outputs.
 bool aout_reset(void);
+// After IO_RESET (mio168_io_reset), the DACs are at their power-on state: the
+// settings are written to them again, the ranges of the function generator
+// too. Returns false on SPI error.
+bool aout_restore(void);
 
 // AOUT1, AOUT2
 static inline bool aout_is_dac7760(uint8_t channel) {
@@ -560,13 +627,17 @@ float pwm_get_frequency(void);
 // Duty cycle in percent (0 .. 100).
 void pwm_set_duty(uint8_t channel, float duty);
 float pwm_get_duty(uint8_t channel);
+// The bias outputs are on the PWM pins, so an output can't be on with the
+// bias on, and the bias can't be on with an output on: the setters return
+// BB3_SCPI_ERROR_SETTINGS_CONFLICT then, otherwise 0 or the SCPI error.
+//
 // Output off is low.
-void pwm_set_state(uint8_t channel, bool enabled);
+int pwm_set_state(uint8_t channel, bool enabled);
 bool pwm_get_state(uint8_t channel);
 bool pwm_is_any_on(void);
-// Bias outputs, +15 V / -15 V on the PWM1 / PWM2 pins (IOEXP1_BIAS_EN): not
-// together with PWM (the callers check it). Returns false on SPI error.
-bool pwm_set_bias(bool enabled);
+// Bias outputs, +15 V / -15 V on the PWM1 / PWM2 pins (IOEXP1_BIAS_EN),
+// BB3_SCPI_ERROR_HARDWARE_ERROR on SPI error.
+int pwm_set_bias(bool enabled);
 bool pwm_is_bias_enabled(void);
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -630,17 +701,13 @@ int funcgen_set_duty(uint8_t resource, double duty);
 #define FUNCGEN_PARAMETER_DUTY 4
 void funcgen_get_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
 
-// Analog output source mode changed (AOUT1, AOUT2): the waveform parameters
-// are set to the defaults of the new mode (voltage or current).
-void funcgen_on_aout_mode_changed(uint8_t aout);
-
-// Digital outputs state (bit 0 - DOUT1) when not driven by the function
-// generator, returns false on SPI error.
-bool dout_set_state(uint8_t state);
-uint8_t dout_get_state(void);
-// BB3+ inhibit: all the digital outputs low while inhibited, also the ones the
-// function generator drives. The state is kept.
-void dout_set_inhibited(bool inhibited);
+// The source mode (AOUT_MODE_...) of an analog output: the waveform of the
+// function generator is for the mode, so it can't be changed while the
+// waveform runs (BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER). A new mode
+// (AOUT1, AOUT2) sets the waveform parameters to the defaults of the mode.
+// Return 0 or the SCPI error: check only checks.
+int funcgen_check_aout_mode(uint8_t aout, uint8_t mode);
+int funcgen_set_aout_mode(uint8_t aout, uint8_t mode);
 
 // Value (V, A or 0/1) the function generator outputs now, false if the
 // resource is not running.
@@ -649,8 +716,19 @@ bool funcgen_get_value(uint8_t resource, float *value);
 // Digital outputs driven by the function generator (bit 0 - DOUT1).
 uint8_t funcgen_get_dout_mask(void);
 
-// Digital outputs state with the pins driven by the function generator.
+// The digital outputs (bit 0 - DOUT1). funcgen.c owns their state: the sample
+// interrupt writes the outputs (dout_hw_write) with the pins it drives and the
+// fixed state of the others.
+//
+// The fixed state, of the pins not driven by the function generator. Returns
+// false on SPI error.
+bool dout_set_fixed_state(uint8_t state);
+uint8_t dout_get_fixed_state(void);
+// The fixed state with the pins driven by the function generator.
 uint8_t dout_get_output_state(void);
+// BB3+ inhibit: all the digital outputs low while inhibited, also the ones the
+// function generator drives. The state is kept.
+void dout_set_inhibited(bool inhibited);
 
 // Called by the sample timer interrupt (or by the simulator), computes and
 // writes the next sample.
@@ -692,6 +770,16 @@ void acan_on_sample(const float instant[AIN_NUM_CHANNELS]);
 // Returns false if the results are not valid yet.
 bool acan_get_results(acan_results_t *results);
 
+// efficiency formulas, same values as the AcEfficiencyFormula enum in the
+// SCPI section of the project (and the field acan_efficiency_formula)
+#define ACAN_EFFICIENCY_ACDC 0 // AC active power / DC power
+#define ACAN_EFFICIENCY_DCAC 1 // DC power / AC active power
+
+// The efficiency (%) of the analysed pair against the DC power of the other
+// pair (the averaged values). Returns false if a value is not valid or the
+// denominator is 0.
+bool acan_get_efficiency(uint8_t formula, float *efficiency);
+
 ////////////////////////////////////////////////////////////////////////////////
 // cal.c - calibration of the analog inputs and outputs, as in BB3 MIO168:
 // two points per range, stored in the EEPROM. The calibration date is
@@ -719,12 +807,6 @@ typedef struct {
 // Reads the calibration from the EEPROM (invalid or missing records are
 // cleared).
 void cal_init(void);
-
-// Calibration of the AIN channel (0 .. 3) range, of the AOUT channel (0 .. 3)
-// source mode (AOUT_MODE_...) and range (AOUT3, AOUT4: mode and range are
-// ignored).
-const cal_conf_t *cal_get_ain_conf(uint8_t ain, uint8_t range);
-const cal_conf_t *cal_get_aout_conf(uint8_t aout, uint8_t mode, uint8_t range);
 
 // Calibrated value. Not calibrated while the channel is being calibrated or
 // if the calibration is not valid or not enabled.

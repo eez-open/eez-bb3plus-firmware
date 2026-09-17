@@ -3,11 +3,10 @@ MIO168+ firmware as a dynamic library for the BB3+ simulator.
 
 The scope is to test and debug the comm protocol and the SCPI commands between
 BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
-reused as is (protocol.c, module_assets.c, scpi.c, module_scpi.c, aout.c, pwm.c,
-afe3/ain.c, readings.c, streams.c from Core/Src/mio168), while the
-hardware (ADC, DIN, SPI, USB, ...) is not emulated: this file only provides the
-hardware driver functions, with made up values, and glues protocol.c to the
-Module library interface (bb3-module.h).
+reused as is (the files CMakeLists.txt lists), while the hardware (ADC, DIN,
+SPI, USB, ...) is not emulated: this file only provides the hardware driver
+functions, with made up values, and glues protocol.c to the module library
+interface (bb3-module.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -26,7 +25,6 @@ response to the assets request frame.
 #endif
 
 #include "../../Core/Src/mio168/afe3/afe3.h"
-#include "../../Core/Src/mio168/module_scpi.h"
 
 // the helpers for the simulator libraries: the time, the library name, the
 // frame exchange, the EEPROM file
@@ -62,10 +60,10 @@ static double test_sine_hz;
 static double test_din_hz;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Simulated hardware: replaces the STM32 drivers (afe3/adc.c, afe3/ioexp.c,
-// afe3/relay.c, din.c, dout.c, dac.c, pwm_tim4.c, funcgen_tim7.c, the IO
-// lock in cs.c), the logic (afe3/ain.c, aout.c, pwm.c, funcgen.c, scpi.c,
-// readings.c, streams.c) is the same as in the firmware.
+// Simulated hardware: replaces the STM32 drivers (the files CMakeLists.txt
+// doesn't list: afe3/adc.c, the AFE3 IOEXP and relay driver, DIN, DOUT, the
+// DACs, the PWM and function generator timers, the IO lock, the EEPROM), the
+// logic is the same as in the firmware.
 //
 // The state is in global variables, so one library is one MIO168+. For a
 // second MIO168+ the simulator loads a copy of the library, with another
@@ -100,7 +98,7 @@ bool adc_set_gain(uint8_t channel, uint8_t gain) {
 static uint8_t din_state;
 static uint8_t ioexp1_outputs;
 
-bool read_din(uint8_t *state) {
+bool din_read(uint8_t *state) {
     *state = din_state;
     return true;
 }
@@ -108,6 +106,16 @@ bool read_din(uint8_t *state) {
 bool ioexp1_set_outputs(uint8_t outputs) {
     ioexp1_outputs = outputs & IOEXP1_OUTPUTS_MASK;
     return true;
+}
+
+bool ioexp1_set_output(uint8_t output, bool on) {
+    uint8_t outputs = ioexp1_get_outputs();
+    uint8_t new_outputs = on ? (uint8_t)(outputs | output) : (uint8_t)(outputs & ~output);
+    return new_outputs == outputs || ioexp1_set_outputs(new_outputs);
+}
+
+bool ioexp1_get_output(uint8_t output) {
+    return (ioexp1_get_outputs() & output) != 0;
 }
 
 uint8_t ioexp1_get_outputs(void) {
@@ -122,12 +130,12 @@ bool ioexp1_read_inputs(uint8_t *inputs) {
 // DOUT
 static uint8_t dout_state;
 
-bool write_dout(uint8_t state) {
+bool dout_hw_write(uint8_t state) {
     dout_state = state;
     return true;
 }
 
-uint8_t get_dout(void) {
+uint8_t dout_hw_get(void) {
     return dout_state;
 }
 
@@ -242,7 +250,7 @@ static double get_dac7760_output(uint8_t dac, bool *is_current) {
         { 0, 0 }, { 0.004, 0.020 }, { 0, 0.020 }, { 0, 0.024 },
     };
     uint16_t control = dac7760_regs_control[dac];
-    uint8_t range = control & 0x07;
+    uint8_t range = control & DAC7760_CONTROL_RANGE_MASK;
     *is_current = range >= DAC7760_RANGE_4_20MA;
     if (!(control & DAC7760_CONTROL_OUTEN)) {
         return 0;
@@ -273,9 +281,6 @@ void io_unlock(void) {
 
 static bool funcgen_timer_enabled;
 
-void funcgen_tim7_init(void) {
-}
-
 void funcgen_tim7_enable(bool enable) {
     funcgen_timer_enabled = enable;
 }
@@ -295,8 +300,6 @@ void funcgen_tim7_enable(bool enable) {
 #define MAINS_CURRENT_LAG (30.0 * 3.14159265358979323846 / 180.0)
 
 #define PI 3.14159265358979323846
-
-#define ADC_FULL_SCALE (1 << 23)
 
 // t: PC clock time in seconds
 static double get_input(uint8_t channel, double t) {
@@ -337,8 +340,8 @@ static int32_t get_raw_sample(uint8_t channel, double t) {
 // adc_start_us, reading_seq of them so far, the function generator samples
 // (FUNCGEN_SAMPLE_RATE, the MCU clock) before each one. The rate is
 // adc_nominal_rate since the reading rate_start_seq (at rate_start_us, see
-// adc_rate_switch_begin), the readings have 16 bits above
-// AIN_READINGS_PER_SECOND.
+// adc_rate_switch_begin), the readings have the bits of
+// adc_get_raw_format.
 static uint64_t adc_start_us;
 static uint32_t adc_nominal_rate = AIN_READINGS_PER_SECOND;
 static double adc_rate;
@@ -360,7 +363,7 @@ static double reading_time(uint32_t seq) {
 static void take_readings(uint64_t time_us);
 
 bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
-    if (rate != AIN_READINGS_PER_SECOND && rate != 32000 && rate != AIN_MAX_READINGS_PER_SECOND) {
+    if (rate != AIN_READINGS_PER_SECOND && rate != AIN_MID_READINGS_PER_SECOND && rate != AIN_MAX_READINGS_PER_SECOND) {
         return false;
     }
     // the readings so far at the old rate
@@ -379,6 +382,11 @@ void adc_rate_switch_end(void) {
 
 bool adc_is_din_paused(void) {
     return adc_nominal_rate >= AIN_MAX_READINGS_PER_SECOND;
+}
+
+// as the ADS131E04: 24 bits at AIN_READINGS_PER_SECOND, 16 bits faster
+bb3_sample_format_t adc_get_raw_format(uint32_t rate) {
+    return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 
 // Takes the ADC readings (and the DIN state at the end of each window) up to
@@ -409,7 +417,7 @@ static void take_readings(uint64_t time_us) {
         int32_t raw[AIN_NUM_CHANNELS];
         for (uint8_t channel = 0; channel < AIN_NUM_CHANNELS; channel++) {
             raw[channel] = get_raw_sample(channel, t);
-            if (adc_nominal_rate > AIN_READINGS_PER_SECOND) {
+            if (adc_get_raw_format(adc_nominal_rate) == BB3_SAMPLE_FORMAT_INT16) {
                 // the top 16 bits
                 raw[channel] = (raw[channel] >> 8) * 256;
             }
@@ -522,12 +530,12 @@ static void sync_pulse(void *module_context) {
 }
 
 static bb3_module_library_t module_library = {
-    MODULE_TYPE,
-    "MIO168+ Sim",
-    create_module_context,
-    destroy_module_context,
-    transmit,
-    sync_pulse
+    .module_type = MODULE_TYPE,
+    .name = "MIO168+ Sim",
+    .create_module_context = create_module_context,
+    .destroy_module_context = destroy_module_context,
+    .transmit = transmit,
+    .sync_pulse = sync_pulse
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

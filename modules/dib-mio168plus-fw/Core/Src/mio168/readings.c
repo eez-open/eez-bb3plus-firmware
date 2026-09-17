@@ -1,5 +1,4 @@
 #include "mio168.h"
-#include "streams.h"
 
 #include <math.h>
 #include <string.h>
@@ -150,7 +149,7 @@ void readings_publish(uint32_t seq) {
     }
 }
 
-uint32_t readings_get_rate(void) {
+uint32_t readings_get_nominal_rate(void) {
     return rate;
 }
 
@@ -335,8 +334,7 @@ static void process_window(uint32_t first, uint32_t count, bool lost) {
         raw[ch] = n > 0 ? (int32_t)((sum >= 0 ? sum + n / 2 : sum - n / 2) / (int64_t)n) : 0;
     }
 
-    float instant[AIN_NUM_CHANNELS];
-    ain_on_samples(raw, valid, instant);
+    ain_on_samples(raw, valid);
 }
 
 // The complete windows of the readings below end.
@@ -394,10 +392,10 @@ void readings_on_rate_change(uint32_t new_rate, uint32_t seq) {
     rate = new_rate;
 
     // the measurement starts again, the error of the ADC clock stays (the
-    // streams get the rate from readings_get_readings_per_second)
+    // streams get the rate from readings_get_measured_rate)
     rate_restart = true;
 }
 
-double readings_get_readings_per_second(void) {
+double readings_get_measured_rate(void) {
     return rate * rate_ratio;
 }

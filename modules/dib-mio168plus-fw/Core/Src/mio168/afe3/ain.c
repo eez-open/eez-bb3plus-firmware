@@ -6,15 +6,11 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Analog inputs AIN1 .. AIN4 of AFE3+: ranges (AFE outputs and ADC PGA gain),
-// moving average and auto range. ADC samples come from the ADC driver
-// (afe3/adc.c) through ain_on_samples().
+// moving average and auto range. The AIN samples come from readings.c
+// (readings_tick) through ain_on_samples().
 
-float ain1_value = NAN;
-float ain2_value = NAN;
-float ain3_value = NAN;
-float ain4_value = NAN;
-
-static float *const ain_values[AIN_NUM_CHANNELS] = { &ain1_value, &ain2_value, &ain3_value, &ain4_value };
+// the measured values (ain_get_value)
+static float ain_values[AIN_NUM_CHANNELS] = { NAN, NAN, NAN, NAN };
 
 static uint8_t afe_id = AFE_ID_UNKNOWN;
 
@@ -26,6 +22,7 @@ static uint32_t line_frequency = 50;
 // full_scale / gain. Values are not calibrated.
 
 typedef struct {
+    float nominal; // the range as the pages show it, e.g. 50 for +-50 V
     float full_scale;
     uint8_t gain; // ADC PGA gain
     uint8_t ioexp_outputs;
@@ -33,6 +30,7 @@ typedef struct {
 } range_t;
 
 typedef struct {
+    bool is_current; // measures current, else voltage
     // IOEXP and relay driver outputs used by this channel
     uint8_t ioexp_mask;
     uint8_t relay_mask;
@@ -40,10 +38,12 @@ typedef struct {
     // the current path is never interrupted)
     bool make_before_break;
     uint8_t num_ranges;
-    range_t ranges[3];
+    range_t ranges[AIN_MAX_NUM_RANGES];
 } channel_ranges_t;
 
 /*
+The ranges (nominal), the AFE outputs and the ADC PGA gains:
+
 AIN1
     +-50V  USEL#1=0                                     gain x1
     +-450V USEL#1=1                                     gain x1
@@ -69,48 +69,52 @@ final yet (to be checked with the hardware).
 static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
     // AIN1
     {
+        false,
         AFE3_IOEXP_USEL_1,
         0,
         false,
-        2,
+        AIN1_NUM_RANGES,
         {
-            { 66.655f, 1, 0,                 0 },
-            { 580.94f, 1, AFE3_IOEXP_USEL_1, 0 },
+            { 50.0f,  66.655f, 1, 0,                 0 },
+            { 450.0f, 580.94f, 1, AFE3_IOEXP_USEL_1, 0 },
         }
     },
     // AIN2
     {
+        true,
         0,
         AFE3_RELAY_ISEL5_2 | AFE3_RELAY_ISEL_2,
         true,
-        2,
+        AIN2_NUM_RANGES,
         {
-            { 1.4634f, 1, 0, AFE3_RELAY_ISEL_2 },
-            { 13.303f, 2, 0, AFE3_RELAY_ISEL5_2 },
+            { 1.0f, 1.4634f, 1, 0, AFE3_RELAY_ISEL_2 },
+            { 5.0f, 13.303f, 2, 0, AFE3_RELAY_ISEL5_2 },
         }
     },
     // AIN3
     {
+        false,
         AFE3_IOEXP_USEL1_3 | AFE3_IOEXP_USEL20_3 | AFE3_IOEXP_USEL100_3,
         0,
         false,
-        3,
+        AIN3_NUM_RANGES,
         {
-            { 2.4f,   1, AFE3_IOEXP_USEL1_3,   0 },
-            { 48.0f,  1, AFE3_IOEXP_USEL20_3,  0 },
-            { 240.0f, 1, AFE3_IOEXP_USEL100_3, 0 },
+            { 2.4f,   2.4f,   1, AFE3_IOEXP_USEL1_3,   0 },
+            { 48.0f,  48.0f,  1, AFE3_IOEXP_USEL20_3,  0 },
+            { 240.0f, 240.0f, 1, AFE3_IOEXP_USEL100_3, 0 },
         }
     },
     // AIN4
     {
+        true,
         AFE3_IOEXP_ISEL_LOW_4 | AFE3_IOEXP_ISEL_MID_4,
         AFE3_RELAY_ISEL5_4 | AFE3_RELAY_ISEL_4,
         true,
-        3,
+        AIN4_NUM_RANGES,
         {
-            { 0.07272f, 1,  AFE3_IOEXP_ISEL_LOW_4, AFE3_RELAY_ISEL_4 },
-            { 12.0f,    2,  AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL_4 },
-            { 240.0f,   12, AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL5_4 },
+            { 0.024f, 0.07272f, 1,  AFE3_IOEXP_ISEL_LOW_4, AFE3_RELAY_ISEL_4 },
+            { 1.0f,   12.0f,    2,  AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL_4 },
+            { 5.0f,   240.0f,   12, AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL5_4 },
         }
     },
 };
@@ -147,7 +151,6 @@ static uint8_t range_history_count[AIN_NUM_CHANNELS];
 #define AUTO_RANGE_DOWN_THRESHOLD 0.8f
 #define AUTO_RANGE_DOWN_SAMPLES 50
 
-#define ADC_FULL_SCALE (1 << 23)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Moving average of the last size ADC values of each channel
@@ -354,7 +357,7 @@ bool ain_init(void) {
         ain[i].range = AIN_RANGE_NOT_SET;
         ain[i].auto_range = false;
         ain_set_average_size(i, AIN_AVERAGE_DEFAULT_SIZE);
-        *ain_values[i] = NAN;
+        ain_values[i] = NAN;
     }
 
     uint8_t inputs;
@@ -420,13 +423,17 @@ bool ain_restore(void) {
     return ok;
 }
 
-void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS], float instant[AIN_NUM_CHANNELS]) {
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS]) {
+    // the calibrated values of the sample for the AC analysis, NAN if not
+    // valid
+    float instant[AIN_NUM_CHANNELS];
+
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
         ain_t *a = &ain[i];
         instant[i] = NAN;
 
         if (a->range == AIN_RANGE_NOT_SET) {
-            *ain_values[i] = NAN;
+            ain_values[i] = NAN;
             continue;
         }
 
@@ -440,14 +447,14 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
         }
 
         instant[i] = cal_ain_value(i, a->range, raw_to_value(i, raw[i]));
-        *ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
+        ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
     }
 
     acan_on_sample(instant);
 }
 
 float ain_get_value(uint8_t channel) {
-    return channel < AIN_NUM_CHANNELS ? *ain_values[channel] : NAN;
+    return channel < AIN_NUM_CHANNELS ? ain_values[channel] : NAN;
 }
 
 bool ain_set_range(uint8_t channel, uint8_t range) {
@@ -477,6 +484,22 @@ bool ain_set_range(uint8_t channel, uint8_t range) {
     return select_range(channel, range);
 }
 
+bool ain_is_range_setting(uint8_t channel, int32_t setting) {
+    return channel < AIN_NUM_CHANNELS && setting >= 0 && setting <= channel_ranges[channel].num_ranges;
+}
+
+uint8_t ain_get_range_setting(uint8_t channel) {
+    uint8_t range = ain_get_range(channel);
+    return ain_is_auto_range(channel) || range == AIN_RANGE_NOT_SET ? 0 : (uint8_t)(range + 1);
+}
+
+bool ain_set_range_setting(uint8_t channel, int32_t setting) {
+    if (!ain_is_range_setting(channel, setting)) {
+        return false;
+    }
+    return ain_set_range(channel, setting == 0 ? AIN_RANGE_AUTO : (uint8_t)(setting - 1));
+}
+
 uint8_t ain_get_range(uint8_t channel) {
     return channel < AIN_NUM_CHANNELS ? ain[channel].range : AIN_RANGE_NOT_SET;
 }
@@ -487,6 +510,17 @@ bool ain_is_auto_range(uint8_t channel) {
 
 uint8_t ain_get_num_ranges(uint8_t channel) {
     return channel < AIN_NUM_CHANNELS ? channel_ranges[channel].num_ranges : 0;
+}
+
+bool ain_is_current(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS && channel_ranges[channel].is_current;
+}
+
+float ain_get_nominal_range(uint8_t channel, uint8_t range) {
+    if (channel >= AIN_NUM_CHANNELS || range >= channel_ranges[channel].num_ranges) {
+        return NAN;
+    }
+    return channel_ranges[channel].ranges[range].nominal;
 }
 
 float ain_get_full_scale(uint8_t channel, uint8_t range) {

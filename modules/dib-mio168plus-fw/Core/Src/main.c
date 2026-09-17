@@ -22,6 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "mio168/mio168.h"
 
 /* USER CODE END Includes */
 
@@ -76,8 +77,7 @@ static void MX_TIM4_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void mio168_init();
-void mio168_tick();
+
 /* USER CODE END 0 */
 
 /**
@@ -107,16 +107,7 @@ int main(void)
   PeriphCommonClock_Config();
 
   /* USER CODE BEGIN SysInit */
-#if 0
-  MX_GPIO_Init();
-  MX_FMC_Init();
-  MX_I2C1_Init();
-  MX_SPI2_Init();
-  MX_SPI3_Init();
-  MX_SPI4_Init();
-  MX_TIM4_Init();
-  MX_USB_DEVICE_Init();
-#else
+
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -130,12 +121,6 @@ int main(void)
   MX_TIM4_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
-#endif
-
-  HAL_Delay(10);
-
-  HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_SET);
-
   mio168_init();
 
   /* USER CODE END 2 */

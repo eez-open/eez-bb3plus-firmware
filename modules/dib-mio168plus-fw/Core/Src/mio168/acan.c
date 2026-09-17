@@ -8,7 +8,7 @@
 // dib-mio168-fw adc.cpp): RMS values, active, reactive and apparent power,
 // power factor, charge and energy since enabled (or reset).
 //
-// Computed from each ADC sample (AIN_SAMPLE_RATE, calibrated instantaneous
+// Computed from each AIN sample (AIN_SAMPLE_RATE, calibrated instantaneous
 // values) over windows of ACAN_WINDOW_SAMPLES, i.e. an integer number of
 // periods at 50 Hz (30) and 60 Hz (36). Reactive power is the average of the
 // voltage delayed by a quarter of the line period times the current.
@@ -83,6 +83,26 @@ void acan_set_pair(uint8_t pair) {
 
 uint8_t acan_get_pair(void) {
     return acan.pair;
+}
+
+bool acan_get_efficiency(uint8_t formula, float *efficiency) {
+    acan_results_t r;
+    if (!acan_get_results(&r)) {
+        return false;
+    }
+
+    // the DC power of the other pair
+    uint8_t voltage_ain, current_ain;
+    acan_get_pair_channels(acan_get_pair() == ACAN_PAIR_P1 ? ACAN_PAIR_P2 : ACAN_PAIR_P1, &voltage_ain, &current_ain);
+    float dc_power = ain_get_value(voltage_ain) * ain_get_value(current_ain);
+
+    float numerator = formula == ACAN_EFFICIENCY_ACDC ? r.active_power : dc_power;
+    float denominator = formula == ACAN_EFFICIENCY_ACDC ? dc_power : r.active_power;
+    if (isnan(numerator) || isnan(denominator) || denominator == 0) {
+        return false;
+    }
+    *efficiency = numerator / denominator * 100.0f;
+    return true;
 }
 
 void acan_get_pair_channels(uint8_t pair, uint8_t *voltage_ain, uint8_t *current_ain) {

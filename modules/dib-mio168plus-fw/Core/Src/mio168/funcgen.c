@@ -88,8 +88,8 @@ void funcgen_on_sample(void) {
         dout_funcgen_bits = bits;
 
         uint8_t state = dout_inhibited ? 0 : (uint8_t)((dout_fixed_state & ~run->dout_mask) | bits);
-        if (state != get_dout()) {
-            write_dout(state);
+        if (state != dout_hw_get()) {
+            dout_hw_write(state);
         }
     }
 
@@ -275,7 +275,7 @@ static void update_run(void) {
 
     if (old_run->dout_mask & ~new_run->dout_mask) {
         // pins that stopped get the fixed state
-        dout_set_state(dout_fixed_state);
+        dout_set_fixed_state(dout_fixed_state);
     }
 }
 
@@ -333,7 +333,7 @@ void funcgen_init(void) {
     }
     memset(runs, 0, sizeof(runs));
     current_run = &runs[0];
-    dout_fixed_state = get_dout();
+    dout_fixed_state = dout_hw_get();
     bb3_trigger_init(&trigger_callbacks);
 }
 
@@ -444,24 +444,42 @@ int funcgen_set_duty(uint8_t resource, double duty) {
     return 0;
 }
 
-void funcgen_on_aout_mode_changed(uint8_t aout) {
+int funcgen_check_aout_mode(uint8_t aout, uint8_t mode) {
+    if (mode != aout_get_mode(aout) && funcgen_is_running(FUNCGEN_RESOURCE_AOUT1 + aout)) {
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    }
+    return 0;
+}
+
+int funcgen_set_aout_mode(uint8_t aout, uint8_t mode) {
+    if (!aout_is_dac7760(aout) || mode == aout_get_mode(aout)) {
+        return 0;
+    }
+    int error = funcgen_check_aout_mode(aout, mode);
+    if (error) {
+        return error;
+    }
+    if (!aout_set_mode(aout, mode)) {
+        return BB3_SCPI_ERROR_HARDWARE_ERROR;
+    }
     set_default_params(FUNCGEN_RESOURCE_AOUT1 + aout);
+    return 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool dout_set_state(uint8_t state) {
+bool dout_set_fixed_state(uint8_t state) {
     dout_fixed_state = state;
     uint8_t mask = current_run->dout_mask;
-    return write_dout(dout_inhibited ? 0 : (uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
+    return dout_hw_write(dout_inhibited ? 0 : (uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
 }
 
 void dout_set_inhibited(bool inhibited) {
     dout_inhibited = inhibited;
-    write_dout(inhibited ? 0 : dout_get_output_state());
+    dout_hw_write(inhibited ? 0 : dout_get_output_state());
 }
 
-uint8_t dout_get_state(void) {
+uint8_t dout_get_fixed_state(void) {
     return dout_fixed_state;
 }
 

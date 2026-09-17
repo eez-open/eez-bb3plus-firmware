@@ -18,7 +18,7 @@ static bool bias_enabled;
 static bool inhibited;
 
 static void update(void) {
-    double ticks = PWM_TIMER_CLOCK / pwm_frequency;
+    double ticks = (double)APB1_TIMER_CLOCK / pwm_frequency;
 
     uint32_t prescaler = (uint32_t)ceil(ticks / 65536.0);
     if (prescaler < 1) {
@@ -44,9 +44,7 @@ static void update(void) {
 }
 
 static bool write_bias(void) {
-    uint8_t outputs = ioexp1_get_outputs();
-    uint8_t new_outputs = bias_enabled && !inhibited ? (uint8_t)(outputs | IOEXP1_BIAS_EN) : (uint8_t)(outputs & ~IOEXP1_BIAS_EN);
-    return new_outputs == outputs || ioexp1_set_outputs(new_outputs);
+    return ioexp1_set_output(IOEXP1_BIAS_EN, bias_enabled && !inhibited);
 }
 
 static void set_defaults(void) {
@@ -60,7 +58,7 @@ static void set_defaults(void) {
 
 void pwm_init(void) {
     set_defaults();
-    // IOEXP1 is initialized later, with the bias off (din_ioexp_init)
+    // IOEXP1 is initialized later, with the bias off (din_init)
     update();
 }
 
@@ -94,9 +92,13 @@ float pwm_get_duty(uint8_t channel) {
     return pwm_duty[channel];
 }
 
-void pwm_set_state(uint8_t channel, bool enabled) {
+int pwm_set_state(uint8_t channel, bool enabled) {
+    if (enabled && bias_enabled) {
+        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
+    }
     pwm_state[channel] = enabled;
     update();
+    return 0;
 }
 
 bool pwm_get_state(uint8_t channel) {
@@ -112,9 +114,12 @@ bool pwm_is_any_on(void) {
     return false;
 }
 
-bool pwm_set_bias(bool enabled) {
+int pwm_set_bias(bool enabled) {
+    if (enabled && pwm_is_any_on()) {
+        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
+    }
     bias_enabled = enabled;
-    return write_bias();
+    return write_bias() ? 0 : BB3_SCPI_ERROR_HARDWARE_ERROR;
 }
 
 bool pwm_is_bias_enabled(void) {

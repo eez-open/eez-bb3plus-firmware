@@ -1,4 +1,4 @@
-#include "afe3/afe3.h"
+#include "mio168.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // DAC7760 (AOUT1, AOUT2) on SPI4, SPI mode 0. 24-bit frames: address byte and
@@ -20,7 +20,7 @@ bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
         return false;
     }
     uint8_t tx[] = { reg, (uint8_t)(value >> 8), (uint8_t)value };
-    return afe3_spi4_transfer_ex(DAC7760_CS_CODE[dac], DAC7760_CLK_PHASE, DAC_SPI_PRESCALER, tx, NULL, sizeof(tx)) == HAL_OK;
+    return spi4_transfer_ex(DAC7760_CS_CODE[dac], DAC7760_CLK_PHASE, DAC_SPI_PRESCALER, tx, NULL, sizeof(tx)) == HAL_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -43,7 +43,7 @@ bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
 
 static bool dac7563_command(uint8_t cmd, uint16_t data) {
     uint8_t tx[] = { cmd, (uint8_t)(data >> 8), (uint8_t)data };
-    return afe3_spi4_transfer_ex(DAC7563_CS_CODE, DAC7563_CLK_PHASE, DAC_SPI_PRESCALER, tx, NULL, sizeof(tx)) == HAL_OK;
+    return spi4_transfer_ex(DAC7563_CS_CODE, DAC7563_CLK_PHASE, DAC_SPI_PRESCALER, tx, NULL, sizeof(tx)) == HAL_OK;
 }
 
 bool dac7563_init(void) {

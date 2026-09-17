@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "afe3/afe3.h"
 
@@ -28,16 +29,6 @@
 // The commands check all the channels (bb3_scpi_check_channels) before
 // changing anything, so there are no results or changes on error.
 
-static bool set_ioexp1_output(bb3_scpi_req_t *req, uint8_t output, bool on) {
-    uint8_t outputs = ioexp1_get_outputs();
-    outputs = on ? (outputs | output) : (outputs & ~output);
-    if (!ioexp1_set_outputs(outputs)) {
-        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
-        return false;
-    }
-    return true;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // Digital I/O
 
@@ -47,7 +38,7 @@ int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_lis
     }
 
     uint8_t din;
-    if (!read_din(&din)) {
+    if (!din_read(&din)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
     }
 
@@ -65,7 +56,7 @@ int scpi_cmd_sourceDigitalDataByte(bb3_scpi_req_t *req, uint8_t channel, int32_t
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
 
-    if (!dout_set_state((uint8_t)value)) {
+    if (!dout_set_fixed_state((uint8_t)value)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
     }
 
@@ -77,37 +68,33 @@ int scpi_cmd_sourceDigitalDataByteQ(bb3_scpi_req_t *req, uint8_t channel) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
 
-    bb3_scpi_result_int32(req, dout_get_state());
+    bb3_scpi_result_int32(req, dout_get_fixed_state());
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
+    return ioexp1_set_output(IOEXP1_LEVEL_DIN, range == DIGITAL_RANGE_HIGH) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+}
+
+int scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
+    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_LEVEL_DIN) ? DIGITAL_RANGE_HIGH : DIGITAL_RANGE_LOW);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_senseDigitalSpeed(bb3_scpi_req_t *req, int32_t speed) {
+    return ioexp1_set_output(IOEXP1_SLOW_DIN, speed == DIGITAL_SPEED_SLOW) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+}
+
+int scpi_cmd_senseDigitalSpeedQ(bb3_scpi_req_t *req) {
+    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_SLOW_DIN) ? DIGITAL_SPEED_SLOW : DIGITAL_SPEED_FAST);
     return BB3_SCPI_OK;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module
 
-int scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
-    return set_ioexp1_output(req, IOEXP1_LEVEL_DIN, range == DIGITAL_RANGE_HIGH) ? BB3_SCPI_OK : BB3_SCPI_ERR;
-}
-
-int scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_choice(req, ioexp1_get_outputs() & IOEXP1_LEVEL_DIN ? DIGITAL_RANGE_HIGH : DIGITAL_RANGE_LOW);
-    return BB3_SCPI_OK;
-}
-
-int scpi_cmd_senseDigitalSpeed(bb3_scpi_req_t *req, int32_t speed) {
-    return set_ioexp1_output(req, IOEXP1_SLOW_DIN, speed == DIGITAL_SPEED_SLOW) ? BB3_SCPI_OK : BB3_SCPI_ERR;
-}
-
-int scpi_cmd_senseDigitalSpeedQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_choice(req, ioexp1_get_outputs() & IOEXP1_SLOW_DIN ? DIGITAL_SPEED_SLOW : DIGITAL_SPEED_FAST);
-    return BB3_SCPI_OK;
-}
-
 int scpi_cmd_sourceBiasState(bb3_scpi_req_t *req, bool state) {
-    // bias outputs are on the PWM pins
-    if (state && pwm_is_any_on()) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
-    }
-    return pwm_set_bias(state) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+    return bb3_scpi_check_error(req, pwm_set_bias(state));
 }
 
 int scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req) {
@@ -161,9 +148,8 @@ int scpi_cmd_senseLfrequencyQ(bb3_scpi_req_t *req) {
 ////////////////////////////////////////////////////////////////////////////////
 // Analog inputs
 
-// AIN1 and AIN3 measure voltage, AIN2 and AIN4 current
 static int get_ain_function(uint8_t ain) {
-    return ain == 1 || ain == 3 ? SENSE_FUNCTION_CURRENT : SENSE_FUNCTION_VOLTAGE;
+    return ain_is_current(ain) ? SENSE_FUNCTION_CURRENT : SENSE_FUNCTION_VOLTAGE;
 }
 
 // Checks that all the channels in the list are analog inputs, and, if
@@ -224,7 +210,8 @@ int scpi_cmd_senseFunctionOnQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t
     return BB3_SCPI_OK;
 }
 
-// SCPI range as in BB3: 0 - auto, 1 .. number of ranges
+// the range setting as in BB3 (ain_set_range_setting: 0 - auto, 1 .. the
+// number of ranges)
 static int set_range(bb3_scpi_req_t *req, int function, int32_t range, const bb3_scpi_channel_list_t *chanlist) {
     if (!check_ain_channels(req, chanlist, function)) {
         return BB3_SCPI_ERR;
@@ -232,13 +219,13 @@ static int set_range(bb3_scpi_req_t *req, int function, int32_t range, const bb3
 
     // check the range for all the channels first
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        if (range < 0 || range > ain_get_num_ranges(chanlist->channels[i] - CHANNEL_AIN1)) {
+        if (!ain_is_range_setting(chanlist->channels[i] - CHANNEL_AIN1, range)) {
             return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         }
     }
 
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        if (!ain_set_range(chanlist->channels[i] - CHANNEL_AIN1, range == 0 ? AIN_RANGE_AUTO : (uint8_t)(range - 1))) {
+        if (!ain_set_range_setting(chanlist->channels[i] - CHANNEL_AIN1, range)) {
             return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
         }
     }
@@ -251,9 +238,7 @@ static int get_range(bb3_scpi_req_t *req, int function, const bb3_scpi_channel_l
         return BB3_SCPI_ERR;
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        uint8_t ain = chanlist->channels[i] - CHANNEL_AIN1;
-        uint8_t range = ain_get_range(ain);
-        bb3_scpi_result_int32(req, ain_is_auto_range(ain) || range == AIN_RANGE_NOT_SET ? 0 : range + 1);
+        bb3_scpi_result_int32(req, ain_get_range_setting(chanlist->channels[i] - CHANNEL_AIN1));
     }
     return BB3_SCPI_OK;
 }
@@ -272,6 +257,27 @@ int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, int32_t range, const bb3_s
 
 int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
     return get_range(req, SENSE_FUNCTION_CURRENT, chanlist);
+}
+
+// full scale of the range in use, 0 if not set
+static int get_range_upper(bb3_scpi_req_t *req, int function, const bb3_scpi_channel_list_t *chanlist) {
+    if (!check_ain_channels(req, chanlist, function)) {
+        return BB3_SCPI_ERR;
+    }
+    for (uint8_t i = 0; i < chanlist->count; i++) {
+        uint8_t ain = chanlist->channels[i] - CHANNEL_AIN1;
+        uint8_t range = ain_get_range(ain);
+        bb3_scpi_result_number(req, range == AIN_RANGE_NOT_SET ? 0 : ain_get_full_scale(ain, range));
+    }
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+    return get_range_upper(req, SENSE_FUNCTION_VOLTAGE, chanlist);
+}
+
+int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+    return get_range_upper(req, SENSE_FUNCTION_CURRENT, chanlist);
 }
 
 int scpi_cmd_senseAverageCount(bb3_scpi_req_t *req, int32_t count, const bb3_scpi_channel_list_t *chanlist) {
@@ -366,20 +372,17 @@ int scpi_cmd_sourceFunctionOn(bb3_scpi_req_t *req, int32_t mode, const bb3_scpi_
     if (!check_aout_channels(req, chanlist, mode == AOUT_MODE_CURRENT)) {
         return BB3_SCPI_ERR;
     }
-    // function generator waveform of the output is for the mode
+    // check all the channels first
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        uint8_t aout = chanlist->channels[i] - CHANNEL_AOUT1;
-        if (aout_get_mode(aout) != mode && funcgen_is_running(FUNCGEN_RESOURCE_AOUT1 + aout)) {
-            return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+        int error = funcgen_check_aout_mode(chanlist->channels[i] - CHANNEL_AOUT1, (uint8_t)mode);
+        if (error) {
+            return bb3_scpi_error(req, (int16_t)error);
         }
     }
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        uint8_t aout = chanlist->channels[i] - CHANNEL_AOUT1;
-        if (aout_is_dac7760(aout) && aout_get_mode(aout) != mode) {
-            if (!aout_set_mode(aout, (uint8_t)mode)) {
-                return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
-            }
-            funcgen_on_aout_mode_changed(aout);
+        int error = funcgen_set_aout_mode(chanlist->channels[i] - CHANNEL_AOUT1, (uint8_t)mode);
+        if (error) {
+            return bb3_scpi_error(req, (int16_t)error);
         }
     }
     return BB3_SCPI_OK;
@@ -451,6 +454,13 @@ static float get_level_def(float min, float max) {
     return 0 < min ? min : 0 > max ? max : 0;
 }
 
+// MIN, MAX or DEF of min .. max (UP and DOWN are not allowed), returns false
+// for another special value (the error is pushed). Only for a special value,
+// the callers check a number themselves.
+static bool get_special_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float *value) {
+    return bb3_scpi_get_number(req, number, min, max, def, 0, value);
+}
+
 // Level value from the parameter: number or MIN, MAX, DEF. Returns false if
 // out of the limits (error is pushed). The number is not taken with
 // bb3_scpi_get_number, which checks the limits exactly: here it has a small
@@ -458,8 +468,7 @@ static float get_level_def(float min, float max) {
 // limits.
 static bool get_level(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float *value) {
     if (number->special != BB3_SCPI_NUMBER_VALUE) {
-        // MIN, MAX or DEF, step 0: UP and DOWN are not allowed
-        return bb3_scpi_get_number(req, number, min, max, get_level_def(min, max), 0, value);
+        return get_special_number(req, number, min, max, get_level_def(min, max), value);
     }
     if (number->value < min - 1E-6 || number->value > max + 1E-6) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
@@ -566,12 +575,12 @@ int scpi_cmd_sourcePwmState(bb3_scpi_req_t *req, bool state, const bb3_scpi_chan
     if (!check_pwm_channels(req, chanlist)) {
         return BB3_SCPI_ERR;
     }
-    // bias outputs are on the PWM pins
-    if (state && pwm_is_bias_enabled()) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
-    }
+    // the same result for all the channels (the bias interlock)
     for (uint8_t i = 0; i < chanlist->count; i++) {
-        pwm_set_state(chanlist->channels[i] - CHANNEL_PWM1, state);
+        int error = pwm_set_state(chanlist->channels[i] - CHANNEL_PWM1, state);
+        if (error) {
+            return bb3_scpi_error(req, (int16_t)error);
+        }
     }
     return BB3_SCPI_OK;
 }
@@ -635,61 +644,52 @@ int scpi_cmd_sourcePwmDutyQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator. The commands work on the selected channel, as in BB3.
 
-typedef enum {
-    PARAM_FREQUENCY,
-    PARAM_PHASE_SHIFT,
-    PARAM_AMPLITUDE,
-    PARAM_OFFSET,
-    PARAM_DUTY
-} funcgen_param_t;
-
 // the value of a parameter setter: the number, MIN, MAX or DEF. The number is
 // not checked with bb3_scpi_get_number: the setter checks its range, which
 // depends on the other parameters (with a small tolerance for the frequency,
 // the amplitude and the offset).
-static bool get_funcgen_value(bb3_scpi_req_t *req, uint8_t resource, funcgen_param_t param, const bb3_scpi_number_t *number, double *value) {
+static bool get_funcgen_value(bb3_scpi_req_t *req, uint8_t resource, uint8_t param, const bb3_scpi_number_t *number, double *value) {
     if (number->special == BB3_SCPI_NUMBER_VALUE) {
         *value = number->value;
         return true;
     }
     float min, max, def, special_value;
-    funcgen_get_limits(resource, (uint8_t)param, &min, &max, &def);
-    // MIN, MAX or DEF, step 0: UP and DOWN are not allowed
-    if (!bb3_scpi_get_number(req, number, min, max, def, 0, &special_value)) {
+    funcgen_get_limits(resource, param, &min, &max, &def);
+    if (!get_special_number(req, number, min, max, def, &special_value)) {
         return false;
     }
     *value = special_value;
     return true;
 }
 
-static int set_funcgen_param(bb3_scpi_req_t *req, uint8_t resource, funcgen_param_t param, const bb3_scpi_number_t *number) {
+static int set_funcgen_param(bb3_scpi_req_t *req, uint8_t resource, uint8_t param, const bb3_scpi_number_t *number) {
     double value;
     if (!get_funcgen_value(req, resource, param, number, &value)) {
         return BB3_SCPI_ERR;
     }
     switch (param) {
-    case PARAM_FREQUENCY: return bb3_scpi_check_error(req, funcgen_set_frequency(resource, value));
-    case PARAM_PHASE_SHIFT: return bb3_scpi_check_error(req, funcgen_set_phase_shift(resource, value));
-    case PARAM_AMPLITUDE: return bb3_scpi_check_error(req, funcgen_set_amplitude(resource, value));
-    case PARAM_OFFSET: return bb3_scpi_check_error(req, funcgen_set_offset(resource, value));
-    case PARAM_DUTY: return bb3_scpi_check_error(req, funcgen_set_duty(resource, value));
+    case FUNCGEN_PARAMETER_FREQUENCY: return bb3_scpi_check_error(req, funcgen_set_frequency(resource, value));
+    case FUNCGEN_PARAMETER_PHASE_SHIFT: return bb3_scpi_check_error(req, funcgen_set_phase_shift(resource, value));
+    case FUNCGEN_PARAMETER_AMPLITUDE: return bb3_scpi_check_error(req, funcgen_set_amplitude(resource, value));
+    case FUNCGEN_PARAMETER_OFFSET: return bb3_scpi_check_error(req, funcgen_set_offset(resource, value));
+    case FUNCGEN_PARAMETER_DUTY: return bb3_scpi_check_error(req, funcgen_set_duty(resource, value));
     }
     return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
 }
 
 // the value of the parameter or its MIN, MAX or DEF
-static int get_funcgen_param(bb3_scpi_req_t *req, uint8_t resource, funcgen_param_t param, const bb3_scpi_number_t *special) {
+static int get_funcgen_param(bb3_scpi_req_t *req, uint8_t resource, uint8_t param, const bb3_scpi_number_t *special) {
     const bb3_waveform_params_t *params = funcgen_get_params(resource);
     float value = 0;
     switch (param) {
-    case PARAM_FREQUENCY: value = params->frequency; break;
-    case PARAM_PHASE_SHIFT: value = params->phase_shift; break;
-    case PARAM_AMPLITUDE: value = params->amplitude; break;
-    case PARAM_OFFSET: value = params->offset; break;
-    case PARAM_DUTY: value = params->duty; break;
+    case FUNCGEN_PARAMETER_FREQUENCY: value = params->frequency; break;
+    case FUNCGEN_PARAMETER_PHASE_SHIFT: value = params->phase_shift; break;
+    case FUNCGEN_PARAMETER_AMPLITUDE: value = params->amplitude; break;
+    case FUNCGEN_PARAMETER_OFFSET: value = params->offset; break;
+    case FUNCGEN_PARAMETER_DUTY: value = params->duty; break;
     }
     float min, max, def;
-    funcgen_get_limits(resource, (uint8_t)param, &min, &max, &def);
+    funcgen_get_limits(resource, param, &min, &max, &def);
     return bb3_scpi_result_value(req, special, value, min, max, def);
 }
 
@@ -763,12 +763,12 @@ static int aout_shape_q(bb3_scpi_req_t *req, uint8_t channel, bool voltage) {
     return BB3_SCPI_OK;
 }
 
-static int aout_param(bb3_scpi_req_t *req, uint8_t channel, bool voltage, funcgen_param_t param, bb3_scpi_number_t value) {
+static int aout_param(bb3_scpi_req_t *req, uint8_t channel, bool voltage, uint8_t param, bb3_scpi_number_t value) {
     uint8_t resource;
     return get_aout_resource(req, channel, voltage, &resource) ? set_funcgen_param(req, resource, param, &value) : BB3_SCPI_ERR;
 }
 
-static int aout_param_q(bb3_scpi_req_t *req, uint8_t channel, bool voltage, funcgen_param_t param, const bb3_scpi_number_t *special) {
+static int aout_param_q(bb3_scpi_req_t *req, uint8_t channel, bool voltage, uint8_t param, const bb3_scpi_number_t *special) {
     uint8_t resource;
     return get_aout_resource(req, channel, voltage, &resource) ? get_funcgen_param(req, resource, param, special) : BB3_SCPI_ERR;
 }
@@ -777,31 +777,31 @@ int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mod
 int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel) { return aout_mode_q(req, channel, true); }
 int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) { return aout_shape(req, channel, true, shape); }
 int scpi_cmd_sourceVoltageFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) { return aout_shape_q(req, channel, true); }
-int scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t frequency) { return aout_param(req, channel, true, PARAM_FREQUENCY, frequency); }
-int scpi_cmd_sourceVoltageFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, PARAM_FREQUENCY, value); }
-int scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t phaseShift) { return aout_param(req, channel, true, PARAM_PHASE_SHIFT, phaseShift); }
-int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, PARAM_PHASE_SHIFT, value); }
-int scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t amplitude) { return aout_param(req, channel, true, PARAM_AMPLITUDE, amplitude); }
-int scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, PARAM_AMPLITUDE, value); }
-int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t offset) { return aout_param(req, channel, true, PARAM_OFFSET, offset); }
-int scpi_cmd_sourceVoltageFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, PARAM_OFFSET, value); }
-int scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duty) { return aout_param(req, channel, true, PARAM_DUTY, duty); }
-int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, PARAM_DUTY, value); }
+int scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t frequency) { return aout_param(req, channel, true, FUNCGEN_PARAMETER_FREQUENCY, frequency); }
+int scpi_cmd_sourceVoltageFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, FUNCGEN_PARAMETER_FREQUENCY, value); }
+int scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t phaseShift) { return aout_param(req, channel, true, FUNCGEN_PARAMETER_PHASE_SHIFT, phaseShift); }
+int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, FUNCGEN_PARAMETER_PHASE_SHIFT, value); }
+int scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t amplitude) { return aout_param(req, channel, true, FUNCGEN_PARAMETER_AMPLITUDE, amplitude); }
+int scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, FUNCGEN_PARAMETER_AMPLITUDE, value); }
+int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t offset) { return aout_param(req, channel, true, FUNCGEN_PARAMETER_OFFSET, offset); }
+int scpi_cmd_sourceVoltageFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, FUNCGEN_PARAMETER_OFFSET, value); }
+int scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duty) { return aout_param(req, channel, true, FUNCGEN_PARAMETER_DUTY, duty); }
+int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, true, FUNCGEN_PARAMETER_DUTY, value); }
 
 int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) { return aout_mode(req, channel, false, mode); }
 int scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel) { return aout_mode_q(req, channel, false); }
 int scpi_cmd_sourceCurrentFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) { return aout_shape(req, channel, false, shape); }
 int scpi_cmd_sourceCurrentFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) { return aout_shape_q(req, channel, false); }
-int scpi_cmd_sourceCurrentFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t frequency) { return aout_param(req, channel, false, PARAM_FREQUENCY, frequency); }
-int scpi_cmd_sourceCurrentFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, PARAM_FREQUENCY, value); }
-int scpi_cmd_sourceCurrentFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t phaseShift) { return aout_param(req, channel, false, PARAM_PHASE_SHIFT, phaseShift); }
-int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, PARAM_PHASE_SHIFT, value); }
-int scpi_cmd_sourceCurrentFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t amplitude) { return aout_param(req, channel, false, PARAM_AMPLITUDE, amplitude); }
-int scpi_cmd_sourceCurrentFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, PARAM_AMPLITUDE, value); }
-int scpi_cmd_sourceCurrentFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t offset) { return aout_param(req, channel, false, PARAM_OFFSET, offset); }
-int scpi_cmd_sourceCurrentFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, PARAM_OFFSET, value); }
-int scpi_cmd_sourceCurrentFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duty) { return aout_param(req, channel, false, PARAM_DUTY, duty); }
-int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, PARAM_DUTY, value); }
+int scpi_cmd_sourceCurrentFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t frequency) { return aout_param(req, channel, false, FUNCGEN_PARAMETER_FREQUENCY, frequency); }
+int scpi_cmd_sourceCurrentFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, FUNCGEN_PARAMETER_FREQUENCY, value); }
+int scpi_cmd_sourceCurrentFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t phaseShift) { return aout_param(req, channel, false, FUNCGEN_PARAMETER_PHASE_SHIFT, phaseShift); }
+int scpi_cmd_sourceCurrentFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, FUNCGEN_PARAMETER_PHASE_SHIFT, value); }
+int scpi_cmd_sourceCurrentFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t amplitude) { return aout_param(req, channel, false, FUNCGEN_PARAMETER_AMPLITUDE, amplitude); }
+int scpi_cmd_sourceCurrentFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, FUNCGEN_PARAMETER_AMPLITUDE, value); }
+int scpi_cmd_sourceCurrentFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t offset) { return aout_param(req, channel, false, FUNCGEN_PARAMETER_OFFSET, offset); }
+int scpi_cmd_sourceCurrentFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, FUNCGEN_PARAMETER_OFFSET, value); }
+int scpi_cmd_sourceCurrentFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duty) { return aout_param(req, channel, false, FUNCGEN_PARAMETER_DUTY, duty); }
+int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) { return aout_param_q(req, channel, false, FUNCGEN_PARAMETER_DUTY, value); }
 
 // digital output pins
 
@@ -833,22 +833,22 @@ int scpi_cmd_sourceDigitalFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel, i
     return BB3_SCPI_OK;
 }
 
-static int dout_param(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, funcgen_param_t param, bb3_scpi_number_t value) {
+static int dout_param(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, uint8_t param, bb3_scpi_number_t value) {
     uint8_t resource;
     return get_dout_resource(req, channel, pin, &resource) ? set_funcgen_param(req, resource, param, &value) : BB3_SCPI_ERR;
 }
 
-static int dout_param_q(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, funcgen_param_t param, const bb3_scpi_number_t *special) {
+static int dout_param_q(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, uint8_t param, const bb3_scpi_number_t *special) {
     uint8_t resource;
     return get_dout_resource(req, channel, pin, &resource) ? get_funcgen_param(req, resource, param, special) : BB3_SCPI_ERR;
 }
 
-int scpi_cmd_sourceDigitalFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t frequency) { return dout_param(req, channel, pin, PARAM_FREQUENCY, frequency); }
-int scpi_cmd_sourceDigitalFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, PARAM_FREQUENCY, value); }
-int scpi_cmd_sourceDigitalFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t phaseShift) { return dout_param(req, channel, pin, PARAM_PHASE_SHIFT, phaseShift); }
-int scpi_cmd_sourceDigitalFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, PARAM_PHASE_SHIFT, value); }
-int scpi_cmd_sourceDigitalFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t duty) { return dout_param(req, channel, pin, PARAM_DUTY, duty); }
-int scpi_cmd_sourceDigitalFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, PARAM_DUTY, value); }
+int scpi_cmd_sourceDigitalFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t frequency) { return dout_param(req, channel, pin, FUNCGEN_PARAMETER_FREQUENCY, frequency); }
+int scpi_cmd_sourceDigitalFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, FUNCGEN_PARAMETER_FREQUENCY, value); }
+int scpi_cmd_sourceDigitalFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t phaseShift) { return dout_param(req, channel, pin, FUNCGEN_PARAMETER_PHASE_SHIFT, phaseShift); }
+int scpi_cmd_sourceDigitalFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, FUNCGEN_PARAMETER_PHASE_SHIFT, value); }
+int scpi_cmd_sourceDigitalFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bb3_scpi_number_t duty) { return dout_param(req, channel, pin, FUNCGEN_PARAMETER_DUTY, duty); }
+int scpi_cmd_sourceDigitalFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value) { return dout_param_q(req, channel, pin, FUNCGEN_PARAMETER_DUTY, value); }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration, see cal.c. The commands work on the selected channel (BB3+
@@ -902,20 +902,12 @@ int scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_st
     return bb3_scpi_check_error(req, cal_set_remark(remark.data, remark.length));
 }
 
-static uint16_t string_length(const char *text, uint16_t max_length) {
-    uint16_t length = 0;
-    while (length < max_length && text[length]) {
-        length++;
-    }
-    return length;
-}
-
 int scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel) {
     const char *remark = cal_get_remark(channel);
     if (!remark) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
-    bb3_scpi_result_string_length(req, remark, string_length(remark, CAL_REMARK_MAX_LENGTH));
+    bb3_scpi_result_string_length(req, remark, (uint16_t)strnlen(remark, CAL_REMARK_MAX_LENGTH));
     return BB3_SCPI_OK;
 }
 
@@ -1082,9 +1074,6 @@ int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_sc
 ////////////////////////////////////////////////////////////////////////////////
 // AC analysis, see acan.c
 
-#define AC_EFFICIENCY_ACDC 0
-#define AC_EFFICIENCY_DCAC 1
-
 static bool check_acan(bb3_scpi_req_t *req) {
     if (!ain_is_afe_present()) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
@@ -1175,19 +1164,12 @@ int scpi_cmd_measureAcanalysisEfficiencyQ(bb3_scpi_req_t *req, int32_t formula) 
         return BB3_SCPI_ERR;
     }
 
-    // DC power of the other pair (averaged values)
-    uint8_t voltage_ain, current_ain;
-    acan_get_pair_channels(acan_get_pair() == ACAN_PAIR_P1 ? ACAN_PAIR_P2 : ACAN_PAIR_P1, &voltage_ain, &current_ain);
-    float dc_power = ain_get_value(voltage_ain) * ain_get_value(current_ain);
-
-    float numerator = formula == AC_EFFICIENCY_ACDC ? r.active_power : dc_power;
-    float denominator = formula == AC_EFFICIENCY_ACDC ? dc_power : r.active_power;
-    // no result: a value is not valid or the denominator is 0
-    if (isnan(numerator) || isnan(denominator) || denominator == 0) {
+    float efficiency;
+    if (!acan_get_efficiency((uint8_t)formula, &efficiency)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 
-    bb3_scpi_result_number(req, float_result(numerator / denominator * 100.0f));
+    bb3_scpi_result_number(req, float_result(efficiency));
     return BB3_SCPI_OK;
 }
 
@@ -1215,27 +1197,6 @@ int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_c
         bb3_scpi_result_string(req, label);
     }
     return BB3_SCPI_OK;
-}
-
-// full scale of the range in use, 0 if not set
-static int get_range_upper(bb3_scpi_req_t *req, int function, const bb3_scpi_channel_list_t *chanlist) {
-    if (!check_ain_channels(req, chanlist, function)) {
-        return BB3_SCPI_ERR;
-    }
-    for (uint8_t i = 0; i < chanlist->count; i++) {
-        uint8_t ain = chanlist->channels[i] - CHANNEL_AIN1;
-        uint8_t range = ain_get_range(ain);
-        bb3_scpi_result_number(req, range == AIN_RANGE_NOT_SET ? 0 : ain_get_full_scale(ain, range));
-    }
-    return BB3_SCPI_OK;
-}
-
-int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    return get_range_upper(req, SENSE_FUNCTION_VOLTAGE, chanlist);
-}
-
-int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    return get_range_upper(req, SENSE_FUNCTION_CURRENT, chanlist);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1322,7 +1283,7 @@ int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
     }
 
     aout_reset();
-    dout_set_state(0);
+    dout_set_fixed_state(0);
     pwm_reset();
     // DIN low threshold, no low pass filter
     ioexp1_set_outputs(ioexp1_get_outputs() & ~(IOEXP1_LEVEL_DIN | IOEXP1_SLOW_DIN));

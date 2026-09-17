@@ -51,6 +51,13 @@ static const float current_limits[AOUT_NUM_CURRENT_RANGES][2] = {
     { 0, 0.024f },
 };
 
+static const uint8_t dac7760_voltage_ranges[AOUT_NUM_VOLTAGE_RANGES] = {
+    DAC7760_RANGE_0_5V,
+    DAC7760_RANGE_0_10V,
+    DAC7760_RANGE_PM5V,
+    DAC7760_RANGE_PM10V,
+};
+
 static const uint8_t dac7760_current_ranges[AOUT_NUM_CURRENT_RANGES] = {
     DAC7760_RANGE_4_20MA,
     DAC7760_RANGE_0_20MA,
@@ -69,12 +76,16 @@ static uint16_t to_code(double value, double min, double max) {
 ////////////////////////////////////////////////////////////////////////////////
 // DAC7760
 
-// last written control register, 0xFFFF - not written yet
-static uint16_t dac7760_control[AOUT_NUM_DAC7760_CHANNELS] = { 0xFFFF, 0xFFFF };
+// a control register value that is not known: not written yet, or the
+// write failed
+#define DAC7760_CONTROL_UNKNOWN 0xFFFF
+
+// last written control register
+static uint16_t dac7760_control[AOUT_NUM_DAC7760_CHANNELS] = { DAC7760_CONTROL_UNKNOWN, DAC7760_CONTROL_UNKNOWN };
 
 static uint16_t dac7760_get_control(uint8_t channel) {
     const aout_t *a = &aout[channel];
-    uint16_t control = a->mode == AOUT_MODE_VOLTAGE ? a->voltage_range : dac7760_current_ranges[a->current_range];
+    uint16_t control = a->mode == AOUT_MODE_VOLTAGE ? dac7760_voltage_ranges[a->voltage_range] : dac7760_current_ranges[a->current_range];
     if (a->output_enabled && !inhibited) {
         control |= DAC7760_CONTROL_OUTEN;
     }
@@ -101,14 +112,14 @@ static bool dac7760_update(uint8_t channel) {
     if (control != old_control) {
         // the range is changed with the output disabled, the output is
         // enabled after the data for the new range is written
-        uint16_t range_mask = 0x0007;
-        bool range_changed = old_control == 0xFFFF || (control & range_mask) != (old_control & range_mask);
+        bool range_changed = old_control == DAC7760_CONTROL_UNKNOWN ||
+            (control & DAC7760_CONTROL_RANGE_MASK) != (old_control & DAC7760_CONTROL_RANGE_MASK);
         if (range_changed && (control & DAC7760_CONTROL_OUTEN)) {
             ok &= dac7760_write(channel, DAC7760_REG_CONTROL, control & ~DAC7760_CONTROL_OUTEN);
             ok &= dac7760_write(channel, DAC7760_REG_DATA, (uint16_t)(dac7760_get_code(channel) << 4));
         }
         ok &= dac7760_write(channel, DAC7760_REG_CONTROL, control);
-        dac7760_control[channel] = ok ? control : 0xFFFF;
+        dac7760_control[channel] = ok ? control : DAC7760_CONTROL_UNKNOWN;
     }
 
     ok &= dac7760_write(channel, DAC7760_REG_DATA, (uint16_t)(dac7760_get_code(channel) << 4));
@@ -156,7 +167,7 @@ bool aout_init(void) {
         // software reset: output off, all registers default
         ok &= dac7760_write(i, DAC7760_REG_RESET, 0x0001);
         ok &= dac7760_write(i, DAC7760_REG_CONFIG, 0x0000);
-        dac7760_control[i] = 0xFFFF;
+        dac7760_control[i] = DAC7760_CONTROL_UNKNOWN;
     }
 
     ok &= dac7563_init();
@@ -174,6 +185,37 @@ bool aout_reset(void) {
     for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
         ok &= update(i);
     }
+    return ok;
+}
+
+bool aout_restore(void) {
+    bool ok = true;
+
+    for (uint8_t i = 0; i < AOUT_NUM_DAC7760_CHANNELS; i++) {
+        ok &= dac7760_write(i, DAC7760_REG_CONFIG, 0x0000);
+    }
+    ok &= dac7563_init();
+
+    for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
+        if (!aout[i].funcgen) {
+            if (aout_is_dac7760(i)) {
+                dac7760_control[i] = DAC7760_CONTROL_UNKNOWN;
+            }
+            ok &= update(i);
+        } else if (aout_is_dac7760(i) && dac7760_control[i] != DAC7760_CONTROL_UNKNOWN) {
+            // the range of the function generator, with the output disabled
+            // first as in aout_funcgen_begin; the sample interrupt writes the
+            // data
+            uint16_t control = dac7760_control[i];
+            io_lock();
+            bool written = dac7760_write(i, DAC7760_REG_CONTROL, control & ~DAC7760_CONTROL_OUTEN) &&
+                dac7760_write(i, DAC7760_REG_CONTROL, control);
+            dac7760_control[i] = written ? control : DAC7760_CONTROL_UNKNOWN;
+            io_unlock();
+            ok &= written;
+        }
+    }
+
     return ok;
 }
 
@@ -287,7 +329,7 @@ bool aout_funcgen_begin(uint8_t channel, float min, float max) {
             }
         }
         limits = voltage_limits[range];
-        range_code = range;
+        range_code = dac7760_voltage_ranges[range];
     } else {
         range = AOUT_NUM_CURRENT_RANGES - 1;
         for (uint8_t i = 0; i < AOUT_NUM_CURRENT_RANGES; i++) {
@@ -323,7 +365,7 @@ bool aout_funcgen_begin(uint8_t channel, float min, float max) {
     ok &= dac7760_write(channel, DAC7760_REG_CONTROL, range_code);
     ok &= dac7760_write(channel, DAC7760_REG_DATA, (uint16_t)(to_code_f(min, a->funcgen_min, a->funcgen_max) << 4));
     ok &= dac7760_write(channel, DAC7760_REG_CONTROL, control);
-    dac7760_control[channel] = ok ? control : 0xFFFF;
+    dac7760_control[channel] = ok ? control : DAC7760_CONTROL_UNKNOWN;
     io_unlock();
 
     return ok;
@@ -347,7 +389,7 @@ bool aout_funcgen_end(uint8_t channel) {
     aout[channel].funcgen = false;
     if (aout_is_dac7760(channel)) {
         // control register is written again
-        dac7760_control[channel] = 0xFFFF;
+        dac7760_control[channel] = DAC7760_CONTROL_UNKNOWN;
     }
     return update(channel);
 }
@@ -362,12 +404,12 @@ void aout_set_inhibited(bool on) {
     for (uint8_t i = 0; i < AOUT_NUM_CHANNELS; i++) {
         if (!aout[i].funcgen) {
             update(i);
-        } else if (aout_is_dac7760(i) && dac7760_control[i] != 0xFFFF) {
+        } else if (aout_is_dac7760(i) && dac7760_control[i] != DAC7760_CONTROL_UNKNOWN) {
             // the function generator writes only the data register (and
             // aout_funcgen_write writes 0 V to AOUT3, AOUT4 while inhibited)
             uint16_t control = on ? (uint16_t)(dac7760_control[i] & ~DAC7760_CONTROL_OUTEN) : (uint16_t)(dac7760_control[i] | DAC7760_CONTROL_OUTEN);
             io_lock();
-            dac7760_control[i] = dac7760_write(i, DAC7760_REG_CONTROL, control) ? control : 0xFFFF;
+            dac7760_control[i] = dac7760_write(i, DAC7760_REG_CONTROL, control) ? control : DAC7760_CONTROL_UNKNOWN;
             io_unlock();
         }
     }

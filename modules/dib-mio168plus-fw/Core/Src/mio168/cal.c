@@ -13,24 +13,36 @@
 //   AOUT1, AOUT2: one per voltage range (4) and per current range (3)
 //   AOUT3, AOUT4: one
 //
-// Procedure (SCPI, on the selected channel): CALibration ON, then for both
-// points CALibration:VOLTage|CURRent:LEVel <point>,<value> and
-//   AOUT: the output is set to the value (not calibrated), the measured
-//         output is entered with CALibration:VOLTage|CURRent[:DATA]
-//   AIN: the value is applied to the input, CALibration:VOLTage|CURRent:
-//        MEASure? reads it (not calibrated)
-// then CALibration:REMark and CALibration:SAVE.
+// Procedure, on the selected channel: CALibration ON, the points, then
+// CALibration:REMark and CALibration:SAVE. The points are set in one of two
+// ways (see "Calibration procedure" below):
+// - by the level, as the BB3+ calibration pages do: CALibration:VALue and
+//   CALibration:POINt commands;
+// - by the point number, as the BB3 SCPI commands: for both points
+//   CALibration:VOLTage|CURRent:LEVel <point>,<value> and
+//     AOUT: the output is set to the value (not calibrated), the measured
+//           output is entered with CALibration:VOLTage|CURRent[:DATA]
+//     AIN: the value is applied to the input, CALibration:VOLTage|CURRent:
+//          MEASure? reads it (not calibrated).
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibrations and their EEPROM records
 
-#define NUM_AIN_CONFS 10
+#define NUM_AIN_CONFS AIN_NUM_RANGES_TOTAL
 #define NUM_DAC7760_CONFS (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
 #define NUM_CONFS (NUM_AIN_CONFS + AOUT_NUM_DAC7760_CHANNELS * NUM_DAC7760_CONFS + (AOUT_NUM_CHANNELS - AOUT_NUM_DAC7760_CHANNELS))
 
-// first calibration of each AIN channel, the ranges follow (AFE3+ ranges
-// 2, 2, 3, 3)
-static const uint8_t ain_conf_base[AIN_NUM_CHANNELS] = { 0, 2, 4, 7 };
+// the records of the calibrations are at the index (CAL_RECORD_SIZE each),
+// another number of AIN ranges moves the records after them
+_Static_assert(NUM_AIN_CONFS == 10, "the EEPROM layout of the calibrations changes");
+
+// first calibration of each AIN channel, the ranges follow
+static const uint8_t ain_conf_base[AIN_NUM_CHANNELS] = {
+    0,
+    AIN1_NUM_RANGES,
+    AIN1_NUM_RANGES + AIN2_NUM_RANGES,
+    AIN1_NUM_RANGES + AIN2_NUM_RANGES + AIN3_NUM_RANGES,
+};
 
 static cal_conf_t confs[NUM_CONFS];
 
@@ -118,11 +130,14 @@ static uint8_t get_aout_conf_index(uint8_t aout, uint8_t mode, uint8_t range) {
     return NUM_AIN_CONFS + aout * NUM_DAC7760_CONFS + (mode == AOUT_MODE_VOLTAGE ? range : AOUT_NUM_VOLTAGE_RANGES + range);
 }
 
-const cal_conf_t *cal_get_ain_conf(uint8_t ain, uint8_t range) {
+// the calibration of the AIN channel (0 .. 3) range
+static const cal_conf_t *get_ain_conf(uint8_t ain, uint8_t range) {
     return &confs[get_ain_conf_index(ain, range)];
 }
 
-const cal_conf_t *cal_get_aout_conf(uint8_t aout, uint8_t mode, uint8_t range) {
+// the calibration of the AOUT channel (0 .. 3) source mode (AOUT_MODE_...) and
+// range (AOUT3, AOUT4: mode and range are ignored)
+static const cal_conf_t *get_aout_conf(uint8_t aout, uint8_t mode, uint8_t range) {
     return &confs[get_aout_conf_index(aout, mode, range)];
 }
 
@@ -143,7 +158,7 @@ float cal_ain_value(uint8_t ain, uint8_t range, float value) {
         return value;
     }
     float scale, offset;
-    get_linear(cal_get_ain_conf(ain, range), &scale, &offset);
+    get_linear(get_ain_conf(ain, range), &scale, &offset);
     return value * scale + offset;
 }
 
@@ -153,7 +168,7 @@ void cal_aout_linear(uint8_t aout, uint8_t mode, uint8_t range, float *scale, fl
         *offset = 0;
         return;
     }
-    get_linear(cal_get_aout_conf(aout, mode, range), scale, offset);
+    get_linear(get_aout_conf(aout, mode, range), scale, offset);
 }
 
 float cal_aout_value(uint8_t aout, uint8_t mode, uint8_t range, float value) {
@@ -177,11 +192,6 @@ bool cal_is_analog_channel(uint8_t channel) {
         (channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + AOUT_NUM_CHANNELS);
 }
 
-// AIN1, AIN3 measure voltage, AIN2, AIN4 current
-static bool is_ain_voltage(uint8_t ain) {
-    return ain == 0 || ain == 2;
-}
-
 // Analog input or output channel with its calibration of the current mode
 // and range, false if not.
 static bool get_channel_info(uint8_t channel, channel_info_t *info) {
@@ -193,7 +203,7 @@ static bool get_channel_info(uint8_t channel, channel_info_t *info) {
         }
         info->is_ain = true;
         info->index = ain;
-        info->is_voltage = is_ain_voltage(ain);
+        info->is_voltage = !ain_is_current(ain);
         info->conf_index = get_ain_conf_index(ain, range);
         return true;
     }
@@ -258,15 +268,6 @@ static struct {
     float ain_nplc;
 } editor;
 
-// nominal ranges of the analog inputs, for the value names (the full scale
-// of the range, ain_get_full_scale, is the level limit)
-static const float ain_nominal_ranges[AIN_NUM_CHANNELS][3] = {
-    { 50.0f, 450.0f, 0 },
-    { 1.0f, 5.0f, 0 },
-    { 2.4f, 48.0f, 240.0f },
-    { 0.024f, 1.0f, 5.0f },
-};
-
 // default points of the analog outputs, as in BB3 (dib-mio168.cpp
 // getDefaultCalibrationPoints): DAC7760 by the voltage range, then by the
 // current range; DAC7563
@@ -293,25 +294,9 @@ static void get_level_limits(const channel_info_t *info, float *min, float *max)
     }
 }
 
-// Writes the number with up to 2 decimals (trailing zeros dropped), without
-// the printf float support.
-static void format_number(char *buffer, size_t size, float value) {
-    bool negative = value < 0;
-    uint32_t n = (uint32_t)((negative ? -value : value) * 100.0f + 0.5f);
-    uint32_t whole = n / 100;
-    uint32_t frac = n % 100;
-    const char *sign = negative ? "-" : "";
-    if (frac == 0) {
-        snprintf(buffer, size, "%s%lu", sign, (unsigned long)whole);
-    } else if (frac % 10 == 0) {
-        snprintf(buffer, size, "%s%lu.%lu", sign, (unsigned long)whole, (unsigned long)(frac / 10));
-    } else {
-        snprintf(buffer, size, "%s%lu.%02lu", sign, (unsigned long)whole, (unsigned long)frac);
-    }
-}
-
 // "Voltage [<range>]" or "Current [<range>]", the range as in the module
-// pages ("\xbd" is the +- sign in the BB3+ fonts)
+// pages ("\xbd" is the +- sign in the BB3+ fonts), the numbers as "%g"
+// (bb3_format_g)
 bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
@@ -321,12 +306,13 @@ bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
     const char *kind = info.is_voltage ? "Voltage" : "Current";
     char a[16], b[16];
     if (info.is_ain) {
-        float nominal = ain_nominal_ranges[info.index][ain_get_range(info.index)];
+        // the full scale of the range (ain_get_full_scale) is the level limit
+        float nominal = ain_get_nominal_range(info.index, ain_get_range(info.index));
         if (nominal < 1) {
-            format_number(a, sizeof(a), nominal * 1000);
+            bb3_format_g(a, sizeof(a), nominal * 1000);
             snprintf(name, size, "%s [\xbd%s m%s]", kind, a, info.is_voltage ? "V" : "A");
         } else {
-            format_number(a, sizeof(a), nominal);
+            bb3_format_g(a, sizeof(a), nominal);
             snprintf(name, size, "%s [\xbd%s %s]", kind, a, info.is_voltage ? "V" : "A");
         }
         return true;
@@ -335,16 +321,16 @@ bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
     float min, max;
     get_level_limits(&info, &min, &max);
     if (info.is_voltage) {
-        format_number(b, sizeof(b), max);
+        bb3_format_g(b, sizeof(b), max);
         if (min == -max) {
             snprintf(name, size, "%s [\xbd%s V]", kind, b);
         } else {
-            format_number(a, sizeof(a), min);
+            bb3_format_g(a, sizeof(a), min);
             snprintf(name, size, "%s [%s - %s V]", kind, a, b);
         }
     } else {
-        format_number(a, sizeof(a), min * 1000);
-        format_number(b, sizeof(b), max * 1000);
+        bb3_format_g(a, sizeof(a), min * 1000);
+        bb3_format_g(b, sizeof(b), max * 1000);
         snprintf(name, size, "%s [%s - %s mA]", kind, a, b);
     }
     return true;

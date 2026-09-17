@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "module_assets.h"
-#include "module_fields.h"
 #include "module_scpi.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -12,8 +11,8 @@
 // Comm protocol with BB3+: the frames and the module fields are handled by the
 // shared runtime (bb3-module.c, included at the end), this file provides
 // what is specific to the module: the fields received from BB3+ are applied
-// as the SCPI commands do (on_field_set) and the module state is copied to
-// the fields (update_fields). The rest (status, trigger) is SCPI: the runtime
+// to the module (on_field_set) and the module state is copied to the fields
+// (update_fields). The rest (status, trigger) is SCPI: the runtime
 // receives the commands (see "SCPI transport" in docs/module_protocol.md), the
 // handlers are in scpi.c, the status registers in the runtime.
 
@@ -83,25 +82,6 @@ static const aout_field_info_t *find_aout_field(uint16_t index) {
     return NULL;
 }
 
-static void set_ioexp1_output(uint8_t output, bool on) {
-    uint8_t outputs = ioexp1_get_outputs();
-    uint8_t new_outputs = on ? (outputs | output) : (outputs & ~output);
-    if (new_outputs != outputs) {
-        ioexp1_set_outputs(new_outputs);
-    }
-}
-
-static bool get_ioexp1_output(uint8_t output) {
-    return (ioexp1_get_outputs() & output) != 0;
-}
-
-// AIN range as in the fields (and SCPI): 0 auto range, 1 .. number of ranges,
-// so the GUI can use the field as the index of the selected option
-static uint8_t get_ain_range_setting(uint8_t ain) {
-    uint8_t range = ain_get_range(ain);
-    return ain_is_auto_range(ain) || range == AIN_RANGE_NOT_SET ? 0 : range + 1;
-}
-
 static int32_t get_aout_output_range(uint8_t aout) {
     if (!aout_is_output_enabled(aout)) {
         return AOUT_OUTPUT_RANGE_OFF;
@@ -113,11 +93,14 @@ static int32_t get_aout_output_range(uint8_t aout) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Fields received from BB3+ (the input-output fields, e.g. from the module
-// GUI pages), applied as the SCPI commands do. The declared ranges are
-// already applied, the limits that depend on the module state are here. The
-// value stored in the field is the one the module took (the runtime sends it
-// back to BB3+ if it differs from the received one). The fields that are
-// only stored (yt_view_rate, the efficiency formulas) have no case.
+// GUI pages). The rules the SCPI commands follow are in the logic modules
+// (e.g. the bias interlock in pwm.c, the range setting in afe3/ain.c, the
+// source mode in funcgen.c), both use them. The declared ranges are already
+// applied, the limits that depend on the module state are here. The value
+// stored in the field is the one the module took (the runtime sends it back
+// to BB3+ if it differs from the received one). The fields that are only
+// stored have no case: yt_view_rate, and acan_efficiency_formula, which
+// update_fields reads.
 
 static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
     uint8_t resource = (uint8_t)((index - FIRST_FUNC_FIELD) / FUNC_FIELDS);
@@ -178,10 +161,10 @@ static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
         int32_t i = value->i32;
         // also the same setting if the range is not set (a failed switch, the
         // setting reads as auto), to set it again
-        if (i >= 0 && i <= ain_get_num_ranges(ain) && (i != get_ain_range_setting(ain) || ain_get_range(ain) == AIN_RANGE_NOT_SET)) {
-            ain_set_range(ain, i == 0 ? AIN_RANGE_AUTO : (uint8_t)(i - 1));
+        if (ain_is_range_setting(ain, i) && (i != ain_get_range_setting(ain) || ain_get_range(ain) == AIN_RANGE_NOT_SET)) {
+            ain_set_range_setting(ain, i);
         }
-        value->i32 = get_ain_range_setting(ain);
+        value->i32 = ain_get_range_setting(ain);
     } else if (ain_index == MODULE_FIELD_AIN1_NPLC) {
         if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
             ain_set_nplc(ain, value->f);
@@ -198,12 +181,8 @@ static bool on_aout_field(const aout_field_info_t *info, bb3_field_value_t *valu
 
     switch (info->field) {
     case AOUT_FIELD_MODE:
-        // the waveform of the function generator is for the mode
-        if ((i == AOUT_MODE_CURRENT || i == AOUT_MODE_VOLTAGE) && i != aout_get_mode(aout) &&
-            !funcgen_is_running(FUNCGEN_RESOURCE_AOUT1 + aout)) {
-            if (aout_set_mode(aout, (uint8_t)i)) {
-                funcgen_on_aout_mode_changed(aout);
-            }
+        if (i == AOUT_MODE_CURRENT || i == AOUT_MODE_VOLTAGE) {
+            funcgen_set_aout_mode(aout, (uint8_t)i);
         }
         value->i32 = aout_get_mode(aout);
         break;
@@ -278,26 +257,26 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
     switch (index) {
     case MODULE_FIELD_DIN_RANGE:
-        set_ioexp1_output(IOEXP1_LEVEL_DIN, value->b);
-        value->b = get_ioexp1_output(IOEXP1_LEVEL_DIN);
+        ioexp1_set_output(IOEXP1_LEVEL_DIN, value->b);
+        value->b = ioexp1_get_output(IOEXP1_LEVEL_DIN);
         return true;
     case MODULE_FIELD_DIN_SPEED:
-        set_ioexp1_output(IOEXP1_SLOW_DIN, value->b);
-        value->b = get_ioexp1_output(IOEXP1_SLOW_DIN);
+        ioexp1_set_output(IOEXP1_SLOW_DIN, value->b);
+        value->b = ioexp1_get_output(IOEXP1_SLOW_DIN);
         return true;
     case MODULE_FIELD_DOUT: {
         // the field has the function generator state of the pins it drives
         // (dout_get_output_state), their fixed state is kept
         uint8_t mask = funcgen_get_dout_mask();
-        uint8_t state = (uint8_t)(((uint8_t)value->i32 & ~mask) | (dout_get_state() & mask));
-        if (state != dout_get_state()) {
-            dout_set_state(state);
+        uint8_t state = (uint8_t)(((uint8_t)value->i32 & ~mask) | (dout_get_fixed_state() & mask));
+        if (state != dout_get_fixed_state()) {
+            dout_set_fixed_state(state);
         }
         value->i32 = dout_get_output_state();
         return true;
     }
     case MODULE_FIELD_AIN_LINE_FREQUENCY:
-        if ((value->i32 == 50 || value->i32 == 60) && (uint32_t)value->i32 != ain_get_line_frequency()) {
+        if ((uint32_t)value->i32 != ain_get_line_frequency()) {
             ain_set_line_frequency((uint32_t)value->i32);
         }
         value->i32 = (int32_t)ain_get_line_frequency();
@@ -339,15 +318,14 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     case MODULE_FIELD_PWM1_STATE:
     case MODULE_FIELD_PWM2_STATE: {
         uint8_t pwm = index == MODULE_FIELD_PWM1_STATE ? 0 : 1;
-        // bias outputs are on the PWM pins
-        if (value->b != pwm_get_state(pwm) && !(value->b && pwm_is_bias_enabled())) {
+        if (value->b != pwm_get_state(pwm)) {
             pwm_set_state(pwm, value->b);
         }
         value->b = pwm_get_state(pwm);
         return true;
     }
     case MODULE_FIELD_BIAS_ENABLED:
-        if (!(value->b && pwm_is_any_on())) {
+        if (value->b != pwm_is_bias_enabled()) {
             pwm_set_bias(value->b);
         }
         value->b = pwm_is_bias_enabled();
@@ -370,20 +348,6 @@ static float aout_reported_value(uint8_t aout, uint8_t mode) {
         return value;
     }
     return mode == AOUT_MODE_VOLTAGE ? aout_get_voltage(aout) : aout_get_current(aout);
-}
-
-// efficiency (%) of the AC analysis, NaN if not valid (as MEAS:ACAN:EFF?)
-static float acan_efficiency(const acan_results_t *r) {
-    uint8_t voltage_ain, current_ain;
-    acan_get_pair_channels(acan_get_pair() == ACAN_PAIR_P1 ? ACAN_PAIR_P2 : ACAN_PAIR_P1, &voltage_ain, &current_ain);
-    float dc_power = ain_get_value(voltage_ain) * ain_get_value(current_ain);
-    bool acdc = !module_fields.acan_efficiency_formula;
-    float numerator = acdc ? r->active_power : dc_power;
-    float denominator = acdc ? dc_power : r->active_power;
-    if (isnan(numerator) || isnan(denominator) || denominator == 0) {
-        return NAN;
-    }
-    return numerator / denominator * 100.0f;
 }
 
 static int32_t get_cal_bits(bool enabled) {
@@ -428,7 +392,7 @@ _Static_assert(offsetof(module_fields_t, aout4_func_duty) == offsetof(module_fie
 
 static void update_ain_fields(uint8_t ain, float *value, int32_t *range, int32_t *active_range, float *nplc) {
     *value = ain_get_value(ain);
-    *range = get_ain_range_setting(ain);
+    *range = ain_get_range_setting(ain);
     *active_range = ain_get_range(ain);
     *nplc = ain_get_nplc(ain);
 }
@@ -456,9 +420,12 @@ static void update_fields(void) {
     module_fields_t *f = &module_fields;
 
     // read once per window by the ADC interrupt (readings.c)
-    f->din = readings_get_din();
-    f->din_range = get_ioexp1_output(IOEXP1_LEVEL_DIN);
-    f->din_speed = get_ioexp1_output(IOEXP1_SLOW_DIN);
+    uint8_t din;
+    if (din_read(&din)) {
+        f->din = din;
+    }
+    f->din_range = ioexp1_get_output(IOEXP1_LEVEL_DIN);
+    f->din_speed = ioexp1_get_output(IOEXP1_SLOW_DIN);
     // with the pins driven by the function generator
     f->dout = dout_get_output_state();
 
@@ -509,7 +476,8 @@ static void update_fields(void) {
     f->acan_charge_ah = acan.valid ? acan.charge_ah : NAN;
     f->acan_energy_wh = acan.valid ? acan.energy_wh : NAN;
     f->acan_running_time = acan.valid ? acan.running_time : 0;
-    f->acan_efficiency = acan.valid ? acan_efficiency(&acan) : NAN;
+    float efficiency;
+    f->acan_efficiency = acan_get_efficiency(module_fields.acan_efficiency_formula ? ACAN_EFFICIENCY_DCAC : ACAN_EFFICIENCY_ACDC, &efficiency) ? efficiency : NAN;
 
     update_aout7760_fields(0, &f->aout1_mode, &f->aout1_voltage_range, &f->aout1_current_range, &f->aout1_current, &f->aout1_output_enabled, &f->aout1_output_range, &f->aout1_i_min, &f->aout1_i_max);
     update_aout7760_fields(1, &f->aout2_mode, &f->aout2_voltage_range, &f->aout2_current_range, &f->aout2_current, &f->aout2_output_enabled, &f->aout2_output_range, &f->aout2_i_min, &f->aout2_i_max);
@@ -552,7 +520,7 @@ static void on_all_outputs_off(void) {
             aout_set_voltage(aout, 0);
         }
     }
-    dout_set_state(0);
+    dout_set_fixed_state(0);
     for (uint8_t pwm = 0; pwm < PWM_NUM_CHANNELS; pwm++) {
         pwm_set_state(pwm, false);
     }

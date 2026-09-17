@@ -1,22 +1,10 @@
-#include "afe3/afe3.h"
+#include "mio168.h"
 
-// IO Expander PCAL9714 IOEXP1 (same as AFE3 IOEXP, see afe3/ioexp.c)
-// SPI4
+////////////////////////////////////////////////////////////////////////////////
+// IO expander PCAL9714 IOEXP1 (pcal9714.c): the digital inputs on port 0,
+// the DIN settings, the sensor bias and the AFE identification on port 1
+
 #define DIN_IOEXP_CS_CODE 0b110
-
-// SPI mode 0
-#define CLK_PHASE SPI_PHASE_1EDGE
-
-// SPI slave address byte 0100 000 R/W (ADDR pin connected to VSS)
-#define ADDRESS 0x40
-#define READ 0x01
-#define WRITE 0x00
-
-#define REG_INPUT_PORT_0  0x00
-#define REG_INPUT_PORT_1  0x01
-#define REG_OUTPUT_PORT_1 0x03
-#define REG_CONF_PORT_0   0x06
-#define REG_CONF_PORT_1   0x07
 
 // Port 0 inputs: P0_0 .. P0_7 - DIN1 .. DIN8
 #define INPUTS_MASK 0xFF
@@ -28,65 +16,63 @@
 static uint8_t port1_outputs;
 
 static bool write_reg(uint8_t reg, uint8_t value) {
-    uint8_t tx[] = { ADDRESS | WRITE, reg, value };
-    return afe3_spi4_transfer(DIN_IOEXP_CS_CODE, CLK_PHASE, tx, NULL, sizeof(tx)) == HAL_OK;
+    return pcal9714_write_reg(DIN_IOEXP_CS_CODE, reg, value);
 }
 
 static bool read_reg(uint8_t reg, uint8_t *value) {
-    uint8_t tx[] = { ADDRESS | READ, reg, 0 };
-    uint8_t rx[sizeof(tx)];
-    if (afe3_spi4_transfer(DIN_IOEXP_CS_CODE, CLK_PHASE, tx, rx, sizeof(tx)) != HAL_OK) {
-        return false;
-    }
-    *value = rx[2];
-    return true;
+    return pcal9714_read_reg(DIN_IOEXP_CS_CODE, reg, value);
 }
 
-bool din_ioexp_init(void) {
+bool din_init(void) {
     // all port 0 pins inputs (power-up default, set again in case the IOEXP
     // wasn't reset)
-    if (!write_reg(REG_CONF_PORT_0, INPUTS_MASK)) {
+    if (!write_reg(PCAL9714_REG_CONF_PORT_0, INPUTS_MASK)) {
         return false;
     }
 
     // port 1 outputs register is all ones after power-up, so it is set
     // before the pins are switched from inputs to outputs
-    if (!write_reg(REG_OUTPUT_PORT_1, port1_outputs) || !write_reg(REG_CONF_PORT_1, PORT_1_CONF)) {
+    if (!write_reg(PCAL9714_REG_OUTPUT_PORT_1, port1_outputs) || !write_reg(PCAL9714_REG_CONF_PORT_1, PORT_1_CONF)) {
         return false;
     }
 
     // verify that the IOEXP is there
     uint8_t value;
-    bool result = read_reg(REG_CONF_PORT_0, &value);
+    bool result = read_reg(PCAL9714_REG_CONF_PORT_0, &value);
     return result && value == INPUTS_MASK;
 }
 
-bool read_din(uint8_t *state) {
-    if (adc_is_din_paused()) {
-        // SPI4 would take the time of an ADC reading
+bool din_read(uint8_t *state) {
+    if (adc_is_started()) {
+        // read at the end of each window (readings.c), a read on SPI4 here
+        // would cost ADC readings
         *state = readings_get_din();
         return true;
     }
-    return read_reg(REG_INPUT_PORT_0, state);
+    return read_reg(PCAL9714_REG_INPUT_PORT_0, state);
 }
 
-bool read_din_unlocked(uint8_t *state) {
-    uint8_t tx[] = { ADDRESS | READ, REG_INPUT_PORT_0, 0 };
-    uint8_t rx[sizeof(tx)];
-    if (afe3_spi4_transfer_unlocked(DIN_IOEXP_CS_CODE, CLK_PHASE, tx, rx, sizeof(tx)) != HAL_OK) {
-        return false;
-    }
-    *state = rx[2];
-    return true;
+bool din_read_unlocked(uint8_t *state) {
+    return pcal9714_read_reg_unlocked(DIN_IOEXP_CS_CODE, PCAL9714_REG_INPUT_PORT_0, state);
 }
 
 bool ioexp1_set_outputs(uint8_t outputs) {
     outputs &= IOEXP1_OUTPUTS_MASK;
-    if (!write_reg(REG_OUTPUT_PORT_1, outputs)) {
+    if (!write_reg(PCAL9714_REG_OUTPUT_PORT_1, outputs)) {
         return false;
     }
     port1_outputs = outputs;
     return true;
+}
+
+bool ioexp1_set_output(uint8_t output, bool on) {
+    uint8_t outputs = ioexp1_get_outputs();
+    uint8_t new_outputs = on ? (uint8_t)(outputs | output) : (uint8_t)(outputs & ~output);
+    return new_outputs == outputs || ioexp1_set_outputs(new_outputs);
+}
+
+bool ioexp1_get_output(uint8_t output) {
+    return (ioexp1_get_outputs() & output) != 0;
 }
 
 uint8_t ioexp1_get_outputs(void) {
@@ -94,5 +80,5 @@ uint8_t ioexp1_get_outputs(void) {
 }
 
 bool ioexp1_read_inputs(uint8_t *inputs) {
-    return read_reg(REG_INPUT_PORT_1, inputs);
+    return read_reg(PCAL9714_REG_INPUT_PORT_1, inputs);
 }

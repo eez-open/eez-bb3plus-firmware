@@ -1,6 +1,6 @@
 #include "mio168.h"
 
-#include <memory.h>
+#include <string.h>
 
 #include "usbd_core.h"
 #include "usbd_cdc_if.h"
@@ -29,6 +29,9 @@
 
 // USB device handle (usb_device.c), USB OTG HS with the external ULPI PHY
 extern USBD_HandleTypeDef hUsbDeviceHS;
+
+// the state of the link in the runtime (bb3-module.h)
+static bb3_link_t usb_link;
 
 // Capacity of the TX frame buffers, smaller than BB3_USB_MAX_PAYLOAD_SIZE (the
 // limit of the protocol). The assets are sent in several frames. Frames are
@@ -121,7 +124,7 @@ static void usb_rx_tick(void) {
         if (n > head - tail) {
             n = head - tail;
         }
-        bb3_usb_receive(&usb_receiver, &global_vars.usb_link, usb_rx_ring + start, n);
+        bb3_usb_receive(&usb_receiver, &usb_link, usb_rx_ring + start, n);
         tail += n;
     }
 
@@ -178,7 +181,7 @@ static void usb_tx_tick(void) {
         uint32_t i = usb_tx_queued & 1;
         uint8_t *frame = usb_tx_frames[i];
 
-        uint32_t length = bb3_link_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_link_build_frame(&usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
         usb_tx_lengths[i] = bb3_usb_wrap(frame, length);
 
         usb_irq_disable();
