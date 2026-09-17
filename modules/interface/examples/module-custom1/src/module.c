@@ -1,6 +1,6 @@
 /*
     Minimal module for the BB3+ simulator, as a dynamic library
-    (bb3-module.h, BB3_ModuleLibrary). The comm protocol with BB3+
+    (bb3-module.h, bb3_module_library_t). The comm protocol with BB3+
     (the frames, the assets, the module fields) is handled by the shared
     runtime bb3-module.c, this file provides the module logic:
 
@@ -25,7 +25,7 @@
 #include "module_fields.h"
 
 // this module has no SCPI commands (no module_scpi.h)
-#define BB3_LINK_WITHOUT_SCPI
+#define BB3_NO_SCPI
 #include <bb3-module.h>
 
 // the helpers for the simulator libraries: the time, the frame exchange
@@ -57,7 +57,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     return true;
 }
 
-static const bb3_link_callbacks_t callbacks = {
+static const bb3_callbacks_t callbacks = {
     .tick_ms = tick_ms,
     .on_field_set = on_field_set,
 };
@@ -68,7 +68,7 @@ static const bb3_link_callbacks_t callbacks = {
 static void *create_module_context(void) {
     memset(&module, 0, sizeof(module));
 
-    bb3_link_init(&callbacks, assets, sizeof(assets));
+    bb3_init(&callbacks, assets, sizeof(assets));
 
     return &module;
 }
@@ -95,7 +95,7 @@ static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, i
 
 #define MODULE_TYPE 9999
 
-static BB3_ModuleLibrary module_library = {
+static bb3_module_library_t module_library = {
     .module_type = MODULE_TYPE,
     .name = "Custom 1",
     .create_module_context = create_module_context,
@@ -103,7 +103,7 @@ static BB3_ModuleLibrary module_library = {
     .transmit = transmit
 };
 
-BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }
 

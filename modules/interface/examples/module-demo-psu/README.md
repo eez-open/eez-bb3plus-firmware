@@ -81,14 +81,14 @@ Studio. They assume the module is in slot 1:
 
 ```
 INST CH1
-SIM:LOAD 10
+SIMU:LOAD 10
 SOUR1:VOLT 12
 SOUR1:CURR 2
 OUTP ON,(@101)
 MEAS:VOLT? (@101)
-SIM:LOAD 2
+SIMU:LOAD 2
 MEAS:VOLT? (@101)
-SIM:LOAD 10
+SIMU:LOAD 10
 OUTP OFF,(@101)
 ```
 
@@ -127,13 +127,13 @@ TRIG:DLOG:SOUR IMM
 INIT:DLOG "/Recordings/demo.dlog"
 ```
 
-The three `SIMulation` commands show the kinds of addressing:
+The three `SIMUlator` commands show the kinds of addressing:
 
 | Command | Addressing | Who it reaches |
 |---|---|---|
-| `SIM:LOAD 10` | Auto, which here means the selected channel | The channel chosen with `INST CH1` |
-| `SIM:TEMP:AMB 30` | Module | The only module with this command |
-| `SIM1:READ?` | Slot suffix | The module in slot 1 |
+| `SIMU:LOAD 10` | Auto, which here means the selected channel | The channel chosen with `INST CH1` |
+| `SIMU:TEMP:AMB 30` | Module | The only module with this command |
+| `SIMU1:READ?` | Slot suffix | The module in slot 1 |
 
 ## Where to find each feature
 
@@ -198,7 +198,7 @@ The three `SIMulation` commands show the kinds of addressing:
 3. Write `main`: call `module_init` once, then call `module_tick` and your link code
    in a loop. See [Step 7](../../docs/module_firmware.md#step-7-write-the-main-loop).
 4. At the rising edge of the sync line, do what `sync_pulse` does.
-5. Remove the `SIMulation` commands, `sim_ambient_temperature` and the `load_r`
+5. Remove the `SIMUlator` commands, `sim_ambient_temperature` and the `load_r`
    field.
 
 Your board also needs the 10 kΩ pull-down on BOOT0, see

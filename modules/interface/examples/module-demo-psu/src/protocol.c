@@ -70,18 +70,24 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     }
 }
 
-// For the pages
+// The values of the field state, for the pages
+#define STATE_OFF 0
+#define STATE_CV 1
+#define STATE_CC 2
+#define STATE_OVP_TRIPPED 3
+#define STATE_OCP_TRIPPED 4
+
 static int32_t get_state(void) {
     if (ch.ovp_tripped) {
-        return 3;
+        return STATE_OVP_TRIPPED;
     }
     if (ch.ocp_tripped) {
-        return 4;
+        return STATE_OCP_TRIPPED;
     }
     if (!ch.output_enabled || ch.inhibited) {
-        return 0;
+        return STATE_OFF;
     }
-    return hw_is_cc() ? 2 : 1;
+    return hw_is_cc() ? STATE_CC : STATE_CV;
 }
 
 static void update_fields(void) {
@@ -99,7 +105,7 @@ static void update_fields(void) {
     // u_mon, i_mon, p_mon and din are set in streams.c
 }
 
-static const bb3_link_callbacks_t callbacks = {
+static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
@@ -111,7 +117,7 @@ static const bb3_link_callbacks_t callbacks = {
 // What main() does on a real board
 
 void module_init(void) {
-    bb3_link_init(&callbacks, assets, sizeof(assets));
+    bb3_init(&callbacks, assets, sizeof(assets));
     streams_init();
     trigger_init();
     ch_init();

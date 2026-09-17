@@ -8,17 +8,17 @@
 // The hardware takes READINGS_PER_SECOND readings per second. One stream of
 // each kind:
 //
-//   u_mon, i_mon  BB3_STREAMS_RAW: the raw ADC reading with its transform
+//   u_mon, i_mon  BB3_STREAM_KIND_RAW: the raw ADC reading with its transform
 //                 (10000 samples per second)
-//   din           BB3_STREAMS_BITS: the digital input pins at the reading
+//   din           BB3_STREAM_KIND_BITS: the digital input pins at the reading
 //
 // p_mon is not streamed. The YT graph draws the power as the product of u_mon
 // and i_mon, and data logging computes it the same way.
 
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
-    { MODULE_FIELD_U_MON, BB3_STREAMS_RAW, READING_U },
-    { MODULE_FIELD_I_MON, BB3_STREAMS_RAW, READING_I },
-    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, READING_DIN },
+    { MODULE_FIELD_U_MON, BB3_STREAM_KIND_RAW, READING_U },
+    { MODULE_FIELD_I_MON, BB3_STREAM_KIND_RAW, READING_I },
+    { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -26,15 +26,15 @@ static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
 // runtime sends the raw values with the transform, and BB3+ converts them to
 // volts and amperes.
 
-static float full_scale(uint8_t channel) {
-    return channel == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
+static float full_scale(uint8_t reading_channel) {
+    return reading_channel == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
 }
 
-static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end) {
-    (void)seq;
-    (void)end_seq;
+static bool get_transform(uint8_t reading_channel, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
+    (void)reading;
+    (void)end_reading;
     *offset = 0;
-    *scale = full_scale(channel) / RAW_MAX;
+    *scale = full_scale(reading_channel) / RAW_MAX;
     *has_end = false; // the conversion never changes, there is no range switching
     return true;
 }
@@ -82,8 +82,8 @@ void streams_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static const bb3_streams_callbacks_t callbacks = {
-    .get_write_seq = hw_readings_taken,
-    .get_oldest_seq = hw_oldest_reading,
+    .get_readings_taken = hw_readings_taken,
+    .get_oldest_reading = hw_oldest_reading,
     .get_raw = hw_get_reading,
     .get_transform = get_transform,
 };

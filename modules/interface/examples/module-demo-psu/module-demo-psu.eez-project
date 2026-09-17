@@ -2655,11 +2655,11 @@
       },
       {
         "objID": "bbf41b93-2d0e-5532-ba89-ef5f5f08f438",
-        "name": "Simulation",
+        "name": "Simulator",
         "commands": [
           {
             "objID": "ebc0ba30-4659-5325-a5e4-c8a434f058f7",
-            "name": "SIMulation:LOAD",
+            "name": "SIMUlator:LOAD",
             "description": "The simulated load of the selected channel.",
             "parameters": [
               {
@@ -2688,7 +2688,7 @@
           },
           {
             "objID": "06ae002e-f4b2-5e58-a95c-ba406b940c9d",
-            "name": "SIMulation:LOAD?",
+            "name": "SIMUlator:LOAD?",
             "description": "The simulated load of the selected channel.",
             "parameters": [],
             "response": {
@@ -2710,7 +2710,7 @@
           },
           {
             "objID": "a084558b-beaf-5fec-aca7-6f5377c86353",
-            "name": "SIMulation:TEMPerature:AMBient",
+            "name": "SIMUlator:TEMPerature:AMBient",
             "description": "The simulated ambient temperature.",
             "parameters": [
               {
@@ -2739,7 +2739,7 @@
           },
           {
             "objID": "944d3dda-5a4b-5712-a789-225f6dbcf0c9",
-            "name": "SIMulation:TEMPerature:AMBient?",
+            "name": "SIMUlator:TEMPerature:AMBient?",
             "description": "The simulated ambient temperature.",
             "parameters": [],
             "response": {
@@ -2761,7 +2761,7 @@
           },
           {
             "objID": "803a8ab6-5015-5375-8960-a8f71adcbb67",
-            "name": "SIMulation#:READings?",
+            "name": "SIMUlator#:READings?",
             "description": "The number of the simulated ADC readings taken so far. The number in the header is the slot.",
             "parameters": [],
             "response": {

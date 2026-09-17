@@ -122,24 +122,24 @@ int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_cha
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
 
-// SIMulation:LOAD
+// SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
-int scpi_cmd_simulationLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
-// SIMulation:LOAD?
+// SIMUlator:LOAD?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_simulationLoadQ(bb3_scpi_req_t *req, uint8_t channel);
+int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel);
 
-// SIMulation:TEMPerature:AMBient
+// SIMUlator:TEMPerature:AMBient
 //   value: NUMBER
-int scpi_cmd_simulationTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value);
+int scpi_cmd_simulatorTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value);
 
-// SIMulation:TEMPerature:AMBient?
-int scpi_cmd_simulationTemperatureAmbientQ(bb3_scpi_req_t *req);
+// SIMUlator:TEMPerature:AMBient?
+int scpi_cmd_simulatorTemperatureAmbientQ(bb3_scpi_req_t *req);
 
-// SIMulation#:READings?
-int scpi_cmd_simulationReadingsQ(bb3_scpi_req_t *req);
+// SIMUlator#:READings?
+int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req);
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

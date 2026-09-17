@@ -5,7 +5,7 @@
 
       - the hw_... functions of hardware.h
       - a model of a power stage with a resistive load
-      - the BB3_ModuleLibrary, which replaces the SPI link and main()
+      - the bb3_module_library_t, which replaces the SPI link and main()
 */
 
 #include <string.h>
@@ -103,11 +103,11 @@ uint32_t hw_oldest_reading(void) {
     return sim.readings - READINGS_KEPT;
 }
 
-bool hw_get_reading(uint8_t channel, uint32_t seq, int32_t *raw) {
-    if (sim.readings - seq - 1 >= READINGS_KEPT) {
+bool hw_get_reading(uint8_t reading_channel, uint32_t reading, int32_t *raw) {
+    if (sim.readings - reading - 1 >= READINGS_KEPT) {
         return false;
     }
-    *raw = sim.raw[seq % READINGS_KEPT][channel];
+    *raw = sim.raw[reading % READINGS_KEPT][reading_channel];
     return true;
 }
 
@@ -204,7 +204,7 @@ static void sync_pulse(void *context) {
     bb3_on_sync_pulse();
 }
 
-static BB3_ModuleLibrary module_library = {
+static bb3_module_library_t module_library = {
     .module_type = MODULE_TYPE,
     .name = "Demo PSU",
     .create_module_context = create_module_context,
@@ -213,6 +213,6 @@ static BB3_ModuleLibrary module_library = {
     .sync_pulse = sync_pulse
 };
 
-BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }

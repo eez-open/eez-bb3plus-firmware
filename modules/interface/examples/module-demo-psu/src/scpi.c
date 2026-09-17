@@ -181,8 +181,8 @@ int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_lis
 // in docs/module_firmware.md.
 
 // Auto addressing: no channel list and no # suffix, so this is for the selected
-// channel (INSTrument CH1, then SIMulation:LOAD 10)
-int scpi_cmd_simulationLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+// channel (INSTrument CH1, then SIMUlator:LOAD 10)
+int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (channel != CHANNEL_POWER) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
@@ -190,7 +190,7 @@ int scpi_cmd_simulationLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_numbe
     return bb3_scpi_get_number(req, &value, LOAD_MIN, LOAD_MAX, LOAD_DEF, 0, &module_fields.load_r) ? BB3_SCPI_OK : BB3_SCPI_ERR;
 }
 
-int scpi_cmd_simulationLoadQ(bb3_scpi_req_t *req, uint8_t channel) {
+int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (channel != CHANNEL_POWER) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
@@ -199,18 +199,18 @@ int scpi_cmd_simulationLoadQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 // Module addressing: this is about the whole module, so there is no channel
-int scpi_cmd_simulationTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value) {
+int scpi_cmd_simulatorTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value) {
     sim_ambient_temperature = (float)value.value;
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_simulationTemperatureAmbientQ(bb3_scpi_req_t *req) {
+int scpi_cmd_simulatorTemperatureAmbientQ(bb3_scpi_req_t *req) {
     bb3_scpi_result_number(req, sim_ambient_temperature);
     return BB3_SCPI_OK;
 }
 
-// Slot suffix addressing: SIMulation1:READings? is for the module in slot 1
-int scpi_cmd_simulationReadingsQ(bb3_scpi_req_t *req) {
+// Slot suffix addressing: SIMUlator1:READings? is for the module in slot 1
+int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
     bb3_scpi_result_int32(req, (int32_t)hw_readings_taken());
     return BB3_SCPI_OK;
 }
@@ -458,8 +458,8 @@ int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 // registers, the event queue and the trigger state.
 
 int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
-    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_POWER);
-    bb3_scpi_result_int32(req, MODULE_CHANNEL_TYPE_DIGITAL_INPUT);
+    bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_POWER);
+    bb3_scpi_result_int32(req, BB3_CHANNEL_TYPE_DIGITAL_INPUT);
     return BB3_SCPI_OK;
 }
 

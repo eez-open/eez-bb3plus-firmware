@@ -49,6 +49,6 @@ uint8_t hw_read_din(void);
 // ones in a buffer.
 uint32_t hw_readings_taken(void);
 uint32_t hw_oldest_reading(void);
-bool hw_get_reading(uint8_t channel, uint32_t seq, int32_t *raw);
+bool hw_get_reading(uint8_t reading_channel, uint32_t reading, int32_t *raw);
 
 #endif // HARDWARE_H

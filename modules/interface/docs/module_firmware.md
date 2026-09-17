@@ -273,7 +273,7 @@ bb3_link_t spi_link;
 #include <bb3-module.c>
 ```
 
-If your module has no SCPI commands, put `#define BB3_LINK_WITHOUT_SCPI` before
+If your module has no SCPI commands, put `#define BB3_NO_SCPI` before
 `#include <bb3-module.c>`.
 
 ### Step 6: Connect the fields to your code
@@ -298,14 +298,14 @@ static void update_fields(void) {
     module_fields.temperature = sensor_get_temperature();
 }
 
-static const bb3_link_callbacks_t callbacks = {
+static const bb3_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
 };
 
 void protocol_init(void) {
-    bb3_link_init(&callbacks, assets, sizeof(assets));
+    bb3_init(&callbacks, assets, sizeof(assets));
 }
 ```
 
@@ -344,11 +344,11 @@ start zero initialized.
 
 ```c
 // a transfer finished
-bb3_on_frame_received(&spi_link, rx_frame, FRAME_SIZE);
+bb3_link_on_frame_received(&spi_link, rx_frame, FRAME_SIZE);
 
 // prepare the frame for the next transfer
 memset(tx_frame, 0, FRAME_SIZE); // the unused part of the frame has to be zero
-bb3_build_frame(&spi_link, tx_frame, FRAME_SIZE);
+bb3_link_build_frame(&spi_link, tx_frame, FRAME_SIZE);
 ```
 
 SPI is the default link, so a module needs the SPI link. `spi.c` of a reference
@@ -363,11 +363,11 @@ static uint8_t rx_payload[BB3_USB_MAX_PAYLOAD_SIZE];
 static bb3_usb_receiver_t usb_receiver;
 bb3_usb_receiver_init(&usb_receiver, rx_payload, sizeof(rx_payload)); // once
 
-// bytes received, in order: each valid frame goes to bb3_on_frame_received
+// bytes received, in order: each valid frame goes to bb3_link_on_frame_received
 bb3_usb_receive(&usb_receiver, &usb_link, rx_bytes, rx_count);
 
 // a frame to send: the payload after the header, then the wrapping
-uint32_t length = bb3_build_frame(&usb_link, tx_buffer + BB3_USB_HEADER_SIZE, TX_PAYLOAD_SIZE);
+uint32_t length = bb3_link_build_frame(&usb_link, tx_buffer + BB3_USB_HEADER_SIZE, TX_PAYLOAD_SIZE);
 uint32_t tx_count = bb3_usb_wrap(tx_buffer, length);
 ```
 
@@ -485,7 +485,7 @@ To force a field to be sent although its value didn't change, call
 
 ## Callbacks
 
-You pass these to `bb3_link_init` in a `bb3_link_callbacks_t`. Only `tick_ms` is
+You pass these to `bb3_init` in a `bb3_callbacks_t`. Only `tick_ms` is
 required.
 
 | Callback | Called | Use it to |
@@ -503,9 +503,9 @@ protection trip. On the DCP405+ the output enable works this way. Call
 `bb3_request_sync()` then, as its `channel.c` does. The runtime sends
 `SYNC_REQUEST` in the next frame, and BB3+ answers with a sync pulse.
 
-If the module measures its ADC rate, it can report it with
-`bb3_set_adc_sps_rate`. The runtime sends it in every frame, and BB3+ shows it on
-its debug page.
+A module with streams also reports its reading rate: the runtime measures it
+from `get_readings_taken` (see [Field sample streams](#field-sample-streams)),
+sends it in every frame, and BB3+ shows it on its debug page.
 
 `bb3_datetime_now()` returns the BB3+ local time in seconds since 1970-01-01, e.g.
 for the date of a calibration. It is 0 until BB3+ has sent the time after the
@@ -666,7 +666,7 @@ Set the property yourself for the other cases:
 | BB3+ only | The command is never sent to a module. |
 
 Your handler gets the module channel index, not the number the user wrote.
-[SCPI transport](module_protocol.md#addressing) has the details.
+[Addressing](module_protocol.md#addressing) in the protocol has the details.
 
 **Internal commands.** Set this for commands that only BB3+ calls, such as `*STB?`
 or `*RST`. They are not added to the BB3+ command tree, because BB3+ has its own
@@ -869,7 +869,7 @@ static const bb3_trigger_callbacks_t callbacks = {
 };
 
 void trigger_init(void) {
-    bb3_trigger_init(&callbacks); // once, after bb3_link_init
+    bb3_trigger_init(&callbacks); // once, after bb3_init
 }
 ```
 
@@ -957,21 +957,23 @@ Choose a kind of stream for each field:
 
 | Kind | Use it for | A sample is |
 |---|---|---|
-| `BB3_STREAMS_RAW` | Analog values | The raw ADC value of the reading, with its offset and scale |
-| `BB3_STREAMS_BITS` | Digital input pins | The pin states at the reading |
+| `BB3_STREAM_KIND_RAW` | Analog values | The raw ADC value of the reading, with its offset and scale |
+| `BB3_STREAM_KIND_BITS` | Digital input pins | The pin states at the reading |
 
 ### Give the runtime your readings
 
 Keep the recent readings in a buffer, and give the runtime the functions that read
-it in a `bb3_streams_callbacks_t`. A reading has a value for each channel: the ADC
-channels, and for the digital input pins their state at that reading.
+it in a `bb3_streams_callbacks_t`. The readings are numbered 0, 1, 2 and so on. A
+reading has a value for each reading channel: the ADC channels, and for the
+digital input pins their state at that reading. The numbers of the reading
+channels are yours, they are not the module channel indexes of SCPI.
 
 | Member | What it does |
 |---|---|
-| `get_write_seq`, `get_oldest_seq` | The number of the readings taken so far, and the oldest reading still in the buffer |
-| `get_raw` | One reading of a channel: the ADC value, or the pin states (the low 8 bits) for a `BB3_STREAMS_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
+| `get_readings_taken`, `get_oldest_reading` | The number of the readings taken so far, and the oldest reading still in the buffer |
+| `get_raw` | One value of a reading: the ADC value of a reading channel, or the pin states (the low 8 bits) for a `BB3_STREAM_KIND_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
 | `get_transform` | `offset` and `scale`, so that value = offset + scale × raw, for the range and the calibration the reading was taken with, and up to which reading they apply. Returns `false` if the reading can't be converted, e.g. before a range is set. The reading is then not valid. |
-| `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAMS_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
+| `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
 
 The runtime sends the readings from the buffer each time it builds a frame, and
 keeps nothing else. So the buffer has to hold a few milliseconds more than the
@@ -997,16 +999,16 @@ This example has one analog input and the digital pins:
 // module.h, before module_fields.h: the number of the sampled fields
 #define BB3_MAX_STREAMS 2
 
-// streams.c, the channels of a reading
-#define CHANNEL_AIN 0 // ADC channel 0
-#define CHANNEL_DIN 1 // the pins, read with each reading
+// streams.c, the reading channels
+#define READING_AIN 0 // ADC channel 0
+#define READING_DIN 1 // the pins, read with each reading
 
 static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
-    { MODULE_FIELD_AIN, BB3_STREAMS_RAW, CHANNEL_AIN },
-    { MODULE_FIELD_DIN, BB3_STREAMS_BITS, CHANNEL_DIN },
+    { MODULE_FIELD_AIN, BB3_STREAM_KIND_RAW, READING_AIN },
+    { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
 
-static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end) {
+static bool get_transform(uint8_t reading_channel, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
     *offset = 0;
     *scale = AIN_FULL_SCALE / ADC_RAW_MAX;
     *has_end = false; // the same for all the readings
@@ -1014,27 +1016,27 @@ static bool get_transform(uint8_t channel, uint32_t seq, float *offset, float *s
 }
 
 static const bb3_streams_callbacks_t callbacks = {
-    .get_write_seq = adc_readings_taken,
-    .get_oldest_seq = adc_oldest_reading,
+    .get_readings_taken = adc_readings_taken,
+    .get_oldest_reading = adc_oldest_reading,
     .get_raw = adc_get_reading,
     .get_transform = get_transform,
 };
 
-// called right after bb3_link_init, in protocol_init
+// called right after bb3_init, in protocol_init
 void streams_init(void) {
     bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }
 ```
 
-Call `bb3_streams_init` together with `bb3_link_init`, before the main loop handles
+Call `bb3_streams_init` together with `bb3_init`, before the main loop handles
 the first frame, and always with your `bb3_streams_callbacks_t`. The runtime doesn't
 check for a missing one. The last parameter is the format of the raw samples:
 `BB3_SAMPLE_FORMAT_INT24`, or `BB3_SAMPLE_FORMAT_INT16` for the top 16 bits of the
 reading if your readings have only 16 bits. `get_raw` always returns the 24-bit
 scale.
 
-The third member of `bb3_stream_def_t` is the channel passed to the functions of
-`bb3_streams_callbacks_t`. `get_transform` is not called for the channel of a bits
+The third member of `bb3_stream_def_t`, `reading_channel`, is passed to the
+functions of `bb3_streams_callbacks_t`. `get_transform` is not called for a bits
 stream. If your hardware reads the pins less often than the ADC, return the state
 read last before the reading, as the MIO168+ does with its once per millisecond
 reads.
@@ -1044,8 +1046,9 @@ A sampled field is still a normal field, and the runtime doesn't write to
 that shows the field keeps showing its default. If the value changes continuously,
 also give the field an update period.
 
-If you can measure your real reading rate, pass it to
-`bb3_streams_set_readings_per_second`. The streams started after that call report
+If you can measure your real reading rate precisely, e.g. against a crystal over
+several seconds as the MIO168+ does in `readings.c`, pass it to
+`bb3_streams_set_measured_rate`. The streams started after that call report
 their true period.
 
 `streams.c` in `module-demo-psu` is a small example, with a linear conversion and no
@@ -1060,7 +1063,8 @@ rising edge of the sync line. You can do this from an interrupt:
 
 ```c
 void sync_line_interrupt(void) {
-    // the reading in progress, and how much of it has passed (0 if not known)
+    // the readings taken before the pulse, and how much of the reading in
+    // progress has passed (0 if not known)
     bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
     // the sync actions and the trigger
     bb3_on_sync_pulse();
@@ -1077,11 +1081,15 @@ higher one allows shorter periods. You can choose the rate for the periods BB3+
 asks for:
 
 1. Set the `on_streams_changed` callback. Its argument `min_raw_period` is the
-   shortest period BB3+ asked for of the `BB3_STREAMS_RAW` streams, 0 if none.
+   shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none.
 2. Choose the rate and switch the ADC. Then call `bb3_streams_change_rate()` with
-   the new rate and the first reading at the new rate. If the readings at the new
-   rate have only 16 bits, also call `bb3_streams_set_raw_format()` with
-   `BB3_SAMPLE_FORMAT_INT16`.
+   the new rate, the first reading at the new rate and the format of the raw
+   samples at the new rate: `BB3_SAMPLE_FORMAT_INT16` if the readings at that rate
+   have only 16 bits, otherwise `BB3_SAMPLE_FORMAT_INT24`. Call it before a
+   reading at the new rate is taken. The reference modules stop the readings in
+   the begin of the switch, call it, and start them again in the end
+   (`hw_mon_rate_switch_begin/_end` of DCP405+, `adc_rate_switch_begin/_end` of
+   MIO168+): when the begin fails, nothing changed, and the end is not called.
 
 The streams continue from the first reading at the new rate, with its period. The
 samples of the readings before it that are not sent yet are lost.
@@ -1095,7 +1103,7 @@ than one reading.
 
 The module can't always send the readings as fast as it takes them. The samples
 not sent yet are the readings your buffer still holds. Older ones are lost, and
-BB3+ sees a jump in the sequence numbers.
+BB3+ sees a jump in the sample numbers.
 
 ## Running in the simulator
 
@@ -1104,7 +1112,7 @@ shared library. The library exports one function, which returns a
 description of the module:
 
 ```c
-static BB3_ModuleLibrary module_library = {
+static bb3_module_library_t module_library = {
     .module_type = 9999,    // the simulator stores this for the slot
     .name = "Custom 1",     // shown when you choose the module of a slot
     .create_module_context = create_module_context,
@@ -1113,7 +1121,7 @@ static BB3_ModuleLibrary module_library = {
     .sync_pulse = sync_pulse, // optional, the simulator has no sync line
 };
 
-BB3_DLLEXPORT BB3_ModuleLibrary *BB3_get_module_library() {
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }
 ```
@@ -1131,7 +1139,7 @@ Requirements:
   you put the same module in two slots, the simulator loads a copy of the library.
 
 `bb3-module-sim.h` has the helpers for this. Include it in the file that implements
-`BB3_get_module_library`, after your main header. It is only for the simulator
+`bb3_get_module_library`, after your main header. It is only for the simulator
 build.
 
 | Helper | What it does |
@@ -1174,7 +1182,7 @@ can use the defaults.
 | `BB3_FIELDS_ROUND_ROBIN` | 2 | Before `bb3-module.c` | Unchanged fields sent in each frame. |
 | `BB3_STATUS_NUM_CHANNELS` | 0 | Before `bb3-module.c` | The number of module channels. 0 means no status registers and no event queue. |
 | `BB3_STATUS_EVENT_QUEUE_SIZE` | 8 | Before `bb3-module.c` | Events kept until BB3+ reads them. More events are dropped. |
-| `BB3_LINK_WITHOUT_SCPI` | Not defined | Before `bb3-module.c` | Define it if the module has no SCPI commands and no `module_scpi.h`. |
+| `BB3_NO_SCPI` | Not defined | Before `bb3-module.c` | Define it if the module has no SCPI commands and no `module_scpi.h`. |
 
 All the options can be defined in the main header, before `module_fields.h`, as in
 [Step 5](#step-5-add-the-runtime-to-your-firmware).
@@ -1205,9 +1213,9 @@ To build without the Studio window, for example on a build server, run
 | Problem | Check this |
 |---|---|
 | BB3+ shows the slot as empty | Does your board have the 10 kΩ pull-down on BOOT0? See [Step 9](#step-9-run-it). |
-| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_link_init` called? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
+| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
 | Compile error `include module_fields.h ... before bb3-module.c` | The file that includes `bb3-module.c` doesn't see your main header. See [Step 5](#step-5-add-the-runtime-to-your-firmware). |
-| Compile error `include module_scpi.h ... or define BB3_LINK_WITHOUT_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_LINK_WITHOUT_SCPI`. |
+| Compile error `include module_scpi.h ... or define BB3_NO_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_NO_SCPI`. |
 | Compiler warning that `BB3_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |

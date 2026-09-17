@@ -44,7 +44,7 @@ with the same name (e.g. `*RST`, `INITiate`), and it calls your module from ther
 | `SYSTem:CHANnel:CATalog?` (internal) | One `nr1` per module channel: the type of the channel |
 
 The position in the response is the module channel index. These are the types
-(`ModuleChannelType`):
+(`bb3_channel_type_t`):
 
 | Value | Channel type |
 |---|---|
@@ -329,9 +329,12 @@ While calibrating, the points start from the saved calibration of the value (or
 the default points of the module), and `CALibration:SAVE` saves only the values
 whose points were changed. `CALibration:POINt:DATA` returns `-221` when the channel
 is not in the mode the value needs (e.g. CV for the voltage). DCP405+ and MIO168+
-implement these commands, their `cal.c` is the reference.
+implement these commands with the same `cal_` functions (`cal.c`, called from
+`scpi.c`). They store the calibrations differently: DCP405+ writes one record
+with all the values of its channel, MIO168+ one record of 64 bytes for each
+calibration.
 
-## Wire format
+# Wire format
 
 The rest of this document describes the data on the wire. The runtime implements
 it, except the hardware part of the links. All the values are little endian.
@@ -404,15 +407,15 @@ final XOR. The constants are `BB3_USB_...`. The runtime wraps a frame with
 
 ### Simulator
 
-The module is a shared library. The simulator calls `BB3_get_module_library()` and
-then the `transmit()` function of the returned `BB3_ModuleLibrary` for each exchange.
+The module is a shared library. The simulator calls `bb3_get_module_library()` and
+then the `transmit()` function of the returned `bb3_module_library_t` for each exchange.
 See [Running in the simulator](module_firmware.md#running-in-the-simulator).
 
 ### Sync line
 
 The sync line is one signal from BB3+ to all the modules. A sync pulse is a rising
 edge, and the line stays high for at least 1 ms. There is no sync line in the
-simulator, so `BB3_ModuleLibrary.sync_pulse` replaces it.
+simulator, so `bb3_module_library_t.sync_pulse` replaces it.
 
 ## Frames
 
@@ -445,9 +448,8 @@ The runtime puts the fields in a frame in this order:
 1. `SYNC_ACK`
 2. The assets. A frame that carries assets contains nothing else.
 3. The SCPI response
-4. `SYNC_REQUEST`, after `bb3_request_sync`, and `DIAG_ADC_SPS_RATE`, from
-   `bb3_set_adc_sps_rate`
-5. `DIAG_SPI_TRANSFER_RATE`, from `bb3_link_t.transfer_rate`
+4. `SYNC_REQUEST`, after `bb3_request_sync`
+5. `DIAG_READING_RATE`, in a module with streams
 6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
 
@@ -469,8 +471,7 @@ Tags are `BB3_FIELD_TAG_...`.
 | 17 | `FIELD_SAMPLES` | Module | See [Field sample streams](#field-sample-streams) |
 | 18 | `FIELD_SYNC` | Module | See [Field sample streams](#field-sample-streams) |
 | 19 | `DATETIME` | BB3+ | u32, BB3+ local time in seconds since 1970-01-01 |
-| 10000 | `DIAG_ADC_SPS_RATE` | Module | u32, measured ADC samples per second, shown on the BB3+ debug page |
-| 10001 | `DIAG_SPI_TRANSFER_RATE` | Module | u32, measured SPI transfers per second. BB3+ currently ignores it. |
+| 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
 ### Fields with a special meaning
@@ -561,6 +562,7 @@ u8  data[]         part of the message
 ```
 u16 command_id     index in scpiCommands of the module metadata
 u8  local_channel  module channel index, BB3_SCPI_NO_CHANNEL if none
+                   (bb3_scpi_command_t.channel)
 u8  num_suffixes   header suffixes that are not used for addressing
 i32 suffixes[num_suffixes]
 u8  num_params
@@ -665,7 +667,7 @@ The module then restarts the stream:
   in `FIELD_SAMPLES` is the time of one reading. The module only chooses its
   reading rate by the period, and BB3+ averages the samples over the periods it
   needs.
-- It starts the sequence numbers from 0.
+- It numbers the samples from 0 again.
 - It drops the samples not sent yet.
 
 With `BB3_FIELD_STREAM_FLAG_START_ON_SYNC`, the first sample starts at the sync pulse
@@ -684,7 +686,7 @@ u8  format         BB3_SAMPLE_FORMAT_...
 u8  flags          reserved, 0
 u8  reserved
 u16 count          number of samples
-u32 seq            sequence number of the first sample
+u32 sample         number of the first sample
 f32 period         seconds between the samples, as produced
 [f32 offset, f32 scale]   raw formats only
 count x sample
@@ -702,7 +704,7 @@ What a sample means:
 
 - A sample is one reading: the raw value of the field, or for a bit field the
   state of the pins.
-- A jump in the sequence number means the samples in between were lost: the module
+- A jump in the sample number means the samples in between were lost: the module
   buffer overflowed, or the readings were not valid (e.g. while a range settles).
   BB3+ treats them as NaN.
 - A chunk never spans a change of the raw transform, e.g. of the current range. The
@@ -718,18 +720,18 @@ uses this field to keep them aligned. The module sends it once, after the sync p
 that followed a `SYNC` field. It says where the streams were at that pulse.
 
 ```
-u32 seq            sequence number from the SYNC field
+u32 sync_seq       sequence number from the SYNC field
 u8  count          number of streams
 u8  reserved[3]
 count x {
     u16 field index
     u8  generation
     u8  flags      BB3_FIELD_SYNC_FLAG_...
-    u32 seq        sequence number of the sample in progress at the pulse
+    u32 sample     number of the sample in progress at the pulse
     f32 fraction   part of that sample's period before the pulse, 0 to 1
 }
 ```
 
-A stream that started at this pulse (`BB3_FIELD_STREAM_FLAG_START_ON_SYNC`) has `seq`
+A stream that started at this pulse (`BB3_FIELD_STREAM_FLAG_START_ON_SYNC`) has `sample`
 0 and the flag `BB3_FIELD_SYNC_FLAG_STARTED`. Its `fraction` is close to 0: it is the
 part of the first reading before the pulse, as a part of the sample period.

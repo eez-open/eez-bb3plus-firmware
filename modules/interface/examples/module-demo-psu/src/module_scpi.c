@@ -30,11 +30,11 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_MEASURE_SCALAR_POWER_DC_Q = 20, // MEASure[:SCALar]:POWer[:DC]?
     MODULE_SCPI_CMD_MEASURE_SCALAR_TEMPERATURE_DC_Q = 21, // MEASure[:SCALar]:TEMPerature[:DC]?
     MODULE_SCPI_CMD_MEASURE_DIGITAL_BYTE_Q = 22, // MEASure:DIGital[:BYTE]?
-    MODULE_SCPI_CMD_SIMULATION_LOAD = 23, // SIMulation:LOAD
-    MODULE_SCPI_CMD_SIMULATION_LOAD_Q = 24, // SIMulation:LOAD?
-    MODULE_SCPI_CMD_SIMULATION_TEMPERATURE_AMBIENT = 25, // SIMulation:TEMPerature:AMBient
-    MODULE_SCPI_CMD_SIMULATION_TEMPERATURE_AMBIENT_Q = 26, // SIMulation:TEMPerature:AMBient?
-    MODULE_SCPI_CMD_SIMULATION_READINGS_Q = 27, // SIMulation#:READings?
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 23, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 24, // SIMUlator:LOAD?
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT = 25, // SIMUlator:TEMPerature:AMBient
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT_Q = 26, // SIMUlator:TEMPerature:AMBient?
+    MODULE_SCPI_CMD_SIMULATOR_READINGS_Q = 27, // SIMUlator#:READings?
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE = 28, // [SOURce#]:VOLTage:MODE
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 29, // [SOURce#]:VOLTage:MODE?
     MODULE_SCPI_CMD_SOURCE_CURRENT_MODE = 30, // [SOURce#]:CURRent:MODE
@@ -452,8 +452,8 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         return scpi_cmd_measureDigitalByteQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
     }
 
-    case MODULE_SCPI_CMD_SIMULATION_LOAD: {
-        // SIMulation:LOAD
+    case MODULE_SCPI_CMD_SIMULATOR_LOAD: {
+        // SIMUlator:LOAD
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
@@ -466,20 +466,20 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_simulationLoad(req, command->channel, v0.value.number);
+        return scpi_cmd_simulatorLoad(req, command->channel, v0.value.number);
     }
 
-    case MODULE_SCPI_CMD_SIMULATION_LOAD_Q: {
-        // SIMulation:LOAD?
+    case MODULE_SCPI_CMD_SIMULATOR_LOAD_Q: {
+        // SIMUlator:LOAD?
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_simulationLoadQ(req, command->channel);
+        return scpi_cmd_simulatorLoadQ(req, command->channel);
     }
 
-    case MODULE_SCPI_CMD_SIMULATION_TEMPERATURE_AMBIENT: {
-        // SIMulation:TEMPerature:AMBient
+    case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT: {
+        // SIMUlator:TEMPerature:AMBient
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
@@ -492,25 +492,25 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_simulationTemperatureAmbient(req, v0.value.number);
+        return scpi_cmd_simulatorTemperatureAmbient(req, v0.value.number);
     }
 
-    case MODULE_SCPI_CMD_SIMULATION_TEMPERATURE_AMBIENT_Q: {
-        // SIMulation:TEMPerature:AMBient?
+    case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT_Q: {
+        // SIMUlator:TEMPerature:AMBient?
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_simulationTemperatureAmbientQ(req);
+        return scpi_cmd_simulatorTemperatureAmbientQ(req);
     }
 
-    case MODULE_SCPI_CMD_SIMULATION_READINGS_Q: {
-        // SIMulation#:READings?
+    case MODULE_SCPI_CMD_SIMULATOR_READINGS_Q: {
+        // SIMUlator#:READings?
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_simulationReadingsQ(req);
+        return scpi_cmd_simulatorReadingsQ(req);
     }
 
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE: {

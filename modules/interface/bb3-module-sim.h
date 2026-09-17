@@ -4,7 +4,7 @@
 // Helpers for a module built as a library for the BB3+ simulator, see
 // "Running in the simulator" in docs/module_firmware.md. Only for the
 // simulator build: include this file in the source file that implements
-// BB3_get_module_library, after the main header of the module (module_fields.h
+// bb3_get_module_library, after the main header of the module (module_fields.h
 // and bb3-module.h, which define bb3_link_t).
 
 #include <ctype.h>
@@ -22,7 +22,7 @@
 #error "include module_fields.h and then bb3-module.h before bb3-module-sim.h"
 #endif
 
-// The size of the frames of the simulator, the largest BB3_ModuleLibrary.transmit
+// The size of the frames of the simulator, the largest bb3_module_library_t.transmit
 // gets
 #define BB3_SIM_FRAME_SIZE 4096
 
@@ -105,7 +105,7 @@ static inline double bb3_sim_get_env_number(const char *library_name, const char
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The frame exchange of BB3_ModuleLibrary.transmit. As on the SPI link, the
+// The frame exchange of bb3_module_library_t.transmit. As on the SPI link, the
 // frame that goes out was built before the frame that comes in was seen, so a
 // reply comes one exchange after the request:
 //
@@ -135,7 +135,7 @@ static inline bool bb3_sim_receive(bb3_sim_exchange_t *exchange, bb3_link_t *lin
         return false;
     }
     memcpy(out_data, exchange->tx_frame, (size_t)data_length);
-    bb3_on_frame_received(link, in_data, (uint32_t)data_length);
+    bb3_link_on_frame_received(link, in_data, (uint32_t)data_length);
     return true;
 }
 
@@ -148,7 +148,7 @@ static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link,
     if (exchange->frame_limit >= 64 && exchange->frame_limit < frame_size && !link->assets_sending) {
         frame_size = exchange->frame_limit;
     }
-    bb3_build_frame(link, exchange->tx_frame, frame_size);
+    bb3_link_build_frame(link, exchange->tx_frame, frame_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
