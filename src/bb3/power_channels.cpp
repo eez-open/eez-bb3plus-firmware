@@ -37,6 +37,7 @@
 #include <bb3/list/list_feeder.h>
 #include <bb3/power_channels.h>
 #include <bb3/scpi/regs.h>
+#include <bb3/trigger.h>
 
 #include <bb3/module/module.h>
 #include <bb3/module/module-channel.h>
@@ -222,10 +223,10 @@ int startLists(int slotIndex) {
             continue;
         }
 
-        TriggerMode uMode;
-        TriggerMode iMode;
+        bb3_trigger_mode_t uMode;
+        bb3_trigger_mode_t iMode;
         getTriggerModes(i, uMode, iMode);
-        if (uMode != TRIGGER_MODE_LIST) {
+        if (uMode != BB3_TRIGGER_MODE_LIST) {
             continue;
         }
 
@@ -239,8 +240,8 @@ int startLists(int slotIndex) {
         int exitCondition;
         g_listExitStandby[i] =
             !scpi.query("TRIG:EXIT:COND?", result) &&
-            result.getChoice(0, TRIGGER_ON_LIST_STOP_MNEMONICS, 4, exitCondition) &&
-            exitCondition == TRIGGER_ON_LIST_STOP_STANDBY;
+            result.getChoice(0, TRIGGER_ON_LIST_STOP_MNEMONICS, sizeof(TRIGGER_ON_LIST_STOP_MNEMONICS) / sizeof(TRIGGER_ON_LIST_STOP_MNEMONICS[0]), exitCondition) &&
+            exitCondition == BB3_LIST_STOP_STANDBY;
     }
     return 0;
 }
@@ -384,6 +385,16 @@ bool isTripped(int powerChannelIndex) {
     return powerChannel && powerChannel->isTripped();
 }
 
+bool isModuleTripped(int slotIndex) {
+    for (int i = 0; i < CH_NUM; i++) {
+        auto powerChannel = get(i);
+        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && powerChannel->isTripped()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int outputEnable(int powerChannelIndex, bool enable) {
     auto powerChannel = get(powerChannelIndex);
     if (!powerChannel) {
@@ -403,28 +414,113 @@ int outputEnable(int powerChannelIndex, bool enable) {
     return ScpiClient(channelAddress).command("OUTP", { enable });
 }
 
-static TriggerMode readTriggerMode(const ScpiClient &scpi, const char *header) {
+static bb3_trigger_mode_t readTriggerMode(const ScpiClient &scpi, const char *header) {
     ScpiResult result;
     int mode;
     if (scpi.query(header, result) || !result.getChoice(0, TRIGGER_MODE_MNEMONICS, sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]), mode)) {
-        return TRIGGER_MODE_FIXED;
+        return BB3_TRIGGER_MODE_FIXED;
     }
-    return (TriggerMode)mode;
+    return (bb3_trigger_mode_t)mode;
 }
 
-void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode) {
+void getTriggerModes(int powerChannelIndex, bb3_trigger_mode_t &uMode, bb3_trigger_mode_t &iMode) {
     ScpiClient scpi(getChannelAddress(powerChannelIndex));
     uMode = readTriggerMode(scpi, "VOLT:MODE?");
     iMode = readTriggerMode(scpi, "CURR:MODE?");
 }
 
-int setTriggerModes(int powerChannelIndex, TriggerMode mode) {
+int setTriggerModes(int powerChannelIndex, bb3_trigger_mode_t mode) {
     ScpiClient scpi(getChannelAddress(powerChannelIndex));
     int err = scpi.command("VOLT:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
     if (!err) {
         err = scpi.command("CURR:MODE", { TRIGGER_MODE_MNEMONICS[mode] });
     }
     return err;
+}
+
+void getRampAndDelay(int powerChannelIndex, RampAndDelay &rampAndDelay) {
+    bb3_trigger_mode_t uMode, iMode;
+    getTriggerModes(powerChannelIndex, uMode, iMode);
+    rampAndDelay.enabled = uMode == BB3_TRIGGER_MODE_STEP || iMode == BB3_TRIGGER_MODE_STEP;
+
+    ScpiClient scpi(getChannelAddress(powerChannelIndex));
+
+    rampAndDelay.triggerVoltage = 0;
+    scpi.queryNumber("VOLT:TRIG?", rampAndDelay.triggerVoltage);
+    rampAndDelay.triggerVoltageMin = 0;
+    scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MIN }, rampAndDelay.triggerVoltageMin);
+    rampAndDelay.triggerVoltageMax = 0;
+    scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MAX }, rampAndDelay.triggerVoltageMax);
+
+    rampAndDelay.triggerCurrent = 0;
+    scpi.queryNumber("CURR:TRIG?", rampAndDelay.triggerCurrent);
+    rampAndDelay.triggerCurrentMin = 0;
+    scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MIN }, rampAndDelay.triggerCurrentMin);
+    rampAndDelay.triggerCurrentMax = 0;
+    scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MAX }, rampAndDelay.triggerCurrentMax);
+
+    rampAndDelay.voltageRampDuration = 0;
+    scpi.queryNumber("VOLT:RAMP:DUR?", rampAndDelay.voltageRampDuration);
+    rampAndDelay.voltageRampDurationMin = RAMP_DURATION_MIN_VALUE;
+    scpi.queryNumber("VOLT:RAMP:DUR?", { BB3_SCPI_NUMBER_MIN }, rampAndDelay.voltageRampDurationMin);
+
+    rampAndDelay.currentRampDuration = 0;
+    scpi.queryNumber("CURR:RAMP:DUR?", rampAndDelay.currentRampDuration);
+
+    rampAndDelay.outputDelayDuration = 0;
+    scpi.queryNumber("OUTP:DEL:DUR?", rampAndDelay.outputDelayDuration);
+}
+
+int setRampAndDelay(const RampAndDelay *rampAndDelay) {
+    bool triggerAborted = false;
+    auto abortTrigger = [&triggerAborted] {
+        if (!triggerAborted) {
+            trigger::abort();
+            triggerAborted = true;
+        }
+    };
+
+    for (int i = 0; i < CH_NUM; i++) {
+        const RampAndDelay &channel = rampAndDelay[i];
+        ScpiClient scpi(getChannelAddress(i));
+
+        bb3_trigger_mode_t uMode, iMode;
+        getTriggerModes(i, uMode, iMode);
+
+        int err = 0;
+        if (channel.enabled) {
+            err = scpi.command("VOLT:TRIG", { channel.triggerVoltage });
+            if (!err) {
+                err = scpi.command("VOLT:RAMP:DUR", { channel.voltageRampDuration });
+            }
+            if (!err) {
+                err = scpi.command("CURR:TRIG", { channel.triggerCurrent });
+            }
+            if (!err) {
+                err = scpi.command("CURR:RAMP:DUR", { channel.currentRampDuration });
+            }
+            if (!err) {
+                err = scpi.command("OUTP:DEL:DUR", { channel.outputDelayDuration });
+            }
+
+            if (!err && !(uMode == BB3_TRIGGER_MODE_STEP && iMode == BB3_TRIGGER_MODE_STEP)) {
+                abortTrigger();
+                err = setTriggerModes(i, BB3_TRIGGER_MODE_STEP);
+                if (!err) {
+                    err = scpi.command("OUTP:TRIG", { true });
+                }
+            }
+        } else if (uMode == BB3_TRIGGER_MODE_STEP || iMode == BB3_TRIGGER_MODE_STEP) {
+            abortTrigger();
+            err = setTriggerModes(i, BB3_TRIGGER_MODE_FIXED);
+        }
+
+        if (err) {
+            return err;
+        }
+    }
+
+    return 0;
 }
 
 } // namespace power_channels

@@ -98,7 +98,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
 
     numStreams = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
-        if (metadata->moduleFields[fieldIndex]->flags & MODULE_FIELD_FLAG_SAMPLED) {
+        if (metadata->moduleFields[fieldIndex]->flags & BB3_FIELD_FLAG_SAMPLED) {
             numStreams++;
         }
     }
@@ -119,10 +119,10 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
     unsigned i = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         const ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
-        if (moduleField->flags & MODULE_FIELD_FLAG_SAMPLED) {
+        if (moduleField->flags & BB3_FIELD_FLAG_SAMPLED) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
-            stream.measurement = moduleField->measurement;
+            stream.measurement = (bb3_measurement_t)moduleField->measurement;
             stream.measurementChannel = moduleField->measurementChannel;
             stream.unit = moduleField->unit;
             stream.maxSampleRate = moduleField->maxSampleRate;
@@ -305,7 +305,7 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     float period;
     memcpy(&fieldIndex, value, sizeof(fieldIndex));
     uint8_t generation = value[2];
-    uint8_t format = value[3];
+    bb3_sample_format_t format = (bb3_sample_format_t)value[3];
     memcpy(&count, value + 6, sizeof(count));
     memcpy(&seq, value + 8, sizeof(seq));
     memcpy(&period, value + 12, sizeof(period));
@@ -440,7 +440,7 @@ FieldStream *FieldStreams::findStream(int fieldIndex) {
     return nullptr;
 }
 
-FieldStream *FieldStreams::findMeasurement(int subchannelIndex, uint8_t measurement) {
+FieldStream *FieldStreams::findMeasurement(int subchannelIndex, bb3_measurement_t measurement) {
     for (unsigned i = 0; i < numStreams; i++) {
         if (streams[i].measurement == measurement && streams[i].measurementChannel == subchannelIndex) {
             return &streams[i];

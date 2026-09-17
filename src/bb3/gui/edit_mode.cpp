@@ -22,7 +22,6 @@
 #include <string.h>
 #include <math.h>
 
-#include <eez/core/sound.h>
 #include <eez/gui/widgets/input.h>
 
 #include <eez/gui/keypad.h>
@@ -54,6 +53,18 @@ static Value g_maxValue;
 ////////////////////////////////////////////////////////////////////////////////
 
 static void update(WidgetCursor &cursor, int16_t dataId);
+
+// The value the edit mode works on: the one started by editValue, otherwise
+// the focused value.
+static void getEditTarget(WidgetCursor &widgetCursor, int16_t &dataId) {
+    if (g_editValueDataId != DATA_ID_NONE) {
+        widgetCursor = g_editValueWidgetCursor;
+        dataId = g_editValueDataId;
+    } else {
+        widgetCursor = g_focusCursor;
+        dataId = g_focusDataId;
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -95,7 +106,7 @@ void enter(bool setFocus) {
         pushPage(PAGE_ID_NUMERIC_KEYPAD);
     }
 
-    edit_mode_keypad::enter(-1, -1, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
+    edit_mode_keypad::enter(g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
 }
 
 const Value &getEditValue() {
@@ -103,10 +114,10 @@ const Value &getEditValue() {
 }
 
 Value getCurrentValue() {
-    if (g_editValueDataId != DATA_ID_NONE) {
-        return get(g_editValueWidgetCursor, g_editValueDataId);
-    }
-    return get(g_focusCursor, g_focusDataId);
+    WidgetCursor widgetCursor;
+    int16_t dataId;
+    getEditTarget(widgetCursor, dataId);
+    return get(widgetCursor, dataId);
 }
 
 const Value &getMin() {
@@ -127,36 +138,30 @@ Unit getUnit() {
 bool setValue(float floatValue) {
 	WidgetCursor widgetCursor;
     int16_t dataId;
-    if (g_editValueDataId != DATA_ID_NONE) {
-	    widgetCursor = g_editValueWidgetCursor;
-        dataId = g_editValueDataId;
-    } else {
-	    widgetCursor = g_focusCursor;
-        dataId = g_focusDataId;
-    }
-
-    // the module rounds the values of its channels
+    getEditTarget(widgetCursor, dataId);
 
     Value value = MakeValue(floatValue, getUnit());
     Value result = set(widgetCursor, dataId, value);
     if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-        showErrorMessage(widgetCursor.cursor, result);
+        showErrorMessage(result);
         return false;
     }
     g_editValue = value;
     return true;
 }
 
+void appendRangeText(char *text, int count, const Value &minValue, const Value &maxValue) {
+    stringAppendString(text, count, " [");
+    minValue.toText(text + strlen(text), count - (int)strlen(text));
+    stringAppendString(text, count, " - ");
+    maxValue.toText(text + strlen(text), count - (int)strlen(text));
+    stringAppendString(text, count, "]");
+}
+
 void getInfoText(char *infoText, int count) {
 	WidgetCursor widgetCursor;
     int16_t dataId;
-    if (g_editValueDataId != DATA_ID_NONE) {
-	    widgetCursor = g_editValueWidgetCursor;
-        dataId = g_editValueDataId;
-    } else {
-	    widgetCursor = g_focusCursor;
-        dataId = g_focusDataId;
-    }
+    getEditTarget(widgetCursor, dataId);
 
     const char *dataName = getName(widgetCursor, dataId);
     if (!dataName) {
@@ -174,11 +179,7 @@ void getInfoText(char *infoText, int count) {
         stringAppendString(infoText, count, dataName);
     }
 
-    stringAppendString(infoText, count, " [");
-    minValue.toText(infoText + strlen(infoText), count - (int)strlen(infoText));
-    stringAppendString(infoText, count, " - ");
-    maxValue.toText(infoText + strlen(infoText), count - (int)strlen(infoText));
-    stringAppendString(infoText, count, "]");
+    appendRangeText(infoText, count, minValue, maxValue);
 }
 
 static void update(WidgetCursor &widgetCursor, int16_t dataId) {
@@ -314,11 +315,8 @@ void onKeypadOk(float value) {
     }
 }
 
-void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue) {
+void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue) {
     NumericKeypadOptions options;
-
-    options.slotIndex = slotIndex;
-	options.subchannelIndex = subchannelIndex;
 
     if (editValue.getType() == VALUE_TYPE_FLOAT) {
         options.editValueUnit = editValue.getUnit();
@@ -345,19 +343,6 @@ void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allo
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace edit_mode_step {
-
-struct DataIdStepIndex {
-    uint16_t dataId;
-    uint16_t stepIndex;
-};
-
-static int g_stepIndex;
-
-int getStepIndex() {
-    return g_stepIndex;
-}
-
-#define PAGE_ID_CH_SETTINGS_LISTS 0
 
 // A value without step values of its own (e.g. an Input widget on a module
 // page) gets the steps of 1, 10, ... 10000 times the precision, up to half of
@@ -416,60 +401,16 @@ void getStepValues(StepValues &stepValues) {
     }
 }
 
-void increment(int counter, bool playClick) {
-    float min = edit_mode::getMin().getFloat();
-    float max = edit_mode::getMax().getFloat();
-
-    StepValues stepValues;
-    getStepValues(stepValues);
-    float stepValue = stepValues.values[getStepIndex() % stepValues.count];
-
-    float value = edit_mode::getEditValue().getFloat();
-
-    for (int i = 0; i < abs(counter); ++i) {
-        if (counter > 0) {
-            value += stepValue;
-            if (value > max) {
-                value = max;
-            }
-        } else {
-            value -= stepValue;
-            if (value < min) {
-                value = min;
-            }
-        }
-    }
-
-    if (edit_mode::setValue(value)) {
-        if (playClick) {
-            sound::playClick();
-        }
-    }
-}
-
-void onEncoder(int counter) {
-    increment(counter, false);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 EncoderMode g_frequencyEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_smallFrequencyEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_dutyEncoderMode = ENCODER_MODE_AUTO;
 
-EncoderMode g_protectionDelayEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_rampAndDelayDurationEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_otpLevelEncoderMode = ENCODER_MODE_AUTO;
-
-EncoderMode g_listVoltageEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_listCurrentEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_listDwellEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_recordingEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_visibleValueDivEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_visibleValueOffsetEncoderMode = ENCODER_MODE_AUTO;
 EncoderMode g_xAxisOffsetEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_xAxisDivEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_scrollBarEncoderMode = ENCODER_MODE_AUTO;
 
@@ -501,7 +442,7 @@ static Value getCurrentEncoderStepValue() {
 // Auto mode. The step is encoderSettings.step (the precision) up to
 // FINE_SPEED detents/s, above it the step grows tenfold for every
 // DECADE_SPEED detents/s, rounded down to 1, 2 or 5 times a power of ten of
-// the precision. It is at most range / RANGE_DETENTS, so one fast turn (24
+// the precision. It is at most range / RANGE_DETENTS, so one fast turn (25
 // detents) covers the range. In a wide range (min > 0 and max >= 100 * min,
 // e.g. frequency or time) it is also at most VALUE_FRACTION of the value, so
 // each decade takes about the same number of detents. A coarse step lands on
@@ -568,7 +509,7 @@ float getEncoderValue(float value, int counter, float min, float max) {
 }
 
 void switchToNextEncoderMode() {
-    if (gui::isEncoderEnabledInActivePage() || getActivePageId() == PAGE_ID_CH_SETTINGS_LISTS) {
+    if (gui::isEncoderEnabledInActivePage()) {
 		StepValues stepValues;
 		getStepValues(stepValues);
 
@@ -593,22 +534,13 @@ void switchToNextEncoderMode() {
 
 void getProfileParameters(profile::Parameters &parameters) {
     parameters.encoderModes.frequency = g_frequencyEncoderMode;
-    parameters.encoderModes.smallFrequency = g_smallFrequencyEncoderMode;
     parameters.encoderModes.duty = g_dutyEncoderMode;
 
-    parameters.encoderModes.protectionDelay = g_protectionDelayEncoderMode;
     parameters.encoderModes.rampAndDelayDuration = g_rampAndDelayDurationEncoderMode;
-    parameters.encoderModes.otpLevel = g_otpLevelEncoderMode;
-
-    parameters.encoderModes.listVoltage = g_listVoltageEncoderMode;
-    parameters.encoderModes.listCurrent = g_listCurrentEncoderMode;
-    parameters.encoderModes.listDwell = g_listDwellEncoderMode;
 
     parameters.encoderModes.recording = g_recordingEncoderMode;
     parameters.encoderModes.visibleValueDiv = g_visibleValueDivEncoderMode;
-    parameters.encoderModes.visibleValueOffset = g_visibleValueOffsetEncoderMode;
     parameters.encoderModes.xAxisOffset = g_xAxisOffsetEncoderMode;
-    parameters.encoderModes.xAxisDiv = g_xAxisDivEncoderMode;
 
     parameters.encoderModes.scrollBar = g_scrollBarEncoderMode;
 
@@ -622,22 +554,13 @@ void getProfileParameters(profile::Parameters &parameters) {
 
 void setProfileParameters(const profile::Parameters &parameters) {
     g_frequencyEncoderMode = (EncoderMode)parameters.encoderModes.frequency;
-    g_smallFrequencyEncoderMode = (EncoderMode)parameters.encoderModes.smallFrequency;
     g_dutyEncoderMode = (EncoderMode)parameters.encoderModes.duty;
 
-    g_protectionDelayEncoderMode = (EncoderMode)parameters.encoderModes.protectionDelay;
     g_rampAndDelayDurationEncoderMode = (EncoderMode)parameters.encoderModes.rampAndDelayDuration;
-    g_otpLevelEncoderMode = (EncoderMode)parameters.encoderModes.otpLevel;
-
-    g_listVoltageEncoderMode = (EncoderMode)parameters.encoderModes.listVoltage;
-    g_listCurrentEncoderMode = (EncoderMode)parameters.encoderModes.listCurrent;
-    g_listDwellEncoderMode = (EncoderMode)parameters.encoderModes.listDwell;
 
     g_recordingEncoderMode = (EncoderMode)parameters.encoderModes.recording;
     g_visibleValueDivEncoderMode = (EncoderMode)parameters.encoderModes.visibleValueDiv;
-    g_visibleValueOffsetEncoderMode = (EncoderMode)parameters.encoderModes.visibleValueOffset;
     g_xAxisOffsetEncoderMode = (EncoderMode)parameters.encoderModes.xAxisOffset;
-    g_xAxisDivEncoderMode = (EncoderMode)parameters.encoderModes.xAxisDiv;
 
     g_scrollBarEncoderMode = (EncoderMode)parameters.encoderModes.scrollBar;
 
@@ -653,22 +576,13 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
     ctx.group("encoderModes");
 
     if (parameters.encoderModes.frequency) WRITE_PROPERTY("frequency", parameters.encoderModes.frequency);
-    if (parameters.encoderModes.smallFrequency) WRITE_PROPERTY("smallFrequency", parameters.encoderModes.smallFrequency);
     if (parameters.encoderModes.duty) WRITE_PROPERTY("duty", parameters.encoderModes.duty);
 
-    if (parameters.encoderModes.protectionDelay) WRITE_PROPERTY("protectionDelay", parameters.encoderModes.protectionDelay);
     if (parameters.encoderModes.rampAndDelayDuration) WRITE_PROPERTY("rampAndDelayDuration", parameters.encoderModes.rampAndDelayDuration);
-    if (parameters.encoderModes.otpLevel) WRITE_PROPERTY("otpLevel", parameters.encoderModes.otpLevel);
-
-    if (parameters.encoderModes.listVoltage) WRITE_PROPERTY("listVoltage", parameters.encoderModes.listVoltage);
-    if (parameters.encoderModes.listCurrent) WRITE_PROPERTY("listCurrent", parameters.encoderModes.listCurrent);
-    if (parameters.encoderModes.listDwell) WRITE_PROPERTY("listDwell", parameters.encoderModes.listDwell);
 
     if (parameters.encoderModes.recording) WRITE_PROPERTY("recording", parameters.encoderModes.recording);
     if (parameters.encoderModes.visibleValueDiv) WRITE_PROPERTY("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
-    if (parameters.encoderModes.visibleValueOffset) WRITE_PROPERTY("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
     if (parameters.encoderModes.xAxisOffset) WRITE_PROPERTY("xAxisOffset", parameters.encoderModes.xAxisOffset);
-    if (parameters.encoderModes.xAxisDiv) WRITE_PROPERTY("xAxisDiv", parameters.encoderModes.xAxisDiv);
 
     if (parameters.encoderModes.scrollBar) WRITE_PROPERTY("scrollBar", parameters.encoderModes.scrollBar);
 
@@ -682,28 +596,23 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
     return true;
 }
 
+// The profiles saved before may have the keys smallFrequency, protectionDelay,
+// otpLevel, listVoltage, listCurrent, listDwell, visibleValueOffset and xAxisDiv
+// (BB3 encoder modes without a value on BB3+): they don't match here, so the
+// profile reader skips them.
 bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &parameters) {
     if (!ctx.matchGroup("encoderModes")) {
         return false;
     }
 
     READ_FLAG("frequency", parameters.encoderModes.frequency);
-    READ_FLAG("smallFrequency", parameters.encoderModes.smallFrequency);
     READ_FLAG("duty", parameters.encoderModes.duty);
 
-    READ_FLAG("protectionDelay", parameters.encoderModes.protectionDelay);
     READ_FLAG("rampAndDelayDuration", parameters.encoderModes.rampAndDelayDuration);
-    READ_FLAG("otpLevel", parameters.encoderModes.otpLevel);
-
-    READ_FLAG("listVoltage", parameters.encoderModes.listVoltage);
-    READ_FLAG("listCurrent", parameters.encoderModes.listCurrent);
-    READ_FLAG("listDwell", parameters.encoderModes.listDwell);
 
     READ_FLAG("recording", parameters.encoderModes.recording);
     READ_FLAG("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
-    READ_FLAG("visibleValueOffset", parameters.encoderModes.visibleValueOffset);
     READ_FLAG("xAxisOffset", parameters.encoderModes.xAxisOffset);
-    READ_FLAG("xAxisDiv", parameters.encoderModes.xAxisDiv);
 
     READ_FLAG("scrollBar", parameters.encoderModes.scrollBar);
 
@@ -718,6 +627,38 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
 }
 
 } // namespace edit_mode_step
+
+////////////////////////////////////////////////////////////////////////////////
+// The data and action handlers of the edit mode
+
+void data_edit_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = edit_mode::getEditValue();
+    } else if (operation == DATA_OPERATION_GET_MIN) {
+        value = edit_mode::getMin();
+    } else if (operation == DATA_OPERATION_GET_MAX) {
+        value = edit_mode::getMax();
+    }
+}
+
+void data_edit_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(0, VALUE_TYPE_EDIT_INFO);
+    }
+}
+
+void action_edit() {
+    edit_mode::enter();
+}
+
+void action_edit_no_focus() {
+    edit_mode::enter(false);
+}
+
+void action_edit_value() {
+    auto dataId = getFoundWidgetAtDown().widget->data;
+    edit_mode::editValue(dataId);
+}
 
 } // namespace gui
 } // namespace eez

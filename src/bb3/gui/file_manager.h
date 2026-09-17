@@ -51,13 +51,12 @@ uint32_t getFilesStartPosition();
 void setFilesStartPosition(uint32_t position);
 uint32_t getFilesPositionIncrement();
 uint32_t getFilesPageSize();
-bool isDirectory(uint32_t fileIndex);
 FileType getFileType(uint32_t fileIndex);
 RootDirectoryType getRootDirectoryType(uint32_t fileIndex);
 const char *getFileIcon(uint32_t fileIndex);
 const char *getFileName(uint32_t fileIndex);
-const uint32_t getFileSize(uint32_t fileIndex);
-const uint32_t getFileDataTime(uint32_t fileIndex);
+uint32_t getFileSize(uint32_t fileIndex);
+uint32_t getFileDateTime(uint32_t fileIndex);
 const char *getFileDescription(uint32_t fileIndex);
 bool isFileSelected(uint32_t fileIndex);
 bool isSelectFileActionEnabled(uint32_t fileIndex);
@@ -74,7 +73,7 @@ void deleteFile();
 void openImageFile(const char *filePath, int pageId);
 void openImageFile();
 
-void onEncoder(int couter);
+void onEncoder(int counter);
 
 void openFileManager();
 
@@ -91,8 +90,6 @@ enum DialogType {
 };
 
 void browseForFile(const char *title, const char *directory, FileType fileType, DialogType dialogType, void (*onFileSelected)(const char *filePath), bool (*nameFilter)(const char *) = nullptr, bool (*fileTypeFilter)(FileType) = nullptr);
-
-extern const char *g_fileBrowserTitle;
 
 bool isSaveDialog();
 void newFile();

@@ -1,0 +1,524 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include <eez/conf-internal.h>
+
+#include <stdio.h>
+#include <string.h>
+
+#include <eez/core/util.h>
+#include <eez/flow/private.h>
+#include <eez/flow/flow_defs_v3.h>
+
+#include <bb3/firmware.h>
+#include <bb3/hmi.h>
+#include <bb3/io_pins.h>
+#include <bb3/ontime.h>
+#include <bb3/persist_conf.h>
+#include <bb3/power_channels.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/module/module.h>
+
+#include <bb3/gui/app_context.h>
+#include <bb3/gui/file_manager.h>
+
+#include <bb3/gui/document.h>
+
+// The GUI of the modules in the slots: the slot views of the main page, the
+// slot settings and info pages, the slot lists of the welcome and system info
+// pages, the slot view configuration and the data the module flows use.
+
+namespace eez {
+namespace gui {
+
+////////////////////////////////////////////////////////////////////////////////
+// The slots of the main page
+
+// slot is in error when it has a module that is disabled or failed the test,
+// for such slot PAGE_ID_SLOT_ERROR is displayed
+static bool isErrorSlot(int slotIndex) {
+    if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+        return false;
+    }
+    auto testResult = g_slots[slotIndex]->getTestResult();
+    return !(g_slots[slotIndex]->enabled && (testResult == TEST_OK || testResult == TEST_SKIPPED || testResult == TEST_CONNECTING));
+}
+
+static bool isSlotHiddenInSlotView(int slotIndex) {
+    return persist_conf::getSlotViewHideErrorSlots() && (isErrorSlot(slotIndex) || !g_slots[slotIndex]->firmwareInstalled || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE);
+}
+
+static int getNumVisibleSlots() {
+    int numVisibleSlots = 0;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!isSlotHiddenInSlotView(slotIndex)) {
+            numVisibleSlots++;
+        }
+    }
+    return numVisibleSlots;
+}
+
+// maps index of the item in the slots list to slot index, -1 if there is no such item
+static int getVisibleSlotIndex(int visibleIndex) {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!isSlotHiddenInSlotView(slotIndex)) {
+            if (visibleIndex-- == 0) {
+                return slotIndex;
+            }
+        }
+    }
+    return -1;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The slot context: the widgets in it show the slot (hmi::g_selectedSlotIndex)
+
+static void slotContextOperation(int slotIndex, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_SET_CONTEXT) {
+        // save currently selected slot index
+        value.pairOfInt16Value.first = -1;
+        value.pairOfInt16Value.second = hmi::g_selectedSlotIndex;
+        value.type = VALUE_TYPE_UINT32;
+
+        hmi::g_selectedSlotIndex = slotIndex;
+    } else if (operation == DATA_OPERATION_GET_CONTEXT) {
+    } else if (operation == DATA_OPERATION_GET_CONTEXT_CURSOR) {
+        value = slotIndex;
+    } else if (operation == DATA_OPERATION_RESTORE_CONTEXT) {
+        // restore slot index
+        hmi::selectSlot(value.pairOfInt16Value.second);
+    }
+}
+
+// the slot of the item of the slot lists (main page, main menu)
+void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto slotIndex = getVisibleSlotIndex(widgetCursor.iterators[0]);
+    // no slot for an item after the visible slots (it crashed without this
+    // check when going back from the max view to the normal view)
+    if (slotIndex == -1) {
+        return;
+    }
+    slotContextOperation(slotIndex, operation, widgetCursor, value);
+}
+
+// the slot n (the labels and colors page: slots 1 to 3, the simulator front
+// panel: all the slots)
+void data_slot1_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(0, operation, widgetCursor, value);
+}
+
+void data_slot2_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(1, operation, widgetCursor, value);
+}
+
+void data_slot3_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(2, operation, widgetCursor, value);
+}
+
+void data_slot4_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(3, operation, widgetCursor, value);
+}
+
+void data_slot5_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotContextOperation(4, operation, widgetCursor, value);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The slot view
+
+void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto slotIndex = hmi::g_selectedSlotIndex;
+        if (!isErrorSlot(slotIndex)) {
+            value = g_slots[slotIndex]->getSlotView();
+        } else {
+            value = PAGE_ID_SLOT_ERROR;
+        }
+    }
+}
+
+void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE);
+    }
+}
+
+void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto channelAddress = power_channels::getChannelAddress(widgetCursor.cursor);
+        value = Value(channelAddress.slotIndex, VALUE_TYPE_SLOT_TITLE_SHORT);
+    }
+}
+
+// A power channel of the module is tripped: the Select widget of slot_row_view
+// (its children in this order) and the icon of the slot buttons of the main menu.
+enum ProtectionStatus {
+    PROTECTION_STATUS_NOT_TRIPPED,
+    PROTECTION_STATUS_TRIPPED
+};
+
+void data_channel_protection_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = power_channels::isModuleTripped(hmi::g_selectedSlotIndex) ? PROTECTION_STATUS_TRIPPED : PROTECTION_STATUS_NOT_TRIPPED;
+    }
+}
+
+// the label of a power channel that is off (the slot view of the DCP405+ module)
+void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = io_pins::isInhibited() ? "INH" : "OFF";
+    }
+}
+
+void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int slotIndex = hmi::g_selectedSlotIndex;
+        if (g_slots[slotIndex]->enabled) {
+            if (g_slots[slotIndex]->firmwareInstalled) {
+                value = "Error";
+            } else {
+                value = "No firmware";
+            }
+        } else {
+            value = "Disabled";
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The slot settings and info pages
+
+void data_channel_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = g_slots[hmi::g_selectedSlotIndex]->moduleBrand;
+    }
+}
+
+void data_slot_serial_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_MODULE_SERIAL_INFO);
+    }
+}
+
+void data_channel_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
+    }
+}
+
+void data_channel_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
+    }
+}
+
+void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = 1;
+    }
+}
+
+void data_channel_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = MakeFirmwareVersionValue(g_slots[hmi::g_selectedSlotIndex]->firmwareMajorVersion, g_slots[hmi::g_selectedSlotIndex]->firmwareMinorVersion);
+    }
+}
+
+void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = true;
+    }
+}
+
+static int getSlotSettingsPageId(int slotIndex) {
+    if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
+        return PAGE_ID_SLOT_SETTINGS;
+    }
+    return g_slots[slotIndex]->getSlotSettingsPageId();
+}
+
+void action_show_slot_settings() {
+    hmi::selectSlot(getFoundWidgetAtDown().cursor);
+
+    showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
+}
+
+// The firmware update of a module from the GUI is not implemented yet (the
+// action stays: the page has the button).
+void action_channel_update_firmware() {
+    g_deviceAppContext.infoMessage("Module firmware update is not supported yet.");
+}
+
+void action_module_resync() {
+    if (hmi::g_selectedSlotIndex != -1) {
+        g_slots[hmi::g_selectedSlotIndex]->resync();
+    }
+}
+
+void action_show_pinout() {
+    const char *fileName = g_slots[hmi::g_selectedSlotIndex]->getPinoutFile();
+    if (fileName) {
+        char filePath[MAX_PATH_LENGTH + 1];
+        stringCopy(filePath, MAX_PATH_LENGTH + 1, "/Docs/");
+        stringAppendString(filePath, MAX_PATH_LENGTH + 1, fileName);
+        file_manager::openImageFile(filePath, PAGE_ID_PINOUT);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The slot list of the welcome and system info pages
+
+void data_slots(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_COUNT) {
+        value = NUM_SLOTS;
+    }
+}
+
+void data_slot_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(cursor, VALUE_TYPE_SLOT_INDEX);
+    }
+}
+
+void data_slot_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(cursor != -1 ? cursor : hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_INFO);
+    }
+}
+
+void data_slot_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(cursor | (g_slots[cursor]->firmwareMajorVersion << 8) | (g_slots[cursor]->firmwareMinorVersion << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
+    }
+}
+
+void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        value = Value((int)g_slots[cursor]->getTestResult(), VALUE_TYPE_TEST_RESULT);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The slot view configuration and the scrolling of the slots
+
+void action_toggle_channels_view_mode() {
+    pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
+}
+
+void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewConfigurationLayout();
+    }
+}
+
+void data_slot_view_configuration_display_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewConfigurationDisplayMode();
+    }
+}
+
+void action_select_slot_view_layout() {
+    auto layoutIndex = getFoundWidgetAtDown().cursor;
+    persist_conf::setSlotViewConfigurationLayout(layoutIndex);
+    popPage();
+}
+
+void action_select_slot_view_display_mode() {
+    auto displayModeIndex = getFoundWidgetAtDown().cursor;
+    persist_conf::setSlotViewConfigurationDisplayMode(displayModeIndex);
+    popPage();
+}
+
+static int getSlotsPerPage() {
+    auto layout = persist_conf::getSlotViewConfigurationLayout();
+    if (layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS) {
+        return 3;
+    }
+    if (layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS) {
+        return 2;
+    }
+    return 1; // SLOT_VIEW_CONFIGURATION_LAYOUT_MAX
+}
+
+static int clampSlotsScrollPosition(int position) {
+    int maxPosition = getNumVisibleSlots() - getSlotsPerPage();
+    if (position > maxPosition) {
+        position = maxPosition;
+    }
+    if (position < 0) {
+        position = 0;
+    }
+    return position;
+}
+
+static int getSlotsScrollPosition() {
+    return clampSlotsScrollPosition((int)persist_conf::getSlotViewScrollPosition());
+}
+
+static void setSlotsScrollPosition(int position) {
+    persist_conf::setSlotViewScrollPosition(clampSlotsScrollPosition(position));
+}
+
+static Value getSlotsScrollbarStateElement(uint32_t field) {
+    switch (field) {
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_NUM_ITEMS: return getNumVisibleSlots();
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_ITEMS_PER_PAGE: return getSlotsPerPage();
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION_INCREMENT: return 1;
+    case flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION: return getSlotsScrollPosition();
+    }
+    return Value();
+}
+
+static void setSlotsScrollbarStateElement(uint32_t field, const Value &value) {
+    if (field == flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_FIELD_POSITION) {
+        setSlotsScrollPosition(value.toInt32());
+    }
+}
+
+static const DynamicArrayValue g_slotsScrollbarState = {
+    flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE_NUM_FIELDS, flow::defs_v3::SYSTEM_STRUCTURE_SCROLLBAR_STATE,
+    getSlotsScrollbarStateElement, setSlotsScrollbarStateElement
+};
+
+// The scroll state of a list of the slots. The lists share the scroll position.
+// The size of a scrollable list is the number of the visible slots. The list
+// of the main menu (a page over the main page) shows the slots of the main
+// page at their scroll position and is not scrolled itself: its size is one
+// page, so it can't be scrolled by touch.
+static void slotsScrollbarStateOperation(bool isScrollable, DataOperationEnum operation, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value::makeDynamicArray(&g_slotsScrollbarState);
+    } else if (operation == DATA_OPERATION_COUNT) {
+        value = getNumVisibleSlots();
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+        value = Value(isScrollable ? getNumVisibleSlots() : getSlotsPerPage(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+        value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+        value = Value(1, VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+        value = Value(getSlotsScrollPosition(), VALUE_TYPE_UINT32);
+    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+        setSlotsScrollPosition(value.toInt32());
+    }
+}
+
+// the slot list of the main page
+void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    slotsScrollbarStateOperation(true, operation, value);
+}
+
+// the slot list of the main menu
+void data_settings_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    slotsScrollbarStateOperation(false, operation, value);
+}
+
+void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewHideErrorSlots();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::setSlotViewHideErrorSlots(value.toBool());
+
+        if (getNumVisibleSlots() < 3) {
+            if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS) {
+                persist_conf::setSlotViewConfigurationLayout(SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS);
+            }
+        } else {
+            if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS) {
+                persist_conf::setSlotViewConfigurationLayout(SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS);
+            }
+        }
+
+        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            popPage();
+        }
+    }
+}
+
+void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::getSlotViewHideNotificationsBar();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::setSlotViewHideNotificationsBar(value.toBool());
+        if (getActivePageId() == PAGE_ID_SLOT_VIEW_CONFIGURATION) {
+            popPage();
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Selected slot number and the labels of its channels, e.g. for the GUI flows
+// of a module (the labels are changed with SYST:CHAN:LAB, SYST:CHAN:PIN:LAB)
+
+// the slot of the module whose flow uses the variable (Module::boot sets
+// reserved of the module assets to the slot index), otherwise the selected
+// slot
+static int getModuleSlotIndex(const WidgetCursor &widgetCursor) {
+    Assets *assets = widgetCursor.flowState ? widgetCursor.flowState->assets : widgetCursor.assets;
+    if (assets && assets->external && assets->reserved < NUM_SLOTS) {
+        return assets->reserved;
+    }
+    return hmi::g_selectedSlotIndex;
+}
+
+void data_slot_number(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getModuleSlotIndex(widgetCursor) + 1;
+    }
+}
+
+void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int slotIndex = getModuleSlotIndex(widgetCursor);
+        int numChannels = g_slots[slotIndex]->getNumSubchannels();
+        value = Value::makeArrayRef(numChannels, flow::defs_v3::ARRAY_TYPE_STRING, 0x6e1c0a5d);
+        auto array = value.getArray();
+        for (int i = 0; i < numChannels; i++) {
+            ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
+            const char *label = labels_and_colors::getChannelLabelOrDefault(channelAddress);
+            array->values[i] = Value::makeStringRef(label, -1, 0x2f7b91c4);
+        }
+    }
+}
+
+void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        static const int NUM_PINS = 8;
+        int slotIndex = getModuleSlotIndex(widgetCursor);
+        int numChannels = g_slots[slotIndex]->getNumSubchannels();
+        value = Value::makeArrayRef(numChannels * NUM_PINS, flow::defs_v3::ARRAY_TYPE_STRING, 0x51d8e3a7);
+        auto array = value.getArray();
+        for (int i = 0; i < numChannels; i++) {
+            ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
+            for (int pin = 1; pin <= NUM_PINS; pin++) {
+                const char *label = "";
+                if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) == SCPI_RES_OK && !*label) {
+                    label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+                }
+                array->values[i * NUM_PINS + pin - 1] = Value::makeStringRef(label, -1, 0x7c3a5e19);
+            }
+        }
+    }
+}
+
+} // namespace gui
+} // namespace eez

@@ -22,6 +22,8 @@
 
 #include <functional>
 
+#include <bb3-module.h>
+
 #include <eez/gui/gui.h>
 
 #include <bb3/firmware.h>
@@ -32,7 +34,8 @@
 // trigger modes and the waveform parameters, BB3+ is a SCPI client of them:
 // it finds the resources (the waveform outputs of the channels) with
 // SYSTem:CHANnel:FUNCtion?, follows their state and changes it. A resource is
-// in the function generator while its trigger mode is FUNCgen.
+// in the function generator while its trigger mode is FUNCgen. The resources
+// in the function generator are the funcgen resources.
 //
 // function_generator.cpp talks to the modules, function_generator_gui.cpp has
 // the pages and uses only what is declared here.
@@ -42,21 +45,8 @@ namespace function_generator {
 
 /// At most this many resources of all the modules.
 static const int MAX_NUM_RESOURCES = 64;
-/// At most this many resources in the function generator.
-static const int MAX_NUM_WAVEFORMS = 16;
-
-enum Waveform {
-	WAVEFORM_NONE,
-	WAVEFORM_DC,
-	WAVEFORM_SINE,
-	WAVEFORM_HALF_RECTIFIED,
-	WAVEFORM_FULL_RECTIFIED,
-	WAVEFORM_TRIANGLE,
-	WAVEFORM_SQUARE,
-	WAVEFORM_PULSE,
-	WAVEFORM_SAWTOOTH,
-	WAVEFORM_ARBITRARY
-};
+/// At most this many funcgen resources.
+static const int MAX_NUM_FUNCGEN_RESOURCES = 16;
 
 enum ResourceType {
 	RESOURCE_TYPE_U,
@@ -78,12 +68,13 @@ struct Resource {
 	// e.g. "U"
 	char label[16];
 
-	// U or I for U_AND_I: the source mode of the channel, else the type
-	ResourceType currentType;
-	TriggerMode triggerMode;
+	// the type in effect: U or I for U_AND_I (the source mode of the
+	// channel), else the type
+	ResourceType activeType;
+	bb3_trigger_mode_t triggerMode;
 
-	// the waveform parameters and their limits in the current mode
-	Waveform waveform;
+	// the waveform parameters and their limits in the active type
+	bb3_waveform_shape_t waveform;
 	float frequency;
 	float phaseShift;
 	float amplitude;
@@ -104,9 +95,11 @@ struct Resource {
 int getNumResources();
 bool getResource(int index, Resource &resource);
 
-// The resources in the function generator.
-int getNumSelectedResources();
-bool getSelectedResource(int index, Resource &resource);
+// The funcgen resources, in the same order, at most
+// MAX_NUM_FUNCGEN_RESOURCES.
+int getNumFuncgenResources();
+bool getFuncgenResource(int index, Resource &resource);
+bool isInFunctionGenerator(const Resource &resource);
 
 // Incremented when the resources or their state change.
 uint32_t getStateVersion();
@@ -115,14 +108,14 @@ uint32_t getStateVersion();
 // the module, so not from the control thread. They return 0 or the SCPI error.
 
 // to (or out of) the function generator: trigger mode FUNCgen or FIXed
-int setSelected(const Resource &resource, bool selected);
+int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator);
 // the module changes the amplitude and the offset for the new shape
-int setWaveform(const Resource &resource, Waveform waveform);
+int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform);
 // the frequency, the phase shift, the duty cycle, the amplitude and the offset
 // that differ from the state of the resource
 int setParameters(const Resource &resource);
 // SOURce:FUNCtion of a U_AND_I resource
-int setCurrentType(const Resource &resource, ResourceType currentType);
+int setActiveType(const Resource &resource, ResourceType activeType);
 
 // Called in the thread of the module client (module-client.h): the catalog
 // after the module connected, then the state, with the limits if withLimits.

@@ -679,7 +679,7 @@ enum {
 static const size_t PROFILE_PROPERTY_NAME_MAX_LENGTH = 100;
 
 static bool isProfileField(ModuleFieldMetadata *moduleField) {
-    return (moduleField->flags & MODULE_FIELD_FLAG_PERSISTENT) && moduleField->size >= 1 && moduleField->size <= 2 * sizeof(uint32_t);
+    return (moduleField->flags & BB3_FIELD_FLAG_PERSISTENT) && moduleField->size >= 1 && moduleField->size <= 2 * sizeof(uint32_t);
 }
 
 // slots (uint32_t) of ModuleProfileParameters::fieldValues a field takes
@@ -1122,7 +1122,7 @@ void Module::queueModuleFields() {
         uint8_t value[sizeof(uint64_t)];
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-            if (!moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
+            if (!moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
                 continue;
             }
             moduleFieldsDirty[fieldIndex] = false;
@@ -1197,7 +1197,7 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
 
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-    if (moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT) {
+    if (moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
         modules::reportModuleError(slotIndex, "setModuleField: field %d (%s) is an output field (set by the module only)",
             fieldIndex, (const char *)moduleField->name);
         return;
@@ -1311,9 +1311,9 @@ void Module::logAssetsMetadata() {
     for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
         ModuleFieldMetadata *moduleField = metadata->moduleFields[i];
         const char *direction =
-            moduleField->direction == MODULE_FIELD_DIRECTION_INPUT ? "INPUT" :
-            moduleField->direction == MODULE_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
-            moduleField->direction == MODULE_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
+            moduleField->direction == BB3_FIELD_DIRECTION_INPUT ? "INPUT" :
+            moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
+            moduleField->direction == BB3_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
             "UNKNOWN";
         logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
             getString(moduleField->name),

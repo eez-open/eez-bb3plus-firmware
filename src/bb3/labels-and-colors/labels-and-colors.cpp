@@ -288,6 +288,26 @@ eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color) {
     return SCPI_RES_OK;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Color offsets
+
+int getSlotColorOffset(int slotIndex, uint8_t color) {
+    return color ? color - 1 : CH_NUM + slotIndex;
+}
+
+int getSlotColorOffset(int slotIndex) {
+    return getSlotColorOffset(slotIndex, getSlotColor(slotIndex));
+}
+
+int getChannelColorOffset(ChannelAddress channelAddress) {
+    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
+    if (powerChannelIndex == -1) {
+        return getSlotColorOffset(channelAddress.slotIndex);
+    }
+    uint8_t color = g_powerChannels[powerChannelIndex].color;
+    return color ? color - 1 : powerChannelIndex;
+}
+
 size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin) {
     return getPinLabelStorage(channelAddress, pin) ? CHANNEL_LABEL_MAX_LENGTH : 0;
 }

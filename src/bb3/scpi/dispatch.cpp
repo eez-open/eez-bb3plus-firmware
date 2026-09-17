@@ -212,7 +212,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
     const ScpiCommandMetadata *meta = firstProvider.meta;
     int index = meta->addressing.index;
 
-    switch (meta->addressing.kind) {
+    switch ((bb3_scpi_addressing_t)meta->addressing.kind) {
     case BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM: {
         scpi_parameter_t param;
         bool present;
@@ -348,6 +348,11 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
         targets.push_back(Target{ userContext->selectedChannels.channels[0].slotIndex, BB3_SCPI_NO_CHANNEL, {}, false });
         return RESOLVE_OK;
     }
+
+    case BB3_SCPI_ADDRESSING_BB3:
+    case BB3_SCPI_ADDRESSING_INTERNAL:
+        // not in the command tree (registry.cpp)
+        break;
     }
 
     return RESOLVE_NO_TARGET;
@@ -355,7 +360,7 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool hasWireType(const ScpiParamMetadata &paramMeta, int wireType) {
+bool hasWireType(const ScpiParamMetadata &paramMeta, bb3_scpi_wire_type_t wireType) {
     return (paramMeta.wireTypeMask & (1 << wireType)) != 0;
 }
 
@@ -546,7 +551,7 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
 
 bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, std::vector<uint8_t> &request) {
     const ScpiCommandMetadata *meta = provider.meta;
-    uint8_t addressingKind = meta->addressing.kind;
+    bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
 
     Writer w{ request };

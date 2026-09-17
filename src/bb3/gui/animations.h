@@ -21,6 +21,15 @@
 namespace eez {
 namespace gui {
 
+// The BB3+ display (the display size of the project; DISPLAY_WIDTH and
+// DISPLAY_HEIGHT of the simulator are the size of its window) and the working
+// area of the pages: the display without the status line at the bottom of the
+// settings pages.
+static const int SCREEN_WIDTH = 800;
+static const int SCREEN_HEIGHT = 480;
+static const int STATUS_LINE_HEIGHT = 56;
+static const int WORKING_AREA_HEIGHT = SCREEN_HEIGHT - STATUS_LINE_HEIGHT;
+
 extern const Rect g_workingAreaRect;
 
 void animateSlideUp();

@@ -1281,6 +1281,15 @@ void uploadFile() {
     scpi::mmemUpload(g_filePath, context, &err);
 }
 
+const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor) {
+    auto &recording = getRecording();
+    int dlogValueIndex =
+        !isMulipleValuesOverlayHeuristic(recording) ||
+        persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+        ? recording.selectedValueIndex : getDlogValueIndex(recording, widgetCursor.cursor);
+    return gui::ytDataGetStyle(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex);
+}
+
 } // namespace dlog_view
 
 namespace gui {
@@ -1410,7 +1419,14 @@ void action_dlog_view_toggle_drawer() {
 	}
 }
 
-void onSelectDlogViewLegendViewOption(uint16_t value) {
+EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
+    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, "Hidden" },
+    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT, "Float" },
+    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK, "Dock" },
+    { 0, 0 }
+};
+
+static void onSelectDlogViewLegendViewOption(uint16_t value) {
     popPage();
     persist_conf::setDlogViewLegendViewOption((persist_conf::DlogViewLegendViewOption)value);
 }
@@ -1479,10 +1495,18 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
     } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
         value = Value(VIEW_WIDTH, VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_STYLE) {
+        // the styles of the traces when several values overlay
+        static const uint16_t YT_GRAPH_STYLES[] = {
+            STYLE_ID_YT_GRAPH_Y1,
+            STYLE_ID_YT_GRAPH_Y2,
+            STYLE_ID_YT_GRAPH_Y3,
+            STYLE_ID_YT_GRAPH_Y4
+        };
+        static const uint8_t NUM_YT_GRAPH_STYLES = sizeof(YT_GRAPH_STYLES) / sizeof(YT_GRAPH_STYLES[0]);
+
         uint8_t dlogValueIndex = value.getUInt8();
-        uint8_t numYtGraphStyles = g_ytGraphStylesSize;
         if (dlog_view::isMulipleValuesOverlayHeuristic(recording)) {
-            value = Value(g_ytGraphStyles[dlogValueIndex % numYtGraphStyles], VALUE_TYPE_UINT16);
+            value = Value(YT_GRAPH_STYLES[dlogValueIndex % NUM_YT_GRAPH_STYLES], VALUE_TYPE_UINT16);
         } else {
             if (
                 persist_conf::devConf.viewFlags.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN &&
@@ -2343,6 +2367,14 @@ void action_dlog_view_toggle_y_value_visible() {
 	} else {
 		recording.dlogValues[valueIndex].isVisible = true;
 	}
+}
+
+// the dlog view shows the recording in progress
+void data_is_show_live_recording(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto &recording = dlog_view::getRecording();
+        value = &recording == &dlog_record::g_activeRecording;
+    }
 }
 
 } // namespace gui

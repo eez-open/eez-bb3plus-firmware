@@ -25,18 +25,17 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 
-static const Rect g_displayRect = { 0, 0, 800, 480 };
-
-static const Rect g_displayRectOut = { 0, -480, 800, 480 };
-
-//static const Rect g_workingAreaRectBottom = { 0, 424, 800, 424 };
-static const Rect g_workingAreaRectLeft = { -800, 0, 800, 424 };
-static const Rect g_workingAreaRectRight = { 800, 0, 800, 424 };
-
 namespace eez {
 namespace gui {
 
-const Rect g_workingAreaRect = { 0, 0, 800, 424 };
+static const Rect g_displayRect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
+
+static const Rect g_displayRectOut = { 0, -SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT };
+
+static const Rect g_workingAreaRectLeft = { -SCREEN_WIDTH, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
+static const Rect g_workingAreaRectRight = { SCREEN_WIDTH, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
+
+const Rect g_workingAreaRect = { 0, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
 
 void animateSlideUp() {
     int i = 0;

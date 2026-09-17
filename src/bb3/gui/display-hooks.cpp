@@ -37,20 +37,22 @@ uint8_t getSelectedThemeIndexHook() {
 	return persist_conf::devConf.selectedThemeIndex;
 }
 
-void turnOnDisplayStartHook() {
+// BB3+ has no display brightness control yet: the brightness is only stored
+// (persist_conf::setDisplayBrightness) and updateBrightness does nothing. The
+// start hooks turn the display on and off at once (no TURNING_ON/TURNING_OFF
+// state), so the tick hooks are not called.
 
+void turnOnDisplayStartHook() {
    g_displayState = ON;
 }
 
 void turnOnDisplayTickHook() {
-
 }
 
 void updateBrightness() {
 }
 
 void turnOffDisplayStartHook() {
-
     g_displayState = OFF;
 }
 

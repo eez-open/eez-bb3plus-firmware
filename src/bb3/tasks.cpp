@@ -256,8 +256,8 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
     case BACKGROUND_MESSAGE_USER_PROFILES_PAGE_DELETE:
         gui::UserProfilesPage::doDeleteProfile();
         break;
-    case BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK:
-        gui::UserProfilesPage::doEditRemark();
+    case BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_NAME:
+        gui::UserProfilesPage::doEditName();
         break;
     case BACKGROUND_MESSAGE_SOUND_TICK:
         sound::tick();

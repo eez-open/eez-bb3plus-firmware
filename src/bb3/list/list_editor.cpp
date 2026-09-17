@@ -51,9 +51,8 @@ static const int NUM_TRIGGER_ON_LIST_STOP = sizeof(TRIGGER_ON_LIST_STOP_MNEMONIC
 // incremented when the page has to reload the lists (opened, imported from a file)
 static uint32_t g_listsVersion;
 
-// TRIGger:EXIT:CONDition of the channel (TriggerOnListStop), read when the
-// editor is opened
-static int g_triggerOnListStop;
+// TRIGger:EXIT:CONDition of the channel, read when the editor is opened
+static bb3_list_stop_t g_triggerOnListStop;
 
 // power channel of the selected slot, -1 if none
 static int getSelectedSlotPowerChannelIndex() {
@@ -61,7 +60,7 @@ static int getSelectedSlotPowerChannelIndex() {
 }
 
 static void readTriggerOnListStop() {
-    g_triggerOnListStop = TRIGGER_ON_LIST_STOP_OUTPUT_OFF;
+    g_triggerOnListStop = BB3_LIST_STOP_OUTPUT_OFF;
 
     int iChannel = getSelectedSlotPowerChannelIndex();
     if (iChannel == -1) {
@@ -74,7 +73,7 @@ static void readTriggerOnListStop() {
         !modules::ScpiClient(power_channels::getChannelAddress(iChannel)).query("TRIG:EXIT:COND?", result) &&
         result.getChoice(0, TRIGGER_ON_LIST_STOP_MNEMONICS, NUM_TRIGGER_ON_LIST_STOP, triggerOnListStop)
     ) {
-        g_triggerOnListStop = triggerOnListStop;
+        g_triggerOnListStop = (bb3_list_stop_t)triggerOnListStop;
     }
 }
 
@@ -150,7 +149,7 @@ void data_channel_lists_version(DataOperationEnum operation, const WidgetCursor 
 
 void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_triggerOnListStop;
+        value = (int)g_triggerOnListStop;
     } else if (operation == DATA_OPERATION_SET) {
         int iChannel = getSelectedSlotPowerChannelIndex();
         int triggerOnListStop = value.toInt32();
@@ -160,11 +159,11 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
 
         int err = modules::ScpiClient(power_channels::getChannelAddress(iChannel)).command("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
         if (err) {
-            showErrorMessage(0, MakeScpiErrorValue(err));
+            showErrorMessage(MakeScpiErrorValue(err));
             return;
         }
 
-        g_triggerOnListStop = triggerOnListStop;
+        g_triggerOnListStop = (bb3_list_stop_t)triggerOnListStop;
     }
 }
 

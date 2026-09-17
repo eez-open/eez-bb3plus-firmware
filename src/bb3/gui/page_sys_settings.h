@@ -123,11 +123,13 @@ private:
 class SysSettingsProtectionsPage : public Page {
   public:
     static void toggleOutputProtectionCouple();
-    static void toggleOutputProtectionMeasure();    
     static void toggleShutdownWhenProtectionTripped();
     static void toggleForceDisablingAllOutputsOnPowerUp();
 };
 
+/// The AUX temperature protection and the fan. BB3+ has no fan control yet
+/// (fan.cpp is a stub that reports the fan as not installed), the page shows
+/// the stored fan settings (persist_conf) and doesn't change them.
 class SysSettingsTemperaturePage : public SetPage {
   public:
     void pageAlloc();
@@ -139,42 +141,27 @@ class SysSettingsTemperaturePage : public SetPage {
     void editLevel();
     void editDelay();
 
-    void toggleFanMode();
-    void editFanSpeed();
-
     static void clear();
 
     int state;
     Value level;
     Value delay;
 
-    int fanMode;
-    Value fanSpeedPercentage;
-    int fanSpeedPWM;
-    bool fanPWMMeasuringInProgress;
-
-  protected:
+  private:
     int origState;
 
     Value origLevel;
     float minLevel;
     float maxLevel;
-    float defLevel;
+    float defaultLevel;
 
     Value origDelay;
     float minDelay;
     float maxDelay;
     float defaultDelay;
 
-    int origFanMode;
-    Value origFanSpeedPercentage;
-
-    virtual void setParams();
-
     static void onLevelSet(float value);
     static void onDelaySet(float value);
-    static void onFanSpeedSet(float value);
-    static void isFanPWMMeasuringDone();
 };
 
 class SysSettingsSoundPage : public Page {
@@ -236,12 +223,6 @@ class SysSettingsIOPinsPage : public SetPage {
     void togglePolarity();
     void selectFunction();
 
-    void setPwmFrequency(int pin, float frequency);
-    float getPwmFrequency(int pin);
-
-    void setPwmDuty(int pin, float duty);
-    float getPwmDuty(int pin);
-
 	  void selectUartMode();
     void selectUartBaudRate();
     void selectUartDataBits();
@@ -261,16 +242,11 @@ class SysSettingsIOPinsPage : public SetPage {
     uint32_t m_uartParity;
 
   private:
-    int pinNumber;
+    // the pin of the function select page
+    int m_pinNumber;
 
     io_pins::Polarity m_polarityOrig[NUM_IO_PINS];
     io_pins::Function m_functionOrig[NUM_IO_PINS];
-
-    float g_pwmFrequencyOrig[NUM_IO_PINS - DOUT1];
-    float g_pwmFrequency[NUM_IO_PINS - DOUT1];
-
-    float g_pwmDutyOrig[NUM_IO_PINS - DOUT1];
-    float g_pwmDuty[NUM_IO_PINS - DOUT1];
 
 	  uart::UartMode m_uartModeOrig;
     uint32_t m_uartBaudRateOrig;
@@ -317,8 +293,6 @@ public:
     void setOutputDelayDuration(int powerChannelIndex, float value);
 
     int version;
-
-    uint32_t startChannel;
 
     Value getRefreshState();
     static void draw(const WidgetCursor &widgetCursor);

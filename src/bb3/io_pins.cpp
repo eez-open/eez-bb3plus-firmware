@@ -357,6 +357,8 @@ bool getPinState(int pin) {
     return g_ioPins[pin].state;
 }
 
+// BB3+ has no PWM output yet: the PWM frequency and duty of the output pins
+// are only stored (the IO pins page, SCPI, the profile).
 void setPwmFrequency(int pin, float frequency) {
     if (pin >= DOUT1) {
         g_pwmFrequency[pin - DOUT1] = frequency;

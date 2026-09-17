@@ -107,7 +107,7 @@ enum DataEnum {
     DATA_ID_PROFILES_AUTO_RECALL_LOCATION = 71,
     DATA_ID_PROFILE_STATUS = 72,
     DATA_ID_PROFILE_LABEL = 73,
-    DATA_ID_PROFILE_REMARK = 74,
+    DATA_ID_PROFILE_NAME = 74,
     DATA_ID_PROFILE_IS_AUTO_RECALL_LOCATION = 75,
     DATA_ID_ETHERNET_INSTALLED = 76,
     DATA_ID_ETHERNET_ENABLED = 77,
@@ -128,237 +128,233 @@ enum DataEnum {
     DATA_ID_SYS_ENCODER_CONFIRMATION_MODE = 92,
     DATA_ID_SYS_ENCODER_MOVING_UP_SPEED = 93,
     DATA_ID_SYS_ENCODER_MOVING_DOWN_SPEED = 94,
-    DATA_ID_SYS_DISPLAY_BRIGHTNESS = 95,
-    DATA_ID_CHANNEL_U_TRIGGER_VALUE = 96,
-    DATA_ID_CHANNEL_I_TRIGGER_VALUE = 97,
-    DATA_ID_RAMP_AND_DELAY_LIST = 98,
-    DATA_ID_TRIGGER_SOURCE = 99,
-    DATA_ID_DLOG_TRIGGER_SOURCE = 100,
-    DATA_ID_TRIGGER_DELAY = 101,
-    DATA_ID_TRIGGER_INITIATE_CONTINUOUSLY = 102,
-    DATA_ID_TEXT_MESSAGE = 103,
-    DATA_ID_SERIAL_STATUS = 104,
-    DATA_ID_SERIAL_IS_CONNECTED = 105,
-    DATA_ID_IO_PINS = 106,
-    DATA_ID_IO_PIN_LABEL = 107,
-    DATA_ID_IO_PIN_POLARITY = 108,
-    DATA_ID_IO_PIN_FUNCTION_NAME = 109,
-    DATA_ID_IO_PIN_UART_MODE = 110,
-    DATA_ID_IO_PIN_UART_BAUD = 111,
-    DATA_ID_IO_PIN_UART_PARITY = 112,
-    DATA_ID_IO_PIN_UART_DATA_BITS = 113,
-    DATA_ID_IO_PIN_UART_STOP_BITS = 114,
-    DATA_ID_NTP_ENABLED = 115,
-    DATA_ID_NTP_SERVER = 116,
-    DATA_ID_SYS_DISPLAY_BACKGROUND_LUMINOSITY_STEP = 117,
-    DATA_ID_PROGRESS = 118,
-    DATA_ID_SELECTED_THEME = 119,
-    DATA_ID_ANIMATIONS_DURATION = 120,
-    DATA_ID_SLOT_TEST_RESULT = 121,
-    DATA_ID_SLOT_DEFAULT_VIEW = 122,
-    DATA_ID_SLOT1_NON_MAPPED_CHANNEL_INDEX = 123,
-    DATA_ID_SLOT2_NON_MAPPED_CHANNEL_INDEX = 124,
-    DATA_ID_SLOT3_NON_MAPPED_CHANNEL_INDEX = 125,
-    DATA_ID_BATTERY = 126,
-    DATA_ID_IO_PIN_STATE = 127,
-    DATA_ID_SYS_INFO_SDCARD_STATUS = 128,
-    DATA_ID_SYS_INFO_HAS_ERROR = 129,
-    DATA_ID_SYS_SETTINGS_HAS_ERROR = 130,
-    DATA_ID_SYS_INFO_BATTERY_STATUS = 131,
-    DATA_ID_SYS_FAN_MODE = 132,
-    DATA_ID_SYS_FAN_SPEED = 133,
-    DATA_ID_OVERLAY = 134,
-    DATA_ID_DLOG_STATE = 135,
-    DATA_ID_DLOG_TOGGLE_STATE = 136,
-    DATA_ID_RECORDING = 137,
-    DATA_ID_RECORDING_READY = 138,
-    DATA_ID_DLOG_SINGLE_VALUE_OVERLAY = 139,
-    DATA_ID_DLOG_MULTIPLE_VALUES_OVERLAY = 140,
-    DATA_ID_DLOG_VISIBLE_VALUES = 141,
-    DATA_ID_DLOG_VISIBLE_VALUE_LABEL = 142,
-    DATA_ID_DLOG_VISIBLE_VALUE_DIV = 143,
-    DATA_ID_DLOG_VISIBLE_VALUE_OFFSET = 144,
-    DATA_ID_DLOG_VISIBLE_VALUE_CURSOR = 145,
-    DATA_ID_DLOG_CURRENT_TIME = 146,
-    DATA_ID_DLOG_FILE_LENGTH = 147,
-    DATA_ID_DLOG_X_AXIS_OFFSET = 148,
-    DATA_ID_DLOG_X_AXIS_DIV = 149,
-    DATA_ID_DLOG_X_AXIS_MAX_VALUE = 150,
-    DATA_ID_DLOG_X_AXIS_MAX_VALUE_LABEL = 151,
-    DATA_ID_IS_SINGLE_PAGE_ON_STACK = 152,
-    DATA_ID_IS_SHOW_LIVE_RECORDING = 153,
-    DATA_ID_DLOG_VIEW_STATE = 154,
-    DATA_ID_DLOG_PERIOD = 155,
-    DATA_ID_DLOG_DURATION = 156,
-    DATA_ID_DLOG_FILE_NAME = 157,
-    DATA_ID_FILE_MANAGER_FILES = 158,
-    DATA_ID_FILE_MANAGER_FILE_NAME = 159,
-    DATA_ID_FILE_MANAGER_FILE_DATE_TIME = 160,
-    DATA_ID_FILE_MANAGER_FILE_SIZE = 161,
-    DATA_ID_FILE_MANAGER_FILE_SELECTED = 162,
-    DATA_ID_FILE_MANAGER_STATE = 163,
-    DATA_ID_FILE_MANAGER_HAS_PARENT = 164,
-    DATA_ID_FILE_MANAGER_CURRENT_DIRECTORY = 165,
-    DATA_ID_FILE_MANAGER_OPEN_FILE_ENABLED = 166,
-    DATA_ID_FILE_MANAGER_UPLOAD_FILE_ENABLED = 167,
-    DATA_ID_FILE_MANAGER_RENAME_FILE_ENABLED = 168,
-    DATA_ID_FILE_MANAGER_DELETE_FILE_ENABLED = 169,
-    DATA_ID_FILE_MANAGER_OPENED_IMAGE = 170,
-    DATA_ID_SCRIPT_INFO = 171,
-    DATA_ID_SCRIPT_IS_STARTED = 172,
-    DATA_ID_KEYPAD_OK_ENABLED = 173,
-    DATA_ID_ETHERNET_HOST_NAME = 174,
-    DATA_ID_MQTT_HOST = 175,
-    DATA_ID_MQTT_PORT = 176,
-    DATA_ID_MQTT_USERNAME = 177,
-    DATA_ID_MQTT_PASSWORD = 178,
-    DATA_ID_MQTT_PERIOD = 179,
-    DATA_ID_DLOG_VIEW_SHOW_LABELS = 180,
-    DATA_ID_FILE_MANAGER_BROWSER_TITLE = 181,
-    DATA_ID_FILE_MANAGER_BROWSER_IS_SAVE_DIALOG = 182,
-    DATA_ID_FILE_MANAGER_STORAGE_INFO = 183,
-    DATA_ID_FILE_MANAGER_STORAGE_ALARM = 184,
-    DATA_ID_EVENT_QUEUE_IS_LONG_MESSAGE_TEXT = 185,
-    DATA_ID_EVENT_QUEUE_EVENT_LONG_MESSAGE_OVERLAY = 186,
-    DATA_ID_EVENT_QUEUE_EVENT_IS_SELECTED = 187,
-    DATA_ID_DATE_TIME_FORMAT = 188,
-    DATA_ID_DATE_TIME_FORMAT_IS_DMY = 189,
-    DATA_ID_DATE_TIME_FORMAT_IS_24H = 190,
-    DATA_ID_DATE_TIME_AM_PM = 191,
-    DATA_ID_FILE_MANAGER_SORT_FILES_OPTION = 192,
-    DATA_ID_FILE_MANAGER_LIST_VIEW = 193,
-    DATA_ID_FILE_MANAGER_IS_LIST_VIEW_OPTION_AVAILABLE = 194,
-    DATA_ID_FILE_MANAGER_FILE_ICON = 195,
-    DATA_ID_FILE_MANAGER_LAYOUT = 196,
-    DATA_ID_FILE_MANAGER_FILE_DESCRIPTION = 197,
-    DATA_ID_CAN_SHOW_PREVIOUS_PAGE = 198,
-    DATA_ID_FILE_MANAGER_FILE_HAS_DESCRIPTION = 199,
-    DATA_ID_FILE_MANAGER_IMAGE_OPEN_STATE = 200,
-    DATA_ID_FILE_MANAGER_IMAGE_OPEN_PROGRESS = 201,
-    DATA_ID_ALERT_MESSAGE_IS_SET = 202,
-    DATA_ID_ASYNC_PROGRESS = 203,
-    DATA_ID_IO_PIN_FUNCTION = 204,
-    DATA_ID_IO_PIN_PWM_FREQUENCY = 205,
-    DATA_ID_IO_PIN_PWM_DUTY = 206,
-    DATA_ID_IO_PIN_IS_UART_ENABLED = 207,
-    DATA_ID_CHANNEL_VOLTAGE_RAMP_DURATION = 208,
-    DATA_ID_CHANNEL_CURRENT_RAMP_DURATION = 209,
-    DATA_ID_CHANNEL_OUTPUT_DELAY = 210,
-    DATA_ID_CHANNEL_RAMP_STATE = 211,
-    DATA_ID_MQTT_IN_ERROR = 212,
-    DATA_ID_DLOG_VIEW_LEGEND_VIEW_OPTION = 213,
-    DATA_ID_SLOTS = 214,
-    DATA_ID_SLOT_INDEX = 215,
-    DATA_ID_SLOT_ERROR_MESSAGE = 216,
-    DATA_ID_DISPLAY_TEST_COLOR_INDEX = 217,
-    DATA_ID_USER_SWITCH_ACTION = 218,
-    DATA_ID_NTP_REFRESH_FREQUENCY = 219,
-    DATA_ID_HAS_CUSTOM_BITMAP = 220,
-    DATA_ID_CUSTOM_BITMAP = 221,
-    DATA_ID_SLOT_INFO_WITH_FW_VER = 222,
-    DATA_ID_MASTER_INFO_WITH_FW_VER = 223,
-    DATA_ID_SLOT1_LABELS_AND_COLORS_VIEW = 224,
-    DATA_ID_SLOT2_LABELS_AND_COLORS_VIEW = 225,
-    DATA_ID_SLOT3_LABELS_AND_COLORS_VIEW = 226,
-    DATA_ID_COLORS = 227,
-    DATA_ID_KEYPAD_CAN_SET_DEFAULT = 228,
-    DATA_ID_LABELS_AND_COLORS_IS_COLOR_MODIFIED = 229,
-    DATA_ID_DLOG_ITEMS = 230,
-    DATA_ID_DLOG_ITEM_IS_CHECKED = 231,
-    DATA_ID_DLOG_ITEM_CHANNEL = 232,
-    DATA_ID_DLOG_ITEM_LABEL = 233,
-    DATA_ID_DLOG_START_ENABLED = 234,
-    DATA_ID_FILE_MANAGER_IS_SORT_FILES_OPTION_AVAILABLE = 235,
-    DATA_ID_DLOG_ITEM_IS_AVAILABLE = 236,
-    DATA_ID_MODULE_IS_RESYNC_SUPPORTED = 237,
-    DATA_ID_AC_MAINS = 238,
-    DATA_ID_SLOT_IS_2CH_VIEW = 239,
-    DATA_ID_COLOR_IS_SELECTED = 240,
-    DATA_ID_MASTER_ERROR_MESSAGE = 241,
-    DATA_ID_DLOG_VIEW_SELECTED_TAB = 242,
-    DATA_ID_DLOG_BOOKMARKS = 243,
-    DATA_ID_DLOG_BOOKMARK_X_VALUE = 244,
-    DATA_ID_DLOG_BOOKMARK_TEXT = 245,
-    DATA_ID_DLOG_BOOKMARK_IS_SELECTED = 246,
-    DATA_ID_DLOG_VIEW_IS_DRAWER_OPEN = 247,
-    DATA_ID_DLOG_VIEW_IS_ZOOM_IN_ENABLED = 248,
-    DATA_ID_DLOG_VIEW_IS_ZOOM_OUT_ENABLED = 249,
-    DATA_ID_DLOG_Y_VALUES = 250,
-    DATA_ID_DLOG_Y_VALUE_LABEL = 251,
-    DATA_ID_DLOG_Y_VALUE_IS_CHECKED = 252,
-    DATA_ID_DLOG_Y_VALUE_IS_SELECTED = 253,
-    DATA_ID_DLOG_Y_VALUE_IS_ENABLED = 254,
-    DATA_ID_DLOG_Y_VALUE_OFFSET = 255,
-    DATA_ID_DLOG_Y_VALUE_DIV = 256,
-    DATA_ID_DLOG_Y_VALUE_CURSOR = 257,
-    DATA_ID_FUNCTION_GENERATOR_CHANNELS = 258,
-    DATA_ID_FUNCTION_GENERATOR_ANY_CHANNEL_SELECTED = 259,
-    DATA_ID_FUNCTION_GENERATOR_CHANNEL = 260,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_LABEL = 261,
-    DATA_ID_FUNCTION_GENERATOR_SELECTED_ITEM_LABEL = 262,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CHECKED = 263,
-    DATA_ID_FUNCTION_GENERATOR_IS_MAX_SELECTED = 264,
-    DATA_ID_FUNCTION_GENERATOR_NUM_SELECTED = 265,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_SELECTED = 266,
-    DATA_ID_FUNCTION_GENERATOR_WAVEFORM_LABEL = 267,
-    DATA_ID_FUNCTION_GENERATOR_FREQUENCY = 268,
-    DATA_ID_FUNCTION_GENERATOR_MODE = 269,
-    DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT = 270,
-    DATA_ID_FUNCTION_GENERATOR_AMPLITUDE = 271,
-    DATA_ID_FUNCTION_GENERATOR_OFFSET = 272,
-    DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE = 273,
-    DATA_ID_FUNCTION_GENERATOR_CANVAS = 274,
-    DATA_ID_FUNCTION_GENERATOR_HAS_MODE_SELECT = 275,
-    DATA_ID_FUNCTION_GENERATOR_HAS_AMPLITUDE_AND_OFFSET = 276,
-    DATA_ID_FUNCTION_GENERATOR_HAS_DUTY_CYCLE = 277,
-    DATA_ID_FUNCTION_GENERATOR_IS_FREQ = 278,
-    DATA_ID_FUNCTION_GENERATOR_IS_AMPL = 279,
-    DATA_ID_FUNCTION_GENERATOR_IS_DC = 280,
-    DATA_ID_FUNCTION_GENERATOR_ANY_SELECTED = 281,
-    DATA_ID_OVERLAY_HIDDEN = 282,
-    DATA_ID_IS_TOGGLE_CHANNELS_VIEW_MODE_ENABLED = 283,
-    DATA_ID_DLOG_HAS_BOOKMARK = 284,
-    DATA_ID_FUNCTION_GENERATOR_IS_ANY_CHANNEL_ACTIVE = 285,
-    DATA_ID_TRIGGER_INITIATE_ALL = 286,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD = 287,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_OVERLAY = 288,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT_ENABLED = 289,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN_ENABLED = 290,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 291,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 292,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 293,
-    DATA_ID_SYS_PROHIBIT_OUTPUT_ENABLE_IF_EXTERNAL_VOLTAGE_DETECTED = 294,
-    DATA_ID_TEST_AGG_CANVAS = 295,
-    DATA_ID_TEST_TOUCH_CANVAS = 296,
-    DATA_ID_DEBUG_INFO = 297,
-    DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 298,
-    DATA_ID_SLOT_LIST_CHANNEL_INDEX = 299,
-    DATA_ID_SLOTS_SCROLLBAR_STATE = 300,
-    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 301,
-    DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 302,
-    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 303,
-    DATA_ID_DLOG_X_AXIS_IS_TIME = 304,
-    DATA_ID_DLOG_FREQUENCY = 305,
-    DATA_ID_CH_TRIGGER_ON_LIST_STOP = 306,
-    DATA_ID_CHANNEL_CALIBRATION_STATUS = 307,
-    DATA_ID_CHANNEL_CALIBRATION_STATE = 308,
-    DATA_ID_CHANNEL_CALIBRATION_DATE = 309,
-    DATA_ID_CHANNEL_CALIBRATION_REMARK = 310,
-    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE_IS_SELECTABLE = 311,
-    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE = 312,
-    DATA_ID_CHANNEL_IS_CALIBRATION_VALUE_SOURCE = 313,
-    DATA_ID_CHANNEL_CALIBRATION_MODE_WARNING = 314,
-    DATA_ID_CALIBRATION_POINT_CAN_EDIT_SET_VALUE = 315,
-    DATA_ID_CALIBRATION_POINT_SET_VALUE = 316,
-    DATA_ID_CALIBRATION_POINT_MEASURED_VALUE = 317,
-    DATA_ID_CALIBRATION_POINT_LIVE_MEASURED_VALUE = 318,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_PREVIOUS = 319,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_NEXT = 320,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_SAVE = 321,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_DELETE = 322,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_INFO = 323,
-    DATA_ID_CHANNEL_CALIBRATION_CHART = 324,
-    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 325
+    DATA_ID_CHANNEL_U_TRIGGER_VALUE = 95,
+    DATA_ID_CHANNEL_I_TRIGGER_VALUE = 96,
+    DATA_ID_RAMP_AND_DELAY_LIST = 97,
+    DATA_ID_TRIGGER_SOURCE = 98,
+    DATA_ID_DLOG_TRIGGER_SOURCE = 99,
+    DATA_ID_TRIGGER_DELAY = 100,
+    DATA_ID_TRIGGER_INITIATE_CONTINUOUSLY = 101,
+    DATA_ID_TEXT_MESSAGE = 102,
+    DATA_ID_SERIAL_STATUS = 103,
+    DATA_ID_SERIAL_IS_CONNECTED = 104,
+    DATA_ID_IO_PINS = 105,
+    DATA_ID_IO_PIN_LABEL = 106,
+    DATA_ID_IO_PIN_POLARITY = 107,
+    DATA_ID_IO_PIN_FUNCTION_NAME = 108,
+    DATA_ID_IO_PIN_UART_MODE = 109,
+    DATA_ID_IO_PIN_UART_BAUD = 110,
+    DATA_ID_IO_PIN_UART_PARITY = 111,
+    DATA_ID_IO_PIN_UART_DATA_BITS = 112,
+    DATA_ID_IO_PIN_UART_STOP_BITS = 113,
+    DATA_ID_NTP_ENABLED = 114,
+    DATA_ID_NTP_SERVER = 115,
+    DATA_ID_SYS_DISPLAY_BACKGROUND_LUMINOSITY_STEP = 116,
+    DATA_ID_PROGRESS = 117,
+    DATA_ID_SELECTED_THEME = 118,
+    DATA_ID_ANIMATIONS_DURATION = 119,
+    DATA_ID_SLOT_TEST_RESULT = 120,
+    DATA_ID_SLOT_DEFAULT_VIEW = 121,
+    DATA_ID_SLOT1_CONTEXT = 122,
+    DATA_ID_SLOT2_CONTEXT = 123,
+    DATA_ID_SLOT3_CONTEXT = 124,
+    DATA_ID_SLOT4_CONTEXT = 125,
+    DATA_ID_SLOT5_CONTEXT = 126,
+    DATA_ID_BATTERY = 127,
+    DATA_ID_IO_PIN_STATE = 128,
+    DATA_ID_SYS_INFO_SDCARD_STATUS = 129,
+    DATA_ID_SYS_INFO_HAS_ERROR = 130,
+    DATA_ID_SYS_SETTINGS_HAS_ERROR = 131,
+    DATA_ID_SYS_INFO_BATTERY_STATUS = 132,
+    DATA_ID_SYS_FAN_MODE = 133,
+    DATA_ID_SYS_FAN_SPEED = 134,
+    DATA_ID_OVERLAY = 135,
+    DATA_ID_DLOG_STATE = 136,
+    DATA_ID_DLOG_TOGGLE_STATE = 137,
+    DATA_ID_RECORDING = 138,
+    DATA_ID_RECORDING_READY = 139,
+    DATA_ID_DLOG_SINGLE_VALUE_OVERLAY = 140,
+    DATA_ID_DLOG_MULTIPLE_VALUES_OVERLAY = 141,
+    DATA_ID_DLOG_VISIBLE_VALUES = 142,
+    DATA_ID_DLOG_VISIBLE_VALUE_LABEL = 143,
+    DATA_ID_DLOG_VISIBLE_VALUE_DIV = 144,
+    DATA_ID_DLOG_VISIBLE_VALUE_OFFSET = 145,
+    DATA_ID_DLOG_VISIBLE_VALUE_CURSOR = 146,
+    DATA_ID_DLOG_CURRENT_TIME = 147,
+    DATA_ID_DLOG_FILE_LENGTH = 148,
+    DATA_ID_DLOG_X_AXIS_OFFSET = 149,
+    DATA_ID_DLOG_X_AXIS_DIV = 150,
+    DATA_ID_DLOG_X_AXIS_MAX_VALUE = 151,
+    DATA_ID_DLOG_X_AXIS_MAX_VALUE_LABEL = 152,
+    DATA_ID_IS_SINGLE_PAGE_ON_STACK = 153,
+    DATA_ID_IS_SHOW_LIVE_RECORDING = 154,
+    DATA_ID_DLOG_VIEW_STATE = 155,
+    DATA_ID_DLOG_PERIOD = 156,
+    DATA_ID_DLOG_DURATION = 157,
+    DATA_ID_DLOG_FILE_NAME = 158,
+    DATA_ID_FILE_MANAGER_FILES = 159,
+    DATA_ID_FILE_MANAGER_FILE_NAME = 160,
+    DATA_ID_FILE_MANAGER_FILE_DATE_TIME = 161,
+    DATA_ID_FILE_MANAGER_FILE_SIZE = 162,
+    DATA_ID_FILE_MANAGER_FILE_SELECTED = 163,
+    DATA_ID_FILE_MANAGER_STATE = 164,
+    DATA_ID_FILE_MANAGER_HAS_PARENT = 165,
+    DATA_ID_FILE_MANAGER_CURRENT_DIRECTORY = 166,
+    DATA_ID_FILE_MANAGER_OPEN_FILE_ENABLED = 167,
+    DATA_ID_FILE_MANAGER_UPLOAD_FILE_ENABLED = 168,
+    DATA_ID_FILE_MANAGER_RENAME_FILE_ENABLED = 169,
+    DATA_ID_FILE_MANAGER_DELETE_FILE_ENABLED = 170,
+    DATA_ID_FILE_MANAGER_OPENED_IMAGE = 171,
+    DATA_ID_SCRIPT_INFO = 172,
+    DATA_ID_SCRIPT_IS_STARTED = 173,
+    DATA_ID_KEYPAD_OK_ENABLED = 174,
+    DATA_ID_ETHERNET_HOST_NAME = 175,
+    DATA_ID_MQTT_HOST = 176,
+    DATA_ID_MQTT_PORT = 177,
+    DATA_ID_MQTT_USERNAME = 178,
+    DATA_ID_MQTT_PASSWORD = 179,
+    DATA_ID_MQTT_PERIOD = 180,
+    DATA_ID_DLOG_VIEW_SHOW_LABELS = 181,
+    DATA_ID_FILE_MANAGER_BROWSER_TITLE = 182,
+    DATA_ID_FILE_MANAGER_BROWSER_IS_SAVE_DIALOG = 183,
+    DATA_ID_FILE_MANAGER_STORAGE_INFO = 184,
+    DATA_ID_FILE_MANAGER_STORAGE_ALARM = 185,
+    DATA_ID_EVENT_QUEUE_IS_LONG_MESSAGE_TEXT = 186,
+    DATA_ID_EVENT_QUEUE_EVENT_LONG_MESSAGE_OVERLAY = 187,
+    DATA_ID_EVENT_QUEUE_EVENT_IS_SELECTED = 188,
+    DATA_ID_DATE_TIME_FORMAT = 189,
+    DATA_ID_DATE_TIME_FORMAT_IS_DMY = 190,
+    DATA_ID_DATE_TIME_FORMAT_IS_24H = 191,
+    DATA_ID_DATE_TIME_AM_PM = 192,
+    DATA_ID_FILE_MANAGER_SORT_FILES_OPTION = 193,
+    DATA_ID_FILE_MANAGER_LIST_VIEW = 194,
+    DATA_ID_FILE_MANAGER_IS_LIST_VIEW_OPTION_AVAILABLE = 195,
+    DATA_ID_FILE_MANAGER_FILE_ICON = 196,
+    DATA_ID_FILE_MANAGER_LAYOUT = 197,
+    DATA_ID_FILE_MANAGER_FILE_DESCRIPTION = 198,
+    DATA_ID_CAN_SHOW_PREVIOUS_PAGE = 199,
+    DATA_ID_FILE_MANAGER_FILE_HAS_DESCRIPTION = 200,
+    DATA_ID_FILE_MANAGER_IMAGE_OPEN_STATE = 201,
+    DATA_ID_FILE_MANAGER_IMAGE_OPEN_PROGRESS = 202,
+    DATA_ID_ALERT_MESSAGE_IS_SET = 203,
+    DATA_ID_ASYNC_PROGRESS = 204,
+    DATA_ID_IO_PIN_FUNCTION = 205,
+    DATA_ID_IO_PIN_IS_UART_ENABLED = 206,
+    DATA_ID_CHANNEL_VOLTAGE_RAMP_DURATION = 207,
+    DATA_ID_CHANNEL_CURRENT_RAMP_DURATION = 208,
+    DATA_ID_CHANNEL_OUTPUT_DELAY = 209,
+    DATA_ID_CHANNEL_RAMP_STATE = 210,
+    DATA_ID_MQTT_IN_ERROR = 211,
+    DATA_ID_DLOG_VIEW_LEGEND_VIEW_OPTION = 212,
+    DATA_ID_SLOTS = 213,
+    DATA_ID_SLOT_INDEX = 214,
+    DATA_ID_SLOT_ERROR_MESSAGE = 215,
+    DATA_ID_DISPLAY_TEST_COLOR_INDEX = 216,
+    DATA_ID_USER_SWITCH_ACTION = 217,
+    DATA_ID_NTP_REFRESH_FREQUENCY = 218,
+    DATA_ID_HAS_CUSTOM_BITMAP = 219,
+    DATA_ID_CUSTOM_BITMAP = 220,
+    DATA_ID_SLOT_INFO_WITH_FW_VER = 221,
+    DATA_ID_MASTER_INFO_WITH_FW_VER = 222,
+    DATA_ID_SLOT1_LABELS_AND_COLORS_VIEW = 223,
+    DATA_ID_SLOT2_LABELS_AND_COLORS_VIEW = 224,
+    DATA_ID_SLOT3_LABELS_AND_COLORS_VIEW = 225,
+    DATA_ID_COLORS = 226,
+    DATA_ID_KEYPAD_CAN_SET_DEFAULT = 227,
+    DATA_ID_LABELS_AND_COLORS_IS_COLOR_MODIFIED = 228,
+    DATA_ID_DLOG_ITEMS = 229,
+    DATA_ID_DLOG_ITEM_IS_CHECKED = 230,
+    DATA_ID_DLOG_ITEM_CHANNEL = 231,
+    DATA_ID_DLOG_ITEM_LABEL = 232,
+    DATA_ID_DLOG_START_ENABLED = 233,
+    DATA_ID_FILE_MANAGER_IS_SORT_FILES_OPTION_AVAILABLE = 234,
+    DATA_ID_DLOG_ITEM_IS_AVAILABLE = 235,
+    DATA_ID_MODULE_IS_RESYNC_SUPPORTED = 236,
+    DATA_ID_AC_MAINS = 237,
+    DATA_ID_COLOR_IS_SELECTED = 238,
+    DATA_ID_MASTER_ERROR_MESSAGE = 239,
+    DATA_ID_DLOG_VIEW_SELECTED_TAB = 240,
+    DATA_ID_DLOG_BOOKMARKS = 241,
+    DATA_ID_DLOG_BOOKMARK_X_VALUE = 242,
+    DATA_ID_DLOG_BOOKMARK_TEXT = 243,
+    DATA_ID_DLOG_BOOKMARK_IS_SELECTED = 244,
+    DATA_ID_DLOG_VIEW_IS_DRAWER_OPEN = 245,
+    DATA_ID_DLOG_VIEW_IS_ZOOM_IN_ENABLED = 246,
+    DATA_ID_DLOG_VIEW_IS_ZOOM_OUT_ENABLED = 247,
+    DATA_ID_DLOG_Y_VALUES = 248,
+    DATA_ID_DLOG_Y_VALUE_LABEL = 249,
+    DATA_ID_DLOG_Y_VALUE_IS_CHECKED = 250,
+    DATA_ID_DLOG_Y_VALUE_IS_SELECTED = 251,
+    DATA_ID_DLOG_Y_VALUE_IS_ENABLED = 252,
+    DATA_ID_DLOG_Y_VALUE_OFFSET = 253,
+    DATA_ID_DLOG_Y_VALUE_DIV = 254,
+    DATA_ID_DLOG_Y_VALUE_CURSOR = 255,
+    DATA_ID_FUNCTION_GENERATOR_CHANNELS = 256,
+    DATA_ID_FUNCTION_GENERATOR_HAS_CURRENT_ITEM = 257,
+    DATA_ID_FUNCTION_GENERATOR_CHANNEL = 258,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_LABEL = 259,
+    DATA_ID_FUNCTION_GENERATOR_CURRENT_ITEM_LABEL = 260,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CHECKED = 261,
+    DATA_ID_FUNCTION_GENERATOR_IS_MAX_CHECKED = 262,
+    DATA_ID_FUNCTION_GENERATOR_NUM_CHECKED = 263,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CURRENT = 264,
+    DATA_ID_FUNCTION_GENERATOR_WAVEFORM_LABEL = 265,
+    DATA_ID_FUNCTION_GENERATOR_FREQUENCY = 266,
+    DATA_ID_FUNCTION_GENERATOR_MODE = 267,
+    DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT = 268,
+    DATA_ID_FUNCTION_GENERATOR_AMPLITUDE = 269,
+    DATA_ID_FUNCTION_GENERATOR_OFFSET = 270,
+    DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE = 271,
+    DATA_ID_FUNCTION_GENERATOR_CANVAS = 272,
+    DATA_ID_FUNCTION_GENERATOR_HAS_MODE_SELECT = 273,
+    DATA_ID_FUNCTION_GENERATOR_HAS_AMPLITUDE_AND_OFFSET = 274,
+    DATA_ID_FUNCTION_GENERATOR_HAS_DUTY_CYCLE = 275,
+    DATA_ID_FUNCTION_GENERATOR_IS_FREQ = 276,
+    DATA_ID_FUNCTION_GENERATOR_IS_AMPL = 277,
+    DATA_ID_FUNCTION_GENERATOR_IS_DC = 278,
+    DATA_ID_FUNCTION_GENERATOR_ANY_CHECKED = 279,
+    DATA_ID_OVERLAY_HIDDEN = 280,
+    DATA_ID_DLOG_HAS_BOOKMARK = 281,
+    DATA_ID_FUNCTION_GENERATOR_HAS_FUNCGEN_RESOURCES = 282,
+    DATA_ID_TRIGGER_INITIATE_ALL = 283,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD = 284,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_OVERLAY = 285,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT_ENABLED = 286,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN_ENABLED = 287,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 288,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 289,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 290,
+    DATA_ID_TEST_AGG_CANVAS = 291,
+    DATA_ID_TEST_TOUCH_CANVAS = 292,
+    DATA_ID_DEBUG_INFO = 293,
+    DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 294,
+    DATA_ID_SLOT_LIST_CONTEXT = 295,
+    DATA_ID_SLOTS_SCROLLBAR_STATE = 296,
+    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 297,
+    DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 298,
+    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 299,
+    DATA_ID_DLOG_X_AXIS_IS_TIME = 300,
+    DATA_ID_DLOG_FREQUENCY = 301,
+    DATA_ID_CH_TRIGGER_ON_LIST_STOP = 302,
+    DATA_ID_CHANNEL_CALIBRATION_STATUS = 303,
+    DATA_ID_CHANNEL_CALIBRATION_STATE = 304,
+    DATA_ID_CHANNEL_CALIBRATION_DATE = 305,
+    DATA_ID_CHANNEL_CALIBRATION_REMARK = 306,
+    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE_IS_SELECTABLE = 307,
+    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE = 308,
+    DATA_ID_CHANNEL_IS_CALIBRATION_VALUE_SOURCE = 309,
+    DATA_ID_CHANNEL_CALIBRATION_MODE_WARNING = 310,
+    DATA_ID_CALIBRATION_POINT_CAN_EDIT_SET_VALUE = 311,
+    DATA_ID_CALIBRATION_POINT_SET_VALUE = 312,
+    DATA_ID_CALIBRATION_POINT_MEASURED_VALUE = 313,
+    DATA_ID_CALIBRATION_POINT_LIVE_MEASURED_VALUE = 314,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_PREVIOUS = 315,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_NEXT = 316,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_SAVE = 317,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_DELETE = 318,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_INFO = 319,
+    DATA_ID_CHANNEL_CALIBRATION_CHART = 320,
+    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 321
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -435,7 +431,7 @@ void data_profiles_auto_recall_status(DataOperationEnum operation, const WidgetC
 void data_profiles_auto_recall_location(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_profile_remark(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_profile_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_is_auto_recall_location(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ethernet_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -456,7 +452,6 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
 void data_sys_encoder_confirmation_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_encoder_moving_up_speed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_u_trigger_value(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_i_trigger_value(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ramp_and_delay_list(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -484,9 +479,11 @@ void data_selected_theme(DataOperationEnum operation, const WidgetCursor &cursor
 void data_animations_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot1_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot2_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot3_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot1_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot2_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot3_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot4_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot5_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_battery(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -566,8 +563,6 @@ void data_file_manager_image_open_progress(DataOperationEnum operation, const Wi
 void data_alert_message_is_set(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_async_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_function(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_io_pin_pwm_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_io_pin_pwm_duty(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_is_uart_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_voltage_ramp_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_current_ramp_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -600,7 +595,6 @@ void data_file_manager_is_sort_files_option_available(DataOperationEnum operatio
 void data_dlog_item_is_available(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ac_mains(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_color_is_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_master_error_message(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_view_selected_tab(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -620,14 +614,14 @@ void data_dlog_y_value_offset(DataOperationEnum operation, const WidgetCursor &c
 void data_dlog_y_value_div(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_y_value_cursor(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_any_channel_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_has_current_item(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_channel(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_selected_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_current_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_item_is_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_is_max_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_num_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_item_is_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_is_max_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_num_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_item_is_current(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -642,11 +636,10 @@ void data_function_generator_has_duty_cycle(DataOperationEnum operation, const W
 void data_function_generator_is_freq(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_is_ampl(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_is_dc(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_any_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_any_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_overlay_hidden(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_is_toggle_channels_view_mode_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_has_bookmark(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_is_any_channel_active(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_has_funcgen_resources(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_trigger_initiate_all(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_preview_overlay(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -655,12 +648,11 @@ void data_function_generator_preview_period_zoom_in_enabled(DataOperationEnum op
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_script_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_sys_prohibit_output_enable_if_external_voltage_detected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -755,7 +747,7 @@ enum ActionsEnum {
     ACTION_ID_PROFILE_RECALL = 59,
     ACTION_ID_PROFILE_SAVE = 60,
     ACTION_ID_PROFILE_DELETE = 61,
-    ACTION_ID_PROFILE_EDIT_REMARK = 62,
+    ACTION_ID_PROFILE_EDIT_NAME = 62,
     ACTION_ID_TOGGLE_CHANNELS_VIEW_MODE = 63,
     ACTION_ID_MQTT_TOGGLE = 64,
     ACTION_ID_ETHERNET_EDIT_SCPI_PORT = 65,
@@ -848,46 +840,44 @@ enum ActionsEnum {
     ACTION_ID_DLOG_VIEW_TOGGLE_Y_VALUE_VISIBLE = 152,
     ACTION_ID_SCROLL = 153,
     ACTION_ID_FUNCTION_GENERATOR_SELECT_WAVEFORM = 154,
-    ACTION_ID_FUNCTION_GENERATOR_ITEM_TOGGLE_SELECTED = 155,
+    ACTION_ID_FUNCTION_GENERATOR_SET_CURRENT_ITEM = 155,
     ACTION_ID_FUNCTION_GENERATOR_ITEM_TOGGLE_CHECKED = 156,
     ACTION_ID_FUNCTION_GENERATOR_SELECT_CHANNELS = 157,
     ACTION_ID_FUNCTION_GENERATOR_MODE_SELECT_MODE = 158,
     ACTION_ID_FUNCTION_GENERATOR_TRIGGER = 159,
     ACTION_ID_FUNCTION_GENERATOR_TOGGLE_FREQ = 160,
     ACTION_ID_FUNCTION_GENERATOR_TOGGLE_AMPL = 161,
-    ACTION_ID_FUNCTION_GENERATOR_DESELECT_ALL = 162,
+    ACTION_ID_FUNCTION_GENERATOR_UNCHECK_ALL = 162,
     ACTION_ID_TOGGLE_OVERLAY_MINIMIZED = 163,
     ACTION_ID_HIDE_OVERLAY = 164,
     ACTION_ID_SHOW_OVERLAY = 165,
     ACTION_ID_HIDE_OVERLAY_LONG_TOUCH = 166,
-    ACTION_ID_FUNCTION_GENERATOR_SHOW_PREVIOUS_PAGE = 167,
-    ACTION_ID_TRIGGER_TOGGLE_INITIATE_ALL = 168,
-    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN = 169,
-    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT = 170,
-    ACTION_ID_FUNCTION_GENERATOR_TOGGLE_SELECTED_ITEM = 171,
-    ACTION_ID_SHOW_SYS_SETTINGS_SCRIPTING = 172,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_SELECT_AUTO_START_SCRIPT = 173,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_TOGGLE_AUTO_START_CONFIRMATION = 174,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_CLEAR_AUTO_START_SCRIPT = 175,
-    ACTION_ID_TOGGLE_SYS_PROHIBIT_OUTPUT_ENABLE_IF_EXTERNAL_VOLTAGE_DETECTED = 176,
-    ACTION_ID_SELECT_SLOT_VIEW_LAYOUT = 177,
-    ACTION_ID_SELECT_SLOT_VIEW_DISPLAY_MODE = 178,
-    ACTION_ID_USER_SWITCH1_CLICKED = 179,
-    ACTION_ID_USER_SWITCH2_CLICKED = 180,
-    ACTION_ID_USER_SWITCH3_CLICKED = 181,
-    ACTION_ID_USER_SWITCH4_CLICKED = 182,
-    ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU = 183,
-    ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU = 184,
-    ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU = 185,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_START_CALIBRATION = 186,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_TOGGLE_ENABLE = 187,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_VIEW_POINTS = 188,
-    ACTION_ID_SELECT_CHANNEL_CALIBRATION_VALUE_TYPE = 189,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_PREVIOUS = 190,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_NEXT = 191,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_SAVE = 192,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 193,
-    ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 194
+    ACTION_ID_TRIGGER_TOGGLE_INITIATE_ALL = 167,
+    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN = 168,
+    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT = 169,
+    ACTION_ID_FUNCTION_GENERATOR_NEXT_ITEM = 170,
+    ACTION_ID_SHOW_SYS_SETTINGS_SCRIPTING = 171,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_SELECT_AUTO_START_SCRIPT = 172,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_TOGGLE_AUTO_START_CONFIRMATION = 173,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_CLEAR_AUTO_START_SCRIPT = 174,
+    ACTION_ID_SELECT_SLOT_VIEW_LAYOUT = 175,
+    ACTION_ID_SELECT_SLOT_VIEW_DISPLAY_MODE = 176,
+    ACTION_ID_USER_SWITCH1_CLICKED = 177,
+    ACTION_ID_USER_SWITCH2_CLICKED = 178,
+    ACTION_ID_USER_SWITCH3_CLICKED = 179,
+    ACTION_ID_USER_SWITCH4_CLICKED = 180,
+    ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU = 181,
+    ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU = 182,
+    ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU = 183,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_START_CALIBRATION = 184,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_TOGGLE_ENABLE = 185,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_VIEW_POINTS = 186,
+    ACTION_ID_SELECT_CHANNEL_CALIBRATION_VALUE_TYPE = 187,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_PREVIOUS = 188,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_NEXT = 189,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_SAVE = 190,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 191,
+    ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 192
 };
 
 void action_show_main_page();
@@ -951,7 +941,7 @@ void action_profile_toggle_is_auto_recall_location();
 void action_profile_recall();
 void action_profile_save();
 void action_profile_delete();
-void action_profile_edit_remark();
+void action_profile_edit_name();
 void action_toggle_channels_view_mode();
 void action_mqtt_toggle();
 void action_ethernet_edit_scpi_port();
@@ -1044,28 +1034,26 @@ void action_dlog_view_select_y_value();
 void action_dlog_view_toggle_y_value_visible();
 void action_scroll();
 void action_function_generator_select_waveform();
-void action_function_generator_item_toggle_selected();
+void action_function_generator_set_current_item();
 void action_function_generator_item_toggle_checked();
 void action_function_generator_select_channels();
 void action_function_generator_mode_select_mode();
 void action_function_generator_trigger();
 void action_function_generator_toggle_freq();
 void action_function_generator_toggle_ampl();
-void action_function_generator_deselect_all();
+void action_function_generator_uncheck_all();
 void action_toggle_overlay_minimized();
 void action_hide_overlay();
 void action_show_overlay();
 void action_hide_overlay_long_touch();
-void action_function_generator_show_previous_page();
 void action_trigger_toggle_initiate_all();
 void action_function_generator_preview_period_zoom_in();
 void action_function_generator_preview_period_zoom_out();
-void action_function_generator_toggle_selected_item();
+void action_function_generator_next_item();
 void action_show_sys_settings_scripting();
 void action_sys_settings_scripting_select_auto_start_script();
 void action_sys_settings_scripting_toggle_auto_start_confirmation();
 void action_sys_settings_scripting_clear_auto_start_script();
-void action_toggle_sys_prohibit_output_enable_if_external_voltage_detected();
 void action_select_slot_view_layout();
 void action_select_slot_view_display_mode();
 void action_user_switch1_clicked();
@@ -1492,7 +1480,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[296484];
+extern const uint8_t assets[296098];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1571,7 +1559,7 @@ enum DataEnum {
     DATA_ID_PROFILES_AUTO_RECALL_LOCATION = 71,
     DATA_ID_PROFILE_STATUS = 72,
     DATA_ID_PROFILE_LABEL = 73,
-    DATA_ID_PROFILE_REMARK = 74,
+    DATA_ID_PROFILE_NAME = 74,
     DATA_ID_PROFILE_IS_AUTO_RECALL_LOCATION = 75,
     DATA_ID_ETHERNET_INSTALLED = 76,
     DATA_ID_ETHERNET_ENABLED = 77,
@@ -1592,246 +1580,242 @@ enum DataEnum {
     DATA_ID_SYS_ENCODER_CONFIRMATION_MODE = 92,
     DATA_ID_SYS_ENCODER_MOVING_UP_SPEED = 93,
     DATA_ID_SYS_ENCODER_MOVING_DOWN_SPEED = 94,
-    DATA_ID_SYS_DISPLAY_BRIGHTNESS = 95,
-    DATA_ID_CHANNEL_U_TRIGGER_VALUE = 96,
-    DATA_ID_CHANNEL_I_TRIGGER_VALUE = 97,
-    DATA_ID_RAMP_AND_DELAY_LIST = 98,
-    DATA_ID_TRIGGER_SOURCE = 99,
-    DATA_ID_DLOG_TRIGGER_SOURCE = 100,
-    DATA_ID_TRIGGER_DELAY = 101,
-    DATA_ID_TRIGGER_INITIATE_CONTINUOUSLY = 102,
-    DATA_ID_TEXT_MESSAGE = 103,
-    DATA_ID_SERIAL_STATUS = 104,
-    DATA_ID_SERIAL_IS_CONNECTED = 105,
-    DATA_ID_IO_PINS = 106,
-    DATA_ID_IO_PIN_LABEL = 107,
-    DATA_ID_IO_PIN_POLARITY = 108,
-    DATA_ID_IO_PIN_FUNCTION_NAME = 109,
-    DATA_ID_IO_PIN_UART_MODE = 110,
-    DATA_ID_IO_PIN_UART_BAUD = 111,
-    DATA_ID_IO_PIN_UART_PARITY = 112,
-    DATA_ID_IO_PIN_UART_DATA_BITS = 113,
-    DATA_ID_IO_PIN_UART_STOP_BITS = 114,
-    DATA_ID_NTP_ENABLED = 115,
-    DATA_ID_NTP_SERVER = 116,
-    DATA_ID_SYS_DISPLAY_BACKGROUND_LUMINOSITY_STEP = 117,
-    DATA_ID_PROGRESS = 118,
-    DATA_ID_SELECTED_THEME = 119,
-    DATA_ID_ANIMATIONS_DURATION = 120,
-    DATA_ID_SLOT_TEST_RESULT = 121,
-    DATA_ID_SLOT_DEFAULT_VIEW = 122,
-    DATA_ID_SLOT1_NON_MAPPED_CHANNEL_INDEX = 123,
-    DATA_ID_SLOT2_NON_MAPPED_CHANNEL_INDEX = 124,
-    DATA_ID_SLOT3_NON_MAPPED_CHANNEL_INDEX = 125,
-    DATA_ID_BATTERY = 126,
-    DATA_ID_IO_PIN_STATE = 127,
-    DATA_ID_SYS_INFO_SDCARD_STATUS = 128,
-    DATA_ID_SYS_INFO_HAS_ERROR = 129,
-    DATA_ID_SYS_SETTINGS_HAS_ERROR = 130,
-    DATA_ID_SYS_INFO_BATTERY_STATUS = 131,
-    DATA_ID_SYS_FAN_MODE = 132,
-    DATA_ID_SYS_FAN_SPEED = 133,
-    DATA_ID_OVERLAY = 134,
-    DATA_ID_DLOG_STATE = 135,
-    DATA_ID_DLOG_TOGGLE_STATE = 136,
-    DATA_ID_RECORDING = 137,
-    DATA_ID_RECORDING_READY = 138,
-    DATA_ID_DLOG_SINGLE_VALUE_OVERLAY = 139,
-    DATA_ID_DLOG_MULTIPLE_VALUES_OVERLAY = 140,
-    DATA_ID_DLOG_VISIBLE_VALUES = 141,
-    DATA_ID_DLOG_VISIBLE_VALUE_LABEL = 142,
-    DATA_ID_DLOG_VISIBLE_VALUE_DIV = 143,
-    DATA_ID_DLOG_VISIBLE_VALUE_OFFSET = 144,
-    DATA_ID_DLOG_VISIBLE_VALUE_CURSOR = 145,
-    DATA_ID_DLOG_CURRENT_TIME = 146,
-    DATA_ID_DLOG_FILE_LENGTH = 147,
-    DATA_ID_DLOG_X_AXIS_OFFSET = 148,
-    DATA_ID_DLOG_X_AXIS_DIV = 149,
-    DATA_ID_DLOG_X_AXIS_MAX_VALUE = 150,
-    DATA_ID_DLOG_X_AXIS_MAX_VALUE_LABEL = 151,
-    DATA_ID_IS_SINGLE_PAGE_ON_STACK = 152,
-    DATA_ID_IS_SHOW_LIVE_RECORDING = 153,
-    DATA_ID_DLOG_VIEW_STATE = 154,
-    DATA_ID_DLOG_PERIOD = 155,
-    DATA_ID_DLOG_DURATION = 156,
-    DATA_ID_DLOG_FILE_NAME = 157,
-    DATA_ID_FILE_MANAGER_FILES = 158,
-    DATA_ID_FILE_MANAGER_FILE_NAME = 159,
-    DATA_ID_FILE_MANAGER_FILE_DATE_TIME = 160,
-    DATA_ID_FILE_MANAGER_FILE_SIZE = 161,
-    DATA_ID_FILE_MANAGER_FILE_SELECTED = 162,
-    DATA_ID_FILE_MANAGER_STATE = 163,
-    DATA_ID_FILE_MANAGER_HAS_PARENT = 164,
-    DATA_ID_FILE_MANAGER_CURRENT_DIRECTORY = 165,
-    DATA_ID_FILE_MANAGER_OPEN_FILE_ENABLED = 166,
-    DATA_ID_FILE_MANAGER_UPLOAD_FILE_ENABLED = 167,
-    DATA_ID_FILE_MANAGER_RENAME_FILE_ENABLED = 168,
-    DATA_ID_FILE_MANAGER_DELETE_FILE_ENABLED = 169,
-    DATA_ID_FILE_MANAGER_OPENED_IMAGE = 170,
-    DATA_ID_SCRIPT_INFO = 171,
-    DATA_ID_SCRIPT_IS_STARTED = 172,
-    DATA_ID_KEYPAD_OK_ENABLED = 173,
-    DATA_ID_ETHERNET_HOST_NAME = 174,
-    DATA_ID_MQTT_HOST = 175,
-    DATA_ID_MQTT_PORT = 176,
-    DATA_ID_MQTT_USERNAME = 177,
-    DATA_ID_MQTT_PASSWORD = 178,
-    DATA_ID_MQTT_PERIOD = 179,
-    DATA_ID_DLOG_VIEW_SHOW_LABELS = 180,
-    DATA_ID_FILE_MANAGER_BROWSER_TITLE = 181,
-    DATA_ID_FILE_MANAGER_BROWSER_IS_SAVE_DIALOG = 182,
-    DATA_ID_FILE_MANAGER_STORAGE_INFO = 183,
-    DATA_ID_FILE_MANAGER_STORAGE_ALARM = 184,
-    DATA_ID_EVENT_QUEUE_IS_LONG_MESSAGE_TEXT = 185,
-    DATA_ID_EVENT_QUEUE_EVENT_LONG_MESSAGE_OVERLAY = 186,
-    DATA_ID_EVENT_QUEUE_EVENT_IS_SELECTED = 187,
-    DATA_ID_DATE_TIME_FORMAT = 188,
-    DATA_ID_DATE_TIME_FORMAT_IS_DMY = 189,
-    DATA_ID_DATE_TIME_FORMAT_IS_24H = 190,
-    DATA_ID_DATE_TIME_AM_PM = 191,
-    DATA_ID_FILE_MANAGER_SORT_FILES_OPTION = 192,
-    DATA_ID_FILE_MANAGER_LIST_VIEW = 193,
-    DATA_ID_FILE_MANAGER_IS_LIST_VIEW_OPTION_AVAILABLE = 194,
-    DATA_ID_FILE_MANAGER_FILE_ICON = 195,
-    DATA_ID_FILE_MANAGER_LAYOUT = 196,
-    DATA_ID_FILE_MANAGER_FILE_DESCRIPTION = 197,
-    DATA_ID_CAN_SHOW_PREVIOUS_PAGE = 198,
-    DATA_ID_FILE_MANAGER_FILE_HAS_DESCRIPTION = 199,
-    DATA_ID_FILE_MANAGER_IMAGE_OPEN_STATE = 200,
-    DATA_ID_FILE_MANAGER_IMAGE_OPEN_PROGRESS = 201,
-    DATA_ID_ALERT_MESSAGE_IS_SET = 202,
-    DATA_ID_ASYNC_PROGRESS = 203,
-    DATA_ID_IO_PIN_FUNCTION = 204,
-    DATA_ID_IO_PIN_PWM_FREQUENCY = 205,
-    DATA_ID_IO_PIN_PWM_DUTY = 206,
-    DATA_ID_IO_PIN_IS_UART_ENABLED = 207,
-    DATA_ID_CHANNEL_VOLTAGE_RAMP_DURATION = 208,
-    DATA_ID_CHANNEL_CURRENT_RAMP_DURATION = 209,
-    DATA_ID_CHANNEL_OUTPUT_DELAY = 210,
-    DATA_ID_CHANNEL_RAMP_STATE = 211,
-    DATA_ID_MQTT_IN_ERROR = 212,
-    DATA_ID_DLOG_VIEW_LEGEND_VIEW_OPTION = 213,
-    DATA_ID_SLOTS = 214,
-    DATA_ID_SLOT_INDEX = 215,
-    DATA_ID_SLOT_ERROR_MESSAGE = 216,
-    DATA_ID_DISPLAY_TEST_COLOR_INDEX = 217,
-    DATA_ID_USER_SWITCH_ACTION = 218,
-    DATA_ID_NTP_REFRESH_FREQUENCY = 219,
-    DATA_ID_HAS_CUSTOM_BITMAP = 220,
-    DATA_ID_CUSTOM_BITMAP = 221,
-    DATA_ID_SLOT_INFO_WITH_FW_VER = 222,
-    DATA_ID_MASTER_INFO_WITH_FW_VER = 223,
-    DATA_ID_SLOT1_LABELS_AND_COLORS_VIEW = 224,
-    DATA_ID_SLOT2_LABELS_AND_COLORS_VIEW = 225,
-    DATA_ID_SLOT3_LABELS_AND_COLORS_VIEW = 226,
-    DATA_ID_COLORS = 227,
-    DATA_ID_KEYPAD_CAN_SET_DEFAULT = 228,
-    DATA_ID_LABELS_AND_COLORS_IS_COLOR_MODIFIED = 229,
-    DATA_ID_DLOG_ITEMS = 230,
-    DATA_ID_DLOG_ITEM_IS_CHECKED = 231,
-    DATA_ID_DLOG_ITEM_CHANNEL = 232,
-    DATA_ID_DLOG_ITEM_LABEL = 233,
-    DATA_ID_DLOG_START_ENABLED = 234,
-    DATA_ID_FILE_MANAGER_IS_SORT_FILES_OPTION_AVAILABLE = 235,
-    DATA_ID_DLOG_ITEM_IS_AVAILABLE = 236,
-    DATA_ID_MODULE_IS_RESYNC_SUPPORTED = 237,
-    DATA_ID_AC_MAINS = 238,
-    DATA_ID_SLOT_IS_2CH_VIEW = 239,
-    DATA_ID_COLOR_IS_SELECTED = 240,
-    DATA_ID_MASTER_ERROR_MESSAGE = 241,
-    DATA_ID_DLOG_VIEW_SELECTED_TAB = 242,
-    DATA_ID_DLOG_BOOKMARKS = 243,
-    DATA_ID_DLOG_BOOKMARK_X_VALUE = 244,
-    DATA_ID_DLOG_BOOKMARK_TEXT = 245,
-    DATA_ID_DLOG_BOOKMARK_IS_SELECTED = 246,
-    DATA_ID_DLOG_VIEW_IS_DRAWER_OPEN = 247,
-    DATA_ID_DLOG_VIEW_IS_ZOOM_IN_ENABLED = 248,
-    DATA_ID_DLOG_VIEW_IS_ZOOM_OUT_ENABLED = 249,
-    DATA_ID_DLOG_Y_VALUES = 250,
-    DATA_ID_DLOG_Y_VALUE_LABEL = 251,
-    DATA_ID_DLOG_Y_VALUE_IS_CHECKED = 252,
-    DATA_ID_DLOG_Y_VALUE_IS_SELECTED = 253,
-    DATA_ID_DLOG_Y_VALUE_IS_ENABLED = 254,
-    DATA_ID_DLOG_Y_VALUE_OFFSET = 255,
-    DATA_ID_DLOG_Y_VALUE_DIV = 256,
-    DATA_ID_DLOG_Y_VALUE_CURSOR = 257,
-    DATA_ID_FUNCTION_GENERATOR_CHANNELS = 258,
-    DATA_ID_FUNCTION_GENERATOR_ANY_CHANNEL_SELECTED = 259,
-    DATA_ID_FUNCTION_GENERATOR_CHANNEL = 260,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_LABEL = 261,
-    DATA_ID_FUNCTION_GENERATOR_SELECTED_ITEM_LABEL = 262,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CHECKED = 263,
-    DATA_ID_FUNCTION_GENERATOR_IS_MAX_SELECTED = 264,
-    DATA_ID_FUNCTION_GENERATOR_NUM_SELECTED = 265,
-    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_SELECTED = 266,
-    DATA_ID_FUNCTION_GENERATOR_WAVEFORM_LABEL = 267,
-    DATA_ID_FUNCTION_GENERATOR_FREQUENCY = 268,
-    DATA_ID_FUNCTION_GENERATOR_MODE = 269,
-    DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT = 270,
-    DATA_ID_FUNCTION_GENERATOR_AMPLITUDE = 271,
-    DATA_ID_FUNCTION_GENERATOR_OFFSET = 272,
-    DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE = 273,
-    DATA_ID_FUNCTION_GENERATOR_CANVAS = 274,
-    DATA_ID_FUNCTION_GENERATOR_HAS_MODE_SELECT = 275,
-    DATA_ID_FUNCTION_GENERATOR_HAS_AMPLITUDE_AND_OFFSET = 276,
-    DATA_ID_FUNCTION_GENERATOR_HAS_DUTY_CYCLE = 277,
-    DATA_ID_FUNCTION_GENERATOR_IS_FREQ = 278,
-    DATA_ID_FUNCTION_GENERATOR_IS_AMPL = 279,
-    DATA_ID_FUNCTION_GENERATOR_IS_DC = 280,
-    DATA_ID_FUNCTION_GENERATOR_ANY_SELECTED = 281,
-    DATA_ID_OVERLAY_HIDDEN = 282,
-    DATA_ID_IS_TOGGLE_CHANNELS_VIEW_MODE_ENABLED = 283,
-    DATA_ID_DLOG_HAS_BOOKMARK = 284,
-    DATA_ID_FUNCTION_GENERATOR_IS_ANY_CHANNEL_ACTIVE = 285,
-    DATA_ID_TRIGGER_INITIATE_ALL = 286,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD = 287,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_OVERLAY = 288,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT_ENABLED = 289,
-    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN_ENABLED = 290,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 291,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 292,
-    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 293,
-    DATA_ID_SYS_PROHIBIT_OUTPUT_ENABLE_IF_EXTERNAL_VOLTAGE_DETECTED = 294,
-    DATA_ID_TEST_AGG_CANVAS = 295,
-    DATA_ID_TEST_TOUCH_CANVAS = 296,
-    DATA_ID_DEBUG_INFO = 297,
-    DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 298,
-    DATA_ID_SLOT_LIST_CHANNEL_INDEX = 299,
-    DATA_ID_SLOTS_SCROLLBAR_STATE = 300,
-    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 301,
-    DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 302,
-    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 303,
-    DATA_ID_DLOG_X_AXIS_IS_TIME = 304,
-    DATA_ID_DLOG_FREQUENCY = 305,
-    DATA_ID_CH_TRIGGER_ON_LIST_STOP = 306,
-    DATA_ID_CHANNEL_CALIBRATION_STATUS = 307,
-    DATA_ID_CHANNEL_CALIBRATION_STATE = 308,
-    DATA_ID_CHANNEL_CALIBRATION_DATE = 309,
-    DATA_ID_CHANNEL_CALIBRATION_REMARK = 310,
-    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE_IS_SELECTABLE = 311,
-    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE = 312,
-    DATA_ID_CHANNEL_IS_CALIBRATION_VALUE_SOURCE = 313,
-    DATA_ID_CHANNEL_CALIBRATION_MODE_WARNING = 314,
-    DATA_ID_CALIBRATION_POINT_CAN_EDIT_SET_VALUE = 315,
-    DATA_ID_CALIBRATION_POINT_SET_VALUE = 316,
-    DATA_ID_CALIBRATION_POINT_MEASURED_VALUE = 317,
-    DATA_ID_CALIBRATION_POINT_LIVE_MEASURED_VALUE = 318,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_PREVIOUS = 319,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_NEXT = 320,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_SAVE = 321,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_DELETE = 322,
-    DATA_ID_CHANNEL_CALIBRATION_POINT_INFO = 323,
-    DATA_ID_CHANNEL_CALIBRATION_CHART = 324,
-    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 325,
-    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 326,
-    DATA_ID_MAIN_APP_VIEW = 327,
-    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 328,
-    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 329,
-    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 330,
-    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 331,
-    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 332,
-    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 333,
-    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 334
+    DATA_ID_CHANNEL_U_TRIGGER_VALUE = 95,
+    DATA_ID_CHANNEL_I_TRIGGER_VALUE = 96,
+    DATA_ID_RAMP_AND_DELAY_LIST = 97,
+    DATA_ID_TRIGGER_SOURCE = 98,
+    DATA_ID_DLOG_TRIGGER_SOURCE = 99,
+    DATA_ID_TRIGGER_DELAY = 100,
+    DATA_ID_TRIGGER_INITIATE_CONTINUOUSLY = 101,
+    DATA_ID_TEXT_MESSAGE = 102,
+    DATA_ID_SERIAL_STATUS = 103,
+    DATA_ID_SERIAL_IS_CONNECTED = 104,
+    DATA_ID_IO_PINS = 105,
+    DATA_ID_IO_PIN_LABEL = 106,
+    DATA_ID_IO_PIN_POLARITY = 107,
+    DATA_ID_IO_PIN_FUNCTION_NAME = 108,
+    DATA_ID_IO_PIN_UART_MODE = 109,
+    DATA_ID_IO_PIN_UART_BAUD = 110,
+    DATA_ID_IO_PIN_UART_PARITY = 111,
+    DATA_ID_IO_PIN_UART_DATA_BITS = 112,
+    DATA_ID_IO_PIN_UART_STOP_BITS = 113,
+    DATA_ID_NTP_ENABLED = 114,
+    DATA_ID_NTP_SERVER = 115,
+    DATA_ID_SYS_DISPLAY_BACKGROUND_LUMINOSITY_STEP = 116,
+    DATA_ID_PROGRESS = 117,
+    DATA_ID_SELECTED_THEME = 118,
+    DATA_ID_ANIMATIONS_DURATION = 119,
+    DATA_ID_SLOT_TEST_RESULT = 120,
+    DATA_ID_SLOT_DEFAULT_VIEW = 121,
+    DATA_ID_SLOT1_CONTEXT = 122,
+    DATA_ID_SLOT2_CONTEXT = 123,
+    DATA_ID_SLOT3_CONTEXT = 124,
+    DATA_ID_SLOT4_CONTEXT = 125,
+    DATA_ID_SLOT5_CONTEXT = 126,
+    DATA_ID_BATTERY = 127,
+    DATA_ID_IO_PIN_STATE = 128,
+    DATA_ID_SYS_INFO_SDCARD_STATUS = 129,
+    DATA_ID_SYS_INFO_HAS_ERROR = 130,
+    DATA_ID_SYS_SETTINGS_HAS_ERROR = 131,
+    DATA_ID_SYS_INFO_BATTERY_STATUS = 132,
+    DATA_ID_SYS_FAN_MODE = 133,
+    DATA_ID_SYS_FAN_SPEED = 134,
+    DATA_ID_OVERLAY = 135,
+    DATA_ID_DLOG_STATE = 136,
+    DATA_ID_DLOG_TOGGLE_STATE = 137,
+    DATA_ID_RECORDING = 138,
+    DATA_ID_RECORDING_READY = 139,
+    DATA_ID_DLOG_SINGLE_VALUE_OVERLAY = 140,
+    DATA_ID_DLOG_MULTIPLE_VALUES_OVERLAY = 141,
+    DATA_ID_DLOG_VISIBLE_VALUES = 142,
+    DATA_ID_DLOG_VISIBLE_VALUE_LABEL = 143,
+    DATA_ID_DLOG_VISIBLE_VALUE_DIV = 144,
+    DATA_ID_DLOG_VISIBLE_VALUE_OFFSET = 145,
+    DATA_ID_DLOG_VISIBLE_VALUE_CURSOR = 146,
+    DATA_ID_DLOG_CURRENT_TIME = 147,
+    DATA_ID_DLOG_FILE_LENGTH = 148,
+    DATA_ID_DLOG_X_AXIS_OFFSET = 149,
+    DATA_ID_DLOG_X_AXIS_DIV = 150,
+    DATA_ID_DLOG_X_AXIS_MAX_VALUE = 151,
+    DATA_ID_DLOG_X_AXIS_MAX_VALUE_LABEL = 152,
+    DATA_ID_IS_SINGLE_PAGE_ON_STACK = 153,
+    DATA_ID_IS_SHOW_LIVE_RECORDING = 154,
+    DATA_ID_DLOG_VIEW_STATE = 155,
+    DATA_ID_DLOG_PERIOD = 156,
+    DATA_ID_DLOG_DURATION = 157,
+    DATA_ID_DLOG_FILE_NAME = 158,
+    DATA_ID_FILE_MANAGER_FILES = 159,
+    DATA_ID_FILE_MANAGER_FILE_NAME = 160,
+    DATA_ID_FILE_MANAGER_FILE_DATE_TIME = 161,
+    DATA_ID_FILE_MANAGER_FILE_SIZE = 162,
+    DATA_ID_FILE_MANAGER_FILE_SELECTED = 163,
+    DATA_ID_FILE_MANAGER_STATE = 164,
+    DATA_ID_FILE_MANAGER_HAS_PARENT = 165,
+    DATA_ID_FILE_MANAGER_CURRENT_DIRECTORY = 166,
+    DATA_ID_FILE_MANAGER_OPEN_FILE_ENABLED = 167,
+    DATA_ID_FILE_MANAGER_UPLOAD_FILE_ENABLED = 168,
+    DATA_ID_FILE_MANAGER_RENAME_FILE_ENABLED = 169,
+    DATA_ID_FILE_MANAGER_DELETE_FILE_ENABLED = 170,
+    DATA_ID_FILE_MANAGER_OPENED_IMAGE = 171,
+    DATA_ID_SCRIPT_INFO = 172,
+    DATA_ID_SCRIPT_IS_STARTED = 173,
+    DATA_ID_KEYPAD_OK_ENABLED = 174,
+    DATA_ID_ETHERNET_HOST_NAME = 175,
+    DATA_ID_MQTT_HOST = 176,
+    DATA_ID_MQTT_PORT = 177,
+    DATA_ID_MQTT_USERNAME = 178,
+    DATA_ID_MQTT_PASSWORD = 179,
+    DATA_ID_MQTT_PERIOD = 180,
+    DATA_ID_DLOG_VIEW_SHOW_LABELS = 181,
+    DATA_ID_FILE_MANAGER_BROWSER_TITLE = 182,
+    DATA_ID_FILE_MANAGER_BROWSER_IS_SAVE_DIALOG = 183,
+    DATA_ID_FILE_MANAGER_STORAGE_INFO = 184,
+    DATA_ID_FILE_MANAGER_STORAGE_ALARM = 185,
+    DATA_ID_EVENT_QUEUE_IS_LONG_MESSAGE_TEXT = 186,
+    DATA_ID_EVENT_QUEUE_EVENT_LONG_MESSAGE_OVERLAY = 187,
+    DATA_ID_EVENT_QUEUE_EVENT_IS_SELECTED = 188,
+    DATA_ID_DATE_TIME_FORMAT = 189,
+    DATA_ID_DATE_TIME_FORMAT_IS_DMY = 190,
+    DATA_ID_DATE_TIME_FORMAT_IS_24H = 191,
+    DATA_ID_DATE_TIME_AM_PM = 192,
+    DATA_ID_FILE_MANAGER_SORT_FILES_OPTION = 193,
+    DATA_ID_FILE_MANAGER_LIST_VIEW = 194,
+    DATA_ID_FILE_MANAGER_IS_LIST_VIEW_OPTION_AVAILABLE = 195,
+    DATA_ID_FILE_MANAGER_FILE_ICON = 196,
+    DATA_ID_FILE_MANAGER_LAYOUT = 197,
+    DATA_ID_FILE_MANAGER_FILE_DESCRIPTION = 198,
+    DATA_ID_CAN_SHOW_PREVIOUS_PAGE = 199,
+    DATA_ID_FILE_MANAGER_FILE_HAS_DESCRIPTION = 200,
+    DATA_ID_FILE_MANAGER_IMAGE_OPEN_STATE = 201,
+    DATA_ID_FILE_MANAGER_IMAGE_OPEN_PROGRESS = 202,
+    DATA_ID_ALERT_MESSAGE_IS_SET = 203,
+    DATA_ID_ASYNC_PROGRESS = 204,
+    DATA_ID_IO_PIN_FUNCTION = 205,
+    DATA_ID_IO_PIN_IS_UART_ENABLED = 206,
+    DATA_ID_CHANNEL_VOLTAGE_RAMP_DURATION = 207,
+    DATA_ID_CHANNEL_CURRENT_RAMP_DURATION = 208,
+    DATA_ID_CHANNEL_OUTPUT_DELAY = 209,
+    DATA_ID_CHANNEL_RAMP_STATE = 210,
+    DATA_ID_MQTT_IN_ERROR = 211,
+    DATA_ID_DLOG_VIEW_LEGEND_VIEW_OPTION = 212,
+    DATA_ID_SLOTS = 213,
+    DATA_ID_SLOT_INDEX = 214,
+    DATA_ID_SLOT_ERROR_MESSAGE = 215,
+    DATA_ID_DISPLAY_TEST_COLOR_INDEX = 216,
+    DATA_ID_USER_SWITCH_ACTION = 217,
+    DATA_ID_NTP_REFRESH_FREQUENCY = 218,
+    DATA_ID_HAS_CUSTOM_BITMAP = 219,
+    DATA_ID_CUSTOM_BITMAP = 220,
+    DATA_ID_SLOT_INFO_WITH_FW_VER = 221,
+    DATA_ID_MASTER_INFO_WITH_FW_VER = 222,
+    DATA_ID_SLOT1_LABELS_AND_COLORS_VIEW = 223,
+    DATA_ID_SLOT2_LABELS_AND_COLORS_VIEW = 224,
+    DATA_ID_SLOT3_LABELS_AND_COLORS_VIEW = 225,
+    DATA_ID_COLORS = 226,
+    DATA_ID_KEYPAD_CAN_SET_DEFAULT = 227,
+    DATA_ID_LABELS_AND_COLORS_IS_COLOR_MODIFIED = 228,
+    DATA_ID_DLOG_ITEMS = 229,
+    DATA_ID_DLOG_ITEM_IS_CHECKED = 230,
+    DATA_ID_DLOG_ITEM_CHANNEL = 231,
+    DATA_ID_DLOG_ITEM_LABEL = 232,
+    DATA_ID_DLOG_START_ENABLED = 233,
+    DATA_ID_FILE_MANAGER_IS_SORT_FILES_OPTION_AVAILABLE = 234,
+    DATA_ID_DLOG_ITEM_IS_AVAILABLE = 235,
+    DATA_ID_MODULE_IS_RESYNC_SUPPORTED = 236,
+    DATA_ID_AC_MAINS = 237,
+    DATA_ID_COLOR_IS_SELECTED = 238,
+    DATA_ID_MASTER_ERROR_MESSAGE = 239,
+    DATA_ID_DLOG_VIEW_SELECTED_TAB = 240,
+    DATA_ID_DLOG_BOOKMARKS = 241,
+    DATA_ID_DLOG_BOOKMARK_X_VALUE = 242,
+    DATA_ID_DLOG_BOOKMARK_TEXT = 243,
+    DATA_ID_DLOG_BOOKMARK_IS_SELECTED = 244,
+    DATA_ID_DLOG_VIEW_IS_DRAWER_OPEN = 245,
+    DATA_ID_DLOG_VIEW_IS_ZOOM_IN_ENABLED = 246,
+    DATA_ID_DLOG_VIEW_IS_ZOOM_OUT_ENABLED = 247,
+    DATA_ID_DLOG_Y_VALUES = 248,
+    DATA_ID_DLOG_Y_VALUE_LABEL = 249,
+    DATA_ID_DLOG_Y_VALUE_IS_CHECKED = 250,
+    DATA_ID_DLOG_Y_VALUE_IS_SELECTED = 251,
+    DATA_ID_DLOG_Y_VALUE_IS_ENABLED = 252,
+    DATA_ID_DLOG_Y_VALUE_OFFSET = 253,
+    DATA_ID_DLOG_Y_VALUE_DIV = 254,
+    DATA_ID_DLOG_Y_VALUE_CURSOR = 255,
+    DATA_ID_FUNCTION_GENERATOR_CHANNELS = 256,
+    DATA_ID_FUNCTION_GENERATOR_HAS_CURRENT_ITEM = 257,
+    DATA_ID_FUNCTION_GENERATOR_CHANNEL = 258,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_LABEL = 259,
+    DATA_ID_FUNCTION_GENERATOR_CURRENT_ITEM_LABEL = 260,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CHECKED = 261,
+    DATA_ID_FUNCTION_GENERATOR_IS_MAX_CHECKED = 262,
+    DATA_ID_FUNCTION_GENERATOR_NUM_CHECKED = 263,
+    DATA_ID_FUNCTION_GENERATOR_ITEM_IS_CURRENT = 264,
+    DATA_ID_FUNCTION_GENERATOR_WAVEFORM_LABEL = 265,
+    DATA_ID_FUNCTION_GENERATOR_FREQUENCY = 266,
+    DATA_ID_FUNCTION_GENERATOR_MODE = 267,
+    DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT = 268,
+    DATA_ID_FUNCTION_GENERATOR_AMPLITUDE = 269,
+    DATA_ID_FUNCTION_GENERATOR_OFFSET = 270,
+    DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE = 271,
+    DATA_ID_FUNCTION_GENERATOR_CANVAS = 272,
+    DATA_ID_FUNCTION_GENERATOR_HAS_MODE_SELECT = 273,
+    DATA_ID_FUNCTION_GENERATOR_HAS_AMPLITUDE_AND_OFFSET = 274,
+    DATA_ID_FUNCTION_GENERATOR_HAS_DUTY_CYCLE = 275,
+    DATA_ID_FUNCTION_GENERATOR_IS_FREQ = 276,
+    DATA_ID_FUNCTION_GENERATOR_IS_AMPL = 277,
+    DATA_ID_FUNCTION_GENERATOR_IS_DC = 278,
+    DATA_ID_FUNCTION_GENERATOR_ANY_CHECKED = 279,
+    DATA_ID_OVERLAY_HIDDEN = 280,
+    DATA_ID_DLOG_HAS_BOOKMARK = 281,
+    DATA_ID_FUNCTION_GENERATOR_HAS_FUNCGEN_RESOURCES = 282,
+    DATA_ID_TRIGGER_INITIATE_ALL = 283,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD = 284,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_OVERLAY = 285,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT_ENABLED = 286,
+    DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN_ENABLED = 287,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 288,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 289,
+    DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 290,
+    DATA_ID_TEST_AGG_CANVAS = 291,
+    DATA_ID_TEST_TOUCH_CANVAS = 292,
+    DATA_ID_DEBUG_INFO = 293,
+    DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 294,
+    DATA_ID_SLOT_LIST_CONTEXT = 295,
+    DATA_ID_SLOTS_SCROLLBAR_STATE = 296,
+    DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 297,
+    DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 298,
+    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 299,
+    DATA_ID_DLOG_X_AXIS_IS_TIME = 300,
+    DATA_ID_DLOG_FREQUENCY = 301,
+    DATA_ID_CH_TRIGGER_ON_LIST_STOP = 302,
+    DATA_ID_CHANNEL_CALIBRATION_STATUS = 303,
+    DATA_ID_CHANNEL_CALIBRATION_STATE = 304,
+    DATA_ID_CHANNEL_CALIBRATION_DATE = 305,
+    DATA_ID_CHANNEL_CALIBRATION_REMARK = 306,
+    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE_IS_SELECTABLE = 307,
+    DATA_ID_CHANNEL_CALIBRATION_VALUE_TYPE = 308,
+    DATA_ID_CHANNEL_IS_CALIBRATION_VALUE_SOURCE = 309,
+    DATA_ID_CHANNEL_CALIBRATION_MODE_WARNING = 310,
+    DATA_ID_CALIBRATION_POINT_CAN_EDIT_SET_VALUE = 311,
+    DATA_ID_CALIBRATION_POINT_SET_VALUE = 312,
+    DATA_ID_CALIBRATION_POINT_MEASURED_VALUE = 313,
+    DATA_ID_CALIBRATION_POINT_LIVE_MEASURED_VALUE = 314,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_PREVIOUS = 315,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_MOVE_TO_NEXT = 316,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_SAVE = 317,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_CAN_DELETE = 318,
+    DATA_ID_CHANNEL_CALIBRATION_POINT_INFO = 319,
+    DATA_ID_CHANNEL_CALIBRATION_CHART = 320,
+    DATA_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 321,
+    DATA_ID_FRONT_PANEL_SLOT1_VIEW = 322,
+    DATA_ID_MAIN_APP_VIEW = 323,
+    DATA_ID_FRONT_PANEL_SLOT2_VIEW = 324,
+    DATA_ID_FRONT_PANEL_SLOT3_VIEW = 325,
+    DATA_ID_FRONT_PANEL_SLOT1_SIZE = 326,
+    DATA_ID_FRONT_PANEL_SLOT2_SIZE = 327,
+    DATA_ID_FRONT_PANEL_SLOT4_SIZE = 328,
+    DATA_ID_FRONT_PANEL_SLOT4_VIEW = 329,
+    DATA_ID_FRONT_PANEL_SLOT5_VIEW = 330
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1908,7 +1892,7 @@ void data_profiles_auto_recall_status(DataOperationEnum operation, const WidgetC
 void data_profiles_auto_recall_location(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_profile_remark(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_profile_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_profile_is_auto_recall_location(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ethernet_installed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ethernet_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1929,7 +1913,6 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
 void data_sys_encoder_confirmation_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_encoder_moving_up_speed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_sys_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_u_trigger_value(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_i_trigger_value(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ramp_and_delay_list(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1957,9 +1940,11 @@ void data_selected_theme(DataOperationEnum operation, const WidgetCursor &cursor
 void data_animations_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot1_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot2_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot3_non_mapped_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot1_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot2_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot3_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot4_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot5_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_battery(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2039,8 +2024,6 @@ void data_file_manager_image_open_progress(DataOperationEnum operation, const Wi
 void data_alert_message_is_set(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_async_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_function(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_io_pin_pwm_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_io_pin_pwm_duty(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_io_pin_is_uart_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_voltage_ramp_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_current_ramp_duration(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2073,7 +2056,6 @@ void data_file_manager_is_sort_files_option_available(DataOperationEnum operatio
 void data_dlog_item_is_available(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ac_mains(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot_is_2ch_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_color_is_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_master_error_message(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_view_selected_tab(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2093,14 +2075,14 @@ void data_dlog_y_value_offset(DataOperationEnum operation, const WidgetCursor &c
 void data_dlog_y_value_div(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_y_value_cursor(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_channels(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_any_channel_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_has_current_item(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_channel(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_selected_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_current_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_item_is_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_is_max_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_num_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_item_is_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_is_max_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_num_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_item_is_current(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_mode(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2115,11 +2097,10 @@ void data_function_generator_has_duty_cycle(DataOperationEnum operation, const W
 void data_function_generator_is_freq(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_is_ampl(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_is_dc(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_any_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_any_checked(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_overlay_hidden(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_is_toggle_channels_view_mode_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_has_bookmark(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_function_generator_is_any_channel_active(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_function_generator_has_funcgen_resources(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_trigger_initiate_all(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_function_generator_preview_overlay(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2128,12 +2109,11 @@ void data_function_generator_preview_period_zoom_in_enabled(DataOperationEnum op
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_script_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_sys_prohibit_output_enable_if_external_voltage_detected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_slot_list_channel_index(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2237,7 +2217,7 @@ enum ActionsEnum {
     ACTION_ID_PROFILE_RECALL = 59,
     ACTION_ID_PROFILE_SAVE = 60,
     ACTION_ID_PROFILE_DELETE = 61,
-    ACTION_ID_PROFILE_EDIT_REMARK = 62,
+    ACTION_ID_PROFILE_EDIT_NAME = 62,
     ACTION_ID_TOGGLE_CHANNELS_VIEW_MODE = 63,
     ACTION_ID_MQTT_TOGGLE = 64,
     ACTION_ID_ETHERNET_EDIT_SCPI_PORT = 65,
@@ -2330,51 +2310,49 @@ enum ActionsEnum {
     ACTION_ID_DLOG_VIEW_TOGGLE_Y_VALUE_VISIBLE = 152,
     ACTION_ID_SCROLL = 153,
     ACTION_ID_FUNCTION_GENERATOR_SELECT_WAVEFORM = 154,
-    ACTION_ID_FUNCTION_GENERATOR_ITEM_TOGGLE_SELECTED = 155,
+    ACTION_ID_FUNCTION_GENERATOR_SET_CURRENT_ITEM = 155,
     ACTION_ID_FUNCTION_GENERATOR_ITEM_TOGGLE_CHECKED = 156,
     ACTION_ID_FUNCTION_GENERATOR_SELECT_CHANNELS = 157,
     ACTION_ID_FUNCTION_GENERATOR_MODE_SELECT_MODE = 158,
     ACTION_ID_FUNCTION_GENERATOR_TRIGGER = 159,
     ACTION_ID_FUNCTION_GENERATOR_TOGGLE_FREQ = 160,
     ACTION_ID_FUNCTION_GENERATOR_TOGGLE_AMPL = 161,
-    ACTION_ID_FUNCTION_GENERATOR_DESELECT_ALL = 162,
+    ACTION_ID_FUNCTION_GENERATOR_UNCHECK_ALL = 162,
     ACTION_ID_TOGGLE_OVERLAY_MINIMIZED = 163,
     ACTION_ID_HIDE_OVERLAY = 164,
     ACTION_ID_SHOW_OVERLAY = 165,
     ACTION_ID_HIDE_OVERLAY_LONG_TOUCH = 166,
-    ACTION_ID_FUNCTION_GENERATOR_SHOW_PREVIOUS_PAGE = 167,
-    ACTION_ID_TRIGGER_TOGGLE_INITIATE_ALL = 168,
-    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN = 169,
-    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT = 170,
-    ACTION_ID_FUNCTION_GENERATOR_TOGGLE_SELECTED_ITEM = 171,
-    ACTION_ID_SHOW_SYS_SETTINGS_SCRIPTING = 172,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_SELECT_AUTO_START_SCRIPT = 173,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_TOGGLE_AUTO_START_CONFIRMATION = 174,
-    ACTION_ID_SYS_SETTINGS_SCRIPTING_CLEAR_AUTO_START_SCRIPT = 175,
-    ACTION_ID_TOGGLE_SYS_PROHIBIT_OUTPUT_ENABLE_IF_EXTERNAL_VOLTAGE_DETECTED = 176,
-    ACTION_ID_SELECT_SLOT_VIEW_LAYOUT = 177,
-    ACTION_ID_SELECT_SLOT_VIEW_DISPLAY_MODE = 178,
-    ACTION_ID_USER_SWITCH1_CLICKED = 179,
-    ACTION_ID_USER_SWITCH2_CLICKED = 180,
-    ACTION_ID_USER_SWITCH3_CLICKED = 181,
-    ACTION_ID_USER_SWITCH4_CLICKED = 182,
-    ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU = 183,
-    ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU = 184,
-    ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU = 185,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_START_CALIBRATION = 186,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_TOGGLE_ENABLE = 187,
-    ACTION_ID_CH_SETTINGS_CALIBRATION_VIEW_POINTS = 188,
-    ACTION_ID_SELECT_CHANNEL_CALIBRATION_VALUE_TYPE = 189,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_PREVIOUS = 190,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_NEXT = 191,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_SAVE = 192,
-    ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 193,
-    ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 194,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 195,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 196,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 197,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 198,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 199
+    ACTION_ID_TRIGGER_TOGGLE_INITIATE_ALL = 167,
+    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_IN = 168,
+    ACTION_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD_ZOOM_OUT = 169,
+    ACTION_ID_FUNCTION_GENERATOR_NEXT_ITEM = 170,
+    ACTION_ID_SHOW_SYS_SETTINGS_SCRIPTING = 171,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_SELECT_AUTO_START_SCRIPT = 172,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_TOGGLE_AUTO_START_CONFIRMATION = 173,
+    ACTION_ID_SYS_SETTINGS_SCRIPTING_CLEAR_AUTO_START_SCRIPT = 174,
+    ACTION_ID_SELECT_SLOT_VIEW_LAYOUT = 175,
+    ACTION_ID_SELECT_SLOT_VIEW_DISPLAY_MODE = 176,
+    ACTION_ID_USER_SWITCH1_CLICKED = 177,
+    ACTION_ID_USER_SWITCH2_CLICKED = 178,
+    ACTION_ID_USER_SWITCH3_CLICKED = 179,
+    ACTION_ID_USER_SWITCH4_CLICKED = 180,
+    ACTION_ID_SHOW_CHANNEL_LISTS_INSERT_MENU = 181,
+    ACTION_ID_SHOW_CHANNEL_LISTS_DELETE_MENU = 182,
+    ACTION_ID_SHOW_CHANNEL_LISTS_FILE_MENU = 183,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_START_CALIBRATION = 184,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_TOGGLE_ENABLE = 185,
+    ACTION_ID_CH_SETTINGS_CALIBRATION_VIEW_POINTS = 186,
+    ACTION_ID_SELECT_CHANNEL_CALIBRATION_VALUE_TYPE = 187,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_PREVIOUS = 188,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_NEXT = 189,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_SAVE = 190,
+    ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 191,
+    ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 192,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 193,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 194,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 195,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 196,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 197
 };
 
 void action_show_main_page();
@@ -2438,7 +2416,7 @@ void action_profile_toggle_is_auto_recall_location();
 void action_profile_recall();
 void action_profile_save();
 void action_profile_delete();
-void action_profile_edit_remark();
+void action_profile_edit_name();
 void action_toggle_channels_view_mode();
 void action_mqtt_toggle();
 void action_ethernet_edit_scpi_port();
@@ -2531,28 +2509,26 @@ void action_dlog_view_select_y_value();
 void action_dlog_view_toggle_y_value_visible();
 void action_scroll();
 void action_function_generator_select_waveform();
-void action_function_generator_item_toggle_selected();
+void action_function_generator_set_current_item();
 void action_function_generator_item_toggle_checked();
 void action_function_generator_select_channels();
 void action_function_generator_mode_select_mode();
 void action_function_generator_trigger();
 void action_function_generator_toggle_freq();
 void action_function_generator_toggle_ampl();
-void action_function_generator_deselect_all();
+void action_function_generator_uncheck_all();
 void action_toggle_overlay_minimized();
 void action_hide_overlay();
 void action_show_overlay();
 void action_hide_overlay_long_touch();
-void action_function_generator_show_previous_page();
 void action_trigger_toggle_initiate_all();
 void action_function_generator_preview_period_zoom_in();
 void action_function_generator_preview_period_zoom_out();
-void action_function_generator_toggle_selected_item();
+void action_function_generator_next_item();
 void action_show_sys_settings_scripting();
 void action_sys_settings_scripting_select_auto_start_script();
 void action_sys_settings_scripting_toggle_auto_start_confirmation();
 void action_sys_settings_scripting_clear_auto_start_script();
-void action_toggle_sys_prohibit_output_enable_if_external_voltage_detected();
 void action_select_slot_view_layout();
 void action_select_slot_view_display_mode();
 void action_user_switch1_clicked();
@@ -2995,7 +2971,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[325691];
+extern const uint8_t assets[325126];
 
 #endif
 

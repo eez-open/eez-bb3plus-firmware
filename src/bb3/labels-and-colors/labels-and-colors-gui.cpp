@@ -96,6 +96,10 @@ bool LabelsAndColorsPage::isSlotColorModified(int slotIndex) {
     return getSlotLabelAndColor(slotIndex)->color != 0;
 }
 
+int LabelsAndColorsPage::getSlotColorOffset(int slotIndex) {
+    return labels_and_colors::getSlotColorOffset(slotIndex, getSlotColor(slotIndex));
+}
+
 const char *LabelsAndColorsPage::getChannelLabel(ChannelAddress channelAddress) {
     return getChannelLabelAndColor(channelAddress)->label;
 }

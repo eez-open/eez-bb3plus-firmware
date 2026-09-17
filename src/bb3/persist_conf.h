@@ -88,7 +88,7 @@ struct DeviceConfiguration {
     unsigned shutdownWhenProtectionTripped : 1;
     unsigned forceDisablingAllOutputsOnPowerUp : 1;
 
-    unsigned outputProtectionMeasureDisabled : 1;
+    unsigned reservedNotUsed3 : 1; // was outputProtectionMeasureDisabled
 
     // block 4
     uint8_t startOfBlock4; // was serialBaud
@@ -230,9 +230,6 @@ bool writeTotalOnTime(int type, uint32_t time);
 void enableOutputProtectionCouple(bool enable);
 bool isOutputProtectionCoupleEnabled();
 
-void enableOutputProtectionMeasure(bool enable);
-bool isOutputProtectionMeasureEnabled();
-
 void enableShutdownWhenProtectionTripped(bool enable);
 bool isShutdownWhenProtectionTrippedEnabled();
 
@@ -265,8 +262,6 @@ void setSdLocked(bool sdLocked);
 bool isSdLocked();
 
 void setAnimationsDuration(float value);
-
-void setFanSettings(uint8_t fanMode, uint8_t fanSpeedPercentage, uint8_t fanSpeedPWM);
 
 void setTimeZone(int16_t time_zone);
 void setDstRule(uint8_t dstRule);

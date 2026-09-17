@@ -73,20 +73,16 @@ void DeviceNumericKeypad::getInfoText(char *text, int count) {
 	if (!isnan(m_options.min) && !isnan(m_options.max)) {
 		Value minValue = m_startValue.isFloat() ? MakeValue(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
 		Value maxValue = m_startValue.isFloat() ? MakeValue(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
-		stringAppendString(text, count, " [");
-		minValue.toText(text + strlen(text), count - (int)strlen(text));
-		stringAppendString(text, count, " - ");
-		maxValue.toText(text + strlen(text), count - (int)strlen(text));
-		stringAppendString(text, count, "]");
+		edit_mode::appendRangeText(text, count, minValue, maxValue);
 	}
 }
 
 void DeviceNumericKeypad::showLessThanMinErrorMessage() {
-	showErrorMessage(0, MakeLessThenMinMessageValue(m_options.min, m_startValue));
+	showErrorMessage(MakeLessThanMinMessageValue(m_options.min, m_startValue));
 }
 
 void DeviceNumericKeypad::showGreaterThanMaxErrorMessage() {
-	showErrorMessage(0, MakeGreaterThenMaxMessageValue(m_options.max, m_startValue));
+	showErrorMessage(MakeGreaterThanMaxMessageValue(m_options.max, m_startValue));
 }
 
 void DeviceNumericKeypad::onEncoderClicked() {

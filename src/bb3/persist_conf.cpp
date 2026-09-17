@@ -82,8 +82,6 @@ void initDefaultDevConf() {
 
     g_defaultDevConf.profileAutoRecallLocation = 0;
 
-    g_defaultDevConf.outputProtectionMeasureDisabled = 0;
-
     // block 4
     g_defaultDevConf.ethernetEnabled = 1;
     g_defaultDevConf.ethernetDhcpEnabled = 1;
@@ -338,24 +336,6 @@ bool isOutputProtectionCoupleEnabled() {
     return g_devConf.outputProtectionCouple ? true : false;
 }
 
-void enableOutputProtectionMeasure(bool enable) {
-    unsigned outputProtectionMeasureDisabled = enable ? 0 : 1;
-
-    if (g_devConf.outputProtectionMeasureDisabled != outputProtectionMeasureDisabled) {
-        g_devConf.outputProtectionMeasureDisabled = outputProtectionMeasureDisabled;
-
-        if (g_devConf.outputProtectionMeasureDisabled) {
-            event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_MEASURE_OFF);
-        } else {
-            event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_MEASURE_ON);
-        }
-    }
-}
-
-bool isOutputProtectionMeasureEnabled() {
-    return g_devConf.outputProtectionMeasureDisabled ? false : true;
-}
-
 void enableShutdownWhenProtectionTripped(bool enable) {
     unsigned shutdownWhenProtectionTripped = enable ? 1 : 0;
 
@@ -549,12 +529,6 @@ bool isSdLocked() {
 
 void setAnimationsDuration(float value) {
     g_devConf.animationsDuration = value;
-}
-
-void setFanSettings(uint8_t fanMode, uint8_t fanSpeedPercentage, uint8_t fanSpeedPWM) {
-    g_devConf.fanMode = fanMode;
-    g_devConf.fanSpeedPercentage = fanSpeedPercentage;
-    g_devConf.fanSpeedPWM = fanSpeedPWM;
 }
 
 void setTimeZone(int16_t timeZone) {

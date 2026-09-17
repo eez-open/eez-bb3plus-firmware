@@ -22,6 +22,8 @@
 
 #include <mutex>
 
+#include <bb3-module.h>
+
 namespace eez {
 namespace modules {
 
@@ -45,16 +47,16 @@ struct FieldStreamSink {
     virtual void onFieldStreamLost() = 0;
 };
 
-// Sample stream of one sampled module field (MODULE_FIELD_FLAG_SAMPLED, see
+// Sample stream of one sampled module field (BB3_FIELD_FLAG_SAMPLED, see
 // "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
 struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;
 
     uint16_t fieldIndex;
-    // what the field measures (BB3_MEASUREMENT_...), the module channel and
-    // the eez Unit of the values
-    uint8_t measurement;
+    // what the field measures, the module channel and the eez Unit of the
+    // values
+    bb3_measurement_t measurement;
     uint8_t measurementChannel;
     uint16_t unit;
     float maxSampleRate;
@@ -153,9 +155,9 @@ struct FieldStreams {
 
     // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
-    // stream of the measurement (BB3_MEASUREMENT_...) of the channel, nullptr
+    // stream of the measurement of the channel, nullptr
     // if none
-    FieldStream *findMeasurement(int subchannelIndex, uint8_t measurement);
+    FieldStream *findMeasurement(int subchannelIndex, bb3_measurement_t measurement);
     // highest max sample rate of the streams that are not bit fields, 0 if
     // none
     float getMaxSampleRate();

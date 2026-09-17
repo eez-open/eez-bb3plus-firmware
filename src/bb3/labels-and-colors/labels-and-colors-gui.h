@@ -42,6 +42,8 @@ public:
     static uint8_t getSlotColor(int slotIndex);
     static void setSlotColor(int slotIndex, uint8_t color);
     static bool isSlotColorModified(int slotIndex);
+    // the color offset of the edited slot color (labels_and_colors::getSlotColorOffset)
+    static int getSlotColorOffset(int slotIndex);
 
     static const char *getChannelLabel(ChannelAddress channelAddress);
     static const char *getChannelLabelOrDefault(ChannelAddress channelAddress);

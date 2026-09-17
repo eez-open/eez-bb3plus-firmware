@@ -20,6 +20,7 @@
 #include <bb3/debug_log.h>
 #include <bb3/assets.h>
 
+#include "module.h"
 #include "module-bridge-local.h"
 
 #include <string.h>
@@ -49,8 +50,8 @@
 
 typedef BB3_ModuleLibrary *(*GetModuleLibraryFuncType)();
 
-static BB3_ModuleLibrary *g_moduleLibraries[16];
-static char g_moduleLibraryPaths[16][1024];
+static BB3_ModuleLibrary *g_moduleLibraries[MAX_MODULE_LIBRARIES];
+static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][1024];
 static int g_numModuleLibraries;
 
 static const char *prefix = "module-";
@@ -182,6 +183,25 @@ void enumDynamicModules() {
 
 
 }
+
+namespace eez {
+namespace gui {
+
+// The module types of the simulator front panel (selectSlotModuleType): None,
+// the types of the module libraries (filled by loadDynamicModuleLibraries) and
+// the terminating item.
+#if defined(EEZ_PLATFORM_SIMULATOR)
+EnumItem g_enumDefinition_MODULE_TYPE[1 + MAX_MODULE_LIBRARIES + 1] = {
+    { MODULE_TYPE_NONE, "None" }
+};
+#else
+EnumItem g_enumDefinition_MODULE_TYPE[] = {
+    { 0, 0 }
+};
+#endif
+
+} // namespace gui
+} // namespace eez
 
 void loadDynamicModuleLibraries() {
     static bool g_dynamicModulesLoaded = false;

@@ -85,6 +85,22 @@ uint8_t getChannelColor(ChannelAddress channelAddress);
 eez_err_t getChannelColor(ChannelAddress channelAddress, uint8_t &color);
 eez_err_t setChannelColor(ChannelAddress channelAddress, uint8_t color);
 
+////////////////////////////////////////////////////////////////////////////////
+// Color offsets. The GUI draws a slot or a channel with the color
+// COLOR_ID_CHANNEL1 + offset and its text with COLOR_ID_CHANNEL1_TEXT +
+// offset. The color c (1 ..) has the offset c - 1. The default color (0) of a
+// power channel is the one of its CHn (the offset is the power channel index),
+// the default color of a slot comes after the ones of the power channels (the
+// offset is CH_NUM + slotIndex).
+
+/// The offset of the slot color color (0 is the default color).
+int getSlotColorOffset(int slotIndex, uint8_t color);
+/// The offset of the color of the slot.
+int getSlotColorOffset(int slotIndex);
+/// The offset of the color of the channel: the channel color of a power
+/// channel, the slot color for the other channels.
+int getChannelColorOffset(ChannelAddress channelAddress);
+
 // the pins (1 .. NUM_DIGITAL_PINS) of the digital channels, 0 if the channel
 // has no such pin
 size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin);

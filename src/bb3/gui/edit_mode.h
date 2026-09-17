@@ -34,7 +34,6 @@ namespace edit_mode {
 
 bool isActive(eez::gui::AppContext *appContext);
 void enter(bool setFocus = true);
-void exit();
 
 const Value &getEditValue();
 Value getCurrentValue();
@@ -44,6 +43,8 @@ Unit getUnit();
 bool setValue(float value);
 
 void getInfoText(char *infoText, int count);
+// appends " [min - max]"
+void appendRangeText(char *text, int count, const Value &minValue, const Value &maxValue);
 
 void onSetInfinityValue();
 void editValue(int16_t dataId);
@@ -54,7 +55,7 @@ void editValue(int16_t dataId);
 
 namespace edit_mode_keypad {
 
-void enter(int slotIndex, int subchannelIndex, const Value &editValue, bool allowZero, const Value &minValue, Value &maxValue);
+void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue);
 
 } // namespace edit_mode_keypad
 
@@ -68,29 +69,16 @@ void getStepValues(StepValues &stepValues);
 // reset to auto when the focus moves
 void checkFocus();
 
-static const int NUM_STEPS = 4;
-
-int getStepIndex();
-
-void onEncoder(int counter);
-
+// the encoder modes of the values with step values of their own, saved in the
+// profile
 extern EncoderMode g_frequencyEncoderMode;
-extern EncoderMode g_smallFrequencyEncoderMode;
 extern EncoderMode g_dutyEncoderMode;
 
-extern EncoderMode g_protectionDelayEncoderMode;
 extern EncoderMode g_rampAndDelayDurationEncoderMode;
-extern EncoderMode g_otpLevelEncoderMode;
-
-extern EncoderMode g_listVoltageEncoderMode;
-extern EncoderMode g_listCurrentEncoderMode;
-extern EncoderMode g_listDwellEncoderMode;
 
 extern EncoderMode g_recordingEncoderMode;
 extern EncoderMode g_visibleValueDivEncoderMode;
-extern EncoderMode g_visibleValueOffsetEncoderMode;
 extern EncoderMode g_xAxisOffsetEncoderMode;
-extern EncoderMode g_xAxisDivEncoderMode;
 
 extern EncoderMode g_scrollBarEncoderMode;
 

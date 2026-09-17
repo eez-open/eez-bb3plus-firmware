@@ -40,7 +40,7 @@
 //     ScpiClient scpi(channelAddress);
 //     int err = scpi.command("VOLT:FUNC:FREQ", { 10.0f });
 //     float max;
-//     err = scpi.queryNumber("VOLT:FUNC:FREQ?", { ScpiArg::MAXIMUM }, max);
+//     err = scpi.queryNumber("VOLT:FUNC:FREQ?", { BB3_SCPI_NUMBER_MAX }, max);
 //
 // The channel is always the one given to the client (never the selected
 // channel), the errors are returned (they don't go to any SCPI error queue).
@@ -65,19 +65,13 @@ struct ScpiArg {
         KIND_BLOCK
     };
 
-    // special numbers, BB3_SCPI_NUMBER_...
-    enum Special {
-        MINIMUM = 1,
-        MAXIMUM = 2,
-        DEFAULT = 3
-    };
-
     ScpiArg(double value) : kind(KIND_NUMBER), number(value) {}
     ScpiArg(float value) : kind(KIND_NUMBER), number(value) {}
     ScpiArg(int value) : kind(KIND_NUMBER), number(value) {}
     ScpiArg(unsigned value) : kind(KIND_NUMBER), number(value) {}
     ScpiArg(bool value) : kind(KIND_NUMBER), number(value ? 1 : 0) {}
-    ScpiArg(Special special_) : kind(KIND_SPECIAL), special((uint8_t)special_) {}
+    // MIN, MAX or DEF
+    ScpiArg(bb3_scpi_special_number_t special_) : kind(KIND_SPECIAL), special(special_) {}
     ScpiArg(const char *text) : kind(KIND_TEXT), data(text), length((uint32_t)strlen(text)) {}
 
     static ScpiArg block(const void *data, uint32_t length) {
@@ -90,7 +84,7 @@ struct ScpiArg {
 
     Kind kind;
     double number = 0;
-    uint8_t special = 0;
+    bb3_scpi_special_number_t special = BB3_SCPI_NUMBER_VALUE;
     const void *data = nullptr;
     uint32_t length = 0;
 };
@@ -98,8 +92,8 @@ struct ScpiArg {
 /// Response items of a module SCPI query.
 struct ScpiResult {
     struct Item {
-        uint8_t type; // BB3_SCPI_WIRE_TYPE_...
-        uint8_t special; // NUMBER: BB3_SCPI_NUMBER_...
+        bb3_scpi_wire_type_t type;
+        bb3_scpi_special_number_t special; // NUMBER
         double number; // NUMBER, INT32, BOOL and CHOICE (enum member value)
         std::string text; // STRING, RAW, BLOCK and CHOICE (enum member name)
     };

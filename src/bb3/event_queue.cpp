@@ -299,7 +299,7 @@ void pushEvent(int16_t eventId) {
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
-            showErrorMessage(0, MakeLogEventMessageValue(eventId));
+            showErrorMessage(MakeLogEventMessageValue(eventId));
         }
     }
 }
@@ -848,7 +848,7 @@ void eventValueToText(const Value &value, char *text, int count) {
     }
 }
 
-Value MakeLogEventValue(event_queue::Event *e) {
+static Value MakeLogEventValue(event_queue::Event *e) {
     Value value;
     value.type = VALUE_TYPE_LOG_EVENT;
     value.options = 0;
@@ -983,7 +983,14 @@ void data_event_queue_event_long_message_overlay(DataOperationEnum operation, co
     }
 }
 
-void onSetEventQueueFilter(uint16_t value) {
+EnumItem g_enumDefinition_QUEUE_FILTER[] = {
+    { event_queue::EVENT_TYPE_INFO, "Info" },
+    { event_queue::EVENT_TYPE_WARNING, "Warning" },
+    { event_queue::EVENT_TYPE_ERROR, "Error" },
+    { 0, 0 }
+};
+
+static void onSetEventQueueFilter(uint16_t value) {
     popPage();
     event_queue::setFilter((int)value);
 }
@@ -994,6 +1001,10 @@ void action_event_queue_filter() {
 
 void action_event_queue_select_event() {
     event_queue::toggleSelectedEvent(getFoundWidgetAtDown().cursor);
+}
+
+void action_show_event_queue() {
+    showPage(PAGE_ID_EVENT_QUEUE);
 }
 
 } // namespace gui

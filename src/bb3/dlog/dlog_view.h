@@ -218,6 +218,10 @@ void calcColumnIndexes(Recording &g_recording);
 int getDlogValueIndex(Recording &recording, int visibleDlogValueIndex);
 bool isMulipleValuesOverlayHeuristic(Recording &recording);
 
+/// The style of a legend label (DATA_ID_DLOG_VISIBLE_VALUE_LABEL, the cursor
+/// is the visible value index) of the opened recording: the style of its trace.
+const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor);
+
 void getLabel(Recording& recording, int valueIndex, char *text, int count);
 
 void uploadFile();

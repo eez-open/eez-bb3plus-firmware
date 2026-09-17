@@ -20,6 +20,8 @@
 
 #include <eez/core/unit.h>
 
+#include <bb3-module.h>
+
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -28,17 +30,10 @@ namespace modules {
 struct ModuleChannel;
 }
 
-/// What the voltage or the current of a channel does at the trigger
-/// ({VOLTage|CURRent}:MODE).
-enum TriggerMode {
-    TRIGGER_MODE_FIXED,
-    TRIGGER_MODE_LIST,
-    TRIGGER_MODE_STEP,
-    TRIGGER_MODE_FUNCTION_GENERATOR,
-};
-
-/// The SCPI mnemonics, by TriggerMode.
+/// The SCPI mnemonics of {VOLTage|CURRent}:MODE, what the voltage or the
+/// current of a channel does at the trigger, by bb3_trigger_mode_t.
 static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FUNC" };
+static_assert(sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]) == BB3_TRIGGER_MODE_FUNCGEN + 1, "TRIGGER_MODE_MNEMONICS");
 
 // Power channels are the channels of the modules (e.g. DCP405+) of the
 // type POWER (MODULE_CHANNEL_TYPE_POWER, SYSTem:CHANnel:CATalog?). The module
@@ -60,15 +55,9 @@ static const char *const TRIGGER_MODE_MNEMONICS[] = { "FIX", "LIST", "STEP", "FU
 /// Number of the power channels.
 extern int CH_NUM;
 
-enum TriggerOnListStop {
-    TRIGGER_ON_LIST_STOP_OUTPUT_OFF,
-    TRIGGER_ON_LIST_STOP_SET_TO_FIRST_STEP,
-    TRIGGER_ON_LIST_STOP_SET_TO_LAST_STEP,
-    TRIGGER_ON_LIST_STOP_STANDBY
-};
-
-/// The SCPI mnemonics (TRIGger:EXIT:CONDition), by TriggerOnListStop.
+/// The SCPI mnemonics of TRIGger:EXIT:CONDition, by bb3_list_stop_t.
 static const char *const TRIGGER_ON_LIST_STOP_MNEMONICS[] = { "OFF", "FIRS", "LAST", "STAN" };
+static_assert(sizeof(TRIGGER_ON_LIST_STOP_MNEMONICS) / sizeof(TRIGGER_ON_LIST_STOP_MNEMONICS[0]) == BB3_LIST_STOP_STANDBY + 1, "TRIGGER_ON_LIST_STOP_MNEMONICS");
 
 static const float RAMP_DURATION_MIN_VALUE = 0.002f;
 static const float RAMP_DURATION_MAX_VALUE = 10.0f;
@@ -133,18 +122,54 @@ bool isOk(int powerChannelIndex);
 // status of the channel, from the module (STATus:INSTrument:ISUMmary?)
 bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
+/// A power channel of the module is tripped.
+bool isModuleTripped(int slotIndex);
 
 /// OUTPut of the channel (applied on the next sync), returns 0 or the
 /// SCPI error (always 0 from the control thread, the command is sent later).
 int outputEnable(int powerChannelIndex, bool enable);
 
 /// Trigger modes of the voltage and the current, from the module
-/// ({VOLTage|CURRent}:MODE?), TRIGGER_MODE_FIXED if it can't be read. Not from
+/// ({VOLTage|CURRent}:MODE?), BB3_TRIGGER_MODE_FIXED if it can't be read. Not from
 /// the control thread.
-void getTriggerModes(int powerChannelIndex, TriggerMode &uMode, TriggerMode &iMode);
+void getTriggerModes(int powerChannelIndex, bb3_trigger_mode_t &uMode, bb3_trigger_mode_t &iMode);
 /// Sets both trigger modes, returns 0 or the SCPI error. Not from the control
 /// thread.
-int setTriggerModes(int powerChannelIndex, TriggerMode mode);
+int setTriggerModes(int powerChannelIndex, bb3_trigger_mode_t mode);
+
+/// The ramp and the output delay of a power channel (the ramp and delay page):
+/// the step trigger values ({VOLTage|CURRent}:TRIGgered), the ramp durations
+/// ({VOLTage|CURRent}:RAMP:DURation) and the output delay
+/// (OUTPut:DELay:DURation) of the module.
+struct RampAndDelay {
+    /// The voltage or the current is in the trigger mode STEP.
+    bool enabled;
+    float triggerVoltage;
+    float triggerCurrent;
+    float voltageRampDuration;
+    float currentRampDuration;
+    float outputDelayDuration;
+
+    // the limits, from the module (MINimum, MAXimum), not set by setRampAndDelay
+    float triggerVoltageMin;
+    float triggerVoltageMax;
+    float triggerCurrentMin;
+    float triggerCurrentMax;
+    float voltageRampDurationMin;
+};
+
+/// Reads the ramp and delay of the power channel from the module (a value
+/// that can't be read is 0, voltageRampDurationMin is then
+/// RAMP_DURATION_MIN_VALUE). Not from the control thread.
+void getRampAndDelay(int powerChannelIndex, RampAndDelay &rampAndDelay);
+
+/// Sets the ramp and delay of all the power channels (CH_NUM entries, by the
+/// power channel index). An enabled channel gets its values and both trigger
+/// modes STEP with OUTPut:TRIGgered ON, a disabled channel in the trigger mode
+/// STEP gets the trigger mode FIXED. The trigger is aborted (once) before a
+/// trigger mode is changed. Stops at the first error and returns it, 0 if
+/// there is none. Not from the control thread.
+int setRampAndDelay(const RampAndDelay *rampAndDelay);
 
 } // namespace power_channels
 } // namespace eez

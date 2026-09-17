@@ -18,47 +18,22 @@
 
 #include <eez/conf-internal.h>
 
-#include <stdio.h>
-#include <ctype.h> // tolower
-
 #include <bb3/firmware.h>
 #include <bb3/system.h>
-#include <bb3/tasks.h>
-#include <eez/core/sound.h>
-#include <bb3/mqtt.h>
-#include <bb3/hmi.h>
-
-#include <bb3/event_queue.h>
+#include <bb3/io_pins.h>
 #include <bb3/persist_conf.h>
+#include <bb3/power_channels.h>
 #include <bb3/trigger.h>
-#include <bb3/dlog/dlog_record.h>
-#include <bb3/dlog/dlog_view.h>
-#include <bb3/ntp.h>
 
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/screenshot.h>
-#include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
-#include <bb3/gui/keypad.h>
-#include <bb3/gui/page_sys_settings.h>
-#include <bb3/gui/page_user_profiles.h>
-#include <bb3/gui/password.h>
-#include <bb3/gui/file_manager.h>
-#include <bb3/module/module.h>
-
-#include <eez/gui/touch_calibration.h>
-
-#include <bb3/sd_card.h>
-
-#include <bb3/platform/encoder.h>
-
-#include <bb3/slot_types.h>
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-#include <bb3/platform/simulator/front_panel.h>
-#endif
+#include <bb3/gui/screenshot.h>
 
 #include <bb3/gui/document.h>
+
+// The actions of the pages that have no code of their own: the general page
+// actions (back, set, discard), the main menu, the standby menu and the user
+// switches. The actions of the other pages are next to their code.
 
 using namespace eez::gui;
 
@@ -66,19 +41,6 @@ namespace eez {
 namespace gui {
 
 const char *g_discardMessage = "All changes will be lost.";
-
-void action_edit() {
-    edit_mode::enter();
-}
-
-void action_edit_no_focus() {
-    edit_mode::enter(false);
-}
-
-void action_edit_value() {
-    auto dataId = getFoundWidgetAtDown().widget->data;
-    edit_mode::editValue(dataId);
-}
 
 void action_pop_page() {
     popPage();
@@ -103,84 +65,11 @@ void action_show_main_page() {
 	}
 }
 
-void action_show_event_queue() {
-    showPage(PAGE_ID_EVENT_QUEUE);
-}
-
-void action_show_sys_settings() {
-    showPage(PAGE_ID_SYS_SETTINGS);
-}
-
-void action_trigger_manually() {
-    triggerManually();
-}
-
-void action_show_sys_settings_trigger() {
-    pushPage(PAGE_ID_SYS_SETTINGS_TRIGGER);
-}
-
-void action_show_sys_settings_io() {
-    pushPage(PAGE_ID_SYS_SETTINGS_IO);
-}
-
-void action_show_sys_settings_date_time() {
-    pushPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
-}
-
-void action_show_sys_settings_display() {
-    pushPage(PAGE_ID_SYS_SETTINGS_DISPLAY);
-}
-
-void action_show_sys_settings_serial() {
-    pushPage(PAGE_ID_SYS_SETTINGS_USB);
-}
-
-void action_show_sys_settings_ethernet() {
-    pushPage(PAGE_ID_SYS_SETTINGS_ETHERNET);
-}
-
-void action_show_sys_settings_protections() {
-    pushPage(PAGE_ID_SYS_SETTINGS_PROTECTIONS);
-}
-
-void action_show_sys_settings_aux_otp() {
-    pushPage(PAGE_ID_SYS_SETTINGS_TEMPERATURE);
-}
-
-void action_show_sys_settings_sound() {
-    pushPage(PAGE_ID_SYS_SETTINGS_SOUND);
-}
-
-void action_show_sys_settings_encoder() {
-    pushPage(PAGE_ID_SYS_SETTINGS_ENCODER);
-}
-
-void action_show_sys_info() {
-    pushPage(PAGE_ID_SYS_INFO);
-}
-
-int getSlotSettingsPageId(int slotIndex) {
-    if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
-        return PAGE_ID_SLOT_SETTINGS;
-    }
-    return g_slots[slotIndex]->getSlotSettingsPageId();
-}
-
-void action_show_slot_settings() {
-    hmi::selectSlot(getFoundWidgetAtDown().cursor);
-
-    showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
-}
-
-void action_edit_calibration_password() {
-    editCalibrationPassword();
-}
-
 void action_set() {
     ((SetPage *)getActivePage())->set();
 }
 
-void discard() {
+static void discard() {
 	((SetPage *)getActivePage())->discard();
 }
 
@@ -199,120 +88,12 @@ void action_edit_field() {
     ((SetPage *)getActivePage())->edit();
 }
 
-void action_date_time_select_dst_rule() {
-    ((SysSettingsDateTimePage *)getActivePage())->selectDstRule();
+void action_trigger_manually() {
+    triggerManually();
 }
 
-void action_date_time_select_format() {
-    ((SysSettingsDateTimePage *)getActivePage())->selectFormat();
-}
-
-void action_date_time_toggle_am_pm() {
-    // the date and time are not editable (the system clock is the OS clock)
-}
-
-void action_show_user_profiles() {
-    showPage(PAGE_ID_USER_PROFILES);
-}
-
-void action_show_user_profile_settings() {
-    ((UserProfilesPage *)getActivePage())->showProfile();
-}
-
-void action_profiles_toggle_auto_recall() {
-    UserProfilesPage::toggleAutoRecall();
-}
-
-void action_profile_toggle_is_auto_recall_location() {
-    ((UserProfilesPage *)getActivePage())->toggleIsAutoRecallLocation();
-}
-
-void action_profile_recall() {
-    ((UserProfilesPage *)getActivePage())->recallProfile();
-}
-
-void action_profile_save() {
-    ((UserProfilesPage *)getActivePage())->saveProfile();
-}
-
-void action_profile_import() {
-    ((UserProfilesPage *)getActivePage())->importProfile();
-}
-
-void action_profile_export() {
-    ((UserProfilesPage *)getActivePage())->exportProfile();
-}
-
-void action_profile_delete() {
-    ((UserProfilesPage *)getActivePage())->deleteProfile();
-}
-
-void action_profile_edit_remark() {
-    ((UserProfilesPage *)getActivePage())->editRemark();
-}
-
-void action_toggle_channels_view_mode() {
-    pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
-}
-
-void action_select_slot_view_layout() {
-    auto layoutIndex = getFoundWidgetAtDown().cursor;
-    persist_conf::setSlotViewConfigurationLayout(layoutIndex);
-    popPage();
-}
-
-void action_select_slot_view_display_mode() {
-    auto displayModeIndex = getFoundWidgetAtDown().cursor;
-    persist_conf::setSlotViewConfigurationDisplayMode(displayModeIndex);
-    popPage();
-}
-
-void action_ethernet_edit_scpi_port() {
-    ((SysSettingsEthernetPage *)getActivePage())->editScpiPort();
-}
-
-void action_sys_settings_protections_toggle_output_protection_couple() {
-    SysSettingsProtectionsPage::toggleOutputProtectionCouple();
-}
-
-void action_toggle_sys_prohibit_output_enable_if_external_voltage_detected() {
-    SysSettingsProtectionsPage::toggleOutputProtectionMeasure();
-}
-
-void action_sys_settings_protections_toggle_shutdown_when_protection_tripped() {
-    SysSettingsProtectionsPage::toggleShutdownWhenProtectionTripped();
-}
-
-void action_sys_settings_protections_toggle_force_disabling_all_outputs_on_power_up() {
-    SysSettingsProtectionsPage::toggleForceDisablingAllOutputsOnPowerUp();
-}
-
-void action_sys_settings_protections_aux_otp_toggle_state() {
-    ((SysSettingsTemperaturePage *)getActivePage())->toggleState();
-}
-
-void action_sys_settings_protections_aux_otp_edit_level() {
-    ((SysSettingsTemperaturePage *)getActivePage())->editLevel();
-}
-
-void action_sys_settings_protections_aux_otp_edit_delay() {
-    ((SysSettingsTemperaturePage *)getActivePage())->editDelay();
-}
-
-void action_sys_settings_protections_aux_otp_clear() {
-    SysSettingsTemperaturePage::clear();
-}
-
-void action_sys_settings_fan_toggle_mode() {
-    ((SysSettingsTemperaturePage *)getActivePage())->toggleFanMode();
-}
-
-void action_sys_settings_fan_edit_speed() {
-    ((SysSettingsTemperaturePage *)getActivePage())->editFanSpeed();
-}
-
-void action_edit_system_password() {
-    editSystemPassword();
+void action_trigger_generate_manual() {
+    trigger::generateTrigger(trigger::SOURCE_MANUAL, false);
 }
 
 void action_sys_front_panel_lock() {
@@ -325,46 +106,6 @@ void action_sys_front_panel_unlock() {
     if (g_isLongTouch) {
         unlockFrontPanel();
     }
-}
-
-void action_sys_settings_sound_toggle() {
-    ((SysSettingsSoundPage *)getActivePage())->toggleSound();
-}
-
-void action_sys_settings_sound_toggle_click() {
-    ((SysSettingsSoundPage *)getActivePage())->toggleClickSound();
-}
-
-void action_sys_settings_encoder_toggle_confirmation_mode() {
-    ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
-}
-
-void action_trigger_select_source() {
-    ((SysSettingsTriggerPage *)getActivePage())->selectSource();
-}
-
-void action_trigger_edit_delay() {
-    ((SysSettingsTriggerPage *)getActivePage())->editDelay();
-}
-
-void action_trigger_toggle_initiate_continuously() {
-    ((SysSettingsTriggerPage *)getActivePage())->toggleInitiateContinuously();
-}
-
-void action_trigger_toggle_initiate_all() {
-    ((SysSettingsTriggerPage *)getActivePage())->toggleInitiateAll();
-}
-
-void action_trigger_generate_manual() {
-    trigger::generateTrigger(trigger::SOURCE_MANUAL, false);
-}
-
-void action_trigger_show_general_settings() {
-    Page *page = getActivePage();
-    if (page && page->getDirty()) {
-        page->set();
-    }
-    pushPage(PAGE_ID_SYS_SETTINGS_TRIGGER);
 }
 
 void action_show_stand_by_menu() {
@@ -394,90 +135,6 @@ void action_shutdown() {
 void action_turn_display_off() {
     popPage();
     persist_conf::setDisplayState(0);
-}
-
-void action_io_pin_toggle_polarity() {
-    ((SysSettingsIOPinsPage *)getActivePage())->togglePolarity();
-}
-
-void action_io_pin_toggle_state() {
-    int pin = getFoundWidgetAtDown().cursor;
-    io_pins::setPinState(pin, io_pins::getPinState(pin) ? 0 : 1);
-}
-
-void action_io_pin_select_function() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectFunction();
-}
-
-void action_io_pin_select_uart_mode() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartMode();
-}
-
-void action_io_pin_select_uart_baud() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartBaudRate();
-}
-
-void action_io_pin_select_uart_data_bits() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartDataBits();
-}
-
-void action_io_pin_select_uart_parity() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartParity();
-}
-
-void action_io_pin_select_uart_stop_bits() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartStopBits();
-}
-
-void action_ntp_toggle() {
-    ((SysSettingsDateTimePage *)getActivePage())->toggleNtp();
-}
-
-void action_ntp_edit_server() {
-    ((SysSettingsDateTimePage *)getActivePage())->editNtpServer();
-}
-
-void themesEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET_VALUE) {
-        value = (uint8_t)cursor;
-    } else if (operation == DATA_OPERATION_GET_LABEL) {
-		if (cursor < getThemesCount()) {
-			value = getThemeName(cursor);
-		}
-    }
-}
-
-void onSetSelectedThemeIndex(uint16_t value) {
-    popPage();
-	persist_conf::setSelectedThemeIndex((uint8_t)value);
-    display::onThemeChanged();
-	refreshScreen();
-}
-
-void action_select_theme() {
-	pushSelectFromEnumPage(themesEnumDefinition, persist_conf::devConf.selectedThemeIndex, NULL, onSetSelectedThemeIndex);
-}
-
-void onSetAnimationsDuration(float value) {
-    popPage();
-    persist_conf::setAnimationsDuration(value);
-}
-
-void action_edit_animations_duration() {
-    NumericKeypadOptions options;
-
-    options.editValueUnit = UNIT_SECOND;
-
-    options.min = 0.0f;
-    options.max = 2.0f;
-    options.def = CONF_DEFAULT_ANIMATIONS_DURATION;
-
-    options.enableDefButton();
-    options.flags.signButtonEnabled = false;
-    options.flags.dotButtonEnabled = true;
-
-    startNumericKeypad(0, Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
 }
 
 // The user switches 1-3 toggle the main menu, the slot view configuration and
@@ -593,185 +250,6 @@ void action_user_switch4_clicked() {
     	changePowerState(g_powerIsUp ? false : true);
     	break;
     }
-}
-
-void onSetUserSwitchAction(uint16_t value) {
-    popPage();
-    persist_conf::setUserSwitchAction((persist_conf::UserSwitchAction)value);
-    if (value != persist_conf::USER_SWITCH_ACTION_INHIBIT) {
-		modules::allOutputsOff();
-        io_pins::setIsInhibitedByUser(false);
-    }
-}
-
-void action_select_user_switch_action() {
-    if (
-        getActivePageId() == PAGE_ID_STAND_BY_MENU ||
-        getActivePageId() == PAGE_ID_SHUTDOWN ||
-        getActivePageId() == PAGE_ID_ENTERING_STANDBY ||
-        getActivePageId() == PAGE_ID_STANDBY ||
-        getActivePageId() == PAGE_ID_SAVING ||
-        getActivePageId() == PAGE_ID_DISPLAY_OFF ||
-        getActivePageId() == PAGE_ID_WELCOME
-
-    ) {
-        return;
-    }
-
-    if (SelectFromEnumPage::getActiveSelectEnumDefinition() == g_enumDefinitions[ENUM_DEFINITION_USER_SWITCH_ACTION]) {
-		SelectFromEnumPage::popSelectFromEnumPage();
-    } else {
-        clearFoundWidgetAtDown();
-		pushSelectFromEnumPage(ENUM_DEFINITION_USER_SWITCH_ACTION, persist_conf::devConf.userSwitchAction, nullptr, onSetUserSwitchAction);
-    }
-}
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-
-void onSetModuleType(uint16_t moduleType) {
-    g_frontPanelAppContext.popPage();
-
-    writeSlotModuleType(hmi::g_selectedSlotIndex, moduleType);
-
-#ifdef __EMSCRIPTEN__
-    g_deviceAppContext.infoMessage("Reload page to apply change!");
-#else
-	g_deviceAppContext.infoMessage("Restart program to apply change!");
-#endif
-}
-
-void selectSlotModuleType(int slotIndex) {
-    hmi::selectSlot(slotIndex);
-    uint16_t moduleType = MODULE_TYPE_NONE;
-    readSlotModuleType(slotIndex, moduleType);
-	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, moduleType, NULL, onSetModuleType);
-}
-
-void action_front_panel_select_slot1() {
-    selectSlotModuleType(0);
-}
-
-void action_front_panel_select_slot2() {
-    selectSlotModuleType(1);
-}
-
-void action_front_panel_select_slot3() {
-    selectSlotModuleType(2);
-}
-
-void action_front_panel_select_slot4() {
-    selectSlotModuleType(3);
-}
-
-void action_front_panel_select_slot5() {
-    selectSlotModuleType(4);
-}
-
-#endif
-
-void action_show_file_manager() {
-    file_manager::openFileManager();
-}
-
-void action_show_sys_settings_mqtt() {
-    pushPage(PAGE_ID_SYS_SETTINGS_MQTT);
-}
-
-void action_mqtt_toggle() {
-    ((SysSettingsMqttPage *)getActivePage())->toggle();
-}
-
-// The firmware update of a module from the GUI is not implemented yet (the
-// action stays: the page has the button).
-void action_channel_update_firmware() {
-    g_deviceAppContext.infoMessage("Module firmware update is not supported yet.");
-}
-
-void action_show_sys_settings_ramp_and_delay() {
-    Page *page = getActivePage();
-    if (page && page->getDirty()) {
-        page->set();
-    }
-    pushPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
-}
-
-void action_channel_toggle_ramp_state() {
-    auto page = (SysSettingsRampAndDelayPage *)getPage(PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY);
-    if (page) {
-        page->toggleRampState(getFoundWidgetAtDown().cursor);
-    }
-}
-
-void action_show_display_test_page() {
-    pushPage(PAGE_ID_SYS_SETTINGS_DISPLAY_TEST);
-	g_deviceAppContext.infoMessage("Switch colors by screen tap or encoder.\nTo exit push encoder or user switch.", nullptr, "Close");
-}
-
-void action_toggle_display_test_color_index() {
-    gui::g_displayTestColorIndex = (gui::g_displayTestColorIndex + 1) % 4;
-}
-
-void onSetNtpRefreshFrequency(float value) {
-    popPage();
-    SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
-    page->ntpRefreshFrequency = (uint32_t)value;
-}
-
-void action_edit_ntp_refresh_frequency() {
-    NumericKeypadOptions options;
-
-    options.min = NTP_REFRESH_FREQUENCY_MIN;
-    options.max = NTP_REFRESH_FREQUENCY_MAX;
-    options.def = NTP_REFRESH_FREQUENCY_DEF;
-
-    options.enableMaxButton();
-    options.enableDefButton();
-    options.enableMinButton();
-
-    SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
-    startNumericKeypad(0, Value(page->ntpRefreshFrequency, VALUE_TYPE_UINT32), options, onSetNtpRefreshFrequency, 0, 0);
-}
-
-void action_module_resync() {
-    if (hmi::g_selectedSlotIndex != -1) {
-        g_slots[hmi::g_selectedSlotIndex]->resync();
-    }
-}
-
-void action_select_ac_mains() {
-    SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getPage(PAGE_ID_SYS_SETTINGS_DATE_TIME);
-    page->powerLineFrequency = page->powerLineFrequency == 50 ? 60 : 50;
-}
-
-void action_show_pinout() {
-    const char *fileName = g_slots[hmi::g_selectedSlotIndex]->getPinoutFile();
-    if (fileName) {
-        char filePath[MAX_PATH_LENGTH + 1];
-        stringCopy(filePath, MAX_PATH_LENGTH + 1, "/Docs/");
-		stringAppendString(filePath, MAX_PATH_LENGTH + 1, fileName);
-        file_manager::openImageFile(filePath, PAGE_ID_PINOUT);
-    }
-}
-
-void action_toggle_overlay_minimized() {
-	persist_conf::setOverlayVisibility(
-        persist_conf::devConf.overlayVisibility & OVERLAY_MINIMIZED ? 
-        persist_conf::devConf.overlayVisibility & ~OVERLAY_MINIMIZED : 
-        persist_conf::devConf.overlayVisibility | OVERLAY_MINIMIZED);
-}
-
-void action_hide_overlay_long_touch() {
-    if (g_isLongTouch) {
-	    persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
-    }
-}
-
-void action_hide_overlay() {
-	persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
-}
-
-void action_show_overlay() {
-	persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility & ~OVERLAY_HIDDEN);
 }
 
 } // namespace gui

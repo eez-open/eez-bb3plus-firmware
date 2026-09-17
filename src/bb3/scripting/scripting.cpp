@@ -205,5 +205,23 @@ void action_sys_settings_scripting_toggle_auto_start_confirmation() {
 	g_scriptParametersVersion++;
 }
 
+// the running script (the overlay, the dlog view)
+void data_script_is_started(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = scripting::isIdle() ? 0 : 1;
+    }
+}
+
+void data_script_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        // get script file name
+        const char *p = scripting::g_scriptPath + strlen(scripting::g_scriptPath) - 1;
+        while (p >= scripting::g_scriptPath && *p != '/' && *p != '\\') {
+            p--;
+        }
+        value = p + 1;
+    }
+}
+
 } // gui
 } // eez

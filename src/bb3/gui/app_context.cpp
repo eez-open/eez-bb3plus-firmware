@@ -97,10 +97,9 @@ namespace gui {
 
 DeviceAppContext g_deviceAppContext;
 
-static platform::Button g_userSwitch1;
-static platform::Button g_userSwitch2;
-static platform::Button g_userSwitch3;
-static platform::Button g_userSwitch4;
+// the user switches on the LCD board (platform::g_userSwitchPressed)
+static const int NUM_USER_SWITCHES = 4;
+static platform::Button g_userSwitches[NUM_USER_SWITCHES];
 
 Value g_progress;
 
@@ -124,14 +123,6 @@ void onEncoder(int counter, bool clicked);
 static void moveToNextFocusCursor();
 static void testIsEncoderEnabledInActivePage();
 
-const uint16_t g_ytGraphStyles[] = {
-    STYLE_ID_YT_GRAPH_Y1,
-    STYLE_ID_YT_GRAPH_Y2,
-    STYLE_ID_YT_GRAPH_Y3,
-    STYLE_ID_YT_GRAPH_Y4
-};
-const uint8_t g_ytGraphStylesSize = sizeof(g_ytGraphStyles) / sizeof(uint16_t);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 DeviceAppContext::DeviceAppContext() {
@@ -146,12 +137,70 @@ void DeviceAppContext::stateManagment() {
 
     if (getActivePageId() == PAGE_ID_WELCOME) {
         playPowerUp(sound::PLAY_POWER_UP_CONDITION_WELCOME_PAGE_IS_ACTIVE);
-    } 
+    }
 
     if (m_popProgressPage) {
         doHideProgressPage();
     }
 
+    removeTextMessagePage();
+
+    uint32_t tickCount = millis();
+    int activePageId = getActivePageId();
+
+    if (isTransitionalPageShown(activePageId, tickCount)) {
+        return;
+    }
+
+    tickUserSwitches();
+
+    if (tickDisplayState(activePageId)) {
+        return;
+    }
+
+    if (tickWelcomePage(activePageId)) {
+        return;
+    }
+
+    // the encoder is read also while the display is off, its counts are then
+    // discarded
+    int counter;
+    bool clicked;
+    platform::encoder::read(counter, clicked);
+
+    if (activePageId == PAGE_ID_DISPLAY_OFF) {
+        tickDisplayOffPage(tickCount);
+        return;
+    }
+
+    if (counter != 0 || clicked) {
+        eez::hmi::noteActivity();
+    }
+    onEncoder(counter, clicked);
+
+    if (m_pushProgressPage) {
+        doShowProgressPage();
+    }
+
+    showTextMessagePage();
+
+    dlog_view::stateManagment();
+
+    closePagesThatNeedSdCard();
+
+    if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS && m_asyncOperationInProgressParams.checkStatus) {
+        m_asyncOperationInProgressParams.checkStatus();
+    }
+
+    tickToastDismissal();
+
+    tickSlotSettingsPage();
+
+    tickFocus();
+}
+
+// The text message page (DISPlay:TEXT) is removed when the message is cleared.
+void DeviceAppContext::removeTextMessagePage() {
     if (m_clearTextMessage) {
         m_clearTextMessage = false;
         if (isPageOnStack(PAGE_ID_TEXT_MESSAGE)) {
@@ -163,141 +212,9 @@ void DeviceAppContext::stateManagment() {
     if (isPageOnStack(PAGE_ID_TEXT_MESSAGE) && !m_textMessage[0]) {
     	removePageFromStack(PAGE_ID_TEXT_MESSAGE);
     }
+}
 
-    uint32_t tickCount = millis();
-
-    // wait some time for transitional pages
-    int activePageId = getActivePageId();
-    if (activePageId == PAGE_ID_STANDBY) {
-        if (int32_t(tickCount - m_showPageTime) < CONF_GUI_STANDBY_PAGE_TIMEOUT_MS) {
-            return;
-        }
-    } else if (activePageId == PAGE_ID_ENTERING_STANDBY) {
-        if (int32_t(tickCount - m_showPageTime) >= CONF_GUI_ENTERING_STANDBY_PAGE_TIMEOUT_MS) {
-            uint32_t saved_showPageTime = m_showPageTime;
-            showStandbyPage();
-            m_showPageTime = saved_showPageTime;
-        }
-        return;
-    } else if (activePageId == PAGE_ID_WELCOME) {
-        if (!g_isBooted || int32_t(tickCount - m_showPageTime) < CONF_GUI_WELCOME_PAGE_TIMEOUT_MS) {
-            return;
-        }
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-        // stay on welcome page until touch controller initialization is finished
-        if (!touch_is_init_done()) {
-            return;
-        }
-#endif
-    }
-
-    // handle User Switch 1 from LCD board
-    g_userSwitch1.tick(platform::g_userSwitchPressed[0]);
-    if (g_userSwitch1.isClicked()) {
-        action_user_switch1_clicked();
-    }
-
-    // handle User Switch 2 from LCD board
-    g_userSwitch2.tick(platform::g_userSwitchPressed[1]);
-    if (g_userSwitch2.isClicked()) {
-        action_user_switch2_clicked();
-    }
-
-    // handle User Switch 3 from LCD board
-    g_userSwitch3.tick(platform::g_userSwitchPressed[2]);
-    if (g_userSwitch3.isClicked()) {
-        action_user_switch3_clicked();
-    }
-
-    // handle User Switch 4 from LCD board
-    g_userSwitch4.tick(platform::g_userSwitchPressed[3]);
-    if (g_userSwitch4.isPressed() && platform::encoder::isButtonPressed()) {
-        scripting::stopScript();
-    }
-    if (g_userSwitch4.isLongPressed()) {
-        action_select_user_switch_action();
-    }
-    if (g_userSwitch4.isClicked()) {
-        action_user_switch4_clicked();
-    }
-
-    // turn the screen off if power is down and system is booted
-    if (!g_powerIsUp) {
-    	if (g_isBooted && !g_shutdownInProgress && getActivePageId() != PAGE_ID_NONE) {
-    		showPage(PAGE_ID_NONE);
-    		eez::gui::display::turnOff();
-    	}
-        return;
-    }
-
-    // turn display on/off depending on displayState
-    if (
-        persist_conf::devConf.displayState == 0 && activePageId != PAGE_ID_DISPLAY_OFF
-    ) {
-        showPage(PAGE_ID_DISPLAY_OFF);
-        return;
-    } else if (persist_conf::devConf.displayState == 1 && activePageId == PAGE_ID_DISPLAY_OFF) {
-		eez::gui::display::turnOn();
-        showPage(getMainPageId());
-        return;
-    }
-
-    // select page to go after transitional page
-    if (activePageId == PAGE_ID_WELCOME || activePageId == PAGE_ID_STANDBY || activePageId == PAGE_ID_ENTERING_STANDBY) {
-        if (activePageId == PAGE_ID_WELCOME) {
-            if (!g_autoRecallExecuted) {
-                sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_RECALL);
-                g_autoRecallExecuted = true;
-            } else {
-                if (!scripting::isAutoStartEnabled()) {
-                    showPage(getMainPageId());
-                    return;
-                }
-            }
-        }
-    }
-
-    // TODO move this to some other place
-    int counter;
-    bool clicked;
-    platform::encoder::read(counter, clicked);
-
-    // handling of display off page
-    if (activePageId == PAGE_ID_DISPLAY_OFF) {
-        if (eez::gui::display::isOn()) {
-            if (int32_t(tickCount - m_showPageTime) >= CONF_GUI_DISPLAY_OFF_PAGE_TIMEOUT_MS) {
-				eez::gui::display::turnOff();
-                m_showPageTime = tickCount;
-            }
-        }
-        return;
-    }
-
-    // TODO move this to some other place
-    if (counter != 0 || clicked) {
-        eez::hmi::noteActivity();
-    }
-    onEncoder(counter, clicked);
-
-#if GUI_BACK_TO_MAIN_ENABLED
-    uint32_t inactivityPeriod = eez::idle::getInactivityPeriodMs();
-
-    if (
-        activePageId == PAGE_ID_EVENT_QUEUE ||
-        activePageId == PAGE_ID_USER_PROFILES ||
-        activePageId == PAGE_ID_USER_PROFILE_0_SETTINGS ||
-        activePageId == PAGE_ID_USER_PROFILE_SETTINGS
-    ) {
-        if (inactivityPeriod >= GUI_BACK_TO_MAIN_DELAY * 1000UL) {
-            showPage(PAGE_ID_MAIN);
-        }
-    }
-#endif
-
-    if (m_pushProgressPage) {
-        doShowProgressPage();
-    }
-
+void DeviceAppContext::showTextMessagePage() {
     if (m_showTextMessage) {
         m_showTextMessage = false;
         if (!isPageOnStack(PAGE_ID_TEXT_MESSAGE)) {
@@ -306,9 +223,121 @@ void DeviceAppContext::stateManagment() {
             ++m_textMessageVersion;
         }
     }
+}
 
-    dlog_view::stateManagment();
+// True while the standby, entering standby or welcome page stays (the rest of
+// the state management waits for it).
+bool DeviceAppContext::isTransitionalPageShown(int activePageId, uint32_t tickCount) {
+    if (activePageId == PAGE_ID_STANDBY) {
+        return int32_t(tickCount - m_showPageTime) < CONF_GUI_STANDBY_PAGE_TIMEOUT_MS;
+    }
 
+    if (activePageId == PAGE_ID_ENTERING_STANDBY) {
+        if (int32_t(tickCount - m_showPageTime) >= CONF_GUI_ENTERING_STANDBY_PAGE_TIMEOUT_MS) {
+            uint32_t saved_showPageTime = m_showPageTime;
+            showStandbyPage();
+            m_showPageTime = saved_showPageTime;
+        }
+        return true;
+    }
+
+    if (activePageId == PAGE_ID_WELCOME) {
+        if (!g_isBooted || int32_t(tickCount - m_showPageTime) < CONF_GUI_WELCOME_PAGE_TIMEOUT_MS) {
+            return true;
+        }
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+        // stay on welcome page until touch controller initialization is finished
+        if (!touch_is_init_done()) {
+            return true;
+        }
+#endif
+    }
+
+    return false;
+}
+
+// The user switches on the LCD board. User switch 4 with the encoder button
+// pressed stops the script, a long press selects the user switch action.
+void DeviceAppContext::tickUserSwitches() {
+    static void (*const CLICK_ACTIONS[NUM_USER_SWITCHES])() = {
+        action_user_switch1_clicked,
+        action_user_switch2_clicked,
+        action_user_switch3_clicked,
+        action_user_switch4_clicked
+    };
+
+    for (int i = 0; i < NUM_USER_SWITCHES; i++) {
+        platform::Button &userSwitch = g_userSwitches[i];
+        userSwitch.tick(platform::g_userSwitchPressed[i]);
+
+        if (i == NUM_USER_SWITCHES - 1) {
+            if (userSwitch.isPressed() && platform::encoder::isButtonPressed()) {
+                scripting::stopScript();
+            }
+            if (userSwitch.isLongPressed()) {
+                action_select_user_switch_action();
+            }
+        }
+
+        if (userSwitch.isClicked()) {
+            CLICK_ACTIONS[i]();
+        }
+    }
+}
+
+// The display follows the power state and persist_conf::devConf.displayState.
+// True if the rest of the state management is skipped in this tick.
+bool DeviceAppContext::tickDisplayState(int activePageId) {
+    // turn the screen off if power is down and system is booted
+    if (!g_powerIsUp) {
+    	if (g_isBooted && !g_shutdownInProgress && getActivePageId() != PAGE_ID_NONE) {
+    		showPage(PAGE_ID_NONE);
+    		eez::gui::display::turnOff();
+    	}
+        return true;
+    }
+
+    if (persist_conf::devConf.displayState == 0 && activePageId != PAGE_ID_DISPLAY_OFF) {
+        showPage(PAGE_ID_DISPLAY_OFF);
+        return true;
+    }
+
+    if (persist_conf::devConf.displayState == 1 && activePageId == PAGE_ID_DISPLAY_OFF) {
+		eez::gui::display::turnOn();
+        showPage(getMainPageId());
+        return true;
+    }
+
+    return false;
+}
+
+// After the welcome page the auto recall is started, then the main page is
+// shown (unless a script starts at boot). True if the main page was shown.
+bool DeviceAppContext::tickWelcomePage(int activePageId) {
+    if (activePageId == PAGE_ID_WELCOME) {
+        if (!g_autoRecallExecuted) {
+            sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_RECALL);
+            g_autoRecallExecuted = true;
+        } else if (!scripting::isAutoStartEnabled()) {
+            showPage(getMainPageId());
+            return true;
+        }
+    }
+    return false;
+}
+
+// The display off page turns the display off after a while.
+void DeviceAppContext::tickDisplayOffPage(uint32_t tickCount) {
+    if (eez::gui::display::isOn()) {
+        if (int32_t(tickCount - m_showPageTime) >= CONF_GUI_DISPLAY_OFF_PAGE_TIMEOUT_MS) {
+            eez::gui::display::turnOff();
+            m_showPageTime = tickCount;
+        }
+    }
+}
+
+// the pages that work with the SD card are closed when it is not mounted
+void DeviceAppContext::closePagesThatNeedSdCard() {
     if (!sd_card::isMounted(nullptr, nullptr)) {
         if (
             isPageOnStack(PAGE_ID_DLOG_PARAMS) ||
@@ -320,47 +349,57 @@ void DeviceAppContext::stateManagment() {
             showPage(PAGE_ID_MAIN);
         }
     }
+}
 
-    // call m_checkAsyncOperationStatus
-    if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS) {
-        if (m_asyncOperationInProgressParams.checkStatus) {
-            m_asyncOperationInProgressParams.checkStatus();
-        }
+static_assert(
+    event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR + NUM_SLOTS - 1 == event_queue::EVENT_ERROR_SLOT5_SYNC_ERROR,
+    "a sync error event for each slot"
+);
+
+// An error toast closes when its cause is gone: the sync error of a slot when
+// the slot is OK again, the message of a tripped power channel when the trip
+// is cleared.
+void DeviceAppContext::tickToastDismissal() {
+    if (getActivePageId() != INTERNAL_PAGE_ID_TOAST_MESSAGE) {
+        return;
     }
 
-    //
-    if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE) {
-        ToastMessagePage *page = (ToastMessagePage *)getActivePage();
+    ToastMessagePage *page = (ToastMessagePage *)getActivePage();
 
-        bool dismissPage = false;
+    bool dismissPage = false;
 
-        if (page->messageValue.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
-            int16_t eventId = page->messageValue.getFirstInt16();
-            if (
-                eventId >= event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR &&
-                eventId <= event_queue::EVENT_ERROR_SLOT3_SYNC_ERROR
-            ) {
-                dismissPage = g_slots[eventId - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR]->getTestResult() == TEST_OK;
-            }
-        } else {
-            dismissPage = isTripCleared(page->messageValue);
+    if (page->messageValue.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
+        int slotIndex = page->messageValue.getFirstInt16() - event_queue::EVENT_ERROR_SLOT1_SYNC_ERROR;
+        if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
+            dismissPage = g_slots[slotIndex]->getTestResult() == TEST_OK;
         }
-
-        if (dismissPage) {
-            popPage();
-        }
-    }
-    //
-    if (hmi::g_selectedSlotIndex != -1) {
-        auto slotSettingsPageId = g_slots[hmi::g_selectedSlotIndex]->getSlotSettingsPageId();
-        if (gui::isPageOnStack(slotSettingsPageId) && g_slots[hmi::g_selectedSlotIndex]->getTestResult() != TEST_OK) {
-            gui::showPage(PAGE_ID_SLOT_SETTINGS);
-        } else if (gui::isPageOnStack(PAGE_ID_SLOT_SETTINGS) && g_slots[hmi::g_selectedSlotIndex]->getTestResult() == TEST_OK) {
-            gui::showPage(slotSettingsPageId);
-        }
+    } else {
+        dismissPage = isTripCleared(page->messageValue);
     }
 
-	//
+    if (dismissPage) {
+        popPage();
+    }
+}
+
+// The settings page of the selected slot: the page of the module while the
+// module is OK, otherwise PAGE_ID_SLOT_SETTINGS.
+void DeviceAppContext::tickSlotSettingsPage() {
+    if (hmi::g_selectedSlotIndex == -1) {
+        return;
+    }
+
+    auto slot = g_slots[hmi::g_selectedSlotIndex];
+    auto slotSettingsPageId = slot->getSlotSettingsPageId();
+    if (isPageOnStack(slotSettingsPageId) && slot->getTestResult() != TEST_OK) {
+        showPage(PAGE_ID_SLOT_SETTINGS);
+    } else if (isPageOnStack(PAGE_ID_SLOT_SETTINGS) && slot->getTestResult() == TEST_OK) {
+        showPage(slotSettingsPageId);
+    }
+}
+
+// the focus cursor set by setFocusCursor and the check of the focused widget
+void DeviceAppContext::tickFocus() {
 	if (g_setFocusCursor) {
 		g_setFocusCursor = false;
 		g_focusCursor = g_focusCursorToSet;
@@ -379,7 +418,7 @@ int DeviceAppContext::getMainPageId() {
     return PAGE_ID_MAIN;
 }
 
-bool isSysSettingsSubPage(int pageId) {
+static bool isSysSettingsSubPage(int pageId) {
     return pageId == PAGE_ID_SYS_SETTINGS_TEMPERATURE ||
         pageId == PAGE_ID_SYS_SETTINGS_PROTECTIONS ||
         pageId == PAGE_ID_SYS_SETTINGS_IO ||
@@ -397,106 +436,84 @@ bool isSysSettingsSubPage(int pageId) {
 		pageId == PAGE_ID_SYS_SETTINGS_SCRIPTING;
 }
 
+// page groups in PAGE_TRANSITIONS (the page ids are int16_t)
+static const int ANY_PAGE = -0x10000;
+static const int SYS_SETTINGS_SUB_PAGE = -0x10001;
+
+static bool isPageInGroup(int pageId, int pageGroup) {
+    if (pageGroup == ANY_PAGE) {
+        return true;
+    }
+    if (pageGroup == SYS_SETTINGS_SUB_PAGE) {
+        return isSysSettingsSubPage(pageId);
+    }
+    return pageId == pageGroup;
+}
+
+struct PageTransition {
+    int fromPageId;
+    int toPageId;
+    void (*animate)();
+};
+
+// the animation of a page change: the first transition that matches
+static const PageTransition PAGE_TRANSITIONS[] = {
+    { PAGE_ID_NONE, PAGE_ID_WELCOME, animateFadeOutFadeIn },
+    { PAGE_ID_WELCOME, ANY_PAGE, animateFadeOutFadeIn },
+
+    { PAGE_ID_MAIN, PAGE_ID_SYS_SETTINGS, animateSlideDown },
+    { PAGE_ID_MAIN, SYS_SETTINGS_SUB_PAGE, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_EVENT_QUEUE, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_DLOG_PARAMS, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_USER_PROFILES, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_DLOG_VIEW, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_FILE_MANAGER, animateSlideDown },
+
+    { PAGE_ID_EVENT_QUEUE, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_DLOG_PARAMS, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_DLOG_VIEW, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_FILE_MANAGER, PAGE_ID_MAIN, animateSlideUp },
+
+    { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_0_SETTINGS, animateSlideDown },
+    { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_SETTINGS, animateSlideDown },
+    { PAGE_ID_USER_PROFILES, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_USER_PROFILE_0_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_USER_PROFILE_0_SETTINGS, PAGE_ID_USER_PROFILES, animateSlideUp },
+    { PAGE_ID_USER_PROFILE_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_USER_PROFILE_SETTINGS, PAGE_ID_USER_PROFILES, animateSlideUp },
+
+    { PAGE_ID_SYS_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_SYS_SETTINGS, SYS_SETTINGS_SUB_PAGE, animateSlideLeft },
+    // back from the pages opened from the Ethernet and Display pages, before
+    // the sub page rules that would match them first
+    { PAGE_ID_SYS_SETTINGS_MQTT, PAGE_ID_SYS_SETTINGS_ETHERNET, animateSlideRight },
+    { PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS, PAGE_ID_SYS_SETTINGS_DISPLAY, animateSlideRight },
+    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_MAIN, animateSlideUp },
+    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS, animateSlideRight },
+    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS_MQTT, animateSlideLeft },
+    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS, animateSlideLeft },
+
+    { PAGE_ID_IMAGE_VIEW, ANY_PAGE, animateFadeOutFadeIn },
+    { ANY_PAGE, PAGE_ID_IMAGE_VIEW, animateFadeOutFadeIn },
+    { PAGE_ID_PINOUT, ANY_PAGE, animateFadeOutFadeIn },
+    { ANY_PAGE, PAGE_ID_PINOUT, animateFadeOutFadeIn },
+};
+
 void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
 
     g_focusEditValue = Value();
 
     if (previousPageId == activePageId) {
-    } else if (previousPageId == PAGE_ID_NONE) {
-        if (activePageId == PAGE_ID_WELCOME) {
-            animateFadeOutFadeIn();
-        }
-    } else if (previousPageId == PAGE_ID_WELCOME) {
-        animateFadeOutFadeIn();
-    } else if (previousPageId == PAGE_ID_EVENT_QUEUE || previousPageId == PAGE_ID_DLOG_PARAMS) {
-        if (getActivePageId() == PAGE_ID_MAIN) {
-            animateSlideUp();
-        }
-    } else if (previousPageId == PAGE_ID_MAIN) {
-        if (activePageId == PAGE_ID_SYS_SETTINGS) {
-			animateSlideDown();
-		} else if (isSysSettingsSubPage(activePageId)) {
-			animateSlideDown();
-		} else if (activePageId == PAGE_ID_EVENT_QUEUE) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_DLOG_PARAMS) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_USER_PROFILES) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_DLOG_VIEW) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_FILE_MANAGER) {
-            animateSlideDown();
-        }
-    } else if (previousPageId == PAGE_ID_USER_PROFILES) {
-        if (activePageId == PAGE_ID_USER_PROFILE_0_SETTINGS) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_USER_PROFILE_SETTINGS) {
-            animateSlideDown();
-        } else if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        }
-    } else if (previousPageId == PAGE_ID_USER_PROFILE_0_SETTINGS) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        } else if (activePageId == PAGE_ID_USER_PROFILES) {
-            animateSlideUp();
-        }
-    } else if (previousPageId == PAGE_ID_USER_PROFILE_SETTINGS) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        } else if (activePageId == PAGE_ID_USER_PROFILES) {
-            animateSlideUp();
-        }
-	} else if (previousPageId == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		if (activePageId == PAGE_ID_MAIN) {
-			animateSlideUp();
-		}
-    } else if (previousPageId == PAGE_ID_SYS_SETTINGS) {
-        if (activePageId == PAGE_ID_MAIN) {
-			animateSlideUp();
-		} else if (isSysSettingsSubPage(activePageId)) {
-            animateSlideLeft();
-        }
-    } else if (previousPageId == PAGE_ID_SYS_SETTINGS_TRIGGER || previousPageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY || previousPageId == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-        if (activePageId == PAGE_ID_MAIN) {
-			animateSlideUp();
-		} else if (activePageId == PAGE_ID_SYS_SETTINGS) {
-            animateSlideRight();
-        }
-    } else if (isSysSettingsSubPage(previousPageId)) {
-        if (activePageId == PAGE_ID_MAIN) {
-			animateSlideUp();
-		} else if (activePageId == PAGE_ID_SYS_SETTINGS) {
-            animateSlideRight();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_MQTT) {
-            animateSlideLeft();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS) {
-            animateSlideLeft();
-        }
-    } else if (previousPageId == PAGE_ID_DLOG_VIEW) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        }
-    } else if (previousPageId == PAGE_ID_FILE_MANAGER) {
-        if (activePageId == PAGE_ID_MAIN) {
-            animateSlideUp();
-        }
-    } else if (
-		previousPageId == PAGE_ID_IMAGE_VIEW || activePageId == PAGE_ID_IMAGE_VIEW ||
-		activePageId == PAGE_ID_PINOUT || previousPageId == PAGE_ID_PINOUT
-	) {
-        animateFadeOutFadeIn();
-    } else if (previousPageId == PAGE_ID_SYS_SETTINGS_MQTT) {
-        if (activePageId == PAGE_ID_SYS_SETTINGS_ETHERNET) {
-            animateSlideRight();
-        }
-    } else if (previousPageId == PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS) {
-        if (activePageId == PAGE_ID_SYS_SETTINGS_DISPLAY) {
-            animateSlideRight();
+        return;
+    }
+
+    for (const PageTransition &transition : PAGE_TRANSITIONS) {
+        if (isPageInGroup(previousPageId, transition.fromPageId) && isPageInGroup(activePageId, transition.toPageId)) {
+            transition.animate();
+            return;
         }
     }
 }
@@ -1088,11 +1105,7 @@ static bool isTripCleared(const Value &message) {
     return true;
 }
 
-void showErrorMessage(const Cursor cursor, Value value, void (*ok_callback)()) {
-    if (ok_callback) {
-        ok_callback();
-    }
-
+void showErrorMessage(const Value &value) {
 	g_deviceAppContext.errorMessage(value);
 }
 
@@ -1110,6 +1123,23 @@ void setFocusCursor(const WidgetCursor &widgetCursor, int16_t dataId) {
 
 bool isFocusChanged() {
     return g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED;
+}
+
+// The value shown while the field of dataId is edited: the edit value of the
+// encoder, or the text on the numeric keypad. false if the field isn't edited.
+bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value &value) {
+    if (g_focusCursor != widgetCursor || g_focusDataId != dataId) {
+        return false;
+    }
+    if (g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
+        value = g_focusEditValue;
+        return true;
+    }
+    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
+        data_keypad_text(DATA_OPERATION_GET, widgetCursor, value);
+        return true;
+    }
+    return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1140,7 +1170,9 @@ static void isEnabledFocusCursorStep() {
     }
 }
 
-static bool isEnabledFocusCursor(const WidgetCursor& cursor, int16_t dataId) {
+// the focused widget (g_focusCursor, g_focusDataId) is on the page and the
+// encoder can edit it
+static bool isFocusCursorEnabled() {
     g_focusCursorIsEnabled = false;
     g_focusCursorAction = ACTION_ID_NONE;
     forEachWidget(isEnabledFocusCursorStep);
@@ -1162,7 +1194,7 @@ static void testIsEncoderEnabledInActivePage() {
     g_isEncoderEnabledInActivePage = false;
     forEachWidget(isEncoderEnabledInActivePageCheckWidget);
 	
-	if (!isEnabledFocusCursor(g_focusCursor, g_focusDataId)) {
+	if (!isFocusCursorEnabled()) {
 		moveToNextFocusCursor();
 	}
 }
@@ -1207,13 +1239,9 @@ bool isFrontPanelLocked() {
 Image g_customLogo;
 
 void loadCustomLogo() {
-#if CONF_OPTION_FPGA
-    static const uint32_t CONF_MAX_LOGO_WIDTH = 800;
-    static const uint32_t CONF_MAX_LOGO_HEIGHT = 240;
-#else
-    static const uint32_t CONF_MAX_LOGO_WIDTH = 480;
-    static const uint32_t CONF_MAX_LOGO_HEIGHT = 136;
-#endif
+    // the area of the custom_bitmap widget of the welcome page
+    static const uint32_t CONF_MAX_LOGO_WIDTH = SCREEN_WIDTH;
+    static const uint32_t CONF_MAX_LOGO_HEIGHT = 208;
 
     if (imageDecode("/logo.jpg", &g_customLogo) != IMAGE_DECODE_OK || g_customLogo.width > CONF_MAX_LOGO_WIDTH || g_customLogo.height > CONF_MAX_LOGO_HEIGHT) {
         if (imageDecode("/logo.bmp", &g_customLogo) != IMAGE_DECODE_OK || g_customLogo.width > CONF_MAX_LOGO_WIDTH || g_customLogo.height > CONF_MAX_LOGO_HEIGHT) {
@@ -1246,11 +1274,6 @@ void showSavingPage() {
 void showShutdownPage() {
     showPage(PAGE_ID_SHUTDOWN);
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-Value g_alertMessage2;
-Value g_alertMessage3;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1381,7 +1404,7 @@ void onEncoder(int counter, bool clicked) {
             } else {
                 Value result = set(g_focusCursor, g_focusDataId, MakeValue(newValue, value.getUnit()));
                 if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    showErrorMessage(g_focusCursor.cursor, result);
+                    showErrorMessage(result);
                 }
             }
         }
@@ -1416,7 +1439,7 @@ void onEncoder(int counter, bool clicked) {
                 // confirmation
                 Value result = set(g_focusCursor, g_focusDataId, g_focusEditValue);
                 if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    showErrorMessage(g_focusCursor.cursor, result);
+                    showErrorMessage(result);
                 } else {
                     g_focusEditValue = Value();
                 }
@@ -1447,9 +1470,7 @@ void onEncoder(int counter, bool clicked) {
 static void initiateTrigger() {
     int err = trigger::initiate();
     if (err != SCPI_RES_OK) {
-        if (!(err >= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED && err <= SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH6_DETECTED)) {
-            g_deviceAppContext.errorMessage(MakeScpiErrorValue(err));
-        }
+        g_deviceAppContext.errorMessage(MakeScpiErrorValue(err));
     }
 }
 
@@ -1607,68 +1628,42 @@ int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
         } else if (styleId == STYLE_ID_EDIT_VALUE_ACTIVE_M_CENTER) {
             return STYLE_ID_DEFAULT_M_LEFT;
         }
-    } else if (styleId == STYLE_ID_CHANNEL_OFF_BUTTON_20_NOT_PROHIBIT) {
-        if (persist_conf::isOutputProtectionMeasureEnabled()) {
-            return STYLE_ID_CHANNEL_OFF_BUTTON_20_PROHIBIT;
-        }
     }
     return styleId;
 }
 
-uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
+// the dlog legend labels have the colors of their traces
+static const Style *getStyleWithColor(const WidgetCursor &widgetCursor, const Style *style) {
     if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        auto &recording = dlog_view::getRecording();
-        int dlogValueIndex = !dlog_view::isMulipleValuesOverlayHeuristic(recording) || persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
-            ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
-        style = ytDataGetStyle(widgetCursor, DATA_ID_RECORDING, dlogValueIndex);
+        return dlog_view::getLegendLabelStyle(widgetCursor);
     }
-    return style->color;
+    return style;
+}
+
+uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
+    return getStyleWithColor(widgetCursor, style)->color;
 }
 
 uint16_t overrideActiveStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
-    if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        auto &recording = dlog_view::getRecording();
-        int dlogValueIndex = !dlog_view::isMulipleValuesOverlayHeuristic(recording) || persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
-            ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, widgetCursor.cursor);
-        style = ytDataGetStyle(widgetCursor, DATA_ID_RECORDING, dlogValueIndex);
-    }
-    return style->activeColor;
+    return getStyleWithColor(widgetCursor, style)->activeColor;
 }
 
+// COLOR_ID_CHANNEL1 and COLOR_ID_CHANNEL1_TEXT are the colors of the selected
+// slot or channel, the color rules are in labels-and-colors.h
 uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
-        if (hmi::g_selectedSlotIndex >= 0 && hmi::g_selectedSlotIndex < NUM_SLOTS) {
-            if (hmi::g_selectedSubchannelIndex >= 0) {
-                if (power_channels::isPowerChannel(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex})) {
-                    uint8_t channelColor = labels_and_colors::getChannelColor(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
-                    if (channelColor) {
-                        return color + channelColor - 1;
-                    } else {
-                        return color + power_channels::getPowerChannelIndex(ChannelAddress{hmi::g_selectedSlotIndex, hmi::g_selectedSubchannelIndex});
-                    }
-                }
-            }
-            auto slotColor = labels_and_colors::getSlotColor(hmi::g_selectedSlotIndex);
-            if (slotColor) {
-                return color + slotColor - 1;
-            } else {
-                return color + eez::CH_NUM + hmi::g_selectedSlotIndex;
-            }
+        int slotIndex = hmi::g_selectedSlotIndex;
+        if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
+            int subchannelIndex = hmi::g_selectedSubchannelIndex;
+            int colorOffset = subchannelIndex >= 0 ?
+                labels_and_colors::getChannelColorOffset(ChannelAddress{slotIndex, subchannelIndex}) :
+                labels_and_colors::getSlotColorOffset(slotIndex);
+            return color + colorOffset;
         }
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR) {
-        uint8_t color = LabelsAndColorsPage::getSlotColor(hmi::g_selectedSlotIndex);
-        if (color) {
-            return COLOR_ID_CHANNEL1 + color - 1;
-        } else {
-            return COLOR_ID_CHANNEL1 + eez::CH_NUM + hmi::g_selectedSlotIndex;
-        }
+        return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::getSlotColorOffset(hmi::g_selectedSlotIndex);
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR_TEXT) {
-        uint8_t color = LabelsAndColorsPage::getSlotColor(hmi::g_selectedSlotIndex);
-        if (color) {
-            return COLOR_ID_CHANNEL1_TEXT + color - 1;
-        } else {
-            return COLOR_ID_CHANNEL1_TEXT + eez::CH_NUM + hmi::g_selectedSlotIndex;
-        }
+        return COLOR_ID_CHANNEL1_TEXT + LabelsAndColorsPage::getSlotColorOffset(hmi::g_selectedSlotIndex);
     } else if (color == COLOR_ID_PICK_COLOR) {
         return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::g_colorIndex;
     }
@@ -1780,20 +1775,10 @@ int getExtraLongTouchActionHook() {
     return ACTION_ID_NONE;
 }
 
+// the encoder closes a toast without an action (a toast with an action, e.g.
+// moduleErrorMessage, is not closed by the encoder)
 void toastMessagePageOnEncoderHook(ToastMessagePage *toast, int counter) {
-    if (toast->hasAction()) {
-        if (counter < 0) {
-            if (toast->messageValue.getType() == VALUE_TYPE_SCPI_ERROR) {
-                if (
-					toast->messageValue.getFirstInt16() == SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED ||
-					toast->messageValue.getFirstInt16() == SCPI_ERROR_CURRENT_LIMIT_EXCEEDED ||
-					toast->messageValue.getFirstInt16() == SCPI_ERROR_POWER_LIMIT_EXCEEDED
-                ) {
-					toast->appContext->popPage();
-                }
-            }
-        }
-    } else {
+    if (!toast->hasAction()) {
 		toast->appContext->popPage();
     }
 }

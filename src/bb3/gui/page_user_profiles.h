@@ -49,21 +49,21 @@ public:
     void deleteProfile();
     static void doDeleteProfile();
     
-    void editRemark();
-    static void doEditRemark();
+    void editName();
+    static void doEditName();
 
     void onAsyncOperationFinished(int16_t err);
 
 private:
     char m_profileFilePath[MAX_PATH_LENGTH + 1];
 
-    static void onSaveFinish(char *remark = 0, void (*callback)() = 0);
-    static void onSaveEditRemarkOk(char *remark);
+    static void onSaveFinish(char *name = 0, void (*callback)() = 0);
+    static void onSaveEditNameOk(char *name);
     static void onSaveYes();
-    static void onImportProfileFileSelected(const char *listFilePath);
-    static void onExportProfileFileSelected(const char *listFilePath);
+    static void onImportProfileFileSelected(const char *profileFilePath);
+    static void onExportProfileFileSelected(const char *profileFilePath);
     static void onDeleteProfileYes();
-    static void onEditRemarkOk(char *newRemark);
+    static void onEditNameOk(char *newName);
 };
 
 } // namespace gui

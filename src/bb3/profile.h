@@ -63,24 +63,16 @@ enum LoadStatus {
     LOAD_STATUS_LOADED
 };
 
+// the encoder modes (edit_mode_step), in the group encoderModes of the profile
 struct EncoderModes {
     unsigned frequency: 3;
-    unsigned smallFrequency: 3;
     unsigned duty: 3;
 
-    unsigned protectionDelay: 3;
     unsigned rampAndDelayDuration: 3;
-    unsigned otpLevel: 3;
-
-    unsigned listVoltage: 3;
-    unsigned listCurrent: 3;
-    unsigned listDwell: 3;
 
     unsigned recording: 3;
     unsigned visibleValueDiv: 3;
-    unsigned visibleValueOffset: 3;
     unsigned xAxisOffset: 3;
-    unsigned xAxisDiv: 3;
 
     unsigned scrollBar: 3;    
 

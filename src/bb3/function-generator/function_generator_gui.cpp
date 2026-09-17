@@ -18,6 +18,13 @@
 
 // The pages of the function generator, the modules are in
 // function_generator.cpp.
+//
+// The function generator page lists the funcgen resources (the resources in
+// the function generator). One item of the list is the current item: the page
+// shows and edits the parameters of its resource, and the preview draws it on
+// top. The select channels page lists all the resources with a check box; Set
+// puts the checked resources in the function generator and takes the others
+// out.
 
 #include <eez/conf-internal.h>
 
@@ -55,22 +62,33 @@ namespace function_generator {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// the values are bb3_waveform_shape_t, without BB3_WAVEFORM_NONE
 static EnumItem g_waveformEnumDefinition[] = {
-	{ WAVEFORM_DC, "\u00c9 DC" },
-	{ WAVEFORM_SINE, "\u00c3 Sine" },
-	{ WAVEFORM_HALF_RECTIFIED, "\u00ca Half rectified" },
-	{ WAVEFORM_FULL_RECTIFIED, "\u00cb Full rectified" },
-	{ WAVEFORM_TRIANGLE, "\u00c4 Triangle" },
-	{ WAVEFORM_SQUARE, "\u00c5 Square" },
-	{ WAVEFORM_PULSE, "\u00c6 Pulse" },
-	{ WAVEFORM_SAWTOOTH, "\u00c7 Sawtooth" },
-	{ WAVEFORM_ARBITRARY, "\u00c8 Arbitrary" },
+	{ BB3_WAVEFORM_DC, "\u00c9 DC" },
+	{ BB3_WAVEFORM_SINE, "\u00c3 Sine" },
+	{ BB3_WAVEFORM_HALF_RECTIFIED, "\u00ca Half rectified" },
+	{ BB3_WAVEFORM_FULL_RECTIFIED, "\u00cb Full rectified" },
+	{ BB3_WAVEFORM_TRIANGLE, "\u00c4 Triangle" },
+	{ BB3_WAVEFORM_SQUARE, "\u00c5 Square" },
+	{ BB3_WAVEFORM_PULSE, "\u00c6 Pulse" },
+	{ BB3_WAVEFORM_SAWTOOTH, "\u00c7 Sawtooth" },
+	{ BB3_WAVEFORM_ARBITRARY, "\u00c8 Arbitrary" },
 	{ 0, 0 }
 };
 
+// nullptr for BB3_WAVEFORM_NONE
+static const char *getWaveformLabel(bb3_waveform_shape_t waveform) {
+	for (int i = 0; g_waveformEnumDefinition[i].menuLabel; i++) {
+		if (g_waveformEnumDefinition[i].value == waveform) {
+			return g_waveformEnumDefinition[i].menuLabel;
+		}
+	}
+	return nullptr;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
-FunctionGeneratorOptions g_options = {
+static FunctionGeneratorOptions g_options = {
 	1, /* isFreq */
 	1, /* isAmpl */
 };
@@ -78,7 +96,7 @@ FunctionGeneratorOptions g_options = {
 static const float PREVIEW_PERIOD_MAX = 100.0f;
 static const float PREVIEW_PERIOD_MIN = 0.001f;
 static const float PREVIEW_PERIOD_DEF = 0.2f;
-float g_previewPeriod = PREVIEW_PERIOD_DEF;
+static float g_previewPeriod = PREVIEW_PERIOD_DEF;
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -88,7 +106,7 @@ float g_previewPeriod = PREVIEW_PERIOD_DEF;
 
 static bb3_waveform_params_t getWaveformParams(const Resource &resource) {
 	bb3_waveform_params_t params;
-	params.waveform = (uint8_t)resource.waveform;
+	params.waveform = resource.waveform;
 	params.frequency = resource.frequency;
 	params.phase_shift = resource.phaseShift;
 	params.amplitude = resource.amplitude;
@@ -143,13 +161,62 @@ static const char *getResourceLabel(const Resource &resource) {
 	return g_label;
 }
 
+static void showError(int err) {
+	if (err) {
+		showErrorMessage(MakeScpiErrorValue(err));
+	}
+}
+
+// The color of the channel of the resource. COLOR_ID_CHANNEL1 is the color of
+// the selected slot and channel (transformColorHook in app_context.cpp), so the
+// channel of the resource is selected while the color is read.
+static display::Color getResourceColor(const Resource &resource) {
+	auto savedSlotIndex = hmi::g_selectedSlotIndex;
+	auto savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
+	hmi::g_selectedSlotIndex = resource.slotIndex;
+	hmi::g_selectedSubchannelIndex = resource.subchannelIndex;
+
+	auto color = display::getColorFromIndex(COLOR_ID_CHANNEL1);
+
+	hmi::g_selectedSlotIndex = savedSlotIndex;
+	hmi::g_selectedSubchannelIndex = savedSubchannelIndex;
+
+	return color;
+}
+
+// The gap between two digital lanes, a part of the preview height (4 of the 118
+// pixels of the BB3 preview).
+static const float DIGITAL_LANE_GAP = 4.0f / 118.0f;
+
+// The digital resources are drawn from 0 to 1, each in a lane of its own, the
+// first one at the top. Returns the resource with the amplitude and the offset
+// of its lane.
+static Resource getDigitalLaneResource(const Resource &resource, int laneIndex, int numLanes) {
+	Resource lane = resource;
+
+	lane.offset = ((numLanes - laneIndex - 1) + 0.5f) / numLanes;
+	lane.amplitude = 1.0f / numLanes - DIGITAL_LANE_GAP;
+
+	if (resource.waveform == BB3_WAVEFORM_DC) {
+		// the level, low or high, at the bottom or the top of the lane
+		if (resource.amplitude == 0) {
+			lane.amplitude = lane.offset - lane.amplitude / 2.0f;
+		} else {
+			lane.amplitude = lane.offset + lane.amplitude / 2.0f;
+		}
+		lane.offset = 0;
+	}
+
+	return lane;
+}
+
 class FunctionGeneratorPage : public SetPage {
 public:
     static const int ITEMS_PER_PAGE = 4;
 
-	int m_savedSlotIndex;
-	int m_savedSubchannelIndex;
-
+	// The page deselects the slot while it is open, the slot selected before
+	// is selected again when the page is closed, also when it is left
+	// without its back action.
 	void pageAlloc() {
 		m_savedSlotIndex = hmi::g_selectedSlotIndex;
 		m_savedSubchannelIndex = hmi::g_selectedSubchannelIndex;
@@ -157,7 +224,7 @@ public:
 		hmi::selectSlot(-1);
 	}
 
-	void restoreSlotIndex() {
+	void pageFree() {
 		hmi::selectSlot(m_savedSlotIndex);
 		hmi::g_selectedSubchannelIndex = m_savedSubchannelIndex;
 	}
@@ -178,12 +245,12 @@ public:
 		const Style* style = getStyle(widget->style);
 		drawRectangle(widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h, style);
 
-		Resource resources[MAX_NUM_WAVEFORMS];
+		Resource resources[MAX_NUM_FUNCGEN_RESOURCES];
 		int numResources = 0;
-		while (numResources < MAX_NUM_WAVEFORMS && getSelectedResource(numResources, resources[numResources])) {
+		while (numResources < MAX_NUM_FUNCGEN_RESOURCES && getFuncgenResource(numResources, resources[numResources])) {
 			numResources++;
 		}
-		if (m_selectedItem >= numResources) {
+		if (m_currentItem >= numResources) {
 			return;
 		}
 
@@ -202,18 +269,20 @@ public:
 		float minI = FLT_MAX;
 		float maxI = -FLT_MAX;
 
+		// the lane of each digital resource, in the order of the list
+		int laneIndexes[MAX_NUM_FUNCGEN_RESOURCES];
 		int numDigital = 0;
 
 		for (int i = 0; i < numResources; i++) {
 			auto &resource = resources[i];
 
-			if (resource.currentType == RESOURCE_TYPE_DIGITAL) {
-				++numDigital;
+			if (resource.activeType == RESOURCE_TYPE_DIGITAL) {
+				laneIndexes[i] = numDigital++;
 			} else {
 				float lower = resource.amplitudeMin;
 				float upper = resource.amplitudeMax;
 
-				if (resource.currentType == RESOURCE_TYPE_U) {
+				if (resource.activeType == RESOURCE_TYPE_U) {
 					if (lower < minU) {
 						minU = lower;
 					}
@@ -245,75 +314,38 @@ public:
 		minI = minI - dI * 0.05f;
 		maxI = maxI + dI * 0.05f;
 
-		int digitalIndex = 0;
-		int selectedItemDigitalIndex = 0;
-
-		for (int i = 0; i < numResources; i++) {
+		auto drawResource = [&](int i) {
 			auto &resource = resources[i];
+			auto color = getResourceColor(resource);
+			bool isCurrentItem = i == m_currentItem;
 
-			if (i == m_selectedItem) {
-				selectedItemDigitalIndex = digitalIndex;
-				if (resource.currentType == RESOURCE_TYPE_DIGITAL) {
-					digitalIndex++;
+			if (resource.activeType == RESOURCE_TYPE_DIGITAL) {
+				auto lane = getDigitalLaneResource(resource, laneIndexes[i], numDigital);
+				drawWaveform(widgetCursor, lane, color, g_previewPeriod, 0, 1.0f, D);
+				if (isCurrentItem) {
+					// two pixels thick, with the label
+					drawWaveform(widgetCursor, lane, color, g_previewPeriod, 0, 1.0f, D, 1, true);
 				}
-				continue;
-			}
-
-			if (resource.currentType == RESOURCE_TYPE_DIGITAL) {
-				auto digitalResource = resource;
-
-
-				digitalResource.offset = ((numDigital - digitalIndex - 1) + 0.5f) / numDigital;
-				digitalResource.amplitude = 1.0f / numDigital - 4.0f / 118.0f;
-
-				if (resource.waveform == WAVEFORM_DC) {
-					if (resource.amplitude == 0) {
-						digitalResource.amplitude = digitalResource.offset - digitalResource.amplitude / 2.0f;
-					} else {
-						digitalResource.amplitude = digitalResource.offset + digitalResource.amplitude / 2.0f;
-					}
-					digitalResource.offset = 0;
-				}
-
-				drawWaveform(widgetCursor, digitalResource, g_previewPeriod, 0, 1.0f, D);
-
-				digitalIndex++;
 			} else {
-				float min = resource.currentType == RESOURCE_TYPE_U ? minU : minI;
-				float max = resource.currentType == RESOURCE_TYPE_U ? maxU : maxI;
-
-				drawWaveform(widgetCursor, resource, g_previewPeriod, min, max, D);
-			}
-		}
-
-		auto &resource = resources[m_selectedItem];
-
-		if (resource.currentType == RESOURCE_TYPE_DIGITAL) {
-			auto digitalResource = resource;
-
-			digitalResource.offset = ((numDigital - selectedItemDigitalIndex - 1) + 0.5f) / numDigital;
-			digitalResource.amplitude = 1.0f / numDigital - 4.0f / 118.0f;
-
-			if (resource.waveform == WAVEFORM_DC) {
-				if (resource.amplitude == 0) {
-					digitalResource.amplitude = digitalResource.offset - digitalResource.amplitude / 2.0f;
-				} else {
-					digitalResource.amplitude = digitalResource.offset + digitalResource.amplitude / 2.0f;
+				float min = resource.activeType == RESOURCE_TYPE_U ? minU : minI;
+				float max = resource.activeType == RESOURCE_TYPE_U ? maxU : maxI;
+				drawWaveform(widgetCursor, resource, color, g_previewPeriod, min, max, D);
+				if (isCurrentItem) {
+					drawWaveform(widgetCursor, resource, color, g_previewPeriod, min, max, D, 1, true);
 				}
-				digitalResource.offset = 0;
 			}
+		};
 
-			drawWaveform(widgetCursor, digitalResource, g_previewPeriod, 0, 1.0f, D, true);
-			drawWaveform(widgetCursor, digitalResource, g_previewPeriod, 0, 1.0f, D, true, 1);
-		} else {
-			float min = resource.currentType == RESOURCE_TYPE_U ? minU : minI;
-			float max = resource.currentType == RESOURCE_TYPE_U ? maxU : maxI;
-			drawWaveform(widgetCursor, resource, g_previewPeriod, min, max, D, true);
-			drawWaveform(widgetCursor, resource, g_previewPeriod, min, max, D, true, 1);
+		// the current item last, on top of the others
+		for (int i = 0; i < numResources; i++) {
+			if (i != m_currentItem) {
+				drawResource(i);
+			}
 		}
+		drawResource(m_currentItem);
 	}
 
-	static void drawWaveform(const WidgetCursor &widgetCursor, Resource &resource, float T, float min, float max, int D, bool selected = false, int yOffset = 0) {
+	static void drawWaveform(const WidgetCursor &widgetCursor, const Resource &resource, display::Color color, float T, float min, float max, int D, int yOffset = 0, bool withLabel = false) {
 		const Widget *widget = widgetCursor.widget;
 		const Style* style = getStyle(widget->style);
 		font::Font font = styleGetFont(style);
@@ -322,13 +354,7 @@ public:
 		float lower = resource.amplitudeMin;
 		float upper = resource.amplitudeMax;
 
-		auto tmpSlotIndex = hmi::g_selectedSlotIndex;
-		auto tmpSubchannelIndex = hmi::g_selectedSubchannelIndex;
-		hmi::g_selectedSlotIndex = resource.slotIndex;
-		hmi::g_selectedSubchannelIndex = resource.subchannelIndex;
-		display::setColor(COLOR_ID_CHANNEL1);
-		hmi::g_selectedSlotIndex = tmpSlotIndex;
-		hmi::g_selectedSubchannelIndex = tmpSubchannelIndex;
+		display::setColorByValue(color);
 
 		// the waveform of the module, with D samples in each column, the first
 		// one at the trigger start
@@ -340,7 +366,7 @@ public:
 		bb3_waveform_get_range(&params, &ytMin, &ytMax);
 
 		// a period or more in a column: the whole range
-		bool wholeRange = resource.waveform != WAVEFORM_DC && resource.frequency * T / widgetCursor.w >= 1.0f;
+		bool wholeRange = resource.waveform != BB3_WAVEFORM_DC && resource.frequency * T / widgetCursor.w >= 1.0f;
 
 		float range = max - min;
 
@@ -373,7 +399,7 @@ public:
 			}
 
 			int xNext = xLeft + xOffset;
-			
+
 			int yNext1 = yBottom - roundf((yt1 - min) / range * widgetCursor.h) - yOffset;
 			int yNext2 = yBottom - roundf((yt2 - min) / range * widgetCursor.h) - yOffset;
 
@@ -405,12 +431,12 @@ public:
 			yPrev2 = yNext2;
 		}
 
-		if (selected && yOffset == 1) {
+		if (withLabel) {
 			const char *label = getResourceLabel(resource);
 			int textWidth = display::measureStr(label, -1, font, 0);
 
 			int yText = yBottom - roundf(((ytMin + ytMax) / 2 - min) / range * widgetCursor.h) - yOffset;
-			
+
 			int x1 = xLeft + widgetCursor.w - textWidth;
 			int y1 = yText - textHeight > widgetCursor.y ? yText - textHeight : yText;
 			int x2 = x1 + textWidth - 1;
@@ -419,7 +445,7 @@ public:
 			display::setColor(style->backgroundColor);
 			display::fillRect(x1, y1, x2, y2);
 
-			display::setColor(COLOR_ID_CHANNEL1);
+			display::setColorByValue(color);
 			display::drawStr(label, -1,
 				x1, y1,
 				widgetCursor.x, widgetCursor.y, widgetCursor.x + widgetCursor.w - 1, widgetCursor.y + widgetCursor.h - 1,
@@ -433,7 +459,7 @@ public:
 	}
 
 	void setScrollPosition(int scrollPosition) {
-		int numResources = getNumSelectedResources();
+		int numResources = getNumFuncgenResources();
 		if (numResources <= ITEMS_PER_PAGE) {
 			return;
 		}
@@ -454,14 +480,17 @@ public:
 		return m_version + getStateVersion();
 	}
 
-	int m_selectedItem;
+	// the index of the current item in the funcgen resources
+	int m_currentItem;
 	uint32_t m_version;
 
 private:
 	int m_scrollPosition;
+	int m_savedSlotIndex;
+	int m_savedSubchannelIndex;
 };
 
-FunctionGeneratorPage g_functionGeneratorPage;
+static FunctionGeneratorPage g_functionGeneratorPage;
 eez::gui::SetPage *g_pFunctionGeneratorPage = &g_functionGeneratorPage;
 
 void FunctionGeneratorPage::drawStatic(const WidgetCursor &widgetCursor) {
@@ -475,18 +504,18 @@ public:
     static const int ITEMS_PER_PAGE = 7;
 
     void pageAlloc() {
-		m_selectedChannelsOrig = 0;
+		m_checkedResourcesOrig = 0;
 		Resource resource;
 		for (int i = 0; getResource(i, resource); i++) {
-			if (resource.triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR) {
-				m_selectedChannelsOrig |= (uint64_t)1 << i;
+			if (isInFunctionGenerator(resource)) {
+				m_checkedResourcesOrig |= (uint64_t)1 << i;
 			}
 		}
-		m_selectedChannels = m_selectedChannelsOrig;
+		m_checkedResources = m_checkedResourcesOrig;
 	}
 
     int getDirty() {
-		return m_selectedChannels != m_selectedChannelsOrig;
+		return m_checkedResources != m_checkedResourcesOrig;
 	}
 
 	void apply() {
@@ -495,7 +524,7 @@ public:
 		apply(false, triggerAborted);
 		apply(true, triggerAborted);
 
-		g_functionGeneratorPage.m_selectedItem = 0;
+		g_functionGeneratorPage.m_currentItem = 0;
 		g_functionGeneratorPage.setScrollPosition(0);
 		g_functionGeneratorPage.refresh();
 	}
@@ -508,7 +537,7 @@ public:
 	int getNumCheckedResources() {
 		int numChecked = 0;
 		for (int i = 0; i < getNumResources(); i++) {
-			if (m_selectedChannels & ((uint64_t)1 << i)) {
+			if (m_checkedResources & ((uint64_t)1 << i)) {
 				numChecked++;
 			}
 		}
@@ -543,17 +572,21 @@ public:
 		setScrollPosition(m_scrollPosition + counter);
 	}
 
-	uint64_t m_selectedChannels;
+	// a bit for each resource, by the index in getResource
+	uint64_t m_checkedResources;
 
 private:
-	uint64_t m_selectedChannelsOrig;
+	uint64_t m_checkedResourcesOrig;
 	int m_scrollPosition;
 
-	void apply(bool selected, bool &triggerAborted) {
+	// The checked resources not in the function generator go in it
+	// (inFunctionGenerator true), or the unchecked ones in it go out of it
+	// (false).
+	void apply(bool inFunctionGenerator, bool &triggerAborted) {
 		Resource resource;
 		for (int i = 0; getResource(i, resource); i++) {
-			bool checked = (m_selectedChannels & ((uint64_t)1 << i)) != 0;
-			if (checked != selected || checked == (resource.triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR)) {
+			bool checked = (m_checkedResources & ((uint64_t)1 << i)) != 0;
+			if (checked != inFunctionGenerator || checked == isInFunctionGenerator(resource)) {
 				continue;
 			}
 
@@ -562,15 +595,12 @@ private:
 				trigger::abort();
 			}
 
-			int err = setSelected(resource, selected);
-			if (err) {
-				showErrorMessage(0, MakeScpiErrorValue(err));
-			}
+			showError(setInFunctionGenerator(resource, inFunctionGenerator));
 		}
 	}
 };
 
-FunctionGeneratorSelectChannelsPage g_functionGeneratorSelectChannelsPage;
+static FunctionGeneratorSelectChannelsPage g_functionGeneratorSelectChannelsPage;
 eez::gui::SetPage *g_pFunctionGeneratorSelectChannelsPage = &g_functionGeneratorSelectChannelsPage;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -639,31 +669,33 @@ void action_show_sys_settings_function_generator() {
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 }
 
-// The resource on the page: of the list item, on the page of the function
-// generator the resources in it, on the select channels page all of them.
+// The resource of the list item: on the function generator page the list has
+// the funcgen resources, on the select channels page all the resources.
 static bool getItemResource(int cursor, Resource &resource) {
 	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-		return getSelectedResource(cursor, resource);
+		return getFuncgenResource(cursor, resource);
 	}
 	return getResource(cursor, resource);
 }
 
-// the resource selected on the page of the function generator
-static bool getSelectedItem(Resource &resource) {
-	return getSelectedResource(g_functionGeneratorPage.m_selectedItem, resource);
+// the resource of the current item of the function generator page
+static bool getCurrentItemResource(Resource &resource) {
+	return getFuncgenResource(g_functionGeneratorPage.m_currentItem, resource);
 }
 
-// the function generator with the power channel of the selected slot selected
-// (e.g. from the trigger settings of a module)
+// the function generator page with the resource of the first channel of the
+// selected slot as the current item (e.g. from the trigger settings of a
+// module)
 void action_show_sys_settings_function_generator_select_channel() {
+	// before the page deselects the slot
+	int slotIndex = hmi::g_selectedSlotIndex;
+
 	pushPage(PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR);
 
-	int slotIndex = (uint8_t)hmi::g_selectedSlotIndex;
-
 	Resource resource;
-	for (int i = 0; getSelectedResource(i, resource); i++) {
+	for (int i = 0; getFuncgenResource(i, resource); i++) {
 		if (resource.slotIndex == slotIndex && resource.subchannelIndex == 0) {
-			g_functionGeneratorPage.m_selectedItem = i;
+			g_functionGeneratorPage.m_currentItem = i;
 
 			if (i >= FunctionGeneratorPage::ITEMS_PER_PAGE) {
 				g_functionGeneratorPage.setScrollPosition(i - FunctionGeneratorPage::ITEMS_PER_PAGE + 1);
@@ -697,13 +729,13 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
     auto cursor = widgetCursor.cursor;
 	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
 		if (operation == DATA_OPERATION_COUNT) {
-			value = getNumSelectedResources();
+			value = getNumFuncgenResources();
 		}  else if (operation == DATA_OPERATION_SELECT) {
 			selectItemChannel(cursor, value);
 		} else if (operation == DATA_OPERATION_DESELECT) {
 			deselectItemChannel(value);
 		} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-			value = Value(getNumSelectedResources(), VALUE_TYPE_UINT32);
+			value = Value(getNumFuncgenResources(), VALUE_TYPE_UINT32);
 		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
 			value = Value(g_functionGeneratorPage.getScrollPosition(), VALUE_TYPE_UINT32);
 		} else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
@@ -719,7 +751,7 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
 		} else if (operation == DATA_OPERATION_GET_MIN) {
 			value = MakeValue(0, UNIT_NONE);
 		} else if (operation == DATA_OPERATION_GET_MAX) {
-			value = MakeValue(1.0f * (getNumSelectedResources() - FunctionGeneratorPage::ITEMS_PER_PAGE), UNIT_NONE);
+			value = MakeValue(1.0f * (getNumFuncgenResources() - FunctionGeneratorPage::ITEMS_PER_PAGE), UNIT_NONE);
 		} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
 			auto stepValues = getStepValues(value);
 
@@ -780,11 +812,12 @@ void data_function_generator_channel(DataOperationEnum operation, const WidgetCu
 	}
 }
 
-void data_function_generator_any_channel_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// there is a current item
+void data_function_generator_has_current_item(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
 		if (operation == DATA_OPERATION_GET) {
 			Resource resource;
-			value = getSelectedItem(resource);
+			value = getCurrentItemResource(resource);
 		}
 	}
 }
@@ -798,31 +831,35 @@ void data_function_generator_item_label(DataOperationEnum operation, const Widge
 	}
 }
 
-void data_function_generator_selected_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// the label of the current item
+void data_function_generator_current_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		if (getSelectedItem(resource)) {
+		if (getCurrentItemResource(resource)) {
 			value = Value(getResourceLabel(resource));
 		}
 	}
 }
 
-void data_function_generator_item_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// the list item is the current item
+void data_function_generator_item_is_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
 	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorPage.m_selectedItem == cursor;
+		value = g_functionGeneratorPage.m_currentItem == cursor;
 	}
 }
 
-void action_function_generator_item_toggle_selected() {
-	g_functionGeneratorPage.m_selectedItem = getFoundWidgetAtDown().cursor;
+// the touched list item becomes the current item
+void action_function_generator_set_current_item() {
+	g_functionGeneratorPage.m_currentItem = getFoundWidgetAtDown().cursor;
 	g_functionGeneratorPage.refresh();
 }
 
-void action_function_generator_toggle_selected_item() {
-	int numResources = getNumSelectedResources();
+// the next item becomes the current item
+void action_function_generator_next_item() {
+	int numResources = getNumFuncgenResources();
 	if (numResources > 0) {
-		g_functionGeneratorPage.m_selectedItem = (g_functionGeneratorPage.m_selectedItem + 1) % numResources;
+		g_functionGeneratorPage.m_currentItem = (g_functionGeneratorPage.m_currentItem + 1) % numResources;
 		g_functionGeneratorPage.refresh();
 	}
 }
@@ -830,36 +867,39 @@ void action_function_generator_toggle_selected_item() {
 void data_function_generator_item_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
 	if (operation == DATA_OPERATION_GET) {
-		value = g_functionGeneratorSelectChannelsPage.m_selectedChannels & ((uint64_t)1 << cursor) ? 1 : 0;
+		value = g_functionGeneratorSelectChannelsPage.m_checkedResources & ((uint64_t)1 << cursor) ? 1 : 0;
 	}
 }
 
-void data_function_generator_is_max_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// no more resources can be checked: the check box of the list item is
+// disabled (U and I of a power channel are checked together)
+void data_function_generator_is_max_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
 		if (getResource(widgetCursor.cursor, resource)) {
 			if (power_channels::isPowerChannel(resource.getChannelAddress())) {
-				value = g_functionGeneratorSelectChannelsPage.getNumCheckedResources() >= MAX_NUM_WAVEFORMS - 1;
+				value = g_functionGeneratorSelectChannelsPage.getNumCheckedResources() >= MAX_NUM_FUNCGEN_RESOURCES - 1;
 			} else {
-				value = g_functionGeneratorSelectChannelsPage.getNumCheckedResources() == MAX_NUM_WAVEFORMS;
+				value = g_functionGeneratorSelectChannelsPage.getNumCheckedResources() == MAX_NUM_FUNCGEN_RESOURCES;
 			}
 		}
 	}
 }
 
-void data_function_generator_num_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// the number of the checked resources, of at most MAX_NUM_FUNCGEN_RESOURCES
+void data_function_generator_num_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		value.type = VALUE_TYPE_NUM_SELECTED;
 		value.pairOfUint16Value.first = g_functionGeneratorSelectChannelsPage.getNumCheckedResources();
-		value.pairOfUint16Value.second = MIN(MAX_NUM_WAVEFORMS, getNumResources());
+		value.pairOfUint16Value.second = MIN(MAX_NUM_FUNCGEN_RESOURCES, getNumResources());
 	}
 }
 
 void action_function_generator_item_toggle_checked() {
 	auto absoluteResourceIndex = getFoundWidgetAtDown().cursor;
-	g_functionGeneratorSelectChannelsPage.m_selectedChannels ^= (uint64_t)1 << absoluteResourceIndex;
+	g_functionGeneratorSelectChannelsPage.m_checkedResources ^= (uint64_t)1 << absoluteResourceIndex;
 
-	bool isSelected = g_functionGeneratorSelectChannelsPage.m_selectedChannels & (uint64_t)1 << absoluteResourceIndex;
+	bool isChecked = g_functionGeneratorSelectChannelsPage.m_checkedResources & (uint64_t)1 << absoluteResourceIndex;
 
 	// U and I of a power channel go together, if the channel has both
 	Resource resource;
@@ -868,10 +908,10 @@ void action_function_generator_item_toggle_checked() {
 
 		Resource other;
 		if (getResource(otherIndex, other) && other.slotIndex == resource.slotIndex && other.subchannelIndex == resource.subchannelIndex) {
-			if (isSelected) {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels |= (uint64_t)1 << otherIndex;
+			if (isChecked) {
+				g_functionGeneratorSelectChannelsPage.m_checkedResources |= (uint64_t)1 << otherIndex;
 			} else {
-				g_functionGeneratorSelectChannelsPage.m_selectedChannels &= ~((uint64_t)1 << otherIndex);
+				g_functionGeneratorSelectChannelsPage.m_checkedResources &= ~((uint64_t)1 << otherIndex);
 			}
 		}
 	}
@@ -880,15 +920,13 @@ void action_function_generator_item_toggle_checked() {
 void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		if (getSelectedItem(resource)) {
-			value = g_waveformEnumDefinition[resource.waveform - 1].menuLabel;
+		if (getCurrentItemResource(resource)) {
+			// no label for BB3_WAVEFORM_NONE
+			const char *label = getWaveformLabel(resource.waveform);
+			if (label) {
+				value = label;
+			}
 		}
-	}
-}
-
-static void showError(int err) {
-	if (err) {
-		showErrorMessage(0, MakeScpiErrorValue(err));
 	}
 }
 
@@ -898,28 +936,35 @@ static void sendParameters(const Resource &resource) {
 	g_functionGeneratorPage.refresh();
 }
 
+// value: of g_waveformEnumDefinition
 static void onWaveformSelected(uint16_t value) {
 	popPage();
 
+	if (value > BB3_WAVEFORM_ARBITRARY) {
+		return;
+	}
+	auto waveform = static_cast<bb3_waveform_shape_t>(value);
+
 	Resource resource;
-	if (getSelectedItem(resource) && resource.waveform != (Waveform)value) {
-		showError(function_generator::setWaveform(resource, (Waveform)value));
+	if (getCurrentItemResource(resource) && resource.waveform != waveform) {
+		showError(function_generator::setWaveform(resource, waveform));
 		g_functionGeneratorPage.refresh();
 	}
 }
 
-bool disabledCallback(uint16_t value) {
+// in the select page of the waveform
+static bool isWaveformDisabled(uint16_t value) {
 	Resource resource;
-	if (getSelectedItem(resource) && resource.currentType == RESOURCE_TYPE_DIGITAL) {
-		return value == WAVEFORM_SINE || value == WAVEFORM_HALF_RECTIFIED || value == WAVEFORM_FULL_RECTIFIED || value == WAVEFORM_TRIANGLE || value == WAVEFORM_SAWTOOTH || value == WAVEFORM_ARBITRARY;
+	if (getCurrentItemResource(resource) && resource.activeType == RESOURCE_TYPE_DIGITAL) {
+		return value == BB3_WAVEFORM_SINE || value == BB3_WAVEFORM_HALF_RECTIFIED || value == BB3_WAVEFORM_FULL_RECTIFIED || value == BB3_WAVEFORM_TRIANGLE || value == BB3_WAVEFORM_SAWTOOTH || value == BB3_WAVEFORM_ARBITRARY;
 	}
-	return value == WAVEFORM_ARBITRARY;
+	return value == BB3_WAVEFORM_ARBITRARY;
 }
 
 void action_function_generator_select_waveform() {
 	Resource resource;
-	if (getSelectedItem(resource)) {
-		pushSelectFromEnumPage(g_waveformEnumDefinition, resource.waveform, disabledCallback, onWaveformSelected, true);
+	if (getCurrentItemResource(resource)) {
+		pushSelectFromEnumPage(g_waveformEnumDefinition, resource.waveform, isWaveformDisabled, onWaveformSelected, true);
 	}
 }
 
@@ -931,15 +976,15 @@ static void getFrequencyStepValues(StepValues *stepValues) {
 }
 
 static void getAmplitudeStepValues(const Resource &resource, StepValues *stepValues) {
-	bool isCurrent = resource.currentType == RESOURCE_TYPE_I;
+	bool isAmpere = resource.activeType == RESOURCE_TYPE_I;
 	static float voltageValues[] = { 0.005f, 0.025f, 0.1f, 0.5f, 1.0f };
 	static float currentValues[] = { 0.0005f, 0.0025f, 0.01f, 0.05f, 0.1f };
-	stepValues->values = isCurrent ? currentValues : voltageValues;
+	stepValues->values = isAmpere ? currentValues : voltageValues;
 	stepValues->count = 5;
-	stepValues->unit = resource.currentType == RESOURCE_TYPE_DIGITAL ? UNIT_NONE : isCurrent ? UNIT_AMPER : UNIT_VOLT;
+	stepValues->unit = resource.activeType == RESOURCE_TYPE_DIGITAL ? UNIT_NONE : isAmpere ? UNIT_AMPER : UNIT_VOLT;
 }
 
-void getDurationStepValues(const Resource &resource, StepValues *stepValues) {
+static void getDurationStepValues(const Resource &resource, StepValues *stepValues) {
 	static float g_values1[] = { 0.001f, 0.01f, 0.1f, 1.0f };
 	static float g_values2[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
 
@@ -955,11 +1000,11 @@ void getDurationStepValues(const Resource &resource, StepValues *stepValues) {
 	stepValues->encoderSettings.step = stepValues->values[0];
 }
 
-void getPhaseShiftStepValues(StepValues *stepValues) {
+static void getPhaseShiftStepValues(StepValues *stepValues) {
 	Resource resource;
-	float range = getSelectedItem(resource) ? 1.0f / resource.frequency : 1.0f;
+	float range = getCurrentItemResource(resource) ? 1.0f / resource.frequency : 1.0f;
 
-	// of the selected resource, set on every call
+	// of the resource of the current item, set on every call
 	static float g_values[4];
 	g_values[0] = 0.01f * range;
 	g_values[1] = 0.02f * range;
@@ -978,7 +1023,7 @@ void getPhaseShiftStepValues(StepValues *stepValues) {
 
 void data_function_generator_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
@@ -999,12 +1044,7 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-        bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_FREQUENCY;
-        if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-            value = g_focusEditValue;
-        } else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-            data_keypad_text(operation, widgetCursor, value);
-        } else {
+        if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_FREQUENCY, value)) {
             value = MakeValue(g_options.isFreq ? resource.frequency : (1.0f / resource.frequency), unit);
         }
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
@@ -1047,7 +1087,7 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
 
 void data_function_generator_phase_shift(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
@@ -1063,12 +1103,7 @@ void data_function_generator_phase_shift(DataOperationEnum operation, const Widg
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
+		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT, value)) {
 			value = MakeValue(g_options.isFreq ? resource.phaseShift : (resource.phaseShift * max / 360.0f), unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
@@ -1117,7 +1152,7 @@ void data_function_generator_phase_shift(DataOperationEnum operation, const Widg
 void data_function_generator_amplitude(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	// ... or minimum
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
@@ -1128,23 +1163,18 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 
 	float range = max - min;
 
-	Unit unit = resource.currentType == RESOURCE_TYPE_U ? UNIT_VOLT : 
-		resource.currentType == RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_NONE;
+	Unit unit = resource.activeType == RESOURCE_TYPE_U ? UNIT_VOLT : 
+		resource.activeType == RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_NONE;
 
 	if (g_options.isAmpl) {
-		if (resource.waveform != WAVEFORM_DC) {
+		if (resource.waveform != BB3_WAVEFORM_DC) {
 			unit = unit == UNIT_VOLT ? UNIT_VOLT_PP : UNIT_AMPER_PP;
 		}
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_AMPLITUDE;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
-			if (g_options.isAmpl || resource.waveform == WAVEFORM_DC) {
+		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_AMPLITUDE, value)) {
+			if (g_options.isAmpl || resource.waveform == BB3_WAVEFORM_DC) {
 				value = MakeValue(resource.amplitude, unit);
 			} else {
 				float min, max;
@@ -1156,9 +1186,9 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 0;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(g_options.isAmpl && resource.waveform != WAVEFORM_DC ? 0 : min, unit);
+		value = MakeValue(g_options.isAmpl && resource.waveform != BB3_WAVEFORM_DC ? 0 : min, unit);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		if (resource.waveform == WAVEFORM_DC) {
+		if (resource.waveform == BB3_WAVEFORM_DC) {
 			value = MakeValue(max, unit);
 		} else if (g_options.isAmpl) {
 			// the largest amplitude with this offset
@@ -1196,7 +1226,7 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 		eez::gui::edit_mode_step::g_functionGeneratorAmplitudeEncoderMode = (EncoderMode)value.getInt();
 	} else if (operation == DATA_OPERATION_SET) {
 		float amplitude = roundPrec(value.getFloat(), stepValues.values[0]);
-		if (g_options.isAmpl || resource.waveform == WAVEFORM_DC) {
+		if (g_options.isAmpl || resource.waveform == BB3_WAVEFORM_DC) {
 			resource.amplitude = amplitude;
 		} else {
 			// the new minimum, the maximum stays
@@ -1211,7 +1241,7 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 void data_function_generator_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	// ... or maximum
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
@@ -1222,15 +1252,10 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 
 	float range = max - min;
 
-	Unit unit = resource.currentType == RESOURCE_TYPE_U ? UNIT_VOLT: UNIT_AMPER;
+	Unit unit = resource.activeType == RESOURCE_TYPE_U ? UNIT_VOLT: UNIT_AMPER;
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_OFFSET;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
+		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_OFFSET, value)) {
 			if (g_options.isAmpl) {
 				value = MakeValue(resource.offset, unit);
 			} else {
@@ -1298,7 +1323,7 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 
 void data_function_generator_duty_cycle(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
@@ -1314,12 +1339,7 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 	}
 
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
+		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE, value)) {
 			value = MakeValue(g_options.isFreq ? resource.dutyCycle : (resource.dutyCycle * max / 100.0f), unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_MIN) {
@@ -1369,31 +1389,31 @@ void action_function_generator_select_channels() {
 void data_function_generator_has_mode_select(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		value = getSelectedItem(resource) && resource.type == RESOURCE_TYPE_U_AND_I;
+		value = getCurrentItemResource(resource) && resource.type == RESOURCE_TYPE_U_AND_I;
 	}
 }
 
 void data_function_generator_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		value = getSelectedItem(resource) && resource.currentType == RESOURCE_TYPE_I ? "Current" : "Voltage";
+		value = getCurrentItemResource(resource) && resource.activeType == RESOURCE_TYPE_I ? "Current" : "Voltage";
 	}
 }
 
 void action_function_generator_mode_select_mode() {
 	Resource resource;
-	if (!getSelectedItem(resource)) {
+	if (!getCurrentItemResource(resource)) {
 		return;
 	}
 
-	int err = setCurrentType(resource, resource.currentType == RESOURCE_TYPE_U ? RESOURCE_TYPE_I : RESOURCE_TYPE_U);
+	int err = setActiveType(resource, resource.activeType == RESOURCE_TYPE_U ? RESOURCE_TYPE_I : RESOURCE_TYPE_U);
 	if (err) {
 		showError(err);
 		return;
 	}
 
 	// with the limits of the new mode
-	if (getSelectedItem(resource)) {
+	if (getCurrentItemResource(resource)) {
 		resource.frequency = 10.0f;
 		resource.amplitude = resource.amplitudeMax - resource.amplitudeMin;
 		resource.offset = (resource.amplitudeMin + resource.amplitudeMax) / 2.0f;
@@ -1404,14 +1424,14 @@ void action_function_generator_mode_select_mode() {
 void data_function_generator_has_amplitude_and_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		value = getSelectedItem(resource) && resource.currentType != RESOURCE_TYPE_DIGITAL;
+		value = getCurrentItemResource(resource) && resource.activeType != RESOURCE_TYPE_DIGITAL;
 	}
 }
 
 void data_function_generator_has_duty_cycle(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		value = getSelectedItem(resource) && resource.waveform == WAVEFORM_PULSE;
+		value = getCurrentItemResource(resource) && resource.waveform == BB3_WAVEFORM_PULSE;
 	}
 }
 
@@ -1438,23 +1458,21 @@ void action_function_generator_toggle_ampl() {
 void data_function_generator_is_dc(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
-		value = getSelectedItem(resource) && resource.waveform == WAVEFORM_DC;
+		value = getCurrentItemResource(resource) && resource.waveform == BB3_WAVEFORM_DC;
 	}
 }
 
-void data_function_generator_any_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// a resource is checked (select channels page)
+void data_function_generator_any_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		if (getActivePageId() == PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR) {
-			value = getNumSelectedResources() > 0;
-		} else {
-			value = g_functionGeneratorSelectChannelsPage.m_selectedChannels != 0;
-		}
+		value = g_functionGeneratorSelectChannelsPage.m_checkedResources != 0;
 	}
 }
 
-void data_function_generator_is_any_channel_active(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// there are funcgen resources
+void data_function_generator_has_funcgen_resources(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		value = getNumSelectedResources() > 0;
+		value = getNumFuncgenResources() > 0;
 	}
 }
 
@@ -1462,13 +1480,9 @@ void action_function_generator_trigger() {
 	action_trigger_manually();
 }
 
-void action_function_generator_deselect_all() {
-	g_functionGeneratorSelectChannelsPage.m_selectedChannels = 0;
-}
-
-void action_function_generator_show_previous_page() {
-	g_functionGeneratorPage.restoreSlotIndex();
-	popPage();
+// unchecks all the resources
+void action_function_generator_uncheck_all() {
+	g_functionGeneratorSelectChannelsPage.m_checkedResources = 0;
 }
 
 void data_function_generator_preview_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1477,7 +1491,7 @@ void data_function_generator_preview_overlay(DataOperationEnum operation, const 
     if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
         value = Value(&overlay, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        overlay.state = getNumSelectedResources() > 0;
+        overlay.state = getNumFuncgenResources() > 0;
         
         WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
         overlay.width = widgetCursor.widget->width;
@@ -1492,12 +1506,7 @@ void data_function_generator_preview_overlay(DataOperationEnum operation, const 
 
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		bool focused = g_focusCursor == widgetCursor && g_focusDataId == DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD;
-		if (focused && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
-			value = g_focusEditValue;
-		} else if (focused && getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
-			data_keypad_text(operation, widgetCursor, value);
-		} else {
+		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD, value)) {
 			value = MakeValue(g_previewPeriod, UNIT_SECOND);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {

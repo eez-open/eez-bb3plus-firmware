@@ -92,7 +92,7 @@ static bool isPowerChannel() {
 }
 
 static void showScpiError(int err) {
-    showErrorMessage(0, MakeScpiErrorValue((int16_t)err));
+    showErrorMessage(MakeScpiErrorValue((int16_t)err));
 }
 
 struct CalibrationPoint {

@@ -231,7 +231,7 @@ bool matchMnemonic(const char *pattern, const char *str, size_t len) {
     return true;
 }
 
-bool hasWireType(uint16_t wireTypeMask, int wireType) {
+bool hasWireType(uint16_t wireTypeMask, bb3_scpi_wire_type_t wireType) {
     return (wireTypeMask & (1 << wireType)) != 0;
 }
 
@@ -265,7 +265,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
             return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
         }
         w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
-        w.u8(arg.special);
+        w.u8((uint8_t)arg.special);
         w.f64(0);
         return 0;
 
@@ -313,7 +313,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
 // parameters in order. Returns 0 or the SCPI error.
 int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channel, std::initializer_list<ScpiArg> args, std::vector<uint8_t> &request) {
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
-    uint8_t addressingKind = meta->addressing.kind;
+    bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
 
     bool channelInLocalChannel =
@@ -466,9 +466,11 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
         item.special = BB3_SCPI_NUMBER_VALUE;
         item.number = 0;
 
-        if (!r.bytes(&item.type, sizeof(item.type))) {
+        uint8_t type;
+        if (!r.bytes(&type, sizeof(type))) {
             return SCPI_ERROR_HARDWARE_ERROR;
         }
+        item.type = (bb3_scpi_wire_type_t)type;
 
         bool ok = true;
         switch (item.type) {
@@ -485,9 +487,12 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
             }
             break;
         }
-        case BB3_SCPI_WIRE_TYPE_NUMBER:
-            ok = r.bytes(&item.special, sizeof(item.special)) && r.bytes(&item.number, sizeof(item.number));
+        case BB3_SCPI_WIRE_TYPE_NUMBER: {
+            uint8_t special = 0;
+            ok = r.bytes(&special, sizeof(special)) && r.bytes(&item.number, sizeof(item.number));
+            item.special = (bb3_scpi_special_number_t)special;
             break;
+        }
         case BB3_SCPI_WIRE_TYPE_BOOL: {
             uint8_t value = 0;
             ok = r.bytes(&value, sizeof(value));

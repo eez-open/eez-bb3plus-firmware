@@ -40,8 +40,6 @@
 #define CPU_NAME "CM5"
 #endif
 
-#define CPU_NAME "CM5"
-
 /// SCPI TCP server port.
 #define TCP_PORT 5025
 

@@ -177,10 +177,10 @@ static int checkLists() {
             continue;
         }
 
-        TriggerMode uMode;
-        TriggerMode iMode;
+        bb3_trigger_mode_t uMode;
+        bb3_trigger_mode_t iMode;
         power_channels::getTriggerModes(i, uMode, iMode);
-        if (uMode != TRIGGER_MODE_LIST) {
+        if (uMode != BB3_TRIGGER_MODE_LIST) {
             continue;
         }
 

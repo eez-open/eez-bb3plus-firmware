@@ -76,6 +76,8 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
 	EVENT_ERROR(SLOT1_SYNC_ERROR, 140, "Sync error on module 1")                                   \
 	EVENT_ERROR(SLOT2_SYNC_ERROR, 141, "Sync error on module 2")                                   \
 	EVENT_ERROR(SLOT3_SYNC_ERROR, 142, "Sync error on module 3")                                   \
+	EVENT_ERROR(SLOT4_SYNC_ERROR, 143, "Sync error on module 4")                                   \
+	EVENT_ERROR(SLOT5_SYNC_ERROR, 144, "Sync error on module 5")                                   \
     EVENT_ERROR(TOO_MANY_LOG_EVENTS, 150, "Too many log events")                                   \
 	EVENT_ERROR(WATCHDOG_RESET, 151, "Watchdog reset")                                             \
     EVENT_ERROR(HIGH_TEMPERATURE_CH1, 152, "High CH1 temperature")                                 \
@@ -186,7 +188,19 @@ void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerCh
 void markAsRead();
 void moveToTop();
 
-void onEncoder(int couter);
+void onEncoder(int counter);
 
 } // namespace event_queue
+
+struct Value;
+
+namespace gui {
+
+// the compare and text functions of VALUE_TYPE_LOG_EVENT (the value is the
+// log offset of the event)
+bool compareEventValues(const Value &a, const Value &b);
+void eventValueToText(const Value &value, char *text, int count);
+
+} // namespace gui
+
 } // namespace eez

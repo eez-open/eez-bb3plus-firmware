@@ -61,7 +61,7 @@ namespace dlog_record {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static modules::FieldStream *findMeasurement(ChannelAddress channelAddress, uint8_t measurement) {
+static modules::FieldStream *findMeasurement(ChannelAddress channelAddress, bb3_measurement_t measurement) {
     auto module = modules::getModule(channelAddress.slotIndex);
     return module ? module->fieldStreams.findMeasurement(channelAddress.subchannelIndex, measurement) : nullptr;
 }
@@ -123,13 +123,13 @@ static void getYAxisRange(const dlog_view::DlogItem &dlogItem, dlog_file::Range 
         scpi.queryNumber(dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?", range.max);
         range.min = -range.max;
     } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-        scpi.queryNumber("VOLT?", { ScpiArg::MINIMUM }, range.min);
-        scpi.queryNumber("VOLT?", { ScpiArg::MAXIMUM }, range.max);
+        scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MIN }, range.min);
+        scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MAX }, range.max);
     } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-        scpi.queryNumber("CURR?", { ScpiArg::MINIMUM }, range.min);
-        scpi.queryNumber("CURR?", { ScpiArg::MAXIMUM }, range.max);
+        scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MIN }, range.min);
+        scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MAX }, range.max);
     } else {
-        scpi.queryNumber("POW:LIM?", { ScpiArg::MAXIMUM }, range.max);
+        scpi.queryNumber("POW:LIM?", { BB3_SCPI_NUMBER_MAX }, range.max);
     }
 }
 
@@ -748,8 +748,8 @@ static int findStream(int slotIndex, int fieldIndex) {
     return g_numStreams++;
 }
 
-// the stream of the measurement (BB3_MEASUREMENT_...) of the channel
-static int findStream(const dlog_view::DlogItem &dlogItem, uint8_t measurement) {
+// the stream of the measurement of the channel
+static int findStream(const dlog_view::DlogItem &dlogItem, bb3_measurement_t measurement) {
     auto fieldStream = findMeasurement(ChannelAddress{dlogItem.slotIndex, dlogItem.subchannelIndex}, measurement);
     return fieldStream ? findStream(dlogItem.slotIndex, fieldStream->fieldIndex) : -1;
 }
@@ -1518,7 +1518,7 @@ void toggleStart() {
 			int err = trigger::startImmediately();
 			if (err != SCPI_RES_OK && err != SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE) {
 				dlog_record::g_recordingParameters.filePath[0] = 0;
-				eez::gui::showErrorMessage(g_errorPowerChannelIndex, MakeScpiErrorValue(err));
+				eez::gui::showErrorMessage(MakeScpiErrorValue(err));
 				return;
 			}
 		}

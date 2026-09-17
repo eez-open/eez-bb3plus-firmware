@@ -306,7 +306,7 @@
                     "objID": "da6e34a5-271e-461f-b1d9-b03d45a94abf",
                     "values": {}
                   },
-                  "context": "slot1_non_mapped_channel_index"
+                  "context": "slot1_context"
                 }
               ],
               "layout": "static"
@@ -334,7 +334,7 @@
                 "objID": "0ec192f9-0bf4-4e31-8531-a30155eeafa6",
                 "values": {}
               },
-              "context": "slot1_non_mapped_channel_index"
+              "context": "slot1_context"
             }
           ]
         },
@@ -398,7 +398,7 @@
                     "objID": "35e72761-5bd8-47db-fcd7-8d41f5d4c4bb",
                     "values": {}
                   },
-                  "context": "slot2_non_mapped_channel_index"
+                  "context": "slot2_context"
                 }
               ],
               "layout": "static"
@@ -426,7 +426,7 @@
                 "objID": "61d1da5e-ec41-4a27-9034-ac04a244ac56",
                 "values": {}
               },
-              "context": "slot2_non_mapped_channel_index"
+              "context": "slot2_context"
             }
           ]
         },
@@ -453,7 +453,7 @@
             "objID": "82970de1-6816-4ae2-ee4d-bb4987386bc8",
             "values": {}
           },
-          "context": "slot3_non_mapped_channel_index"
+          "context": "slot3_context"
         },
         {
           "objID": "1002e4b8-6a1b-49e5-9384-a271106c3b46",
@@ -515,7 +515,7 @@
                     "objID": "0fa45ecb-10ae-40dc-f8cb-d242a076a712",
                     "values": {}
                   },
-                  "context": "slot3_non_mapped_channel_index"
+                  "context": "slot4_context"
                 }
               ],
               "layout": "static"
@@ -543,7 +543,7 @@
                 "objID": "046ceed3-bebc-45e8-fd0f-f7340f2088ba",
                 "values": {}
               },
-              "context": "slot3_non_mapped_channel_index"
+              "context": "slot4_context"
             }
           ]
         },
@@ -571,7 +571,7 @@
             "objID": "d2e6d3e3-5aa0-47b7-bcfa-0c7d2e7daf8c",
             "values": {}
           },
-          "context": "slot3_non_mapped_channel_index"
+          "context": "slot5_context"
         },
         {
           "objID": "d4c69470-2b05-4766-edf2-229fe58c6b0d",

@@ -25,6 +25,9 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/firmware.h>
+#include <bb3/hmi.h>
+#include <bb3/slot_types.h>
+#include <bb3/module/module.h>
 #include <bb3/gui/app_context.h>
 
 #include <bb3/gui/document.h>
@@ -118,6 +121,48 @@ void data_front_panel_slot4_size(DataOperationEnum operation, const WidgetCursor
     value = 0;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The module type of a slot, selected on the front panel (applied after a
+// restart)
+
+static void onSetModuleType(uint16_t moduleType) {
+    g_frontPanelAppContext.popPage();
+
+    writeSlotModuleType(hmi::g_selectedSlotIndex, moduleType);
+
+#ifdef __EMSCRIPTEN__
+    g_deviceAppContext.infoMessage("Reload page to apply change!");
+#else
+	g_deviceAppContext.infoMessage("Restart program to apply change!");
+#endif
+}
+
+static void selectSlotModuleType(int slotIndex) {
+    hmi::selectSlot(slotIndex);
+    uint16_t moduleType = MODULE_TYPE_NONE;
+    readSlotModuleType(slotIndex, moduleType);
+	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, moduleType, NULL, onSetModuleType);
+}
+
+void action_front_panel_select_slot1() {
+    selectSlotModuleType(0);
+}
+
+void action_front_panel_select_slot2() {
+    selectSlotModuleType(1);
+}
+
+void action_front_panel_select_slot3() {
+    selectSlotModuleType(2);
+}
+
+void action_front_panel_select_slot4() {
+    selectSlotModuleType(3);
+}
+
+void action_front_panel_select_slot5() {
+    selectSlotModuleType(4);
+}
 
 } // namespace gui
 } // namespace eez

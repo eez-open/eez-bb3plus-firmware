@@ -31,7 +31,6 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 
-#include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/sd_card.h>
 #include <bb3/persist_conf.h>
@@ -80,21 +79,21 @@ struct FileItem {
 static uint8_t *g_frontBufferPosition;
 static uint8_t *g_backBufferPosition;
 
-uint32_t g_filesCount;
-uint32_t g_filesStartPosition;
-uint32_t g_savedFilesStartPosition;
+static uint32_t g_filesCount;
+static uint32_t g_filesStartPosition;
+static uint32_t g_savedFilesStartPosition;
 
-int32_t g_selectedFileIndex = -1;
+static int32_t g_selectedFileIndex = -1;
 
-uint32_t g_imageLoadStartTime;
-ImageDecodeResult g_imageLoadResult;
-Image g_openedImage;
+static uint32_t g_imageLoadStartTime;
+static ImageDecodeResult g_imageLoadResult;
+static Image g_openedImage;
 
-bool g_fileBrowserMode;
-DialogType g_dialogType;
-const char *g_fileBrowserTitle;
-FileType g_fileBrowserFileType;
-bool (*g_fileBrowserFileTypeFilter)(FileType type);
+static bool g_fileBrowserMode;
+static DialogType g_dialogType;
+static const char *g_fileBrowserTitle;
+static FileType g_fileBrowserFileType;
+static bool (*g_fileBrowserFileTypeFilter)(FileType type);
 static bool (*g_fileBrowserNameFilter)(const char *fileName);
 static void (*g_fileBrowserOnFileSelected)(const char *filePath);
 
@@ -410,14 +409,6 @@ void toggleListViewOption() {
             g_rootDirectoryListViewOption = LIST_VIEW_DETAILS;
         }
     } else {
-        // if (g_scriptsDirectoryListViewOption == LIST_VIEW_DETAILS) {
-        //     g_scriptsDirectoryListViewOption = LIST_VIEW_SCRIPTS;
-        // } else if (g_scriptsDirectoryListViewOption == LIST_VIEW_SCRIPTS) {
-        //     g_scriptsDirectoryListViewOption = LIST_VIEW_LARGE_ICONS;
-        // } else {
-        //     g_scriptsDirectoryListViewOption = LIST_VIEW_DETAILS;
-        // }
-
         if (g_scriptsDirectoryListViewOption == LIST_VIEW_DETAILS) {
             g_scriptsDirectoryListViewOption = LIST_VIEW_SCRIPTS;
         } else {
@@ -489,7 +480,9 @@ bool isScriptsDirectory() {
 }
 
 static void animateLoadDirectory() {
-    static const Rect g_rectManager = { 0, 0, 800, 480 };
+    // the file manager page is the display, the file browser (the page
+    // file_browser at 16, 30, 766 x 420) is a dialog over the page that opened it
+    static const Rect g_rectManager = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
     static const Rect g_rectBrowser = { 17, 30, 767, 420 };
 
     animateFadeOutFadeIn(g_fileBrowserMode ? g_rectBrowser : g_rectManager);
@@ -622,12 +615,12 @@ const char *getFileName(uint32_t fileIndex) {
     return fileItem ? fileItem->name : "";
 }
 
-const uint32_t getFileSize(uint32_t fileIndex) {
+uint32_t getFileSize(uint32_t fileIndex) {
     auto fileItem = getFileItem(fileIndex);
     return fileItem ? fileItem->size : 0;
 }
 
-const uint32_t getFileDataTime(uint32_t fileIndex) {
+uint32_t getFileDateTime(uint32_t fileIndex) {
     auto fileItem = getFileItem(fileIndex);
     return fileItem ? fileItem->dateTime : 0;
 }
@@ -703,12 +696,6 @@ bool isOpenFileEnabled() {
         return true;
     }
 
-    if (fileItem->type == FILE_TYPE_OTHER) {
-        if (endsWithNoCase(fileItem->name, ".bit")) {
-            return true;
-        }
-    }
-
     return false;
 }
 
@@ -731,8 +718,6 @@ void openFile() {
         dlog_view::openFile(filePath);
         pushPage(gui::PAGE_ID_DLOG_VIEW);
     } else if (fileItem->type == FILE_TYPE_IMAGE) {
-        char filePath[MAX_PATH_LENGTH + 1];
-		makeAbsolutePath(fileItem->name, filePath);
         openImageFile(filePath, gui::PAGE_ID_IMAGE_VIEW);
     }
 }
@@ -752,18 +737,15 @@ void openImageFile() {
     g_imageLoadResult = imageDecode(g_imageFilePath, &g_openedImage);
 }
 
+// The SCPI connection a file is uploaded to (MMEMory:UPLoad? to the connected
+// client), nullptr if there is none. Only Ethernet: the serial SCPI interface
+// of BB3+ is the console (stdin/stdout), not a client that takes a file.
+static scpi_t *getUploadContext() {
+    return ethernet::isConnected() ? &ethernet::g_scpiContext : nullptr;
+}
+
 bool isUploadFileEnabled() {
-#if !defined(EEZ_PLATFORM_SIMULATOR)
-    if (serial::isConnected()) {
-        return true;
-    }
-#endif
-
-    if (ethernet::isConnected()) {
-        return true;
-    }
-
-    return false;
+    return getUploadContext() != nullptr;
 }
 
 void uploadFile() {
@@ -779,12 +761,7 @@ void uploadFile() {
         return;
     }
 
-    scpi_t *context = nullptr;
-
-    if (!context && ethernet::isConnected()) {
-        context = &ethernet::g_scpiContext;
-    }
-
+    scpi_t *context = getUploadContext();
     if (!context) {
         return;
     }
@@ -1126,7 +1103,7 @@ void data_file_manager_file_date_time(DataOperationEnum operation, const WidgetC
     if (operation == DATA_OPERATION_GET) {
         auto fileType = getFileType(cursor);
         if (fileType != FILE_TYPE_NONE) {
-            value = Value(getFileDataTime(cursor), VALUE_TYPE_FILE_DATE_TIME);
+            value = Value(getFileDateTime(cursor), VALUE_TYPE_FILE_DATE_TIME);
         }
     }
 }
@@ -1230,13 +1207,24 @@ void data_file_manager_image_open_state(DataOperationEnum operation, const Widge
     }
 }
 
+// The image decoder doesn't report its progress, the progress bar shows an
+// estimate: 1 % every 5 ms up to 90 % (450 ms), then 1 % every 50 ms up to 95 %
+// (700 ms), then 1 % every 500 ms. It moves in steps of 40 ms.
 void data_file_manager_image_open_progress(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    static const uint32_t STEP_MS = 40;
+    // the time is counted in units of 5 ms: 1 % per unit up to 90 %, then 1 %
+    // per 10 units up to 95 % (at the unit 140), then 1 % per 100 units
+    static const uint32_t MS_PER_UNIT = 5;
+    static const int FAST_END_PERCENT = 90;
+    static const int SLOW_END_PERCENT = 95;
+    static const int SLOW_END_UNIT = FAST_END_PERCENT + (SLOW_END_PERCENT - FAST_END_PERCENT) * 10;
+
     if (operation == DATA_OPERATION_GET) {
-        int progress = ((millis() / 40) * 40 - g_imageLoadStartTime) / 5;
-        if (progress > 140) {
-            progress = 95 + (progress - 140) / 100;
-        } else if (progress > 90) {
-            progress = 90 + (progress - 90) / 10;
+        int progress = ((millis() / STEP_MS) * STEP_MS - g_imageLoadStartTime) / MS_PER_UNIT;
+        if (progress > SLOW_END_UNIT) {
+            progress = SLOW_END_PERCENT + (progress - SLOW_END_UNIT) / 100;
+        } else if (progress > FAST_END_PERCENT) {
+            progress = FAST_END_PERCENT + (progress - FAST_END_PERCENT) / 10;
         }
         
         if (progress > 100) {
@@ -1247,6 +1235,10 @@ void data_file_manager_image_open_progress(DataOperationEnum operation, const Wi
 
         value = progress;
     }
+}
+
+void action_show_file_manager() {
+    file_manager::openFileManager();
 }
 
 void action_file_manager_go_to_parent() {
@@ -1277,7 +1269,17 @@ void action_file_manager_select_list_view() {
     toggleListViewOption();
 }
 
-void onSetFileManagerSortBy(uint16_t value) {
+EnumItem g_enumDefinition_FILE_MANAGER_SORT_BY[] = {
+	{ SORT_FILES_BY_NAME_ASC,  "\u00AA Name" },
+    { SORT_FILES_BY_NAME_DESC, "\u00AB Name" },
+    { SORT_FILES_BY_SIZE_ASC,  "\u00AC Size" },
+    { SORT_FILES_BY_SIZE_DESC, "\u00AD Size" },
+    { SORT_FILES_BY_TIME_ASC,  "\u00AE Time" },
+    { SORT_FILES_BY_TIME_DESC, "\u00AF Time" },
+    { 0, 0 }
+};
+
+static void onSetFileManagerSortBy(uint16_t value) {
     popPage();
     setSortFilesOption((SortFilesOption)value);
 }
@@ -1302,6 +1304,9 @@ void onSdCardFileChangeHook(const char *filePath1, const char *filePath2) {
 	char parentDirPath1[MAX_PATH_LENGTH + 1];
     getParentDir(filePath1, parentDirPath1);
 
+    // a SCPI file path can start with a drive number ("0:/Scripts/...", see
+    // sd_card::getDiskDriveIndexFromPath): the SD card is the drive 0, the file
+    // manager paths have no drive
 	const char *dirPath = parentDirPath1;
     if (parentDirPath1[0] >= '0' && parentDirPath1[0] <= '9' && parentDirPath1[1] == ':') {
         if (parentDirPath1[0] != '0') {

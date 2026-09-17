@@ -26,6 +26,7 @@
 using namespace eez::gui;
 
 #include <bb3/gui/data.h>
+#include <bb3/gui/value_types.h>
 #include <bb3/gui/keypad.h>
 
 namespace eez {
@@ -33,9 +34,6 @@ namespace eez {
 namespace gui {
 void initHooks();
 void onGuiQueueMessageHook(uint8_t type, int16_t param);
-// slot of the module whose page the widget is on (the flow of the module
-// assets), otherwise the selected slot
-int getModuleSlotIndex(const WidgetCursor &widgetCursor);
 
 void triggerManually();
 
@@ -44,8 +42,11 @@ extern WidgetCursor g_focusCursor;
 extern int16_t g_focusDataId;
 extern Value g_focusEditValue;
 bool isFocusChanged();
+// The value shown while the field of dataId is edited: the edit value of the
+// encoder, or the text on the numeric keypad. false if the field isn't edited.
+bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value &value);
 
-void showErrorMessage(const Cursor cursor, Value value, void (*ok_callback)() = 0);
+void showErrorMessage(const Value &value);
 // The error event of a module: the message with the action that opens the
 // settings page of the module. If the power channel is tripped, the message
 // closes when the trip is cleared.
@@ -62,9 +63,6 @@ void showStandbyPage();
 void showEnteringStandbyPage();
 void showSavingPage();
 void showShutdownPage();
-
-extern Value g_alertMessage2;
-extern Value g_alertMessage3;
 
 void areYouSure(void (*yes_callback)());
 void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*no_callback)() = 0, void (*cancel_callback)() = 0);
@@ -223,6 +221,19 @@ protected:
     void pageRenderCustom(int i, WidgetCursor &widgetCursor) override;
 
 private:
+    // the steps of stateManagment
+    void removeTextMessagePage();
+    void showTextMessagePage();
+    bool isTransitionalPageShown(int activePageId, uint32_t tickCount);
+    void tickUserSwitches();
+    bool tickDisplayState(int activePageId);
+    bool tickWelcomePage(int activePageId);
+    void tickDisplayOffPage(uint32_t tickCount);
+    void closePagesThatNeedSdCard();
+    void tickToastDismissal();
+    void tickSlotSettingsPage();
+    void tickFocus();
+
     void doShowProgressPage();
     void doHideProgressPage();
 
@@ -363,9 +374,6 @@ inline const char *getTextMessage() {
 inline uint8_t getTextMessageVersion() {
     return g_deviceAppContext.getTextMessageVersion();
 }
-
-extern const uint16_t g_ytGraphStyles[];
-extern const uint8_t g_ytGraphStylesSize;
 
 enum {
     GUI_QUEUE_MESSAGE_FLOW_START = 100,

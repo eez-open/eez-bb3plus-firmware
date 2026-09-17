@@ -44,6 +44,21 @@ enum UartMode {
 	UART_MODE_BOOKMARK,
 };
 
+/// The baud rates of the UART (SYSTem:COMMunicate:UART:BAUD, the IO pins
+/// page), the index is the value of ENUM_DEFINITION_UART_BAUD_RATE.
+static const uint32_t BAUD_RATES[] = { 9600, 14400, 19200, 38400, 57600, 115200 };
+static const int NUM_BAUD_RATES = (int)(sizeof(BAUD_RATES) / sizeof(BAUD_RATES[0]));
+
+/// The index of the baud rate in BAUD_RATES, -1 if it is not one of them.
+inline int getBaudRateIndex(uint32_t baudRate) {
+    for (int i = 0; i < NUM_BAUD_RATES; i++) {
+        if (BAUD_RATES[i] == baudRate) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 #ifdef EEZ_PLATFORM_SIMULATOR
 void simulatorPut(const char *text, size_t textLen);
 #endif

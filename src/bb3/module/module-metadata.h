@@ -20,34 +20,27 @@
 
 #include <eez/core/assets.h>
 
+#include <bb3-module.h>
+
+// The metadata of a module, in its assets (written by EEZ Studio). The members
+// have the sizes of the assets layout, so the values of the bb3-module.h enums
+// are stored in integers.
+
 namespace eez {
 namespace modules {
 
-enum {
-    MODULE_FIELD_DIRECTION_INPUT,
-    MODULE_FIELD_DIRECTION_OUTPUT,
-    MODULE_FIELD_DIRECTION_INPUT_OUTPUT
-};
-
-// ModuleFieldMetadata flags
-enum {
-    // saved in the profile
-    MODULE_FIELD_FLAG_PERSISTENT = 1 << 0,
-    // the module streams the field samples (YT history, data logging), see
-    // BB3_FIELD_TAG_FIELD_STREAM and module-field-stream.h
-    MODULE_FIELD_FLAG_SAMPLED = 1 << 1
-};
-
 struct ModuleFieldMetadata {
-    uint16_t valueType;
-    uint8_t direction;
-    uint8_t flags; // MODULE_FIELD_FLAG_...
+    uint16_t valueType; // bb3_field_type_t
+    uint8_t direction; // bb3_field_direction_t
+    // BB3_FIELD_FLAG_PERSISTENT (saved in the profile) and BB3_FIELD_FLAG_SAMPLED
+    // (the module streams the field samples, see module-field-stream.h)
+    uint8_t flags;
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    // the channel measurement of a sampled field (BB3_MEASUREMENT_...) and
-    // its module channel index
+    // the channel measurement of a sampled field (bb3_measurement_t) and its
+    // module channel index
     uint8_t measurement;
     uint8_t measurementChannel;
     // samples per second, the module can stream the sampled field up to this
@@ -104,7 +97,7 @@ struct ScpiResponseItemMetadata {
 };
 
 struct ScpiAddressingMetadata {
-    uint8_t kind; // BB3_SCPI_ADDRESSING_...
+    uint8_t kind; // bb3_scpi_addressing_t
     uint8_t index; // parameter or header suffix index, depends on kind
     uint16_t reserved;
 };

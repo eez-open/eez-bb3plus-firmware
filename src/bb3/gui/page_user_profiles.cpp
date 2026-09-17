@@ -39,9 +39,10 @@ namespace eez {
 namespace gui {
 
 static int g_selectedProfileLocation = -1;
-char g_remark[PROFILE_NAME_MAX_LENGTH + 1];
+// the profile name to save (save, edit name)
+static char g_name[PROFILE_NAME_MAX_LENGTH + 1];
 
-UserProfilesPage *getUserProfileSettingsPage() {
+static UserProfilesPage *getUserProfileSettingsPage() {
     Page *page = getPage(PAGE_ID_USER_PROFILE_SETTINGS);
     if (!page) {
         page = getPage(PAGE_ID_USER_PROFILE_0_SETTINGS);
@@ -89,25 +90,25 @@ void UserProfilesPage::saveProfile() {
 
 void UserProfilesPage::onSaveYes() {
     if (g_selectedProfileLocation > 0) {
-        char remark[PROFILE_NAME_MAX_LENGTH + 1];
-        profile::getSaveName(g_selectedProfileLocation, remark, sizeof(remark));
+        char name[PROFILE_NAME_MAX_LENGTH + 1];
+        profile::getSaveName(g_selectedProfileLocation, name, sizeof(name));
 
-        startTextKeypad(0, remark, 0, PROFILE_NAME_MAX_LENGTH, false, onSaveEditRemarkOk, 0);
+        startTextKeypad(0, name, 0, PROFILE_NAME_MAX_LENGTH, false, onSaveEditNameOk, 0);
     } else {
         onSaveFinish();
     }
 }
 
-void UserProfilesPage::onSaveEditRemarkOk(char *remark) {
-    onSaveFinish(remark, popPage);
+void UserProfilesPage::onSaveEditNameOk(char *name) {
+    onSaveFinish(name, popPage);
 }
 
-void UserProfilesPage::onSaveFinish(char *remark, void (*callback)()) {
+void UserProfilesPage::onSaveFinish(char *name, void (*callback)()) {
     if (callback) {
         callback();
     }
 
-    stringCopy(g_remark, sizeof(g_remark), remark);
+    stringCopy(g_name, sizeof(g_name), name);
 
     showProgressPageWithoutAbort("Saving profile...");
 
@@ -116,7 +117,7 @@ void UserProfilesPage::onSaveFinish(char *remark, void (*callback)()) {
 
 void UserProfilesPage::doSaveProfile() {
     int err;
-    profile::saveToLocation(g_selectedProfileLocation, g_remark, true, &err);
+    profile::saveToLocation(g_selectedProfileLocation, g_name, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
 }
@@ -213,27 +214,27 @@ void UserProfilesPage::doDeleteProfile() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void UserProfilesPage::editRemark() {
+void UserProfilesPage::editName() {
     if (g_selectedProfileLocation > 0 && profile::isValid(g_selectedProfileLocation)) {
-        char remark[PROFILE_NAME_MAX_LENGTH + 1];
-        profile::getName(g_selectedProfileLocation, remark, sizeof(remark));
-        startTextKeypad(0, remark, 0, PROFILE_NAME_MAX_LENGTH, false, onEditRemarkOk, 0);
+        char name[PROFILE_NAME_MAX_LENGTH + 1];
+        profile::getName(g_selectedProfileLocation, name, sizeof(name));
+        startTextKeypad(0, name, 0, PROFILE_NAME_MAX_LENGTH, false, onEditNameOk, 0);
     }
 }
 
-void UserProfilesPage::onEditRemarkOk(char *newRemark) {
-    stringCopy(g_remark, sizeof(g_remark), newRemark);
+void UserProfilesPage::onEditNameOk(char *newName) {
+    stringCopy(g_name, sizeof(g_name), newName);
 
     popPage();
 
-    showProgressPageWithoutAbort("Saving profile remark...");
+    showProgressPageWithoutAbort("Saving profile name...");
 
-    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_REMARK);
+    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_USER_PROFILES_PAGE_EDIT_NAME);
 }
 
-void UserProfilesPage::doEditRemark() {
+void UserProfilesPage::doEditName() {
     int err;
-    profile::setName(g_selectedProfileLocation, g_remark, true, &err);
+    profile::setName(g_selectedProfileLocation, g_name, true, &err);
 
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_USER_PROFILES_PAGE_ASYNC_OPERATION_FINISHED, err);
 }
@@ -242,11 +243,128 @@ void UserProfilesPage::doEditRemark() {
 
 void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
     hideProgressPage();
-    if (err == SCPI_RES_OK) {
-        // infoMessage("Done!");
-    } else {
+    if (err != SCPI_RES_OK) {
 		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The data and action handlers of the user profiles pages (PAGE_ID_USER_PROFILES,
+// PAGE_ID_USER_PROFILE_SETTINGS, PAGE_ID_USER_PROFILE_0_SETTINGS)
+
+void data_profiles_list(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_COUNT) {
+        value = NUM_PROFILE_LOCATIONS - 1; // do not show last location in GUI
+    }
+}
+
+void data_profiles_auto_recall_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(persist_conf::isProfileAutoRecallEnabled());
+    }
+}
+
+void data_profiles_auto_recall_location(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(persist_conf::getProfileAutoRecallLocation());
+    }
+}
+
+// the children of the Select widget profile_status (user profile settings page)
+enum ProfileStatus {
+    PROFILE_STATUS_EMPTY,
+    PROFILE_STATUS_VALID,
+    PROFILE_STATUS_LOADING
+};
+
+void data_profile_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
+        if (selectedProfileLocation != -1) {
+            if (profile::isLoaded(selectedProfileLocation)) {
+                value = profile::isValid(selectedProfileLocation) ? PROFILE_STATUS_VALID : PROFILE_STATUS_EMPTY;
+            } else {
+                value = PROFILE_STATUS_LOADING;
+            }
+        }
+    }
+}
+
+void data_profile_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
+        if (selectedProfileLocation != -1) {
+            value = Value(selectedProfileLocation, VALUE_TYPE_USER_PROFILE_LABEL);
+        } else if (cursor >= 0) {
+            value = Value(cursor, VALUE_TYPE_USER_PROFILE_LABEL);
+        }
+    }
+}
+
+// the profile name
+void data_profile_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto cursor = widgetCursor.cursor;
+    if (operation == DATA_OPERATION_GET) {
+        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
+        if (selectedProfileLocation != -1) {
+            profile::Parameters *profile = profile::getProfileParameters(selectedProfileLocation);
+            if (profile) {
+                value = Value(profile->name);
+            }
+        } else if (cursor >= 0) {
+            value = Value(cursor, VALUE_TYPE_USER_PROFILE_NAME);
+        }
+    }
+}
+
+void data_profile_is_auto_recall_location(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
+        if (selectedProfileLocation != -1) {
+            value = persist_conf::getProfileAutoRecallLocation() == selectedProfileLocation;
+        }
+    }
+}
+
+void action_show_user_profiles() {
+    showPage(PAGE_ID_USER_PROFILES);
+}
+
+void action_show_user_profile_settings() {
+    ((UserProfilesPage *)getActivePage())->showProfile();
+}
+
+void action_profiles_toggle_auto_recall() {
+    UserProfilesPage::toggleAutoRecall();
+}
+
+void action_profile_toggle_is_auto_recall_location() {
+    ((UserProfilesPage *)getActivePage())->toggleIsAutoRecallLocation();
+}
+
+void action_profile_recall() {
+    ((UserProfilesPage *)getActivePage())->recallProfile();
+}
+
+void action_profile_save() {
+    ((UserProfilesPage *)getActivePage())->saveProfile();
+}
+
+void action_profile_import() {
+    ((UserProfilesPage *)getActivePage())->importProfile();
+}
+
+void action_profile_export() {
+    ((UserProfilesPage *)getActivePage())->exportProfile();
+}
+
+void action_profile_delete() {
+    ((UserProfilesPage *)getActivePage())->deleteProfile();
+}
+
+void action_profile_edit_name() {
+    ((UserProfilesPage *)getActivePage())->editName();
 }
 
 } // namespace gui

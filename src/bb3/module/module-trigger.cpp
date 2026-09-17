@@ -63,7 +63,7 @@ int initiateModules(bool &armed) {
 
         int state;
         if (!scpi.queryInt("TRIG:STAT?", state) && state == BB3_TRIGGER_STATE_INITIATED) {
-            client.triggerState = (uint8_t)state;
+            client.triggerState = (bb3_trigger_state_t)state;
             client.triggerArmed = true;
             armed = true;
         }

@@ -29,6 +29,8 @@
 #include <thread>
 #include <vector>
 
+#include <bb3-module.h>
+
 namespace eez {
 namespace modules {
 
@@ -89,9 +91,9 @@ struct ModuleClient {
     void tick();
 
     // Trigger: TRIGger:STATe? of the module is polled while pollTrigger is
-    // set, the last one in triggerState (BB3_TRIGGER_STATE_...).
+    // set, the last one in triggerState.
     std::atomic<bool> pollTrigger{false};
-    std::atomic<uint8_t> triggerState{0};
+    std::atomic<bb3_trigger_state_t> triggerState{BB3_TRIGGER_STATE_IDLE};
     // INITiate left the module waiting for the trigger (module-trigger.h)
     std::atomic<bool> triggerArmed{false};
 
@@ -129,7 +131,7 @@ private:
         uint16_t operEvent;
     };
     struct Event {
-        uint8_t type;
+        bb3_event_type_t type;
         uint8_t channel;
         std::string text;
     };

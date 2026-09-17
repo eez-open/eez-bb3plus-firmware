@@ -486,7 +486,7 @@ static scpi_result_t resultChannelMaximum(scpi_t *context, const char *header) {
     }
 
     float value;
-    int err = modules::ScpiClient(channelAddress).queryNumber(header, { modules::ScpiArg::MAXIMUM }, value);
+    int err = modules::ScpiClient(channelAddress).queryNumber(header, { BB3_SCPI_NUMBER_MAX }, value);
     if (err) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -1976,7 +1976,7 @@ scpi_result_t scpi_cmd_systemCommunicateUartBaud(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (uartBaudRate != 9600 && uartBaudRate != 14400 && uartBaudRate != 19200 && uartBaudRate != 38400 && uartBaudRate != 57600 && uartBaudRate != 115200) {
+    if (uart::getBaudRateIndex(uartBaudRate) == -1) {
         SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }

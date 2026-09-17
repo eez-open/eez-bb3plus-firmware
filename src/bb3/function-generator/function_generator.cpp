@@ -26,6 +26,8 @@
 #include <string>
 #include <vector>
 
+#include <bb3-module.h>
+
 #include <bb3/module/module.h>
 #include <bb3/function-generator/function_generator.h>
 
@@ -46,8 +48,21 @@ namespace function_generator {
 // The SCPI mnemonics BB3+ uses for the enums of the modules (the values
 // differ by module, the names don't)
 
-// by Waveform
-static const char *const WAVEFORM_MNEMONICS[] = { "NONE", "DC", "SIN", "HALF", "FULL", "TRI", "SQU", "PULS", "SAWT", "ARB" };
+// by bb3_waveform_shape_t
+static const char *const WAVEFORM_MNEMONICS[] = {
+	"NONE", // BB3_WAVEFORM_NONE
+	"DC",   // BB3_WAVEFORM_DC
+	"SIN",  // BB3_WAVEFORM_SINE
+	"HALF", // BB3_WAVEFORM_HALF_RECTIFIED
+	"FULL", // BB3_WAVEFORM_FULL_RECTIFIED
+	"TRI",  // BB3_WAVEFORM_TRIANGLE
+	"SQU",  // BB3_WAVEFORM_SQUARE
+	"PULS", // BB3_WAVEFORM_PULSE
+	"SAWT", // BB3_WAVEFORM_SAWTOOTH
+	"ARB"   // BB3_WAVEFORM_ARBITRARY
+};
+static const int NUM_WAVEFORMS = sizeof(WAVEFORM_MNEMONICS) / sizeof(WAVEFORM_MNEMONICS[0]);
+static_assert(BB3_WAVEFORM_NONE == 0 && BB3_WAVEFORM_ARBITRARY == NUM_WAVEFORMS - 1, "a mnemonic for each BB3_WAVEFORM_...");
 
 // SOURce:FUNCtion, by ResourceType U and I
 static const char *const SOURCE_FUNCTIONS[] = { "VOLT", "CURR" };
@@ -72,7 +87,7 @@ public:
 			m_prefix = "SOUR:DIG";
 			m_pin = resource.resourceIndex + 1;
 		} else {
-			m_prefix = resource.currentType == RESOURCE_TYPE_I ? "CURR" : "VOLT";
+			m_prefix = resource.activeType == RESOURCE_TYPE_I ? "CURR" : "VOLT";
 			m_pin = 0;
 		}
 	}
@@ -110,7 +125,7 @@ public:
 		return result.getNumber(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
 	}
 
-	int getLimit(Parameter parameter, ScpiArg::Special special, float &value) const {
+	int getLimit(Parameter parameter, bb3_scpi_special_number_t special, float &value) const {
 		ScpiArg arg(special);
 		return getParameter(parameter, value, &arg);
 	}
@@ -146,8 +161,8 @@ static std::atomic<uint32_t> g_stateVersion{0};
 // a module: a read started before the change would store the old values.
 static std::mutex g_moduleMutexes[NUM_SLOTS];
 
-static bool isSelected(const Resource &resource) {
-	return resource.triggerMode == TRIGGER_MODE_FUNCTION_GENERATOR;
+bool isInFunctionGenerator(const Resource &resource) {
+	return resource.triggerMode == BB3_TRIGGER_MODE_FUNCGEN;
 }
 
 int getNumResources() {
@@ -164,24 +179,24 @@ bool getResource(int index, Resource &resource) {
 	return true;
 }
 
-int getNumSelectedResources() {
+int getNumFuncgenResources() {
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
 	int count = 0;
 	for (const auto &resource : g_resources) {
-		if (isSelected(resource) && count < MAX_NUM_WAVEFORMS) {
+		if (isInFunctionGenerator(resource) && count < MAX_NUM_FUNCGEN_RESOURCES) {
 			count++;
 		}
 	}
 	return count;
 }
 
-bool getSelectedResource(int index, Resource &resource) {
-	if (index < 0 || index >= MAX_NUM_WAVEFORMS) {
+bool getFuncgenResource(int index, Resource &resource) {
+	if (index < 0 || index >= MAX_NUM_FUNCGEN_RESOURCES) {
 		return false;
 	}
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
 	for (const auto &stored : g_resources) {
-		if (isSelected(stored) && index-- == 0) {
+		if (isInFunctionGenerator(stored) && index-- == 0) {
 			resource = stored;
 			return true;
 		}
@@ -266,8 +281,8 @@ void readCatalog(int slotIndex) {
 			resource.subchannelIndex = (uint8_t)subchannelIndex;
 			resource.resourceIndex = (uint8_t)resourceIndex++;
 			snprintf(resource.label, sizeof(resource.label), "%s", label.c_str());
-			resource.currentType = resource.type == RESOURCE_TYPE_U_AND_I ? RESOURCE_TYPE_U : resource.type;
-			resource.triggerMode = TRIGGER_MODE_FIXED;
+			resource.activeType = resource.type == RESOURCE_TYPE_U_AND_I ? RESOURCE_TYPE_U : resource.type;
+			resource.triggerMode = BB3_TRIGGER_MODE_FIXED;
 			resources.push_back(resource);
 		}
 	}
@@ -297,14 +312,15 @@ void readCatalog(int slotIndex) {
 static bool readParameters(const ResourceScpi &scpi, Resource &resource) {
 	int waveform;
 	if (
-		scpi.getChoice("FUNC:SHAP?", WAVEFORM_MNEMONICS, sizeof(WAVEFORM_MNEMONICS) / sizeof(WAVEFORM_MNEMONICS[0]), waveform) ||
+		scpi.getChoice("FUNC:SHAP?", WAVEFORM_MNEMONICS, NUM_WAVEFORMS, waveform) ||
 		scpi.getParameter(PARAMETER_FREQUENCY, resource.frequency) ||
 		scpi.getParameter(PARAMETER_PHASE_SHIFT, resource.phaseShift) ||
 		scpi.getParameter(PARAMETER_DUTY, resource.dutyCycle)
 	) {
 		return false;
 	}
-	resource.waveform = (Waveform)waveform;
+	// an index of WAVEFORM_MNEMONICS
+	resource.waveform = static_cast<bb3_waveform_shape_t>(waveform);
 
 	if (resource.type == RESOURCE_TYPE_DIGITAL) {
 		// low and high
@@ -318,8 +334,8 @@ static bool readParameters(const ResourceScpi &scpi, Resource &resource) {
 
 static bool readLimits(const ResourceScpi &scpi, Resource &resource) {
 	if (
-		scpi.getLimit(PARAMETER_FREQUENCY, ScpiArg::MINIMUM, resource.frequencyMin) ||
-		scpi.getLimit(PARAMETER_FREQUENCY, ScpiArg::MAXIMUM, resource.frequencyMax)
+		scpi.getLimit(PARAMETER_FREQUENCY, BB3_SCPI_NUMBER_MIN, resource.frequencyMin) ||
+		scpi.getLimit(PARAMETER_FREQUENCY, BB3_SCPI_NUMBER_MAX, resource.frequencyMax)
 	) {
 		return false;
 	}
@@ -331,7 +347,7 @@ static bool readLimits(const ResourceScpi &scpi, Resource &resource) {
 		return true;
 	}
 
-	return !scpi.getLimit(PARAMETER_AMPLITUDE, ScpiArg::MINIMUM, resource.amplitudeMin) && !scpi.getLimit(PARAMETER_AMPLITUDE, ScpiArg::MAXIMUM, resource.amplitudeMax);
+	return !scpi.getLimit(PARAMETER_AMPLITUDE, BB3_SCPI_NUMBER_MIN, resource.amplitudeMin) && !scpi.getLimit(PARAMETER_AMPLITUDE, BB3_SCPI_NUMBER_MAX, resource.amplitudeMax);
 }
 
 // Returns false if the state couldn't be read.
@@ -343,8 +359,8 @@ static bool readResource(Resource &resource, bool withLimits) {
 		if (ScpiClient(resource.getChannelAddress()).query("SOUR:FUNC?", result) || !result.getChoice(0, SOURCE_FUNCTIONS, 2, sourceFunction)) {
 			return false;
 		}
-		if ((ResourceType)sourceFunction != resource.currentType) {
-			resource.currentType = (ResourceType)sourceFunction;
+		if ((ResourceType)sourceFunction != resource.activeType) {
+			resource.activeType = (ResourceType)sourceFunction;
 			// the limits of the other mode
 			withLimits = true;
 		}
@@ -356,7 +372,7 @@ static bool readResource(Resource &resource, bool withLimits) {
 	if (scpi.getChoice("MODE?", TRIGGER_MODE_MNEMONICS, sizeof(TRIGGER_MODE_MNEMONICS) / sizeof(TRIGGER_MODE_MNEMONICS[0]), triggerMode)) {
 		return false;
 	}
-	resource.triggerMode = (TriggerMode)triggerMode;
+	resource.triggerMode = (bb3_trigger_mode_t)triggerMode;
 
 	// a limit is 0 only until it is read
 	if (withLimits || resource.frequencyMax == 0) {
@@ -368,7 +384,7 @@ static bool readResource(Resource &resource, bool withLimits) {
 
 	// the parameters while the resource is in the function generator, and
 	// with the limits (they are there when the resource is added)
-	if (isSelected(resource) || withLimits) {
+	if (isInFunctionGenerator(resource) || withLimits) {
 		return readParameters(scpi, resource);
 	}
 
@@ -377,9 +393,9 @@ static bool readResource(Resource &resource, bool withLimits) {
 
 // With the mutex of the module locked.
 static void refreshResource(const Resource &resource, bool withLimits) {
-	Resource current;
-	if (getStored(resource, current) && readResource(current, withLimits)) {
-		store(current);
+	Resource stored;
+	if (getStored(resource, stored) && readResource(stored, withLimits)) {
+		store(stored);
 	}
 }
 
@@ -406,15 +422,15 @@ void readState(int slotIndex, bool withLimits, const std::function<void()> &betw
 ////////////////////////////////////////////////////////////////////////////////
 // Changing the resources in the modules
 
-int setSelected(const Resource &resource, bool selected) {
+int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	Resource current;
-	if (!getStored(resource, current)) {
+	Resource stored;
+	if (!getStored(resource, stored)) {
 		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	int err = ResourceScpi(current).set("MODE", TRIGGER_MODE_MNEMONICS[selected ? TRIGGER_MODE_FUNCTION_GENERATOR : TRIGGER_MODE_FIXED]);
+	int err = ResourceScpi(stored).set("MODE", TRIGGER_MODE_MNEMONICS[inFunctionGenerator ? BB3_TRIGGER_MODE_FUNCGEN : BB3_TRIGGER_MODE_FIXED]);
 
 	// what the module took, on error too
 	refreshResource(resource, true);
@@ -422,15 +438,19 @@ int setSelected(const Resource &resource, bool selected) {
 	return err;
 }
 
-int setWaveform(const Resource &resource, Waveform waveform) {
+int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
+	if ((int)waveform < 0 || (int)waveform >= NUM_WAVEFORMS) {
+		return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+	}
+
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	Resource current;
-	if (!getStored(resource, current)) {
+	Resource stored;
+	if (!getStored(resource, stored)) {
 		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	int err = ResourceScpi(current).set("FUNC:SHAP", WAVEFORM_MNEMONICS[waveform]);
+	int err = ResourceScpi(stored).set("FUNC:SHAP", WAVEFORM_MNEMONICS[waveform]);
 
 	refreshResource(resource, true);
 
@@ -440,32 +460,32 @@ int setWaveform(const Resource &resource, Waveform waveform) {
 int setParameters(const Resource &resource) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	Resource current;
-	if (!getStored(resource, current)) {
+	Resource stored;
+	if (!getStored(resource, stored)) {
 		return SCPI_ERROR_HARDWARE_MISSING;
 	}
 
-	ResourceScpi scpi(current);
+	ResourceScpi scpi(stored);
 
 	int err = 0;
 
-	if (resource.frequency != current.frequency) {
+	if (resource.frequency != stored.frequency) {
 		err = scpi.setParameter(PARAMETER_FREQUENCY, resource.frequency);
 	}
-	if (!err && resource.phaseShift != current.phaseShift) {
+	if (!err && resource.phaseShift != stored.phaseShift) {
 		err = scpi.setParameter(PARAMETER_PHASE_SHIFT, resource.phaseShift);
 	}
-	if (!err && resource.dutyCycle != current.dutyCycle) {
+	if (!err && resource.dutyCycle != stored.dutyCycle) {
 		err = scpi.setParameter(PARAMETER_DUTY, resource.dutyCycle);
 	}
 
-	if (!err && current.type != RESOURCE_TYPE_DIGITAL) {
-		bool setAmplitude = resource.amplitude != current.amplitude;
+	if (!err && stored.type != RESOURCE_TYPE_DIGITAL) {
+		bool setAmplitude = resource.amplitude != stored.amplitude;
 		// no offset in DC
-		bool setOffset = current.waveform != WAVEFORM_DC && resource.offset != current.offset;
+		bool setOffset = stored.waveform != BB3_WAVEFORM_DC && resource.offset != stored.offset;
 		// the waveform stays within the limits on the way: a smaller
 		// amplitude first, a larger one after the offset
-		if (resource.amplitude < current.amplitude) {
+		if (resource.amplitude < stored.amplitude) {
 			if (setAmplitude) {
 				err = scpi.setParameter(PARAMETER_AMPLITUDE, resource.amplitude);
 			}
@@ -487,10 +507,10 @@ int setParameters(const Resource &resource) {
 	return err;
 }
 
-int setCurrentType(const Resource &resource, ResourceType currentType) {
+int setActiveType(const Resource &resource, ResourceType activeType) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
-	int err = ScpiClient(resource.getChannelAddress()).command("SOUR:FUNC", { SOURCE_FUNCTIONS[currentType] });
+	int err = ScpiClient(resource.getChannelAddress()).command("SOUR:FUNC", { SOURCE_FUNCTIONS[activeType] });
 
 	refreshResource(resource, true);
 
@@ -506,7 +526,7 @@ bool isActive() {
 }
 
 void executionStart() {
-	if (getNumSelectedResources() > 0) {
+	if (getNumFuncgenResources() > 0) {
 		g_active = true;
 	}
 }

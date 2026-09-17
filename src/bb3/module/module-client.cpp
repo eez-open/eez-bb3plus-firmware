@@ -292,7 +292,7 @@ void ModuleClient::pollStatus() {
             result.getText(2, text);
 
             std::lock_guard<std::mutex> lock(statusMutex);
-            receivedEvents.push_back(Event{ (uint8_t)type, (uint8_t)channel, text });
+            receivedEvents.push_back(Event{ (bb3_event_type_t)type, (uint8_t)channel, text });
         }
     }
 }
@@ -393,7 +393,7 @@ void ModuleClient::pollTriggerState() {
 
     int state;
     if (!ScpiClient(module->slotIndex).queryInt("TRIG:STAT?", state)) {
-        triggerState = (uint8_t)state;
+        triggerState = (bb3_trigger_state_t)state;
         if (state == BB3_TRIGGER_STATE_FINISHED) {
             pollTrigger = false;
             power_channels::stopLists(module->slotIndex);
