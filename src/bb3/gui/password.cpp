@@ -31,15 +31,13 @@ namespace eez {
 namespace gui {
 
 static void (*g_checkPasswordOkCallback)();
-static const char *g_oldPassword;
-static char g_newPassword[PASSWORD_MAX_LENGTH];
+static persist_conf::PasswordType g_passwordType;
+static char g_newPassword[PASSWORD_MAX_LENGTH + 1];
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static void checkPasswordOkCallback(char *text) {
-    int nPassword = (int)strlen(g_oldPassword);
-    int nText = (int)strlen(text);
-    if (nPassword == nText && strncmp(g_oldPassword, text, nText) == 0) {
+    if (persist_conf::checkPassword(g_passwordType, text, strlen(text))) {
         g_checkPasswordOkCallback();
     } else {
         // entered password doesn't match,
@@ -64,11 +62,7 @@ static void onRetypeNewPasswordOk(char *text) {
         return;
     }
 
-    if (g_oldPassword == persist_conf::devConf.systemPassword) {
-        persist_conf::changeSystemPassword(g_newPassword, strlen(g_newPassword));
-    } else {
-        persist_conf::changeCalibrationPassword(g_newPassword, strlen(g_newPassword));
-    }
+    persist_conf::changePassword(g_passwordType, g_newPassword, strlen(g_newPassword));
 
     popPage();
 }
@@ -76,15 +70,8 @@ static void onRetypeNewPasswordOk(char *text) {
 static void onNewPasswordOk(char *text) {
     int textLength = (int)strlen(text);
 
-    bool isOk;
     int16_t err;
-    if (g_oldPassword == persist_conf::devConf.systemPassword) {
-        isOk = persist_conf::isSystemPasswordValid(text, textLength, err);
-    } else {
-        isOk = persist_conf::isCalibrationPasswordValid(text, textLength, err);
-    }
-
-    if (!isOk) {
+    if (!persist_conf::isPasswordValid(text, textLength, err)) {
         // invalid password (too short or too long), return to keypad
         if (err == SCPI_ERROR_PASSWORD_TOO_SHORT) {
 			g_deviceAppContext.errorMessage("Password too short!");
@@ -102,10 +89,10 @@ static void onOldPasswordOk() {
     startTextKeypadWithReplacePage("New password: ", 0, 0, PASSWORD_MAX_LENGTH, true, onNewPasswordOk, popPage);
 }
 
-static void editPassword(const char *oldPassword) {
-    g_oldPassword = oldPassword;
+static void editPassword(persist_conf::PasswordType passwordType) {
+    g_passwordType = passwordType;
 
-    if (strlen(g_oldPassword)) {
+    if (persist_conf::isPasswordSet(passwordType)) {
         checkPassword("Current password: ", onOldPasswordOk);
     } else {
         startTextKeypad("New password: ", 0, 0, PASSWORD_MAX_LENGTH, true, onNewPasswordOk, popPage);
@@ -114,21 +101,21 @@ static void editPassword(const char *oldPassword) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void checkPassword(const char *label, const char *password, void (*ok)()) {
-    if (strlen(password) == 0) {
+void checkPassword(const char *label, persist_conf::PasswordType passwordType, void (*ok)()) {
+    if (!persist_conf::isPasswordSet(passwordType)) {
         ok();
     } else {
-        g_oldPassword = password;
+        g_passwordType = passwordType;
         checkPassword(label, ok);
     }
 }
 
 void editSystemPassword() {
-    editPassword(persist_conf::devConf.systemPassword);
+    editPassword(persist_conf::PASSWORD_TYPE_SYSTEM);
 }
 
 void editCalibrationPassword() {
-    editPassword(persist_conf::devConf.calibrationPassword);
+    editPassword(persist_conf::PASSWORD_TYPE_CALIBRATION);
 }
 
 } // namespace gui

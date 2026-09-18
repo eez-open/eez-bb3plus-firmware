@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
- #pragma once
+#pragma once
 
 #define SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS   0
 #define SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS   1
@@ -30,14 +30,16 @@
 #define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL        3
 #define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN          4
 
+#include <stddef.h>
+#include <stdint.h>
+
 #include <bb3/storage/file_type.h>
 
 namespace eez {
-/// The device configuration, stored in /config.txt (persist_conf_file.h).
 namespace persist_conf {
 
 enum UserSwitchAction {
-	USER_SWITCH_ACTION_NONE,
+    USER_SWITCH_ACTION_NONE,
     USER_SWITCH_ACTION_ENCODER_STEP,
     USER_SWITCH_ACTION_SCREENSHOT,
     USER_SWITCH_ACTION_MANUAL_TRIGGER,
@@ -47,151 +49,136 @@ enum UserSwitchAction {
     USER_SWITCH_ACTION_STANDBY
 };
 
+enum PasswordType {
+    PASSWORD_TYPE_SYSTEM, // front panel lock, MMEM:LOCK, SYST:PASS:NEW
+    PASSWORD_TYPE_CALIBRATION
+};
+
+// A stored password: "<salt>:<hash>" in hex, the hash is SHA-256 of the salt
+// followed by the password. An empty string if there is no password.
+static const size_t PASSWORD_SALT_SIZE = 16;
+static const size_t PASSWORD_HASH_SIZE = 32;
+static const size_t PASSWORD_HASH_LENGTH = 2 * PASSWORD_SALT_SIZE + 1 + 2 * PASSWORD_HASH_SIZE;
+
 enum DlogViewLegendViewOption {
     DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN,
     DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT,
     DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
 };
 
-struct ViewFlags {
-    unsigned dlogViewLegendViewOption: 3;
-    unsigned dlogViewShowLabels: 1;
-    unsigned dlogViewDrawerIsOpen: 1;
-};
-
-/// Device configuration block.
+/// The device configuration. It is saved in /config.txt, in the text format
+/// of the profiles: "[group]" lines and "name=value" lines (persist_conf.cpp
+/// lists the groups and the names).
 struct DeviceConfiguration {
-    // block 1
-    char systemPassword[PASSWORD_MAX_LENGTH + 1];
-    char calibrationPassword[PASSWORD_MAX_LENGTH + 1];
+    // passwords (PASSWORD_HASH_LENGTH) and locks
+    char systemPasswordHash[PASSWORD_HASH_LENGTH + 1];
+    char calibrationPasswordHash[PASSWORD_HASH_LENGTH + 1];
+    bool isFrontPanelLocked;
+    bool storageLocked;
 
-    unsigned reservedNotUsed1 : 6; // was skipChannelCalibrations
-    unsigned skipDateTimeSetup : 1;
-    unsigned skipEthernetSetup : 1;
-
-    // block 2
-    // the date and time of the RTC and its DST flag, unused since the system
-    // clock is the OS clock (kept for the layout of the stored configuration)
-    uint8_t reservedDateTime[6];
+    // date and time
     int16_t timeZone;
-    uint8_t dstRule;
+    uint8_t dstRule; // datetime::DstRule
+    uint8_t dateTimeFormat; // datetime::Format
+    bool ntpEnabled;
+    char ntpServer[32 + 1];
+    uint32_t ntpRefreshFrequency; // in minutes
 
-    unsigned reservedDateTimeFlags : 3;
-    unsigned dateTimeFormat: 5;
-
-    // block 3
+    // profiles
+    bool profileAutoRecallEnabled;
     int8_t profileAutoRecallLocation;
 
-    unsigned profileAutoRecallEnabled : 1;
+    // outputs
+    bool outputProtectionCouple;
+    bool shutdownWhenProtectionTripped;
+    bool forceDisablingAllOutputsOnPowerUp;
+    bool isInhibitedByUser;
+    uint8_t powerLineFrequency; // 50 or 60 Hz
 
-    unsigned outputProtectionCouple : 1;
-    unsigned shutdownWhenProtectionTripped : 1;
-    unsigned forceDisablingAllOutputsOnPowerUp : 1;
-
-    unsigned reservedNotUsed3 : 1; // was outputProtectionMeasureDisabled
-
-    // block 4
-    uint8_t startOfBlock4; // was serialBaud
-    
-    // the static IP, DNS, gateway, subnet mask, MAC and DHCP settings are not
-    // used: the OS configures the network, the SCPI commands that set them
-    // report SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED
-    uint32_t ethernetIpAddress;
-    uint32_t ethernetDns;
-    uint32_t ethernetGateway;
-    uint32_t ethernetSubnetMask;
-    uint16_t ethernetScpiPort;
-    char ntpServer[32 + 1];
-    uint8_t ethernetMacAddress[6];
-
-    uint8_t reservedNotUsed2; // was usbMode
-
-    uint8_t encoderMovingSpeedDown;
-    uint8_t encoderMovingSpeedUp;
-
-    uint8_t displayBrightness;
-    uint8_t displayBackgroundLuminosityStep;
-    uint8_t selectedThemeIndex;
-    float animationsDuration;
-
-    unsigned ethernetEnabled : 1;
-    unsigned ntpEnabled : 1;
-    unsigned ethernetDhcpEnabled : 1;
-
-    unsigned encoderConfirmationMode : 1;
-
-    unsigned isSoundEnabled : 1;
-    unsigned isClickSoundEnabled : 1;
-
-    // block 5
-    unsigned powerLineFrequencyMode : 1; // 0 - 50 Hz, 1 - 60 Hz
-
-    unsigned isFrontPanelLocked : 1;
-
-    unsigned storageLocked : 1;
-
-    // block 6
-    unsigned displayState : 1; // 0: display is OFF, 1: display is ON
-
-    unsigned slotViewConfiguration : 10;
-    unsigned slotViewHideErrorSlots : 1;
-    unsigned slotViewHideNotificationsBar : 1;
-    uint8_t  slotViewScrollPosition;
-
-    unsigned isInhibitedByUser : 1;
-
-    // block 7
-    UserSwitchAction userSwitchAction;
-    SortFilesOption sortFilesOption;
-    int eventQueueFilter;
-    ViewFlags viewFlags;
-    uint8_t overlayVisibility;
-	uint8_t overlayMoved;
-	int overlayXOffsetMinimized;
-    int overlayYOffsetMinimized;
-    int overlayXOffsetMaximized;
-    int overlayYOffsetMaximized;
-    uint32_t ntpRefreshFrequency;
-
-    // block 8
+    // ethernet, the OS configures the network itself
+    bool ethernetEnabled;
     char ethernetHostName[ETHERNET_HOST_NAME_SIZE + 1];
+    uint16_t ethernetScpiPort;
 
-    unsigned mqttEnabled : 1;
+    // MQTT
+    bool mqttEnabled;
     char mqttHost[64 + 1];
     uint16_t mqttPort;
     char mqttUsername[32 + 1];
     char mqttPassword[32 + 1];
-    float mqttPeriod;
+    float mqttPeriod; // in seconds
 
-    // block 9
-    uint8_t fanMode;
-    uint8_t fanSpeedPercentage;
-    uint8_t fanSpeedPWM;
+    // display
+    bool displayState; // false: the display is off
+    uint8_t displayBrightness;
+    uint8_t displayBackgroundLuminosityStep;
+    uint8_t selectedThemeIndex;
+    float animationsDuration; // in seconds
 
-    // block 10
-    uint8_t slotEnabledBits;
+    // sound
+    bool isSoundEnabled;
+    bool isClickSoundEnabled;
 
-    // block 11
+    // encoder
+    bool encoderConfirmationMode;
+    uint8_t encoderMovingSpeedDown;
+    uint8_t encoderMovingSpeedUp;
+
+    UserSwitchAction userSwitchAction;
+
+    // the slot view of the main page
+    uint8_t slotViewLayout; // SLOT_VIEW_CONFIGURATION_LAYOUT_...
+    uint8_t slotViewDisplayMode; // SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_...
+    bool slotViewHideErrorSlots;
+    bool slotViewHideNotificationsBar;
+    uint8_t slotViewScrollPosition;
+
+    // the overlay with the values of a recording (gui/overlay.cpp)
+    uint8_t overlayVisibility;
+    bool overlayMoved;
+    int overlayXOffsetMinimized;
+    int overlayYOffsetMinimized;
+    int overlayXOffsetMaximized;
+    int overlayYOffsetMaximized;
+
+    SortFilesOption sortFilesOption;
+
+    int eventQueueFilter; // event_queue::EVENT_TYPE_...
+
+    // the DLOG view
+    DlogViewLegendViewOption dlogViewLegendViewOption;
+    bool dlogViewShowLabels;
+    bool dlogViewDrawerIsOpen;
+
     uint8_t debugLogLevel; // debug_log::LEVEL_...
 
-    // block 12
+    // bit N: the module in the slot N + 1 is enabled
+    uint8_t slotEnabledBits;
+
     // total on-time in minutes of ontime::Counter: the BB3+ and the slots 1-5
     uint32_t totalOnTime[6];
 };
 
 extern const DeviceConfiguration &devConf;
 
-void setPersistConf(const uint8_t *buffer, size_t buffer_size);
-// false before init()
-bool getPersistConf(uint8_t *buffer, size_t buffer_size);
-
+// At the start of the boot: the default configuration, then the properties
+// in /config.txt.
 void init();
+// In the control thread tick: saves /config.txt when the configuration
+// changed.
+void tick(uint64_t nowMs);
+// At shutdown.
+void save();
 
-bool isSystemPasswordValid(const char *new_password, size_t new_password_len, int16_t &err);
-void changeSystemPassword(const char *new_password, size_t new_password_len);
-
-bool isCalibrationPasswordValid(const char *new_password, size_t new_password_len, int16_t &err);
-void changeCalibrationPassword(const char *new_password, size_t new_password_len);
+// false if there is no password (the system password can be empty)
+bool isPasswordSet(PasswordType passwordType);
+// true if text is the password, or text is empty and there is no password
+bool checkPassword(PasswordType passwordType, const char *text, size_t textLength);
+// a new password: PASSWORD_MIN_LENGTH .. PASSWORD_MAX_LENGTH characters, err is
+// SCPI_ERROR_PASSWORD_TOO_SHORT or SCPI_ERROR_PASSWORD_TOO_LONG
+bool isPasswordValid(const char *text, size_t textLength, int16_t &err);
+// an empty text removes the password
+void changePassword(PasswordType passwordType, const char *text, size_t textLength);
 
 void enableSound(bool enable);
 bool isSoundEnabled();
@@ -244,7 +231,6 @@ void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
 void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep);
 
-bool isEthernetDhcpEnabled();
 const char *validateEthernetHostName(const char *hostName);
 bool setEthernetHostName(const char *hostName);
 bool setEthernetScpiPort(uint16_t scpiPort);
@@ -268,7 +254,6 @@ void setDstRule(uint8_t dstRule);
 void setDateTimeFormat(unsigned dateTimeFormat);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
-
 
 void setUserSwitchAction(UserSwitchAction userSwitchAction);
 

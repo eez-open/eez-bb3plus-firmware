@@ -24,6 +24,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
+#include <bb3/gui/document.h>
 
 namespace eez {
 namespace gui {
@@ -34,7 +35,9 @@ uint8_t getDisplayBackgroundLuminosityStepHook() {
 }
 
 uint8_t getSelectedThemeIndexHook() {
-	return persist_conf::devConf.selectedThemeIndex;
+	// /config.txt can be edited by hand
+	auto themeIndex = persist_conf::devConf.selectedThemeIndex;
+	return themeIndex < getThemesCount() ? themeIndex : THEME_ID_DARK;
 }
 
 // BB3+ has no display brightness control yet: the brightness is only stored

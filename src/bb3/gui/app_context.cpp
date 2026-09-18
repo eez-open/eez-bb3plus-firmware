@@ -1194,7 +1194,7 @@ static void doUnlockFrontPanel() {
 }
 
 static void checkPasswordToUnlockFrontPanel() {
-    checkPassword("Password: ", persist_conf::devConf.systemPassword, doUnlockFrontPanel);
+    checkPassword("Password: ", persist_conf::PASSWORD_TYPE_SYSTEM, doUnlockFrontPanel);
 }
 
 void lockFrontPanel() {
@@ -1203,7 +1203,7 @@ void lockFrontPanel() {
 }
 
 void unlockFrontPanel() {
-    if (strlen(persist_conf::devConf.systemPassword) > 0) {
+    if (persist_conf::isPasswordSet(persist_conf::PASSWORD_TYPE_SYSTEM)) {
         checkPasswordToUnlockFrontPanel();
     } else {
         persist_conf::lockFrontPanel(false);

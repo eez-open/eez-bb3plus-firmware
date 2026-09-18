@@ -21,6 +21,7 @@
 #include <eez/core/unit.h>
 
 #include <bb3/firmware.h>
+#include <bb3/persist_conf.h>
 
 // Parameter and result helpers of the built-in SCPI commands. A helper that
 // returns false has pushed exactly one error, the handler only returns
@@ -87,7 +88,8 @@ bool getTempSensorParam(scpi_t *context, int32_t &sensor);
 bool getProfileLocationParam(scpi_t *context, int &location, bool allLocations = false);
 
 // The password parameter, it has to be againstPassword.
-bool checkPassword(scpi_t *context, const char *againstPassword);
+// the password parameter, SCPI_ERROR_INVALID_PASSWORD if it is wrong
+bool checkPassword(scpi_t *context, persist_conf::PasswordType passwordType);
 
 // The file path parameter as an absolute path. Without the parameter
 // (mandatory false) the current directory of the context.

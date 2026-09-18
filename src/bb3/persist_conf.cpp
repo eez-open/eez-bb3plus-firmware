@@ -18,18 +18,21 @@
 
 #include <eez/conf-internal.h>
 
+#include <ctype.h>
+#include <float.h>
+#include <stddef.h>
+#include <string.h>
 
-#include <assert.h>
-#include <ctype.h> 
-
+#include <filesystem>
+#include <limits>
+#include <random>
+#include <system_error>
+#include <type_traits>
 
 #include <bb3/system.h>
-#include <bb3/tasks.h>
 #include <bb3/firmware.h>
 #include <bb3/platform/encoder.h>
-#include <bb3/dlog/dlog_record.h>
 #include <bb3/event_queue.h>
-#include <bb3/serial_scpi.h>
 #include <bb3/ntp.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
@@ -41,131 +44,550 @@ using namespace eez::gui::display;
 #include <bb3/mqtt.h>
 
 #include <bb3/datetime.h>
+#include <bb3/debug_log.h>
+#include <bb3/module/module.h>
 #include <bb3/ontime.h>
+#include <bb3/profile.h>
+#include <bb3/storage/file.h>
+#include <bb3/storage/storage.h>
 
-#include <eez/gui/widgets/yt_graph.h>
-
-#include <bb3/fan.h>
+#if !EEZ_FOR_LVGL_SHA256_OPTION
+#error "the password hashes need eez/libs/sha256 (EEZ_FOR_LVGL_SHA256_OPTION)"
+#endif
+extern "C" {
+#include <eez/libs/sha256/sha256.h>
+}
 
 namespace eez {
 namespace persist_conf {
 
-
-////////////////////////////////////////////////////////////////////////////////
-
-
-////////////////////////////////////////////////////////////////////////////////
-
 DeviceConfiguration g_devConf;
 const DeviceConfiguration &devConf = g_devConf;
-DeviceConfiguration g_defaultDevConf;
+
+static DeviceConfiguration g_defaultDevConf;
 
 ////////////////////////////////////////////////////////////////////////////////
+// password hashes, see PASSWORD_HASH_LENGTH
 
-void initDefaultDevConf() {
-    memset(&g_defaultDevConf, 0, sizeof(g_defaultDevConf));
+static_assert(PASSWORD_HASH_SIZE == SHA256_BLOCK_SIZE, "SHA-256 hash size");
 
-    // block 1
-    stringCopy(g_defaultDevConf.calibrationPassword, sizeof(g_defaultDevConf.calibrationPassword), CALIBRATION_PASSWORD_DEFAULT);
-
-    // block2
-
-    g_defaultDevConf.timeZone = 0;
-    g_defaultDevConf.dstRule = datetime::DST_RULE_OFF;
-
-    // block 3
-    g_defaultDevConf.profileAutoRecallEnabled = 1;
-
-    g_defaultDevConf.outputProtectionCouple = 0;
-    g_defaultDevConf.shutdownWhenProtectionTripped = 0;
-    g_defaultDevConf.forceDisablingAllOutputsOnPowerUp = 0;
-
-    g_defaultDevConf.profileAutoRecallLocation = 0;
-
-    // block 4
-    g_defaultDevConf.ethernetEnabled = 1;
-    g_defaultDevConf.ethernetDhcpEnabled = 1;
-
-    g_defaultDevConf.encoderConfirmationMode = 0;
-
-    g_defaultDevConf.isSoundEnabled = 1;
-    g_defaultDevConf.isClickSoundEnabled = 0;
-
-    g_defaultDevConf.ethernetIpAddress = getIpAddress(192, 168, 1, 100);
-    g_defaultDevConf.ethernetDns = getIpAddress(192, 168, 1, 1);
-    g_defaultDevConf.ethernetGateway = getIpAddress(192, 168, 1, 1);
-    g_defaultDevConf.ethernetSubnetMask = getIpAddress(255, 255, 255, 0);
-    g_defaultDevConf.ethernetScpiPort = TCP_PORT;
-    stringCopy(g_defaultDevConf.ntpServer, sizeof(g_defaultDevConf.ntpServer), CONF_DEFAULT_NTP_SERVER);
-    
-    g_defaultDevConf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
-    g_defaultDevConf.displayBackgroundLuminosityStep = DISPLAY_BACKGROUND_LUMINOSITY_STEP_DEFAULT;
-    g_defaultDevConf.selectedThemeIndex = THEME_ID_DARK;
-    g_defaultDevConf.animationsDuration = CONF_DEFAULT_ANIMATIONS_DURATION;
-
-    g_defaultDevConf.encoderMovingSpeedDown = platform::encoder::DEFAULT_MOVING_DOWN_SPEED;
-    g_defaultDevConf.encoderMovingSpeedUp = platform::encoder::DEFAULT_MOVING_UP_SPEED;
-
-    // block 5
-
-    // block 6
-    g_defaultDevConf.displayState = 1;
-
-    g_defaultDevConf.slotViewConfiguration = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS | SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
-    g_defaultDevConf.slotViewHideErrorSlots = 0;
-    g_defaultDevConf.slotViewHideNotificationsBar = 0;
-    g_defaultDevConf.slotViewScrollPosition = 0;
-
-    // block 7
-    g_defaultDevConf.userSwitchAction = USER_SWITCH_ACTION_NONE;
-    g_defaultDevConf.sortFilesOption = SORT_FILES_BY_TIME_DESC;
-    g_defaultDevConf.eventQueueFilter = event_queue::EVENT_TYPE_INFO;
-    g_defaultDevConf.viewFlags.dlogViewLegendViewOption = DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK;
-    g_defaultDevConf.viewFlags.dlogViewShowLabels = 1;
-    g_defaultDevConf.viewFlags.dlogViewDrawerIsOpen = 0;
-    g_defaultDevConf.ntpRefreshFrequency = NTP_REFRESH_FREQUENCY_DEF;
-
-    // block 8
-    stringCopy(g_defaultDevConf.ethernetHostName, sizeof(g_defaultDevConf.ethernetHostName), DEFAULT_ETHERNET_HOST_NAME);
-    
-    g_defaultDevConf.mqttEnabled = 0;
-    g_defaultDevConf.mqttPort = 1883;
-    g_defaultDevConf.mqttPeriod = 15.0f;
-
-    // block 9
-    g_defaultDevConf.fanMode = FAN_MODE_AUTO;
-    g_defaultDevConf.fanSpeedPercentage = 100;
-    g_defaultDevConf.fanSpeedPWM = FAN_MAX_PWM;
-
-    // block 10
-    g_defaultDevConf.slotEnabledBits = 0xFF;
-
-    // block 11
-    g_defaultDevConf.debugLogLevel = 0;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-#define PERSIST_CONF_MAGIC 0XEF8D43B2
-
-static bool g_persistConfValid;
-static bool g_persistConfInitialized;
-
-void setPersistConf(const uint8_t *buffer, size_t buffer_size) {
-    assert(buffer_size >= sizeof(DeviceConfiguration) + 4);
-    g_persistConfValid = *((uint32_t *)buffer) == PERSIST_CONF_MAGIC;
-    if (g_persistConfValid) {
-        memcpy(&g_devConf, buffer + 4, sizeof(DeviceConfiguration));
+static void toHex(const uint8_t *data, size_t size, char *hex) {
+    static const char HEX_DIGITS[] = "0123456789abcdef";
+    for (size_t i = 0; i < size; i++) {
+        *hex++ = HEX_DIGITS[data[i] >> 4];
+        *hex++ = HEX_DIGITS[data[i] & 0x0F];
     }
 }
 
-bool getPersistConf(uint8_t *buffer, size_t buffer_size) {
-    assert(buffer_size >= sizeof(DeviceConfiguration) + 4);
-    if (!g_persistConfInitialized) {
+static int fromHexDigit(char c) {
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
+    return -1;
+}
+
+static bool fromHex(const char *hex, uint8_t *data, size_t size) {
+    for (size_t i = 0; i < size; i++) {
+        int high = fromHexDigit(*hex++);
+        int low = fromHexDigit(*hex++);
+        if (high < 0 || low < 0) {
+            return false;
+        }
+        data[i] = (uint8_t)((high << 4) | low);
+    }
+    return true;
+}
+
+static void hashPassword(const uint8_t *salt, const char *text, size_t textLength, uint8_t *hash) {
+    SHA256_CTX ctx;
+    sha256_init(&ctx);
+    sha256_update(&ctx, salt, PASSWORD_SALT_SIZE);
+    sha256_update(&ctx, (const BYTE *)text, textLength);
+    sha256_final(&ctx, hash);
+}
+
+// passwordHash has PASSWORD_HASH_LENGTH + 1 chars, a new random salt
+static void makePasswordHash(const char *text, size_t textLength, char *passwordHash) {
+    if (textLength == 0) {
+        passwordHash[0] = 0;
+        return;
+    }
+
+    uint8_t salt[PASSWORD_SALT_SIZE];
+    std::random_device random;
+    for (auto &byte : salt) {
+        byte = (uint8_t)random();
+    }
+
+    uint8_t hash[PASSWORD_HASH_SIZE];
+    hashPassword(salt, text, textLength, hash);
+
+    toHex(salt, PASSWORD_SALT_SIZE, passwordHash);
+    passwordHash[2 * PASSWORD_SALT_SIZE] = ':';
+    toHex(hash, PASSWORD_HASH_SIZE, passwordHash + 2 * PASSWORD_SALT_SIZE + 1);
+    passwordHash[PASSWORD_HASH_LENGTH] = 0;
+}
+
+static bool parsePasswordHash(const char *passwordHash, uint8_t *salt, uint8_t *hash) {
+    return strlen(passwordHash) == PASSWORD_HASH_LENGTH &&
+        passwordHash[2 * PASSWORD_SALT_SIZE] == ':' &&
+        fromHex(passwordHash, salt, PASSWORD_SALT_SIZE) &&
+        fromHex(passwordHash + 2 * PASSWORD_SALT_SIZE + 1, hash, PASSWORD_HASH_SIZE);
+}
+
+// an empty string or a hash
+static bool isPasswordHashValid(const char *passwordHash) {
+    uint8_t salt[PASSWORD_SALT_SIZE];
+    uint8_t hash[PASSWORD_HASH_SIZE];
+    return passwordHash[0] == 0 || parsePasswordHash(passwordHash, salt, hash);
+}
+
+static bool matchPasswordHash(const char *passwordHash, const char *text, size_t textLength) {
+    if (passwordHash[0] == 0) {
+        return textLength == 0;
+    }
+
+    uint8_t salt[PASSWORD_SALT_SIZE];
+    uint8_t expectedHash[PASSWORD_HASH_SIZE];
+    if (!parsePasswordHash(passwordHash, salt, expectedHash)) {
         return false;
     }
-    *((uint32_t *)buffer) = PERSIST_CONF_MAGIC;
-    memcpy(buffer + 4, &g_devConf, sizeof(DeviceConfiguration));
+
+    uint8_t hash[PASSWORD_HASH_SIZE];
+    hashPassword(salt, text, textLength, hash);
+    return memcmp(hash, expectedHash, PASSWORD_HASH_SIZE) == 0;
+}
+
+static char *getPasswordHash(DeviceConfiguration &conf, PasswordType passwordType) {
+    return passwordType == PASSWORD_TYPE_SYSTEM ? conf.systemPasswordHash : conf.calibrationPasswordHash;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static void initDefaultDevConf() {
+    auto &conf = g_defaultDevConf;
+
+    memset(&conf, 0, sizeof(conf));
+
+    // no system password
+    makePasswordHash(CALIBRATION_PASSWORD_DEFAULT, strlen(CALIBRATION_PASSWORD_DEFAULT), conf.calibrationPasswordHash);
+
+    conf.timeZone = 0;
+    conf.dstRule = datetime::DST_RULE_OFF;
+    conf.dateTimeFormat = datetime::FORMAT_DMY_24;
+    conf.ntpEnabled = false;
+    stringCopy(conf.ntpServer, sizeof(conf.ntpServer), CONF_DEFAULT_NTP_SERVER);
+    conf.ntpRefreshFrequency = NTP_REFRESH_FREQUENCY_DEF;
+
+    conf.profileAutoRecallEnabled = true;
+    conf.profileAutoRecallLocation = 0;
+
+    conf.powerLineFrequency = 50;
+
+    conf.ethernetEnabled = true;
+    stringCopy(conf.ethernetHostName, sizeof(conf.ethernetHostName), DEFAULT_ETHERNET_HOST_NAME);
+    conf.ethernetScpiPort = TCP_PORT;
+
+    conf.mqttEnabled = false;
+    conf.mqttPort = 1883;
+    conf.mqttPeriod = 15.0f;
+
+    conf.displayState = true;
+    conf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
+    conf.displayBackgroundLuminosityStep = DISPLAY_BACKGROUND_LUMINOSITY_STEP_DEFAULT;
+    conf.selectedThemeIndex = THEME_ID_DARK;
+    conf.animationsDuration = CONF_DEFAULT_ANIMATIONS_DURATION;
+
+    conf.isSoundEnabled = true;
+    conf.isClickSoundEnabled = false;
+
+    conf.encoderConfirmationMode = false;
+    conf.encoderMovingSpeedDown = platform::encoder::DEFAULT_MOVING_DOWN_SPEED;
+    conf.encoderMovingSpeedUp = platform::encoder::DEFAULT_MOVING_UP_SPEED;
+
+    conf.userSwitchAction = USER_SWITCH_ACTION_NONE;
+
+    conf.slotViewLayout = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS;
+    conf.slotViewDisplayMode = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+
+    conf.sortFilesOption = SORT_FILES_BY_TIME_DESC;
+
+    conf.eventQueueFilter = event_queue::EVENT_TYPE_INFO;
+
+    conf.dlogViewLegendViewOption = DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK;
+    conf.dlogViewShowLabels = true;
+    conf.dlogViewDrawerIsOpen = false;
+
+    conf.debugLogLevel = debug_log::LEVEL_OFF;
+
+    conf.slotEnabledBits = 0xFF;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// /config.txt
+//
+// The format of the profiles (profile::WriteContext, profile::ReadContext):
+//
+//     [display]
+//         brightness=15
+//         animationsDuration=0.15
+//     [mqtt]
+//         host="192.168.1.10"
+//
+// Booleans are 0 or 1, enums are numbers. A property that is missing keeps
+// its default value, as does a value that can't be parsed or is out of its
+// range (it is reported in the debug log). Unknown properties and lines
+// without '=' are skipped.
+// The scalar properties are in PROPERTIES, the slot groups ([system],
+// [slot1] ... [slot5]) are written and read by their own functions.
+
+#define CONFIG_FILE_PATH "/config.txt"
+// written first, then renamed to CONFIG_FILE_PATH: a power loss while saving
+// leaves the previous file
+#define CONFIG_FILE_TEMP_PATH "/config.txt.tmp"
+
+static const uint64_t SAVE_RETRY_INTERVAL_MS = 1000;
+
+template <typename T>
+struct FieldType {
+    static constexpr bool isString = std::is_array<T>::value;
+    static constexpr bool isFloat = std::is_floating_point<T>::value;
+
+    // the natural range of the type
+    static constexpr double min() {
+        if constexpr (std::is_array<T>::value) {
+            return 0;
+        } else if constexpr (std::is_enum<T>::value) {
+            return (double)std::numeric_limits<typename std::underlying_type<T>::type>::lowest();
+        } else {
+            return (double)std::numeric_limits<T>::lowest();
+        }
+    }
+
+    static constexpr double max() {
+        if constexpr (std::is_array<T>::value) {
+            return 0;
+        } else if constexpr (std::is_enum<T>::value) {
+            return (double)std::numeric_limits<typename std::underlying_type<T>::type>::max();
+        } else {
+            return (double)std::numeric_limits<T>::max();
+        }
+    }
+
+    static bool write(profile::WriteContext &ctx, const char *name, const void *field) {
+        if constexpr (std::is_array<T>::value) {
+            return ctx.property(name, (const char *)field);
+        } else if constexpr (std::is_floating_point<T>::value) {
+            return ctx.property(name, (float)*(const T *)field);
+        } else {
+            return ctx.property(name, (int64_t)*(const T *)field);
+        }
+    }
+
+    // false if the value is not valid, the field is then unchanged
+    static bool read(profile::ReadContext &ctx, const char *name, void *field, double min, double max) {
+        // the parsers skip the line ends, they would read the next line
+        if (ctx.isValueMissing()) {
+            return false;
+        }
+
+        if constexpr (std::is_array<T>::value) {
+            char value[sizeof(T)] = {};
+            if (!ctx.property(name, value, sizeof(value) - 1) || !ctx.result) {
+                return false;
+            }
+            memcpy(field, value, sizeof(value));
+        } else if constexpr (std::is_floating_point<T>::value) {
+            float value;
+            // !(a && b) is also true for NaN
+            if (!ctx.property(name, value) || !ctx.result || !(value >= min && value <= max)) {
+                return false;
+            }
+            *(T *)field = (T)value;
+        } else {
+            int64_t value;
+            if (!ctx.property(name, value) || !ctx.result || value < min || value > max) {
+                return false;
+            }
+            *(T *)field = (T)value;
+        }
+        return true;
+    }
+};
+
+struct Property {
+    const char *group;
+    const char *name;
+    size_t offset; // of the field in DeviceConfiguration
+    bool (*write)(profile::WriteContext &ctx, const char *name, const void *field);
+    bool (*read)(profile::ReadContext &ctx, const char *name, void *field, double min, double max);
+    double min;
+    double max;
+};
+
+#define FIELD_TYPE(field) FieldType<decltype(DeviceConfiguration::field)>
+
+// a property in the natural range of its field type (false/true for bool)
+#define PROPERTY(group, name, field) \
+    { group, name, offsetof(DeviceConfiguration, field), &FIELD_TYPE(field)::write, &FIELD_TYPE(field)::read, FIELD_TYPE(field)::min(), FIELD_TYPE(field)::max() }
+
+#define RANGE_PROPERTY(group, name, field, min, max) \
+    { group, name, offsetof(DeviceConfiguration, field), &FIELD_TYPE(field)::write, &FIELD_TYPE(field)::read, (double)(min), (double)(max) }
+
+static const Property PROPERTIES[] = {
+    // load() checks the hash format
+    PROPERTY("security", "systemPasswordHash", systemPasswordHash),
+    PROPERTY("security", "calibrationPasswordHash", calibrationPasswordHash),
+    PROPERTY("security", "frontPanelLocked", isFrontPanelLocked),
+    PROPERTY("security", "storageLocked", storageLocked),
+
+    PROPERTY("datetime", "timeZone", timeZone),
+    RANGE_PROPERTY("datetime", "dstRule", dstRule, datetime::DST_RULE_OFF, datetime::DST_RULE_AUSTRALIA),
+    RANGE_PROPERTY("datetime", "format", dateTimeFormat, datetime::FORMAT_DMY_24, datetime::FORMAT_MDY_12),
+    PROPERTY("datetime", "ntpEnabled", ntpEnabled),
+    PROPERTY("datetime", "ntpServer", ntpServer),
+    RANGE_PROPERTY("datetime", "ntpRefreshFrequency", ntpRefreshFrequency, NTP_REFRESH_FREQUENCY_MIN, NTP_REFRESH_FREQUENCY_MAX),
+
+    PROPERTY("profile", "autoRecallEnabled", profileAutoRecallEnabled),
+    RANGE_PROPERTY("profile", "autoRecallLocation", profileAutoRecallLocation, 0, NUM_PROFILE_LOCATIONS - 1),
+
+    PROPERTY("outputs", "protectionCouple", outputProtectionCouple),
+    PROPERTY("outputs", "shutdownWhenProtectionTripped", shutdownWhenProtectionTripped),
+    PROPERTY("outputs", "forceDisablingAllOutputsOnPowerUp", forceDisablingAllOutputsOnPowerUp),
+    PROPERTY("outputs", "inhibitedByUser", isInhibitedByUser),
+    RANGE_PROPERTY("outputs", "powerLineFrequency", powerLineFrequency, 50, 60),
+
+    PROPERTY("ethernet", "enabled", ethernetEnabled),
+    PROPERTY("ethernet", "hostName", ethernetHostName),
+    PROPERTY("ethernet", "scpiPort", ethernetScpiPort),
+
+    PROPERTY("mqtt", "enabled", mqttEnabled),
+    PROPERTY("mqtt", "host", mqttHost),
+    PROPERTY("mqtt", "port", mqttPort),
+    PROPERTY("mqtt", "username", mqttUsername),
+    PROPERTY("mqtt", "password", mqttPassword),
+    RANGE_PROPERTY("mqtt", "period", mqttPeriod, mqtt::PERIOD_MIN, mqtt::PERIOD_MAX),
+
+    PROPERTY("display", "on", displayState),
+    RANGE_PROPERTY("display", "brightness", displayBrightness, DISPLAY_BRIGHTNESS_MIN, DISPLAY_BRIGHTNESS_MAX),
+    RANGE_PROPERTY("display", "backgroundLuminosityStep", displayBackgroundLuminosityStep, DISPLAY_BACKGROUND_LUMINOSITY_STEP_MIN, DISPLAY_BACKGROUND_LUMINOSITY_STEP_MAX),
+    // the number of themes is in the assets, display::getSelectedThemeIndexHook
+    // checks it
+    PROPERTY("display", "theme", selectedThemeIndex),
+    RANGE_PROPERTY("display", "animationsDuration", animationsDuration, 0, 2),
+
+    PROPERTY("sound", "enabled", isSoundEnabled),
+    PROPERTY("sound", "clickEnabled", isClickSoundEnabled),
+
+    PROPERTY("encoder", "confirmationMode", encoderConfirmationMode),
+    RANGE_PROPERTY("encoder", "movingSpeedDown", encoderMovingSpeedDown, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
+    RANGE_PROPERTY("encoder", "movingSpeedUp", encoderMovingSpeedUp, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
+
+    RANGE_PROPERTY("user_switch", "action", userSwitchAction, USER_SWITCH_ACTION_NONE, USER_SWITCH_ACTION_STANDBY),
+
+    RANGE_PROPERTY("slot_view", "layout", slotViewLayout, 0, SLOT_VIEW_CONFIGURATION_LAYOUT_MAX - 1),
+    RANGE_PROPERTY("slot_view", "displayMode", slotViewDisplayMode, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN),
+    PROPERTY("slot_view", "hideErrorSlots", slotViewHideErrorSlots),
+    PROPERTY("slot_view", "hideNotificationsBar", slotViewHideNotificationsBar),
+    PROPERTY("slot_view", "scrollPosition", slotViewScrollPosition),
+
+    PROPERTY("overlay", "visibility", overlayVisibility),
+    PROPERTY("overlay", "moved", overlayMoved),
+    PROPERTY("overlay", "xOffsetMinimized", overlayXOffsetMinimized),
+    PROPERTY("overlay", "yOffsetMinimized", overlayYOffsetMinimized),
+    PROPERTY("overlay", "xOffsetMaximized", overlayXOffsetMaximized),
+    PROPERTY("overlay", "yOffsetMaximized", overlayYOffsetMaximized),
+
+    RANGE_PROPERTY("file_manager", "sortFilesOption", sortFilesOption, SORT_FILES_BY_NAME_ASC, SORT_FILES_BY_TIME_DESC),
+
+    RANGE_PROPERTY("event_queue", "filter", eventQueueFilter, event_queue::EVENT_TYPE_INFO, event_queue::EVENT_TYPE_ERROR),
+
+    RANGE_PROPERTY("dlog_view", "legendViewOption", dlogViewLegendViewOption, DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK),
+    PROPERTY("dlog_view", "showLabels", dlogViewShowLabels),
+    PROPERTY("dlog_view", "drawerIsOpen", dlogViewDrawerIsOpen),
+
+    RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
+};
+
+static const int NUM_ON_TIME_COUNTERS = sizeof(DeviceConfiguration::totalOnTime) / sizeof(DeviceConfiguration::totalOnTime[0]);
+static_assert(NUM_ON_TIME_COUNTERS == ontime::OTHER_COUNTER, "DeviceConfiguration::totalOnTime size");
+static_assert(ontime::ON_TIME_COUNTER_SLOT1 + NUM_SLOTS == NUM_ON_TIME_COUNTERS, "an on-time counter per slot");
+static_assert(NUM_SLOTS <= 8, "DeviceConfiguration::slotEnabledBits size");
+
+static bool writeProperties(profile::WriteContext &ctx, const DeviceConfiguration &conf) {
+    const char *group = nullptr;
+    for (auto &property : PROPERTIES) {
+        if (!group || strcmp(group, property.group) != 0) {
+            group = property.group;
+            if (!ctx.group(group)) {
+                return false;
+            }
+        }
+        if (!property.write(ctx, property.name, (const uint8_t *)&conf + property.offset)) {
+            return false;
+        }
+    }
+
+    if (!ctx.group("system")) {
+        return false;
+    }
+    WRITE_PROPERTY("onTime", conf.totalOnTime[ontime::ON_TIME_COUNTER_SYSTEM]);
+
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!ctx.group("slot", slotIndex + 1)) {
+            return false;
+        }
+        WRITE_PROPERTY("enabled", (conf.slotEnabledBits & (1 << slotIndex)) ? 1 : 0);
+        WRITE_PROPERTY("onTime", conf.totalOnTime[ontime::ON_TIME_COUNTER_SLOT1 + slotIndex]);
+    }
+
+    return true;
+}
+
+// the slot groups: [system], [slot1] ... [slot5]
+static bool readSlotProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
+    uint32_t *onTime = nullptr;
+    int slotIndex = -1;
+
+    int slotNumber;
+    if (ctx.matchGroup("system")) {
+        onTime = &conf.totalOnTime[ontime::ON_TIME_COUNTER_SYSTEM];
+    } else if (ctx.matchGroup("slot", slotNumber) && slotNumber >= 1 && slotNumber <= NUM_SLOTS) {
+        slotIndex = slotNumber - 1;
+        onTime = &conf.totalOnTime[ontime::ON_TIME_COUNTER_SLOT1 + slotIndex];
+    } else {
+        return false;
+    }
+
+    if (ctx.matchProperty("onTime")) {
+        valid = FieldType<uint32_t>::read(ctx, "onTime", onTime, 0, UINT32_MAX);
+        return true;
+    }
+
+    if (slotIndex != -1 && ctx.matchProperty("enabled")) {
+        bool enabled;
+        valid = FieldType<bool>::read(ctx, "enabled", &enabled, 0, 1);
+        if (valid) {
+            if (enabled) {
+                conf.slotEnabledBits |= 1 << slotIndex;
+            } else {
+                conf.slotEnabledBits &= ~(1 << slotIndex);
+            }
+        }
+        return true;
+    }
+
+    return false;
+}
+
+// false if the property is unknown, valid is false if its value is not valid
+static bool readProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
+    for (auto &property : PROPERTIES) {
+        if (ctx.matchGroup(property.group) && ctx.matchProperty(property.name)) {
+            valid = property.read(ctx, property.name, (uint8_t *)&conf + property.offset, property.min, property.max);
+            return true;
+        }
+    }
+
+    return readSlotProperty(ctx, conf, valid);
+}
+
+// Reads /config.txt into g_devConf. False if there is no file or it has an
+// error: g_devConf then differs from the file (or may differ), so it is
+// saved in the next tick.
+static bool load() {
+    storage::File file;
+    if (!file.open(CONFIG_FILE_PATH, storage::File::MODE_READ)) {
+        return false;
+    }
+
+    bool result = true;
+
+    profile::ReadContext ctx(file);
+    while (ctx.nextProperty()) {
+        bool valid = true;
+        if (readProperty(ctx, g_devConf, valid) && !valid) {
+            debug_log::report("error", "system", -1, "%s: invalid value of %s/%s, the default is used", CONFIG_FILE_PATH, ctx.getGroupName(), ctx.getPropertyName());
+            ctx.result = true;
+            result = false;
+        }
+        // the rest of the line, or the value of an unknown property
+        ctx.skipLine();
+    }
+
+    file.close();
+
+    // a broken hash would never match
+    for (auto passwordType : { PASSWORD_TYPE_SYSTEM, PASSWORD_TYPE_CALIBRATION }) {
+        char *passwordHash = getPasswordHash(g_devConf, passwordType);
+        if (!isPasswordHashValid(passwordHash)) {
+            debug_log::report("error", "system", -1, "%s: invalid %s password hash, the default is used", CONFIG_FILE_PATH, passwordType == PASSWORD_TYPE_SYSTEM ? "system" : "calibration");
+            stringCopy(passwordHash, PASSWORD_HASH_LENGTH + 1, getPasswordHash(g_defaultDevConf, passwordType));
+            result = false;
+        }
+    }
+
+    return result;
+}
+
+static bool writeFile(const char *path, const DeviceConfiguration &conf) {
+    storage::File file;
+    if (!file.open(path, storage::File::MODE_CREATE)) {
+        return false;
+    }
+
+    profile::WriteContext ctx(file);
+    bool result = writeProperties(ctx, conf) && ctx.flush() && file.sync();
+    return file.close() && result;
+}
+
+static bool saveFile(const DeviceConfiguration &conf) {
+    if (!writeFile(CONFIG_FILE_TEMP_PATH, conf)) {
+        DebugLogError(debug_log::LEVEL_BASIC, "system", "cannot write %s", CONFIG_FILE_TEMP_PATH);
+        return false;
+    }
+
+    std::error_code ec;
+    std::filesystem::rename(storage::getRealPath(CONFIG_FILE_TEMP_PATH), storage::getRealPath(CONFIG_FILE_PATH), ec);
+    if (ec) {
+        DebugLogError(debug_log::LEVEL_BASIC, "system", "cannot rename %s to %s: %s", CONFIG_FILE_TEMP_PATH, CONFIG_FILE_PATH, ec.message().c_str());
+        return false;
+    }
+
+    return true;
+}
+
+// the configuration in /config.txt
+static DeviceConfiguration g_savedDevConf;
+static bool g_initialized;
+
+// false if the file can't be written
+static bool saveIfChanged() {
+    if (!g_initialized) {
+        return true;
+    }
+
+    // memcmp: both structures are only copied with memcpy and their padding
+    // bytes stay zero
+    if (memcmp(&g_savedDevConf, &g_devConf, sizeof(DeviceConfiguration)) == 0) {
+        return true;
+    }
+
+    // a copy: the other threads change g_devConf
+    DeviceConfiguration conf;
+    memcpy(&conf, &g_devConf, sizeof(DeviceConfiguration));
+
+    if (!saveFile(conf)) {
+        return false;
+    }
+
+    memcpy(&g_savedDevConf, &conf, sizeof(DeviceConfiguration));
     return true;
 }
 
@@ -173,19 +595,50 @@ bool getPersistConf(uint8_t *buffer, size_t buffer_size) {
 
 void init() {
     initDefaultDevConf();
-    if (!g_persistConfValid) {
-        memcpy(&g_devConf, &g_defaultDevConf, sizeof(DeviceConfiguration));
+    memcpy(&g_devConf, &g_defaultDevConf, sizeof(DeviceConfiguration));
+
+    if (load()) {
+        memcpy(&g_savedDevConf, &g_devConf, sizeof(DeviceConfiguration));
+    } else {
+        // all zeros: differs from g_devConf, saved in the next tick
+        memset(&g_savedDevConf, 0, sizeof(DeviceConfiguration));
     }
-    g_persistConfInitialized = true;
+
+    g_initialized = true;
 }
 
-bool isSystemPasswordValid(const char *new_password, size_t new_password_len, int16_t &err) {
-    if (new_password_len < PASSWORD_MIN_LENGTH) {
+void tick(uint64_t nowMs) {
+    static uint64_t nextSaveAttemptMs;
+    if (nowMs < nextSaveAttemptMs) {
+        return;
+    }
+
+    if (!saveIfChanged()) {
+        nextSaveAttemptMs = nowMs + SAVE_RETRY_INTERVAL_MS;
+    }
+}
+
+void save() {
+    saveIfChanged();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool isPasswordSet(PasswordType passwordType) {
+    return getPasswordHash(g_devConf, passwordType)[0] != 0;
+}
+
+bool checkPassword(PasswordType passwordType, const char *text, size_t textLength) {
+    return matchPasswordHash(getPasswordHash(g_devConf, passwordType), text, textLength);
+}
+
+bool isPasswordValid(const char *text, size_t textLength, int16_t &err) {
+    if (textLength < PASSWORD_MIN_LENGTH) {
         err = SCPI_ERROR_PASSWORD_TOO_SHORT;
         return false;
     }
 
-    if (new_password_len > PASSWORD_MAX_LENGTH) {
+    if (textLength > PASSWORD_MAX_LENGTH) {
         err = SCPI_ERROR_PASSWORD_TOO_LONG;
         return false;
     }
@@ -193,55 +646,37 @@ bool isSystemPasswordValid(const char *new_password, size_t new_password_len, in
     return true;
 }
 
-void changeSystemPassword(const char *new_password, size_t new_password_len) {
-    memset(&g_devConf.systemPassword, 0, sizeof(g_devConf.systemPassword));
-    memcpy(g_devConf.systemPassword, new_password, new_password_len);
-    event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_PASSWORD_CHANGED);
-}
+void changePassword(PasswordType passwordType, const char *text, size_t textLength) {
+    makePasswordHash(text, textLength, getPasswordHash(g_devConf, passwordType));
 
-bool isCalibrationPasswordValid(const char *new_password, size_t new_password_len, int16_t &err) {
-    if (new_password_len < PASSWORD_MIN_LENGTH) {
-        err = SCPI_ERROR_PASSWORD_TOO_SHORT;
-        return false;
-    }
-
-    if (new_password_len > PASSWORD_MAX_LENGTH) {
-        err = SCPI_ERROR_PASSWORD_TOO_LONG;
-        return false;
-    }
-
-    return true;
-}
-
-void changeCalibrationPassword(const char *new_password, size_t new_password_len) {
-    memset(&g_devConf.calibrationPassword, 0, sizeof(g_devConf.calibrationPassword));
-    memcpy(g_devConf.calibrationPassword, new_password, new_password_len);
-    event_queue::pushEvent(event_queue::EVENT_INFO_CALIBRATION_PASSWORD_CHANGED);
+    event_queue::pushEvent(passwordType == PASSWORD_TYPE_SYSTEM ?
+        event_queue::EVENT_INFO_SYSTEM_PASSWORD_CHANGED :
+        event_queue::EVENT_INFO_CALIBRATION_PASSWORD_CHANGED);
 }
 
 void enableSound(bool enable) {
-    g_devConf.isSoundEnabled = enable ? 1 : 0;
+    g_devConf.isSoundEnabled = enable;
     event_queue::pushEvent(enable ? event_queue::EVENT_INFO_SOUND_ENABLED : event_queue::EVENT_INFO_SOUND_DISABLED);
 }
 
 bool isSoundEnabled() {
-    return g_devConf.isSoundEnabled ? true : false;
+    return g_devConf.isSoundEnabled;
 }
 
 void enableClickSound(bool enable) {
-    g_devConf.isClickSoundEnabled = enable ? 1 : 0;
+    g_devConf.isClickSoundEnabled = enable;
 }
 
 bool isClickSoundEnabled() {
-    return g_devConf.isClickSoundEnabled ? true : false;
+    return g_devConf.isClickSoundEnabled;
 }
 
 void enableProfileAutoRecall(bool enable) {
-    g_devConf.profileAutoRecallEnabled = enable ? 1 : 0;
+    g_devConf.profileAutoRecallEnabled = enable;
 }
 
 bool isProfileAutoRecallEnabled() {
-    return g_devConf.profileAutoRecallEnabled ? true : false;
+    return g_devConf.profileAutoRecallEnabled;
 }
 
 void setProfileAutoRecallLocation(int location) {
@@ -254,22 +689,20 @@ int getProfileAutoRecallLocation() {
 }
 
 unsigned int getSlotViewConfigurationLayout() {
-    return g_devConf.slotViewConfiguration & 0x1F;
+    return g_devConf.slotViewLayout;
 }
 
 // every display mode is allowed with every layout
 void setSlotViewConfigurationLayout(unsigned int layoutIndex) {
-    unsigned int displayModeIndex = getSlotViewConfigurationDisplayMode();
-    g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
+    g_devConf.slotViewLayout = (uint8_t)layoutIndex;
 }
 
 unsigned int getSlotViewConfigurationDisplayMode() {
-    return g_devConf.slotViewConfiguration >> 5;
+    return g_devConf.slotViewDisplayMode;
 }
 
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
-    unsigned int layoutIndex = getSlotViewConfigurationLayout();
-    g_devConf.slotViewConfiguration = (displayModeIndex << 5) | layoutIndex;
+    g_devConf.slotViewDisplayMode = (uint8_t)displayModeIndex;
 }
 
 bool isVerticalSlotViewConfiguration() {
@@ -285,25 +718,20 @@ void setSlotViewScrollPosition(unsigned int scrollPosition) {
 }
 
 bool getSlotViewHideErrorSlots() {
-    return g_devConf.slotViewHideErrorSlots ? true : false;
+    return g_devConf.slotViewHideErrorSlots;
 }
 
 void setSlotViewHideErrorSlots(bool hideErrorSlots) {
-    g_devConf.slotViewHideErrorSlots = hideErrorSlots ? 1 : 0;
+    g_devConf.slotViewHideErrorSlots = hideErrorSlots;
 }
 
 bool getSlotViewHideNotificationsBar() {
-    return g_devConf.slotViewHideNotificationsBar ? true : false;
+    return g_devConf.slotViewHideNotificationsBar;
 }
 
 void setSlotViewHideNotificationsBar(bool hideNotificationsBar) {
-    g_devConf.slotViewHideNotificationsBar = hideNotificationsBar ? 1 : 0;
+    g_devConf.slotViewHideNotificationsBar = hideNotificationsBar;
 }
-
-////////////////////////////////////////////////////////////////////////////////
-
-static const int NUM_ON_TIME_COUNTERS = sizeof(DeviceConfiguration::totalOnTime) / sizeof(DeviceConfiguration::totalOnTime[0]);
-static_assert(NUM_ON_TIME_COUNTERS == ontime::OTHER_COUNTER, "DeviceConfiguration::totalOnTime size");
 
 uint32_t readTotalOnTime(int type) {
     return type >= 0 && type < NUM_ON_TIME_COUNTERS ? g_devConf.totalOnTime[type] : 0;
@@ -319,33 +747,31 @@ bool writeTotalOnTime(int type, uint32_t time) {
 }
 
 void enableOutputProtectionCouple(bool enable) {
-    unsigned outputProtectionCouple = enable ? 1 : 0;
+    if (g_devConf.outputProtectionCouple == enable) {
+        return;
+    }
 
-    if (g_devConf.outputProtectionCouple != outputProtectionCouple) {
-        g_devConf.outputProtectionCouple = outputProtectionCouple;
+    g_devConf.outputProtectionCouple = enable;
 
-        if (g_devConf.outputProtectionCouple) {
-            event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_COUPLED);
-        } else {
-            event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_DECOUPLED);
-        }
+    if (enable) {
+        event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_COUPLED);
+    } else {
+        event_queue::pushEvent(event_queue::EVENT_INFO_OUTPUT_PROTECTION_DECOUPLED);
     }
 }
 
 bool isOutputProtectionCoupleEnabled() {
-    return g_devConf.outputProtectionCouple ? true : false;
+    return g_devConf.outputProtectionCouple;
 }
 
 void enableShutdownWhenProtectionTripped(bool enable) {
-    unsigned shutdownWhenProtectionTripped = enable ? 1 : 0;
-
-    if (g_devConf.shutdownWhenProtectionTripped == shutdownWhenProtectionTripped) {
+    if (g_devConf.shutdownWhenProtectionTripped == enable) {
         return;
     }
 
-    g_devConf.shutdownWhenProtectionTripped = shutdownWhenProtectionTripped;
+    g_devConf.shutdownWhenProtectionTripped = enable;
 
-    if (g_devConf.shutdownWhenProtectionTripped) {
+    if (enable) {
         event_queue::pushEvent(event_queue::EVENT_INFO_SHUTDOWN_WHEN_PROTECTION_TRIPPED_ENABLED);
     } else {
         event_queue::pushEvent(event_queue::EVENT_INFO_SHUTDOWN_WHEN_PROTECTION_TRIPPED_DISABLED);
@@ -353,19 +779,17 @@ void enableShutdownWhenProtectionTripped(bool enable) {
 }
 
 bool isShutdownWhenProtectionTrippedEnabled() {
-    return g_devConf.shutdownWhenProtectionTripped ? true : false;
+    return g_devConf.shutdownWhenProtectionTripped;
 }
 
 void enableForceDisablingAllOutputsOnPowerUp(bool enable) {
-    unsigned forceDisablingAllOutputsOnPowerUp = enable ? 1 : 0;
-
-    if (g_devConf.forceDisablingAllOutputsOnPowerUp == forceDisablingAllOutputsOnPowerUp) {
+    if (g_devConf.forceDisablingAllOutputsOnPowerUp == enable) {
         return;
     }
 
-    g_devConf.forceDisablingAllOutputsOnPowerUp = forceDisablingAllOutputsOnPowerUp;
+    g_devConf.forceDisablingAllOutputsOnPowerUp = enable;
 
-    if (g_devConf.forceDisablingAllOutputsOnPowerUp) {
+    if (enable) {
         event_queue::pushEvent(event_queue::EVENT_INFO_FORCE_DISABLING_ALL_OUTPUTS_ON_POWERUP_ENABLED);
     } else {
         event_queue::pushEvent(event_queue::EVENT_INFO_FORCE_DISABLING_ALL_OUTPUTS_ON_POWERUP_DISABLED);
@@ -373,21 +797,19 @@ void enableForceDisablingAllOutputsOnPowerUp(bool enable) {
 }
 
 bool isForceDisablingAllOutputsOnPowerUpEnabled() {
-    return g_devConf.forceDisablingAllOutputsOnPowerUp ? true : false;
+    return g_devConf.forceDisablingAllOutputsOnPowerUp;
 }
 
 void lockFrontPanel(bool lock) {
     g_rlState = lock ? RL_STATE_REMOTE : RL_STATE_LOCAL;
 
-    unsigned isFrontPanelLocked = lock ? 1 : 0;
-
-    if (g_devConf.isFrontPanelLocked == isFrontPanelLocked) {
+    if (g_devConf.isFrontPanelLocked == lock) {
         return;
     }
 
-    g_devConf.isFrontPanelLocked = isFrontPanelLocked;
+    g_devConf.isFrontPanelLocked = lock;
 
-    if (g_devConf.isFrontPanelLocked) {
+    if (lock) {
         event_queue::pushEvent(event_queue::EVENT_INFO_FRONT_PANEL_LOCKED);
     } else {
         event_queue::pushEvent(event_queue::EVENT_INFO_FRONT_PANEL_UNLOCKED);
@@ -395,13 +817,13 @@ void lockFrontPanel(bool lock) {
 }
 
 void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8_t movingSpeedUp) {
-    g_devConf.encoderConfirmationMode = confirmationMode;
+    g_devConf.encoderConfirmationMode = confirmationMode != 0;
     g_devConf.encoderMovingSpeedDown = movingSpeedDown;
     g_devConf.encoderMovingSpeedUp = movingSpeedUp;
 }
 
 void setDisplayState(unsigned newState) {
-    g_devConf.displayState = newState;
+    g_devConf.displayState = newState != 0;
 }
 
 void setDisplayBrightness(uint8_t displayBrightness) {
@@ -418,10 +840,8 @@ void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep)
 }
 
 bool enableEthernet(bool enable) {
-    unsigned ethernetEnabled = enable ? 1 : 0;
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetEnabled != ethernetEnabled) {
-        g_devConf.ethernetEnabled = ethernetEnabled;
-        g_devConf.skipEthernetSetup = 1;
+    if (g_devConf.ethernetEnabled != enable) {
+        g_devConf.ethernetEnabled = enable;
         event_queue::pushEvent(enable ? event_queue::EVENT_INFO_ETHERNET_ENABLED
                                       : event_queue::EVENT_INFO_ETHERNET_DISABLED);
         ethernet::update();
@@ -430,11 +850,7 @@ bool enableEthernet(bool enable) {
 }
 
 bool isEthernetEnabled() {
-    return g_devConf.ethernetEnabled ? true : false;
-}
-
-bool isEthernetDhcpEnabled() {
-    return g_devConf.ethernetDhcpEnabled ? true : false;
+    return g_devConf.ethernetEnabled;
 }
 
 const char *validateEthernetHostName(const char *hostName) {
@@ -454,29 +870,27 @@ const char *validateEthernetHostName(const char *hostName) {
 }
 
 bool setEthernetHostName(const char *hostName) {
-    if (!g_devConf.skipEthernetSetup || strcmp(g_devConf.ethernetHostName, hostName) != 0) {
+    if (strcmp(g_devConf.ethernetHostName, hostName) != 0) {
         stringCopy(g_devConf.ethernetHostName, sizeof(g_devConf.ethernetHostName), hostName);
-        g_devConf.skipEthernetSetup = 1;
         ethernet::update();
     }
     return true;
 }
 
 bool setEthernetScpiPort(uint16_t scpiPort) {
-    if (!g_devConf.skipEthernetSetup || g_devConf.ethernetScpiPort != scpiPort) {
+    if (g_devConf.ethernetScpiPort != scpiPort) {
         g_devConf.ethernetScpiPort = scpiPort;
-        g_devConf.skipEthernetSetup = 1;
         ethernet::update();
     }
     return true;
 }
 
 void enableNtp(bool enable) {
-    g_devConf.ntpEnabled = enable ? 1 : 0;
+    g_devConf.ntpEnabled = enable;
 }
 
 bool isNtpEnabled() {
-    return g_devConf.ntpEnabled ? true : false;
+    return g_devConf.ntpEnabled;
 }
 
 void setNtpServer(const char *ntpServer, size_t ntpServerLength) {
@@ -489,7 +903,7 @@ void setNtpRefreshFrequency(uint32_t ntpRefreshFrequency) {
 }
 
 void setNtpSettings(bool enable, const char *ntpServer, uint32_t ntpRefreshFrequency) {
-    g_devConf.ntpEnabled = enable ? 1 : 0;
+    g_devConf.ntpEnabled = enable;
     stringCopy(g_devConf.ntpServer, sizeof(g_devConf.ntpServer), ntpServer);
     g_devConf.ntpRefreshFrequency = ntpRefreshFrequency;
 }
@@ -501,7 +915,7 @@ bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *u
         strcmp(g_devConf.mqttUsername, username) != 0 ||
         strcmp(g_devConf.mqttPassword, password) != 0;
 
-    g_devConf.mqttEnabled = enable ? 1 : 0;
+    g_devConf.mqttEnabled = enable;
     stringCopy(g_devConf.mqttHost, sizeof(g_devConf.mqttHost), host);
     g_devConf.mqttPort = port;
     stringCopy(g_devConf.mqttUsername, sizeof(g_devConf.mqttUsername), username);
@@ -516,15 +930,15 @@ bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *u
 }
 
 void enableMqtt(bool enable) {
-    setMqttSettings(enable, persist_conf::devConf.mqttHost, persist_conf::devConf.mqttPort, persist_conf::devConf.mqttUsername, persist_conf::devConf.mqttPassword, persist_conf::devConf.mqttPeriod);
+    setMqttSettings(enable, g_devConf.mqttHost, g_devConf.mqttPort, g_devConf.mqttUsername, g_devConf.mqttPassword, g_devConf.mqttPeriod);
 }
 
 void setStorageLocked(bool storageLocked) {
-    g_devConf.storageLocked = storageLocked ? 1 : 0;
+    g_devConf.storageLocked = storageLocked;
 }
 
 bool isStorageLocked() {
-    return g_devConf.storageLocked ? true : false;
+    return g_devConf.storageLocked;
 }
 
 void setAnimationsDuration(float value) {
@@ -540,7 +954,7 @@ void setDstRule(uint8_t dstRule) {
 }
 
 void setDateTimeFormat(unsigned dateTimeFormat) {
-    g_devConf.dateTimeFormat = dateTimeFormat;
+    g_devConf.dateTimeFormat = (uint8_t)dateTimeFormat;
 }
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex) {
@@ -564,23 +978,23 @@ void setDebugLogLevel(uint8_t debugLogLevel) {
 }
 
 void setIsInhibitedByUser(int isInhibitedByUser) {
-    g_devConf.isInhibitedByUser = isInhibitedByUser;
+    g_devConf.isInhibitedByUser = isInhibitedByUser != 0;
 }
 
 void setDlogViewLegendViewOption(DlogViewLegendViewOption dlogViewLegendViewOption) {
-    g_devConf.viewFlags.dlogViewLegendViewOption = dlogViewLegendViewOption;
+    g_devConf.dlogViewLegendViewOption = dlogViewLegendViewOption;
 }
 
 void setDlogViewShowLabels(bool showLabels) {
-    g_devConf.viewFlags.dlogViewShowLabels = showLabels;
+    g_devConf.dlogViewShowLabels = showLabels;
 }
 
 void setDlogViewDrawerIsOpen(bool drawerIsOpen) {
-    g_devConf.viewFlags.dlogViewDrawerIsOpen = drawerIsOpen;
+    g_devConf.dlogViewDrawerIsOpen = drawerIsOpen;
 }
 
 bool isSlotEnabled(int slotIndex) {
-    return (devConf.slotEnabledBits & (1 << slotIndex)) != 0;
+    return (g_devConf.slotEnabledBits & (1 << slotIndex)) != 0;
 }
 
 void setSlotEnabled(int slotIndex, bool enabled) {
@@ -592,23 +1006,21 @@ void setSlotEnabled(int slotIndex, bool enabled) {
 }
 
 int getPowerLineFrequency() {
-    return g_devConf.powerLineFrequencyMode == 0 ? 50 : 60;
+    return g_devConf.powerLineFrequency == 60 ? 60 : 50;
 }
 
 void setPowerLineFrequency(int powerLineFrequency) {
-    if (powerLineFrequency == 50) {
-        g_devConf.powerLineFrequencyMode = 0;
-    } else if (powerLineFrequency == 60) {
-        g_devConf.powerLineFrequencyMode = 1;
+    if (powerLineFrequency == 50 || powerLineFrequency == 60) {
+        g_devConf.powerLineFrequency = (uint8_t)powerLineFrequency;
     }
 }
 
 void setOverlayVisibility(uint8_t overlayVisibility) {
-	g_devConf.overlayVisibility = overlayVisibility;
+    g_devConf.overlayVisibility = overlayVisibility;
 }
 
 void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized) {
-	g_devConf.overlayMoved = true;
+    g_devConf.overlayMoved = true;
     g_devConf.overlayXOffsetMinimized = xOffsetMinimized;
     g_devConf.overlayYOffsetMinimized = yOffsetMinimized;
     g_devConf.overlayXOffsetMaximized = xOffsetMaximized;

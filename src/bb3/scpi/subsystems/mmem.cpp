@@ -410,7 +410,7 @@ scpi_result_t scpi_cmd_mmemoryTimeQ(scpi_t *context) {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_mmemoryLock(scpi_t *context) {
-    if (!checkPassword(context, persist_conf::devConf.systemPassword)) {
+    if (!checkPassword(context, persist_conf::PASSWORD_TYPE_SYSTEM)) {
         return SCPI_RES_ERR;
     }
 
@@ -425,7 +425,7 @@ scpi_result_t scpi_cmd_mmemoryLockQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_mmemoryUnlock(scpi_t *context) {
-    if (!checkPassword(context, persist_conf::devConf.systemPassword)) {
+    if (!checkPassword(context, persist_conf::PASSWORD_TYPE_SYSTEM)) {
         return SCPI_RES_ERR;
     }
 

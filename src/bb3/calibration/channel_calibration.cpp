@@ -344,7 +344,7 @@ private:
 static ChSettingsCalibrationEditPage g_editPage;
 
 void ChSettingsCalibrationEditPage::start() {
-    checkPassword("Password: ", persist_conf::devConf.calibrationPassword, onStartPasswordOk);
+    checkPassword("Password: ", persist_conf::PASSWORD_TYPE_CALIBRATION, onStartPasswordOk);
 }
 
 void ChSettingsCalibrationEditPage::onStartPasswordOk() {

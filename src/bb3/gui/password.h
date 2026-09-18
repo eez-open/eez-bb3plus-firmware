@@ -18,10 +18,14 @@
  
 #pragma once
 
+#include <bb3/persist_conf.h>
+
 namespace eez {
 namespace gui {
 
-void checkPassword(const char *label, const char *password, void (*ok)());
+// Asks for the password and calls ok if it is right, calls ok at once if
+// there is no password.
+void checkPassword(const char *label, persist_conf::PasswordType passwordType, void (*ok)());
 
 void editSystemPassword();
 void editCalibrationPassword();

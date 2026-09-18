@@ -190,7 +190,7 @@ State getState() {
 }
 
 void stateManagment() {
-    auto newViewWidth = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_WIDTH_WITH_DRAWER : MAX_VIEW_WIDTH;
+    auto newViewWidth = persist_conf::devConf.dlogViewDrawerIsOpen ? VIEW_WIDTH_WITH_DRAWER : MAX_VIEW_WIDTH;
     if (newViewWidth != g_viewWidth) {
         g_viewWidth = newViewWidth;
         g_numHorzDivisions = g_viewWidth / WIDTH_PER_DIVISION;
@@ -211,7 +211,7 @@ void stateManagment() {
         }
     }
 
-    auto newViewHeight = persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK && !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? VIEW_HEIGHT_WITH_DOCKED_LEGEND : MAX_VIEW_HEIGHT;
+    auto newViewHeight = persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK && !persist_conf::devConf.dlogViewDrawerIsOpen ? VIEW_HEIGHT_WITH_DOCKED_LEGEND : MAX_VIEW_HEIGHT;
     if (newViewHeight != g_viewHeight) {
         g_viewHeight = newViewHeight;
     }
@@ -1146,7 +1146,7 @@ const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor) {
     auto &recording = getRecording();
     int dlogValueIndex =
         !isMultipleValuesOverlayHeuristic(recording) ||
-        persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+        persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
         ? recording.selectedValueIndex : getDlogValueIndex(recording, widgetCursor.cursor);
     return gui::ytDataGetStyle(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex);
 }

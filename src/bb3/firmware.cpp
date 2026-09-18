@@ -67,7 +67,6 @@
 #include <bb3/flow/flow.h>
 
 #include <bb3/sysmcu.h>
-#include <bb3/persist_conf_file.h>
 #include <bb3/platform/platform.h>
 
 #include <atomic>
@@ -94,7 +93,7 @@ void boot() {
     dlog_record::init();
     function_generator::init();
 
-    loadPersistConfFile();
+    persist_conf::init();
 
     eez::flow::init();
 
@@ -107,8 +106,6 @@ void boot() {
     initAllocHeap(ALLOC_BUFFER, ALLOC_BUFFER_SIZE);
 
     platform::init();
-
-    persist_conf::init();
 
     // after persist_conf::init: the total time is stored in the configuration
     ontime::g_systemCounter.init();
@@ -360,7 +357,7 @@ void shutdown() {
         }
     }
 
-    savePersistConfFileNow();
+    persist_conf::save();
 
     debug_log::flush();
 
@@ -752,7 +749,7 @@ void onProtectionTripped() {
 // the control thread tick, every 0.5 ms
 void tick() {
     platform::tick();
-    tickPersistConfFile(monotonicMilliseconds());
+    persist_conf::tick(monotonicMilliseconds());
 
     // modules
     for (int i = 0; i < NUM_SLOTS; i++) {

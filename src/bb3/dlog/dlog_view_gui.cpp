@@ -76,7 +76,7 @@ static int getSelectedDlogValueIndex(Recording &recording, Cursor cursor) {
     return (
         cursor == -1 ||
         !dlog_view::isMultipleValuesOverlayHeuristic(recording) ||
-        persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+        persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
     ) ? recording.selectedValueIndex : dlog_view::getDlogValueIndex(recording, cursor);
 }
 
@@ -124,16 +124,16 @@ void action_show_dlog_view() {
 
 void data_dlog_view_is_drawer_open(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		value = persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen ? 1 : 0;
+		value = persist_conf::devConf.dlogViewDrawerIsOpen ? 1 : 0;
 	}
 }
 
 static bool isMultipleValuesOverlay(Recording &recording) {
-	return persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && dlog_view::isMultipleValuesOverlayHeuristic(recording);
+	return persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && dlog_view::isMultipleValuesOverlayHeuristic(recording);
 }
 
 static bool isSingleValueOverlay(Recording &recording) {
-	return persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && !dlog_view::isMultipleValuesOverlayHeuristic(recording);
+	return persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && !dlog_view::isMultipleValuesOverlayHeuristic(recording);
 }
 
 static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
@@ -160,8 +160,8 @@ static void animateRightDrawerOpen() {
 
     auto &recording = dlog_view::getRecording();
 
-	if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
+	if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
+	} else if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
 		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_OLD, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_OLD, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
@@ -184,8 +184,8 @@ static void animateRightDrawerClose() {
 
 	auto &recording = dlog_view::getRecording();
 
-	if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.viewFlags.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
+	if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
+	} else if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
 		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_OLD, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_NEW, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
@@ -203,7 +203,7 @@ static void animateRightDrawerClose() {
 }
 
 void action_dlog_view_toggle_drawer() {
-	if (persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen) {
+	if (persist_conf::devConf.dlogViewDrawerIsOpen) {
 		persist_conf::setDlogViewDrawerIsOpen(false);
 		animateRightDrawerClose();
 	} else {
@@ -225,11 +225,11 @@ static void onSelectDlogViewLegendViewOption(uint16_t value) {
 }
 
 void action_dlog_view_select_legend_view_option() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_DLOG_VIEW_LEGEND_VIEW_OPTION, persist_conf::devConf.viewFlags.dlogViewLegendViewOption, nullptr, onSelectDlogViewLegendViewOption);
+	pushSelectFromEnumPage(ENUM_DEFINITION_DLOG_VIEW_LEGEND_VIEW_OPTION, persist_conf::devConf.dlogViewLegendViewOption, nullptr, onSelectDlogViewLegendViewOption);
 }
 
 void action_dlog_view_toggle_labels() {
-    persist_conf::setDlogViewShowLabels(!persist_conf::devConf.viewFlags.dlogViewShowLabels);
+    persist_conf::setDlogViewShowLabels(!persist_conf::devConf.dlogViewShowLabels);
 }
 
 void action_dlog_view_select_visible_value() {
@@ -265,9 +265,9 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
     } else if (operation == DATA_OPERATION_YT_DATA_VALUE_IS_VISIBLE) {
         value = Value(recording.dlogValues[value.getUInt8()].isVisible);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_SHOW_LABELS) {
-        value = persist_conf::devConf.viewFlags.dlogViewShowLabels ? 1 : 0;
+        value = persist_conf::devConf.dlogViewShowLabels ? 1 : 0;
     } else if (operation == DATA_OPERATION_YT_DATA_GET_SELECTED_VALUE_INDEX) {
-        value = persist_conf::devConf.viewFlags.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN ? recording.selectedValueIndex : -1;
+        value = persist_conf::devConf.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN ? recording.selectedValueIndex : -1;
     } else if (operation == DATA_OPERATION_YT_DATA_GET_LABEL) {
         YtDataGetLabelParams *params = (YtDataGetLabelParams *)value.getVoidPointer();
         dlog_view::getLabel(dlog_view::getRecording(), params->valueIndex, params->text, params->count);
@@ -302,7 +302,7 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
             value = Value(YT_GRAPH_STYLES[dlogValueIndex % NUM_YT_GRAPH_STYLES], VALUE_TYPE_UINT16);
         } else {
             if (
-                persist_conf::devConf.viewFlags.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN &&
+                persist_conf::devConf.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN &&
                 dlogValueIndex == recording.selectedValueIndex
             ) {
                 value = Value(STYLE_ID_YT_GRAPH_Y1, VALUE_TYPE_UINT16);
@@ -487,7 +487,7 @@ void data_dlog_multiple_values_overlay(DataOperationEnum operation, const Widget
         int state = 0;
         int numVisibleDlogValues = MIN(dlog_view::getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY);
         
-        if (!persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen && isMultipleValuesOverlay(recording)) {
+        if (!persist_conf::devConf.dlogViewDrawerIsOpen && isMultipleValuesOverlay(recording)) {
             state = numVisibleDlogValues;
         }
 
@@ -535,7 +535,7 @@ void data_dlog_single_value_overlay(DataOperationEnum operation, const WidgetCur
         value = Value(&overlay, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
         auto &recording = dlog_view::getRecording();
-        overlay.state = !persist_conf::devConf.viewFlags.dlogViewDrawerIsOpen && isSingleValueOverlay(recording);
+        overlay.state = !persist_conf::devConf.dlogViewDrawerIsOpen && isSingleValueOverlay(recording);
         
         WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
         overlay.width = widgetCursor.widget->width;
@@ -867,13 +867,13 @@ void data_dlog_file_length(DataOperationEnum operation, const WidgetCursor &widg
 
 void data_dlog_view_legend_view_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.viewFlags.dlogViewLegendViewOption;
+        value = (int)persist_conf::devConf.dlogViewLegendViewOption;
     }
 }
 
 void data_dlog_view_show_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.viewFlags.dlogViewShowLabels;
+        value = (int)persist_conf::devConf.dlogViewShowLabels;
     }
 }
 

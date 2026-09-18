@@ -623,7 +623,7 @@ scpi_result_t scpi_cmd_systemPonOutputDisableQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemPasswordNew(scpi_t *context) {
-    if (!checkPassword(context, persist_conf::devConf.systemPassword)) {
+    if (!checkPassword(context, persist_conf::PASSWORD_TYPE_SYSTEM)) {
         return SCPI_RES_ERR;
     }
 
@@ -635,23 +635,23 @@ scpi_result_t scpi_cmd_systemPasswordNew(scpi_t *context) {
     }
 
     int16_t err;
-    if (!persist_conf::isSystemPasswordValid(new_password, new_password_len, err)) {
+    if (!persist_conf::isPasswordValid(new_password, new_password_len, err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
 
-    persist_conf::changeSystemPassword(new_password, new_password_len);
+    persist_conf::changePassword(persist_conf::PASSWORD_TYPE_SYSTEM, new_password, new_password_len);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemPasswordFpanelReset(scpi_t *context) {
-    persist_conf::changeSystemPassword("", 0);
+    persist_conf::changePassword(persist_conf::PASSWORD_TYPE_SYSTEM, "", 0);
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemPasswordCalibrationReset(scpi_t *context) {
-    persist_conf::changeCalibrationPassword(CALIBRATION_PASSWORD_DEFAULT, strlen(CALIBRATION_PASSWORD_DEFAULT));
+    persist_conf::changePassword(persist_conf::PASSWORD_TYPE_CALIBRATION, CALIBRATION_PASSWORD_DEFAULT, strlen(CALIBRATION_PASSWORD_DEFAULT));
     return SCPI_RES_OK;
 }
 
@@ -781,7 +781,8 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDhcpQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, persist_conf::isEthernetDhcpEnabled());
+    // the OS configures the network, BB3+ reports it as DHCP
+    SCPI_ResultBool(context, true);
     return SCPI_RES_OK;
 }
 
@@ -798,11 +799,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetAddressQ(scpi_t *context) {
     }
 
     char ipAddressStr[16];
-    if (persist_conf::devConf.ethernetDhcpEnabled) {
-        ipAddressToString(ethernet::getIpAddress(), ipAddressStr, sizeof(ipAddressStr));
-    } else {
-        ipAddressToString(persist_conf::devConf.ethernetIpAddress, ipAddressStr, sizeof(ipAddressStr));
-    }
+    ipAddressToString(ethernet::getIpAddress(), ipAddressStr, sizeof(ipAddressStr));
     SCPI_ResultText(context, ipAddressStr);
     return SCPI_RES_OK;
 }
@@ -819,13 +816,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDnsQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ResultText(context, "unknown");
-    } else {
-        char ipAddressStr[16];
-        ipAddressToString(persist_conf::devConf.ethernetDns, ipAddressStr, sizeof(ipAddressStr));
-        SCPI_ResultText(context, ipAddressStr);
-    }
+    SCPI_ResultText(context, "unknown");
     return SCPI_RES_OK;
 }
 
@@ -841,13 +832,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetGatewayQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ResultText(context, "unknown");
-    } else {
-        char ipAddressStr[16];
-        ipAddressToString(persist_conf::devConf.ethernetGateway, ipAddressStr, sizeof(ipAddressStr));
-        SCPI_ResultText(context, ipAddressStr);
-    }
+    SCPI_ResultText(context, "unknown");
     return SCPI_RES_OK;
 }
 
@@ -905,13 +890,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetSmaskQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (persist_conf::devConf.ethernetDhcpEnabled) {
-        SCPI_ResultText(context, "unknown");
-    } else {
-        char ipAddressStr[16];
-        ipAddressToString(persist_conf::devConf.ethernetSubnetMask, ipAddressStr, sizeof(ipAddressStr));
-        SCPI_ResultText(context, ipAddressStr);
-    }
+    SCPI_ResultText(context, "unknown");
     return SCPI_RES_OK;
 }
 
@@ -953,8 +932,10 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetMac(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetMacQ(scpi_t *context) {
+    uint8_t macAddress[6];
+    platform::ethernet::getMacAddress(macAddress);
     char macAddressStr[18];
-    macAddressToString(persist_conf::devConf.ethernetMacAddress, macAddressStr);
+    macAddressToString(macAddress, macAddressStr);
     SCPI_ResultText(context, macAddressStr);
     return SCPI_RES_OK;
 }

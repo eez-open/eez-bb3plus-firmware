@@ -1082,20 +1082,16 @@ void data_sys_info_fan_speed(DataOperationEnum operation, const WidgetCursor &wi
 #endif
 }
 
-// the stored fan settings, read only (BB3+ has no fan control yet)
+// BB3+ has no fan control yet: always auto
 void data_sys_fan_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.fanMode;
+        value = (int)FAN_MODE_AUTO;
     }
 }
 
 void data_sys_fan_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        if (persist_conf::devConf.fanMode == FAN_MODE_MANUAL) {
-            value = MakeValue(1.0f * persist_conf::devConf.fanSpeedPercentage, UNIT_PERCENT);
-        } else {
-            value = MakeValue(100.0f, UNIT_PERCENT);
-        }
+        value = MakeValue(100.0f, UNIT_PERCENT);
     }
 }
 

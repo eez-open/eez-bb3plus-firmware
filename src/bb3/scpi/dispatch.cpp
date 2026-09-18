@@ -514,7 +514,7 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
 
         if (paramMeta.flags & modules::SCPI_PARAM_FLAG_CALIBRATION_PASSWORD) {
             // the module gets only the result of the check
-            if (!scpi::checkPassword(context, persist_conf::devConf.calibrationPassword)) {
+            if (!scpi::checkPassword(context, persist_conf::PASSWORD_TYPE_CALIBRATION)) {
                 return false;
             }
             w.u8(BB3_SCPI_WIRE_TYPE_NONE);

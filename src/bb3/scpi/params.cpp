@@ -399,7 +399,7 @@ bool getProfileLocationParam(scpi_t *context, int &location, bool allLocations) 
     return true;
 }
 
-bool checkPassword(scpi_t *context, const char *againstPassword) {
+bool checkPassword(scpi_t *context, persist_conf::PasswordType passwordType) {
     const char *password;
     size_t len;
 
@@ -407,8 +407,7 @@ bool checkPassword(scpi_t *context, const char *againstPassword) {
         return false;
     }
 
-    size_t nPassword = strlen(againstPassword);
-    if (nPassword != len || strncmp(password, againstPassword, len) != 0) {
+    if (!persist_conf::checkPassword(passwordType, password, len)) {
         SCPI_ErrorPush(context, SCPI_ERROR_INVALID_PASSWORD);
         return false;
     }

@@ -213,8 +213,21 @@ public:
 
     bool doRead(bool(*callback)(ReadContext &ctx, Parameters &parameters, List *lists), Parameters &parameters, List *lists, int options, bool showProgress);
 
+    // Moves to the value of the next property, after the group lines before
+    // it. False at the end of the file. A line without '=' is skipped.
+    bool nextProperty();
+
     bool matchGroup(const char *groupName);
     bool matchGroup(const char *groupNamePrefix, int &index);
+    bool matchProperty(const char *name);
+
+    const char *getGroupName() { return groupName; }
+    const char *getPropertyName() { return propertyName; }
+
+    // True if the rest of the line is empty: the property has no value.
+    bool isValueMissing();
+    // Skips the rest of the line.
+    void skipLine();
 
 	bool property(const char *name, int &value);
     bool property(const char *name, unsigned int &value);

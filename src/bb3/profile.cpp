@@ -1078,37 +1078,22 @@ ReadContext::ReadContext(storage::File &file_)
 bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &parameters, List *lists), Parameters &parameters, List *lists, int options, bool showProgress) {
     size_t totalSize = file.size();
 
-    while (true) {
+    while (nextProperty()) {
         if (showProgress) {
             gui::updateProgressPage(file.tell(), totalSize);
         }
 
-        storage::matchZeroOrMoreSpaces(file);
-        if (!file.available()) {
-            break;
-        }
-
-        if (storage::match(file, '[')) {
-            if (!storage::matchUntil(file, ']', groupName)) {
+        if (callback(*this, parameters, lists)) {
+            if (!result) {
                 return false;
             }
         } else {
-            if (!storage::matchUntil(file, '=', propertyName)) {
-                return false;
-            }
+            skipPropertyValue();
+        }
 
-            if (callback(*this, parameters, lists)) {
-                if (!result) {
-                    return false;
-                }
-            } else {
-                skipPropertyValue();
-            }
-
-            if (options & LOAD_PROFILE_FROM_FILE_OPTION_ONLY_NAME) {
-                if (strcmp(propertyName, "profileName") == 0) {
-                    break;
-                }
+        if (options & LOAD_PROFILE_FROM_FILE_OPTION_ONLY_NAME) {
+            if (strcmp(propertyName, "profileName") == 0) {
+                break;
             }
         }
     }
@@ -1116,6 +1101,52 @@ bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &paramete
     parameters.flags.isValid = 1;
 
     return true;
+}
+
+// Reads a name until endChar, without the trailing spaces. False if the line
+// ends before endChar. A longer name is cut to nameSize - 1 characters.
+static bool readName(storage::BufferedFileRead &file, char endChar, char *name, size_t nameSize) {
+    size_t length = 0;
+    while (true) {
+        int c = file.peek();
+        if (c == -1 || c == '\r' || c == '\n') {
+            return false;
+        }
+
+        file.read();
+
+        if (c == endChar) {
+            while (length > 0 && (name[length - 1] == ' ' || name[length - 1] == '\t')) {
+                length--;
+            }
+            name[length] = 0;
+            return true;
+        }
+
+        if (length < nameSize - 1) {
+            name[length++] = (char)c;
+        }
+    }
+}
+
+bool ReadContext::nextProperty() {
+    while (true) {
+        storage::matchZeroOrMoreSpaces(file);
+        if (!file.available()) {
+            return false;
+        }
+
+        if (storage::match(file, '[')) {
+            if (!readName(file, ']', groupName, sizeof(groupName))) {
+                // the properties after a broken group line are unknown
+                groupName[0] = 0;
+            }
+            storage::skipUntilEOL(file);
+        } else if (readName(file, '=', propertyName, sizeof(propertyName))) {
+            return true;
+        }
+        // else a line without '=' is skipped
+    }
 }
 
 bool ReadContext::matchGroup(const char *groupName_) {
@@ -1132,6 +1163,22 @@ bool ReadContext::matchGroup(const char *groupNamePrefix, int &index) {
     char *endptr;
     index = strtol(startptr, &endptr, 10);
     return endptr > startptr;
+}
+
+bool ReadContext::matchProperty(const char *name) {
+    return strcmp(propertyName, name) == 0;
+}
+
+bool ReadContext::isValueMissing() {
+    while (file.peek() == ' ' || file.peek() == '\t') {
+        file.read();
+    }
+    int c = file.peek();
+    return c == -1 || c == '\r' || c == '\n';
+}
+
+void ReadContext::skipLine() {
+    storage::skipUntilEOL(file);
 }
 
 bool ReadContext::property(const char *name, int &value) {
