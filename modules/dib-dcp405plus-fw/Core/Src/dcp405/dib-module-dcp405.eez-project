@@ -7880,7 +7880,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_has_firmware_update",
+              "data": "slot_has_firmware_update",
               "style": {
                 "objID": "38b4fd96-d00d-46bd-d140-3b2467950ade",
                 "useStyle": "default",
@@ -8058,7 +8058,7 @@
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "channel_has_firmware_update",
+                  "data": "slot_has_firmware_update",
                   "style": {
                     "objID": "bd536e06-6e45-4dd1-93ea-25cf56b6493a",
                     "useStyle": "default",
@@ -8146,7 +8146,7 @@
                           "height": 56,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "channel_firmware_version",
+                          "data": "slot_firmware_version",
                           "style": {
                             "objID": "9157c5e3-7b62-4b09-ee14-e7a6582e3abe",
                             "useStyle": "default_S_left",
@@ -9970,7 +9970,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_info_brand",
+              "data": "slot_info_brand",
               "style": {
                 "objID": "b01b8b83-1641-4367-d835-bddb5f458484",
                 "useStyle": "value_M_left",
@@ -10076,7 +10076,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_on_time_total",
+              "data": "slot_on_time_total",
               "style": {
                 "objID": "7edf2a45-f10b-4a33-f57e-bfc0b28e1395",
                 "useStyle": "value_M_left",
@@ -10129,7 +10129,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_on_time_last",
+              "data": "slot_on_time_last",
               "style": {
                 "objID": "538e4c10-959a-4c72-a95e-d21e678223ed",
                 "useStyle": "value_M_left",
