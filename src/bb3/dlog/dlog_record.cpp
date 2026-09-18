@@ -51,7 +51,7 @@
 #include <atomic>
 
 #include <eez/core/sound.h>
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/datetime.h>
 #include <bb3/dlog/dlog_bookmarks.h>
@@ -65,7 +65,7 @@
 #include <bb3/module/module-scpi-client.h>
 #include <bb3/power_channels.h>
 #include <bb3/scpi/scpi.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 
@@ -123,7 +123,7 @@ static uint8_t *g_saveBuffer;
 static uint32_t g_lastSavedBufferIndex;
 static uint32_t g_lastSavedBufferTickCount;
 
-static File g_file;
+static storage::File g_file;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -178,7 +178,7 @@ static float getRecordedRowValue(uint32_t rowIndex, uint8_t columnIndex, float *
 // The file
 
 static int fileOpen() {
-    if (!g_file.open(g_recordingParameters.filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+    if (!g_file.open(g_recordingParameters.filePath, storage::File::MODE_CREATE)) {
         event_queue::pushEvent(event_queue::EVENT_ERROR_DLOG_FILE_OPEN_ERROR);
         return SCPI_ERROR_MASS_STORAGE_ERROR;
     }
@@ -522,7 +522,7 @@ static void doFinish(bool afterError) {
 
     g_file.close();
 
-    onSdCardFileChangeHook(g_recordingParameters.filePath);
+    onStorageFileChangeHook(g_recordingParameters.filePath);
 
     resetFilePath();
 }

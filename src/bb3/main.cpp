@@ -35,7 +35,7 @@
 #include <bb3/platform/encoder.h>
 
 #include <bb3/serial_scpi.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 

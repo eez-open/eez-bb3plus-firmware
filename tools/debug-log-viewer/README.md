@@ -13,8 +13,8 @@ node server.mjs
 ```
 
 and open http://127.0.0.1:8080/. The server lists the debug logs of BB3+ and of
-the simulator (`~/.bb3_plus/sd_card/Debug`, `~/.bb3_plus_sim_64bit/sd_card/Debug`,
-`~/.bb3_plus_sim/sd_card/Debug`), so the browser needs no access to the local
+the simulator (`~/.bb3_plus/storage/Debug`, `~/.bb3_plus_sim_64bit/storage/Debug`,
+`~/.bb3_plus_sim/storage/Debug`), so the browser needs no access to the local
 files.
 
 Options:

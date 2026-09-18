@@ -28,7 +28,7 @@
 #include <bb3/system.h>
 #include <bb3/debug_log.h>
 #include <eez/core/util.h>
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/memory.h>
 #include <bb3/libs/image/jpeg.h>
@@ -100,8 +100,8 @@ extern "C" void njCopyMem(void* dest, const void* src, int size) {
 
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    eez::File file;
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    eez::storage::File file;
+    if (!file.open(filePath, eez::storage::File::MODE_READ)) {
         return IMAGE_DECODE_ERR_FILE_NOT_FOUND;
     }
 

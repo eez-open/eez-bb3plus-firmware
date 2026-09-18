@@ -41,7 +41,7 @@
 #include <bb3/trigger.h>
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/dlog/dlog_record.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
@@ -185,8 +185,6 @@ void DeviceAppContext::stateManagment() {
     showTextMessagePage();
 
     dlog_view::stateManagment();
-
-    closePagesThatNeedSdCard();
 
     if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS && m_asyncOperationInProgressParams.checkStatus) {
         m_asyncOperationInProgressParams.checkStatus();
@@ -332,21 +330,6 @@ void DeviceAppContext::tickDisplayOffPage(uint32_t tickCount) {
         if (int32_t(tickCount - m_showPageTime) >= CONF_GUI_DISPLAY_OFF_PAGE_TIMEOUT_MS) {
             eez::gui::display::turnOff();
             m_showPageTime = tickCount;
-        }
-    }
-}
-
-// the pages that work with the SD card are closed when it is not mounted
-void DeviceAppContext::closePagesThatNeedSdCard() {
-    if (!sd_card::isMounted(nullptr, nullptr)) {
-        if (
-            isPageOnStack(PAGE_ID_DLOG_PARAMS) ||
-            isPageOnStack(PAGE_ID_DLOG_VIEW) ||
-            isPageOnStack(PAGE_ID_USER_PROFILES) ||
-            isPageOnStack(PAGE_ID_USER_PROFILE_SETTINGS) ||
-            isPageOnStack(PAGE_ID_USER_PROFILE_0_SETTINGS)
-        ) {
-            showPage(PAGE_ID_MAIN);
         }
     }
 }

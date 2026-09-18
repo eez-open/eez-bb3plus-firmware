@@ -186,7 +186,7 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
 ////////////////////////////////////////////////////////////////////////////////
 // The slot settings and info pages
 
-void data_channel_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_info_brand(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = g_slots[hmi::g_selectedSlotIndex]->moduleBrand;
     }
@@ -198,25 +198,25 @@ void data_slot_serial_info(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
-void data_channel_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
     }
 }
 
-void data_channel_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
     }
 }
 
-void data_channel_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_has_firmware_update(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = 1;
     }
 }
 
-void data_channel_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_slot_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = MakeFirmwareVersionValue(g_slots[hmi::g_selectedSlotIndex]->firmwareMajorVersion, g_slots[hmi::g_selectedSlotIndex]->firmwareMinorVersion);
     }

@@ -24,7 +24,6 @@
 #include <string.h>
 
 #include <eez/core/util.h>
-#include <eez/fs/fs.h>
 
 #include <bb3/firmware.h>
 #include <bb3/temp_sensor.h>
@@ -41,10 +40,8 @@
 #undef OUTPUT
 #include <Shlobj.h>
 #include <Windows.h>
-#include <direct.h>
 #elif !defined(__EMSCRIPTEN__)
 #include <pwd.h>
-#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 #endif
@@ -93,50 +90,26 @@ void writePin(int pin, int state) {
     g_pins[pin] = state;
 }
 
-} // namespace platform
-
-// The files are in the home directory: .bb3_plus_sim_64bit (.bb3_plus_sim for
-// a 32-bit build), in /eez_modular_firmware for Emscripten.
-char *getConfFilePath(const char *fileName) {
-    static char filePath[1024];
-
-    *filePath = 0;
-
+std::string getDataFolderPath() {
 #ifdef _WIN32
-    if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_PROFILE, NULL, 0, filePath))) {
-        stringAppendString(filePath, sizeof(filePath), sizeof(void*) == 4 ? "\\.bb3_plus_sim" : "\\.bb3_plus_sim_64bit");
-        _mkdir(filePath);
-        stringAppendString(filePath, sizeof(filePath), "\\");
+    char profilePath[MAX_PATH];
+    if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_PROFILE, NULL, 0, profilePath))) {
+        return std::string(profilePath) + (sizeof(void *) == 4 ? "\\.bb3_plus_sim" : "\\.bb3_plus_sim_64bit");
     }
+    return sizeof(void *) == 4 ? ".bb3_plus_sim" : ".bb3_plus_sim_64bit";
 #elif defined(__EMSCRIPTEN__)
-    stringAppendString(filePath, sizeof(filePath), "/eez_modular_firmware/");
+    return "/eez_modular_firmware";
 #else
     const char *homeDir = getenv("HOME");
     if (!homeDir) {
-        homeDir = getpwuid(getuid())->pw_dir;
+        struct passwd *pw = getpwuid(getuid());
+        homeDir = pw ? pw->pw_dir : "";
     }
-    if (homeDir) {
-        stringAppendString(filePath, sizeof(filePath), homeDir);
-        stringAppendString(filePath, sizeof(filePath), sizeof(void*) == 4 ? "/.bb3_plus_sim" : "/.bb3_plus_sim_64bit");
-        mkdir(filePath, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-        stringAppendString(filePath, sizeof(filePath), "/");
-    }
+    return std::string(homeDir) + (sizeof(void *) == 4 ? "/.bb3_plus_sim" : "/.bb3_plus_sim_64bit");
 #endif
-
-    char *q = filePath + strlen(filePath);
-    char *end = filePath + sizeof(filePath) - 1;
-    for (const char *p = fileName; *p && q < end; p++) {
-#ifdef _WIN32
-        *q++ = *p == '/' ? '\\' : *p;
-#else
-        *q++ = *p == '\\' ? '/' : *p;
-#endif
-    }
-    *q = 0;
-
-    return filePath;
 }
 
+} // namespace platform
 } // namespace eez
 
 #endif

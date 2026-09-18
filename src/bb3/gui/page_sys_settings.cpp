@@ -45,6 +45,7 @@
 #include <bb3/fan.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/storage/storage.h>
 
 using namespace eez::gui;
 
@@ -2333,7 +2334,6 @@ void action_toggle_display_test_color_index() {
 
 static bool getSysInfoHasError() {
     temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
-    int err;
     return
         // AUX temp.
         (tempSensor.isInstalled() && !tempSensor.isTestOK()) ||
@@ -2341,8 +2341,8 @@ static bool getSysInfoHasError() {
         (aux_ps::fan::g_testResult == TEST_FAILED || aux_ps::fan::g_testResult == TEST_WARNING) ||
         // Battery
         platform::battery::g_testResult == TEST_FAILED ||
-        // SD card
-        !eez::sd_card::isMounted(nullptr, &err);
+        // Storage
+        eez::storage::g_testResult == TEST_FAILED;
 }
 
 void data_sys_info_has_error(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -2410,33 +2410,15 @@ void data_battery(DataOperationEnum operation, const WidgetCursor &widgetCursor,
     }
 }
 
-// the children of the Select widgets sys_info_sdcard_status (system info page,
-// main menu)
-enum SdCardStatus {
-    SD_CARD_STATUS_UNSUPPORTED, // not used
-    SD_CARD_STATUS_PRESENT,
-    SD_CARD_STATUS_NOT_PRESENT,
-    SD_CARD_STATUS_NO_FAT,
-    SD_CARD_STATUS_FAILED,
-    SD_CARD_STATUS_BUSY
+// the children of the Select widget sys_info_storage_status (system info page)
+enum StorageStatus {
+    STORAGE_STATUS_OK,
+    STORAGE_STATUS_FAILED
 };
 
-void data_sys_info_sdcard_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_sys_info_storage_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        int err;
-        if (eez::sd_card::isMounted(nullptr, &err)) {
-            if (eez::sd_card::isBusy()) {
-                value = SD_CARD_STATUS_BUSY;
-            } else {
-                value = SD_CARD_STATUS_PRESENT;
-            }
-        } else if (err == SCPI_ERROR_MISSING_MASS_MEDIA) {
-            value = SD_CARD_STATUS_NOT_PRESENT;
-        } else if (err == SCPI_ERROR_MASS_MEDIA_NO_FILESYSTEM) {
-            value = SD_CARD_STATUS_NO_FAT;
-        } else {
-            value = SD_CARD_STATUS_FAILED;
-        }
+        value = eez::storage::g_testResult == TEST_FAILED ? STORAGE_STATUS_FAILED : STORAGE_STATUS_OK;
     }
 }
 

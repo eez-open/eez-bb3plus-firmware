@@ -23,12 +23,10 @@
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 
 #include <eez/core/util.h>
-#include <eez/fs/fs.h>
 
 #include <bb3/platform/platform.h>
 
@@ -58,30 +56,16 @@ int readPin(int pin) {
 void writePin(int pin, int state) {
 }
 
-} // namespace platform
-
-// the files are in ~/.bb3_plus
-char *getConfFilePath(const char *fileName) {
-    static char filePath[1024];
-
-    *filePath = 0;
-
+std::string getDataFolderPath() {
     const char *homeDir = getenv("HOME");
     if (!homeDir) {
-        homeDir = getpwuid(getuid())->pw_dir;
+        struct passwd *pw = getpwuid(getuid());
+        homeDir = pw ? pw->pw_dir : "";
     }
-    if (homeDir) {
-        stringCopy(filePath, sizeof(filePath), homeDir);
-        stringAppendString(filePath, sizeof(filePath), "/.bb3_plus");
-        mkdir(filePath, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-    }
-
-    stringAppendString(filePath, sizeof(filePath), "/");
-    stringAppendString(filePath, sizeof(filePath), fileName[0] == '/' ? fileName + 1 : fileName);
-
-    return filePath;
+    return std::string(homeDir) + "/.bb3_plus";
 }
 
+} // namespace platform
 } // namespace eez
 
 #endif

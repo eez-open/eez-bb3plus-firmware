@@ -38,7 +38,7 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/uart.h>
 #include <bb3/fan.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
@@ -85,6 +85,9 @@ std::atomic<bool> g_shutdownInProgress;
 std::atomic_bool g_shutdown;
 
 void boot() {
+    // first: the configuration and every other file are in the storage
+    storage::init();
+
     eez::bb3::initMemory();
     uart::init();
     dlog_view::init();
@@ -115,8 +118,6 @@ void boot() {
     gui::initHooks();
     
     gui::startThread();
-
-    sd_card::init();
 
     display::turnOn();
 
@@ -206,9 +207,9 @@ bool testMaster() {
     }
 #endif
 
-    if (!sd_card::test()) {
+    if (!storage::test()) {
         g_numMasterErrors++;
-        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", SD card" : "SD card");
+        stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", Storage" : "Storage");
     }
 
     if (!ethernet::test()) {
@@ -301,6 +302,12 @@ void standBy() {
 
 static bool g_restart;
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+// The exit code of restart(). The systemd service starts BB3+ again on it
+// (RestartForceExitStatus in src/cm5/README.md); shutdown() exits with 0.
+static const int RESTART_EXIT_CODE = 10;
+#endif
+
 void restart() {
     g_restart = true;
     shutdown();
@@ -368,7 +375,7 @@ void shutdown() {
     g_shutdown = true;
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    std::_Exit(EXIT_SUCCESS);
+    std::_Exit(g_restart ? RESTART_EXIT_CODE : EXIT_SUCCESS);
 #endif
 }
 
@@ -564,25 +571,23 @@ bool resetState() {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool autoRecall(int recallOptions) {
-	if (sd_card::isMounted(nullptr, nullptr)) {
-		if (persist_conf::isProfileAutoRecallEnabled()) {
-			int location = persist_conf::getProfileAutoRecallLocation();
-			int err;
-			auto forceDisableOutput = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled() || !g_bootTestSuccess;
-			recallOptions |= profile::RECALL_OPTION_NO_WAIT_FOR_MODULES;
-			if (forceDisableOutput) {
-				recallOptions |= profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT;
-			}
-			if (profile::recallFromLocation(location, recallOptions, false, &err)) {
-                DebugLogInfo(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d finished", location);
-				return true;
-			}
-			if (err != SCPI_ERROR_FILE_NOT_FOUND) {
-                DebugLogError(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d error %d", location, err);
-                scpi::generateError(SCPI_ERROR_RECALL_FROM_PROFILE);
-			}
-		}
-	}
+    if (persist_conf::isProfileAutoRecallEnabled()) {
+        int location = persist_conf::getProfileAutoRecallLocation();
+        int err;
+        auto forceDisableOutput = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled() || !g_bootTestSuccess;
+        recallOptions |= profile::RECALL_OPTION_NO_WAIT_FOR_MODULES;
+        if (forceDisableOutput) {
+            recallOptions |= profile::RECALL_OPTION_FORCE_DISABLE_OUTPUT;
+        }
+        if (profile::recallFromLocation(location, recallOptions, false, &err)) {
+            DebugLogInfo(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d finished", location);
+            return true;
+        }
+        if (err != SCPI_ERROR_FILE_NOT_FOUND) {
+            DebugLogError(debug_log::LEVEL_BASIC, "profile", "Autorecall from profile %d error %d", location, err);
+            scpi::generateError(SCPI_ERROR_RECALL_FROM_PROFILE);
+        }
+    }
 
     return false;
 }

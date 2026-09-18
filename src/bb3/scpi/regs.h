@@ -27,7 +27,7 @@ namespace scpi {
 // QUEStionable status register bits
 //
 #define QUES_TEMP (1 << 4)   /* TEMPerature */
-#define QUES_MMEM (1 << 5)   /* MMEMory - the storage is not mounted */
+#define QUES_MMEM (1 << 5)   /* MMEMory - the storage folder could not be made */
 #define QUES_ISUM (1 << 13)  /* INSTrument Summary */
 
 //

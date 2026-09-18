@@ -27,14 +27,15 @@
 #include <bb3/system.h>
 
 #include <bb3/list/list_program.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/app_context.h>
 
 #include <bb3/module/module-scpi-client.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
+#include <bb3/storage/buffered_file.h>
 
 #define CONF_SAVE_LIST_TIMEOUT_MS 2000
 
@@ -180,7 +181,7 @@ int checkLimits(int powerChannelIndex) {
 }
 
 bool loadList(
-    sd_card::BufferedFileRead &file,
+    storage::BufferedFileRead &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
@@ -195,19 +196,19 @@ bool loadList(
     size_t totalSize = file.size();
 
     for (int i = 0; i < MAX_LIST_LENGTH; ++i) {
-        sd_card::matchZeroOrMoreSpaces(file);
+        storage::matchZeroOrMoreSpaces(file);
         if (!file.available() || file.peek() == '`') {
             break;
         }
 
         float value;
 
-        if (sd_card::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
+        if (storage::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
             if (i < dwellListLength) {
                 success = false;
                 break;
             }
-        } else if (sd_card::match(file, value)) {
+        } else if (storage::match(file, value)) {
             if (i == dwellListLength) {
                 dwellList[i] = value;
                 dwellListLength = i + 1;
@@ -220,14 +221,14 @@ bool loadList(
             break;
         }
 
-        sd_card::match(file, CSV_SEPARATOR);
+        storage::match(file, CSV_SEPARATOR);
 
-        if (sd_card::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
+        if (storage::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
             if (i < voltageListLength) {
                 success = false;
                 break;
             }
-        } else if (sd_card::match(file, value)) {
+        } else if (storage::match(file, value)) {
             if (i == voltageListLength) {
                 voltageList[i] = value;
                 ++voltageListLength;
@@ -240,14 +241,14 @@ bool loadList(
             break;
         }
 
-        sd_card::match(file, CSV_SEPARATOR);
+        storage::match(file, CSV_SEPARATOR);
 
-        if (sd_card::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
+        if (storage::match(file, LIST_CSV_FILE_NO_VALUE_CHAR)) {
             if (i < currentListLength) {
                 success = false;
                 break;
             }
-        } else if (sd_card::match(file, value)) {
+        } else if (storage::match(file, value)) {
             if (i == currentListLength) {
                 currentList[i] = value;
                 ++currentListLength;
@@ -277,26 +278,22 @@ bool loadList(
     bool showProgress,
     int *err
 ) {
-    if (!sd_card::isMounted(filePath, err)) {
-        return false;
-    }
-
-    if (!sd_card::exists(filePath, err)) {
+    if (!storage::exists(filePath, err)) {
         if (err) {
             *err = SCPI_ERROR_FILE_NOT_FOUND;
         }
         return false;
     }
 
-    File file;
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (!file.open(filePath, storage::File::MODE_READ)) {
         if (err) {
             *err = SCPI_ERROR_MASS_STORAGE_ERROR;
         }
         return false;
     }
 
-    sd_card::BufferedFileRead bufferedFile(file);
+    storage::BufferedFileRead bufferedFile(file);
 
     bool success = loadList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress);
 
@@ -335,7 +332,7 @@ bool loadList(int powerChannelIndex, const char *filePath, int *err) {
 }
 
 bool saveList(
-    sd_card::BufferedFileWrite &file,
+    storage::BufferedFileWrite &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
@@ -402,24 +399,20 @@ bool saveList(
     bool showProgress,
     int *err
 ) {
-    if (!sd_card::isMounted(filePath, err)) {
-        return false;
-    }
-
-    if (!sd_card::makeParentDir(filePath, err)) {
+    if (!storage::makeParentDir(filePath, err)) {
         return false;
     }
 
     uint32_t timeout = millis() + CONF_SAVE_LIST_TIMEOUT_MS;
     while (millis() < timeout) {
-        File file;
-        if (file.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
-            sd_card::BufferedFileWrite bufferedFile(file);
+        storage::File file;
+        if (file.open(filePath, storage::File::MODE_CREATE)) {
+            storage::BufferedFileWrite bufferedFile(file);
 
             if (saveList(bufferedFile, dwellList, dwellListLength, voltageList, voltageListLength, currentList, currentListLength, showProgress)) {
                 if (bufferedFile.flush()) {
                     if (file.close()) {
-                        onSdCardFileChangeHook(filePath);
+                        onStorageFileChangeHook(filePath);
                         if (err) {
                             *err = SCPI_ERROR_NO_ERROR;
                         }

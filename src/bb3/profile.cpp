@@ -20,8 +20,10 @@
 
 #include <stdio.h>
 
+#include <vector>
+
 #include <bb3/module/module.h>
-#include <bb3/file_type.h>
+#include <bb3/storage/file_type.h>
 #include <bb3/hmi.h>
 #include <bb3/scripting/scripting.h>
 
@@ -33,7 +35,7 @@
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
@@ -41,7 +43,8 @@
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/module/module-client.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
+#include <bb3/storage/buffered_file.h>
 
 #define CONF_AUTO_NAME_PREFIX "Saved at "
 
@@ -67,8 +70,7 @@ struct List {
 static bool g_freeze;
 static Parameters g_profilesCache[NUM_PROFILE_LOCATIONS];
 static List g_listsProfile0[CH_MAX];
-// the lists of MEMORY_LOCATION, also the lists buffer when a profile file is
-// saved with a new name
+// the lists of MEMORY_LOCATION
 static List g_memoryLocationLists[CH_MAX];
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -100,12 +102,8 @@ static bool isProfile0Dirty();
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-	onAfterSdCardMounted();
-}
-
-void onAfterSdCardMounted() {
     for (int profileIndex = 1; profileIndex < NUM_PROFILE_LOCATIONS; profileIndex++) {
-		loadProfileName(profileIndex);
+        loadProfileName(profileIndex);
     }
 }
 
@@ -258,8 +256,10 @@ bool saveToLocation(int location, const char *name, bool showProgress, int *err)
         return false;
     }
 
-    // save to cache
+    // save to cache, it is the file now (without LOAD_STATUS_LOADED the next
+    // query would load the file again and see no valid profile until then)
     memcpy(&g_profilesCache[location], &profile, sizeof(profile));
+    g_profilesCache[location].loadStatus = LOAD_STATUS_LOADED;
 
     return true;
 }
@@ -276,7 +276,7 @@ bool saveToFile(const char *filePath, bool showProgress, int *err) {
 bool importFileToLocation(const char *filePath, int location, bool showProgress, int *err) {
     char profileFilePath[MAX_PATH_LENGTH];
     getProfileFilePath(location, profileFilePath, sizeof(profileFilePath));
-    if (sd_card::copyFile(filePath, profileFilePath, true, err)) {
+    if (storage::copyFile(filePath, profileFilePath, true, err)) {
         loadProfileParametersToCache(location);
         return true;
     }
@@ -286,7 +286,7 @@ bool importFileToLocation(const char *filePath, int location, bool showProgress,
 bool exportLocationToFile(int location, const char *filePath, bool showProgress, int *err) {
     char profileFilePath[MAX_PATH_LENGTH];
     getProfileFilePath(location, profileFilePath, sizeof(profileFilePath));
-    return sd_card::copyFile(profileFilePath, filePath, true, err);
+    return storage::copyFile(profileFilePath, filePath, true, err);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -301,11 +301,11 @@ bool deleteLocation(int location, bool showProgress, int *err) {
 
         char filePath[MAX_PATH_LENGTH];
         getProfileFilePath(location, filePath, sizeof(filePath));
-        if (!sd_card::exists(filePath, err)) {
+        if (!storage::exists(filePath, err)) {
             return true;
         }
 
-        if (!sd_card::deleteFile(filePath, err)) {
+        if (!storage::deleteFile(filePath, err)) {
             return false;
         }
 
@@ -372,9 +372,13 @@ bool setName(int location, const char *name, bool showProgress, int *err) {
             char filePath[MAX_PATH_LENGTH];
             getProfileFilePath(location, filePath, sizeof(filePath));
 
+            // the lists of the file are written back unchanged (a channel
+            // without lists in the file gets empty ones)
+            std::vector<List> lists(CH_MAX);
+
             Parameters profile;
             resetProfileToDefaults(profile);
-            if (!loadProfileFromFile(filePath, profile, g_memoryLocationLists, 0, false, err)) {
+            if (!loadProfileFromFile(filePath, profile, lists.data(), 0, false, err)) {
                 return false;
             }
 
@@ -383,7 +387,7 @@ bool setName(int location, const char *name, bool showProgress, int *err) {
                 stringCopy(profile.name, sizeof(profile.name), name);
             }
 
-            if (!saveProfileToFile(filePath, profile, g_memoryLocationLists, showProgress, err)) {
+            if (!saveProfileToFile(filePath, profile, lists.data(), showProgress, err)) {
                 return false;
             }
 
@@ -439,7 +443,7 @@ void loadProfileParametersToCache(int location) {
         getProfileFilePath(location, filePath, sizeof(filePath));
         int err;
         if (!loadProfileFromFile(filePath, g_profilesCache[location], nullptr, 0, false, &err)) {
-            if (err != SCPI_ERROR_FILE_NOT_FOUND && err != SCPI_ERROR_MISSING_MASS_MEDIA) {
+            if (err != SCPI_ERROR_FILE_NOT_FOUND) {
                 scpi::generateError(err);
             }
         }
@@ -455,7 +459,7 @@ static void loadProfileName(int location) {
     getProfileFilePath(location, filePath, sizeof(filePath));
     int err;
     if (!loadProfileFromFile(filePath, g_profilesCache[location], nullptr, LOAD_PROFILE_FROM_FILE_OPTION_ONLY_NAME, false, &err)) {
-        if (err != SCPI_ERROR_FILE_NOT_FOUND && err != SCPI_ERROR_MISSING_MASS_MEDIA) {
+        if (err != SCPI_ERROR_FILE_NOT_FOUND) {
             scpi::generateError(err);
         }
     }
@@ -755,7 +759,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
 ////////////////////////////////////////////////////////////////////////////////
 
-WriteContext::WriteContext(File &file_)
+WriteContext::WriteContext(storage::File &file_)
     : file(file_)
 {
 }
@@ -1015,14 +1019,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
 }
 
 static bool saveProfileToFile(const char *filePath, Parameters &profile, List *lists, bool showProgress, int *err) {
-    if (!sd_card::isMounted(filePath, err)) {
-        if (err) {
-            *err = SCPI_ERROR_MISSING_MASS_MEDIA;
-        }
-        return false;
-    }
-
-    if (!sd_card::makeParentDir(filePath, err)) {
+    if (!storage::makeParentDir(filePath, err)) {
         if (err) {
             *err = SCPI_ERROR_MASS_STORAGE_ERROR;
         }
@@ -1031,15 +1028,15 @@ static bool saveProfileToFile(const char *filePath, Parameters &profile, List *l
 
     uint32_t timeout = millis() + CONF_PROFILE_SAVE_TIMEOUT_MS;
     while (millis() < timeout) {
-        File file;
+        storage::File file;
 
-        if (file.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+        if (file.open(filePath, storage::File::MODE_CREATE)) {
             WriteContext ctx(file);
 
             if (profileWrite(ctx, profile, lists, showProgress)) {
                 if (ctx.flush()) {
                     file.close();
-                    onSdCardFileChangeHook(filePath);
+                    onStorageFileChangeHook(filePath);
                     return true;
                 }
             }
@@ -1072,7 +1069,7 @@ static void saveStateToProfile0(bool merge) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-ReadContext::ReadContext(File &file_)
+ReadContext::ReadContext(storage::File &file_)
     : result(true)
     , file(file_)
 {
@@ -1086,17 +1083,17 @@ bool ReadContext::doRead(bool (*callback)(ReadContext &ctx, Parameters &paramete
             gui::updateProgressPage(file.tell(), totalSize);
         }
 
-        sd_card::matchZeroOrMoreSpaces(file);
+        storage::matchZeroOrMoreSpaces(file);
         if (!file.available()) {
             break;
         }
 
-        if (sd_card::match(file, '[')) {
-            if (!sd_card::matchUntil(file, ']', groupName)) {
+        if (storage::match(file, '[')) {
+            if (!storage::matchUntil(file, ']', groupName)) {
                 return false;
             }
         } else {
-            if (!sd_card::matchUntil(file, '=', propertyName)) {
+            if (!storage::matchUntil(file, '=', propertyName)) {
                 return false;
             }
 
@@ -1143,7 +1140,7 @@ bool ReadContext::property(const char *name, int &value) {
 	}
 
 	int temp;
-	if (sd_card::match(file, temp)) {
+	if (storage::match(file, temp)) {
 		value = temp;
 	} else {
 		result = false;
@@ -1158,7 +1155,7 @@ bool ReadContext::property(const char *name, unsigned int &value) {
     }
 
     unsigned int temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1173,7 +1170,7 @@ bool ReadContext::property(const char *name, uint16_t &value) {
     }
 
     unsigned int temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = (uint16_t)temp;
     } else {
         result = false;
@@ -1188,7 +1185,7 @@ bool ReadContext::property(const char *name, uint8_t &value) {
     }
 
     unsigned int temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = (uint8_t)temp;
     } else {
         result = false;
@@ -1203,7 +1200,7 @@ bool ReadContext::property(const char *name, bool &value) {
     }
 
     unsigned int temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1218,7 +1215,7 @@ bool ReadContext::property(const char *name, double &value) {
     }
 
     double temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1233,7 +1230,7 @@ bool ReadContext::property(const char *name, int64_t &value) {
     }
 
     int64_t temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1248,7 +1245,7 @@ bool ReadContext::property(const char *name, uint64_t &value) {
     }
 
     uint64_t temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1263,7 +1260,7 @@ bool ReadContext::property(const char *name, float &value) {
     }
 
     float temp;
-    if (sd_card::match(file, temp)) {
+    if (storage::match(file, temp)) {
         value = temp;
     } else {
         result = false;
@@ -1277,7 +1274,7 @@ bool ReadContext::property(const char *name, char *str, unsigned int strLength) 
         return false;
     }
 
-    if (!sd_card::matchQuotedString(file, str, strLength)) {
+    if (!storage::matchQuotedString(file, str, strLength)) {
         result = false;
     }
 
@@ -1289,7 +1286,7 @@ bool ReadContext::listProperty(const char *name, int powerChannelIndex, List *li
         return false;
     }
 
-    if (!sd_card::match(file, "```")) {
+    if (!storage::match(file, "```")) {
         result = false;
     }
 
@@ -1299,7 +1296,7 @@ bool ReadContext::listProperty(const char *name, int powerChannelIndex, List *li
         return true;
     }
 
-    if (!sd_card::match(file, "```")) {
+    if (!storage::match(file, "```")) {
         result = false;
         return true;
     }
@@ -1309,10 +1306,10 @@ bool ReadContext::listProperty(const char *name, int powerChannelIndex, List *li
 }
 
 void ReadContext::skipPropertyValue() {
-    if (sd_card::match(file, "```")) {
-        sd_card::skipUntil(file, "```");
+    if (storage::match(file, "```")) {
+        storage::skipUntil(file, "```");
     } else {
-        sd_card::skipUntilEOL(file);
+        storage::skipUntilEOL(file);
     }
 }
 
@@ -1423,23 +1420,16 @@ static bool profileRead(ReadContext &ctx, Parameters &parameters, List *lists, i
 }
 
 static bool loadProfileFromFile(const char *filePath, Parameters &profile, List *lists, int options, bool showProgress, int *err) {
-    if (!sd_card::isMounted(filePath, err)) {
-        if (err) {
-            *err = SCPI_ERROR_MISSING_MASS_MEDIA;
-        }
-        return false;
-    }
-
-    if (!sd_card::exists(filePath, NULL)) {
+    if (!storage::exists(filePath, NULL)) {
         if (err) {
             *err = SCPI_ERROR_FILE_NOT_FOUND;
         }
         return false;
     }
 
-    File file;
+    storage::File file;
 
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    if (!file.open(filePath, storage::File::MODE_READ)) {
         if (err) {
             *err = SCPI_ERROR_MASS_STORAGE_ERROR;
         }

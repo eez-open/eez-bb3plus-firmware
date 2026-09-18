@@ -63,10 +63,9 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
     };
 
     // The overlay is lower by a row of the function generator part for DC and
-    // by a row for a waveform without the mode and the duty cycle. 24 is the
-    // row height of the BB3 project; the rows of the BB3+ project are 44 px
-    // apart, so the overlay keeps some empty space at the bottom.
-    static const int FUNCGEN_ROW_HEIGHT = 24;
+    // by a row for a waveform without the mode and the duty cycle. The rows
+    // of the function generator part are 44 px apart.
+    static const int FUNCGEN_ROW_HEIGHT = 44;
 
     static Overlay overlay;
     static WidgetOverride widgetOverrides[NUM_WIDGETS];

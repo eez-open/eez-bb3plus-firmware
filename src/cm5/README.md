@@ -314,6 +314,8 @@ ExecStartPre=/usr/bin/test -S /run/user/1000/wayland-0
 ExecStart=/home/envox/Documents/GitHub/eez-bb3plus-cm5-firmware/src/cm5/build/bb3-plus
 Restart=on-failure
 RestartSec=2
+RestartForceExitStatus=10
+SuccessExitStatus=10
 
 [Install]
 WantedBy=default.target
@@ -337,7 +339,9 @@ sudo loginctl enable-linger envox
 ```
 
 The service retries every two seconds until Labwc creates the Wayland socket,
-then starts BB3+. Check the configuration and current-boot logs with:
+then starts BB3+. Restart in BB3+ (the menu, `SYSTem:RESTart`) exits with
+code 10, which the service treats as a clean exit and starts BB3+ again.
+Shutdown exits with 0, and BB3+ stays stopped. Check the configuration and current-boot logs with:
 
 ```bash
 systemctl --user is-enabled bb3-plus.service

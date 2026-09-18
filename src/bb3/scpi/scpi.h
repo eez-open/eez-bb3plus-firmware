@@ -134,13 +134,5 @@ void resetContext();
 // next input.
 void generateError(int error);
 
-////////////////////////////////////////////////////////////////////////////////
-// File transfer (mmem.cpp), also used by the file manager and the dlog view
-
-// The file as an arbitrary block result of the context.
-bool mmemUpload(const char *filePath, scpi_t *context, int *err);
-// Stops MMEMory:DOWNload and deletes the partly downloaded file.
-void abortDownloading();
-
 } // namespace scpi
 } // namespace eez

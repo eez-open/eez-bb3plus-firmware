@@ -57,7 +57,6 @@ extern char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
 void generateChannelError(int16_t error, int powerChannelIndex);
 
-void onSdCardFileChangeHook(const char *filePath1, const char *filePath2 = nullptr);
 
 void onControlThreadMessage(ControlThreadMessage type, uint32_t param);
 

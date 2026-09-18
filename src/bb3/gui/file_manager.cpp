@@ -32,10 +32,11 @@
 #include <eez/gui/widgets/containers/container.h>
 
 #include <bb3/ethernet_scpi.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
+#include <bb3/storage/file_transfer.h>
 #include <bb3/dlog/dlog_view.h>
 
 #include <bb3/scpi/scpi.h>
@@ -45,7 +46,8 @@
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/keypad.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
+#include <bb3/storage/buffered_file.h>
 
 #include <eez/gui/image.h>
 
@@ -66,7 +68,7 @@ static uint32_t g_loadingStartTickCount;
 
 static char g_currentDirectory[MAX_PATH_LENGTH + 1];
 
-static uint32_t g_currentDiskDriveTitleVersion;
+static uint32_t g_currentDirectoryTitleVersion;
 
 struct FileItem {
     FileType type;
@@ -114,11 +116,11 @@ bool makeAbsolutePath(const char *relativePath, char *dest) {
     return true;
 }
 
-void catalogCallback(void *param, const char *name, FileType type, size_t size, bool isHiddenOrSystemFile) {
-    if (isHiddenOrSystemFile) {
-        return;
-    }
-    
+void catalogCallback(void *param, const storage::CatalogEntry &entry) {
+    const char *name = entry.name;
+    FileType type = entry.type;
+
+    // hidden
     if (name[0] == '.') {
         return;
     }
@@ -137,8 +139,6 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
         }
     }
 
-    auto fileInfo = (FileInfo *)param;
- 
     char fileNameWithoutExtension[MAX_PATH_LENGTH + 1];
 
     char description[MAX_FILE_DESCRIPTION_LENGTH + 1];
@@ -155,14 +155,14 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
         if (getListViewOption() == LIST_VIEW_SCRIPTS) {
             char filePath[MAX_PATH_LENGTH + 1];
             if (makeAbsolutePath(name, filePath)) {
-                File file;
-                if (file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-                    sd_card::BufferedFileRead bufferedFile(file);
+                storage::File file;
+                if (file.open(filePath, storage::File::MODE_READ)) {
+                    storage::BufferedFileRead bufferedFile(file);
 
-                    sd_card::matchZeroOrMoreSpaces(bufferedFile);
-                    if (sd_card::match(bufferedFile, '#')) {
-                        sd_card::matchZeroOrMoreSpaces(bufferedFile);
-                        sd_card::matchUntil(bufferedFile, '\n', description, MAX_FILE_DESCRIPTION_LENGTH);
+                    storage::matchZeroOrMoreSpaces(bufferedFile);
+                    if (storage::match(bufferedFile, '#')) {
+                        storage::matchZeroOrMoreSpaces(bufferedFile);
+                        storage::matchUntil(bufferedFile, '\n', description, MAX_FILE_DESCRIPTION_LENGTH);
                         description[MAX_FILE_DESCRIPTION_LENGTH] = 0;
                     }
 
@@ -210,17 +210,8 @@ void catalogCallback(void *param, const char *name, FileType type, size_t size, 
         fileItem->description = nullptr;
     }
 
-    fileItem->size = (uint32_t)size;
-
-    int year = fileInfo->getModifiedYear();
-    int month = fileInfo->getModifiedMonth();
-    int day = fileInfo->getModifiedDay();
-
-    int hour = fileInfo->getModifiedHour();
-    int minute = fileInfo->getModifiedMinute();
-    int second = fileInfo->getModifiedSecond();
-
-    fileItem->dateTime = datetime::makeTime(year, month, day, hour, minute, second);
+    fileItem->size = (uint32_t)entry.size;
+    fileItem->dateTime = entry.modifiedTime;
 
     g_filesCount++;
 }
@@ -339,7 +330,7 @@ void loadDirectory() {
     g_filesStartPosition = 0;
     g_loadingStartTickCount = millis();
 
-    g_currentDiskDriveTitleVersion++;
+    g_currentDirectoryTitleVersion++;
 
     if (!isBackgroundThread()) {
         using namespace scpi;
@@ -361,18 +352,10 @@ void doLoadDirectory() {
     int err;
 
     static char g_loadDirectoryPath[MAX_PATH_LENGTH + 1];
-    if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && sd_card::catalog(g_loadDirectoryPath, 0, catalogCallback, &numFiles, &err)) {
+    if (makeAbsolutePath(nullptr, g_loadDirectoryPath) && storage::catalog(g_loadDirectoryPath, nullptr, catalogCallback, &numFiles, &err)) {
         sort();
         setFilesStartPosition(g_savedFilesStartPosition);
         g_state = STATE_READY;
-    } else {
-        g_state = STATE_NOT_PRESENT;
-    }
-}
-
-void onSdCardMountedChange() {
-    if (sd_card::isMounted(nullptr, nullptr)) {
-        g_state = STATE_STARTING;
     } else {
         g_state = STATE_NOT_PRESENT;
     }
@@ -773,13 +756,9 @@ void uploadFile() {
     }
 
     int err;
-    if (!scpi::mmemUpload(filePath, context, &err)) {
+    if (!file_transfer::upload(filePath, context, &err)) {
 		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
-}
-
-bool isRenameFileEnabled() {
-    return true;
 }
 
 static char g_fileNameWithoutExtension[MAX_PATH_LENGTH + 1];
@@ -831,7 +810,7 @@ void doRenameFile() {
     }
 
     int err;
-    if (!sd_card::moveFile(srcFilePath, dstFilePath, &err)) {
+    if (!storage::moveFile(srcFilePath, dstFilePath, &err)) {
 		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
@@ -858,10 +837,6 @@ void renameFile() {
     startTextKeypad(0, fileNameWithoutExtension, 1, MAX_PATH_LENGTH, false, onRenameFileOk, popPage);
 }
 
-bool isDeleteFileEnabled() {
-    return true;
-}
-
 void deleteFile() {
     if (!isBackgroundThread()) {
         popPage();
@@ -882,7 +857,7 @@ void deleteFile() {
     }
 
     int err;
-    if (!sd_card::deleteFile(filePath, &err)) {
+    if (!storage::deleteFile(filePath, &err)) {
 		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
     }
 }
@@ -985,7 +960,7 @@ void newFile() {
 bool isStorageAlarm() {
     uint64_t usedSpace;
     uint64_t freeSpace;
-    if (sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
+    if (storage::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
         auto totalSpace = usedSpace + freeSpace;
         auto percent = (int)floor(100.0 * freeSpace / totalSpace);
         if (percent >= 10) {
@@ -998,7 +973,7 @@ bool isStorageAlarm() {
 void getStorageInfo(Value& value) {
     if (!g_fileBrowserMode && g_state == STATE_READY) {
         if (isStorageAlarm() || isRootDirectory()) {
-            value = Value((uint32_t)sd_card::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
+            value = Value((uint32_t)storage::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
         } else {
             value = Value(g_filesCount, VALUE_TYPE_FOLDER_INFO);
         }
@@ -1011,7 +986,7 @@ using namespace file_manager;
 
 void data_file_manager_current_directory(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(g_currentDiskDriveTitleVersion, VALUE_TYPE_CURRENT_DIRECTORY_TITLE);
+        value = Value(g_currentDirectoryTitleVersion, VALUE_TYPE_CURRENT_DIRECTORY_TITLE);
     }
 }
 
@@ -1127,18 +1102,6 @@ void data_file_manager_upload_file_enabled(DataOperationEnum operation, const Wi
     }
 }
 
-void data_file_manager_rename_file_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = isRenameFileEnabled();
-    }
-}
-
-void data_file_manager_delete_file_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = isDeleteFileEnabled();
-    }
-}
-
 void data_file_manager_opened_image(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET_BITMAP_IMAGE) {
         if (g_openedImage.pixels) {
@@ -1174,12 +1137,6 @@ void data_file_manager_storage_info(DataOperationEnum operation, const WidgetCur
 void data_file_manager_is_list_view_option_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = isRootDirectory() || isScriptsDirectory();
-    }
-}
-
-void data_file_manager_is_sort_files_option_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = true;
     }
 }
 
@@ -1296,24 +1253,13 @@ void action_file_manager_new_file() {
 
 using namespace gui::file_manager;
 
-void onSdCardFileChangeHook(const char *filePath1, const char *filePath2) {
+void onStorageFileChangeHook(const char *filePath1, const char *filePath2) {
     if (!isPageOnStack(PAGE_ID_FILE_MANAGER) && !isPageOnStack(PAGE_ID_FILE_BROWSER)) {
         return;
     }
 
-	char parentDirPath1[MAX_PATH_LENGTH + 1];
-    getParentDir(filePath1, parentDirPath1);
-
-    // a SCPI file path can start with a drive number ("0:/Scripts/...", see
-    // sd_card::getDiskDriveIndexFromPath): the SD card is the drive 0, the file
-    // manager paths have no drive
-	const char *dirPath = parentDirPath1;
-    if (parentDirPath1[0] >= '0' && parentDirPath1[0] <= '9' && parentDirPath1[1] == ':') {
-        if (parentDirPath1[0] != '0') {
-            return;
-        }
-		dirPath += 2;
-	}
+    char dirPath[MAX_PATH_LENGTH + 1];
+    getParentDir(filePath1, dirPath);
 
     if (strcmp(dirPath, g_currentDirectory) == 0) {
         loadDirectory();
@@ -1321,7 +1267,7 @@ void onSdCardFileChangeHook(const char *filePath1, const char *filePath2) {
     }
 
     if (filePath2) {
-        onSdCardFileChangeHook(filePath2);
+        onStorageFileChangeHook(filePath2);
     }
 }
 

@@ -34,7 +34,7 @@
 
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 
 #include <bb3/platform/ethernet.h>
 
@@ -44,7 +44,8 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
+#include <bb3/storage/buffered_file.h>
 
 #include <bb3/gui/document.h>
 
@@ -94,7 +95,6 @@ static std::mutex g_writeQueueMutex;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool g_isSdCardMounted = false;
 static bool g_refreshEvents;
 
 static int g_filter = EVENT_TYPE_INFO;
@@ -145,18 +145,10 @@ void init() {
 }
 
 void tick() {
-    bool isSdCardMounted = sd_card::isMounted(nullptr, nullptr);
-    if (isSdCardMounted != g_isSdCardMounted) {
-        g_refreshEvents = true;
-    }
-    g_isSdCardMounted = isSdCardMounted;
-
-    if (g_isSdCardMounted) {
-        QueueEvent queueEvent;
-        if (getEventFromWriteQueue(&queueEvent)) {
-            writeEvent(&queueEvent);
-            g_previousDisplayFromPosition = -1;
-        }
+    QueueEvent queueEvent;
+    if (getEventFromWriteQueue(&queueEvent)) {
+        writeEvent(&queueEvent);
+        g_previousDisplayFromPosition = -1;
     }
 
     if (gui::getActivePageId() == PAGE_ID_EVENT_QUEUE) {
@@ -400,10 +392,6 @@ static void addEventToWriteQueue(int16_t eventId, const char *text) {
             g_writeQueueFull = true;
         }
 
-        if (!g_isSdCardMounted) {
-            g_refreshEvents = true;
-        }
-
     }
 
     if (isBackgroundThread()) {
@@ -499,55 +487,30 @@ static void refreshEvents() {
     g_previousDisplayFromPosition = -1;
     g_selectedEventIndex = -1;
 
-    if (g_isSdCardMounted) {
-        char filePath[MAX_PATH_LENGTH];
-        getIndexFilePath(g_filter, filePath);
+    char filePath[MAX_PATH_LENGTH];
+    getIndexFilePath(g_filter, filePath);
 
-        File file;
-        if (file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-            g_numEvents = (uint32_t)(file.size() / 4);
-            file.close();
-        }
-
-        g_refreshEvents = false;
-    } else {
-        g_numEvents = 0;
-        {
-            std::lock_guard<std::mutex> lock(g_writeQueueMutex);
-
-            if (g_writeQueueFull || g_writeQueueTail != g_writeQueueHead) {
-                int i = g_writeQueueFull ? (g_writeQueueHead + 1) % WRITE_QUEUE_MAX_SIZE : g_writeQueueHead;
-                do {
-                    if (i > 0) {
-                        i--;
-                    } else {
-                        i = WRITE_QUEUE_MAX_SIZE - 1;
-                    }
-
-                    if (getEventType(g_writeQueue[i].eventId) >= g_filter) {
-                        g_numEvents++;
-                    }
-
-                } while (i != g_writeQueueTail);
-            }
-
-            g_refreshEvents = false;
-        }        
+    storage::File file;
+    if (file.open(filePath, storage::File::MODE_READ)) {
+        g_numEvents = (uint32_t)(file.size() / 4);
+        file.close();
     }
+
+    g_refreshEvents = false;
 }
 
 static bool writeToLog(QueueEvent *event, uint32_t &logOffset, int &eventType) {
     char filePath[MAX_PATH_LENGTH];
     getLogFilePath(filePath);
 
-    File file;
-    if (!file.open(filePath, FILE_OPEN_APPEND | FILE_WRITE)) {
+    storage::File file;
+    if (!file.open(filePath, storage::File::MODE_APPEND)) {
         return false;
     }
 
     logOffset = (uint32_t)file.size();
 
-    using namespace sd_card;
+    using namespace storage;
     BufferedFileWrite bufferedFile(file);
 
     int year, month, day, hour, minute, second;
@@ -581,8 +544,8 @@ static void writeToIndex(int indexType, uint32_t logOffset) {
     char filePath[MAX_PATH_LENGTH];
     getIndexFilePath(indexType, filePath);
 
-    File file;
-    if (file.open(filePath, FILE_OPEN_APPEND | FILE_WRITE)) {
+    storage::File file;
+    if (file.open(filePath, storage::File::MODE_APPEND)) {
         file.write((const uint8_t *)&logOffset, sizeof(uint32_t));
         file.close();
     }
@@ -647,7 +610,7 @@ static void updateIsLongMessageText(Event &event) {
     event.isLongMessageText = display::measureStr(text, -1, font) > CONF_EVENT_LINE_WIDTH_PX;
 }
 
-static bool readEvent(File &indexFile, File &logFile, int eventIndex, Event &event) {
+static bool readEvent(storage::File &indexFile, storage::File &logFile, int eventIndex, Event &event) {
     indexFile.seek(4 * (g_numEvents - 1 - eventIndex));
     uint32_t logOffset;
     if (indexFile.read(&logOffset, sizeof(uint32_t)) != sizeof(uint32_t)) {
@@ -655,7 +618,7 @@ static bool readEvent(File &indexFile, File &logFile, int eventIndex, Event &eve
     }
 
     logFile.seek(logOffset);
-    using namespace sd_card;
+    using namespace storage;
     BufferedFileRead bufferedFile(logFile, 64);
 
     unsigned int year;
@@ -733,62 +696,25 @@ static bool readEvent(File &indexFile, File &logFile, int eventIndex, Event &eve
 static void readEvents(uint32_t fromPosition) {
     g_eventsFromPosition = fromPosition;
 
-    if (g_isSdCardMounted) {
-        char filePath[MAX_PATH_LENGTH];
-        getIndexFilePath(g_filter, filePath);
-        File indexFile;
-        if (indexFile.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-            getLogFilePath(filePath);
-            File logFile;
-            if (logFile.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
-                for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {
-                    auto &event = g_events[i];
-                    if (fromPosition + i < g_numEvents) {
-                        if (readEvent(indexFile, logFile, fromPosition + i, event)) {
-                            continue;
-                        }
+    char filePath[MAX_PATH_LENGTH];
+    getIndexFilePath(g_filter, filePath);
+    storage::File indexFile;
+    if (indexFile.open(filePath, storage::File::MODE_READ)) {
+        getLogFilePath(filePath);
+        storage::File logFile;
+        if (logFile.open(filePath, storage::File::MODE_READ)) {
+            for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {
+                auto &event = g_events[i];
+                if (fromPosition + i < g_numEvents) {
+                    if (readEvent(indexFile, logFile, fromPosition + i, event)) {
+                        continue;
                     }
-                    memset(&event, 0, sizeof(event));
                 }
-                logFile.close();
+                memset(&event, 0, sizeof(event));
             }
-            indexFile.close();
+            logFile.close();
         }
-    } else {
-        {
-            std::lock_guard<std::mutex> lock(g_writeQueueMutex);
-
-            uint32_t j = 0;
-            uint32_t k = 0;
-            if (g_writeQueueFull || g_writeQueueTail != g_writeQueueHead) {
-                int i = g_writeQueueFull ? (g_writeQueueHead + 1) % WRITE_QUEUE_MAX_SIZE : g_writeQueueHead;
-                do {
-                    if (i > 0) {
-                        i--;
-                    } else {
-                        i = WRITE_QUEUE_MAX_SIZE - 1;
-                    }
-
-                    int eventType = getEventType(g_writeQueue[i].eventId);
-                    if (eventType >= g_filter) {
-                        if (j >= fromPosition + k) {
-                            auto &event = g_events[k];
-                            event.dateTime = g_writeQueue[i].dateTime;
-                            event.eventType = eventType;
-                            getQueueEventMessage(&g_writeQueue[i], event.message, sizeof(event.message));
-                            updateIsLongMessageText(event);
-                            event.logOffset = i;
-                            if (++k == EVENTS_BUFFER_SIZE) {
-                                break;
-                            }
-                        }
-                        j++;
-                    }
-
-                } while (i != g_writeQueueTail);
-            }
-
-        }                
+        indexFile.close();
     }
 }
 

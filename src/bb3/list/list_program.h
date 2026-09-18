@@ -22,8 +22,7 @@
 
 namespace eez {
 
-// forward declaration
-namespace sd_card {
+namespace storage {
 class BufferedFileRead;
 class BufferedFileWrite;
 }
@@ -60,7 +59,7 @@ bool areListLengthsEquivalent(int powerChannelIndex);
 int checkLimits(int powerChannelIndex);
 
 bool loadList(
-    sd_card::BufferedFileRead &file,
+    storage::BufferedFileRead &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,
@@ -77,7 +76,7 @@ bool loadList(
 bool loadList(int powerChannelIndex, const char *filePath, int *err);
 
 bool saveList(
-    sd_card::BufferedFileWrite &file,
+    storage::BufferedFileWrite &file,
     float *dwellList, uint16_t &dwellListLength,
     float *voltageList, uint16_t &voltageListLength,
     float *currentList, uint16_t &currentListLength,

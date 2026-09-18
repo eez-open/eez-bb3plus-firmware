@@ -519,12 +519,12 @@ void enableMqtt(bool enable) {
     setMqttSettings(enable, persist_conf::devConf.mqttHost, persist_conf::devConf.mqttPort, persist_conf::devConf.mqttUsername, persist_conf::devConf.mqttPassword, persist_conf::devConf.mqttPeriod);
 }
 
-void setSdLocked(bool sdLocked) {
-    g_devConf.sdLocked = sdLocked ? 1 : 0;
+void setStorageLocked(bool storageLocked) {
+    g_devConf.storageLocked = storageLocked ? 1 : 0;
 }
 
-bool isSdLocked() {
-    return g_devConf.sdLocked ? true : false;
+bool isStorageLocked() {
+    return g_devConf.storageLocked ? true : false;
 }
 
 void setAnimationsDuration(float value) {

@@ -40,6 +40,7 @@
 #include <bb3/ethernet_scpi.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/event_queue.h>
+#include <bb3/storage/file_transfer.h>
 #include <bb3/list/list_program.h>
 #include <bb3/ontime.h>
 #include <bb3/profile.h>
@@ -207,7 +208,7 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
         dlog_view::uploadFile();
         break;
     case BACKGROUND_MESSAGE_ABORT_DOWNLOADING:
-        scpi::abortDownloading();
+        file_transfer::abortDownload();
         break;
     case BACKGROUND_MESSAGE_SCREENSHOT:
         gui::saveScreenshot();

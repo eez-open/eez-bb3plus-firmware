@@ -229,7 +229,6 @@ private:
     bool tickDisplayState(int activePageId);
     bool tickWelcomePage(int activePageId);
     void tickDisplayOffPage(uint32_t tickCount);
-    void closePagesThatNeedSdCard();
     void tickToastDismissal();
     void tickSlotSettingsPage();
     void tickFocus();

@@ -29,7 +29,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/system.h>
 
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/dlog_view.h>
 

@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/module/module.h>
 #include <bb3/slot_types.h>
@@ -40,8 +40,8 @@ static void readAll(int moduleTypes[NUM_SLOTS]) {
         moduleTypes[i] = NOT_STORED;
     }
 
-    File file;
-    if (!file.open(SLOT_TYPES_FILE_PATH, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (!file.open(SLOT_TYPES_FILE_PATH, storage::File::MODE_READ)) {
         return;
     }
 
@@ -105,8 +105,8 @@ bool writeSlotModuleType(uint8_t slotIndex, uint16_t moduleType) {
         }
     }
 
-    File file;
-    if (!file.open(SLOT_TYPES_FILE_PATH, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+    storage::File file;
+    if (!file.open(SLOT_TYPES_FILE_PATH, storage::File::MODE_CREATE)) {
         return false;
     }
     bool result = file.write(buffer, size) == (size_t)size;

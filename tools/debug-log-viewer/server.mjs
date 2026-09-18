@@ -40,9 +40,9 @@ const SCPI_ERROR_FILES = [
 
 // BB3+ (CM5) and the simulator, see getConfFilePath in eez-framework
 const DEFAULT_DIRS = [
-    ".bb3_plus/sd_card/Debug",
-    ".bb3_plus_sim_64bit/sd_card/Debug",
-    ".bb3_plus_sim/sd_card/Debug"
+    ".bb3_plus/storage/Debug",
+    ".bb3_plus_sim_64bit/storage/Debug",
+    ".bb3_plus_sim/storage/Debug"
 ].map(dir => path.join(os.homedir(), dir));
 
 const CONTENT_TYPES = {

@@ -29,12 +29,12 @@
 #include <thread>
 #include <vector>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 
 namespace eez {
 namespace debug_log {
@@ -66,7 +66,7 @@ struct State {
 
     // file is used by the debug log thread and flush
     std::mutex fileMutex;
-    File file;
+    storage::File file;
     // debug_YYYYMMDD_HHMMSS, set when the first file of the session is
     // created
     char sessionName[32] = {};
@@ -460,7 +460,7 @@ static bool openFile() {
         snprintf(filePath, sizeof(filePath), "%s/%s_%d.jsonl", DEBUG_LOGS_DIR, g_state->sessionName, g_state->part);
     }
 
-    if (!g_state->file.open(filePath, FILE_OPEN_APPEND | FILE_WRITE)) {
+    if (!g_state->file.open(filePath, storage::File::MODE_APPEND)) {
         // the same part is tried again next time
         g_state->part--;
         if (!g_state->fileErrorReported) {
@@ -482,11 +482,6 @@ static bool openFile() {
 
 static void writePending() {
     std::lock_guard<std::mutex> fileLock(g_state->fileMutex);
-
-    // records wait in memory until the SD card is mounted
-    if (!sd_card::isMounted(nullptr, nullptr)) {
-        return;
-    }
 
     std::string lines;
     uint32_t numDropped;

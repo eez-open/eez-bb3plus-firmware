@@ -24,14 +24,14 @@
 
 #include <eez/core/os.h>
 #include <eez/core/sound.h>
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 #include <eez/gui/gui.h>
 
 #include <bb3/firmware.h>
 #include <bb3/tasks.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/libs/image/jpeg.h>
 #include <bb3/gui/app_context.h>
@@ -52,8 +52,8 @@ void takeScreenshot() {
 }
 
 static bool writeFile(const char *filePath, const unsigned char *imageData, size_t imageDataSize) {
-    File file;
-    if (!file.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+    storage::File file;
+    if (!file.open(filePath, storage::File::MODE_CREATE)) {
         return false;
     }
     if (file.write(imageData, imageDataSize) != imageDataSize) {
@@ -64,11 +64,6 @@ static bool writeFile(const char *filePath, const unsigned char *imageData, size
 }
 
 static void doSaveScreenshot() {
-    if (!sd_card::isMounted(nullptr, nullptr)) {
-        scpi::generateError(SCPI_ERROR_MISSING_MASS_MEDIA);
-        return;
-    }
-
     sound::playShutter();
 
     const uint8_t *screenshotPixels = display::takeScreenshot();
@@ -102,7 +97,7 @@ static void doSaveScreenshot() {
     display::releaseScreenshot();
     g_deviceAppContext.infoMessage("Screenshot saved");
     event_queue::pushEvent(event_queue::EVENT_INFO_SCREENSHOT_SAVED);
-    onSdCardFileChangeHook(filePath);
+    onStorageFileChangeHook(filePath);
 }
 
 void saveScreenshot() {

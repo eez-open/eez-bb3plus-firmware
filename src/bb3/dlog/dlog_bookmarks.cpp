@@ -27,7 +27,8 @@
 #include <bb3/dlog/dlog_file.h>
 #include <bb3/event_queue.h>
 #include <bb3/memory.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
+#include <bb3/storage/file.h>
 
 namespace eez {
 namespace dlog_bookmarks {
@@ -38,8 +39,8 @@ static char g_dlogFilePath[MAX_PATH_LENGTH + 1];
 static bool g_filesOpened;
 // a write failed, the bookmarks are not complete
 static bool g_error;
-static File g_indexFile;
-static File g_textFile;
+static storage::File g_indexFile;
+static storage::File g_textFile;
 
 static void getFilePath(char *filePath, const char *extension) {
     stringCopy(filePath, MAX_PATH_LENGTH, g_dlogFilePath);
@@ -68,13 +69,13 @@ void log(uint32_t row, const char *text, size_t textLen) {
         char filePath[MAX_PATH_LENGTH];
 
         getFilePath(filePath, ".dlog-bi");
-        if (!g_indexFile.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+        if (!g_indexFile.open(filePath, storage::File::MODE_CREATE)) {
             reportError(event_queue::EVENT_ERROR_DLOG_FILE_OPEN_ERROR);
             return;
         }
 
         getFilePath(filePath, ".dlog-bt");
-        if (!g_textFile.open(filePath, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+        if (!g_textFile.open(filePath, storage::File::MODE_CREATE)) {
             g_indexFile.close();
             reportError(event_queue::EVENT_ERROR_DLOG_FILE_OPEN_ERROR);
             return;
@@ -99,13 +100,13 @@ void log(uint32_t row, const char *text, size_t textLen) {
 }
 
 // Appends the side file to the DLOG file and deletes it.
-static bool appendFile(File &dlogFile, File &file, const char *extension) {
+static bool appendFile(storage::File &dlogFile, storage::File &file, const char *extension) {
     file.close();
 
     char filePath[MAX_PATH_LENGTH];
     getFilePath(filePath, extension);
 
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    if (!file.open(filePath, storage::File::MODE_READ)) {
         return false;
     }
 
@@ -118,12 +119,12 @@ static bool appendFile(File &dlogFile, File &file, const char *extension) {
     }
 
     file.close();
-    sd_card::deleteFile(filePath, nullptr);
+    storage::deleteFile(filePath, nullptr);
 
     return ok;
 }
 
-void finish(File &dlogFile, uint32_t bookmarksSizeFieldOffset, uint32_t dataEnd) {
+void finish(storage::File &dlogFile, uint32_t bookmarksSizeFieldOffset, uint32_t dataEnd) {
     if (!g_filesOpened) {
         return;
     }

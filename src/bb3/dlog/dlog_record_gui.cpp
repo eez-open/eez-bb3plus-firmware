@@ -37,7 +37,7 @@
 
 #include <eez/gui/gui.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/gui/document.h>
 

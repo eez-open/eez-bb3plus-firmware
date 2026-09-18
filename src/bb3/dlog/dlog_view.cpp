@@ -29,6 +29,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/datetime.h>
+#include <bb3/storage/file_transfer.h>
 #include <bb3/dlog/dlog_view_internal.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/scpi/scpi.h>
@@ -41,7 +42,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/memory.h>
 
@@ -100,7 +101,7 @@ static uint32_t g_loadedRowIndex;
 static void loadBlockElements();
 
 static bool g_fileIsOpen;
-static File g_file;
+static storage::File g_file;
 static uint32_t g_cacheRowIndexStart;
 static uint32_t g_cacheRowIndexEnd;
 
@@ -282,7 +283,7 @@ float getSample(const Recording &recording, const uint8_t *rowData, unsigned col
 
 static uint8_t *readMoreSamples(uint32_t rowIndex) {
 	if (!g_fileIsOpen) {
-		if (!g_file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+		if (!g_file.open(g_filePath, storage::File::MODE_READ)) {
 			return nullptr;
 		}
 		g_fileIsOpen = true;
@@ -842,8 +843,8 @@ void loadBookmarks() {
 		return;
 	}
 
-    File file;
-    if (!file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (!file.open(g_filePath, storage::File::MODE_READ)) {
         // TODO report error
         return;
     }
@@ -913,8 +914,8 @@ void loadBookmarks() {
 static void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd) {
 	auto &recording = getRecording();
 
-    File file;
-    if (!file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (!file.open(g_filePath, storage::File::MODE_READ)) {
         // TODO report error
         return;
     }
@@ -1053,8 +1054,8 @@ bool openFile(const char *filePath, int *err) {
 	g_bookmarksScrollPosition = 0;
 	g_visibleBookmarks = 0;
 
-    File file;
-    if (file.open(g_filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (file.open(g_filePath, storage::File::MODE_READ)) {
         // the header and the meta fields, the file view buffer is free until
         // the rows are loaded
         uint8_t *buffer = FILE_VIEW_BUFFER;
@@ -1137,7 +1138,7 @@ void uploadFile() {
 
     if (ethernet::isConnected()) {
         int err;
-        scpi::mmemUpload(g_filePath, &ethernet::g_scpiContext, &err);
+        file_transfer::upload(g_filePath, &ethernet::g_scpiContext, &err);
     }
 }
 

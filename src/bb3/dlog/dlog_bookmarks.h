@@ -27,7 +27,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 namespace eez {
 namespace dlog_bookmarks {
@@ -40,7 +40,7 @@ void log(uint32_t row, const char *text, size_t textLen);
 
 // Appends the bookmarks to the DLOG file after the rows (dataEnd) and writes
 // their number at bookmarksSizeFieldOffset. Nothing if there are none.
-void finish(File &dlogFile, uint32_t bookmarksSizeFieldOffset, uint32_t dataEnd);
+void finish(storage::File &dlogFile, uint32_t bookmarksSizeFieldOffset, uint32_t dataEnd);
 
 } // namespace dlog_bookmarks
 } // namespace eez

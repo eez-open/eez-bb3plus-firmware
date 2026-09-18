@@ -25,7 +25,7 @@
 #include <bb3/module/module.h>
 #include <bb3/firmware.h>
 #include <bb3/devices.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/temp_sensor.h>
 #if OPTION_FAN
@@ -40,7 +40,7 @@ static_assert(DEVICE_ID_SLOT1 + NUM_SLOTS - 1 == DEVICE_ID_SLOT5, "a DEVICE_ID_S
 static_assert(DEVICE_ID_CH1 + CH_MAX - 1 == DEVICE_ID_CH6, "a DEVICE_ID_CHn for each channel");
 
 scpi_choice_def_t g_deviceChoice[] = {
-    { "SDCard", DEVICE_ID_SD_CARD },
+    { "STORage", DEVICE_ID_STORAGE },
     { "ETHernet", DEVICE_ID_ETHERNET },
     { "FAN", DEVICE_ID_FAN },
     { "AUXTemp", DEVICE_ID_AUX_TEMP },
@@ -68,10 +68,10 @@ bool getDevice(int deviceIndex, Device &device) {
     int i = 0;
 
     if (deviceIndex == i++) {
-        device.id = DEVICE_ID_SD_CARD;
-        stringCopy(device.name, sizeof(device.name), "SD card");
+        device.id = DEVICE_ID_STORAGE;
+        stringCopy(device.name, sizeof(device.name), "Storage");
         device.installed = true;
-        device.testResult = sd_card::g_testResult;
+        device.testResult = storage::g_testResult;
         return true;
     } 
     

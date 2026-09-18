@@ -30,7 +30,7 @@
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -784,7 +784,7 @@ bool compare_STORAGE_INFO_value(const Value &a, const Value &b) {
 void STORAGE_INFO_value_to_text(const Value &value, char *text, int count) {
     uint64_t usedSpace;
     uint64_t freeSpace;
-    if (sd_card::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
+    if (storage::getInfo(usedSpace, freeSpace, true)) { // "true" means get storage info from cache
         auto totalSpace = usedSpace + freeSpace;
 
         formatBytes(freeSpace, text, count -1);

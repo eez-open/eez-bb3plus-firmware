@@ -25,6 +25,7 @@
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/profile_parameters.h>
+#include <bb3/storage/storage.h>
 
 using namespace eez::scripting;
 
@@ -74,7 +75,7 @@ scpi_result_t scpi_cmd_scriptRecall(scpi_t *context) {
 	}
 
     int err;
-    if (!sd_card::exists(scriptFilePath, &err)) {
+    if (!storage::exists(scriptFilePath, &err)) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }

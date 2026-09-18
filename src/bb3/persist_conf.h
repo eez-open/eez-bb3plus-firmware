@@ -30,7 +30,7 @@
 #define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL        3
 #define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN          4
 
-#include <bb3/file_type.h>
+#include <bb3/storage/file_type.h>
 
 namespace eez {
 /// The device configuration, stored in /config.txt (persist_conf_file.h).
@@ -128,7 +128,7 @@ struct DeviceConfiguration {
 
     unsigned isFrontPanelLocked : 1;
 
-    unsigned sdLocked : 1;
+    unsigned storageLocked : 1;
 
     // block 6
     unsigned displayState : 1; // 0: display is OFF, 1: display is ON
@@ -258,8 +258,8 @@ void setNtpSettings(bool enable, const char *ntpServer, uint32_t ntpRefreshFrequ
 bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *username, const char *password, float period);
 void enableMqtt(bool enable);
 
-void setSdLocked(bool sdLocked);
-bool isSdLocked();
+void setStorageLocked(bool storageLocked);
+bool isStorageLocked();
 
 void setAnimationsDuration(float value);
 

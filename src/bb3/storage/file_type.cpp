@@ -18,7 +18,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3/file_type.h>
+#include <bb3/storage/file_type.h>
 #include <eez/core/util.h>
 
 #include <bb3/firmware.h>

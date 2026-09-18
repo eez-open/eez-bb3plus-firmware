@@ -26,7 +26,7 @@
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 #include <bb3/debug_log.h>
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 static_assert(sizeof(eez::persist_conf::DeviceConfiguration) + 4 <= PERSIST_CONF_SIZE, "DeviceConfiguration doesn't fit in /config.txt");
 
@@ -50,7 +50,7 @@ static int fromHexDigit(int value) {
     return -1;
 }
 
-static int readHexDigit(eez::File &file) {
+static int readHexDigit(eez::storage::File &file) {
     int value;
     do {
         value = file.read();
@@ -59,8 +59,8 @@ static int readHexDigit(eez::File &file) {
 }
 
 bool loadPersistConfFile() {
-    eez::File file;
-    if (!file.open(PERSIST_CONF_FILE_PATH, FILE_OPEN_EXISTING | FILE_READ)) {
+    eez::storage::File file;
+    if (!file.open(PERSIST_CONF_FILE_PATH, eez::storage::File::MODE_READ)) {
         return false;
     }
 
@@ -90,8 +90,8 @@ bool loadPersistConfFile() {
 }
 
 static bool savePersistConfFile(const uint8_t *persistConf) {
-    eez::File file;
-    if (!file.open(PERSIST_CONF_FILE_PATH, FILE_CREATE_ALWAYS | FILE_WRITE)) {
+    eez::storage::File file;
+    if (!file.open(PERSIST_CONF_FILE_PATH, eez::storage::File::MODE_CREATE)) {
         return false;
     }
 

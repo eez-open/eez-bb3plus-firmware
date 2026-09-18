@@ -28,7 +28,7 @@
 #include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/firmware.h>
-#include <bb3/file_type.h>
+#include <bb3/storage/file_type.h>
 #include <bb3/hmi.h>
 #include <bb3/power_channels.h>
 #include <bb3/list/list_program.h>

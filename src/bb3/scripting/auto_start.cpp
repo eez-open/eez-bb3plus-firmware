@@ -33,6 +33,7 @@
 #include <eez/flow/flow.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/storage/storage.h>
 
 namespace eez {
 namespace scripting {
@@ -94,7 +95,7 @@ void autoStart() {
             if (platform::encoder::isButtonPressed()) {
                 gui::g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START_SKIPPED, Value(), clearAutoStartScript, nullptr, nullptr);
 			} else {
-				if (sd_card::exists(g_scriptingParameters.autoStartScript, nullptr)) {
+				if (storage::exists(g_scriptingParameters.autoStartScript, nullptr)) {
 					g_autoStartScriptIsRunning = true;
 					if (g_scriptingParameters.options.autoStartConfirmation) {
 						gui::g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START, Value(0, VALUE_TYPE_AUTO_START_SCRIPT_CONFIRMATION_MESSAGE), doAutoStart, skipAutoStart, skipAutoStart);

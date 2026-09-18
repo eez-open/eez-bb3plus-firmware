@@ -23,7 +23,7 @@
 namespace eez {
 
 // Simulator only: module types selected for the slots are stored in the text
-// file slot_types.txt in the root of the (virtual) SD card, one line per slot:
+// file slot_types.txt in the root of the storage, one line per slot:
 //
 //   slot1=<module type>
 //   slot2=<module type>

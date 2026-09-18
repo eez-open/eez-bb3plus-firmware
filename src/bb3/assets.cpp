@@ -24,7 +24,7 @@
 
 #include <eez/gui/gui.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <scpi/scpi.h>
 
@@ -103,14 +103,13 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 }
 
 bool loadScriptExternalAssets(const char *filePath, int *err) {
-#if EEZ_OPTION_FS
 	if (g_scriptExternalAssets) {
 		free(g_scriptExternalAssets);
 		g_scriptExternalAssets = nullptr;
 	}
 
-    eez::File file;
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    storage::File file;
+    if (!file.open(filePath, storage::File::MODE_READ)) {
         if (err) {
             *err = SCPI_ERROR_FILE_NAME_NOT_FOUND;
         }
@@ -150,9 +149,6 @@ bool loadScriptExternalAssets(const char *filePath, int *err) {
 	free(fileData);
 
 	return g_scriptExternalAssets != nullptr;
-#else
-	return false;
-#endif
 }
 
 void unloadScriptExternalAssets() {

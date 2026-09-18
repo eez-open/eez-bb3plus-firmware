@@ -21,7 +21,9 @@
 #include <bb3/temperature.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/io_pins.h>
-#include <bb3/sd_card.h>
+#include <bb3/storage/storage.h>
+#include <bb3/storage/buffered_file.h>
+#include <bb3/storage/file.h>
 
 #define PROFILE_EXT ".profile"
 
@@ -131,7 +133,6 @@ struct Parameters {
 
 void init();
 
-void onAfterSdCardMounted();
 
 void saveIfDirty();
 
@@ -176,7 +177,7 @@ void loadProfileParametersToCache(int location);
 
 class WriteContext {
 public:
-    WriteContext(File &file_);
+    WriteContext(storage::File &file_);
 
     bool group(const char *groupName);
     bool group(const char *groupNamePrefix, unsigned int index);
@@ -198,7 +199,7 @@ public:
     bool flush();
 
 private:
-    sd_card::BufferedFileWrite file;
+    storage::BufferedFileWrite file;
 };
 
 #define WRITE_PROPERTY(p1, p2) if (!ctx.property(p1, p2)) return false
@@ -208,7 +209,7 @@ struct List;
 
 class ReadContext {
 public:
-    ReadContext(File &file_);
+    ReadContext(storage::File &file_);
 
     bool doRead(bool(*callback)(ReadContext &ctx, Parameters &parameters, List *lists), Parameters &parameters, List *lists, int options, bool showProgress);
 
@@ -234,7 +235,7 @@ public:
     bool result;
 
 private:
-    sd_card::BufferedFileRead file;
+    storage::BufferedFileRead file;
     char groupName[100];
     char propertyName[100];
 };

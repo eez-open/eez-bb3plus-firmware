@@ -19,8 +19,9 @@
 #pragma once
 
 // The platform layer: the CM5 hardware (src/cm5/platform.cpp) or the simulator
-// (src/bb3/platform/simulator/platform.cpp). Each platform also implements
-// getConfFilePath (eez/fs/fs.h), the location of the BB3+ files.
+// (src/bb3/platform/simulator/platform.cpp).
+
+#include <string>
 
 namespace eez {
 namespace platform {
@@ -38,6 +39,12 @@ void tick();
 // SIMulator:PIN1/PIN2, the outputs are kept for the queries.
 int readPin(int pin);
 void writePin(int pin, int state);
+
+// The folder of the BB3+ files, without a trailing separator: ~/.bb3_plus on
+// CM5, ~/.bb3_plus_sim_64bit in the simulator (~/.bb3_plus_sim for a 32-bit
+// build), /eez_modular_firmware for Emscripten. The storage is its folder
+// "storage" (storage.h).
+std::string getDataFolderPath();
 
 } // namespace platform
 } // namespace eez

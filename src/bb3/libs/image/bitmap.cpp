@@ -20,7 +20,7 @@
 
 #include <stdint.h>
 
-#include <eez/fs/fs.h>
+#include <bb3/storage/file.h>
 
 #include <bb3/memory.h>
 #include <bb3/libs/image/bitmap.h>
@@ -74,8 +74,8 @@ uint16_t readUint16(const uint8_t *bytes) {
 }
 
 ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
-    eez::File file;
-    if (!file.open(filePath, FILE_OPEN_EXISTING | FILE_READ)) {
+    eez::storage::File file;
+    if (!file.open(filePath, eez::storage::File::MODE_READ)) {
         return IMAGE_DECODE_ERR_FILE_NOT_FOUND;
     }
 

@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include <bb3/file_type.h>
+#include <bb3/storage/file_type.h>
 
 namespace eez {
 namespace gui {
@@ -65,9 +65,7 @@ bool isOpenFileEnabled();
 void openFile();
 bool isUploadFileEnabled();
 void uploadFile();
-bool isRenameFileEnabled();
 void renameFile();
-bool isDeleteFileEnabled();
 void deleteFile();
 
 void openImageFile(const char *filePath, int pageId);
@@ -96,7 +94,6 @@ void newFile();
 
 void doLoadDirectory();
 void doRenameFile();
-void onSdCardMountedChange();
 
 bool isStorageAlarm();
 void getStorageInfo(Value &value);

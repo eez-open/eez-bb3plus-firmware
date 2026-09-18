@@ -24,7 +24,7 @@ namespace eez {
 namespace devices {
 
 enum DeviceId {
-    DEVICE_ID_SD_CARD,
+    DEVICE_ID_STORAGE,
     DEVICE_ID_ETHERNET,
     DEVICE_ID_FAN,
     DEVICE_ID_AUX_TEMP,
