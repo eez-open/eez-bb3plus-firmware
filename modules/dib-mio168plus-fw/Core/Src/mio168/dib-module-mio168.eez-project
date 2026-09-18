@@ -27783,7 +27783,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_info_brand",
+              "data": "slot_info_brand",
               "style": {
                 "objID": "102bde76-ad55-4088-f951-e119b8f42bea",
                 "useStyle": "value_M_left",
@@ -27942,7 +27942,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_on_time_total",
+              "data": "slot_on_time_total",
               "style": {
                 "objID": "7d94d43e-1168-4c79-c384-6847f3696e24",
                 "useStyle": "value_M_left",
@@ -27995,7 +27995,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "channel_on_time_last",
+              "data": "slot_on_time_last",
               "style": {
                 "objID": "cb91cfaa-a49d-4a6f-b9b8-be9b0e7c322a",
                 "useStyle": "value_M_left",
