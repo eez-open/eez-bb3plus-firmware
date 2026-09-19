@@ -94501,6 +94501,81 @@
         ]
       },
       {
+        "objID": "c290d244-e2db-4591-ae8c-d35c6f687a2b",
+        "name": "5.20. SUBScribe",
+        "commands": [
+          {
+            "objID": "ee206516-9137-428a-b32e-9952117a62de",
+            "name": "SUBScribe:LOG",
+            "description": "Push port (TCP 5026) connections only: the debug log records up to the level (0 - 4, 0: none) are sent to this connection.",
+            "parameters": [
+              {
+                "objID": "4ab60e0a-68bf-4111-b48b-880ac0def76b",
+                "name": "level",
+                "type": [
+                  {
+                    "objID": "73941d2f-c864-472a-a73e-cc7c4abf4b77",
+                    "type": "nr1"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "1a783f5b-91e9-4ec2-91ed-bc76b5f512b1",
+              "type": [
+                {
+                  "objID": "a3b489b9-2ca9-4ab7-849a-8e308dd0d1f5"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "5b2c95de-d877-4d6a-be6a-bd43169b9266",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "6c517507-4b8e-4a65-b3b1-9ac589ea5a5c",
+            "name": "SUBScribe:LOG?",
+            "description": "Push port connections only: the debug log level of this connection.",
+            "parameters": [],
+            "response": {
+              "objID": "61987d45-ed3e-44fd-8680-033a33a032f4",
+              "type": [
+                {
+                  "objID": "f32a1fe3-8953-4143-8074-ffb74e21a78c",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "19291d5d-de3b-4fdf-b783-2395291a1353",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "52b8e3c5-7987-4e9c-864f-7eec85dd475d",
+            "name": "SUBScribe:CLEar",
+            "description": "Push port connections only: clears all the subscriptions of this connection.",
+            "parameters": [],
+            "response": {
+              "objID": "48a9ded0-36f6-4cb7-9a02-128569c17a34",
+              "type": [
+                {
+                  "objID": "3accd5ee-8999-4c30-a15c-6dd6efb62cdc"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "43d0bbfa-95d3-43f7-b87f-9276e6e89f86",
+              "kind": "auto"
+            }
+          }
+        ]
+      },
+      {
         "objID": "346dcedd-27a9-1862-5aab-d301cb80630a",
         "name": "6. Device-specific (unclassified) commands",
         "helpLink": "EEZ PSU SCPI reference 6 - Device-specific commands.html",

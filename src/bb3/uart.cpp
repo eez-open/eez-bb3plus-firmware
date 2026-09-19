@@ -133,7 +133,7 @@ static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
 static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
 // BB3+ has no UART driver yet, the output is dropped
-static size_t uartWrite(const char *data, size_t len) {
+static size_t uartWrite(void *writeContext, const char *data, size_t len) {
     return len;
 }
 

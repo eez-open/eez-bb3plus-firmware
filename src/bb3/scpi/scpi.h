@@ -76,12 +76,16 @@ void onBufferOverrun(scpi_t &context);
 // Writes the short form of the choice name of the tag, e.g. IMMediate -> IMM.
 void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag);
 
+/// Sends the output of a remote interface context, writeContext is the one
+/// given to the ScpiChannel.
+typedef size_t (*ScpiWriteFunc)(void *writeContext, const char *data, size_t len);
+
 /// Output of a remote interface context: it is passed on to the write
 /// function of the interface line by line (a line ends with "\r\n"), or when
 /// the buffer is full.
 struct OutputBufferWriter {
 public:
-    OutputBufferWriter(char *buffer, size_t maxBufferSize, size_t (*writeFunc)(const char *data, size_t len));
+    OutputBufferWriter(char *buffer, size_t maxBufferSize, ScpiWriteFunc writeFunc, void *writeContext);
 
     // returns the number of bytes accepted, all of them
     size_t write(const char *data, size_t len);
@@ -90,16 +94,19 @@ public:
 private:
     char *m_buffer;
     size_t m_maxBufferSize;
-    size_t (*m_writeFunc)(const char *data, size_t len);
+    ScpiWriteFunc m_writeFunc;
+    void *m_writeContext;
     size_t m_bufferSize = 0;
 };
 
-/// SCPI context of a remote interface: serial, ethernet and UART. The
-/// interface gives the output buffer and the function that sends the output,
-/// the channel implements the libscpi interface: the output, the errors
-/// ("**ERROR ..." lines), SRQ and the other controls ("**SRQ ...") and *RST.
+/// SCPI context of a remote interface: serial, ethernet, UART and the push
+/// port connections. The interface gives the output buffer and the function
+/// that sends the output, the channel implements the libscpi interface: the
+/// output, the errors ("**ERROR ..." lines), SRQ and the other controls
+/// ("**SRQ ...") and *RST.
 struct ScpiChannel {
-    ScpiChannel(scpi_t &context, const char *debugLogSource, char *outputBuffer, size_t outputBufferSize, size_t (*writeFunc)(const char *data, size_t len));
+    ScpiChannel(scpi_t &context, const char *debugLogSource, char *outputBuffer, size_t outputBufferSize,
+                ScpiWriteFunc writeFunc, void *writeContext = nullptr);
 
     // initializes the context, also when a client connects
     void init();

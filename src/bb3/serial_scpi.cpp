@@ -36,7 +36,7 @@ TestResult g_testResult = TEST_FAILED;
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 16 * 1024;
 static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
-static size_t serialWrite(const char *data, size_t len) {
+static size_t serialWrite(void *writeContext, const char *data, size_t len) {
     console::write(data, len);
     return len;
 }

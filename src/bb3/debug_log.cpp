@@ -53,6 +53,14 @@ static const size_t MAX_FILE_SIZE = 64 * 1024 * 1024;
 
 std::atomic<int> g_level(LEVEL_BASIC);
 
+// the records logged before init are kept at LEVEL_BASIC, init sets the
+// saved level
+static std::atomic<int> g_fileLevel(LEVEL_BASIC);
+static std::atomic<int> g_subscriptionLevel(LEVEL_OFF);
+static std::atomic<RecordSubscriber> g_subscriber(nullptr);
+// g_level is updated from the file and subscription levels under this mutex
+static std::mutex g_levelMutex;
+
 static const auto g_startTime = std::chrono::steady_clock::now();
 
 struct State {
@@ -82,6 +90,7 @@ struct State {
 static State *g_state = new State();
 
 static void threadMain();
+static void setFileLevel(int level);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -98,28 +107,44 @@ void init() {
         g_state->numDropped = 0;
     }
 
-    g_level.store(level);
+    setFileLevel(level);
 
     std::thread(threadMain).detach();
 }
 
+static void updateLevel() {
+    std::lock_guard<std::mutex> lock(g_levelMutex);
+    g_level.store(std::max(g_fileLevel.load(), g_subscriptionLevel.load()));
+}
+
+static void setFileLevel(int level) {
+    g_fileLevel.store(level);
+    updateLevel();
+}
+
 int getLevel() {
-    return g_level.load();
+    return g_fileLevel.load();
 }
 
 void setLevel(int level) {
-    int oldLevel = g_level.load();
+    int oldLevel = g_fileLevel.load();
     if (level != oldLevel) {
         // logged with the higher of the two levels
         if (oldLevel > level) {
             message(LEVEL_BASIC, "log", nullptr, -1, "Debug log level changed from %d to %d", oldLevel, level);
-            g_level.store(level);
+            setFileLevel(level);
         } else {
-            g_level.store(level);
+            setFileLevel(level);
             message(LEVEL_BASIC, "log", nullptr, -1, "Debug log level changed from %d to %d", oldLevel, level);
         }
     }
     persist_conf::setDebugLogLevel((uint8_t)level);
+}
+
+void setSubscription(int level, RecordSubscriber subscriber) {
+    g_subscriber.store(subscriber);
+    g_subscriptionLevel.store(level);
+    updateLevel();
 }
 
 uint64_t getTimeUs() {
@@ -243,7 +268,7 @@ static void commit(const std::string &line) {
     std::lock_guard<std::mutex> lock(g_state->mutex);
     if (!g_state->sessionStarted) {
         g_state->sessionStarted = true;
-        g_state->pending += makeHeader(g_level.load(), 1).finish();
+        g_state->pending += makeHeader(g_fileLevel.load(), 1).finish();
     }
     if (g_state->pending.size() + line.size() > MAX_PENDING_SIZE) {
         g_state->numDropped++;
@@ -257,7 +282,7 @@ static void commit(const std::string &line) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Record::Record(int level, const char *category) {
+Record::Record(int level, const char *category) : m_level(level) {
     m_line.reserve(160);
     m_line += "{\"time\":\"";
     appendTime(m_line);
@@ -387,7 +412,18 @@ std::string Record::finish() {
 }
 
 void Record::write() {
-    commit(finish());
+    std::string line = finish();
+
+    if (m_level <= g_subscriptionLevel.load(std::memory_order_relaxed)) {
+        RecordSubscriber subscriber = g_subscriber.load();
+        if (subscriber) {
+            subscriber(m_level, line.data(), line.size() - 1);
+        }
+    }
+
+    if (m_level <= g_fileLevel.load(std::memory_order_relaxed)) {
+        commit(line);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -473,7 +509,7 @@ static bool openFile() {
     g_state->fileSize = g_state->file.size();
 
     if (g_state->part > 1) {
-        std::string line = makeHeader(g_level.load(), g_state->part).finish();
+        std::string line = makeHeader(g_fileLevel.load(), g_state->part).finish();
         g_state->fileSize += g_state->file.write(line.data(), line.size());
     }
 

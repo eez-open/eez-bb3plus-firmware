@@ -74,17 +74,22 @@
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
-//             "ethernet", "uart" or "flow", "slot" if it is the flow of a
+//             "ethernet", "uart", "push1" .. "push4" (push port
+//             connections) or "flow", "slot" if it is the flow of a
 //             module), "cmd", "out" (output
 //             of the queries), "errors" (array of the SCPI error numbers),
 //             "durationUs"; "cmdLength" and "outLength" are added if "cmd"
 //             or "out" is truncated
+//     push    push port connections
 //     module  module, "type":
 //               "boot"      module boot result
 //               "comm"      communication errors, resync, assets request
 //               "metadata"  assets metadata, a record per line of text
 //               "scpi"      SCPI command forwarded to the module: "cmd"
 //                           (pattern), "result", "durationUs", ...
+//               "scpi-client"  query of BB3+ to the module: "cmd", "ch",
+//                           "err" (SCPI error, 0 if none), "durationUs"
+//               "flow"      error in the flow of the module: "msg"
 //               "field"     field sent ("dir":"tx") or received ("rx"):
 //                           "tag", "name", "ch", "len", "value" or "data";
 //                           a received field only when its value changes,
@@ -97,6 +102,12 @@
 // files Debug/debug_YYYYMMDD_HHMMSS.jsonl, with _2, _3, ... before the
 // extension for the next parts when the file grows larger than
 // MAX_FILE_SIZE.
+//
+// The records can also be sent to the connections of the push port
+// (bb3/push/push.h, SUBScribe:LOG), each with its own level. The level of
+// the file (DEBUg:LOG:LEVel) and the levels of the subscriptions are
+// independent: a record goes to the file if its level is up to the level of
+// the file, and to a subscriber if it is up to the level of the subscription.
 
 #pragma once
 
@@ -135,6 +146,8 @@ enum Level {
     LEVEL_MAX = LEVEL_MODULE_FRAMES
 };
 
+// the higher of the level of the file and the level of the subscriptions,
+// a record of a higher level is not logged at all (DebugLogEnabled)
 extern std::atomic<int> g_level;
 
 // Called after the persistent configuration is loaded, sets the level saved
@@ -144,9 +157,18 @@ void init();
 // Writes all the records logged so far, called at shutdown.
 void flush();
 
+// level of the file
 int getLevel();
-// Sets and saves the level.
+// Sets and saves the level of the file.
 void setLevel(int level);
+
+// Gets the line (without the line terminator) of every record with a level up
+// to the subscription level, in the thread that logs the record.
+typedef void (*RecordSubscriber)(int level, const char *line, size_t length);
+
+// Sets the subscriber and the highest level of the subscriptions (LEVEL_OFF:
+// no subscription), see bb3/push/push.h.
+void setSubscription(int level, RecordSubscriber subscriber);
 
 // Microseconds since the firmware was started ("us" of the records).
 uint64_t getTimeUs();
@@ -178,6 +200,7 @@ public:
     std::string finish();
 
 private:
+    int m_level;
     std::string m_line;
 
     void key(const char *key);

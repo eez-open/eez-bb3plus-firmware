@@ -56,6 +56,7 @@
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/ethernet_scpi.h>
+#include <bb3/push/push.h>
 #include <bb3/ntp.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
@@ -155,6 +156,7 @@ void boot() {
     list::init();
 
     ethernet::init();
+    push::init();
 
 #if OPTION_FAN
     aux_ps::fan::init();

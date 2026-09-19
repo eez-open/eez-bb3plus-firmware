@@ -26,6 +26,7 @@
 #include <bb3/persist_conf.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
+#include <bb3/push/push.h>
 
 #include <bb3/platform/ethernet.h>
 
@@ -44,7 +45,7 @@ static bool g_isConnected = false;
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
 static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
-static size_t ethernetClientWrite(const char *data, size_t len) {
+static size_t ethernetClientWrite(void *writeContext, const char *data, size_t len) {
     return eez::platform::ethernet::writeScpiBuffer(data, (uint32_t)len);
 }
 
@@ -92,6 +93,7 @@ void onConnected(bool connected) {
     g_testResult = TEST_OK;
 
     eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+    push::setEnabled(true);
 }
 
 void onClientConnected() {
@@ -131,6 +133,7 @@ void update() {
 
         if (callBeginServer) {
             eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+            push::setEnabled(true);
         }
     } else {
         if (g_isConnected) {
@@ -139,6 +142,7 @@ void update() {
         }
 
         eez::platform::ethernet::endServer();
+        push::setEnabled(false);
 
         if (g_testResult != TEST_SKIPPED) {
             g_testResultAtBoot = g_testResult;

@@ -1,0 +1,675 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// The push thread serves the port: it accepts the connections, reads the
+// SCPI input and sends the queued frames. The input is executed in the SCPI
+// thread (onInputAvailable), line by line. The frames are queued from any
+// thread: the SCPI output from the SCPI thread and the background thread
+// (built-in commands), the debug log records from the thread that logs them.
+//
+// g_mutex protects the state, the input and the queue of the clients. Nothing
+// is logged while it is held: logging calls onLogRecord, which takes it.
+
+#include <eez/conf-internal.h>
+
+#include <stdio.h>
+#include <string.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#if !defined(__EMSCRIPTEN__)
+#ifdef _WIN32
+#undef INPUT
+#undef OUTPUT
+#define WIN32_LEAN_AND_MEAN
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+#endif
+
+#include <bb3/firmware.h>
+#include <bb3/debug_log.h>
+#include <bb3/tasks.h>
+#include <bb3/scpi/scpi.h>
+#include <bb3/push/push.h>
+
+namespace eez {
+namespace push {
+
+#if !defined(__EMSCRIPTEN__)
+
+#ifdef _WIN32
+typedef SOCKET SocketHandle;
+static const SocketHandle INVALID_SOCKET_HANDLE = INVALID_SOCKET;
+#else
+typedef int SocketHandle;
+static const SocketHandle INVALID_SOCKET_HANDLE = -1;
+#endif
+
+// the debug log records are dropped while this many bytes wait to be sent
+// (the "too much data" of push_protocol.h)
+static const size_t MAX_QUEUE_SIZE = 8 * 1024 * 1024;
+// input without a line terminator, the connection is closed above this
+static const size_t MAX_INPUT_SIZE = 1024 * 1024;
+// output buffer of the SCPI context (scpi::OutputBufferWriter)
+static const size_t OUTPUT_BUFFER_SIZE = 1024;
+// the push thread waits for the sockets at most this long, it is also the
+// longest time a queued frame waits before it is sent
+static const int SELECT_TIMEOUT_MS = 5;
+
+static const char *const DEBUG_LOG_SOURCES[MAX_CLIENTS] = { "push1", "push2", "push3", "push4" };
+
+enum ClientState {
+    CLIENT_FREE,
+    // connected, the push thread owns the socket
+    CLIENT_OPEN,
+    // disconnected, until the SCPI thread is done with the client
+    // (onClientDisconnected)
+    CLIENT_CLOSING
+};
+
+static size_t writeScpiOutput(void *writeContext, const char *data, size_t len);
+
+struct Client {
+    explicit Client(int index_)
+        : index(index_)
+        , channel(context, DEBUG_LOG_SOURCES[index_], outputBuffer, sizeof(outputBuffer), writeScpiOutput, this) {
+    }
+
+    int index;
+
+    // SCPI context, used in the SCPI thread and, for the built-in commands,
+    // in the background thread
+    scpi_t context;
+    char outputBuffer[OUTPUT_BUFFER_SIZE];
+    scpi::ScpiChannel channel;
+    // while a line is executed (SCPI thread): its errors and the interface of
+    // the context, wrapped to get the errors
+    std::vector<int16_t> lineErrors;
+    scpi_interface_t *lineInterface = nullptr;
+
+    // under g_mutex
+    int state = CLIENT_FREE;
+    std::string input;
+    bool inputMessageSent = false;
+    std::string queue;
+    int logLevel = debug_log::LEVEL_OFF;
+    uint32_t droppedLogRecords = 0;
+
+    // push thread
+    SocketHandle socket = INVALID_SOCKET_HANDLE;
+    std::string sending;
+    size_t sendingOffset = 0;
+};
+
+static Client *g_clients[MAX_CLIENTS];
+static std::mutex g_mutex;
+static std::atomic<bool> g_enabled(false);
+
+static void onLogRecord(int level, const char *line, size_t length);
+
+////////////////////////////////////////////////////////////////////////////////
+// Frames
+
+static void putU16(std::string &data, uint16_t value) {
+    data += (char)(value & 0xFF);
+    data += (char)(value >> 8);
+}
+
+static void putU32(std::string &data, uint32_t value) {
+    for (int i = 0; i < 4; i++) {
+        data += (char)((value >> (8 * i)) & 0xFF);
+    }
+}
+
+static void appendFrame(std::string &queue, uint8_t type, const char *payload, size_t length) {
+    putU32(queue, (uint32_t)(1 + length));
+    queue += (char)type;
+    queue.append(payload, length);
+}
+
+// SCPI frames, always queued while the client is connected
+static void queueFrame(Client &client, uint8_t type, const char *payload, size_t length) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (client.state == CLIENT_OPEN) {
+        appendFrame(client.queue, type, payload, length);
+    }
+}
+
+static size_t writeScpiOutput(void *writeContext, const char *data, size_t len) {
+    queueFrame(*(Client *)writeContext, FRAME_SCPI_OUTPUT, data, len);
+    return len;
+}
+
+// debug_log subscriber, called in the thread that logs the record
+static void onLogRecord(int level, const char *line, size_t length) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        Client &client = *g_clients[i];
+        if (client.state != CLIENT_OPEN || client.logLevel < level) {
+            continue;
+        }
+        if (client.queue.size() >= MAX_QUEUE_SIZE) {
+            client.droppedLogRecords++;
+            continue;
+        }
+        if (client.droppedLogRecords > 0) {
+            std::string payload;
+            putU32(payload, client.droppedLogRecords);
+            appendFrame(client.queue, FRAME_DROPPED, payload.data(), payload.size());
+            client.droppedLogRecords = 0;
+        }
+        appendFrame(client.queue, FRAME_LOG, line, length);
+    }
+}
+
+// the highest log level of the connections to the debug log
+static void updateLogSubscription() {
+    int level = debug_log::LEVEL_OFF;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            if (g_clients[i]->state == CLIENT_OPEN) {
+                level = std::max(level, g_clients[i]->logLevel);
+            }
+        }
+    }
+    debug_log::setSubscription(level, onLogRecord);
+}
+
+static Client *findClient(scpi_t *context) {
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (g_clients[i] && &g_clients[i]->context == context) {
+            return g_clients[i];
+        }
+    }
+    return nullptr;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Executing the input (SCPI thread)
+//
+// While a line is executed the interface of the context is g_lineInterface:
+// it collects the errors of the line for FRAME_SCPI_DONE and passes
+// everything to the interface of the context.
+
+static int lineError(scpi_t *context, int_fast16_t err) {
+    Client *client = findClient(context);
+    if (err != 0) {
+        client->lineErrors.push_back((int16_t)err);
+    }
+    return client->lineInterface->error ? client->lineInterface->error(context, err) : 0;
+}
+
+static size_t lineWrite(scpi_t *context, const char *data, size_t len) {
+    return findClient(context)->lineInterface->write(context, data, len);
+}
+
+static scpi_result_t lineControl(scpi_t *context, scpi_ctrl_name_t ctrl, scpi_reg_val_t val) {
+    Client *client = findClient(context);
+    return client->lineInterface->control ? client->lineInterface->control(context, ctrl, val) : SCPI_RES_OK;
+}
+
+static scpi_result_t lineFlush(scpi_t *context) {
+    Client *client = findClient(context);
+    return client->lineInterface->flush ? client->lineInterface->flush(context) : SCPI_RES_OK;
+}
+
+static scpi_result_t lineReset(scpi_t *context) {
+    Client *client = findClient(context);
+    return client->lineInterface->reset ? client->lineInterface->reset(context) : SCPI_RES_OK;
+}
+
+static scpi_interface_t g_lineInterface = {
+    lineError, lineWrite, lineControl, lineFlush, lineReset,
+};
+
+static void executeLine(Client &client, const char *line, size_t length) {
+    client.lineErrors.clear();
+    client.lineInterface = client.context.interface;
+    client.context.interface = &g_lineInterface;
+
+    uint64_t startTimeUs = debug_log::getTimeUs();
+    scpi::input(client.context, line, length);
+    uint64_t durationUs = debug_log::getTimeUs() - startTimeUs;
+
+    client.context.interface = client.lineInterface;
+    client.channel.flush();
+
+    std::string payload;
+    putU32(payload, (uint32_t)std::min<uint64_t>(durationUs, UINT32_MAX));
+    size_t numErrors = std::min<size_t>(client.lineErrors.size(), UINT16_MAX);
+    putU16(payload, (uint16_t)numErrors);
+    for (size_t i = 0; i < numErrors; i++) {
+        putU16(payload, (uint16_t)client.lineErrors[i]);
+    }
+    queueFrame(client, FRAME_SCPI_DONE, payload.data(), payload.size());
+}
+
+void onClientConnected(int clientIndex) {
+    g_clients[clientIndex]->channel.init();
+}
+
+void onClientDisconnected(int clientIndex) {
+    // the input of the client sent before this message is done
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_clients[clientIndex]->state = CLIENT_FREE;
+}
+
+void onInputAvailable(int clientIndex) {
+    Client &client = *g_clients[clientIndex];
+
+    while (true) {
+        std::string lines;
+        {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            size_t end = client.state == CLIENT_OPEN ? client.input.rfind('\n') : std::string::npos;
+            if (end == std::string::npos) {
+                // a new message is sent when the next line comes
+                client.inputMessageSent = false;
+                return;
+            }
+            lines = client.input.substr(0, end + 1);
+            client.input.erase(0, end + 1);
+        }
+
+        size_t start = 0;
+        while (start < lines.size()) {
+            size_t end = lines.find('\n', start);
+            executeLine(client, lines.data() + start, end + 1 - start);
+            start = end + 1;
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Subscriptions (SUBScribe commands, background thread)
+
+bool subscribeLog(scpi_t *context, int level) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        client->logLevel = level;
+    }
+    updateLogSubscription();
+
+    if (level > debug_log::LEVEL_OFF) {
+        debug_log::Record record(debug_log::LEVEL_BASIC, "log");
+        record.str("msg", "Debug log subscribed");
+        record.str("firmware", FIRMWARE_VERSION_STRING);
+        record.num("debugLevel", level);
+        std::string line = record.finish();
+        // without the line terminator
+        queueFrame(*client, FRAME_LOG, line.data(), line.size() - 1);
+    }
+
+    return true;
+}
+
+bool getLogSubscription(scpi_t *context, int &level) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    level = client->logLevel;
+    return true;
+}
+
+bool clearSubscriptions(scpi_t *context) {
+    return subscribeLog(context, debug_log::LEVEL_OFF);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Sockets (push thread)
+
+#ifdef _WIN32
+static int getSocketError() {
+    return WSAGetLastError();
+}
+
+static bool isWouldBlock(int error) {
+    return error == WSAEWOULDBLOCK;
+}
+
+static void closeSocket(SocketHandle s) {
+    closesocket(s);
+}
+
+static void setNonBlocking(SocketHandle s) {
+    u_long mode = 1;
+    ioctlsocket(s, FIONBIO, &mode);
+}
+#else
+static int getSocketError() {
+    return errno;
+}
+
+static bool isWouldBlock(int error) {
+    return error == EWOULDBLOCK || error == EAGAIN;
+}
+
+static void closeSocket(SocketHandle s) {
+    close(s);
+}
+
+static void setNonBlocking(SocketHandle s) {
+    int flags = fcntl(s, F_GETFL, 0);
+    fcntl(s, F_SETFL, flags | O_NONBLOCK);
+}
+#endif
+
+static SocketHandle openListenSocket() {
+#ifdef _WIN32
+    WSADATA wsaData;
+    WSAStartup(MAKEWORD(2, 2), &wsaData);
+#endif
+
+    SocketHandle s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s == INVALID_SOCKET_HANDLE) {
+        return INVALID_SOCKET_HANDLE;
+    }
+
+    int reuse = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
+
+    sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port = htons(PUSH_PORT);
+    if (bind(s, (sockaddr *)&address, sizeof(address)) != 0 || listen(s, MAX_CLIENTS) != 0) {
+        closeSocket(s);
+        return INVALID_SOCKET_HANDLE;
+    }
+
+    setNonBlocking(s);
+    return s;
+}
+
+static void closeClient(Client &client, const char *reason) {
+    closeSocket(client.socket);
+    client.socket = INVALID_SOCKET_HANDLE;
+    client.sending.clear();
+    client.sendingOffset = 0;
+
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        client.state = CLIENT_CLOSING;
+        client.input.clear();
+        client.inputMessageSent = false;
+        client.queue.clear();
+        client.logLevel = debug_log::LEVEL_OFF;
+        client.droppedLogRecords = 0;
+    }
+
+    updateLogSubscription();
+    sendMessageToScpiThread(SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED, client.index);
+
+    DebugLogInfo(debug_log::LEVEL_BASIC, "push", "Connection %d closed: %s", client.index + 1, reason);
+}
+
+static void acceptClient(SocketHandle listenSocket) {
+    sockaddr_in address;
+    socklen_t addressLength = sizeof(address);
+    SocketHandle s = accept(listenSocket, (sockaddr *)&address, &addressLength);
+    if (s == INVALID_SOCKET_HANDLE) {
+        return;
+    }
+
+    Client *client = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            if (g_clients[i]->state == CLIENT_FREE) {
+                client = g_clients[i];
+                client->state = CLIENT_OPEN;
+                break;
+            }
+        }
+    }
+
+    char addressText[64] = "";
+    inet_ntop(AF_INET, &address.sin_addr, addressText, sizeof(addressText));
+
+    if (!client) {
+        closeSocket(s);
+        DebugLogWarning(debug_log::LEVEL_BASIC, "push", "Connection from %s refused, %d connections are open", addressText, MAX_CLIENTS);
+        return;
+    }
+
+    setNonBlocking(s);
+    int noDelay = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&noDelay, sizeof(noDelay));
+    client->socket = s;
+
+    // the SCPI context is initialized before the input of the connection
+    sendMessageToScpiThread(SCPI_MESSAGE_PUSH_CLIENT_CONNECTED, client->index);
+
+    DebugLogInfo(debug_log::LEVEL_BASIC, "push", "Connection %d from %s", client->index + 1, addressText);
+}
+
+static void readClient(Client &client) {
+    char buffer[4096];
+    int n = (int)recv(client.socket, buffer, sizeof(buffer), 0);
+    if (n <= 0) {
+        if (n < 0 && isWouldBlock(getSocketError())) {
+            return;
+        }
+        closeClient(client, n == 0 ? "closed by the client" : "receive error");
+        return;
+    }
+
+    bool sendMessage = false;
+    bool tooLong = false;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        client.input.append(buffer, n);
+        if (client.input.size() > MAX_INPUT_SIZE) {
+            tooLong = true;
+        } else if (!client.inputMessageSent && memchr(buffer, '\n', n)) {
+            client.inputMessageSent = true;
+            sendMessage = true;
+        }
+    }
+
+    if (tooLong) {
+        closeClient(client, "input line too long");
+    } else if (sendMessage) {
+        sendMessageToScpiThread(SCPI_MESSAGE_PUSH_INPUT_AVAILABLE, client.index);
+    }
+}
+
+static void writeClient(Client &client) {
+    int flags = 0;
+#ifdef MSG_NOSIGNAL
+    flags = MSG_NOSIGNAL;
+#endif
+    const char *data = client.sending.data() + client.sendingOffset;
+    size_t remaining = client.sending.size() - client.sendingOffset;
+    int n = (int)send(client.socket, data, (int)std::min<size_t>(remaining, 1024 * 1024), flags);
+    if (n < 0) {
+        if (!isWouldBlock(getSocketError())) {
+            closeClient(client, "send error");
+        }
+        return;
+    }
+    client.sendingOffset += n;
+    if (client.sendingOffset == client.sending.size()) {
+        client.sending.clear();
+        client.sendingOffset = 0;
+    }
+}
+
+static void threadMain() {
+    SocketHandle listenSocket = INVALID_SOCKET_HANDLE;
+    bool listenErrorReported = false;
+
+    while (!g_shutdownInProgress) {
+        if (g_enabled && listenSocket == INVALID_SOCKET_HANDLE) {
+            listenSocket = openListenSocket();
+            if (listenSocket == INVALID_SOCKET_HANDLE) {
+                if (!listenErrorReported) {
+                    listenErrorReported = true;
+                    debug_log::report("error", "push", -1, "Push port %d can't be opened", (int)PUSH_PORT);
+                }
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+                continue;
+            }
+            listenErrorReported = false;
+        } else if (!g_enabled && listenSocket != INVALID_SOCKET_HANDLE) {
+            for (int i = 0; i < MAX_CLIENTS; i++) {
+                if (g_clients[i]->socket != INVALID_SOCKET_HANDLE) {
+                    closeClient(*g_clients[i], "push port closed");
+                }
+            }
+            closeSocket(listenSocket);
+            listenSocket = INVALID_SOCKET_HANDLE;
+        }
+
+        if (listenSocket == INVALID_SOCKET_HANDLE) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
+        }
+
+        // the queued frames go to the sending buffers
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            Client &client = *g_clients[i];
+            if (client.socket != INVALID_SOCKET_HANDLE && client.sending.empty()) {
+                std::lock_guard<std::mutex> lock(g_mutex);
+                client.sending.swap(client.queue);
+            }
+        }
+
+        fd_set readSet;
+        fd_set writeSet;
+        FD_ZERO(&readSet);
+        FD_ZERO(&writeSet);
+        FD_SET(listenSocket, &readSet);
+        SocketHandle maxSocket = listenSocket;
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            Client &client = *g_clients[i];
+            if (client.socket != INVALID_SOCKET_HANDLE) {
+                FD_SET(client.socket, &readSet);
+                if (!client.sending.empty()) {
+                    FD_SET(client.socket, &writeSet);
+                }
+                maxSocket = std::max(maxSocket, client.socket);
+            }
+        }
+
+        timeval timeout;
+        timeout.tv_sec = 0;
+        timeout.tv_usec = SELECT_TIMEOUT_MS * 1000;
+        int numReady = select((int)maxSocket + 1, &readSet, &writeSet, nullptr, &timeout);
+        if (numReady <= 0) {
+            continue;
+        }
+
+        if (FD_ISSET(listenSocket, &readSet)) {
+            acceptClient(listenSocket);
+        }
+
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            Client &client = *g_clients[i];
+            if (client.socket != INVALID_SOCKET_HANDLE && FD_ISSET(client.socket, &readSet)) {
+                readClient(client);
+            }
+            if (client.socket != INVALID_SOCKET_HANDLE && FD_ISSET(client.socket, &writeSet)) {
+                writeClient(client);
+            }
+        }
+    }
+
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (g_clients[i]->socket != INVALID_SOCKET_HANDLE) {
+            closeSocket(g_clients[i]->socket);
+            g_clients[i]->socket = INVALID_SOCKET_HANDLE;
+        }
+    }
+    if (listenSocket != INVALID_SOCKET_HANDLE) {
+        closeSocket(listenSocket);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void init() {
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        g_clients[i] = new Client(i);
+    }
+    // runs until the shutdown, like the debug log thread it is not joined
+    std::thread(threadMain).detach();
+}
+
+void setEnabled(bool enabled) {
+    g_enabled = enabled;
+}
+
+#else // __EMSCRIPTEN__: no sockets
+
+void init() {
+}
+
+void setEnabled(bool enabled) {
+}
+
+void onClientConnected(int clientIndex) {
+}
+
+void onClientDisconnected(int clientIndex) {
+}
+
+void onInputAvailable(int clientIndex) {
+}
+
+bool subscribeLog(scpi_t *context, int level) {
+    return false;
+}
+
+bool getLogSubscription(scpi_t *context, int &level) {
+    return false;
+}
+
+bool clearSubscriptions(scpi_t *context) {
+    return false;
+}
+
+#endif
+
+} // namespace push
+} // namespace eez

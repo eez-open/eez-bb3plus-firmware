@@ -93,6 +93,10 @@ enum ScpiThreadMessage {
     SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE,
     SCPI_MESSAGE_UART_INPUT_AVAILABLE,
     SCPI_MESSAGE_FLOW_EXECUTE,
+    // param: the push port connection (bb3/push/push.h)
+    SCPI_MESSAGE_PUSH_CLIENT_CONNECTED,
+    SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED,
+    SCPI_MESSAGE_PUSH_INPUT_AVAILABLE,
 };
 
 // The message queues have no size limit, so sending never waits.

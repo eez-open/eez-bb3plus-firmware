@@ -160,7 +160,8 @@ extern "C" {
     X(SCPI_ERROR_CH6_MODULE_FAULT_DETECTED,                  765, "CH6 module fault detected!")                   \
     X(SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING,              770, "Script engine is already running")             \
     X(SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED,                  771, "MicroPython scripts are not supported")             \
-    X(SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED,             772, "Network settings are set by the OS")
+    X(SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED,             772, "Network settings are set by the OS")           \
+    X(SCPI_ERROR_PUSH_PORT_ONLY,                             773, "Only on the push port")
 
 // clang-format on
 

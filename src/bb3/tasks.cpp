@@ -38,6 +38,7 @@
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/ethernet_scpi.h>
+#include <bb3/push/push.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/event_queue.h>
 #include <bb3/storage/file_transfer.h>
@@ -387,6 +388,15 @@ static void onScpiThreadMessage(ScpiThreadMessage type, uint32_t param) {
         break;
     case SCPI_MESSAGE_FLOW_EXECUTE:
         flow::executeScpi();
+        break;
+    case SCPI_MESSAGE_PUSH_CLIENT_CONNECTED:
+        push::onClientConnected((int)param);
+        break;
+    case SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED:
+        push::onClientDisconnected((int)param);
+        break;
+    case SCPI_MESSAGE_PUSH_INPUT_AVAILABLE:
+        push::onInputAvailable((int)param);
         break;
     }
 }

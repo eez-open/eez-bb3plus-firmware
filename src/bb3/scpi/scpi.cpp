@@ -328,10 +328,11 @@ void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-OutputBufferWriter::OutputBufferWriter(char *buffer, size_t maxBufferSize, size_t(*writeFunc)(const char *data, size_t len))
+OutputBufferWriter::OutputBufferWriter(char *buffer, size_t maxBufferSize, ScpiWriteFunc writeFunc, void *writeContext)
     : m_buffer(buffer)
     , m_maxBufferSize(maxBufferSize)
     , m_writeFunc(writeFunc)
+    , m_writeContext(writeContext)
 {
 }
 
@@ -360,7 +361,7 @@ size_t OutputBufferWriter::write(const char *data, size_t len) {
 
 void OutputBufferWriter::flush() {
     if (m_bufferSize > 0) {
-        m_writeFunc(m_buffer, m_bufferSize);
+        m_writeFunc(m_writeContext, m_buffer, m_bufferSize);
         m_bufferSize = 0;
     }
 }
@@ -422,10 +423,11 @@ static scpi_interface_t g_channelInterface = {
     channelError, channelWrite, channelControl, channelFlush, channelReset,
 };
 
-ScpiChannel::ScpiChannel(scpi_t &context, const char *debugLogSource, char *outputBuffer, size_t outputBufferSize, size_t (*writeFunc)(const char *data, size_t len))
+ScpiChannel::ScpiChannel(scpi_t &context, const char *debugLogSource, char *outputBuffer, size_t outputBufferSize,
+                         ScpiWriteFunc writeFunc, void *writeContext)
     : m_context(context)
     , m_debugLogSource(debugLogSource)
-    , m_outputBufferWriter(outputBuffer, outputBufferSize, writeFunc)
+    , m_outputBufferWriter(outputBuffer, outputBufferSize, writeFunc, writeContext)
     , m_userRegisters()
     , m_userContext()
     , m_inputBuffer()
