@@ -40,7 +40,7 @@
 namespace eez {
 namespace gui {
 
-void data_overlay_hidden(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_is_overlay_hidden(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = (persist_conf::devConf.overlayVisibility & OVERLAY_HIDDEN) != 0;
     }
@@ -309,12 +309,12 @@ void action_hide_overlay_long_touch() {
     }
 }
 
-void action_hide_overlay() {
-	persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
-}
-
-void action_show_overlay() {
-	persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility & ~OVERLAY_HIDDEN);
+void action_toggle_overlay_visibility() {
+	if (persist_conf::devConf.overlayVisibility & OVERLAY_HIDDEN) {
+		persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility & ~OVERLAY_HIDDEN);
+	} else {
+		persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
+	}
 }
 
 } // namespace gui

@@ -37,6 +37,7 @@
         {
             "label": "Build bb3-plus CM5",
             "type": "shell",
+            "command": "echo The CM5 build runs only on Linux",
             "group": {
                 "kind": "build",
                 "isDefault": true
