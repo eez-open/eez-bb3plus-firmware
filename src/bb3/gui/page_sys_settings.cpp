@@ -2266,12 +2266,6 @@ void data_animations_duration(DataOperationEnum operation, const WidgetCursor &w
     }
 }
 
-void data_display_test_color_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = gui::g_displayTestColorIndex;
-    }
-}
-
 static void themesEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET_VALUE) {
@@ -2313,15 +2307,6 @@ void action_edit_animations_duration() {
     options.flags.dotButtonEnabled = true;
 
     startNumericKeypad(0, Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
-}
-
-void action_show_display_test_page() {
-    pushPage(PAGE_ID_SYS_SETTINGS_DISPLAY_TEST);
-	g_deviceAppContext.infoMessage("Switch colors by screen tap or encoder.\nTo exit push encoder or user switch.", nullptr, "Close");
-}
-
-void action_toggle_display_test_color_index() {
-    gui::g_displayTestColorIndex = (gui::g_displayTestColorIndex + 1) % 4;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

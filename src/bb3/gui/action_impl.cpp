@@ -185,11 +185,6 @@ void action_user_switch4_clicked() {
 		return;
 	}
 
-    if (getActivePageId() == PAGE_ID_SYS_SETTINGS_DISPLAY_TEST) {
-        popPage();
-        return;
-    }
-
     if (isFrontPanelLocked()) {
 		g_deviceAppContext.errorMessage("Front panel is locked!");
         return;

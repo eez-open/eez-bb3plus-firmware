@@ -392,8 +392,6 @@ enum {
     GUI_QUEUE_MESSAGE_TYPE_HIDE_ASYNC_OPERATION_IN_PROGRESS
 };
 
-extern int g_displayTestColorIndex;
-
 bool isExternalPageOnStack();
 
 } // namespace gui

@@ -1587,14 +1587,6 @@
         "native": true
       },
       {
-        "objID": "dc30a0fa-a708-903e-e0a4-0d58eecd30f0",
-        "name": "display_test_color_index",
-        "description": "0",
-        "type": "enum:Display_test_color_index",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
         "objID": "8cb27e9d-22e9-bedb-76f2-12821755a74d",
         "id": 18,
         "name": "slot_has_firmware_update",
@@ -6399,26 +6391,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_slot_settings",
-      "implementationType": "native"
-    },
-    {
-      "objID": "eda60113-bd67-ac59-90a9-10d7978c003c",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "toggle_display_test_color_index",
-      "implementationType": "native"
-    },
-    {
-      "objID": "29ecd920-7b8d-a1a5-ba03-0cc674767b56",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "show_display_test_page",
       "implementationType": "native"
     },
     {
@@ -29604,49 +29576,15 @@
               "refreshRate": ""
             },
             {
-              "objID": "d7e8d004-211c-4b62-aa86-1581dd7fa24a",
+              "objID": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
               "type": "Text",
               "left": 20,
-              "top": 183,
+              "top": 264,
               "width": 191,
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Touch\"",
-              "style": {
-                "objID": "8faa8e17-7628-48b4-f2a4-98e7125e7162",
-                "useStyle": "edit_value_active_S_center",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "c2fa4ffc-0a29-4262-95f2-adb51197b7cc",
-                  "eventName": "CLICKED",
-                  "handlerType": "flow",
-                  "action": "edit",
-                  "userData": 0
-                }
-              ],
-              "focusStyle": {
-                "objID": "de8c5504-14ec-4f0b-a54b-813386f95d33",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
-              "type": "Text",
-              "left": 223,
-              "top": 182,
-              "width": 130,
-              "height": 70,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"AGG\"",
+              "data": "\"Test AGG\"",
               "style": {
                 "objID": "ba5722fe-0a06-4a8a-b3e6-fe6e04f89ff8",
                 "useStyle": "edit_value_active_S_center",
@@ -29675,7 +29613,7 @@
               "objID": "ea6b3072-3f48-4b86-bf96-b8e5c3172dca",
               "type": "Text",
               "left": 20,
-              "top": 268,
+              "top": 182,
               "width": 191,
               "height": 70,
               "customInputs": [],
@@ -29699,40 +29637,6 @@
               ],
               "focusStyle": {
                 "objID": "202cced9-5ad6-b51e-2ae4-54e8edffc38a",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "fitToContent": "none"
-            },
-            {
-              "objID": "625a6a92-fe9a-4f6e-fad9-28855d5c7c6a",
-              "type": "Text",
-              "left": 223,
-              "top": 268,
-              "width": 130,
-              "height": 70,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Test\"",
-              "style": {
-                "objID": "f87805e3-e03b-673a-fdb3-036e960390e9",
-                "useStyle": "edit_value_active_S_center",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "e0e0cc04-2d33-7baa-2ee0-aed7d707ea40",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_display_test_page",
-                  "userData": 0
-                }
-              ],
-              "focusStyle": {
-                "objID": "0567a0c7-afcb-1800-f5c1-e44a509d7958",
                 "useStyle": "default",
                 "conditionalStyles": [],
                 "childStyles": []
@@ -30258,17 +30162,6 @@
           "layout": "static"
         },
         {
-          "objID": "2507b0b7-35a4-4e3c-fea4-2ac30c5f92a7",
-          "type": "ShowPageActionComponent",
-          "left": 211,
-          "top": 517,
-          "width": 95,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "page": "test_touch"
-        },
-        {
           "objID": "519f117b-cdce-44b7-8b9b-76a5f11e18ac",
           "type": "ShowPageActionComponent",
           "left": 468,
@@ -30281,13 +30174,6 @@
         }
       ],
       "connectionLines": [
-        {
-          "objID": "03d6f900-6e87-44e5-c43f-1b74a9cc515c",
-          "source": "d7e8d004-211c-4b62-aa86-1581dd7fa24a",
-          "output": "CLICKED",
-          "target": "2507b0b7-35a4-4e3c-fea4-2ac30c5f92a7",
-          "input": "@seqin"
-        },
         {
           "objID": "2758aea5-3d2e-4d54-e07d-f9f34f290fe0",
           "source": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
@@ -30302,131 +30188,6 @@
       "name": "sys_settings_display",
       "description": "Display settings",
       "style": "default",
-      "left": 0,
-      "top": 0,
-      "width": 800,
-      "height": 480,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "47b49965-7f2d-a908-1a4f-7ba8c7522581",
-      "components": [
-        {
-          "objID": "25aa1147-626e-4ca4-c326-26404aabafa2",
-          "type": "Select",
-          "left": 0,
-          "top": 0,
-          "width": 800,
-          "height": 480,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "display_test_color_index",
-          "style": {
-            "objID": "8f5f1cf9-c0d1-d373-ae62-fd6c1417ffde",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "7bfcced2-50e4-1489-e6d2-fd1c08839bf1",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "toggle_display_test_color_index",
-              "userData": 0
-            }
-          ],
-          "widgets": [
-            {
-              "objID": "80beddfe-9200-4760-cca9-e47e21e426cc",
-              "type": "Rectangle",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 480,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "f442b441-3187-1857-0970-89b72f48a83f",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "backgroundColor": "#ffffff",
-                "activeColor": "#ff0000"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "43ea95f1-a4e2-4d36-e5f9-39ccbf77b464",
-              "type": "Rectangle",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 480,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "096fab74-6581-c270-be53-32cf7a9dcaaf",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "backgroundColor": "#ff0000",
-                "activeColor": "#00ff00"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "a8a680da-f022-4f64-a53c-7324c597d3df",
-              "type": "Rectangle",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 480,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "1f25cb71-acd9-59b9-b63e-8c52a94200b9",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "backgroundColor": "#00ff00",
-                "activeColor": "#0000ff"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "494c0569-bc82-4148-b4ce-c899507e3217",
-              "type": "Rectangle",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 480,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "56ec7415-79ab-83a4-a4d9-2f136f71b7f2",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "backgroundColor": "#0000ff",
-                "activeColor": "#0000ff"
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ]
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "sys_settings_display_test",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -46468,42 +46229,6 @@
       "top": 36,
       "width": 696,
       "height": 408,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "ae31f100-172c-467b-b7a3-07de1ee27e3d",
-      "components": [
-        {
-          "objID": "4b2b539f-a59f-4af3-8756-afa66c0fbf2a",
-          "type": "CanvasWidget",
-          "left": 0,
-          "top": 0,
-          "width": 800,
-          "height": 480,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "test_touch_canvas",
-          "style": {
-            "objID": "cebe9ecc-65d9-4010-f446-cd972a73f153",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": []
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "test_touch",
-      "left": 0,
-      "top": 0,
-      "width": 800,
-      "height": 480,
-      "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },

@@ -112,8 +112,6 @@ static struct {
     int textIndex;
 } g_externalDataItemValues[MAX_NUM_EXTERNAL_DATA_ITEM_VALUES];
 
-int g_displayTestColorIndex = 0;
-
 bool g_setFocusCursor = false;
 WidgetCursor g_focusCursorToSet;
 int16_t g_focusDataIdToSet;
@@ -1400,11 +1398,6 @@ void onEncoder(int counter, bool clicked) {
 #endif
         else if (activePageId == PAGE_ID_FILE_MANAGER || activePageId == PAGE_ID_FILE_BROWSER) {
             file_manager::onEncoder(counter);
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_DISPLAY_TEST) {
-            if (counter < 0) {
-                counter = -counter;
-            }
-            g_displayTestColorIndex = (g_displayTestColorIndex + counter) % 4;
         } else if (activePage) {
             activePage->onEncoder(counter);
         }
@@ -1413,8 +1406,6 @@ void onEncoder(int counter, bool clicked) {
     if (clicked) {
         if (trigger::isInitiated(trigger::SOURCE_MANUAL)) {
             action_trigger_generate_manual();
-        } else if (activePageId == PAGE_ID_SYS_SETTINGS_DISPLAY_TEST) {
-            popPage();
         } else if (isEncoderEnabledInActivePage()) {
             if (isFocusChanged()) {
                 // confirmation
