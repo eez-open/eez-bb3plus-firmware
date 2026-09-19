@@ -41,6 +41,8 @@ void onInputAvailable(int clientIndex);
 // SUBScribe commands, false if the context is not of a push port connection
 bool subscribeLog(scpi_t *context, int level);
 bool getLogSubscription(scpi_t *context, int &level);
+bool subscribeFields(scpi_t *context, int interval);
+bool getFieldsSubscription(scpi_t *context, int &interval);
 bool clearSubscriptions(scpi_t *context);
 
 } // namespace push

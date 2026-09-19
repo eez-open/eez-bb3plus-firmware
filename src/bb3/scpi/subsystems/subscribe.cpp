@@ -58,6 +58,37 @@ scpi_result_t scpi_cmd_subscribeLogQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// SUBScribe:FIELds <interval>
+scpi_result_t scpi_cmd_subscribeFields(scpi_t *context) {
+    int32_t interval;
+    if (!SCPI_ParamInt32(context, &interval, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (interval != 0 && (interval < push::MIN_FIELDS_INTERVAL || interval > push::MAX_FIELDS_INTERVAL)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    if (!push::subscribeFields(context, interval)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_PUSH_PORT_ONLY);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+// SUBScribe:FIELds?
+scpi_result_t scpi_cmd_subscribeFieldsQ(scpi_t *context) {
+    int interval;
+    if (!push::getFieldsSubscription(context, interval)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_PUSH_PORT_ONLY);
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultInt32(context, interval);
+    return SCPI_RES_OK;
+}
+
 // SUBScribe:CLEar
 scpi_result_t scpi_cmd_subscribeClear(scpi_t *context) {
     if (!push::clearSubscriptions(context)) {

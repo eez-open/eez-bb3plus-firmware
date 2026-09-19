@@ -47,7 +47,8 @@ struct ModuleComm {
     bool transmitFailed = false;
 
     unsigned consecutiveTransmitErrors = 0;
-    bool slotInError = false;
+    // set in the control thread, read also by the push thread (bb3/push)
+    std::atomic<bool> slotInError{false};
 
     // set from the GUI thread, handled in Module::tick()
     std::atomic<bool> resyncRequested{false};

@@ -60,6 +60,7 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/tasks.h>
+#include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/push/push.h>
 
@@ -67,6 +68,9 @@ namespace eez {
 namespace push {
 
 #if !defined(__EMSCRIPTEN__)
+
+using modules::Metadata;
+using modules::ModuleFieldMetadata;
 
 #ifdef _WIN32
 typedef SOCKET SocketHandle;
@@ -100,6 +104,16 @@ enum ClientState {
 
 static size_t writeScpiOutput(void *writeContext, const char *data, size_t len);
 
+// what a client with the fields subscription got of a slot (push thread)
+struct SlotFields {
+    bool catalogSent = false;
+    // state in the catalog sent ("empty", "ok", ...)
+    const char *state = nullptr;
+    // the module fields buffer as last sent, empty: all the values are to
+    // be sent
+    std::vector<uint8_t> values;
+};
+
 struct Client {
     explicit Client(int index_)
         : index(index_)
@@ -125,11 +139,17 @@ struct Client {
     std::string queue;
     int logLevel = debug_log::LEVEL_OFF;
     uint32_t droppedLogRecords = 0;
+    // SUBScribe:FIELds interval (ms, 0: none) and the request to send the
+    // catalogs and all the values again (a new subscription)
+    int fieldsInterval = 0;
+    bool fieldsRestart = false;
 
     // push thread
     SocketHandle socket = INVALID_SOCKET_HANDLE;
     std::string sending;
     size_t sendingOffset = 0;
+    SlotFields slotFields[NUM_SLOTS];
+    std::chrono::steady_clock::time_point fieldsSentTime;
 };
 
 static Client *g_clients[MAX_CLIENTS];
@@ -350,8 +370,201 @@ bool getLogSubscription(scpi_t *context, int &level) {
     return true;
 }
 
+bool subscribeFields(scpi_t *context, int interval) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    client->fieldsInterval = interval;
+    client->fieldsRestart = interval > 0;
+    return true;
+}
+
+bool getFieldsSubscription(scpi_t *context, int &interval) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    interval = client->fieldsInterval;
+    return true;
+}
+
 bool clearSubscriptions(scpi_t *context) {
-    return subscribeLog(context, debug_log::LEVEL_OFF);
+    return subscribeLog(context, debug_log::LEVEL_OFF) && subscribeFields(context, 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Module fields (push thread)
+//
+// The module of a slot is never freed and its metadata (the assets) doesn't
+// change once it is started, so the push thread reads them directly; the
+// module fields buffer is copied under moduleFieldsMutex.
+
+static const char *getSlotState(Module *module) {
+    if (!module || module->moduleType == MODULE_TYPE_NONE) {
+        return "empty";
+    }
+    if (!module->isStarted()) {
+        return "not started";
+    }
+    return module->comm.slotInError ? "error" : "ok";
+}
+
+static void appendJsonString(std::string &json, const char *text) {
+    static const char HEX_DIGITS[] = "0123456789abcdef";
+    json += '"';
+    for (const char *p = text ? text : ""; *p; p++) {
+        unsigned char ch = (unsigned char)*p;
+        if (ch == '"' || ch == '\\') {
+            json += '\\';
+            json += (char)ch;
+        } else if (ch < 0x20) {
+            json += "\\u00";
+            json += HEX_DIGITS[ch >> 4];
+            json += HEX_DIGITS[ch & 0x0F];
+        } else {
+            json += (char)ch;
+        }
+    }
+    json += '"';
+}
+
+static void appendCatalogFrame(std::string &frames, int slotIndex, Module *module, const char *state) {
+    char text[64];
+    std::string json = "{\"slot\":";
+    snprintf(text, sizeof(text), "%d", slotIndex + 1);
+    json += text;
+    json += ",\"state\":";
+    appendJsonString(json, state);
+
+    Metadata *metadata = module && module->isStarted() ? module->getMetadata() : nullptr;
+    if (metadata) {
+        snprintf(text, sizeof(text), ",\"moduleType\":%u", (unsigned)module->moduleType);
+        json += text;
+        json += ",\"moduleName\":";
+        appendJsonString(json, module->moduleName);
+        json += ",\"moduleBrand\":";
+        appendJsonString(json, module->moduleBrand);
+        snprintf(text, sizeof(text), "%d.%d", module->firmwareMajorVersion, module->firmwareMinorVersion);
+        json += ",\"firmwareVersion\":";
+        appendJsonString(json, text);
+        json += ",\"serialNumber\":";
+        appendJsonString(json, module->serialNumber);
+
+        json += ",\"fields\":[";
+        for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
+            ModuleFieldMetadata *field = metadata->moduleFields[i];
+            if (i > 0) {
+                json += ',';
+            }
+            snprintf(text, sizeof(text), "{\"index\":%u,\"name\":", (unsigned)i);
+            json += text;
+            appendJsonString(json, (const char *)field->name);
+            snprintf(text, sizeof(text), ",\"type\":%u,\"direction\":%u,\"flags\":%u,\"size\":%u",
+                     (unsigned)field->valueType, (unsigned)field->direction, (unsigned)field->flags, (unsigned)field->size);
+            json += text;
+            snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", (unsigned)field->unit, (double)field->maxSampleRate);
+            json += text;
+            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u}", (unsigned)field->measurement, (unsigned)field->measurementChannel);
+            json += text;
+        }
+        json += ']';
+    }
+
+    json += '}';
+    appendFrame(frames, FRAME_FIELD_CATALOG, json.data(), json.size());
+}
+
+// the values that differ from sent (all if sent is empty), sent becomes
+// the current buffer
+static void appendChangedValues(std::string &frames, int slotIndex, Module *module, std::vector<uint8_t> &sent) {
+    Metadata *metadata = module->getMetadata();
+    if (!metadata || !module->moduleFields) {
+        return;
+    }
+
+    std::vector<uint8_t> current(module->moduleFieldsSize);
+    {
+        std::lock_guard<std::mutex> lock(module->moduleFieldsMutex);
+        memcpy(current.data(), module->moduleFields, module->moduleFieldsSize);
+    }
+
+    std::string payload;
+    payload += (char)(slotIndex + 1);
+    putU16(payload, 0); // count, set below
+    uint16_t count = 0;
+    for (uint32_t i = 0; i < metadata->moduleFields.count && count < UINT16_MAX; i++) {
+        ModuleFieldMetadata *field = metadata->moduleFields[i];
+        if (field->size > 255 || field->offset + field->size > current.size()) {
+            continue;
+        }
+        const uint8_t *value = current.data() + field->offset;
+        if (sent.size() == current.size() && memcmp(sent.data() + field->offset, value, field->size) == 0) {
+            continue;
+        }
+        putU16(payload, (uint16_t)i);
+        payload += (char)field->size;
+        payload.append((const char *)value, field->size);
+        count++;
+    }
+
+    sent.swap(current);
+
+    if (count > 0) {
+        payload[1] = (char)(count & 0xFF);
+        payload[2] = (char)(count >> 8);
+        appendFrame(frames, FRAME_FIELD_VALUES, payload.data(), payload.size());
+    }
+}
+
+// the catalogs and the values a client with the fields subscription gets now
+static void sendFields(Client &client) {
+    int interval;
+    bool restart;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        interval = client.fieldsInterval;
+        restart = client.fieldsRestart;
+        client.fieldsRestart = false;
+    }
+    if (interval == 0) {
+        return;
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    if (restart) {
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            client.slotFields[i] = SlotFields();
+        }
+    } else if (now - client.fieldsSentTime < std::chrono::milliseconds(interval)) {
+        return;
+    }
+    client.fieldsSentTime = now;
+
+    std::string frames;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = g_slots[slotIndex];
+        const char *state = getSlotState(module);
+        SlotFields &slotFields = client.slotFields[slotIndex];
+        if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0) {
+            appendCatalogFrame(frames, slotIndex, module, state);
+            slotFields.catalogSent = true;
+            slotFields.state = state;
+            slotFields.values.clear();
+        }
+        if (module && module->isStarted()) {
+            appendChangedValues(frames, slotIndex, module, slotFields.values);
+        }
+    }
+
+    if (!frames.empty()) {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (client.state == CLIENT_OPEN) {
+            client.queue += frames;
+        }
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -426,6 +639,9 @@ static void closeClient(Client &client, const char *reason) {
     client.socket = INVALID_SOCKET_HANDLE;
     client.sending.clear();
     client.sendingOffset = 0;
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        client.slotFields[i] = SlotFields();
+    }
 
     {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -435,6 +651,8 @@ static void closeClient(Client &client, const char *reason) {
         client.queue.clear();
         client.logLevel = debug_log::LEVEL_OFF;
         client.droppedLogRecords = 0;
+        client.fieldsInterval = 0;
+        client.fieldsRestart = false;
     }
 
     updateLogSubscription();
@@ -566,9 +784,12 @@ static void threadMain() {
             continue;
         }
 
-        // the queued frames go to the sending buffers
+        // the module fields, then the queued frames go to the sending buffers
         for (int i = 0; i < MAX_CLIENTS; i++) {
             Client &client = *g_clients[i];
+            if (client.socket != INVALID_SOCKET_HANDLE) {
+                sendFields(client);
+            }
             if (client.socket != INVALID_SOCKET_HANDLE && client.sending.empty()) {
                 std::lock_guard<std::mutex> lock(g_mutex);
                 client.sending.swap(client.queue);
@@ -662,6 +883,14 @@ bool subscribeLog(scpi_t *context, int level) {
 }
 
 bool getLogSubscription(scpi_t *context, int &level) {
+    return false;
+}
+
+bool subscribeFields(scpi_t *context, int interval) {
+    return false;
+}
+
+bool getFieldsSubscription(scpi_t *context, int &interval) {
     return false;
 }
 

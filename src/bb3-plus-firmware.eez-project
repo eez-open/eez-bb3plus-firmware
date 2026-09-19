@@ -94555,6 +94555,56 @@
             }
           },
           {
+            "objID": "461a5c41-1824-4bd0-b265-d39b963b674d",
+            "name": "SUBScribe:FIELds",
+            "description": "Push port (TCP 5026) connections only: the module fields of all the slots are sent to this connection, the values that changed at most every interval milliseconds (10 - 10000, 0: none).",
+            "parameters": [
+              {
+                "objID": "59c1d26d-d040-499b-986e-507008c97876",
+                "name": "interval",
+                "type": [
+                  {
+                    "objID": "455dfefc-8a89-41cd-8a38-7df686c40c96",
+                    "type": "nr1"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "3b59b651-5d39-4897-8a56-004db6f21ee9",
+              "type": [
+                {
+                  "objID": "df27c6e2-4526-41eb-99aa-3a7c30cd3a30"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "18a681e4-7bb8-417d-bdc8-03cbfab5e859",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ec61fa68-2c3a-42ed-88a1-2a2f3dc2d479",
+            "name": "SUBScribe:FIELds?",
+            "description": "Push port connections only: the module fields interval of this connection (0: none).",
+            "parameters": [],
+            "response": {
+              "objID": "bb7a3714-dd06-4c4d-bdd8-2951d4751a53",
+              "type": [
+                {
+                  "objID": "ded4786f-a831-4e7a-bd00-5cc027057c74",
+                  "type": "nr1"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d48570fd-2885-4317-8b29-ad2f54e5e574",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "52b8e3c5-7987-4e9c-864f-7eec85dd475d",
             "name": "SUBScribe:CLEar",
             "description": "Push port connections only: clears all the subscriptions of this connection.",

@@ -336,6 +336,8 @@
     SCPI_COMMAND("TRIGger[:SEQuence][:IMMediate]", scpi_cmd_triggerSequenceImmediate) \
     SCPI_COMMAND("SUBScribe:LOG", scpi_cmd_subscribeLog) \
     SCPI_COMMAND("SUBScribe:LOG?", scpi_cmd_subscribeLogQ) \
+    SCPI_COMMAND("SUBScribe:FIELds", scpi_cmd_subscribeFields) \
+    SCPI_COMMAND("SUBScribe:FIELds?", scpi_cmd_subscribeFieldsQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
@@ -667,6 +669,8 @@
     SCPI_COMMAND("TRIGger[:SEQuence][:IMMediate]", scpi_cmd_triggerSequenceImmediate) \
     SCPI_COMMAND("SUBScribe:LOG", scpi_cmd_subscribeLog) \
     SCPI_COMMAND("SUBScribe:LOG?", scpi_cmd_subscribeLogQ) \
+    SCPI_COMMAND("SUBScribe:FIELds", scpi_cmd_subscribeFields) \
+    SCPI_COMMAND("SUBScribe:FIELds?", scpi_cmd_subscribeFieldsQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
