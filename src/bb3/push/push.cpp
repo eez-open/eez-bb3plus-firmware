@@ -114,6 +114,13 @@ struct SlotFields {
     std::vector<uint8_t> values;
 };
 
+// SUBScribe:SAMPles of a client
+struct SampleSubscription {
+    int slotIndex;
+    int fieldIndex;
+    float period;
+};
+
 struct Client {
     explicit Client(int index_)
         : index(index_)
@@ -139,6 +146,8 @@ struct Client {
     std::string queue;
     int logLevel = debug_log::LEVEL_OFF;
     uint32_t droppedLogRecords = 0;
+    std::vector<SampleSubscription> samples;
+    uint32_t droppedSamples = 0;
     // SUBScribe:FIELds interval (ms, 0: none) and the request to send the
     // catalogs and all the values again (a new subscription)
     int fieldsInterval = 0;
@@ -191,6 +200,19 @@ static size_t writeScpiOutput(void *writeContext, const char *data, size_t len) 
     return len;
 }
 
+// FRAME_DROPPED before the next record or samples, called with g_mutex
+// locked
+static void appendDropped(Client &client) {
+    if (client.droppedLogRecords > 0 || client.droppedSamples > 0) {
+        std::string payload;
+        putU32(payload, client.droppedLogRecords);
+        putU32(payload, client.droppedSamples);
+        appendFrame(client.queue, FRAME_DROPPED, payload.data(), payload.size());
+        client.droppedLogRecords = 0;
+        client.droppedSamples = 0;
+    }
+}
+
 // debug_log subscriber, called in the thread that logs the record
 static void onLogRecord(int level, const char *line, size_t length) {
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -203,13 +225,52 @@ static void onLogRecord(int level, const char *line, size_t length) {
             client.droppedLogRecords++;
             continue;
         }
-        if (client.droppedLogRecords > 0) {
-            std::string payload;
-            putU32(payload, client.droppedLogRecords);
-            appendFrame(client.queue, FRAME_DROPPED, payload.data(), payload.size());
-            client.droppedLogRecords = 0;
-        }
+        appendDropped(client);
         appendFrame(client.queue, FRAME_LOG, line, length);
+    }
+}
+
+static bool hasSampleSubscription(const Client &client, int slotIndex, int fieldIndex) {
+    for (size_t i = 0; i < client.samples.size(); i++) {
+        if (client.samples[i].slotIndex == slotIndex && client.samples[i].fieldIndex == fieldIndex) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// modules::PushSamplesHandler: the samples of a stream with a subscription,
+// called in the control thread with the FieldStreams mutex locked, so the
+// lock order is the FieldStreams mutex, then g_mutex: nothing in this file
+// calls the field streams while g_mutex is locked.
+static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period,
+                           const float *values, uint32_t count) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        Client &client = *g_clients[i];
+        if (client.state != CLIENT_OPEN || !hasSampleSubscription(client, slotIndex, fieldIndex)) {
+            continue;
+        }
+        if (client.queue.size() >= MAX_QUEUE_SIZE) {
+            client.droppedSamples += count;
+            continue;
+        }
+        appendDropped(client);
+
+        // the frame without a temporary copy of the values
+        std::string &queue = client.queue;
+        putU32(queue, (uint32_t)(1 + SAMPLES_HEADER_SIZE + count * sizeof(float)));
+        queue += (char)FRAME_SAMPLES;
+        queue += (char)(slotIndex + 1);
+        putU16(queue, fieldIndex);
+        queue += (char)generation;
+        putU32(queue, seq);
+        uint32_t periodBits;
+        memcpy(&periodBits, &period, sizeof(periodBits));
+        putU32(queue, periodBits);
+        putU32(queue, count);
+        // little endian floats, as BB3+ itself (CM5, x86 simulator)
+        queue.append((const char *)values, count * sizeof(float));
     }
 }
 
@@ -391,7 +452,127 @@ bool getFieldsSubscription(scpi_t *context, int &interval) {
     return true;
 }
 
+// The period of the field stream: the shortest of the subscriptions of all
+// the clients, 0 if none. Not with g_mutex locked (see onFieldSamples).
+static void updatePushPeriod(int slotIndex, int fieldIndex) {
+    float period = 0;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            Client &client = *g_clients[i];
+            if (client.state != CLIENT_OPEN) {
+                continue;
+            }
+            for (size_t j = 0; j < client.samples.size(); j++) {
+                const SampleSubscription &subscription = client.samples[j];
+                if (subscription.slotIndex == slotIndex && subscription.fieldIndex == fieldIndex &&
+                    (period == 0 || subscription.period < period)) {
+                    period = subscription.period;
+                }
+            }
+        }
+    }
+
+    Module *module = g_slots[slotIndex];
+    if (module && module->isStarted()) {
+        module->fieldStreams.setPushPeriod(fieldIndex, period);
+    }
+}
+
+// the index of the sampled field of the module in the slot, 0 or the SCPI
+// error
+static int findSampledField(int slotIndex, const char *fieldName, int &fieldIndex) {
+    Module *module = g_slots[slotIndex];
+    if (!module || !module->isStarted()) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+    fieldIndex = module->findModuleField(fieldName);
+    if (fieldIndex < 0 || !module->fieldStreams.findStream(fieldIndex)) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    return 0;
+}
+
+int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, float period) {
+    Client *client = findClient(context);
+    if (!client) {
+        return SCPI_ERROR_PUSH_PORT_ONLY;
+    }
+    int fieldIndex;
+    int err = findSampledField(slotIndex, fieldName, fieldIndex);
+    if (err) {
+        return err;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        std::vector<SampleSubscription> &samples = client->samples;
+        size_t i = 0;
+        while (i < samples.size() && !(samples[i].slotIndex == slotIndex && samples[i].fieldIndex == fieldIndex)) {
+            i++;
+        }
+        if (period > 0) {
+            if (i < samples.size()) {
+                samples[i].period = period;
+            } else if (samples.size() < (size_t)MAX_SAMPLE_SUBSCRIPTIONS) {
+                SampleSubscription subscription;
+                subscription.slotIndex = slotIndex;
+                subscription.fieldIndex = fieldIndex;
+                subscription.period = period;
+                samples.push_back(subscription);
+            } else {
+                return SCPI_ERROR_TOO_MUCH_DATA;
+            }
+        } else if (i < samples.size()) {
+            samples.erase(samples.begin() + i);
+        }
+    }
+
+    updatePushPeriod(slotIndex, fieldIndex);
+    return 0;
+}
+
+int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period) {
+    Client *client = findClient(context);
+    if (!client) {
+        return SCPI_ERROR_PUSH_PORT_ONLY;
+    }
+    int fieldIndex;
+    int err = findSampledField(slotIndex, fieldName, fieldIndex);
+    if (err) {
+        return err;
+    }
+
+    std::lock_guard<std::mutex> lock(g_mutex);
+    period = 0;
+    for (size_t i = 0; i < client->samples.size(); i++) {
+        if (client->samples[i].slotIndex == slotIndex && client->samples[i].fieldIndex == fieldIndex) {
+            period = client->samples[i].period;
+        }
+    }
+    return 0;
+}
+
+// the sample subscriptions of the client end: they are taken out under
+// g_mutex, the periods are updated after it
+static void clearSampleSubscriptions(Client &client) {
+    std::vector<SampleSubscription> samples;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        samples.swap(client.samples);
+        client.droppedSamples = 0;
+    }
+    for (size_t i = 0; i < samples.size(); i++) {
+        updatePushPeriod(samples[i].slotIndex, samples[i].fieldIndex);
+    }
+}
+
 bool clearSubscriptions(scpi_t *context) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    clearSampleSubscriptions(*client);
     return subscribeLog(context, debug_log::LEVEL_OFF) && subscribeFields(context, 0);
 }
 
@@ -656,6 +837,7 @@ static void closeClient(Client &client, const char *reason) {
     }
 
     updateLogSubscription();
+    clearSampleSubscriptions(client);
     sendMessageToScpiThread(SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED, client.index);
 
     DebugLogInfo(debug_log::LEVEL_BASIC, "push", "Connection %d closed: %s", client.index + 1, reason);
@@ -853,6 +1035,7 @@ void init() {
     for (int i = 0; i < MAX_CLIENTS; i++) {
         g_clients[i] = new Client(i);
     }
+    modules::setPushSamplesHandler(onFieldSamples);
     // runs until the shutdown, like the debug log thread it is not joined
     std::thread(threadMain).detach();
 }
@@ -892,6 +1075,14 @@ bool subscribeFields(scpi_t *context, int interval) {
 
 bool getFieldsSubscription(scpi_t *context, int &interval) {
     return false;
+}
+
+int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, float period) {
+    return SCPI_ERROR_PUSH_PORT_ONLY;
+}
+
+int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period) {
+    return SCPI_ERROR_PUSH_PORT_ONLY;
 }
 
 bool clearSubscriptions(scpi_t *context) {

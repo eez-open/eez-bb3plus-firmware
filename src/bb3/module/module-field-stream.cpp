@@ -37,6 +37,12 @@ namespace modules {
 // period rounded by the module)
 static const double PERIOD_TOLERANCE = 1e-4;
 
+static PushSamplesHandler g_pushSamplesHandler;
+
+void setPushSamplesHandler(PushSamplesHandler handler) {
+    g_pushSamplesHandler = handler;
+}
+
 void FieldStream::clearYtHistory() {
     for (uint32_t i = 0; i < YT_HISTORY_SIZE; i++) {
         ytHistory[i] = NAN;
@@ -135,6 +141,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
             stream.nextSeq = 0;
             stream.dlogSink = nullptr;
             stream.dlogGeneration = 0;
+            stream.pushPeriod = 0;
             stream.clearYtHistory();
             if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
                 debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, module->slotIndex, "sampled field %s, max sample rate %g S/s%s", (const char *)moduleField->name, moduleField->maxSampleRate, stream.bits ? ", bits" : "");
@@ -199,7 +206,16 @@ void FieldStreams::queueFields() {
             continue;
         }
 
-        float streamPeriod = limitPeriod(stream, ytPeriod);
+        // a push port subscription can need it faster than the YT history
+        float period = ytPeriod;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (stream.pushPeriod > 0 && stream.pushPeriod < period) {
+                period = stream.pushPeriod;
+            }
+        }
+
+        float streamPeriod = limitPeriod(stream, period);
         if (streamPeriod == stream.requestedPeriod) {
             continue;
         }
@@ -280,6 +296,16 @@ float FieldStreams::startDlog(int fieldIndex, FieldStreamSink *sink, float perio
     queueStreamField(*stream, BB3_FIELD_STREAM_FLAG_START_ON_SYNC);
 
     return streamPeriod;
+}
+
+bool FieldStreams::setPushPeriod(int fieldIndex, float period) {
+    FieldStream *stream = findStream(fieldIndex);
+    if (!stream) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex);
+    stream->pushPeriod = period;
+    return true;
 }
 
 void FieldStreams::stopDlog(int fieldIndex) {
@@ -365,12 +391,14 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->nextSeq = seq;
     }
 
-    // Samples for the data logging. A chunk fits in one frame, so it has at
-    // most as many samples as the largest frame has bytes (1 byte per sample
-    // of a bits chunk): 4 KB frames of the USB and the local bridge.
+    // Samples for the data logging and the push port. A chunk fits in one
+    // frame, so it has at most as many samples as the largest frame has
+    // bytes (1 byte per sample of a bits chunk): 4 KB frames of the USB and
+    // the local bridge.
     static const uint32_t MAX_CHUNK_SAMPLES = 4096;
-    static float g_dlogValues[MAX_CHUNK_SAMPLES];
+    static float g_values[MAX_CHUNK_SAMPLES];
     bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= MAX_CHUNK_SAMPLES;
+    bool push = stream->pushPeriod > 0 && g_pushSamplesHandler && count <= MAX_CHUNK_SAMPLES;
 
     for (uint32_t i = 0; i < count; i++) {
         float sample;
@@ -389,15 +417,18 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
 
         stream->addSample(sample, ytPeriod);
 
-        if (dlog) {
-            g_dlogValues[i] = sample;
+        if (dlog || push) {
+            g_values[i] = sample;
         }
     }
 
     stream->nextSeq = seq + count;
 
     if (dlog) {
-        stream->dlogSink->onFieldSamples(seq, g_dlogValues, count, period);
+        stream->dlogSink->onFieldSamples(seq, g_values, count, period);
+    }
+    if (push) {
+        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count);
     }
 
     return count;

@@ -20,8 +20,11 @@
 
 #include <eez/conf-internal.h>
 
+#include <string.h>
+
 #include <bb3/debug_log.h>
 #include <bb3/push/push.h>
+#include <bb3/scpi/params.h>
 #include <bb3/scpi/scpi.h>
 
 namespace eez {
@@ -86,6 +89,69 @@ scpi_result_t scpi_cmd_subscribeFieldsQ(scpi_t *context) {
     }
 
     SCPI_ResultInt32(context, interval);
+    return SCPI_RES_OK;
+}
+
+// <slot>, <field name> of SUBScribe:SAMPles
+static bool getSampledFieldParams(scpi_t *context, int &slotIndex, char *fieldName, size_t fieldNameSize) {
+    if (!getSlotParam(context, slotIndex)) {
+        return false;
+    }
+    const char *name;
+    size_t nameLength;
+    if (!SCPI_ParamCharacters(context, &name, &nameLength, true)) {
+        return false;
+    }
+    if (nameLength >= fieldNameSize) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return false;
+    }
+    memcpy(fieldName, name, nameLength);
+    fieldName[nameLength] = 0;
+    return true;
+}
+
+// SUBScribe:SAMPles <slot>, <field name>, <period>
+scpi_result_t scpi_cmd_subscribeSamples(scpi_t *context) {
+    int slotIndex;
+    char fieldName[64];
+    if (!getSampledFieldParams(context, slotIndex, fieldName, sizeof(fieldName))) {
+        return SCPI_RES_ERR;
+    }
+    double period;
+    if (!SCPI_ParamDouble(context, &period, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (!(period >= 0 && period <= push::MAX_SAMPLES_PERIOD)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    int err = push::subscribeSamples(context, slotIndex, fieldName, (float)period);
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+// SUBScribe:SAMPles? <slot>, <field name>
+scpi_result_t scpi_cmd_subscribeSamplesQ(scpi_t *context) {
+    int slotIndex;
+    char fieldName[64];
+    if (!getSampledFieldParams(context, slotIndex, fieldName, sizeof(fieldName))) {
+        return SCPI_RES_ERR;
+    }
+
+    float period;
+    int err = push::getSamplesSubscription(context, slotIndex, fieldName, period);
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultFloat(context, period);
     return SCPI_RES_OK;
 }
 

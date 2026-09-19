@@ -48,6 +48,14 @@ struct FieldStreamSink {
     virtual void onFieldStreamLost() = 0;
 };
 
+// Gets the samples of the streams with a push port subscription
+// (bb3/push/push.h): every chunk as received, in the control thread with the
+// FieldStreams mutex locked. seq is the number of the first sample (from 0 at
+// the start of the generation), period the stream period as produced.
+typedef void (*PushSamplesHandler)(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period,
+                                   const float *values, uint32_t count);
+void setPushSamplesHandler(PushSamplesHandler handler);
+
 // Sample stream of one sampled module field (BB3_FIELD_FLAG_SAMPLED, see
 // "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
@@ -101,6 +109,10 @@ struct FieldStream {
     FieldStreamSink *dlogSink;
     uint8_t dlogGeneration;
 
+    // the longest period the push port subscriptions accept, 0 if there is
+    // no subscription (FieldStreams::setPushPeriod, under the mutex)
+    float pushPeriod;
+
     void clearYtHistory();
     void resetYtValue();
     void addSample(float value, float ytPeriod, uint32_t count = 1);
@@ -135,7 +147,8 @@ struct FieldStreams {
     void resetSentState();
 
     // Control thread, every frame: clears the YT histories when the YT period
-    // changes and queues FIELD_STREAM for each stream whose period changed.
+    // changes and queues FIELD_STREAM for each stream whose period changed
+    // (the YT period, or shorter if a push port subscription needs it).
     void queueFields();
 
     // FIELD_SAMPLES received from the module (control thread). Returns the number
@@ -155,6 +168,12 @@ struct FieldStreams {
     float getDlogPeriod(int fieldIndex, float period);
     // No more samples go to the sink, the stream goes on at the YT period.
     void stopDlog(int fieldIndex);
+
+    // Push port subscriptions of the field (any thread): the stream runs at
+    // least this fast (0: no subscription) and its samples go to the
+    // PushSamplesHandler. While the data logging reads the stream its period
+    // doesn't change. False if the field is not sampled.
+    bool setPushPeriod(int fieldIndex, float period);
 
     // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);

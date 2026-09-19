@@ -20,10 +20,10 @@
 // No dependencies, so a client can include it.
 //
 // Push port: TCP port PUSH_PORT, for the clients that want the data BB3+
-// sends by itself: the debug log and the module fields, later the sample
-// streams. Up to MAX_CLIENTS connections at the same time, each with its own
-// SCPI context and its own subscriptions, which end with the connection. The
-// port is open while the Ethernet is enabled.
+// sends by itself: the debug log, the module fields and the samples of the
+// sampled module fields. Up to MAX_CLIENTS connections at the same time, each
+// with its own SCPI context and its own subscriptions, which end with the
+// connection. The port is open while the Ethernet is enabled.
 //
 // Client to BB3+: SCPI command lines, as on the SCPI port.
 //
@@ -42,10 +42,10 @@
 //                        errors, i16 errors[] (SCPI error codes)
 //     FRAME_LOG          debug log record (bb3/debug_log.h), the JSON line
 //                        without the line terminator
-//     FRAME_DROPPED      the records that were not sent because the client
-//                        didn't read them fast enough: u32 number of debug
-//                        log records dropped since the last FRAME_DROPPED;
-//                        it comes before the next record that is sent
+//     FRAME_DROPPED      what was not sent because the client didn't read it
+//                        fast enough, since the last FRAME_DROPPED: u32
+//                        number of debug log records, u32 number of samples;
+//                        it comes before the next record or samples sent
 //     FRAME_FIELD_CATALOG  the module in a slot and its module fields, JSON:
 //
 //         {"slot":1,"state":"ok","moduleType":10405,"moduleName":"DCP405+",
@@ -67,6 +67,17 @@
 //                        (1 - 5), u16 count, count x { u16 field index, u8
 //                        size, size bytes of the value (the field type,
 //                        little endian) }
+//     FRAME_SAMPLES      samples of a sampled module field, every reading of
+//                        the module as BB3+ received it: u8 slot (1 - 5), u16
+//                        field index, u8 generation, u32 sample (the number
+//                        of the first, from 0 at the start of the
+//                        generation), f32 period (seconds per sample, as
+//                        produced), u32 count, f32 values[count] (little
+//                        endian); a jump in the sample number is a gap (the
+//                        module lost them, the readings were not valid or
+//                        BB3+ dropped them, see FRAME_DROPPED), a new
+//                        generation is a new start of the stream (its period
+//                        changed)
 //
 // The subscription commands (SUBScribe) are accepted only on a push port
 // connection (SCPI_ERROR_PUSH_PORT_ONLY on the other contexts):
@@ -85,6 +96,17 @@
 //                            that changed; a slot whose state changes gets
 //                            its catalog and all its values again; 0: none
 //     SUBScribe:FIELds?      the interval of this connection
+//     SUBScribe:SAMPles <slot>, <field>, <period>  the samples of the sampled
+//                            module field (its name) of the module in the
+//                            slot, as FRAME_SAMPLES; the module samples the
+//                            field at least every period seconds (up to its
+//                            max sample rate; the shortest period of all the
+//                            subscriptions, the YT history and the data
+//                            logging; while the data logging records, its
+//                            period stays); 0: the subscription ends; up to
+//                            MAX_SAMPLE_SUBSCRIPTIONS fields per connection
+//     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
+//                            none
 //     SUBScribe:CLEar        all the subscriptions of this connection end
 //
 // The SCPI frames are always queued. A debug log record is dropped (and
@@ -109,12 +131,21 @@ enum FrameType {
     FRAME_LOG = 3,
     FRAME_DROPPED = 4,
     FRAME_FIELD_CATALOG = 5,
-    FRAME_FIELD_VALUES = 6
+    FRAME_FIELD_VALUES = 6,
+    FRAME_SAMPLES = 7
 };
 
 // SUBScribe:FIELds interval limits, milliseconds
 static const int MIN_FIELDS_INTERVAL = 10;
 static const int MAX_FIELDS_INTERVAL = 10000;
+
+// SUBScribe:SAMPles: the longest period (seconds) and the number of fields
+// per connection
+static const float MAX_SAMPLES_PERIOD = 300.0f;
+static const int MAX_SAMPLE_SUBSCRIPTIONS = 32;
+
+// FRAME_SAMPLES: the header before the values
+static const int SAMPLES_HEADER_SIZE = 16;
 
 } // namespace push
 } // namespace eez

@@ -45,5 +45,10 @@ bool subscribeFields(scpi_t *context, int interval);
 bool getFieldsSubscription(scpi_t *context, int &interval);
 bool clearSubscriptions(scpi_t *context);
 
+// SUBScribe:SAMPles, 0 or the SCPI error (SCPI_ERROR_PUSH_PORT_ONLY if the
+// context is not of a push port connection)
+int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, float period);
+int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period);
+
 } // namespace push
 } // namespace eez

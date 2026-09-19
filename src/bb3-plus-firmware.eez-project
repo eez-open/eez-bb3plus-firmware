@@ -94605,6 +94605,97 @@
             }
           },
           {
+            "objID": "453752c8-615b-4dbc-a011-b603224066ce",
+            "name": "SUBScribe:SAMPles",
+            "description": "Push port (TCP 5026) connections only: the samples of the sampled module field of the module in the slot are sent to this connection, the module samples it at least every period seconds (0: the subscription ends).",
+            "parameters": [
+              {
+                "objID": "4cb6b264-55f1-483e-8f01-27414c9d22ba",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "85941c2e-dd3e-4c69-8891-89cb0801f69f",
+                    "type": "nr1"
+                  }
+                ]
+              },
+              {
+                "objID": "a38dfacf-f4c7-4253-9c11-5aea768f9cf5",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "3d937c98-ae49-4ee6-b4b5-a37753ba8968",
+                    "type": "quoted-string"
+                  }
+                ]
+              },
+              {
+                "objID": "62dd8708-4c21-4e11-8c0c-66ef8b75e4bf",
+                "name": "period",
+                "type": [
+                  {
+                    "objID": "f75c5c24-caa1-4a29-8c9c-00955b1b6574",
+                    "type": "nr3"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "c00c2383-11b7-44bf-96ad-4a2bfb841d01",
+              "type": [
+                {
+                  "objID": "8e1e1521-662b-4e3b-bd14-6bce37ad37bb"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "037774bc-61eb-4781-903a-f7f825a9ecda",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "7cb00ee6-f5f3-4116-a018-b922644de702",
+            "name": "SUBScribe:SAMPles?",
+            "description": "Push port connections only: the period of the samples subscription of the field (0: none).",
+            "parameters": [
+              {
+                "objID": "a80ae5bd-7b31-4133-ac2f-d50ec72c1b92",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "4caec09b-e5cc-437d-880f-caf23542da51",
+                    "type": "nr1"
+                  }
+                ]
+              },
+              {
+                "objID": "2086b240-eb61-4588-ad2e-242cc9773f3b",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "624591e5-e93b-42b5-92a5-d8fa27a4b90f",
+                    "type": "quoted-string"
+                  }
+                ]
+              }
+            ],
+            "response": {
+              "objID": "2167225c-1fe2-43aa-b0a6-a7d7b6db9960",
+              "type": [
+                {
+                  "objID": "1549ee56-2a70-4387-bb54-aac80f93c670",
+                  "type": "nr3"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e2c80729-f0e2-4f78-a7da-b690bc5a9742",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "52b8e3c5-7987-4e9c-864f-7eec85dd475d",
             "name": "SUBScribe:CLEar",
             "description": "Push port connections only: clears all the subscriptions of this connection.",
