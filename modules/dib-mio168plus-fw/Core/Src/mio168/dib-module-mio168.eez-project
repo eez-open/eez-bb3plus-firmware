@@ -6805,7 +6805,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "5deb46e5-c6e9-4e48-8340-64a2f7da2b18",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -6822,7 +6822,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "2a011107-7bc3-42b4-91f0-507e9b89350b",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -9654,7 +9654,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "6d4bb7ee-bf15-454a-f62c-b413b1022990",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -9671,7 +9671,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "a07d5cbf-7fb8-4122-a573-04cb5db4027c",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -9802,7 +9802,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "78060dc0-d389-4c4e-bcea-5f742a30d9a5",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -9819,7 +9819,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "6b068c0b-540f-4723-e453-a7becb170c05",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -11305,7 +11305,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "4f93e734-5b78-4e5e-8dd4-f5798776b7a6",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "font": "Oswald14"
@@ -11323,7 +11323,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "ccaf1df8-7be9-4359-df47-236d8dac18a5",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -14353,7 +14353,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "9d8146b3-78e5-4293-8ea3-fcb2a14cd10e",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -14370,7 +14370,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "1fc2e815-0c30-44e0-8232-9fddf8dc08cb",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -14501,7 +14501,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "a2308764-3b56-4e73-ae40-5a618267b3a9",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -14518,7 +14518,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "3efe07b9-24b7-4911-deb0-0b8121932e25",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -16260,7 +16260,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "cf54eb0e-95db-46b1-af13-bda2ebefa782",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -16277,7 +16277,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "8da8f787-76b0-4c77-ce40-667aac17b359",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -21588,7 +21588,7 @@
                                           "data": "\"Trigger\"",
                                           "style": {
                                             "objID": "a84e8672-d44a-4582-cbfa-176f6bcae984",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -21605,7 +21605,7 @@
                                           "enabled": "trigger_is_manual",
                                           "disabledStyle": {
                                             "objID": "72203010-6421-4113-c895-d638495c356e",
-                                            "useStyle": "trigger_button_14",
+                                            "useStyle": "trigger_button",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "color": "text_regular",
@@ -28126,15 +28126,16 @@
   "userWidgets": [],
   "styles": [
     {
-      "objID": "bc758222-4b90-4a86-efb1-1435b694dff9",
-      "name": "front_panel_module",
-      "useStyle": "default",
+      "objID": "a4d64eb4-c499-4570-ad28-2ede47e910c4",
+      "name": "trigger_button",
       "conditionalStyles": [],
       "childStyles": [],
-      "color": "#f2f2f2",
-      "backgroundColor": "#ffffff",
-      "activeColor": "#ffffff",
-      "activeBackgroundColor": "#f2f2f2"
+      "font": "Oswald14",
+      "color": "action_color",
+      "backgroundColor": "text_enable_background",
+      "activeColor": "text_enable_background",
+      "activeBackgroundColor": "action_color",
+      "blink": true
     }
   ],
   "fonts": [],
@@ -32592,6 +32593,16 @@
     {
       "objID": "ec09e8d8-3a03-dbc0-a0c7-81dcc2fbabbf",
       "name": "drop_down_list_active_background"
+    },
+    {
+      "objID": "7979f77e-c890-41a9-c7ba-28235b81b623",
+      "id": 2,
+      "name": "action_color"
+    },
+    {
+      "objID": "b773fda2-b2f2-46c4-8ea6-0d421fef9257",
+      "id": 4,
+      "name": "text_enable_background"
     }
   ],
   "themes": []
