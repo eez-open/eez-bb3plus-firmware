@@ -135,7 +135,7 @@ bool Thread::isCurrent() const {
 
 } // namespace eez
 
-#if defined(__EMSCRIPTEN__) && EEZ_OPTION_THREADS
+#if defined(__EMSCRIPTEN__) && EEZ_OPTION_THREADS && !defined(EEZ_FOR_LVGL)
 // called from the Emscripten main loop: one iteration of every thread, twice
 void eez_system_tick() {
     for (int i = 0; i < 2; i++) {
