@@ -5696,7 +5696,7 @@
                               "useStyle": "default_S_left",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "RobotoCondensed-Regular",
+                              "font": "RobotoCondensed",
                               "alignHorizontal": "left"
                             },
                             "timeline": [],
@@ -5886,7 +5886,7 @@
                               "useStyle": "default_S_left",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "RobotoCondensed-Regular",
+                              "font": "RobotoCondensed",
                               "alignHorizontal": "center"
                             },
                             "timeline": [],
@@ -6272,7 +6272,7 @@
                                           "height": 40,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "95667f8b-ca9d-494a-a43a-ddc48fd1c413",
                                             "useStyle": "button_S",
@@ -6374,7 +6374,7 @@
                                     "useStyle": "default_S_left",
                                     "conditionalStyles": [],
                                     "childStyles": [],
-                                    "font": "RobotoCondensed-Regular"
+                                    "font": "RobotoCondensed"
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
@@ -6421,7 +6421,7 @@
                                         "useStyle": "default",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -6449,7 +6449,7 @@
                                         "useStyle": "default_S_warning",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -6546,7 +6546,7 @@
                                 "useStyle": "default_S_left",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -6865,7 +6865,7 @@
                                           "height": 40,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "4be7a981-de23-4d18-fb29-39a1ae128bae",
                                             "useStyle": "button_S",
@@ -6947,7 +6947,7 @@
                                 "useStyle": "default_S_left",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -6975,7 +6975,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -7001,7 +7001,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -7799,7 +7799,7 @@
                                           "height": 42,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "f7e88910-2d2d-4f82-ee4c-7032b7119f03",
                                             "useStyle": "button_S",
@@ -9714,7 +9714,7 @@
                                           "height": 58,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "d82b2e53-76df-40b9-9edb-c5806f414750",
                                             "useStyle": "button_S",
@@ -9764,7 +9764,7 @@
                                           "height": 58,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "\"\\u00c2\"",
+                                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                                           "style": {
                                             "objID": "304dcf7c-b7f6-46e7-e7b4-3e2d138f79f7",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -10198,7 +10198,7 @@
                               "useStyle": "default_S_left",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "RobotoCondensed-Regular",
+                              "font": "RobotoCondensed",
                               "alignHorizontal": "left"
                             },
                             "timeline": [],
@@ -10281,7 +10281,7 @@
                                         "useStyle": "default",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -10330,7 +10330,7 @@
                                         "useStyle": "default_inverse",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -10386,7 +10386,7 @@
                               "useStyle": "default_S_left",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "RobotoCondensed-Regular",
+                              "font": "RobotoCondensed",
                               "alignHorizontal": "center"
                             },
                             "timeline": [],
@@ -10506,7 +10506,7 @@
                                                 "useStyle": "default",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
-                                                "font": "RobotoCondensed-Regular",
+                                                "font": "RobotoCondensed",
                                                 "alignVertical": "center",
                                                 "color": "action_color",
                                                 "activeBackgroundColor": "action_color"
@@ -10566,7 +10566,7 @@
                                                 "useStyle": "default_inverse",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
-                                                "font": "RobotoCondensed-Regular",
+                                                "font": "RobotoCondensed",
                                                 "alignVertical": "center",
                                                 "backgroundColor": "action_color",
                                                 "activeColor": "action_color",
@@ -10697,7 +10697,7 @@
                                             "useStyle": "button_S",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular"
+                                            "font": "RobotoCondensed"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -10724,7 +10724,7 @@
                                             "useStyle": "button_S",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular"
+                                            "font": "RobotoCondensed"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -10751,7 +10751,7 @@
                                             "useStyle": "button_S",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular"
+                                            "font": "RobotoCondensed"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -10772,13 +10772,13 @@
                                           "height": 24,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformS'>É</font>\", \"<font name='Icons_WaveformS'>Ã</font>\", \"<font name='Icons_WaveformS'>Ê</font>\", \"<font name='Icons_WaveformS'>Ë</font>\", \"<font name='Icons_WaveformS'>Ä</font>\", \"<font name='Icons_WaveformS'>Å</font>\", \"<font name='Icons_WaveformS'>Æ</font>\", \"<font name='Icons_WaveformS'>Ç</font>\", \"<font name='Icons_WaveformS'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "904737d7-0138-48e8-f903-bedd1880a7d0",
                                             "useStyle": "button_S",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular",
+                                            "font": "RobotoCondensed",
                                             "blink": true
                                           },
                                           "timeline": [],
@@ -10874,7 +10874,7 @@
                                     "useStyle": "default_S_left",
                                     "conditionalStyles": [],
                                     "childStyles": [],
-                                    "font": "RobotoCondensed-Regular"
+                                    "font": "RobotoCondensed"
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
@@ -10921,7 +10921,7 @@
                                         "useStyle": "default",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -10949,7 +10949,7 @@
                                         "useStyle": "default_S_warning",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensed-Regular"
+                                        "font": "RobotoCondensed"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -11046,7 +11046,7 @@
                                 "useStyle": "default_S_left",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -11130,7 +11130,7 @@
                                             "useStyle": "encoder_cursor_14_enabled",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular"
+                                            "font": "RobotoCondensed"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -11156,7 +11156,7 @@
                                             "useStyle": "encoder_cursor_14_enabled",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensed-Regular",
+                                            "font": "RobotoCondensed",
                                             "color": "text_regular",
                                             "activeBackgroundColor": "text_regular"
                                           },
@@ -11366,7 +11366,7 @@
                                           "height": 30,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "e3909f77-c164-4531-d331-dcb814569878",
                                             "useStyle": "button_S",
@@ -11448,7 +11448,7 @@
                                 "useStyle": "default_S_left",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [
@@ -11484,7 +11484,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -11510,7 +11510,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -12405,7 +12405,7 @@
                                             "useStyle": "button_S",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "Oswald12",
+                                            "font": "Icons_WaveformM",
                                             "blink": true
                                           },
                                           "timeline": [],
@@ -14086,7 +14086,7 @@
                                 "useStyle": "default_S_left",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular",
+                                "font": "RobotoCondensed",
                                 "alignHorizontal": "center",
                                 "alignVertical": "center"
                               },
@@ -14413,7 +14413,7 @@
                                           "height": 49,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "0c9d2949-6041-4095-c233-39dbad222344",
                                             "useStyle": "button_S",
@@ -14463,7 +14463,7 @@
                                           "height": 54,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "\"\\u00c2\"",
+                                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                                           "style": {
                                             "objID": "256b21d7-46f8-4dbe-cc64-ea63a3747098",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -14899,7 +14899,7 @@
                               "useStyle": "encoder_cursor_14_enabled",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "Heydings14"
+                              "font": "Icons_MiscSmall"
                             },
                             "timeline": [],
                             "eventHandlers": [
@@ -15500,7 +15500,7 @@
                                           "height": 61,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "a3d99da3-6e94-421e-cebf-b70632e15740",
                                             "useStyle": "button_S",
@@ -16172,7 +16172,7 @@
                                           "height": 60,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "93cf09a1-328f-406f-b953-730fc59fbad1",
                                             "useStyle": "button_S",
@@ -16222,7 +16222,7 @@
                                           "height": 60,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "\"\\u00c2\"",
+                                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                                           "style": {
                                             "objID": "cb3b93f7-03d9-4066-b444-3c0846aa0416",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -16401,7 +16401,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -16427,7 +16427,7 @@
                                 "useStyle": "encoder_cursor_14_enabled",
                                 "conditionalStyles": [],
                                 "childStyles": [],
-                                "font": "RobotoCondensed-Regular"
+                                "font": "RobotoCondensed"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -16549,7 +16549,7 @@
                               "useStyle": "encoder_cursor_14_enabled",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "font": "Heydings14"
+                              "font": "Icons_MiscSmall"
                             },
                             "timeline": [],
                             "eventHandlers": [
@@ -17325,7 +17325,7 @@
                           "useStyle": "encoder_cursor_14_enabled",
                           "conditionalStyles": [],
                           "childStyles": [],
-                          "font": "Heydings14"
+                          "font": "Icons_MiscSmall"
                         },
                         "timeline": [],
                         "eventHandlers": [
@@ -17766,7 +17766,7 @@
                                           "height": 104,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "9790409b-8452-464f-e8e7-acda4cf8b56f",
                                             "useStyle": "button_S",
@@ -21500,7 +21500,7 @@
                                           "height": 70,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
                                           "style": {
                                             "objID": "209f8d66-ea97-40a5-ba18-0974e49a8b05",
                                             "useStyle": "button_S",
@@ -21550,7 +21550,7 @@
                                           "height": 70,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "\"\\u00c2\"",
+                                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                                           "style": {
                                             "objID": "14f9bf8d-23ec-41d8-a6d2-a5bd57fe9cc1",
                                             "useStyle": "encoder_cursor_14_enabled",
@@ -21978,7 +21978,7 @@
                                           "height": 84,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "\"\\u0097\"",
+                                          "data": "\"<font name='Icons_MiscSmall'>\\u0097</font>\"",
                                           "style": {
                                             "objID": "d8d1a772-20cd-42c6-a244-7bbc9f14234f",
                                             "useStyle": "edit_value_active_S_center",
@@ -22143,7 +22143,7 @@
                                   "height": 84,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "\"\\u0097\"",
+                                  "data": "\"<font name='Icons_MiscSmall'>\\u0097</font>\"",
                                   "style": {
                                     "objID": "362e3250-3e9b-4358-85d1-a3e9653a6b8a",
                                     "useStyle": "edit_value_active_S_center",
@@ -22197,7 +22197,7 @@
                         "height": 84,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"\\u0097 Digital inputs\"",
+                        "data": "\"<font name='Icons_MiscSmall'>\\u0097</font> Digital inputs\"",
                         "style": {
                           "objID": "c19c8728-ca8c-4471-be15-c2f994acaf2d",
                           "useStyle": "edit_value_active_S_center",
@@ -22229,7 +22229,7 @@
                         "height": 84,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"\\u0097 Digital outputs\"",
+                        "data": "\"<font name='Icons_MiscSmall'>\\u0097</font> Digital outputs\"",
                         "style": {
                           "objID": "015e383c-b26d-4a47-c21a-43ea8967fb4b",
                           "useStyle": "edit_value_active_S_center",
@@ -22261,7 +22261,7 @@
                         "height": 84,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"\\u0080 Info\"",
+                        "data": "\"<font name='Icons_MiscSmall'>\\u0080</font> Info\"",
                         "style": {
                           "objID": "cc32019c-a1b2-4172-cee1-c9e91ea274d6",
                           "useStyle": "edit_value_active_S_center",
@@ -22439,7 +22439,7 @@
                                 "height": 88,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "\"\\u0097\"",
+                                "data": "\"<font name='Icons_MiscSmall'>\\u0097</font>\"",
                                 "style": {
                                   "objID": "d6f917cd-7ff7-4def-c9c0-c0d6ece64cd7",
                                   "useStyle": "edit_value_active_S_center",
@@ -22605,7 +22605,7 @@
                         "height": 88,
                         "customInputs": [],
                         "customOutputs": [],
-                        "data": "\"\\u0097\"",
+                        "data": "\"<font name='Icons_MiscSmall'>\\u0097</font>\"",
                         "style": {
                           "objID": "4aad1712-40f9-45fb-86e3-7551297c6179",
                           "useStyle": "edit_value_active_S_center",
@@ -22660,7 +22660,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0097 Digital inputs\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0097</font> Digital inputs\"",
               "style": {
                 "objID": "fc1bd7df-b158-4268-b9ef-111dd00e9f3d",
                 "useStyle": "edit_value_active_S_center",
@@ -22692,7 +22692,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0097 Digital outputs\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0097</font> Digital outputs\"",
               "style": {
                 "objID": "a76175cb-d1d9-4ef2-938e-6665715a509b",
                 "useStyle": "edit_value_active_S_center",
@@ -22724,7 +22724,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0080 Info\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0080</font> Info\"",
               "style": {
                 "objID": "0181c3a6-16c8-4626-9122-b8ec9baefb11",
                 "useStyle": "edit_value_active_S_center",
@@ -24713,7 +24713,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
@@ -24857,7 +24857,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -24892,7 +24892,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -25269,7 +25269,7 @@
                             "height": 82,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "\"\\u00c2 Edit\"",
+                            "data": "\"<font name='Icons_MiscSmall'>\\u00c2</font> Edit\"",
                             "style": {
                               "objID": "0db23608-1695-4579-9bb9-c2efb492a59e",
                               "useStyle": "edit_value_active_M_center",
@@ -25314,7 +25314,7 @@
               "height": 82,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009b Trigger settings\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u009b</font> Trigger settings\"",
               "style": {
                 "objID": "e2cd7f4a-0f9d-4c56-f81e-7dd4ad3d0908",
                 "useStyle": "edit_value_active_M_center",
@@ -25374,7 +25374,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
@@ -25518,7 +25518,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -25553,7 +25553,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -26223,7 +26223,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
@@ -26367,7 +26367,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -26402,7 +26402,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -26477,7 +26477,7 @@
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009b General trigger settings\"",
+              "data": "\"<font name='Icons_MiscMedium'>\\u009b</font> General trigger settings\"",
               "style": {
                 "objID": "523ad1ab-b0c9-40d7-8f0f-c9a7a78840c6",
                 "useStyle": "edit_value_active_M_center",
@@ -26821,7 +26821,7 @@
                       "height": 70,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u00c2 Edit function\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font> Edit function\"",
                       "style": {
                         "objID": "6545962b-dc02-43df-9fd1-bdc8fe4cf4bc",
                         "useStyle": "edit_value_active_M_center",
@@ -26925,7 +26925,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
@@ -27069,7 +27069,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -27104,7 +27104,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -27179,7 +27179,7 @@
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009b General trigger settings\"",
+              "data": "\"<font name='Icons_MiscMedium'>\\u009b</font> General trigger settings\"",
               "style": {
                 "objID": "c4c8b17c-2d76-4af1-89b5-e7e0a4804b90",
                 "useStyle": "edit_value_active_M_center",
@@ -27349,7 +27349,7 @@
                   "height": 70,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00c2 Edit function\"",
+                  "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font> Edit function\"",
                   "style": {
                     "objID": "829c44aa-803d-4dbe-be8e-736d9463d400",
                     "useStyle": "edit_value_active_M_center",
@@ -27450,7 +27450,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
@@ -27594,7 +27594,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -27629,7 +27629,7 @@
                         "useStyle": "status_bgnd",
                         "conditionalStyles": [],
                         "childStyles": [],
-                        "font": "Heydings14"
+                        "font": "Icons_MiscSmall"
                       },
                       "timeline": [],
                       "eventHandlers": [
@@ -28050,7 +28050,7 @@
                 "useStyle": "status_bgnd",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "font": "Heydings14",
+                "font": "Icons_MiscSmall",
                 "alignVertical": "center",
                 "color": "status_line_text",
                 "backgroundColor": "status_line_background",
