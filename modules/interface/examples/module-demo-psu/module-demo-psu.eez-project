@@ -1561,7 +1561,7 @@
           "height": 56,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"\\u00a1 Edit lists\"",
+          "data": "\"<font name='Icons_MiscMedium'>\\u00a1</font> Edit lists\"",
           "visible": "trigger_mode == 1",
           "style": {
             "objID": "909dd792-9a6a-42d6-b9f9-130ed367bef7",
