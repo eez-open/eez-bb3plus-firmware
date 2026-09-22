@@ -61,6 +61,7 @@
 #include <bb3/gui/password.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/icon_fonts.h>
 
 #include <bb3/calibration/channel_calibration.h>
 
@@ -92,12 +93,12 @@ static const int CAL_MODE_ANY = 0;
 static const int CAL_MODE_CV = 1;
 static const int CAL_MODE_CC = 2;
 
-// glyphs: the point marker of the chart font (FONT_ID_ROBOTO_CONDENSED_REGULAR),
-// the warning sign before the channel mode and the zoom sign before the zoom
-// factor
+// glyphs: the point marker of the chart font (FONT_ID_ROBOTO_CONDENSED),
+// the warning sign before the channel mode (Oswald17 text) and the zoom sign
+// before the zoom factor (Oswald14 text), both from the icon fonts
 static const uint8_t GLYPH_MARKER = 0x80;
-#define GLYPH_WARNING "\x81"
-#define GLYPH_ZOOM "\xb8"
+#define GLYPH_WARNING FONT_TAG_ICONS_MISC_MEDIUM "\u0081" FONT_TAG_END
+#define GLYPH_ZOOM FONT_TAG_ICONS_MISC_SMALL "\u00b8" FONT_TAG_END
 
 static modules::ScpiClient calibrationScpi() {
     return modules::ScpiClient(hmi::g_selectedSlotIndex, g_calibrationChannel);
@@ -908,7 +909,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
 
     drawRectangle(x, y, w, h, style);
 
-    font::Font font(getFontData(FONT_ID_ROBOTO_CONDENSED_REGULAR));
+    font::Font font(getFontData(FONT_ID_ROBOTO_CONDENSED));
     auto glyphLabel = font.getGlyph('0');
 
     static const int GAP_BETWEEN_LABEL_AND_AXIS = 4;
@@ -1280,7 +1281,7 @@ void data_channel_calibration_chart(DataOperationEnum operation, const WidgetCur
 
 void data_channel_calibration_chart_zoom(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        static char text[16];
+        static char text[32];
 
         auto page = getPointsPage();
         int zoom = page ? page->getChartZoom() : 1;

@@ -21,9 +21,17 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/icon_fonts.h>
 
 namespace eez {
 namespace gui {
+
+// the font id after FONT_START_CHAR (3 bytes in UTF-8)
+static_assert(FONT_TAG_ICONS_MISC_SMALL[3] == FONT_ID_ICONS_MISC_SMALL, "font id in FONT_TAG_ICONS_MISC_SMALL");
+static_assert(FONT_TAG_ICONS_MISC_MEDIUM[3] == FONT_ID_ICONS_MISC_MEDIUM, "font id in FONT_TAG_ICONS_MISC_MEDIUM");
+static_assert(FONT_TAG_ICONS_MISC_LARGE[3] == FONT_ID_ICONS_MISC_LARGE, "font id in FONT_TAG_ICONS_MISC_LARGE");
+static_assert(FONT_TAG_ICONS_WAVEFORM_S[3] == FONT_ID_ICONS_WAVEFORM_S, "font id in FONT_TAG_ICONS_WAVEFORM_S");
+static_assert(FONT_TAG_ICONS_WAVEFORM_M[3] == FONT_ID_ICONS_WAVEFORM_M, "font id in FONT_TAG_ICONS_WAVEFORM_M");
 
 const uint8_t *eezAssets = assets;
 const uint32_t eezAssetsSize = sizeof(assets);
@@ -58,7 +66,7 @@ const int EEZ_THEME_ID_LEGACY = THEME_ID_LEGACY;
 const int EEZ_THEME_ID_DEFAULT = THEME_ID_DEFAULT;
 const int EEZ_COLOR_ID_BOOKMARK = COLOR_ID_BOOKMARK;
 const int EEZ_COLOR_ID_BACKDROP = COLOR_ID_BACKDROP;
-const int EEZ_FONT_ID_SHADOW = FONT_ID_SHADOW;
+const int EEZ_FONT_ID_SHADOW = FONT_ID_NONE;
 
 } // gui
 } // eez

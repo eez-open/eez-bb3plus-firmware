@@ -54,6 +54,7 @@
 #include <bb3/libs/image/image.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/icon_fonts.h>
 
 using namespace eez::gui;
 
@@ -583,6 +584,7 @@ const char *getFileIcon(uint32_t fileIndex) {
     }
 
     if (getListViewOption() == LIST_VIEW_SCRIPTS) {
+        // the icon widget of file_manager_scripts_alter_view has the font Icons_MiscLarge
         return fileType == FILE_TYPE_APP ? "\u0095" : "\u0094";
     }
 
@@ -1226,13 +1228,15 @@ void action_file_manager_select_list_view() {
     toggleListViewOption();
 }
 
+// the icons are from Icons_MiscSmall (the icons for the Oswald14 texts,
+// Oswald14 is the font of the small select page select_enum_item_popup_item_S)
 EnumItem g_enumDefinition_FILE_MANAGER_SORT_BY[] = {
-	{ SORT_FILES_BY_NAME_ASC,  "\u00AA Name" },
-    { SORT_FILES_BY_NAME_DESC, "\u00AB Name" },
-    { SORT_FILES_BY_SIZE_ASC,  "\u00AC Size" },
-    { SORT_FILES_BY_SIZE_DESC, "\u00AD Size" },
-    { SORT_FILES_BY_TIME_ASC,  "\u00AE Time" },
-    { SORT_FILES_BY_TIME_DESC, "\u00AF Time" },
+    { SORT_FILES_BY_NAME_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AA" FONT_TAG_END " Name" },
+    { SORT_FILES_BY_NAME_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AB" FONT_TAG_END " Name" },
+    { SORT_FILES_BY_SIZE_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AC" FONT_TAG_END " Size" },
+    { SORT_FILES_BY_SIZE_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AD" FONT_TAG_END " Size" },
+    { SORT_FILES_BY_TIME_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AE" FONT_TAG_END " Time" },
+    { SORT_FILES_BY_TIME_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AF" FONT_TAG_END " Time" },
     { 0, 0 }
 };
 

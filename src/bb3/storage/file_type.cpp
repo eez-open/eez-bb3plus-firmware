@@ -53,6 +53,9 @@ static const char *scpiFileTypeNames[] = {
     "BIN" // FILE_TYPE_OTHER
 };
 
+// the icons of the file manager, the icon widgets have the font:
+// Icons_MiscSmall for the small icons (details view), Icons_FileManager for
+// the large icons and the root directory icons (large icons view)
 static const char *smallIcons[] = {
     nullptr, // FILE_TYPE_NONE
     "\x46", // FILE_TYPE_DIRECTORY
@@ -61,7 +64,7 @@ static const char *smallIcons[] = {
     "\x27", // FILE_TYPE_DLOG
     "\x5b", // FILE_TYPE_IMAGE
     "\x7d", // FILE_TYPE_MICROPYTHON
-    "\u0092", // FILE_TYPE_APP
+    "\u0091", // FILE_TYPE_APP
     "\x6a", // FILE_TYPE_HEX
     "\x6a", // FILE_TYPE_OTHER
 };

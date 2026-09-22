@@ -1961,6 +1961,47 @@ void fillRoundedRect(
 	fillRoundedRect(aggDrawing, x1, y1, x2, y2, lineWidth, r, r, r, r, r, r, r, r, drawLine, fill, clip_x1, clip_y1, clip_x2, clip_y2);
 }
 
+void drawPolyline(AggDrawing &aggDrawing, const float *points, int numPoints, float lineWidth) {
+    if (numPoints < 2) {
+        return;
+    }
+
+    // bounding box with the stroke
+    float bx1 = points[0];
+    float by1 = points[1];
+    float bx2 = bx1;
+    float by2 = by1;
+    for (int i = 1; i < numPoints; i++) {
+        bx1 = MIN(bx1, points[2 * i]);
+        by1 = MIN(by1, points[2 * i + 1]);
+        bx2 = MAX(bx2, points[2 * i]);
+        by2 = MAX(by2, points[2 * i + 1]);
+    }
+    int x1 = (int)floorf(bx1 - lineWidth);
+    int y1 = (int)floorf(by1 - lineWidth);
+    int x2 = (int)ceilf(bx2 + lineWidth);
+    int y2 = (int)ceilf(by2 + lineWidth);
+    if (!clipToClipRect(x1, y1, x2, y2)) {
+        return;
+    }
+    addDamage(x1, y1, x2, y2);
+    setDirty();
+
+    auto &graphics = aggDrawing.graphics;
+    graphics.masterAlpha(g_opacity / 255.0);
+    graphics.clipBox(x1, y1, x2 + 1, y2 + 1);
+    graphics.lineWidth(lineWidth);
+    graphics.lineColor(COLOR_TO_R(g_fc), COLOR_TO_G(g_fc), COLOR_TO_B(g_fc));
+    graphics.noFill();
+    graphics.resetPath();
+    graphics.moveTo(points[0], points[1]);
+    for (int i = 1; i < numPoints; i++) {
+        graphics.lineTo(points[2 * i], points[2 * i + 1]);
+    }
+    graphics.drawPath(Agg2D::StrokeOnly);
+    graphics.clipBox(0, 0, aggDrawing.rbuf.width(), aggDrawing.rbuf.height());
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static int8_t measureGlyph(int32_t encoding) {

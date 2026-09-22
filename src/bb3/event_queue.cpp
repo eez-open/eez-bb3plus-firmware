@@ -48,6 +48,7 @@
 #include <bb3/storage/buffered_file.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/icon_fonts.h>
 
 using namespace eez::gui;
 
@@ -577,6 +578,19 @@ static void writeEvent(QueueEvent *event) {
     writeToIndex(EVENT_TYPE_ERROR, logOffset);
 }
 
+// the icon in front of the event text, from Icons_MiscSmall (the icons for the
+// Oswald14 texts, Oswald14 is the font of the event list)
+static const char *getEventTypeIcon(Event *e) {
+    int eventType = getEventType(e);
+    if (eventType == EVENT_TYPE_ERROR) {
+        return FONT_TAG_ICONS_MISC_SMALL "\u0082" FONT_TAG_END;
+    }
+    if (eventType == EVENT_TYPE_WARNING) {
+        return FONT_TAG_ICONS_MISC_SMALL "\u0081" FONT_TAG_END;
+    }
+    return FONT_TAG_ICONS_MISC_SMALL "\u0080" FONT_TAG_END;
+}
+
 static void getEventInfoText(Event *e, char *text, int count) {
     int year, month, day, hour, minute, second;
     datetime::breakTime(getEventDateTime(e), year, month, day, hour, minute, second);
@@ -586,17 +600,17 @@ static void getEventInfoText(Event *e, char *text, int count) {
 
     if (yearNow == year && monthNow == month && dayNow == day) {
         if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
-            snprintf(text, count - 1, "%c [%02d:%02d:%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, hour, minute, second, getEventMessage(e));
+            snprintf(text, count - 1, "%s [%02d:%02d:%02d] %s", getEventTypeIcon(e), hour, minute, second, getEventMessage(e));
         } else {
             bool am;
             datetime::convertTime24to12(hour, am);
-            snprintf(text, count - 1, "%c [%02d:%02d:%02d %s] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, hour, minute, second, am ? "AM" : "PM", getEventMessage(e));
+            snprintf(text, count - 1, "%s [%02d:%02d:%02d %s] %s", getEventTypeIcon(e), hour, minute, second, am ? "AM" : "PM", getEventMessage(e));
         }
     } else {
         if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12) {
-            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, day, month, year % 100, getEventMessage(e));
+            snprintf(text, count - 1, "%s [%02d-%02d-%02d] %s", getEventTypeIcon(e), day, month, year % 100, getEventMessage(e));
         } else {
-            snprintf(text, count - 1, "%c [%02d-%02d-%02d] %s", 128 + getEventType(e) - EVENT_TYPE_INFO, month, day, year % 100, getEventMessage(e));
+            snprintf(text, count - 1, "%s [%02d-%02d-%02d] %s", getEventTypeIcon(e), month, day, year % 100, getEventMessage(e));
         }
     }
 

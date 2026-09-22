@@ -52,6 +52,7 @@
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/icon_fonts.h>
 
 using namespace eez::function_generator;
 using namespace eez::gui;
@@ -62,25 +63,40 @@ namespace function_generator {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// the values are bb3_waveform_shape_t, without BB3_WAVEFORM_NONE
+// waveform (bb3_waveform_shape_t, without BB3_WAVEFORM_NONE), icon, name
+#define WAVEFORMS(WAVEFORM) \
+	WAVEFORM(BB3_WAVEFORM_DC, "\u00c9", "DC") \
+	WAVEFORM(BB3_WAVEFORM_SINE, "\u00c3", "Sine") \
+	WAVEFORM(BB3_WAVEFORM_HALF_RECTIFIED, "\u00ca", "Half rectified") \
+	WAVEFORM(BB3_WAVEFORM_FULL_RECTIFIED, "\u00cb", "Full rectified") \
+	WAVEFORM(BB3_WAVEFORM_TRIANGLE, "\u00c4", "Triangle") \
+	WAVEFORM(BB3_WAVEFORM_SQUARE, "\u00c5", "Square") \
+	WAVEFORM(BB3_WAVEFORM_PULSE, "\u00c6", "Pulse") \
+	WAVEFORM(BB3_WAVEFORM_SAWTOOTH, "\u00c7", "Sawtooth") \
+	WAVEFORM(BB3_WAVEFORM_ARBITRARY, "\u00c8", "Arbitrary")
+
+// The label is the icon and the name. The icon is from the waveform font of the
+// text font: Icons_WaveformM (Oswald14) in the select page
+// (select_enum_item_popup_item_S) and in the function generator page,
+// Icons_WaveformS (RobotoCondensed) in the overlay.
+#define WAVEFORM_LABEL_M(waveform, icon, name) { waveform, FONT_TAG_ICONS_WAVEFORM_M icon FONT_TAG_END " " name },
+#define WAVEFORM_LABEL_S(waveform, icon, name) { waveform, FONT_TAG_ICONS_WAVEFORM_S icon FONT_TAG_END " " name },
+
 static EnumItem g_waveformEnumDefinition[] = {
-	{ BB3_WAVEFORM_DC, "\u00c9 DC" },
-	{ BB3_WAVEFORM_SINE, "\u00c3 Sine" },
-	{ BB3_WAVEFORM_HALF_RECTIFIED, "\u00ca Half rectified" },
-	{ BB3_WAVEFORM_FULL_RECTIFIED, "\u00cb Full rectified" },
-	{ BB3_WAVEFORM_TRIANGLE, "\u00c4 Triangle" },
-	{ BB3_WAVEFORM_SQUARE, "\u00c5 Square" },
-	{ BB3_WAVEFORM_PULSE, "\u00c6 Pulse" },
-	{ BB3_WAVEFORM_SAWTOOTH, "\u00c7 Sawtooth" },
-	{ BB3_WAVEFORM_ARBITRARY, "\u00c8 Arbitrary" },
+	WAVEFORMS(WAVEFORM_LABEL_M)
+	{ 0, 0 }
+};
+
+static EnumItem g_waveformLabelsS[] = {
+	WAVEFORMS(WAVEFORM_LABEL_S)
 	{ 0, 0 }
 };
 
 // nullptr for BB3_WAVEFORM_NONE
-static const char *getWaveformLabel(bb3_waveform_shape_t waveform) {
-	for (int i = 0; g_waveformEnumDefinition[i].menuLabel; i++) {
-		if (g_waveformEnumDefinition[i].value == waveform) {
-			return g_waveformEnumDefinition[i].menuLabel;
+static const char *getWaveformLabel(const EnumItem *labels, bb3_waveform_shape_t waveform) {
+	for (int i = 0; labels[i].menuLabel; i++) {
+		if (labels[i].value == waveform) {
+			return labels[i].menuLabel;
 		}
 	}
 	return nullptr;
@@ -921,8 +937,10 @@ void data_function_generator_waveform_label(DataOperationEnum operation, const W
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
 		if (getCurrentItemResource(resource)) {
+			// the label for the font of the widget
+			const EnumItem *labels = getStyle(widgetCursor.widget->style)->font == FONT_ID_ROBOTO_CONDENSED ? g_waveformLabelsS : g_waveformEnumDefinition;
 			// no label for BB3_WAVEFORM_NONE
-			const char *label = getWaveformLabel(resource.waveform);
+			const char *label = getWaveformLabel(labels, resource.waveform);
 			if (label) {
 				value = label;
 			}

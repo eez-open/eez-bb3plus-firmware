@@ -1493,7 +1493,7 @@ static bool styleGetSmallerFontHook(font::Font &font) {
     } else if (font.fontData == getFontData(FONT_ID_OSWALD14)) {
         font.fontData = getFontData(FONT_ID_OSWALD12);
     } else if (font.fontData == getFontData(FONT_ID_OSWALD12)) {
-        font.fontData = getFontData(FONT_ID_ROBOTO_CONDENSED_REGULAR);
+        font.fontData = getFontData(FONT_ID_ROBOTO_CONDENSED);
     } else {
         return false;
     }
