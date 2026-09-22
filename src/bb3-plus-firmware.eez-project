@@ -33601,9 +33601,9 @@
                       {
                         "objID": "abc9a112-548e-4d63-adb4-ae68b97c42fe",
                         "type": "Checkbox",
-                        "left": 10,
+                        "left": 14,
                         "top": 0,
-                        "width": 789,
+                        "width": 786,
                         "height": 60,
                         "customInputs": [],
                         "customOutputs": [],
@@ -33612,7 +33612,8 @@
                           "objID": "3eefec01-2c8d-8450-f547-28283e3fb763",
                           "useStyle": "default_S",
                           "conditionalStyles": [],
-                          "childStyles": []
+                          "childStyles": [],
+                          "alignHorizontal": "left"
                         },
                         "timeline": [],
                         "eventHandlers": [
@@ -33687,18 +33688,18 @@
                           {
                             "objID": "c8632128-e2df-a36d-ab0d-51c713903036",
                             "type": "Checkbox",
-                            "left": 10,
+                            "left": 14,
                             "top": 0,
-                            "width": 790,
+                            "width": 786,
                             "height": 60,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "function_generator_item_is_checked",
                             "style": {
                               "objID": "6ccc434b-a207-3c81-cf7b-34eb7d16225d",
                               "useStyle": "default_S",
                               "conditionalStyles": [],
                               "childStyles": [],
+                              "alignHorizontal": "left",
                               "color": "text_disabled",
                               "activeBackgroundColor": "text_disabled"
                             },
@@ -33756,9 +33757,9 @@
                           {
                             "objID": "31741bec-9a6c-6d44-a24f-fe8f474e32d2",
                             "type": "Checkbox",
-                            "left": 10,
+                            "left": 14,
                             "top": 0,
-                            "width": 789,
+                            "width": 786,
                             "height": 60,
                             "customInputs": [],
                             "customOutputs": [],
@@ -33767,7 +33768,8 @@
                               "objID": "7dd5febc-e712-3647-16af-b97ad80d49e7",
                               "useStyle": "default_S",
                               "conditionalStyles": [],
-                              "childStyles": []
+                              "childStyles": [],
+                              "alignHorizontal": "left"
                             },
                             "timeline": [],
                             "eventHandlers": [
