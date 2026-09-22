@@ -1826,7 +1826,7 @@
               "data": "\"H\"",
               "style": {
                 "objID": "474a49f4-8998-522c-ac14-b446fa591db1",
-                "useStyle": "status_icon_enabled",
+                "useStyle": "slot_settings_title",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -1860,7 +1860,7 @@
               "data": "`${slot_title}: Settings`",
               "style": {
                 "objID": "8bb17d64-26e8-59aa-94ee-9079d8a9fb65",
-                "useStyle": "status_title",
+                "useStyle": "slot_settings_title",
                 "conditionalStyles": [],
                 "childStyles": []
               },
