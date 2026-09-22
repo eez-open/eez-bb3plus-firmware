@@ -4424,7 +4424,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00a1\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00a1</font>\"",
                           "style": {
                             "objID": "b2c6a5ef-2137-4789-aed9-966c0f199988",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -4470,7 +4470,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00b5\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00b5</font>\"",
                           "style": {
                             "objID": "70d32354-9f8c-4138-afec-760a6f471a89",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -4516,7 +4516,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00c2\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                           "style": {
                             "objID": "5fc3c9c4-1497-43ce-ea73-0844cfb1bf97",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -4671,7 +4671,7 @@
                       "height": 54,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"¤ TRG\"",
+                      "data": "\"<font name='Icons_MiscLarge'>¤</font> TRG\"",
                       "style": {
                         "objID": "8ee00f85-4995-4d2c-b6da-40586eba3211",
                         "useStyle": "trigger_button_24",
@@ -5481,7 +5481,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00a1\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00a1</font>\"",
                           "style": {
                             "objID": "0bf3c8c2-16dd-4f54-a78c-a6b6fb867c36",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -5527,7 +5527,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00b5\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00b5</font>\"",
                           "style": {
                             "objID": "db577c35-0953-4721-cc16-58b70c74bfd6",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -5573,7 +5573,7 @@
                           "height": 54,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"\\u00c2\"",
+                          "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font>\"",
                           "style": {
                             "objID": "7d241819-eb7e-4b3b-c15a-73d5e762d992",
                             "useStyle": "encoder_cursor_14_enabled",
@@ -5731,7 +5731,7 @@
                       "height": 54,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"¤ TRG\"",
+                      "data": "\"<font name='Icons_MiscLarge'>¤</font> TRG\"",
                       "style": {
                         "objID": "6cb07eff-02ee-4721-d96e-f659923a1681",
                         "useStyle": "trigger_button_24",
@@ -6786,7 +6786,7 @@
               "height": 58,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009d Protections\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u009d</font> Protections\"",
               "style": {
                 "objID": "d71694ae-fe4f-4dbf-ae28-952154c8d958",
                 "useStyle": "edit_value_S_centered",
@@ -7487,7 +7487,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009b Trigger\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u009b</font> Trigger\"",
               "style": {
                 "objID": "38d7f90b-aa5b-4d51-a190-97a036d9815b",
                 "useStyle": "edit_value_active_S_center",
@@ -7538,7 +7538,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a1 List prog.\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a1</font> List prog.\"",
                   "style": {
                     "objID": "193ae305-fc64-48fd-99bb-e6e3593d5836",
                     "useStyle": "default_disabled_S_left",
@@ -7562,7 +7562,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a1 List prog.\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a1</font> List prog.\"",
                   "style": {
                     "objID": "15d9947b-79a6-4f95-d925-a1bd8cf939d9",
                     "useStyle": "edit_value_active_S_center",
@@ -7594,7 +7594,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a1 List prog.\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a1</font> List prog.\"",
                   "style": {
                     "objID": "a4a101c9-29fd-448f-8eef-abbd973f8d77",
                     "useStyle": "default_disabled_S_left",
@@ -7618,7 +7618,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a1 List prog.\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a1</font> List prog.\"",
                   "style": {
                     "objID": "c94052ab-ae7f-499b-b431-4bfeed1f2a1f",
                     "useStyle": "default_disabled_S_left",
@@ -7663,7 +7663,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a9 Copy\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a9</font> Copy\"",
                   "style": {
                     "objID": "2a469e68-a242-48e8-e5bc-949f81dc38f9",
                     "useStyle": "default_disabled_S_left",
@@ -7687,7 +7687,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00a9 Copy to\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00a9</font> Copy to\"",
                   "style": {
                     "objID": "459fb0ca-d26a-4366-8c38-b51878809985",
                     "useStyle": "edit_value_active_S_center",
@@ -7713,7 +7713,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0087 Display view\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0087</font> Display view\"",
               "style": {
                 "objID": "0aa0101d-b18b-493e-b1a8-adbab23b479a",
                 "useStyle": "edit_value_active_S_center",
@@ -7745,7 +7745,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0097 Calibration\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0097</font> Calibration\"",
               "style": {
                 "objID": "94b4c6d3-4ba9-41e4-a692-aa1005e2a9b4",
                 "useStyle": "edit_value_active_S_center",
@@ -7777,7 +7777,7 @@
               "height": 88,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u0080 Info\"",
+              "data": "\"<font name='Icons_MiscSmall'>\\u0080</font> Info\"",
               "style": {
                 "objID": "5cb9e3f1-79a3-40cd-8739-7b51d739f5e4",
                 "useStyle": "edit_value_active_S_center",
@@ -7846,7 +7846,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00ba Advanced options\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00ba</font> Advanced options\"",
                   "style": {
                     "objID": "b4867a7b-96c9-4965-becb-5f9941063561",
                     "useStyle": "edit_value_active_S_center",
@@ -7917,7 +7917,7 @@
                   "height": 88,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"\\u00bb Firmware update\"",
+                  "data": "\"<font name='Icons_MiscSmall'>\\u00bb</font> Firmware update\"",
                   "style": {
                     "objID": "a2645f73-bd41-4a86-d0d1-b8e640a4eafc",
                     "useStyle": "edit_value_active_S_center",
@@ -8001,7 +8001,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14"
+                    "font": "Icons_MiscSmall"
                   },
                   "timeline": [],
                   "eventHandlers": [
@@ -8736,7 +8736,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -9177,7 +9177,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -9638,7 +9638,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -9778,7 +9778,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -9813,7 +9813,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -10333,7 +10333,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -10722,7 +10722,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u0088\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u0088</font>\"",
                       "style": {
                         "objID": "cd9d92dd-7753-4a32-c952-2e3f157b388c",
                         "useStyle": "max_current_limit_cause",
@@ -10748,7 +10748,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u0089\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u0089</font>\"",
                       "style": {
                         "objID": "ad796e36-f510-42f4-dbce-511f689d4b59",
                         "useStyle": "max_current_limit_cause",
@@ -11022,7 +11022,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -11162,7 +11162,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -11197,7 +11197,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -11819,7 +11819,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -11959,7 +11959,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -11994,7 +11994,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -12553,7 +12553,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -12693,7 +12693,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -12728,7 +12728,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -13778,7 +13778,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -13918,7 +13918,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -13953,7 +13953,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -14031,7 +14031,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u009b General trigger settings\"",
+              "data": "\"<font name='Icons_MiscMedium'>\\u009b</font> General trigger settings\"",
               "style": {
                 "objID": "ef33757e-ef12-44df-db16-2192d9e50585",
                 "useStyle": "edit_value_active_M_center",
@@ -14180,7 +14180,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u00a1 Edit lists\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u00a1</font> Edit lists\"",
                       "style": {
                         "objID": "dba7daae-6379-4ac0-a6f3-2f2a03ff44e1",
                         "useStyle": "edit_value_active_M_center",
@@ -14438,7 +14438,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u00b5 Ramp & delay overview\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u00b5</font> Ramp & delay overview\"",
                       "style": {
                         "objID": "c810b289-804f-4e47-c237-a09ed052333e",
                         "useStyle": "icon_and_text_S",
@@ -14491,7 +14491,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"\\u00c2 Edit function\"",
+                      "data": "\"<font name='Icons_MiscMedium'>\\u00c2</font> Edit function\"",
                       "style": {
                         "objID": "b8219b39-d062-489e-b0e9-3a680c36e060",
                         "useStyle": "edit_value_active_M_center",
@@ -14580,7 +14580,7 @@
                     "useStyle": "channel1",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "font": "Heydings14",
+                    "font": "Icons_MiscSmall",
                     "alignVertical": "center"
                   },
                   "timeline": [],
@@ -14720,7 +14720,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -14755,7 +14755,7 @@
                             "useStyle": "channel1",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "font": "Heydings14"
+                            "font": "Icons_MiscSmall"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -14831,58 +14831,7 @@
           "activeBackgroundColor": "status_warning"
         },
         {
-          "objID": "f680aa34-2a44-413c-b4c1-35049397a744",
-          "name": "mon_value",
-          "conditionalStyles": [],
-          "childStyles": [
-            {
-              "objID": "f9ef6e4d-273d-41b8-a522-6115a7ec9de5",
-              "id": 59,
-              "name": "mon_value_48_right",
-              "conditionalStyles": [],
-              "childStyles": [],
-              "font": "Oswald48",
-              "alignHorizontal": "right"
-            },
-            {
-              "objID": "9c838313-62a2-48e5-86c7-b657a9677394",
-              "name": "mon_value_38_right",
-              "conditionalStyles": [],
-              "childStyles": [],
-              "font": "Oswald38",
-              "alignHorizontal": "right"
-            }
-          ]
-        },
-        {
-          "objID": "0f697cee-11b8-4902-adba-a97699bd810c",
-          "id": 51,
-          "name": "channel1",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "channel1_text",
-          "backgroundColor": "channel1",
-          "activeColor": "channel1",
-          "activeBackgroundColor": "channel1_text"
-        },
-        {
-          "objID": "c4524909-b672-448b-f9cb-1ac18d7cbcff",
-          "name": "yt_graph",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald14",
-          "color": "yt_graph_cursor",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_cursor",
-          "borderColor": "yt_graph_grid"
-        },
-        {
           "objID": "09fb8d84-1910-4d2a-a492-09831c07e7df",
-          "id": 54,
           "name": "option_toggle_L_center",
           "conditionalStyles": [],
           "childStyles": [],
@@ -14896,7 +14845,6 @@
         },
         {
           "objID": "1652a824-044b-4463-a2f5-293521934de8",
-          "id": 43,
           "name": "bar_graph_I_default",
           "description": "",
           "conditionalStyles": [],
@@ -14911,7 +14859,6 @@
         },
         {
           "objID": "932f65bd-2f4a-47bd-b777-c9969c0e3a56",
-          "id": 42,
           "name": "bar_graph_U_default",
           "description": "",
           "conditionalStyles": [],
@@ -14986,23 +14933,15 @@
           "blink": true
         },
         {
-          "objID": "87f62dad-7a06-4a3b-90b5-836f6098ead0",
-          "id": 7,
-          "name": "default_S",
+          "objID": "6afe5c26-1666-41e5-ee21-82f29f009deb",
+          "name": "button_bgnd",
           "conditionalStyles": [],
-          "childStyles": [
-            {
-              "objID": "6afe5c26-1666-41e5-ee21-82f29f009deb",
-              "name": "button_bgnd",
-              "conditionalStyles": [],
-              "childStyles": [],
-              "color": "action_color",
-              "backgroundColor": "text_enable_background",
-              "activeColor": "text_enable_background",
-              "activeBackgroundColor": "action_color"
-            }
-          ],
-          "font": "Oswald14"
+          "childStyles": [],
+          "font": "Oswald14",
+          "color": "action_color",
+          "backgroundColor": "text_enable_background",
+          "activeColor": "text_enable_background",
+          "activeBackgroundColor": "action_color"
         },
         {
           "objID": "b84f6bca-913e-4357-b8a2-0ba3ee465b9a",
