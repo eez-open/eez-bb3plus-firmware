@@ -176,6 +176,13 @@
             "dependsOn": ["Build module-custom1", "Build module-demo-psu", "Build module-mio168plus", "Build module-dcp405plus"],
             "dependsOrder": "sequence",
             "problemMatcher": []
+        },
+        {
+            "label": "Build all",
+            "group": "build",
+            "dependsOn": ["Build modules", "Build bb3-plus simulator"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
         }
     ]
 }
