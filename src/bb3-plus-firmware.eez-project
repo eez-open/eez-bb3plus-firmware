@@ -14434,7 +14434,7 @@
               "data": "\"Events\"",
               "style": {
                 "objID": "7cc090a1-9fda-2f6d-6bbd-61a9d80884cd",
-                "useStyle": "bottom_button_textual_S_left",
+                "useStyle": "status_title",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -19142,7 +19142,7 @@
           "customOutputs": [],
           "style": {
             "objID": "1600d759-c581-86da-f75d-bbdf4b91385b",
-            "useStyle": "bottom_button_background",
+            "useStyle": "status_icon_enabled",
             "conditionalStyles": [],
             "childStyles": [],
             "backgroundColor": "status_line_background",
@@ -19164,13 +19164,9 @@
           "data": "\"\\u004f\"",
           "style": {
             "objID": "c7edd445-b4a7-35df-46c4-4c6a3d6aa6d3",
-            "useStyle": "bottom_button",
+            "useStyle": "status_icon_enabled",
             "conditionalStyles": [],
-            "childStyles": [],
-            "color": "status_line_text",
-            "backgroundColor": "status_line_background",
-            "activeColor": "status_line_background",
-            "activeBackgroundColor": "status_line_text"
+            "childStyles": []
           },
           "timeline": [],
           "eventHandlers": [
@@ -19202,13 +19198,9 @@
           "data": "\"\\u0058\"",
           "style": {
             "objID": "850fda90-02d0-bd0f-6764-d4a3b127faae",
-            "useStyle": "bottom_button",
+            "useStyle": "status_icon_enabled",
             "conditionalStyles": [],
-            "childStyles": [],
-            "color": "status_line_text",
-            "backgroundColor": "status_line_background",
-            "activeColor": "status_line_background",
-            "activeBackgroundColor": "status_line_text"
+            "childStyles": []
           },
           "timeline": [],
           "eventHandlers": [
@@ -20724,7 +20716,7 @@
                       "data": "\"Not installed\"",
                       "style": {
                         "objID": "688c42b1-f0ef-dce4-a50a-c5908865b69d",
-                        "useStyle": "default_disabled_M_left",
+                        "useStyle": "default_disabled",
                         "conditionalStyles": [],
                         "childStyles": [],
                         "font": "Oswald14",
@@ -45518,7 +45510,7 @@
                   "data": "file_manager_browser_title",
                   "style": {
                     "objID": "af82c17f-0d01-3208-d559-3796df530304",
-                    "useStyle": "bottom_button_textual_S_left",
+                    "useStyle": "status_title",
                     "conditionalStyles": [],
                     "childStyles": [],
                     "padding": "4"
@@ -45628,7 +45620,7 @@
                       "customOutputs": [],
                       "style": {
                         "objID": "bfd39ad3-4207-e1de-7b48-05fa7b92efc6",
-                        "useStyle": "bottom_button_textual_S_left",
+                        "useStyle": "status_title",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -57124,47 +57116,6 @@
   ],
   "styles": [
     {
-      "objID": "e9ff0b6b-146c-94db-78de-6cd25cd3db2b",
-      "name": "bottom_button",
-      "conditionalStyles": [],
-      "childStyles": [
-        {
-          "objID": "232ca497-40a3-d22a-2246-53bb9bb782d4",
-          "name": "bottom_button_background",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "color": "status_line_background",
-          "activeBackgroundColor": "status_line_background",
-          "borderSize": 0,
-          "borderColor": "#D3D3D3",
-          "padding": 0
-        }
-      ],
-      "font": "Heydings14",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "status_line_text",
-      "backgroundColor": "status_line_background",
-      "activeColor": "status_line_background",
-      "activeBackgroundColor": "status_line_text",
-      "borderSize": 0,
-      "borderColor": "#D3D3D3",
-      "padding": 0
-    },
-    {
-      "objID": "b45274a2-fdcc-d4a7-2c28-7ace95d6e80b",
-      "name": "bottom_button_textual_S_left",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Oswald14",
-      "alignHorizontal": "left",
-      "color": "status_line_text",
-      "backgroundColor": "status_line_background",
-      "activeColor": "status_line_background",
-      "activeBackgroundColor": "status_line_text",
-      "padding": 0
-    },
-    {
       "objID": "04157789-da53-2f4a-e658-4ca10aa5fbef",
       "id": 1,
       "name": "default",
@@ -57176,22 +57127,31 @@
           "name": "default_disabled",
           "description": "",
           "conditionalStyles": [],
-          "childStyles": [],
+          "childStyles": [
+            {
+              "objID": "7b7422b5-10ef-709d-1bbb-6574b28a29e7",
+              "id": 47,
+              "name": "default_disabled_S_left",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "font": "Oswald14",
+              "alignHorizontal": "left",
+              "padding": 0
+            }
+          ],
           "font": "Oswald24",
-          "padding": 0
-        },
-        {
-          "objID": "7b7422b5-10ef-709d-1bbb-6574b28a29e7",
-          "id": 66,
-          "name": "default_disabled_S_left",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald14",
-          "alignHorizontal": "left",
           "color": "text_disabled",
           "activeBackgroundColor": "text_disabled",
           "padding": 0
+        },
+        {
+          "objID": "2ee198cd-0108-4141-811e-38709572e7fe",
+          "name": "default_transparent",
+          "useStyle": "default",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "backgroundColor": "transparent"
         },
         {
           "objID": "fe1dd7ee-25fd-bcf0-5ccb-ab3f869e04f4",
@@ -57239,7 +57199,7 @@
         },
         {
           "objID": "ce50395b-3506-7c6b-ca28-10aecb3dad9e",
-          "id": 21,
+          "id": 18,
           "name": "default_inverse",
           "description": "",
           "conditionalStyles": [],
@@ -57259,13 +57219,13 @@
           "childStyles": [
             {
               "objID": "8e662a75-53f3-0d33-2630-7d3c22ae38a1",
-              "id": 17,
+              "id": 16,
               "name": "default_S_warning",
               "conditionalStyles": [],
               "childStyles": [
                 {
                   "objID": "15c5cda6-2720-e9ac-d993-b99d962b66ab",
-                  "id": 15,
+                  "id": 14,
                   "name": "default_S_left_warning",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -57277,13 +57237,13 @@
             },
             {
               "objID": "596e02a3-c281-63d5-74de-a9f10915ecad",
-              "id": 28,
+              "id": 25,
               "name": "error_alert",
               "conditionalStyles": [],
               "childStyles": [
                 {
                   "objID": "47f65ab6-cfa3-09b2-b3b4-4260adc98ef5",
-                  "id": 29,
+                  "id": 26,
                   "name": "error_alert_button",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -57306,7 +57266,7 @@
               "childStyles": [
                 {
                   "objID": "a2debc47-2cc4-6922-e9d1-51b4a97ca181",
-                  "id": 70,
+                  "id": 51,
                   "name": "event_error",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -57376,7 +57336,7 @@
             },
             {
               "objID": "c80dfc8e-f6e9-0dd0-dceb-4f42e1a41274",
-              "id": 75,
+              "id": 55,
               "name": "max_current_limit_cause",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57405,7 +57365,7 @@
                   "childStyles": [
                     {
                       "objID": "1869c67f-1e44-0be4-490a-e42baa5ff775",
-                      "id": 57,
+                      "id": 39,
                       "name": "value_M_left",
                       "conditionalStyles": [],
                       "childStyles": [],
@@ -57422,19 +57382,16 @@
             },
             {
               "objID": "99524f6d-f187-67b3-070c-f68da187ac56",
-              "id": 30,
               "name": "select_enum_item_popup_container",
               "conditionalStyles": [],
               "childStyles": [
                 {
                   "objID": "0d0344fa-33c2-0b11-7d16-e298ad85df1a",
-                  "id": 32,
                   "name": "select_enum_item_popup_item",
                   "conditionalStyles": [],
                   "childStyles": [
                     {
                       "objID": "15c183e7-e541-10d2-dc96-701adca53473",
-                      "id": 34,
                       "name": "select_enum_item_popup_disabled_item",
                       "conditionalStyles": [],
                       "childStyles": [],
@@ -57445,7 +57402,6 @@
                     },
                     {
                       "objID": "32fc2d2f-db93-8b71-6883-195f498d5977",
-                      "id": 35,
                       "name": "select_enum_item_popup_disabled_item_S",
                       "conditionalStyles": [],
                       "childStyles": [],
@@ -57466,7 +57422,6 @@
                 },
                 {
                   "objID": "eccd5f27-3959-bf9b-36e6-401768a0cbd2",
-                  "id": 33,
                   "name": "select_enum_item_popup_item_S",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -57488,7 +57443,6 @@
             },
             {
               "objID": "451ff6d3-0da3-8dd3-54cc-5630b8a68c1f",
-              "id": 31,
               "name": "select_enum_item_popup_container_S",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57624,7 +57578,7 @@
             },
             {
               "objID": "d9630995-549b-27a2-06c2-a2794496b85a",
-              "id": 27,
+              "id": 24,
               "name": "info_alert",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57638,7 +57592,6 @@
             },
             {
               "objID": "896bb373-355d-40b9-8386-4332390ce115",
-              "id": 36,
               "name": "menu_with_buttons_message",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57654,7 +57607,6 @@
             },
             {
               "objID": "c8203187-878b-1452-d8ff-9425dede499b",
-              "id": 37,
               "name": "menu_with_buttons_container",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57669,7 +57621,6 @@
             },
             {
               "objID": "85f44e5f-3da1-407e-57a2-aee66a4c68aa",
-              "id": 38,
               "name": "menu_with_buttons_button",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57682,23 +57633,23 @@
               "activeBackgroundColor": "action_color",
               "padding": "0 4",
               "margin": "0"
+            },
+            {
+              "objID": "eec8890c-906a-0e21-767a-0637d20160b0",
+              "id": 8,
+              "name": "default_S_left",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "font": "Oswald14",
+              "alignHorizontal": "left",
+              "padding": 0
             }
           ],
           "font": "Oswald14"
         },
         {
-          "objID": "eec8890c-906a-0e21-767a-0637d20160b0",
-          "id": 8,
-          "name": "default_S_left",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald14",
-          "alignHorizontal": "left",
-          "padding": 0
-        },
-        {
           "objID": "ac34ab16-83a0-635c-e223-a3cef7bec995",
-          "id": 16,
+          "id": 15,
           "name": "default_S_left_ok",
           "conditionalStyles": [],
           "childStyles": [],
@@ -57709,8 +57660,35 @@
           "padding": 0
         },
         {
+          "objID": "84ab0084-4fab-4f83-f0c0-363ecc67844a",
+          "id": 38,
+          "name": "default_M",
+          "conditionalStyles": [],
+          "childStyles": [
+            {
+              "objID": "25081dc0-2718-b76c-c8d1-607c3be25fb7",
+              "id": 2,
+              "name": "default_M_left",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alignHorizontal": "left"
+            },
+            {
+              "objID": "8e152587-4cf3-3d01-cf75-010b6306c496",
+              "id": 50,
+              "name": "default_M_warning",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "color": "status_warning",
+              "activeBackgroundColor": "status_warning"
+            }
+          ],
+          "font": "Oswald17",
+          "padding": 0
+        },
+        {
           "objID": "c991ac5a-c13f-3622-91ef-c719d6ca5bbe",
-          "id": 62,
+          "id": 43,
           "name": "edit_S",
           "conditionalStyles": [],
           "childStyles": [],
@@ -57721,7 +57699,7 @@
         },
         {
           "objID": "34ba01e3-1b50-3dca-fd3d-6b97ea4f3fca",
-          "id": 65,
+          "id": 46,
           "name": "edit_value_S_centered",
           "conditionalStyles": [],
           "childStyles": [
@@ -57751,7 +57729,7 @@
         },
         {
           "objID": "aabc411a-9a90-78df-f10b-4f84f475a549",
-          "id": 53,
+          "id": 35,
           "name": "edit_value_S_left",
           "conditionalStyles": [],
           "childStyles": [],
@@ -57792,7 +57770,7 @@
           "childStyles": [
             {
               "objID": "b227802a-185a-f072-c647-23ee296cf229",
-              "id": 59,
+              "id": 41,
               "name": "mon_value_48_right",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57801,7 +57779,7 @@
             },
             {
               "objID": "7c6d7ac6-1f2a-4d11-a6fd-d4861b8b9a58",
-              "id": 63,
+              "id": 44,
               "name": "mon_value_14_center",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57809,7 +57787,7 @@
             },
             {
               "objID": "65b6a9df-e744-34c6-091e-90648ba9f923",
-              "id": 60,
+              "id": 42,
               "name": "mon_value_20_left",
               "conditionalStyles": [],
               "childStyles": [],
@@ -57819,131 +57797,106 @@
           ]
         },
         {
-          "objID": "b487a574-ddc5-d071-63f3-a6e954a80df0",
-          "id": 73,
-          "name": "yt_graph_U_default_label",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald14",
-          "color": "bar_graph_voltage",
-          "activeBackgroundColor": "bar_graph_voltage",
-          "padding": 0
-        },
-        {
-          "objID": "3c8db0ff-8d6c-d9fd-caa6-afff334a9529",
-          "id": 74,
-          "name": "yt_graph_I_default_label",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald14",
-          "color": "bar_graph_current",
-          "activeBackgroundColor": "bar_graph_current",
-          "padding": 0
-        },
-        {
           "objID": "9b651a3f-e208-cbe5-46d1-40efcfea9b1e",
-          "id": 77,
+          "id": 57,
           "name": "yt_graph",
           "description": "",
           "conditionalStyles": [],
-          "childStyles": [],
+          "childStyles": [
+            {
+              "objID": "b487a574-ddc5-d071-63f3-a6e954a80df0",
+              "id": 53,
+              "name": "yt_graph_U_default_label",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "color": "bar_graph_voltage",
+              "activeBackgroundColor": "bar_graph_voltage"
+            },
+            {
+              "objID": "3c8db0ff-8d6c-d9fd-caa6-afff334a9529",
+              "id": 54,
+              "name": "yt_graph_I_default_label",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "color": "bar_graph_current",
+              "activeBackgroundColor": "bar_graph_current"
+            },
+            {
+              "objID": "514b13f5-522c-ddd0-3ae1-e248640b68ae",
+              "name": "yt_graph_unregulated",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "status_warning",
+              "backgroundColor": "yt_graph_background",
+              "activeBackgroundColor": "status_warning"
+            },
+            {
+              "objID": "e7762ad4-c582-d147-2aaa-d0f7c5b40c03",
+              "id": 19,
+              "name": "yt_graph_Y1",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "yt_graph_y1",
+              "backgroundColor": "yt_graph_background",
+              "activeBackgroundColor": "yt_graph_y1"
+            },
+            {
+              "objID": "6fdf6d30-7dea-188c-da05-2dfa5cbbf14b",
+              "id": 20,
+              "name": "yt_graph_Y2",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "yt_graph_y2",
+              "activeBackgroundColor": "yt_graph_y2"
+            },
+            {
+              "objID": "df1f5486-8408-e83a-1ae7-336c1ac45729",
+              "id": 21,
+              "name": "yt_graph_Y3",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "yt_graph_y3",
+              "activeBackgroundColor": "yt_graph_y3"
+            },
+            {
+              "objID": "cb2a07a1-1c51-f1f9-ec3f-7e62b09b5cc1",
+              "id": 22,
+              "name": "yt_graph_Y4",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "yt_graph_y4",
+              "activeBackgroundColor": "yt_graph_y4"
+            },
+            {
+              "objID": "b2a33d9f-ad84-f2d8-c4ec-36efb1075282",
+              "id": 23,
+              "name": "yt_graph_Y5",
+              "description": "",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "alwaysBuild": true,
+              "color": "yt_graph_y5",
+              "activeBackgroundColor": "yt_graph_y5"
+            }
+          ],
           "font": "Oswald14",
           "color": "yt_graph_cursor",
           "backgroundColor": "yt_graph_background",
           "activeColor": "yt_graph_background",
           "activeBackgroundColor": "yt_graph_cursor",
           "borderColor": "yt_graph_grid"
-        },
-        {
-          "objID": "514b13f5-522c-ddd0-3ae1-e248640b68ae",
-          "name": "yt_graph_unregulated",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "status_warning",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "status_warning",
-          "padding": 0
-        },
-        {
-          "objID": "e7762ad4-c582-d147-2aaa-d0f7c5b40c03",
-          "id": 22,
-          "name": "yt_graph_Y1",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "yt_graph_y1",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_y1",
-          "padding": 0
-        },
-        {
-          "objID": "6fdf6d30-7dea-188c-da05-2dfa5cbbf14b",
-          "id": 23,
-          "name": "yt_graph_Y2",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "yt_graph_y2",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_y2",
-          "padding": 0
-        },
-        {
-          "objID": "df1f5486-8408-e83a-1ae7-336c1ac45729",
-          "id": 24,
-          "name": "yt_graph_Y3",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "yt_graph_y3",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_y3",
-          "padding": 0
-        },
-        {
-          "objID": "cb2a07a1-1c51-f1f9-ec3f-7e62b09b5cc1",
-          "id": 25,
-          "name": "yt_graph_Y4",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "yt_graph_y4",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_y4",
-          "padding": 0
-        },
-        {
-          "objID": "b2a33d9f-ad84-f2d8-c4ec-36efb1075282",
-          "id": 26,
-          "name": "yt_graph_Y5",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "alwaysBuild": true,
-          "font": "Oswald14",
-          "color": "yt_graph_y5",
-          "backgroundColor": "yt_graph_background",
-          "activeColor": "yt_graph_background",
-          "activeBackgroundColor": "yt_graph_y5",
-          "padding": 0
         },
         {
           "objID": "79bb5e59-8cff-4762-78a9-5f64e50b50ad",
@@ -57971,7 +57924,7 @@
         },
         {
           "objID": "7037396e-ef8e-8103-1658-6b25fb15b659",
-          "id": 72,
+          "id": 52,
           "name": "list_graph_cursor",
           "description": "",
           "conditionalStyles": [],
@@ -57990,14 +57943,14 @@
           "childStyles": [
             {
               "objID": "1fa3ca3f-c1be-b150-27a6-4dfeb2812d6f",
-              "id": 45,
+              "id": 29,
               "name": "encoder_cursor_14_enabled",
               "conditionalStyles": [],
               "childStyles": []
             },
             {
               "objID": "c12000b6-cfb9-7064-b176-dea730439c4f",
-              "id": 47,
+              "id": 31,
               "name": "encoder_cursor_14_right_enabled",
               "conditionalStyles": [],
               "childStyles": [],
@@ -58006,7 +57959,7 @@
             },
             {
               "objID": "2b103e1b-4535-9c40-9839-627808bc7f16",
-              "id": 68,
+              "id": 49,
               "name": "encoder_cursor_17_enabled",
               "conditionalStyles": [],
               "childStyles": [],
@@ -58029,7 +57982,7 @@
           "childStyles": [
             {
               "objID": "081c6914-5792-4424-9441-bea3e5ca0665",
-              "id": 46,
+              "id": 30,
               "name": "encoder_cursor_14_disabled",
               "conditionalStyles": [],
               "childStyles": [],
@@ -58037,7 +57990,7 @@
             },
             {
               "objID": "79a54e4d-cc30-a195-7db5-193479c7f40e",
-              "id": 48,
+              "id": 32,
               "name": "encoder_cursor_14_right_disabled",
               "conditionalStyles": [],
               "childStyles": [],
@@ -58053,68 +58006,8 @@
           "borderColor": "#000000"
         },
         {
-          "objID": "dcdc4551-4b12-c0c3-890e-3cdb2dcbb95e",
-          "name": "channel_off_button",
-          "conditionalStyles": [],
-          "childStyles": [
-            {
-              "objID": "cdc76822-ab17-7a95-8240-8d45673b43c5",
-              "name": "channel_off_button_20",
-              "conditionalStyles": [],
-              "childStyles": [
-                {
-                  "objID": "d509dcff-ce26-4b0c-9ce8-314cfa9b6781",
-                  "id": 49,
-                  "name": "channel_off_button_20_not_prohibit",
-                  "conditionalStyles": [],
-                  "childStyles": [
-                    {
-                      "objID": "d951af1a-dfd0-4173-c636-2fefcc14654d",
-                      "id": 50,
-                      "name": "channel_off_button_20_prohibit",
-                      "conditionalStyles": [],
-                      "childStyles": [],
-                      "alwaysBuild": true,
-                      "color": "text_regular",
-                      "activeBackgroundColor": "text_regular"
-                    }
-                  ],
-                  "alwaysBuild": false,
-                  "font": "Oswald38"
-                }
-              ],
-              "font": "Oswald20"
-            }
-          ],
-          "color": "status_warning",
-          "backgroundColor": "text_enable_background",
-          "activeColor": "text_enable_background",
-          "activeBackgroundColor": "status_warning"
-        },
-        {
-          "objID": "d410184f-5bcf-474a-77b6-985c657e2de8",
-          "name": "trigger_button",
-          "conditionalStyles": [],
-          "childStyles": [
-            {
-              "objID": "4666eda7-6bcd-54f0-4857-58dbb11ac79f",
-              "id": 61,
-              "name": "trigger_button_14",
-              "conditionalStyles": [],
-              "childStyles": [],
-              "font": "Oswald14"
-            }
-          ],
-          "font": "Oswald20",
-          "color": "action_color",
-          "backgroundColor": "text_enable_background",
-          "activeColor": "text_enable_background",
-          "activeBackgroundColor": "action_color",
-          "blink": true
-        },
-        {
           "objID": "3aea0e44-0fc1-d697-b97d-fb5c2fe5f679",
-          "id": 55,
+          "id": 37,
           "name": "edit_value_M_left",
           "conditionalStyles": [],
           "childStyles": [],
@@ -58125,21 +58018,8 @@
           "padding": 0
         },
         {
-          "objID": "1146b1c5-8e9b-a15f-41a5-8d54157309c7",
-          "id": 71,
-          "name": "default_disabled_M_left",
-          "description": "",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald17",
-          "alignHorizontal": "left",
-          "color": "text_disabled",
-          "activeBackgroundColor": "text_disabled",
-          "padding": 0
-        },
-        {
           "objID": "07b99874-4096-a5fc-eeb4-0d5102584b0f",
-          "id": 67,
+          "id": 48,
           "name": "edit_value_M_centered",
           "conditionalStyles": [],
           "childStyles": [],
@@ -58167,7 +58047,7 @@
               "childStyles": [
                 {
                   "objID": "61f1af28-4d8d-c694-3b8e-aac305daad38",
-                  "id": 18,
+                  "id": 17,
                   "name": "edit_value_active_S_center_icon",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -58175,7 +58055,7 @@
                 },
                 {
                   "objID": "47adbab6-ccbd-3290-5061-bb1b3d7d7644",
-                  "id": 76,
+                  "id": 56,
                   "name": "icon_and_text_S",
                   "conditionalStyles": [],
                   "childStyles": [],
@@ -58220,7 +58100,7 @@
         },
         {
           "objID": "febf697f-8fec-4c7c-52e9-9a4179d79b35",
-          "id": 54,
+          "id": 36,
           "name": "option_toggle_L_center",
           "conditionalStyles": [],
           "childStyles": [],
@@ -58231,36 +58111,6 @@
           "backgroundColor": "text_enable_background",
           "activeColor": "text_enable_background",
           "activeBackgroundColor": "action_color"
-        },
-        {
-          "objID": "25081dc0-2718-b76c-c8d1-607c3be25fb7",
-          "id": 2,
-          "name": "default_M_left",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald17",
-          "alignHorizontal": "left",
-          "padding": 0
-        },
-        {
-          "objID": "84ab0084-4fab-4f83-f0c0-363ecc67844a",
-          "id": 56,
-          "name": "default_M",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald17",
-          "padding": 0
-        },
-        {
-          "objID": "8e152587-4cf3-3d01-cf75-010b6306c496",
-          "id": 69,
-          "name": "default_M_warning",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald17",
-          "color": "status_warning",
-          "activeBackgroundColor": "status_warning",
-          "padding": 0
         },
         {
           "objID": "84ef202e-5332-2aef-823b-8b17edb97ae7",
@@ -58292,13 +58142,13 @@
         },
         {
           "objID": "5c1ce373-d155-eff3-b149-922f11affa1a",
-          "id": 51,
+          "id": 33,
           "name": "channel1",
           "conditionalStyles": [],
           "childStyles": [
             {
               "objID": "cdbbc1d2-1f47-f48c-766d-aaa8bd9f25fb",
-              "id": 64,
+              "id": 45,
               "name": "labels_and_colors_slot",
               "conditionalStyles": [],
               "childStyles": [],
@@ -58356,7 +58206,7 @@
         },
         {
           "objID": "b250a172-d01b-d54f-3d84-891f3c6c48ab",
-          "id": 52,
+          "id": 34,
           "name": "fps_graph",
           "conditionalStyles": [],
           "childStyles": [],
@@ -58365,6 +58215,138 @@
           "backgroundColor": "#000000",
           "borderSize": "1",
           "borderColor": "backdrop"
+        },
+        {
+          "objID": "8e5ef32b-3ddf-d1ce-9b0c-00a2c39ec144",
+          "id": 40,
+          "name": "button_S",
+          "conditionalStyles": [],
+          "childStyles": [
+            {
+              "objID": "d315f282-45ce-07f5-c685-4f4b3b95bf6b",
+              "id": 58,
+              "name": "button_S_disabled",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "color": "text_disabled",
+              "activeBackgroundColor": "text_disabled",
+              "padding": 0
+            }
+          ],
+          "font": "Oswald14",
+          "alignHorizontal": "center",
+          "alignVertical": "center",
+          "color": "action_color",
+          "backgroundColor": "text_enable_background",
+          "activeColor": "text_enable_background",
+          "activeBackgroundColor": "action_color",
+          "borderSize": 0,
+          "borderColor": "#D3D3D3",
+          "padding": 0
+        },
+        {
+          "objID": "1528d99e-bf99-d313-6602-2b0d768bc4ce",
+          "id": 12,
+          "name": "button_M",
+          "conditionalStyles": [],
+          "childStyles": [
+            {
+              "objID": "72e3e0c0-d608-18d3-0f0f-ebad15d729a2",
+              "id": 13,
+              "name": "button_M_disabled",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "font": "Oswald17",
+              "color": "text_disabled",
+              "activeBackgroundColor": "text_disabled",
+              "padding": 0
+            }
+          ],
+          "font": "Oswald17",
+          "alignHorizontal": "center",
+          "alignVertical": "center",
+          "color": "action_color",
+          "backgroundColor": "text_enable_background",
+          "activeColor": "text_enable_background",
+          "activeBackgroundColor": "action_color",
+          "borderSize": 0,
+          "borderColor": "#D3D3D3",
+          "padding": 0
+        },
+        {
+          "objID": "67559c5b-6912-4fcc-dd34-db071db9adbc",
+          "name": "switch",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "font": "Oswald12",
+          "color": "text_regular",
+          "backgroundColor": "text_enable_background",
+          "activeColor": "text_regular",
+          "activeBackgroundColor": "selected_bookmark"
+        },
+        {
+          "objID": "52965a93-2c4a-4231-e89a-f032a69b6fd5",
+          "name": "main_menu_text",
+          "useStyle": "default",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "font": "Oswald12",
+          "color": "action_color",
+          "backgroundColor": "transparent",
+          "activeColor": "text_enable_background",
+          "activeBackgroundColor": "action_color",
+          "focusColor": "text_enable_background",
+          "focusBackgroundColor": "action_color"
+        },
+        {
+          "objID": "c342c962-f000-403d-ce2c-dc890377c93e",
+          "name": "main_menu_text_disabled",
+          "useStyle": "main_menu_text",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "color": "text_disabled",
+          "backgroundColor": "transparent"
+        },
+        {
+          "objID": "246bacda-e048-4a4f-8450-4b22877f220a",
+          "name": "list_cell_cursor",
+          "useStyle": "encoder_cursor_14_enabled",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "color": "text_enable_background",
+          "backgroundColor": "action_color",
+          "activeColor": "text_enable_background",
+          "activeBackgroundColor": "action_color"
+        },
+        {
+          "objID": "937d56e3-4f48-4341-c295-e184a5a76e1d",
+          "id": 27,
+          "name": "yt_graph_U_default",
+          "description": "",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "alwaysBuild": true,
+          "font": "Oswald14",
+          "color": "bar_graph_voltage",
+          "backgroundColor": "yt_graph_background",
+          "activeColor": "yt_graph_background",
+          "activeBackgroundColor": "bar_graph_voltage",
+          "padding": 0
+        },
+        {
+          "objID": "2ad3d915-db4d-476f-d84b-a2cbd2dccc5d",
+          "id": 28,
+          "name": "yt_graph_I_default",
+          "description": "",
+          "conditionalStyles": [],
+          "childStyles": [],
+          "alwaysBuild": true,
+          "font": "Oswald14",
+          "color": "bar_graph_current",
+          "backgroundColor": "yt_graph_background",
+          "activeColor": "yt_graph_background",
+          "activeBackgroundColor": "bar_graph_current",
+          "padding": 0
         }
       ],
       "font": "Oswald24",
@@ -58374,145 +58356,6 @@
       "activeBackgroundColor": "text_regular",
       "borderColor": "#D3D3D3",
       "padding": "0"
-    },
-    {
-      "objID": "8e5ef32b-3ddf-d1ce-9b0c-00a2c39ec144",
-      "id": 58,
-      "name": "button_S",
-      "conditionalStyles": [],
-      "childStyles": [
-        {
-          "objID": "d315f282-45ce-07f5-c685-4f4b3b95bf6b",
-          "id": 78,
-          "name": "button_S_disabled",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "color": "text_disabled",
-          "activeBackgroundColor": "text_disabled",
-          "padding": 0
-        },
-        {
-          "objID": "72e3e0c0-d608-18d3-0f0f-ebad15d729a2",
-          "id": 13,
-          "name": "button_M_disabled",
-          "conditionalStyles": [],
-          "childStyles": [],
-          "font": "Oswald17",
-          "color": "text_disabled",
-          "activeBackgroundColor": "text_disabled",
-          "padding": 0
-        }
-      ],
-      "font": "Oswald14",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "action_color",
-      "backgroundColor": "text_enable_background",
-      "activeColor": "text_enable_background",
-      "activeBackgroundColor": "action_color",
-      "borderSize": 0,
-      "borderColor": "#D3D3D3",
-      "padding": 0
-    },
-    {
-      "objID": "1528d99e-bf99-d313-6602-2b0d768bc4ce",
-      "id": 12,
-      "name": "button_M",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Oswald17",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "action_color",
-      "backgroundColor": "text_enable_background",
-      "activeColor": "text_enable_background",
-      "activeBackgroundColor": "action_color",
-      "borderSize": 0,
-      "borderColor": "#D3D3D3",
-      "padding": 0
-    },
-    {
-      "objID": "67559c5b-6912-4fcc-dd34-db071db9adbc",
-      "name": "switch",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Oswald12",
-      "color": "text_regular",
-      "backgroundColor": "text_enable_background",
-      "activeColor": "text_regular",
-      "activeBackgroundColor": "selected_bookmark"
-    },
-    {
-      "objID": "52965a93-2c4a-4231-e89a-f032a69b6fd5",
-      "name": "main_menu_text",
-      "useStyle": "default",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Oswald12",
-      "color": "action_color",
-      "backgroundColor": "transparent",
-      "activeColor": "text_enable_background",
-      "activeBackgroundColor": "action_color",
-      "focusColor": "text_enable_background",
-      "focusBackgroundColor": "action_color"
-    },
-    {
-      "objID": "c342c962-f000-403d-ce2c-dc890377c93e",
-      "name": "main_menu_text_disabled",
-      "useStyle": "main_menu_text",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "text_disabled",
-      "backgroundColor": "transparent"
-    },
-    {
-      "objID": "246bacda-e048-4a4f-8450-4b22877f220a",
-      "name": "list_cell_cursor",
-      "useStyle": "encoder_cursor_14_enabled",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "text_enable_background",
-      "backgroundColor": "action_color",
-      "activeColor": "text_enable_background",
-      "activeBackgroundColor": "action_color"
-    },
-    {
-      "objID": "937d56e3-4f48-4341-c295-e184a5a76e1d",
-      "id": 39,
-      "name": "yt_graph_U_default",
-      "description": "",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "bar_graph_voltage",
-      "backgroundColor": "yt_graph_background",
-      "activeColor": "yt_graph_background",
-      "activeBackgroundColor": "bar_graph_voltage",
-      "padding": 0
-    },
-    {
-      "objID": "2ad3d915-db4d-476f-d84b-a2cbd2dccc5d",
-      "id": 40,
-      "name": "yt_graph_I_default",
-      "description": "",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "bar_graph_current",
-      "backgroundColor": "yt_graph_background",
-      "activeColor": "yt_graph_background",
-      "activeBackgroundColor": "bar_graph_current",
-      "padding": 0
-    },
-    {
-      "objID": "2ee198cd-0108-4141-811e-38709572e7fe",
-      "name": "default_transparent",
-      "useStyle": "default",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "backgroundColor": "transparent"
     }
   ],
   "fonts": [
