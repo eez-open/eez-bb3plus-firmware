@@ -1410,7 +1410,12 @@ void drawCheckboxOrRadio(int x, int y, int w, int h, const Style *style, bool ra
             display::fillRoundedRect(aggDrawing, bx1, by1, bx2, by2, lineWidth, boxSize / 2, true, false);
 
             if (checked) {
+                // the free space around the dot is even, so the dot is centered
+                // on whole pixels
                 int dotSize = boxSize / 2;
+                if ((boxSize - dotSize) % 2) {
+                    dotSize++;
+                }
                 int dx1 = bx1 + (boxSize - dotSize) / 2;
                 int dy1 = by1 + (boxSize - dotSize) / 2;
                 display::fillRoundedRect(aggDrawing, dx1, dy1, dx1 + dotSize - 1, dy1 + dotSize - 1, 0, dotSize / 2, false, true);

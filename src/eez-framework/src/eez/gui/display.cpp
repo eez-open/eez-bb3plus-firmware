@@ -1911,8 +1911,10 @@ void fillRoundedRect(
             by2 = MIN(by2, cy2);
             if (bx1 <= bx2 && by1 <= by2) {
                 graphics.clipBox(bx1, by1, bx2 + 1, by2 + 1);
+                // the path is in the middle of the line (Agg2D::roundedRect takes
+                // the corners), so the line covers 0..w and 0..h
                 graphics.roundedRect(
-                    lineWidth / 2.0, lineWidth / 2.0, w - lineWidth, h - lineWidth,
+                    lineWidth / 2.0, lineWidth / 2.0, w - lineWidth / 2.0, h - lineWidth / 2.0,
                     rtlx, rtly, rtrx, rtry, rbrx, rbry, rblx, rbly
                 );
             }
