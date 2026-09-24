@@ -22846,7 +22846,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -23426,7 +23425,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -23756,7 +23754,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -24086,7 +24083,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -24773,7 +24769,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -25276,7 +25271,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -25967,7 +25961,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -26511,7 +26504,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -26878,7 +26870,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -27320,7 +27311,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     }
