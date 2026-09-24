@@ -1595,8 +1595,6 @@ int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
     if (action != ACTION_ID_NONE && !g_deviceAppContext.isWidgetActionEnabled(widgetCursor)) {
         if (styleId == STYLE_ID_ENCODER_CURSOR_14_ENABLED) {
             return STYLE_ID_ENCODER_CURSOR_14_DISABLED;
-        } else if (styleId == STYLE_ID_ENCODER_CURSOR_14_RIGHT_ENABLED) {
-            return STYLE_ID_ENCODER_CURSOR_14_RIGHT_DISABLED;
         } else if (styleId == STYLE_ID_EDIT_VALUE_ACTIVE_M_CENTER) {
             return STYLE_ID_DEFAULT_M_LEFT;
         }
