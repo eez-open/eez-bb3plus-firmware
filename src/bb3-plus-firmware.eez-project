@@ -72578,7 +72578,7 @@
       "renderingEngine": "freetype",
       "source": {
         "objID": "cc6e0628-87b5-41d6-c17c-77ad27414e9b",
-        "filePath": "fonts\\webhostinghub-glyphs.ttf",
+        "filePath": "",
         "size": 34
       },
       "bpp": 8,
@@ -75051,7 +75051,7 @@
       "renderingEngine": "freetype",
       "source": {
         "objID": "a338ea22-b3fa-4780-8f4a-eea1d43ab47b",
-        "filePath": "Oswald-Medium.ttf",
+        "filePath": "",
         "size": 14
       },
       "bpp": 8,

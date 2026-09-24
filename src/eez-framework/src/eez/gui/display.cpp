@@ -2044,28 +2044,32 @@ int8_t measureGlyph(int32_t encoding, gui::font::Font &font) {
 // Text can contain font tags, see convertFontTags in Studio:
 // FONT_START_CHAR followed by a character whose code point is the font index
 // switches to that font, FONT_END_CHAR switches back to the default font.
+// FONT_START_EXTERNAL_CHAR is FONT_START_CHAR for a font of the external
+// assets: the code point is minus the font index.
 static const utf8_int32_t FONT_START_CHAR = 0xE000;
 static const utf8_int32_t FONT_END_CHAR = 0xE001;
+static const utf8_int32_t FONT_START_EXTERNAL_CHAR = 0xE002;
 
+// fontIndex as in getFontData: > 0 main assets font, < 0 external assets font
 static void setFontByIndex(int fontIndex, gui::font::Font &defaultFont) {
-    // in a project with master project font index is negative
-    auto fontData = getFontData(-fontIndex);
-    if (!fontData && g_mainAssets && fontIndex > 0 && fontIndex <= (int)g_mainAssets->fonts.count) {
+    const gui::FontData *fontData = nullptr;
+    if (fontIndex < 0 || (g_mainAssets && fontIndex <= (int)g_mainAssets->fonts.count)) {
         fontData = getFontData(fontIndex);
     }
     g_font = fontData ? gui::font::Font(fontData) : defaultFont;
 }
 
 // Returns true if encoding is a font tag marker (and applies it). In case of
-// FONT_START_CHAR the font index character is consumed from the text.
+// FONT_START_CHAR and FONT_START_EXTERNAL_CHAR the font index character is
+// consumed from the text.
 static bool handleFontTag(utf8_int32_t encoding, const char *&text, int &i, int textLength, gui::font::Font &defaultFont) {
-    if (encoding == FONT_START_CHAR) {
-        utf8_int32_t fontIndex = 0;
+    if (encoding == FONT_START_CHAR || encoding == FONT_START_EXTERNAL_CHAR) {
+        utf8_int32_t index = 0;
         if (textLength == -1 || i + 1 < textLength) {
-            text = utf8codepoint(text, &fontIndex);
+            text = utf8codepoint(text, &index);
             ++i;
         }
-        setFontByIndex((int)fontIndex, defaultFont);
+        setFontByIndex(encoding == FONT_START_CHAR ? (int)index : -(int)index, defaultFont);
         return true;
     }
     if (encoding == FONT_END_CHAR) {
@@ -2075,7 +2079,8 @@ static bool handleFontTag(utf8_int32_t encoding, const char *&text, int &i, int 
     return false;
 }
 
-// Returns font index that is active at the end of the text, 0 for default font.
+// Returns font index (as in getFontData) that is active at the end of the
+// text, 0 for default font.
 int getFontIndexAtEnd(const char *text, int textLength, int fontIndex) {
     for (int i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
@@ -2083,13 +2088,13 @@ int getFontIndexAtEnd(const char *text, int textLength, int fontIndex) {
         if (!encoding) {
             break;
         }
-        if (encoding == FONT_START_CHAR) {
+        if (encoding == FONT_START_CHAR || encoding == FONT_START_EXTERNAL_CHAR) {
             utf8_int32_t index = 0;
             if (textLength == -1 || i + 1 < textLength) {
                 text = utf8codepoint(text, &index);
                 ++i;
             }
-            fontIndex = (int)index;
+            fontIndex = encoding == FONT_START_CHAR ? (int)index : -(int)index;
         } else if (encoding == FONT_END_CHAR) {
             fontIndex = 0;
         }
