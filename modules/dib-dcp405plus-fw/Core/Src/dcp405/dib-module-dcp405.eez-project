@@ -9705,7 +9705,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "{\n    \"channel_display_view_settings_display_values\": [\n        {\n        },\n        {\n            \"channel_display_view_settings_display_value_label\": \"Display value #2:\",\n            \"channel_display_view_settings_display_value\": \"Current (A)\",\n            \"channel_display_view_settings_range\": \"2 A\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
