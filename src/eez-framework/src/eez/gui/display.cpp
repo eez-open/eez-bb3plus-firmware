@@ -1557,23 +1557,42 @@ void adjustColor(Color &c) {
 Color getColorFromIndex(uint16_t colorIndex) {
     uint16_t color;
     if ((int16_t)colorIndex < -1) {
-        // color is from external (i.e. not main) assets data
+        // color is from external (i.e. not main) assets data: first the
+        // colors defined in the external assets, their values are in the
+        // themes (one theme for each main assets theme, in the same order),
+        // then the custom colors
         Assets *assets = g_widgetCursor.assets;
 
-        auto& colors = assets->colorsDefinition->colors;
-
         uint32_t externalColorIndex = -((int16_t)colorIndex) - 2;
-        if (externalColorIndex >= colors.count) {
-            return 0;
-        }
-        
-        {
-            uint16_t *colors = static_cast<uint16_t *>(assets->colorsDefinition->colors.items);
-            if (assets->projectMinorVersion == 1) {
-                return ((uint32_t *)colors)[externalColorIndex];
+
+        const uint16_t *colors = nullptr;
+
+        auto &themes = assets->colorsDefinition->themes;
+        if (themes.count > 0) {
+            uint32_t themeIndex = g_hooks.getSelectedThemeIndex();
+            if (themeIndex >= themes.count) {
+                themeIndex = 0;
             }
-            color = colors[externalColorIndex];
-        }        
+            auto &themeColors = themes[themeIndex]->colors;
+            if (externalColorIndex < themeColors.count) {
+                colors = static_cast<uint16_t *>(themeColors.items);
+            } else {
+                externalColorIndex -= themeColors.count;
+            }
+        }
+
+        if (!colors) {
+            auto &customColors = assets->colorsDefinition->colors;
+            if (externalColorIndex >= customColors.count) {
+                return 0;
+            }
+            colors = static_cast<uint16_t *>(customColors.items);
+        }
+
+        if (assets->projectMinorVersion == 1) {
+            return ((const uint32_t *)colors)[externalColorIndex];
+        }
+        color = colors[externalColorIndex];
     } else {
         colorIndex = g_hooks.transformColor(colorIndex);
 

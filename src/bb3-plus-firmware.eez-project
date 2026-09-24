@@ -8301,7 +8301,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"slots\": [\n        {\n            \"slot_index\": \"Slot #1:\",\n            \"slot_info_with_fw_ver\": \"DCP405 R3B3\"\n        },\n        {\n            \"slot_index\": \"Slot #2:\",\n            \"slot_info_with_fw_ver\": \"SMX46 R1B2 v0.7\"\n        },\n        {\n            \"slot_index\": \"Slot #3:\",\n            \"slot_info_with_fw_ver\": \"MIO168 R1B2 ---\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -11185,7 +11184,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"channels_is_max_view\": 0\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -11697,7 +11695,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "{\n    \"channels_is_max_view\": 0\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -12515,7 +12512,6 @@
       "top": 162,
       "width": 600,
       "height": 155,
-      "dataContextOverrides": "{\n    \"alert_message\": \"Trigger is active. Re-initiate trigger?\"\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -30910,7 +30906,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"ramp_and_delay_list\": [\n        {\n            \"channel_short_title_without_tracking_icon\": \"#1\",\n            \"channel_u_trigger_value\": \"10 V\",\n            \"channel_voltage_ramp\": \"100 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"0 s\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#2\",\n            \"channel_u_trigger_value\": \"12 V\",\n            \"channel_voltage_ramp\": \"200 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"50 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#3\",\n            \"channel_u_trigger_value\": \"15 V\",\n            \"channel_voltage_ramp\": \"300 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"100 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#4\",\n            \"channel_u_trigger_value\": \"18 V\",\n            \"channel_voltage_ramp\": \"2 s\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"1 s\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -32974,7 +32969,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"ramp_and_delay_list\": [\n        {\n            \"channel_short_title_without_tracking_icon\": \"#1\",\n            \"channel_u_trigger_value\": \"10 V\",\n            \"channel_voltage_ramp\": \"100 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"0 s\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#2\",\n            \"channel_u_trigger_value\": \"12 V\",\n            \"channel_voltage_ramp\": \"200 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"50 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#3\",\n            \"channel_u_trigger_value\": \"15 V\",\n            \"channel_voltage_ramp\": \"300 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"100 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#4\",\n            \"channel_u_trigger_value\": \"18 V\",\n            \"channel_voltage_ramp\": \"2 s\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"1 s\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -33616,7 +33610,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"ramp_and_delay_list\": [\n        {\n            \"channel_short_title_without_tracking_icon\": \"#1\",\n            \"channel_u_trigger_value\": \"10 V\",\n            \"channel_voltage_ramp\": \"100 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"0 s\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#2\",\n            \"channel_u_trigger_value\": \"12 V\",\n            \"channel_voltage_ramp\": \"200 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"50 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#3\",\n            \"channel_u_trigger_value\": \"15 V\",\n            \"channel_voltage_ramp\": \"300 ms\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"100 ms\"\n        },\n        {\n            \"channel_short_title_without_tracking_icon\": \"#4\",\n            \"channel_u_trigger_value\": \"18 V\",\n            \"channel_voltage_ramp\": \"2 s\",\n            \"channel_i_trigger_value\": \"500 mA\",\n            \"channel_output_delay\": \"1 s\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -43483,7 +43476,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "dataContextOverrides": "{\n    \"dlog_items\": [\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"101\",\n            \"dlog_item_label\": \"DCP405 #1 U\"\n        },\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"101\",\n            \"dlog_item_label\": \"DCP405 #1 I\"\n        },\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"101\",\n            \"dlog_item_label\": \"DCP405 #1 P\"\n        },\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"201\",\n            \"dlog_item_label\": \"DCP405 #2 U\"\n        },\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"201\",\n            \"dlog_item_label\": \"DCP405 #2 I\"\n        },\n        {\n            \"dlog_item_status\": \"1\",\n            \"dlog_item_channel\": \"201\",\n            \"dlog_item_label\": \"DCP405 #2 P\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -48693,7 +48685,6 @@
       "top": 30,
       "width": 766,
       "height": 420,
-      "dataContextOverrides": "{\n    \"file_manager_files\": [{}, {}, {}, {}, {}]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -52247,7 +52238,6 @@
       "width": 800,
       "height": 140,
       "isUsedAsUserWidget": true,
-      "dataContextOverrides": "{\n    \"slot_default_view\": \"dib_dcp405.slot_def_1ch_hbar_on\"\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -55528,7 +55518,6 @@
       "width": 733,
       "height": 360,
       "isUsedAsUserWidget": true,
-      "dataContextOverrides": "{\n    \"file_manager_files\": [\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"diode-tester\",\n            \"file_manager_file_description\": \"Diode breakdown voltage measurement\"\n        },\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"curve-tracer (N-type)\",\n            \"file_manager_file_description\": \"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas nisi lectus, condimentum consectetur sem sed, lacinia venenatis ligula.\"\n        },\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"transfer-curve (NPN)\"\n        },\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"transfer-curve (NPN)\"\n        },\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"transfer-curve (NPN)\"\n        },\n        {\n            \"file_manager_file_icon\": \"\\u0094\",\n            \"file_manager_file_name\": \"transfer-curve (NPN)\"\n        }\n    ]\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
