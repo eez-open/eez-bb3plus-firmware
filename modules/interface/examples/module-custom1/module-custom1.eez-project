@@ -313,7 +313,35 @@
           "timeline": [],
           "eventHandlers": [],
           "name": "Settings",
-          "widgets": [],
+          "widgets": [
+            {
+              "objID": "9d9fd6e3-a2c5-4928-a710-6d946db04020",
+              "type": "TextWidget",
+              "left": 265,
+              "top": 199,
+              "width": 255,
+              "height": 66,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"Test color\"",
+              "style": {
+                "objID": "5780ad55-1a01-4b00-b287-105657d64842",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "color": "my_module_color"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "focusStyle": {
+                "objID": "07b9a8e5-1e12-4e6c-9297-5f873afcceed",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "fitToContent": "none"
+            }
+          ],
           "layout": "static"
         },
         {
@@ -412,7 +440,6 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
-      "dataContextOverrides": "{\n    \"slot_title_settings\": \"SMX46 #3:\"\n}",
       "createAtStart": true,
       "deleteOnScreenUnload": false
     }
@@ -429,6 +456,16 @@
     "firmwareVersion": "0001"
   },
   "bitmaps": [],
-  "colors": [],
+  "colors": [
+    {
+      "objID": "604dfee4-e67a-458b-c1bb-1fc6b6cc27e9",
+      "name": "my_module_color",
+      "themeValues": {
+        "Legacy": "#cc6161",
+        "Light": "#470606",
+        "Dark": "#c89d9d"
+      }
+    }
+  ],
   "themes": []
 }
