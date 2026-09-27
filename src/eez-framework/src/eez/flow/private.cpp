@@ -157,6 +157,29 @@ static bool pingComponent(FlowState *flowState, unsigned componentIndex, int sou
 }
 
 
+// the id of the last flow state created (FlowState::flowStateId)
+static uint32_t g_lastFlowStateId;
+
+static FlowState *findFlowStateById(FlowState *firstFlowState, uint32_t flowStateId) {
+    for (FlowState *flowState = firstFlowState; flowState; flowState = flowState->nextSibling) {
+        if (flowState->flowStateId == flowStateId) {
+            return flowState;
+        }
+        auto childFlowState = findFlowStateById(flowState->firstChild, flowStateId);
+        if (childFlowState) {
+            return childFlowState;
+        }
+    }
+    return nullptr;
+}
+
+FlowState *getFlowStateById(uint32_t flowStateId) {
+    if (flowStateId == 0) {
+        return nullptr;
+    }
+    return findFlowStateById(g_firstFlowState, flowStateId);
+}
+
 static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parentFlowState, int parentComponentIndex, const Value& inputValue) {
 	auto flowDefinition = static_cast<FlowDefinition *>(assets->flowDefinition);
 	auto flow = flowDefinition->flows[flowIndex];
@@ -176,6 +199,11 @@ static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parent
 	flowState->assets = assets;
 
     flowState->flowStateIndex = (int)((uint8_t *)flowState - ALLOC_BUFFER);
+    if (++g_lastFlowStateId == 0) {
+        // after 2^32 flow states: 0 is no flow state
+        g_lastFlowStateId = 1;
+    }
+    flowState->flowStateId = g_lastFlowStateId;
 	flowState->flow = flowDefinition->flows[flowIndex];
 	flowState->flowIndex = flowIndex;
 	flowState->error = false;
@@ -307,17 +335,11 @@ bool canFreeFlowState(FlowState *flowState) {
     return true;
 }
 
-void freeFlowState(FlowState *flowState) {
+// Frees the flow state itself, also if an execution state of its parent component
+// owns it.
+static void freeFlowStateNow(FlowState *flowState) {
     auto parentFlowState = flowState->parentFlowState;
     if (parentFlowState) {
-        if (flowState->parentComponentIndex != -1) {
-            auto componentExecutionState = parentFlowState->componenentExecutionStates[flowState->parentComponentIndex];
-            if (componentExecutionState) {
-                deallocateComponentExecutionState(parentFlowState, flowState->parentComponentIndex);
-                return;
-            }
-        }
-
         if (parentFlowState->firstChild == flowState) {
             parentFlowState->firstChild = flowState->nextSibling;
         }
@@ -355,7 +377,7 @@ void freeFlowState(FlowState *flowState) {
     removeTasksFromQueueForFlowState(flowState);
     removeWatchesForFlowState(flowState);
 
-    freeAllChildrenFlowStates(flowState->firstChild);
+    freeAllChildrenFlowStates(flowState);
 
 	onFlowStateDestroyed(flowState);
 
@@ -363,13 +385,41 @@ void freeFlowState(FlowState *flowState) {
 	free(flowState);
 }
 
-void freeAllChildrenFlowStates(FlowState *firstChildFlowState) {
-    auto flowState = firstChildFlowState;
-    while (flowState != nullptr) {
-        auto nextFlowState = flowState->nextSibling;
-        freeAllChildrenFlowStates(flowState->firstChild);
-        freeFlowState(flowState);
-        flowState = nextFlowState;
+void freeFlowState(FlowState *flowState) {
+    auto parentFlowState = flowState->parentFlowState;
+    if (parentFlowState && flowState->parentComponentIndex != -1) {
+        auto componentExecutionState = parentFlowState->componenentExecutionStates[flowState->parentComponentIndex];
+        if (componentExecutionState) {
+            // the execution state of the parent component (a user widget) owns
+            // this flow state: freeing it frees this flow state and the other
+            // flow states it owns
+            deallocateComponentExecutionState(parentFlowState, flowState->parentComponentIndex);
+            return;
+        }
+    }
+
+    freeFlowStateNow(flowState);
+}
+
+void freeOwnedFlowState(FlowState *flowState) {
+    freeFlowStateNow(flowState);
+}
+
+void freeAllChildrenFlowStates(FlowState *parentFlowState) {
+    // take the first child again after each one: freeing a child can free some
+    // of its siblings too (the flow states owned by the same execution state)
+    while (true) {
+        auto childFlowState = parentFlowState ? parentFlowState->firstChild : g_firstFlowState;
+        if (!childFlowState) {
+            break;
+        }
+
+        freeFlowState(childFlowState);
+
+        if ((parentFlowState ? parentFlowState->firstChild : g_firstFlowState) == childFlowState) {
+            // the execution state that owned it didn't free it
+            freeFlowStateNow(childFlowState);
+        }
     }
 }
 
@@ -745,10 +795,22 @@ void throwError(FlowState *flowState, int componentIndex, const char *errorMessa
             auto component = catchErrorFlowState->flow->components[catchErrorComponentIndex];
 
             if (component->type == defs_v3::COMPONENT_TYPE_CATCH_ERROR_ACTION) {
-                auto catchErrorComponentExecutionState = allocateComponentExecutionState<CatchErrorComponenentExecutionState>(catchErrorFlowState, catchErrorComponentIndex);
-                catchErrorComponentExecutionState->message = Value::makeStringRef(errorMessage, (int)strlen(errorMessage), 0x9473eef2);
+                // an error that comes before the component handled the previous
+                // one is added to its messages: the component runs once per error
+                auto catchErrorComponentExecutionState = (CatchErrorComponenentExecutionState *)catchErrorFlowState->componenentExecutionStates[catchErrorComponentIndex];
+                if (!catchErrorComponentExecutionState) {
+                    catchErrorComponentExecutionState = allocateComponentExecutionState<CatchErrorComponenentExecutionState>(catchErrorFlowState, catchErrorComponentIndex);
+                }
 
-                if (!addToQueue(catchErrorFlowState, catchErrorComponentIndex, -1, -1, -1, false)) {
+                if (!catchErrorComponentExecutionState->pushMessage(Value::makeStringRef(errorMessage, (int)strlen(errorMessage), 0x9473eef2))) {
+                    // too many errors waiting for the component
+                    onFlowError(flowState, componentIndex, errorMessage);
+                    stopScriptHook();
+                } else if (!addToQueue(catchErrorFlowState, catchErrorComponentIndex, -1, -1, -1, false)) {
+                    catchErrorComponentExecutionState->removeLastMessage();
+                    if (catchErrorComponentExecutionState->numMessages == 0) {
+                        deallocateComponentExecutionState(catchErrorFlowState, catchErrorComponentIndex);
+                    }
                     onFlowError(flowState, componentIndex, errorMessage);
                     stopScriptHook();
                 }

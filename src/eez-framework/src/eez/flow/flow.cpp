@@ -169,9 +169,13 @@ void tick() {
     }
 }
 
+void stop() {
+    stop(g_mainAssets);
+}
+
 void stop(Assets* assets) {
     if (!assets) {
-        assets = g_mainAssets;
+        return;
     }
 
     if (assets->external) {
@@ -190,7 +194,7 @@ void doStop() {
     finishToDebuggerMessageHook();
     g_debuggerIsConnected = false;
 
-    freeAllChildrenFlowStates(g_firstFlowState);
+    freeAllChildrenFlowStates(nullptr);
     g_firstFlowState = nullptr;
     g_lastFlowState = nullptr;
 
@@ -345,25 +349,41 @@ AsyncAction *beginAsyncExecution() {
     AsyncAction *asyncAction = (AsyncAction *) alloc(sizeof(AsyncAction), 0xcb44f51e);
     asyncAction->flowState = g_executeActionFlowState;
     asyncAction->componentIndex = g_executeActionComponentIndex;
+    asyncAction->flowStateId = g_executeActionFlowState->flowStateId;
     return asyncAction;
+}
+
+// the flow state of the async action, nullptr if it was freed
+static FlowState *getAsyncActionFlowState(AsyncAction *asyncAction) {
+    return getFlowStateById(asyncAction->flowStateId);
 }
 
 // signal to the flow engine that async action has been ended
 void endAsyncExecution(AsyncAction *asyncAction) {
-    endAsyncExecution(asyncAction->flowState, asyncAction->componentIndex);
-    propagateValueThroughSeqout(asyncAction->flowState, asyncAction->componentIndex);
+    auto flowState = getAsyncActionFlowState(asyncAction);
+    if (flowState) {
+        endAsyncExecution(flowState, asyncAction->componentIndex);
+        propagateValueThroughSeqout(flowState, asyncAction->componentIndex);
+    }
     eez::free(asyncAction);
 }
 
 Value getUserPropertyAsync(AsyncAction *asyncAction, unsigned propertyIndex) {
     Value value;
-    evalProperty(asyncAction->flowState, asyncAction->componentIndex, propertyIndex, value, FlowError::PropertyNum("CallAction", propertyIndex));
+    auto flowState = getAsyncActionFlowState(asyncAction);
+    if (flowState) {
+        evalProperty(flowState, asyncAction->componentIndex, propertyIndex, value, FlowError::PropertyNum("CallAction", propertyIndex));
+    }
     return value;
 }
 
 void setUserPropertyAsync(AsyncAction *asyncAction, unsigned propertyIndex, const Value &value) {
+    auto flowState = getAsyncActionFlowState(asyncAction);
+    if (!flowState) {
+        return;
+    }
     Value dstValue;
-    if (!evalAssignableProperty(asyncAction->flowState, asyncAction->componentIndex, propertyIndex, dstValue, FlowError::PropertyInArray("CallAction", "Assignable property", propertyIndex))) {
+    if (!evalAssignableProperty(flowState, asyncAction->componentIndex, propertyIndex, dstValue, FlowError::PropertyInArray("CallAction", "Assignable property", propertyIndex))) {
         return;
     }
     assignValue(g_executeActionFlowState, g_executeActionComponentIndex, dstValue, value);

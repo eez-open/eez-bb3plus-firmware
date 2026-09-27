@@ -410,7 +410,7 @@ TEST("gui/event: the widget found at touch down stays found after the touch") {
     CHECK_EQ(getWidgetAction(getFoundWidgetAtDown()), (int)ACTION_ID_GUI_CLICK_A);
 }
 
-TEST_BUG("gui/event: the widget found at touch down is cleared when its page is replaced during the touch", "G1") {
+TEST("gui/event: the widget found at touch down is cleared when its page is replaced during the touch") {
     showPageA();
     press(A_SWITCH_X, A_SWITCH_Y);
     REQUIRE(getFoundWidgetAtDown().widget != nullptr);
@@ -432,7 +432,7 @@ TEST("gui/event: the switch of a replaced page doesn't get the rest of the touch
     CHECK(!g_switch);
 }
 
-TEST_BUG("gui/event: a popup opened by code after a page change is centered", "G1") {
+TEST("gui/event: a popup opened by code after a page change is centered") {
     static const EnumItem items[] = { { 1, "One", nullptr }, { 2, "Two", nullptr }, { 0, nullptr, nullptr } };
     showPageA();
     tap(A_BTN1_X, A_BTN1_Y);
@@ -445,7 +445,7 @@ TEST_BUG("gui/event: a popup opened by code after a page change is centered", "G
     CHECK_EQ(page->y, (480 - page->height) / 2);
 }
 
-TEST_BUG("gui/event: release on the button of a toast closed during the touch doesn't crash", "G4") {
+TEST("gui/event: release on the button of a toast closed during the touch doesn't crash") {
     showPageA();
     app()->errorMessage("module error");
     harness::frame(2);
@@ -463,7 +463,7 @@ TEST_BUG("gui/event: release on the button of a toast closed during the touch do
     CHECK_EQ(activePageId(), (int)PAGE_ID_GUI_PAGE_A);
 }
 
-TEST_BUG("gui/event: release on the button of a page removed during the touch doesn't act on the page below", "G4") {
+TEST("gui/event: release on the button of a page removed during the touch doesn't act on the page below") {
     // scenario B of G4 (progress page "Abort"); a G1 fix that clears the
     // cursor at the page change also covers it
     static int cancelCount;

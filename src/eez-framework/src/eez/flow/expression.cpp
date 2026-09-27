@@ -26,7 +26,16 @@ namespace flow {
 
 EvalStack g_stack;
 
-static void evalExpression(FlowState *flowState, const uint8_t *instructions, int *numInstructionBytes) {
+// Removes what an evaluation left on the stack above sp (e.g. the operands of an
+// operation that stopped at an error), so the next evaluation starts clean.
+static void restoreStack(size_t sp) {
+    while (g_stack.sp > sp) {
+        g_stack.stack[--g_stack.sp] = Value();
+    }
+}
+
+// baseSp: the stack pointer at the start of the evaluation
+static void evalExpression(FlowState *flowState, const uint8_t *instructions, int *numInstructionBytes, size_t baseSp) {
 	auto flowDefinition = static_cast<FlowDefinition*>(flowState->assets->flowDefinition);
 	auto flow = flowState->flow;
 
@@ -120,7 +129,7 @@ static void evalExpression(FlowState *flowState, const uint8_t *instructions, in
 		} else {
             if (instruction == EXPR_EVAL_INSTRUCTION_TYPE_END_WITH_DST_VALUE_TYPE) {
     			i += 2;
-                if (g_stack.sp == 1) {
+                if (g_stack.sp == baseSp + 1) {
                     auto finalResult = g_stack.pop();
 
                     #define VALUE_TYPE (instructions[i] + (instructions[i + 1] << 8) + (instructions[i + 2] << 16) + (instructions[i + 3] << 24))
@@ -167,7 +176,7 @@ bool evalExpression(FlowState *flowState, int componentIndex, const uint8_t *ins
 	g_stack.iterators = iterators;
     g_stack.errorMessage = nullptr;
 
-	evalExpression(flowState, instructions, numInstructionBytes);
+	evalExpression(flowState, instructions, numInstructionBytes, savedSp);
 
 	g_stack.flowState = savedFlowState;
 	g_stack.componentIndex = savedComponentIndex;
@@ -181,12 +190,15 @@ bool evalExpression(FlowState *flowState, int componentIndex, const uint8_t *ins
         }
     }
 
+    restoreStack(savedSp);
+
     FlowError flowError = errorMessage.setDescription(g_stack.errorMessage);
     throwError(flowState, componentIndex, flowError);
 	return false;
 }
 
 bool evalAssignableExpression(FlowState *flowState, int componentIndex, const uint8_t *instructions, Value &result, const FlowError &errorMessage, int *numInstructionBytes, const int32_t *iterators) {
+    size_t savedSp = g_stack.sp;
     FlowState *savedFlowState = g_stack.flowState;
 	int savedComponentIndex = g_stack.componentIndex;
 	const int32_t *savedIterators = g_stack.iterators;
@@ -197,14 +209,14 @@ bool evalAssignableExpression(FlowState *flowState, int componentIndex, const ui
 	g_stack.iterators = iterators;
     g_stack.errorMessage = nullptr;
 
-	evalExpression(flowState, instructions, numInstructionBytes);
+	evalExpression(flowState, instructions, numInstructionBytes, savedSp);
 
 	g_stack.flowState = savedFlowState;
 	g_stack.componentIndex = savedComponentIndex;
 	g_stack.iterators = savedIterators;
     g_stack.errorMessage = savedErrorMessage;
 
-    if (g_stack.sp == 1) {
+    if (g_stack.sp == savedSp + 1) {
         auto finalResult = g_stack.pop();
         if (
             finalResult.getType() == VALUE_TYPE_VALUE_PTR ||
@@ -218,6 +230,8 @@ bool evalAssignableExpression(FlowState *flowState, int componentIndex, const ui
             return true;
         }
     }
+
+    restoreStack(savedSp);
 
     errorMessage.setDescription(g_stack.errorMessage);
     throwError(flowState, componentIndex, errorMessage);
@@ -282,6 +296,7 @@ int16_t getNativeVariableId(const WidgetCursor &widgetCursor) {
 			auto component = flow->components[widgetDataItem->componentIndex];
 			auto property = component->properties[widgetDataItem->propertyValueIndex];
 
+            size_t savedSp = g_stack.sp;
             FlowState *savedFlowState = g_stack.flowState;
             int savedComponentIndex = g_stack.componentIndex;
             const int32_t *savedIterators = g_stack.iterators;
@@ -292,19 +307,22 @@ int16_t getNativeVariableId(const WidgetCursor &widgetCursor) {
 			g_stack.iterators = widgetCursor.iterators;
             g_stack.errorMessage = nullptr;
 
-			evalExpression(flowState, property->evalInstructions, nullptr);
+			evalExpression(flowState, property->evalInstructions, nullptr, savedSp);
 
             g_stack.flowState = savedFlowState;
             g_stack.componentIndex = savedComponentIndex;
             g_stack.iterators = savedIterators;
             g_stack.errorMessage = savedErrorMessage;
 
-            if (g_stack.sp == 1) {
+            int16_t nativeVariableId = EEZ_DATA_ID_NONE;
+            if (g_stack.sp == savedSp + 1) {
                 auto finalResult = g_stack.pop();
                 if (finalResult.getType() == VALUE_TYPE_NATIVE_VARIABLE) {
-                    return finalResult.getInt();
+                    nativeVariableId = finalResult.getInt();
                 }
             }
+            restoreStack(savedSp);
+            return nativeVariableId;
 		}
 	}
 

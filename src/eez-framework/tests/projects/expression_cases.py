@@ -400,9 +400,9 @@ CASES = [
     ("true ? g_int_array[5] : 3", "error", None),
     ("g_int_array[5] ? 1 : 2", "error", None),
     ("0.0 / 0 ? 1 : 2", "int32", 2, "NEW-expressions-2"),
-    # an error inside Math.min leaves an operand on the stack, which the
-    # conditional takes as its condition (O1)
-    ("g_int < 0 ? Math.min(g_int_array[5], 1) : 0", "int32", 0, "O1"),
+    # an error inside Math.min must not leave an operand on the stack, which
+    # the conditional would take as its condition (O1)
+    ("g_int < 0 ? Math.min(g_int_array[5], 1) : 0", "int32", 0),
 
     ############################################################################
     # array elements and struct fields
@@ -488,8 +488,8 @@ CASES = [
     ("Array.slice(g_int_array, -1)", "array", [30], "O13"),
     ("Array.slice(g_int_array, 0, -1)", "array", [10, 20], "O13"),
     ("Array.slice(g_int_array, 2, 1)", "array", [], "O13"),
-    ("Array.slice(g_int_array, g_int_array[9], 2)", "error", None, "O1"),
-    ("Array.slice(g_int_array[9], 1)", "error", None, "O1"),
+    ("Array.slice(g_int_array, g_int_array[9], 2)", "error", None),
+    ("Array.slice(g_int_array[9], 1)", "error", None),
     ("Array.length(Array.allocate(3))", "uint32", 3),
     ("Array.allocate(0)", "array", []),
     # a negative size is stored as 4294967295 elements in a 1-element array
@@ -498,7 +498,7 @@ CASES = [
     ('Array.append([], "x")', "array", ["x"]),
     ("Array.append(5, 1)", "error", None),
     ("Array.append(g_int_array, g_int_array[9])", "error", None),
-    ("Array.append(g_int_array[9], 1)", "error", None, "O1"),
+    ("Array.append(g_int_array[9], 1)", "error", None),
     ("Array.insert(g_int_array, 1, 15)", "array", [10, 15, 20, 30]),
     ("Array.insert(g_int_array, 0, 5)", "array", [5, 10, 20, 30]),
     ("Array.insert(g_int_array, 10, 40)", "array", [10, 20, 30, 40]),
@@ -510,7 +510,7 @@ CASES = [
     ("Array.remove(g_int_array, 0)", "array", [20, 30]),
     # pinned: a position out of range is an error
     ("Array.remove(g_int_array, 3)", "error", None),
-    ("Array.remove(g_int_array[9], 1)", "error", None, "O1"),
+    ("Array.remove(g_int_array[9], 1)", "error", None),
     ("Array.clone(g_int_array)", "array", [10, 20, 30]),
     ("Array.clone(expr_matrix)", "array", [[1, 2], [3, 4]]),
     ("Array.clone(expr_rect).p.x", "int32", 3),
@@ -548,14 +548,14 @@ CASES = [
     # JS swaps start > end
     ('String.substring("hello", 3, 1)', "string", "el", "O13"),
     ('String.substring("\u00b5s", 1)', "string", "s", "O13"),
-    ('String.substring("hello", g_int_array[9], 3)', "error", None, "O1"),
+    ('String.substring("hello", g_int_array[9], 3)', "error", None),
     ('String.find("hello", "ll")', "int32", 2),
     ('String.find("hello", "z")', "int32", -1),
     ('String.find("hello", "")', "int32", 0),
     # pinned: the arguments are converted to strings (JS has no indexOf on numbers)
     ("String.find(12345, 3)", "int32", 2),
     ('String.find("a\u00b5b", "b")', "int32", 2, "O13"),
-    ('String.find(g_int_array[9], "a")', "error", None, "O1"),
+    ('String.find(g_int_array[9], "a")', "error", None),
     ('String.padStart("5", 3, "0")', "string", "005"),
     ('String.padStart("abc", 2, "0")', "string", "abc"),
     ('String.padStart("5", 5, "ab")', "string", "abab5"),
@@ -564,7 +564,7 @@ CASES = [
     ('String.padStart("", 3, "ab")', "string", "aba"),
     ('String.padStart("5", 3, "")', "string", "5", "O9"),
     ('String.padStart("\u00b5", 3, "0")', "string", "00\u00b5", "O13"),
-    ('String.padStart(g_int_array[9], 3, "0")', "error", None, "O1"),
+    ('String.padStart(g_int_array[9], 3, "0")', "error", None),
     ('String.split("a,b,c", ",")', "array", ["a", "b", "c"]),
     ('String.split("abc", ",")', "array", ["abc"]),
     # pinned: the separator must be a string (JS converts it)
@@ -574,7 +574,7 @@ CASES = [
     ('String.split("a-b--c", "--")', "array", ["a-b", "c"], "O13"),
     ('String.split("abc", "")', "array", ["a", "b", "c"], "O13"),
     ('String.split("", ",")', "array", [""], "O13"),
-    ('String.split(g_int_array[9], ",")', "error", None, "O1"),
+    ('String.split(g_int_array[9], ",")', "error", None),
     ("String.fromCodePoint(65)", "string", "A"),
     ("String.fromCodePoint(181)", "string", "\u00b5"),
     ("String.fromCodePoint(8364)", "string", "\u20ac"),
@@ -588,7 +588,7 @@ CASES = [
     ('String.codePointAt("\U0001F600", 0)', "int32", 128512),
     # pinned: past the end it is 0 (JS gives undefined)
     ('String.codePointAt("abc", 5)', "int32", 0),
-    ("String.codePointAt(g_int_array[9], 0)", "error", None, "O1"),
+    ("String.codePointAt(g_int_array[9], 0)", "error", None),
 
     ############################################################################
     # String.format (printf conversions; Studio's JS uses d3-format, which
@@ -609,16 +609,17 @@ CASES = [
     ('String.format("%q", 1)', "error", None),
     ("String.format(5, 1)", "error", None),
     ('String.format("%d", g_int_array[9])', "error", None),
-    # integer conversions read the raw bits of the value
-    ('String.format("%02d", 2.0)', "string", "02", "O2"),
+    # integer conversions convert the value (O2: they read its raw bits)
+    ('String.format("%02d", 2.0)', "string", "02"),
     # the MIO168+ running time display: Math.floor keeps the float type
-    ('String.format("%d", Math.floor(expr_float))', "string", "2", "O2"),
-    ('String.format("%d", "42")', "string", "42", "O2"),
-    # %ld reads 64 bits of an int32 constant, whose high bytes are 0
-    ('String.format("%ld", expr_Mode.Neg)', "string", "-7", "O2"),
-    # two conversions read a second vararg that was never passed
-    ('String.format("%s %s", "a")', "error", None, "O2"),
-    ("String.format(g_int_array[9], 1)", "error", None, "O1"),
+    ('String.format("%d", Math.floor(expr_float))', "string", "2"),
+    ('String.format("%d", "42")', "string", "42"),
+    # %ld converts an int32 to long (O2)
+    ('String.format("%ld", expr_Mode.Neg)', "string", "-7"),
+    # a format with two conversions is an error (O2: it read a second vararg
+    # that was never passed)
+    ('String.format("%s %s", "a")', "error", None),
+    ("String.format(g_int_array[9], 1)", "error", None),
 
     ############################################################################
     # Math.*
@@ -652,7 +653,7 @@ CASES = [
     ("Math.pow(-8.0, 1.0 / 3)", "double", NAN),
     ("Math.pow(2, g_int_array[9])", "error", None),
     ("Math.pow(expr_nat_i64, 2)", "double", 2.5e19, "O15"),
-    ("Math.pow(g_int_array[9], 2)", "error", None, "O1"),
+    ("Math.pow(g_int_array[9], 2)", "error", None),
     ("Math.abs(-3)", "int32", 3),
     ("Math.abs(-2.5)", "double", 2.5),
     ("Math.abs(-expr_float)", "float", 2.5),
@@ -683,7 +684,7 @@ CASES = [
     # the digits argument is not checked for an error
     ("Math.round(2.5, g_int_array[9])", "error", None, "O15"),
     ("Math.round(expr_nat_i64)", "int64", 5000000000, "O15"),
-    ("Math.round(g_int_array[9], 2)", "error", None, "O1"),
+    ("Math.round(g_int_array[9], 2)", "error", None),
     ("Math.min(3, 1, 2)", "int32", 1),
     ("Math.max(3, 1, 2)", "int32", 3),
     ("Math.min(1.5, 2)", "double", 1.5),
@@ -697,7 +698,7 @@ CASES = [
     ("Math.max(1, g_int_array[9])", "error", None),
     ("Math.max(0.0 / 0, 1)", "double", NAN, "O11"),
     ("Math.min(1, 0.0 / 0)", "double", NAN, "NEW-expressions-8"),
-    ("Math.min(g_int_array[5], 1) + 1", "error", None, "O1"),
+    ("Math.min(g_int_array[5], 1) + 1", "error", None),
 
     ############################################################################
     # Date.* (time zone 0, no DST; Date.getMonth is 1 to 12 and Date.getDay is
@@ -737,7 +738,7 @@ CASES = [
     ("Date.getYear(Date.make(2300, 1, 1, 0, 0, 0, 0))", "int32", 2300, "F20"),
     # the fraction of a second is read as an integer number of milliseconds
     ('Date.getMilliseconds(Date.fromString("2024-03-15T10:20:30.5"))', "int32", 500, "NEW-expressions-6"),
-    ("Date.make(g_int_array[9], 1, 1, 0, 0, 0, 0)", "error", None, "O1"),
+    ("Date.make(g_int_array[9], 1, 1, 0, 0, 0, 0)", "error", None),
     # expressions_flow_test.cpp sets getDateNowHook
     ("Date.now()", "any", None),
     ("Date.getHours(Date.now())", "any", None),
@@ -749,11 +750,11 @@ CASES = [
     ("System.getTick()", "any", None),
     ("System.getTick() / 1000", "any", None),
     ('Flow.getBitmapIndex("expr_dot")', "any", None),
-    # without iterators Flow.index pushes an error without popping its argument
-    ("Flow.index(0)", "error", None, "O1"),
-    ("Flow.index(1)", "error", None, "O1"),
-    ("Flow.index(5)", "error", None, "O1"),
-    ("$index", "error", None, "O1"),
+    # without iterators Flow.index is an error, and its argument is popped (O1)
+    ("Flow.index(0)", "error", None),
+    ("Flow.index(1)", "error", None),
+    ("Flow.index(5)", "error", None),
+    ("$index", "error", None),
     ("Flow.isPageActive()", "boolean", False),
     ("Flow.pageTimelinePosition()", "float", 0.0),
     ('Flow.makeArrayValue("array:integer", 3)', "array", [UNDEFINED, UNDEFINED, UNDEFINED]),

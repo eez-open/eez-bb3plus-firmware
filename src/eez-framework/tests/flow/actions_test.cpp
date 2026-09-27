@@ -115,9 +115,9 @@ TEST("flow/native_action: an async action continues the flow only when it ends")
     CHECK_EQ((int)flowState->refCounter, 0);
 }
 
-TEST_BUG("flow/native_action: ending an async action after the flow stopped does not use the freed flow state", "F2") {
-    // AsyncAction keeps a raw FlowState pointer; endAsyncExecution only checks
-    // that some flow state exists, then propagates through the stored one
+TEST("flow/native_action: ending an async action after the flow stopped does not use the freed flow state") {
+    // the AsyncAction finds its flow state by id: after the flow stopped it
+    // does nothing (F2)
     runPage(PAGE_ID_FLOW_NATIVE_ASYNC_CALL);
     REQUIRE(g_asyncAction != nullptr);
     flow::stop();

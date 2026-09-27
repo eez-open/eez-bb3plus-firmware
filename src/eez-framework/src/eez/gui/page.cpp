@@ -100,13 +100,17 @@ void ToastMessagePage::pageFree() {
 ////////////////////////////////////////
 
 ToastMessagePage *ToastMessagePage::create(AppContext *appContext, ToastType type, const char *message, bool autoDismiss) {
+    return create(appContext, type, Value(message), autoDismiss);
+}
+
+ToastMessagePage *ToastMessagePage::create(AppContext *appContext, ToastType type, Value message, bool autoDismiss) {
     ToastMessagePage *page = ToastMessagePage::findFreePage();
 
     page->actionLabel = type == ERROR_TOAST && !autoDismiss ? "Close" : nullptr;
     page->actionWidget.action = type == ERROR_TOAST && !autoDismiss ? ACTION_ID_INTERNAL_TOAST_ACTION_WITHOUT_PARAM : 0;
     page->actionWithoutParam = nullptr;
 
-    page->init(appContext, type, Value(message));
+    page->init(appContext, type, message);
 
     return page;
 }
@@ -137,13 +141,17 @@ ToastMessagePage *ToastMessagePage::create(AppContext *appContext, ToastType typ
 }
 
 ToastMessagePage *ToastMessagePage::create(AppContext *appContext, ToastType type, const char *message, void (*action)(), const char *actionLabel) {
+    return create(appContext, type, Value(message), action, actionLabel);
+}
+
+ToastMessagePage *ToastMessagePage::create(AppContext *appContext, ToastType type, Value message, void (*action)(), const char *actionLabel) {
     ToastMessagePage *page = ToastMessagePage::findFreePage();
 
     page->actionLabel = actionLabel;
     page->actionWidget.action = ACTION_ID_INTERNAL_TOAST_ACTION_WITHOUT_PARAM;
     page->actionWithoutParam = action;
 
-    page->init(appContext, type, Value(message));
+    page->init(appContext, type, message);
 
     return page;
 }
@@ -914,6 +922,11 @@ void QuestionPage::init(AppContext *appContext, const Value &message, const Valu
     m_userParam = userParam;
     m_callback = callback;
 
+    // the page keeps the message and the buttons while it is shown: the texts of
+    // its widgets point into them
+    m_message = message.getValue();
+    m_buttons = buttons.getValue();
+
     m_containerRectangleWidget.type = WIDGET_TYPE_RECTANGLE;
     m_containerRectangleWidget.data = EEZ_DATA_ID_NONE;
     m_containerRectangleWidget.action = EEZ_ACTION_ID_NONE;
@@ -925,11 +938,11 @@ void QuestionPage::init(AppContext *appContext, const Value &message, const Valu
     m_messageTextWidget.data = EEZ_DATA_ID_NONE;
     m_messageTextWidget.action = EEZ_ACTION_ID_NONE;
     m_messageTextWidget.style = EEZ_STYLE_ID_MENU_WITH_BUTTONS_MESSAGE;
-    m_messageTextWidget.text = message.getString();
+    m_messageTextWidget.text = m_message.getString();
     m_messageTextWidget.flags = 0;
     TextWidget_autoSize(m_messageTextWidget);
 
-    auto buttonsArray = buttons.getArray();
+    auto buttonsArray = m_buttons.getArray();
 
     for (uint32_t i = 0; i < buttonsArray->arraySize; i++) {
         m_buttonTextWidgets[i].type = WIDGET_TYPE_TEXT;

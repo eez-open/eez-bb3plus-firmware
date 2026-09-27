@@ -385,9 +385,9 @@ static Value makeStaticStringRef(const char *text) {
     return value;
 }
 
-TEST_BUG("gui/page: questionDialog keeps a reference to its message", "G6") {
-    // the page keeps raw pointers into the message, a computed message (string
-    // ref) is freed when the caller's value is
+TEST("gui/page: questionDialog keeps a reference to its message") {
+    // the widgets of the page point into the message: the page keeps the
+    // message value, so a computed message (string ref) stays alive
     static const char *labels[] = { "OK" };
     Value message = makeStaticStringRef("Delete file?");
     uint32_t refs = message.refValue->refCounter;
@@ -395,7 +395,7 @@ TEST_BUG("gui/page: questionDialog keeps a reference to its message", "G6") {
     CHECK_EQ(message.refValue->refCounter, refs + 1);
 }
 
-TEST_BUG("gui/page: questionDialog keeps a reference to its buttons", "G6") {
+TEST("gui/page: questionDialog keeps a reference to its buttons") {
     static const char *labels[] = { "OK" };
     Value buttons = makeButtons(1, labels);
     app()->questionDialog(Value("Question"), buttons, nullptr, questionCallback);

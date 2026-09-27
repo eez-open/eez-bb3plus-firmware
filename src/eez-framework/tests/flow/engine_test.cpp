@@ -93,9 +93,9 @@ TEST("flow/queue: a full queue is a flow error, the flow goes on and the queue d
     CHECK_EQ(childCount(flowState), 0);
 }
 
-TEST_BUG("flow/queue: a full queue with a CatchError reports the error", "F5") {
-    // addToQueue -> throwError -> CatchError -> addToQueue (full) -> throwError
-    // ... recurses until the stack overflows
+TEST("flow/queue: a full queue with a CatchError reports the error") {
+    // addToQueue -> throwError -> CatchError -> addToQueue (full) -> throwError:
+    // the messages a CatchError keeps are limited, which ends this (F5)
     runPage(PAGE_ID_FLOW_FLOOD_CATCH);
     CHECK(errorContains("Execution queue is full") || logIndexPrefix("flood caught") != -1);
 }

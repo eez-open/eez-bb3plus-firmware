@@ -687,7 +687,9 @@ void YTGraphWidgetState::render() {
 }
 
 bool YTGraphWidgetState::hasOnTouch() {
-    return ytDataGetGraphUpdateMethod(g_widgetCursor, g_widgetCursor.widget->data) == YT_GRAPH_UPDATE_METHOD_STATIC;
+    // from the state: g_widgetCursor is not this widget's cursor outside the
+    // enumeration of the widgets (e.g. when the touch is processed)
+    return ytGraphUpdateMethod == YT_GRAPH_UPDATE_METHOD_STATIC;
 }
 
 void YTGraphWidgetState::onTouch(const WidgetCursor &widgetCursor, Event &touchEvent) {

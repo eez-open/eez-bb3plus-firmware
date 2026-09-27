@@ -149,9 +149,10 @@ TEST_BUG("external/flow: after a restart the external global variables have thei
     CHECK_EQ(globalInt(assets, fwtest_ext::FLOW_GLOBAL_VARIABLE_MOD_COUNTER), 0);
 }
 
-TEST_BUG("external/flow: stop(nullptr) for unloaded script assets does not stop the main flow", "F4") {
+TEST("external/flow: stop(nullptr) for unloaded script assets does not stop the main flow") {
     // BB3+ stopFlowScript: unloadScriptExternalAssets() frees the assets and
-    // sets g_scriptExternalAssets to nullptr, then flow::stop(g_scriptExternalAssets)
+    // sets g_scriptExternalAssets to nullptr, then flow::stop(g_scriptExternalAssets):
+    // stop(nullptr) does nothing (F4)
     Assets *scriptAssets = ext::setup();
     ext::unload(scriptAssets);
     scriptAssets = nullptr;

@@ -243,9 +243,9 @@ TEST("gui/thread: an info toast from another thread is shown by the GUI thread")
     CHECK_EQ(activePageId(), (int)INTERNAL_PAGE_ID_TOAST_MESSAGE);
 }
 
-TEST_BUG("gui/thread: a toast from another thread doesn't change the toast shown by the GUI thread", "G2") {
-    // ToastMessagePage::create runs on the calling thread, only the push is
-    // queued: the shared toast page is rewritten while the GUI thread shows it
+TEST("gui/thread: a toast from another thread doesn't change the toast shown by the GUI thread") {
+    // a toast asked for on another thread is made on the GUI thread (G2): the
+    // toast shown now is not touched until then
     app()->infoMessage("first");
     harness::frame(1);
     std::thread thread([]() { app()->errorMessage("second"); });
@@ -255,7 +255,7 @@ TEST_BUG("gui/thread: a toast from another thread doesn't change the toast shown
     CHECK(!toast->hasAction());
 }
 
-TEST_BUG("gui/thread: yesNoDialog from another thread doesn't change the message shown by the GUI thread", "G2") {
+TEST("gui/thread: yesNoDialog from another thread doesn't change the message shown by the GUI thread") {
     app()->yesNoDialog(PAGE_ID_GUI_YES_NO, "first", nullptr, nullptr, nullptr);
     harness::frame(1);
     std::thread thread([]() { app()->yesNoDialog(PAGE_ID_GUI_YES_NO, "second", nullptr, nullptr, nullptr); });
@@ -264,10 +264,10 @@ TEST_BUG("gui/thread: yesNoDialog from another thread doesn't change the message
 }
 
 #if defined(__SANITIZE_THREAD__)
-// Only in the ThreadSanitizer build (run.sh --tsan tsan): the other thread
-// builds toasts while the GUI thread draws them, a data race on the toast
-// page and the font of the display.
-TEST_BUG("gui/thread: tsan: toasts from another thread while the GUI thread draws", "G2") {
+// Only in the ThreadSanitizer build (run.sh --tsan tsan): the other thread asks
+// for toasts while the GUI thread draws them; they are made on the GUI thread
+// (G2), so there is no data race on the toast page and the font of the display.
+TEST("gui/thread: tsan: toasts from another thread while the GUI thread draws") {
     std::atomic<bool> done(false);
     app()->infoMessage("first");
     std::thread thread([&done]() {

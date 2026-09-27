@@ -212,11 +212,12 @@ TEST("widgets/ytgraph: a graph in a list is not redrawn without a change") {
     CHECK_EQ(rgb(YT[0] + 30, YT[1] + 40), BLACK);
 }
 
-TEST_BUG("widgets/ytgraph: a touch of a static graph goes to the graph", "W1") {
+TEST("widgets/ytgraph: a touch of a static graph goes to the graph") {
     ytStatic(30.0f);
     show(PAGE_ID_W_YT);
     tap(YT[0] + 200, YT[1] + 100);
-    // hasOnTouch evaluates g_widgetCursor (the root widget at that time)
+    // hasOnTouch used g_widgetCursor, which is the root widget when the touch
+    // is processed (W1)
     CHECK(g_native.yt.touchDrags > 0);
 }
 

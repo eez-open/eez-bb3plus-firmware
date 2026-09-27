@@ -213,7 +213,7 @@ TEST("gui/app_context: ten pages fit on the stack") {
     CHECK_EQ(activePageId(), (int)PAGE_ID_MAIN);
 }
 
-TEST_BUG("gui/app_context: a push on a full page stack doesn't abort", "G3") {
+TEST("gui/app_context: a push on a full page stack doesn't abort") {
     // e.g. DISP:WIND:DLOG sent 10 times: every call pushes the DLOG view page
     for (int i = 0; i < 11; i++) {
         app()->pushPage(PAGE_ID_GUI_PAGE_A);

@@ -111,6 +111,15 @@ public:
     void yesNoDialog(int yesNoPageId, Value value, void(*yes_callback)(), void(*no_callback)(), void(*cancel_callback)());
     void questionDialog(Value message, Value buttons, void *userParam, void (*callback)(void *userParam, unsigned buttonIndex));
 
+    // The toasts and dialogs above can be asked for on any thread: on another
+    // thread they are made later on the GUI thread, with copies of the message
+    // and the buttons. The action labels are used as they are, so they must stay
+    // valid (string literals).
+
+    // makes a toast or a dialog asked for on another thread (the GUI queue calls
+    // it with a DeferredMessage of app_context.cpp)
+    static void showDeferredMessage(void *param);
+
 	// TODO these should be private
 	void(*m_dialogYesCallback)();
 	void(*m_dialogNoCallback)();

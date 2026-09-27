@@ -194,10 +194,10 @@ TEST("external/user widgets: the layouts of two external assets in one user widg
     CHECK_EQ(globalInt(a, fwtest_ext::FLOW_GLOBAL_VARIABLE_MOD_UW_STARTED), 1);
 }
 
-TEST_BUG("external/user widgets: a user widget that showed the layouts of ten external assets keeps the most recent ones", "F3") {
+TEST("external/user widgets: a user widget that showed the layouts of ten external assets keeps the most recent ones") {
     // each restart of a module allocates new assets, a new key of the user
-    // widget cache: at the 10th the least recent one is freed, which frees
-    // the whole execution state of the user widget
+    // widget cache: at the 10th the least recent one is freed, only that one
+    // (F3)
     std::vector<Assets *> all;
     for (int i = 0; i < 10; i++) {
         all.push_back(ext::setup());

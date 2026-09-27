@@ -30,38 +30,45 @@ struct ShowMessagePageActionComponent : public Component {
 	uint8_t type;
 };
 
+// keeps the flow state alive while the message box is open
 struct ShowMessagePageComponentExecutionState : public ComponenentExecutionState {
-	FlowState *flowState;
-    unsigned componentIndex;
 };
 
-ShowMessagePageComponentExecutionState *g_executionState;
+// The components waiting for the answer to the message box they opened: weak
+// references, the flow state can be freed while the message box is open (its
+// flow stopped), then the answer is ignored. Info and error messages share the
+// toast page.
+static ComponentRefStack<4> g_messageRefs;
+static ComponentRefStack<4> g_questionRefs;
+
+static void messageClosed() {
+    auto ref = g_messageRefs.pop();
+    auto flowState = ref.getFlowState();
+    if (!flowState) {
+        return;
+    }
+
+    deallocateComponentExecutionState(flowState, ref.componentIndex);
+
+    propagateValueThroughSeqout(flowState, ref.componentIndex);
+}
 
 void infoMessageCallback() {
-    auto flowState = g_executionState->flowState;
-    auto componentIndex = g_executionState->componentIndex;
-    g_executionState = nullptr;
-
-    deallocateComponentExecutionState(flowState, componentIndex);
-
-    propagateValueThroughSeqout(flowState, componentIndex);
+    messageClosed();
 }
 
 void errorMessageCallback(int userParam) {
-    auto flowState = g_executionState->flowState;
-    auto componentIndex = g_executionState->componentIndex;
-    g_executionState = nullptr;
-
-    deallocateComponentExecutionState(flowState, componentIndex);
-
-    propagateValueThroughSeqout(flowState, componentIndex);
+    messageClosed();
 }
 
 void questionCallback(void *userParam, unsigned buttonIndex) {
-    auto executionState = (ShowMessagePageComponentExecutionState *)userParam;
+    auto ref = g_questionRefs.pop();
+    auto flowState = ref.getFlowState();
+    if (!flowState) {
+        return;
+    }
 
-    auto flowState = executionState->flowState;
-    auto componentIndex = executionState->componentIndex;
+    auto componentIndex = ref.componentIndex;
 
     deallocateComponentExecutionState(flowState, componentIndex);
 
@@ -80,15 +87,13 @@ void executeShowMessageBoxComponent(FlowState *flowState, unsigned componentInde
         return;
     }
 
-    auto executionState = allocateComponentExecutionState<ShowMessagePageComponentExecutionState>(flowState, componentIndex);
-    executionState->flowState = flowState;
-    executionState->componentIndex = componentIndex;
+    allocateComponentExecutionState<ShowMessagePageComponentExecutionState>(flowState, componentIndex);
 
 	if (component->type == MESSAGE_BOX_TYPE_INFO) {
-        g_executionState = executionState;
+        g_messageRefs.push(ComponentRef(flowState, componentIndex));
 		getAppContextFromId(APP_CONTEXT_ID_DEVICE)->infoMessage(messageValue.getString(), infoMessageCallback, "Close");
 	} else if (component->type == MESSAGE_BOX_TYPE_ERROR) {
-        g_executionState = executionState;
+        g_messageRefs.push(ComponentRef(flowState, componentIndex));
 		getAppContextFromId(APP_CONTEXT_ID_DEVICE)->errorMessageWithAction(messageValue, errorMessageCallback, "Close", 0);
 	} else if (component->type == MESSAGE_BOX_TYPE_QUESTION) {
         Value buttonsValue;
@@ -111,7 +116,8 @@ void executeShowMessageBoxComponent(FlowState *flowState, unsigned componentInde
             }
         }
 
-        getAppContextFromId(APP_CONTEXT_ID_DEVICE)->questionDialog(messageValue, buttonsValue, executionState, questionCallback);
+        g_questionRefs.push(ComponentRef(flowState, componentIndex));
+        getAppContextFromId(APP_CONTEXT_ID_DEVICE)->questionDialog(messageValue, buttonsValue, nullptr, questionCallback);
     }
 }
 

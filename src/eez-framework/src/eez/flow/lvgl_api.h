@@ -60,7 +60,9 @@ typedef struct _ext_font_desc_t {
 #endif
 
 typedef void (*ActionExecFunc)(lv_event_t * e);
-void eez_flow_init(const uint8_t *assets, uint32_t assetsSize, lv_obj_t **objects, size_t numObjects, const ext_img_desc_t *images, size_t numImages, ActionExecFunc *actions);
+// objectsSize and imagesSize are the sizes of the arrays in bytes (sizeof(objects),
+// sizeof(images)), not the numbers of elements
+void eez_flow_init(const uint8_t *assets, uint32_t assetsSize, lv_obj_t **objects, size_t objectsSize, const ext_img_desc_t *images, size_t imagesSize, ActionExecFunc *actions);
 
 void eez_flow_init_styles(
     void (*add_style)(lv_obj_t *obj, int32_t styleIndex),

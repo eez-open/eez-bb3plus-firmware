@@ -2928,7 +2928,8 @@ void drawBitmap(Image *image, int x, int y) {
         uint8_t *src = (uint8_t *)image->pixels;
         int nlSrc = 3 * image->lineOffset;
 
-        for (uint8_t *srcEnd = src + 3 * (image->width + nlSrc) * image->height; src != srcEnd; src += nlSrc, dst += nlDst) {
+        // a row is 3 * width bytes, then nlSrc (already in bytes) to the next row
+        for (uint8_t *srcEnd = src + (3 * image->width + nlSrc) * image->height; src != srcEnd; src += nlSrc, dst += nlDst) {
             for (uint32_t *lineEnd = dst + image->width; dst != lineEnd; src += 3, dst++) {
                 *dst = 0xFF000000 | src[0] | (src[1] << 8) | (src[2] << 16);
             }

@@ -219,7 +219,7 @@ TEST("flow/show_keypad: the action stays alive while the keypad is open") {
     CHECK_EQ(childCount(flowState), 0);
 }
 
-TEST_BUG("flow/show_keypad: closing the keypad after the flow stopped does not use the freed flow state", "F2") {
+TEST("flow/show_keypad: closing the keypad after the flow stopped does not use the freed flow state") {
     installDialogHooks();
     runPage(PAGE_ID_FLOW_KEYPAD);
     REQUIRE(g_keypad.onCancel != nullptr);
@@ -231,23 +231,25 @@ TEST_BUG("flow/show_keypad: closing the keypad after the flow stopped does not u
     CHECK(true);
 }
 
-TEST_BUG("flow/show_keypad: OK of the first of two open keypads goes to the first component", "O4") {
-    // the flow state and component of the callbacks are function statics: the
-    // second keypad overwrites them
+TEST("flow/show_keypad: with two open keypads OK goes to the most recently opened one, then to the first") {
+    // the components waiting for a keypad are a stack (the keypad pages are
+    // stacked too): an answer goes to the most recently opened keypad
     installDialogHooks();
     runPage(PAGE_ID_FLOW_KEYPAD);
     REQUIRE(g_keypad.calls == 1);
-    auto firstOk = g_keypad.onOk;
     runPage(PAGE_ID_FLOW_KEYPAD_ACTION);
     REQUIRE(g_keypad.calls == 2);
-    firstOk(3.0f);
+    g_keypad.onOk(3.0f);
     harness::frame(2);
-    CHECK(logIndexPrefix("kp 3") != -1);
-    CHECK_EQ(logIndexPrefix("akp"), -1);
+    CHECK(logIndexPrefix("akp 3") != -1);
+    CHECK_EQ(logIndexPrefix("kp 3"), -1);
+    g_keypad.onOk(4.0f);
+    harness::frame(2);
+    CHECK(logIndexPrefix("kp 4") != -1);
 }
 
-TEST_BUG("flow/show_keypad: a Precision that fails to evaluate does not keep the action alive", "O4") {
-    // startAsyncExecution comes before the Precision is evaluated
+TEST("flow/show_keypad: a Precision that fails to evaluate does not keep the action alive") {
+    // the Precision is evaluated before the component starts waiting (O4)
     installDialogHooks();
     auto flowState = runPage(PAGE_ID_FLOW_KEYPAD_BAD);
     CHECK_EQ(g_keypad.calls, 0);
@@ -288,7 +290,7 @@ TEST("flow/show_keyboard: Cancel fires the canceled output") {
     CHECK_LOGGED("kb canceled");
 }
 
-TEST_BUG("flow/show_keyboard: OK after the flow stopped does not use the freed flow state", "O4@san") {
+TEST("flow/show_keyboard: OK after the flow stopped does not use the freed flow state") {
     installDialogHooks();
     runPage(PAGE_ID_FLOW_KEYBOARD);
     REQUIRE(g_keyboard.onOk != nullptr);
@@ -374,7 +376,7 @@ TEST_BUG("flow/show_message_box: a toast closed by touching outside does not lea
     CHECK_EQ(childCount(flowState), 0);
 }
 
-TEST_BUG("flow/show_message_box: Close after the flow stopped does not use the freed state", "O4") {
+TEST("flow/show_message_box: Close after the flow stopped does not use the freed state") {
     runPage(PAGE_ID_FLOW_MSGBOX_INFO);
     flow::stop();
     harness::frame(1);
@@ -523,9 +525,9 @@ TEST("flow/user_widget: nine layouts are kept without freeing any") {
     CHECK_EQ(childCount(pageFlowState(PAGE_ID_FLOW_UW_DYN)), 9);
 }
 
-TEST_BUG("flow/user_widget: a tenth layout evicts the least recently used one", "F3") {
-    // freeFlowState of the evicted child frees the whole execution state of
-    // the user widget, then the cache code writes into it
+TEST("flow/user_widget: a tenth layout evicts the least recently used one") {
+    // only the evicted layout is freed, not the execution state of the user
+    // widget that holds the cache (F3)
     showPage(PAGE_ID_FLOW_UW_DYN, 1);
     for (int k = 0; k < 10; k++) {
         setLayout(PAGE_ID_FLOW_UW_L0 + k);
@@ -535,9 +537,9 @@ TEST_BUG("flow/user_widget: a tenth layout evicts the least recently used one", 
     CHECK_EQ(childCount(pageFlowState(PAGE_ID_FLOW_UW_DYN)), 9);
 }
 
-TEST_BUG("flow/user_widget: stop() with two cached layouts frees each flow state once", "F3") {
-    // freeing the first layout frees the whole execution state (both layouts);
-    // freeAllChildrenFlowStates then continues with the freed second one
+TEST("flow/user_widget: stop() with two cached layouts frees each flow state once") {
+    // freeing the first layout frees the whole execution state (both layouts):
+    // freeAllChildrenFlowStates must not continue with the freed second one (F3)
     setLayout(PAGE_ID_FLOW_UW_L0);
     showPage(PAGE_ID_FLOW_UW_DYN);
     setLayout(PAGE_ID_FLOW_UW_L1);

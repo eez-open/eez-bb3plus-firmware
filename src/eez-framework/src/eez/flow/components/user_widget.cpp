@@ -44,9 +44,9 @@ struct UserWidgetWidgetExecutionState : public ComponenentExecutionState {
     int numOtherFlowStates;
 
     ~UserWidgetWidgetExecutionState() {
-        freeFlowState(flowState);
+        freeOwnedFlowState(flowState);
         for (int i = 0; i < numOtherFlowStates; i++) {
-            freeFlowState(otherFlowStates[i]);
+            freeOwnedFlowState(otherFlowStates[i]);
         }
     }
 };
@@ -117,7 +117,8 @@ FlowState *getUserWidgetFlowState(Assets *assets, FlowState *flowState, uint16_t
     // the current one becomes the most recent of the others, the least
     // recently used is freed if there is no room
     if (numOtherFlowStates == UserWidgetWidgetExecutionState::MAX_OTHER_FLOW_STATES) {
-        freeFlowState(otherFlowStates[0]);
+        // only this flow state: freeFlowState would free the whole execution state
+        freeOwnedFlowState(otherFlowStates[0]);
         for (int j = 1; j < numOtherFlowStates; j++) {
             otherFlowStates[j - 1] = otherFlowStates[j];
         }

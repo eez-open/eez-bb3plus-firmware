@@ -474,10 +474,11 @@ TEST("render/display: drawBitmap 16 and 32 bpp clipped horizontally and vertical
     CHECK(!findBoundsNot(0, 90, 40, 199, 99, bx1, by1, bx2, by2));
 }
 
-TEST_BUG("render/display: drawBitmap 24 bpp clipped horizontally draws only the image rows", "D1") {
+TEST("render/display: drawBitmap 24 bpp clipped horizontally draws only the image rows") {
     render::resetDrawState();
     render::clearRect(0, 0, 99, 99);
-    // a red 4 x 4 image in a larger buffer of green (the loop reads past the image)
+    // a red 4 x 4 image in a larger buffer of green (with D1 the loop read past
+    // the image)
     std::vector<uint8_t> buffer(3 * 4 * 4 * 4, 0);
     for (int i = 0; i < (int)buffer.size(); i += 3) {
         buffer[i + (i < 3 * 4 * 4 ? 0 : 1)] = 255;

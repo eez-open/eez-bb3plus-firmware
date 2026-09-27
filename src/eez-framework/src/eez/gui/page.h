@@ -89,8 +89,10 @@ class ToastMessagePage : public InternalPage {
 public:
     static ToastMessagePage *create(AppContext *appContext, ToastType type, const char *message, bool autoDismiss = false);
     static ToastMessagePage *create(AppContext *appContext, ToastType type, Value message);
+    static ToastMessagePage *create(AppContext *appContext, ToastType type, Value message, bool autoDismiss);
     static ToastMessagePage *create(AppContext *appContext, ToastType type, Value message, void (*action)(int param), const char *actionLabel, int actionParam);
     static ToastMessagePage *create(AppContext *appContext, ToastType type, const char *message, void (*action)(), const char *actionLabel);
+    static ToastMessagePage *create(AppContext *appContext, ToastType type, Value message, void (*action)(), const char *actionLabel);
 
     void init(AppContext *appContext, ToastType type, const Value& message);
 

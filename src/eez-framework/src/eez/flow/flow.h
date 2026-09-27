@@ -28,7 +28,11 @@ struct FlowState;
 
 unsigned start(Assets *assets);
 void tick();
-void stop(Assets* assets = nullptr);
+// stops the flows of the main assets, which stops all the flows
+void stop();
+// stops the flows of the assets; nullptr (e.g. assets that are already
+// unloaded) does nothing
+void stop(Assets* assets);
 
 bool isFlowStopped();
 unsigned getTickMaxDurationCounter();
@@ -54,8 +58,11 @@ void setUserProperty(unsigned propertyIndex, const Value &value);
 // Support for async execution for the native user actions
 //
 struct AsyncAction {
+    // the flow state can be freed before the action ends (its flow stopped): the
+    // functions below find it by flowStateId and do nothing if it is gone
     eez::flow::FlowState *flowState;
     unsigned componentIndex;
+    uint32_t flowStateId;
 };
 
 // signal to the flow engine that async action has been started

@@ -522,7 +522,7 @@ const char *getFullObjectName(FlowState *flowState, const char *objectName) {
     if (NAME##Value.isString()) { \
         const char *screenName = NAME##Value.getString(); \
         NAME = getLvglScreenByNameHook(screenName); \
-        if (NAME == 0) { \
+        if (NAME < 1) { \
             throwError(flowState, componentIndex, FlowError::NotFoundInAction("Screen", screenName, actionName, actionIndex)); \
             return; \
         } \

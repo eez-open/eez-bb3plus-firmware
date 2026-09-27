@@ -907,12 +907,12 @@ static void do_OPERATION_TYPE_SYSTEM_GET_TICK(EvalStack &stack) {
 }
 
 static void do_OPERATION_TYPE_FLOW_INDEX(EvalStack &stack) {
+    auto a = stack.pop();
+
     if (!stack.iterators) {
         stack.push(Value::makeError());
         return;
     }
-
-    auto a = stack.pop();
 
     int err;
     auto iteratorIndex = a.toInt32(&err);
@@ -966,36 +966,44 @@ static void do_OPERATION_TYPE_FLOW_PAGE_TIMELINE_POSITION(EvalStack &stack) {
     stack.push(Value(stack.flowState->timelinePosition, VALUE_TYPE_FLOAT));
 }
 
+// pops count operands that an operation doesn't use because it stopped at an error
+static void popOperands(EvalStack &stack, int count) {
+    for (int i = 0; i < count; i++) {
+        stack.pop();
+    }
+}
+
 static void do_OPERATION_TYPE_FLOW_MAKE_ARRAY_VALUE(EvalStack &stack) {
     auto arrayTypeValue = stack.pop();
+    auto arraySizeValue = stack.pop();
+    auto numInitElementsValue = stack.pop();
+
+    // the init elements follow on the stack: their number is needed to pop them
+    // even if this operation stops at an error
+    int err = 0;
+    int numInitElements = numInitElementsValue.isError() ? 0 : numInitElementsValue.toInt32(&err);
+    if (numInitElementsValue.isError() || err) {
+        stack.push(Value::makeError());
+        return;
+    }
+
     if (arrayTypeValue.isError()) {
+        popOperands(stack, numInitElements);
         stack.push(arrayTypeValue);
         return;
     }
 
-    auto arraySizeValue = stack.pop();
     if (arraySizeValue.isError()) {
+        popOperands(stack, numInitElements);
         stack.push(arraySizeValue);
-        return;
-    }
-
-    auto numInitElementsValue = stack.pop();
-    if (numInitElementsValue.isError()) {
-        stack.push(numInitElementsValue);
         return;
     }
 
     int arrayType = arrayTypeValue.getInt();
 
-    int err;
     int arraySize = arraySizeValue.toInt32(&err);
     if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    int numInitElements = numInitElementsValue.toInt32(&err);
-    if (err) {
+        popOperands(stack, numInitElements);
         stack.push(Value::makeError());
         return;
     }
@@ -1036,6 +1044,11 @@ static void do_OPERATION_TYPE_FLOW_MAKE_ARRAY_VALUE(EvalStack &stack) {
         } else {
             array->values[i] = Value();
         }
+    }
+
+    // init elements that don't fit into the array
+    if (numInitElements > arraySize) {
+        popOperands(stack, numInitElements - (arraySize > 0 ? arraySize : 0));
     }
 
     stack.push(arrayValue);
@@ -1378,87 +1391,29 @@ static void do_OPERATION_TYPE_DATE_GET_MILLISECONDS(EvalStack &stack) {
 }
 
 static void do_OPERATION_TYPE_DATE_MAKE(EvalStack &stack) {
-    int err;
-    Value value;
+    // year, month, day, hours, minutes, seconds, milliseconds
+    int parts[7];
 
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int year = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
+    // all the operands are popped before any of them is checked
+    Value values[7];
+    for (int i = 0; i < 7; i++) {
+        values[i] = stack.pop().getValue();
     }
 
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int month = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int day = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
+    for (int i = 0; i < 7; i++) {
+        if (values[i].isError()) {
+            stack.push(values[i]);
+            return;
+        }
+        int err;
+        parts[i] = values[i].toInt32(&err);
+        if (err) {
+            stack.push(Value::makeError());
+            return;
+        }
     }
 
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int hours = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int minutes = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int seconds = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    value = stack.pop().getValue();
-    if (value.isError()) {
-        stack.push(value);
-        return;
-    }
-    int milliseconds = value.toInt32(&err);
-    if (err) {
-        stack.push(Value::makeError());
-        return;
-    }
-
-    auto date = (double)date::makeDate(year, month, day, hours, minutes, seconds, milliseconds);
+    auto date = (double)date::makeDate(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6]);
     stack.push(Value(date, VALUE_TYPE_DATE));
 }
 
@@ -1524,6 +1479,8 @@ static void do_OPERATION_TYPE_MATH_COS(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_MATH_POW(EvalStack &stack) {
     auto baseValue = stack.pop().getValue();
+    auto exponentValue = stack.pop().getValue();
+
     if (baseValue.isError()) {
         stack.push(Value::makeError());
         return;
@@ -1533,7 +1490,6 @@ static void do_OPERATION_TYPE_MATH_POW(EvalStack &stack) {
         return;
     }
 
-    auto exponentValue = stack.pop().getValue();
     if (exponentValue.isError()) {
         stack.push(Value::makeError());
         return;
@@ -1745,10 +1701,6 @@ static double roundN(double value, unsigned int numDigits) {
 static void do_OPERATION_TYPE_MATH_ROUND(EvalStack &stack) {
     auto numArgs = stack.pop().getInt();
     auto a = stack.pop().getValue();
-    if (a.isError()) {
-        stack.push(a);
-        return;
-    }
 
     unsigned int numDigits;
     if (numArgs > 1) {
@@ -1756,6 +1708,11 @@ static void do_OPERATION_TYPE_MATH_ROUND(EvalStack &stack) {
         numDigits = b.toInt32();
     } else {
         numDigits = 0;
+    }
+
+    if (a.isError()) {
+        stack.push(a);
+        return;
     }
 
     if (a.isInt32OrLess()) {
@@ -1785,38 +1742,48 @@ static void do_OPERATION_TYPE_MATH_MIN(EvalStack &stack) {
     auto numArgs = stack.pop().getInt();
 
     Value minValue;
+    Value errorValue;
 
+    // all the arguments are popped, also after an error
     for (int i = 0; i < numArgs; i++) {
         auto value = stack.pop().getValue();
+        if (errorValue.isError()) {
+            continue;
+        }
         if (value.isError()) {
-            stack.push(value);
-            return;
+            errorValue = value;
+            continue;
         }
         if (minValue.isUndefinedOrNull() || is_less(value, minValue)) {
             minValue = value;
         }
     }
 
-    stack.push(minValue);
+    stack.push(errorValue.isError() ? errorValue : minValue);
 }
 
 static void do_OPERATION_TYPE_MATH_MAX(EvalStack &stack) {
     auto numArgs = stack.pop().getInt();
 
     Value maxValue;
+    Value errorValue;
 
+    // all the arguments are popped, also after an error
     for (int i = 0; i < numArgs; i++) {
         auto value = stack.pop().getValue();
+        if (errorValue.isError()) {
+            continue;
+        }
         if (value.isError()) {
-            stack.push(value);
-            return;
+            errorValue = value;
+            continue;
         }
         if (maxValue.isUndefinedOrNull() || is_great(value, maxValue)) {
             maxValue = value;
         }
     }
 
-    stack.push(maxValue);
+    stack.push(errorValue.isError() ? errorValue : maxValue);
 }
 
 static void do_OPERATION_TYPE_STRING_LENGTH(EvalStack &stack) {
@@ -1841,22 +1808,23 @@ static void do_OPERATION_TYPE_STRING_SUBSTRING(EvalStack &stack) {
     auto numArgs = stack.pop().getInt();
 
     Value strValue = stack.pop().getValue();
+    Value startValue = stack.pop().getValue();
+    Value endValue;
+    if (numArgs == 3) {
+        endValue = stack.pop().getValue();
+    }
+
     if (strValue.isError()) {
         stack.push(strValue);
         return;
     }
-    Value startValue = stack.pop().getValue();
     if (startValue.isError()) {
         stack.push(startValue);
         return;
     }
-    Value endValue;
-    if (numArgs == 3) {
-        endValue = stack.pop().getValue();
-        if (endValue.isError()) {
-            stack.push(endValue);
-            return;
-        }
+    if (endValue.isError()) {
+        stack.push(endValue);
+        return;
     }
 
     const char *str = strValue.getString();
@@ -1909,11 +1877,12 @@ static void do_OPERATION_TYPE_STRING_SUBSTRING(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_STRING_FIND(EvalStack &stack) {
     auto a = stack.pop().getValue();
+    auto b = stack.pop().getValue();
+
     if (a.isError()) {
         stack.push(a);
         return;
     }
-    auto b = stack.pop().getValue();
     if (b.isError()) {
         stack.push(b);
         return;
@@ -1936,28 +1905,6 @@ static void do_OPERATION_TYPE_STRING_FIND(EvalStack &stack) {
 }
 
 typedef enum {
-    type_int,
-    type_signed_char,
-    type_short_int,
-    type_long_int,
-    type_long_long_int,
-    type_intmax_t,
-
-    type_size_t,
-
-    type_unsigned_int,
-    type_unsigned_char,
-    type_unsigned_short_int,
-    type_unsigned_long_int,
-    type_unsigned_long_long_int,
-    type_uintmax_t,
-
-    type_double,
-
-    type_string
-} FormatType;
-
-typedef enum {
     length_none,
     length_hh,
     length_h,
@@ -1969,42 +1916,158 @@ typedef enum {
     length_L
 } FormatLength;
 
-static size_t do_string_format(FormatType type, const Value& b, char *result, size_t result_size, const char *format) {
-    if (type == type_int) return snprintf(result, result_size, format, (int)b.getInt());
-    if (type == type_signed_char) return snprintf(result, result_size, format, (signed char)b.getInt32());
-    if (type == type_short_int) return snprintf(result, result_size, format, (short int)b.getInt32());
-    if (type == type_long_int) return snprintf(result, result_size, format, (long int)b.getInt64());
-    if (type == type_long_long_int) return snprintf(result, result_size, format, (long long int)b.getInt64());
-    if (type == type_intmax_t) return snprintf(result, result_size, format, (intmax_t)b.getInt64());
+// Finds the conversion of a String.format format: there must be exactly one,
+// "%[flags][width][.precision][length]specifier" ("%%" is not a conversion).
+// '*' width/precision and the specifiers n and p are not supported.
+static bool parseFormat(const char *format, FormatLength &length, char &specifier) {
+    int numConversions = 0;
 
-    if (type == type_size_t) return snprintf(result, result_size, format, (size_t)b.getInt64());
-
-    if (type == type_unsigned_int) return snprintf(result, result_size, format, (unsigned int)b.getUInt32());
-    if (type == type_unsigned_char) return snprintf(result, result_size, format, (unsigned char)b.getUInt32());
-    if (type == type_unsigned_short_int) return snprintf(result, result_size, format, (unsigned short int)b.getUInt32());
-    if (type == type_unsigned_long_int) return snprintf(result, result_size, format, (unsigned long int)b.getUInt64());
-    if (type == type_unsigned_long_long_int) return snprintf(result, result_size, format, (unsigned long long int)b.getUInt64());
-    if (type == type_uintmax_t) return snprintf(result, result_size, format, (uintmax_t)b.getUInt64());
-
-    if (type == type_double) {
-        if (b.isDouble()) {
-            return snprintf(result, result_size, format, b.getDouble());
+    for (const char *p = format; *p; p++) {
+        if (*p != '%') {
+            continue;
         }
-        float f = b.toFloat();
-        return snprintf(result, result_size, format, f);
+
+        p++;
+        if (*p == '%') {
+            continue;
+        }
+
+        while (*p && strchr("-+ #0", *p)) {
+            p++;
+        }
+        while (*p >= '0' && *p <= '9') {
+            p++;
+        }
+        if (*p == '.') {
+            p++;
+            while (*p >= '0' && *p <= '9') {
+                p++;
+            }
+        }
+
+        FormatLength conversionLength = length_none;
+        if (p[0] == 'h' && p[1] == 'h') {
+            conversionLength = length_hh;
+            p += 2;
+        } else if (p[0] == 'l' && p[1] == 'l') {
+            conversionLength = length_ll;
+            p += 2;
+        } else if (*p == 'h') {
+            conversionLength = length_h;
+            p++;
+        } else if (*p == 'l') {
+            conversionLength = length_l;
+            p++;
+        } else if (*p == 'j') {
+            conversionLength = length_j;
+            p++;
+        } else if (*p == 'z') {
+            conversionLength = length_z;
+            p++;
+        } else if (*p == 't') {
+            conversionLength = length_t;
+            p++;
+        } else if (*p == 'L') {
+            conversionLength = length_L;
+            p++;
+        }
+
+        if (!*p || !strchr("diuoxXfFeEgGaAcs", *p)) {
+            return false;
+        }
+
+        length = conversionLength;
+        specifier = *p;
+        numConversions++;
     }
 
-    return snprintf(result, result_size, format, b.getString());
+    return numConversions == 1;
+}
+
+// Formats the value with the format, the value is converted to the C type of the
+// conversion (an integer conversion of a float truncates, like JavaScript's
+// parseInt). Returns the snprintf result, -1 if the value can't be converted.
+static int do_string_format(const char *format, FormatLength length, char specifier, const Value &value, char *result, size_t resultSize) {
+    int err = 0;
+
+    if (specifier == 'd' || specifier == 'i') {
+        int64_t v = value.toInt64(&err);
+        if (err) {
+            return -1;
+        }
+        switch (length) {
+        case length_none: return snprintf(result, resultSize, format, (int)v);
+        case length_hh: return snprintf(result, resultSize, format, (signed char)v);
+        case length_h: return snprintf(result, resultSize, format, (short)v);
+        case length_l: return snprintf(result, resultSize, format, (long)v);
+        case length_ll: return snprintf(result, resultSize, format, (long long)v);
+        case length_j: return snprintf(result, resultSize, format, (intmax_t)v);
+        case length_z: return snprintf(result, resultSize, format, (size_t)v);
+        case length_t: return snprintf(result, resultSize, format, (ptrdiff_t)v);
+        default: return -1;
+        }
+    }
+
+    if (specifier == 'u' || specifier == 'o' || specifier == 'x' || specifier == 'X') {
+        int64_t v = value.toInt64(&err);
+        if (err) {
+            return -1;
+        }
+        switch (length) {
+        case length_none: return snprintf(result, resultSize, format, (unsigned int)v);
+        case length_hh: return snprintf(result, resultSize, format, (unsigned char)v);
+        case length_h: return snprintf(result, resultSize, format, (unsigned short)v);
+        case length_l: return snprintf(result, resultSize, format, (unsigned long)v);
+        case length_ll: return snprintf(result, resultSize, format, (unsigned long long)v);
+        case length_j: return snprintf(result, resultSize, format, (uintmax_t)v);
+        case length_z: return snprintf(result, resultSize, format, (size_t)v);
+        case length_t: return snprintf(result, resultSize, format, (ptrdiff_t)v);
+        default: return -1;
+        }
+    }
+
+    if (strchr("fFeEgGaA", specifier)) {
+        double v = value.toDouble(&err);
+        if (err) {
+            return -1;
+        }
+        if (length == length_none || length == length_l) {
+            return snprintf(result, resultSize, format, v);
+        }
+        if (length == length_L) {
+            return snprintf(result, resultSize, format, (long double)v);
+        }
+        return -1;
+    }
+
+    if (specifier == 'c') {
+        int32_t v = value.toInt32(&err);
+        if (err || length != length_none) {
+            return -1;
+        }
+        return snprintf(result, resultSize, format, (int)v);
+    }
+
+    // 's'
+    if (length != length_none) {
+        return -1;
+    }
+    Value str = value.toString(0x5e6b2b1c);
+    if (!str.isString()) {
+        return -1;
+    }
+    return snprintf(result, resultSize, format, str.getString());
 }
 
 static void do_OPERATION_TYPE_STRING_FORMAT(EvalStack &stack) {
     auto a = stack.pop().getValue();
+    auto b = stack.pop().getValue();
+
     if (a.isError()) {
         stack.push(a);
         return;
     }
 
-    auto b = stack.pop().getValue();
     if (b.isError()) {
         stack.push(b);
         return;
@@ -2022,81 +2085,26 @@ static void do_OPERATION_TYPE_STRING_FORMAT(EvalStack &stack) {
 #endif
 
     const char *format = a.getString();
-    size_t formatLength = strlen(format);
-    if (formatLength == 0) {
+
+    FormatLength length;
+    char specifier;
+    if (!parseFormat(format, length, specifier)) {
         stack.push(Value::makeError());
         return;
     }
 
-    char specifier = format[formatLength-1];
-
-    char l1 = formatLength > 1 ? format[formatLength-2] : 0;
-    char l2 = formatLength > 2 ? format[formatLength-3] : 0;
-    FormatLength length = length_none;
-    if (l1 == 'h' && l2 == 'h') length = length_hh;
-    else if (l1 == 'h') length = length_h;
-    else if (l1 == 'l') length = length_l;
-    else if (l1 == 'l' && l2 == 'l') length = length_ll;
-    else if (l1 == 'j') length = length_j;
-    else if (l1 == 'z') length = length_z;
-    else if (l1 == 't') length = length_t;
-    else if (l1 == 'L') length = length_L;
-
-    FormatType type = type_int;
-
-
-    if (specifier == 'd' || specifier == 'i') {
-        if (length == length_none) {
-            type = type_int;
-        } else if (length == length_hh) {
-            type = type_signed_char;
-        } else if (length == length_h) {
-            type = type_short_int;
-        } else if (length == length_l) {
-            type = type_long_int;
-        } else if (length == length_ll) {
-            type = type_long_long_int;
-        } else if (length == length_j) {
-            type = type_intmax_t;
-        } else if (length == length_z) {
-            type = type_size_t;
-        } else {
-            stack.push(Value::makeError());
-            return;
-        }
-    } else if (specifier == 'u' || specifier == 'o' || specifier == 'x' || specifier == 'X') {
-        if (length == length_none) {
-            type = type_unsigned_int;
-        } else if (length == length_hh) {
-            type = type_unsigned_char;
-        } else if (length == length_h) {
-            type = type_unsigned_short_int;
-        } else if (length == length_l) {
-            type = type_unsigned_long_int;
-        } else if (length == length_ll) {
-            type = type_unsigned_long_long_int;
-        } else if (length == length_j) {
-            type = type_uintmax_t;
-        } else if (length == length_z) {
-            type = type_size_t;
-        } else {
-            stack.push(Value::makeError());
-            return;
-        }
-    } else if (specifier == 'f' || specifier == 'F' || specifier == 'e' || specifier == 'E' || specifier == 'g' || specifier == 'G' || specifier == 'a' || specifier == 'A') {
-        type = type_double;
-    } else if (specifier == 'c') {
-        type = type_int;
-    } else if (specifier == 's') {
-        type = type_string;
-    } else {
+    int resultStrLen = do_string_format(format, length, specifier, b, NULL, 0);
+    if (resultStrLen < 0) {
         stack.push(Value::makeError());
         return;
     }
 
-    int resultStrLen = (int)do_string_format(type, b, NULL, 0, format);
     char *resultStr = (char *)eez::alloc(resultStrLen + 1, 0x987ee4eb);
-    do_string_format(type, b, resultStr, resultStrLen + 1, format);
+    if (!resultStr) {
+        stack.push(Value::makeError());
+        return;
+    }
+    do_string_format(format, length, specifier, b, resultStr, resultStrLen + 1);
 
     stack.push(Value::makeStringRef(resultStr, -1, 0x1e1227fd));
 
@@ -2109,18 +2117,17 @@ static void do_OPERATION_TYPE_STRING_FORMAT(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_STRING_FORMAT_PREFIX(EvalStack &stack) {
     auto a = stack.pop().getValue();
+    auto b = stack.pop().getValue();
+    auto c = stack.pop().getValue();
+
     if (a.isError()) {
         stack.push(a);
         return;
     }
-
-    auto b = stack.pop().getValue();
     if (b.isError()) {
         stack.push(b);
         return;
     }
-
-    auto c = stack.pop().getValue();
     if (c.isError()) {
         stack.push(c);
         return;
@@ -2141,16 +2148,17 @@ static void do_OPERATION_TYPE_STRING_FORMAT_PREFIX(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_STRING_PAD_START(EvalStack &stack) {
     auto a = stack.pop().getValue();
+    auto b = stack.pop().getValue();
+    auto c = stack.pop().getValue();
+
     if (a.isError()) {
         stack.push(a);
         return;
     }
-    auto b = stack.pop().getValue();
     if (b.isError()) {
         stack.push(b);
         return;
     }
-    auto c = stack.pop().getValue();
     if (c.isError()) {
         stack.push(c);
         return;
@@ -2199,11 +2207,12 @@ static void do_OPERATION_TYPE_STRING_PAD_START(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_STRING_SPLIT(EvalStack &stack) {
     auto strValue = stack.pop().getValue();
+    auto delimValue = stack.pop().getValue();
+
     if (strValue.isError()) {
         stack.push(strValue);
         return;
     }
-    auto delimValue = stack.pop().getValue();
     if (delimValue.isError()) {
         stack.push(delimValue);
         return;
@@ -2278,12 +2287,12 @@ static void do_OPERATION_TYPE_STRING_FROM_CODE_POINT(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_STRING_CODE_POINT_AT(EvalStack &stack) {
     auto strValue = stack.pop().getValue();
+    Value indexValue = stack.pop().getValue();
+
     if (strValue.isError()) {
         stack.push(strValue);
         return;
     }
-
-    Value indexValue = stack.pop().getValue();
     if (indexValue.isError()) {
         stack.push(indexValue);
         return;
@@ -2347,6 +2356,15 @@ static void do_OPERATION_TYPE_ARRAY_SLICE(EvalStack &stack) {
     auto numArgs = stack.pop().getInt();
 
     auto arrayValue = stack.pop().getValue();
+    Value fromValue;
+    if (numArgs > 1) {
+        fromValue = stack.pop().getValue();
+    }
+    Value toValue;
+    if (numArgs > 2) {
+        toValue = stack.pop().getValue();
+    }
+
     if (arrayValue.isError()) {
         stack.push(arrayValue);
         return;
@@ -2354,7 +2372,6 @@ static void do_OPERATION_TYPE_ARRAY_SLICE(EvalStack &stack) {
 
     int from = 0;
     if (numArgs > 1) {
-        auto fromValue = stack.pop().getValue();
         if (fromValue.isError()) {
             stack.push(fromValue);
             return;
@@ -2374,7 +2391,6 @@ static void do_OPERATION_TYPE_ARRAY_SLICE(EvalStack &stack) {
 
     int to = -1;
     if (numArgs > 2) {
-        auto toValue = stack.pop().getValue();
         if (toValue.isError()) {
             stack.push(toValue);
             return;
@@ -2445,11 +2461,12 @@ static void do_OPERATION_TYPE_ARRAY_ALLOCATE(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_ARRAY_APPEND(EvalStack &stack) {
     auto arrayValue = stack.pop().getValue();
+    auto value = stack.pop().getValue();
+
     if (arrayValue.isError()) {
         stack.push(arrayValue);
         return;
     }
-    auto value = stack.pop().getValue();
     if (value.isError()) {
         stack.push(value);
         return;
@@ -2541,11 +2558,12 @@ static void do_OPERATION_TYPE_ARRAY_INSERT(EvalStack &stack) {
 
 static void do_OPERATION_TYPE_ARRAY_REMOVE(EvalStack &stack) {
     auto arrayValue = stack.pop().getValue();
+    auto positionValue = stack.pop().getValue();
+
     if (arrayValue.isError()) {
         stack.push(arrayValue);
         return;
     }
-    auto positionValue = stack.pop().getValue();
     if (positionValue.isError()) {
         stack.push(positionValue);
         return;

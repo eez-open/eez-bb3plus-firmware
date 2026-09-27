@@ -98,9 +98,8 @@ TEST("flow/catch_error: an action with a caught error drops its queued tasks") {
     CHECK_EQ(childCount(flowState), 0);
 }
 
-TEST_BUG("flow/catch_error: two errors before the CatchError runs are both handled", "F1") {
-    // the second throwError queues the CatchError again; the first run frees the
-    // execution state and the second one reads it as null
+TEST("flow/catch_error: two errors before the CatchError runs are both handled") {
+    // the CatchError keeps a message per error and runs once per error (F1)
     runPage(PAGE_ID_FLOW_CATCH_TWICE);
     CHECK(logIndexPrefix("twice ") != -1);
 }
@@ -112,10 +111,9 @@ TEST_BUG("flow/error: a message that is not a string is converted to text", "O15
     CHECK(harness::flowErrors()[0].message.rfind("42", 0) == 0);
 }
 
-TEST_BUG("flow/error: a failed function argument leaves the evaluation stack usable", "F8") {
-    // Math.min returns at the error argument without popping the others (O1);
-    // the assignable expressions test g_stack.sp == 1, so every later
-    // SetVariable fails
+TEST("flow/error: a failed function argument leaves the evaluation stack usable") {
+    // Math.min with an error argument pops all its arguments (O1), so the
+    // later SetVariable components still work
     runPage(PAGE_ID_FLOW_DRIFT);
     CHECK_LOGGED("drift 5");
 }

@@ -113,9 +113,9 @@ TEST("expressions/stack: an assignable expression after an error") {
     CHECK_EQ(dst.getType(), VALUE_TYPE_VALUE_PTR);
 }
 
-TEST_BUG("expressions/stack: an error inside Math.min does not break the next assignable expression", "O1") {
-    // Math.min returns on the error argument and leaves the other one on the
-    // stack; evalAssignableExpression then tests g_stack.sp == 1
+TEST("expressions/stack: an error inside Math.min does not break the next assignable expression") {
+    // an error argument of Math.min must not leave the other arguments on the
+    // evaluation stack: the next assignable expression needs it as it was (O1)
     Value value;
     CHECK(!evalCase("Math.min(g_int_array[5], 1) + 1", value));
 
